@@ -1,0 +1,3482 @@
+import { W, H, SHAFT_L, SHAFT_R, SHAFT_W, CEIL_SPIKE_H, ZONES, ZONE_LORE } from '../core/Constants';
+import { bus } from '../core/EventBus';
+import { SeededRNG } from '../core/SeededRNG';
+import { fx } from '../core/ParticlePool';
+import { cam } from '../rendering/Camera2D';
+import { sprites, rrect } from '../rendering/AssetFactory';
+import { WebGLPostFX } from '../rendering/WebGLPostFX';
+import { softSlime, SlimeRenderState } from '../physics/SoftBodySlime';
+import { sfx } from '../audio/AudioEngine';
+import { input } from '../input/InputManager';
+import { slimeware } from '../slimeware/SlimewareSystem';
+import { rpg, saveStore } from '../rpg/Progression';
+import { achievements } from '../platform/Achievements';
+import {
+  Platform,
+  WorldProp,
+  Lantern,
+  Pickup,
+  Enemy,
+  BossEntity,
+  SecretWallRoom,
+  BOSS_ROSTER,
+  makePlatform,
+  chunkDirector,
+} from '../world/ChunkGenerator';
+
+export interface Projectile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  dmg: number;
+  color: string;
+  life: number;
+  fromPlayer: boolean;
+  kind: 'pellet' | 'smart' | 'graviton' | 'saw' | 'cryo' | 'laser_orb';
+  bounces: number;
+}
+
+export interface RailBeam {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+export class GameSimulation {
+  public mode: 'title' | 'playing' | 'paused' | 'ripper' | 'gameover' | 'victory' = 'title';
+  public rng = new SeededRNG();
+  public isDailyRun = false;
+
+  public depth = 0;
+  public scrollSpeed = 0;
+  public score = 0;
+  public displayedScore = 0;
+  public kills = 0;
+  public runShardsEarned = 0;
+  public combo = 0;
+  public comboTimer = 0;
+  public maxCombo = 0;
+  public comboMilestoneTier = 0;
+  public hitstop = 0;
+  public slowMoTimer = 0;
+  public time = 0;
+  public zoneIdx = 0;
+
+  public nextCheckpointDepth = 230;
+  public nextBossRosterIdx = 0;
+  public checkpointPhase: 'lab_intro' | 'none' | 'active_bridge' | 'retracting' = 'lab_intro';
+  public bridge = { y: 420, targetY: 420, openGap: 0, triggered: true };
+  public riskOverloadActive = false;
+  private lastSpawnY = H;
+
+  // Player state (with previous tick coordinates for 120Hz render interpolation!)
+  public player = {
+    x: W / 2,
+    y: 340,
+    prevX: W / 2,
+    prevY: 340,
+    vx: 0,
+    vy: 0,
+    r: 23,
+    facing: 1,
+    onGround: false,
+    groundPlat: null as Platform | null,
+    platLiftVx: 0,
+    platLiftBuffer: 0,
+    wallStick: 0,
+    wallStickBuffer: 0,
+    lastWallDir: 0,
+    coyoteTimer: 0,
+    jumpBuffer: 0,
+    doubleJumpsLeft: 0,
+    dashTimer: 0,
+    dashCdTimer: 0,
+    dashAngle: 0,
+    waveDashWindow: 0,
+    invulnTimer: 0,
+    meteorSlamActive: false,
+    chronoFieldTimer: 0,
+    grappleActive: false,
+    grappleX: 0,
+    grappleY: 0,
+    grappleTimer: 0,
+    aimAngle: Math.PI / 2,
+    fireCdTimer: 0,
+    weaponRecoil: 0,
+    flipTimer: 0,
+    flipType: 'normal' as 'normal' | 'hurricane',
+    flipSpeed: 0,
+    spinAngle: 0,
+    rollPhase: 0,
+    animTime: 0,
+    hurtAnim: 0,
+    squishX: 1,
+    squishY: 1,
+    squishVx: 0,
+    squishVy: 0,
+    dripTimer: 0,
+    mouthState: 'happy' as 'happy' | 'grin' | 'o' | 'grit' | 'hurt',
+    eyeBlink: 2.0,
+    nucleusX: 0,
+    nucleusY: 0,
+    // Wetware states: Mitosis Clone, Parasite Mech-Hijack, Katamari Scrap Armor, Mirror Shield
+    mitosisTimer: 0,
+    cloneX: W / 2,
+    cloneY: 340,
+    cloneVx: 0,
+    cloneVy: 0,
+    hijackTimer: 0,
+    hijackFireCd: 0,
+    katamariStacks: 0,
+    mirrorShieldCd: 0,
+    gemLaserCounter: 0,
+    afterimages: [] as { x: number; y: number; color: string; alpha: number }[],
+    gooStrands: [] as { ax: number; ay: number; color: string; life: number; maxLife: number }[],
+  };
+
+  public platforms: Platform[] = [];
+  public enemies: Enemy[] = [];
+  public projectiles: Projectile[] = [];
+  public beams: RailBeam[] = [];
+  public worldProps: WorldProp[] = [];
+  public secrets: SecretWallRoom[] = [];
+  public lanterns: Lantern[] = [];
+  public pickups: Pickup[] = [];
+  public wallDecals: { side: 'L' | 'R'; y: number; h: number; color: string }[] = [];
+  public bgMotes: { x: number; y: number; r: number; vy: number; vx: number; a: number }[] = [];
+  public activeBoss: BossEntity | null = null;
+
+  // Offscreen Scene & Shadowed Light Buffers -> Composited on GPU via WebGL2!
+  private sceneCanvas: HTMLCanvasElement;
+  private sceneCtx: CanvasRenderingContext2D;
+  private lightCanvas: HTMLCanvasElement;
+  private lightCtx: CanvasRenderingContext2D;
+  private postFx = new WebGLPostFX();
+  private fallbackCtx: CanvasRenderingContext2D | null = null;
+
+  constructor(private displayCanvas: HTMLCanvasElement) {
+    this.sceneCanvas = document.createElement('canvas');
+    this.sceneCanvas.width = W;
+    this.sceneCanvas.height = H;
+    this.sceneCtx = this.sceneCanvas.getContext('2d')!;
+
+    this.lightCanvas = document.createElement('canvas');
+    this.lightCanvas.width = W / 2;
+    this.lightCanvas.height = H / 2;
+    this.lightCtx = this.lightCanvas.getContext('2d')!;
+
+    if (!this.postFx.init(displayCanvas)) {
+      this.fallbackCtx = displayCanvas.getContext('2d');
+    }
+    this.initBgMotes();
+  }
+
+  private initBgMotes(): void {
+    this.bgMotes = [];
+    for (let i = 0; i < 95; i++) {
+      this.bgMotes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.9 + Math.random() * 2.6,
+        vy: -(14 + Math.random() * 44),
+        vx: (Math.random() - 0.5) * 18,
+        a: 0.14 + Math.random() * 0.55,
+      });
+    }
+  }
+
+  startRun(seed?: string, daily = false): void {
+    this.isDailyRun = daily;
+    this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
+    chunkDirector.reset();
+    rpg.reset();
+    fx.clearAll();
+
+    this.depth = 0;
+    this.scrollSpeed = 0;
+    this.score = 0;
+    this.displayedScore = 0;
+    this.kills = 0;
+    this.runShardsEarned = 0;
+    this.combo = 0;
+    this.comboTimer = 0;
+    this.maxCombo = 0;
+    this.comboMilestoneTier = 0;
+    this.hitstop = 0;
+    this.slowMoTimer = 0;
+    this.zoneIdx = 0;
+    this.nextCheckpointDepth = 230;
+    this.nextBossRosterIdx = 0;
+    this.riskOverloadActive = false;
+
+    // ★ INTERACTIVE LAB 9 RIPPERDOC MEZZANINE START! ★
+    // Start inside Lab 9 right above Shaft 9: test your cyber-weapon, dash, or enter Dr. Kaelen's Ripper-Pod [Y/E],
+    // then pull the blast doors [ENTER / START / X] to drop straight into Shaft 9 without a loading screen!
+    this.checkpointPhase = 'lab_intro';
+    this.bridge = { y: 460, targetY: 460, openGap: 0, triggered: true };
+    this.activeBoss = null;
+    bus.emit('boss:defeated', undefined);
+
+    const p = this.player;
+    p.x = W / 2 - 90;
+    p.y = 390;
+    p.prevX = p.x;
+    p.prevY = p.y;
+    p.vx = 0;
+    p.vy = 0;
+    p.onGround = false;
+    p.groundPlat = null;
+    p.wallStick = 0;
+    p.coyoteTimer = 0;
+    p.jumpBuffer = 0;
+    p.invulnTimer = 1.2;
+    p.meteorSlamActive = false;
+    p.chronoFieldTimer = 0;
+    p.grappleActive = false;
+    p.dashTimer = 0;
+    p.dashCdTimer = 0;
+    p.flipTimer = 0;
+    p.mitosisTimer = 0;
+    p.hijackTimer = 0;
+    p.katamariStacks = 0;
+    p.mirrorShieldCd = 0;
+    p.squishX = 1;
+    p.squishY = 1;
+    p.squishVx = 0;
+    p.squishVy = 0;
+    p.afterimages = [];
+    p.gooStrands = [];
+
+    this.platforms = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.beams = [];
+    this.worldProps = [];
+    this.secrets = [];
+    this.lanterns = [];
+    this.pickups = [];
+    this.wallDecals = [];
+
+    // Lab 9 Test Targets & Grapple Hook Lantern right in the starting room!
+    this.lanterns.push({ ax: W / 2, ay: 185, len: 48, angle: 0.1, angVel: 0, color: '#2ef79f' });
+    const testPlatL = makePlatform(this.rng, SHAFT_L + 55, 315, 190, 'normal', 0);
+    const testPlatR = makePlatform(this.rng, SHAFT_R - 245, 315, 190, 'rail', 0);
+    this.platforms.push(testPlatL, testPlatR);
+    this.worldProps.push({ type: 'crate', x: testPlatL.x + 65, y: testPlatL.y - 22, plat: testPlatL, broken: false, fuse: 0, lit: false });
+    this.worldProps.push({ type: 'crystal', x: testPlatR.x + 115, y: testPlatR.y - 20, plat: testPlatR, broken: false, fuse: 0, lit: false });
+
+    let y = 570;
+    while (y < H + 360) {
+      y = chunkDirector.spawnNextChunk(
+        this.rng,
+        y,
+        0,
+        this.platforms,
+        this.worldProps,
+        this.lanterns,
+        this.pickups,
+        this.enemies,
+        this.secrets
+      );
+    }
+    this.lastSpawnY = y;
+
+    this.mode = 'playing';
+    sfx.init();
+    sfx.isPlaying = true;
+    sfx.zone = 0;
+    sfx.safeMode = true;
+
+    // Glass tank shatter spawn effect in Lab 9!
+    sfx.playCrystalBreak(p.x);
+    fx.spawnParticles(p.x, p.y, 26, '#38e8ff', 240, 4.5, 420);
+    fx.spawnShockwave(p.x, p.y, '#2ef79f', 135);
+    fx.spawnText(p.x, p.y - 48, 'KRYO-TANK KROSSAD // LABB 9', '#2ef79f', 18);
+
+    bus.emit('comms:show', {
+      speaker: ZONE_LORE[0][0],
+      avatar: ZONE_LORE[0][1],
+      text: `Seed [${this.rng.seedString}] redo! Testa vapen & Ripper-stolen [${input.glyph('interact')}], öppna sedan störtluckan [${input.glyph('retractBridge')}]!`,
+      dur: 7.0,
+      tone: 'kaelen',
+    });
+    bus.emit('hud:dirty', undefined);
+  }
+
+  retractBridgeAndDrop(overloadRisk = false): void {
+    if (this.checkpointPhase !== 'active_bridge' && this.checkpointPhase !== 'lab_intro') return;
+    const wasLab = this.checkpointPhase === 'lab_intro';
+    this.riskOverloadActive = overloadRisk;
+    this.checkpointPhase = 'retracting';
+    sfx.safeMode = false;
+    sfx.playBridgeRetract();
+    cam.addTrauma(0.6);
+    input.rumble(0.7, 0.4, 240);
+
+    fx.spawnText(
+      W / 2,
+      this.bridge.y - 38,
+      wasLab
+        ? '⚡ SCHAKT 9 ÖPPNAT — FALLET BÖRJAR! ⚡'
+        : overloadRisk
+        ? '🔥 OVERLOAD RISK AKTIV: 2X SKÄRVOR! 🔥'
+        : 'BRON DRAS UNDAN — DYKER!',
+      overloadRisk ? '#ff3358' : '#ffbe3b',
+      20
+    );
+
+    if (!wasLab) {
+      this.nextCheckpointDepth += 310 + Math.floor(this.depth * 0.16);
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+
+  private impulseSquish(sx: number, sy: number): void {
+    this.player.squishX = sx;
+    this.player.squishY = sy;
+    this.player.squishVx = (sx - 1) * 4.2;
+    this.player.squishVy = (sy - 1) * 4.2;
+    softSlime.impulseAll((sx - sy) * 35);
+  }
+
+  private addSurfaceDecal = (plat: Platform, wx: number, color: string, isBlood: boolean): void => {
+    if (!plat || !plat.slimeSpots) return;
+    const rx = Math.max(8, Math.min(plat.w - 8, wx - plat.x));
+    const arr = isBlood ? plat.bloodSpots : plat.slimeSpots;
+    if (arr.length > 28) arr.shift();
+    if (!isBlood && arr.some((s) => Math.abs(s.rx - rx) < 6)) return;
+    arr.push({ rx, w: 8 + Math.random() * 11, drip: 3, maxDrip: 8 + Math.random() * 14, color });
+  };
+
+  private addWallDecal(side: 'L' | 'R', y: number, color: string): void {
+    if (this.wallDecals.length > 85) this.wallDecals.shift();
+    this.wallDecals.push({ side, y, h: 12 + Math.random() * 20, color });
+  }
+
+  private addFever(amount: number): void {
+    if (rpg.feverTimer > 0) return;
+    rpg.fever = Math.min(100, rpg.fever + amount * (rpg.hasSkill('e5') ? 1.65 : 1));
+    if (rpg.fever >= 100) {
+      rpg.fever = 100;
+      rpg.feverTimer = rpg.hasRelic('rel_quantum') ? 9.2 : 7.4;
+      sfx.playFeverFanfare();
+      cam.addTrauma(0.7);
+      cam.kickZoom(1.08);
+      cam.flash('#fde047', 0.28);
+      cam.chroma = 1.0;
+      input.rumble(0.9, 0.8, 340);
+      fx.spawnShockwave(this.player.x, this.player.y, '#fde047', 225);
+      fx.spawnText(this.player.x, this.player.y - 46, '⚡ ABYSSAL OVERDRIVE FEVER! 2X ALLT! ⚡', '#fde047', 22);
+      // Trigger Mitosis Clone automatically on Fever if Mitosis Wetware equipped!
+      if (slimeware.computeStats().wetwareKind === 'mitosis') {
+        this.spawnMitosisClone();
+      }
+      bus.emit('hud:dirty', undefined);
+    }
+  }
+
+  private spawnMitosisClone(): void {
+    const p = this.player;
+    const hadClone = p.mitosisTimer > 0;
+    p.mitosisTimer = 5.2;
+    if (!hadClone) {
+      achievements.unlock('ach_mitosis');
+      p.cloneX = p.x + (p.facing > 0 ? -42 : 42);
+      p.cloneY = p.y - 8;
+      p.cloneVx = -p.facing * 210;
+      p.cloneVy = -260;
+      fx.spawnShockwave(p.x, p.y, '#2ef79f', 110);
+      fx.spawnText(p.x, p.y - 38, '🧬 MITOSIS KLON-DELNING!', '#2ef79f', 17);
+      sfx.playSquish(1.35, 0.28, p.x);
+    }
+  }
+
+  private checkComboMilestones(): void {
+    const c = this.combo;
+    const p = this.player;
+    if (c >= 5 && this.comboMilestoneTier < 1) {
+      this.comboMilestoneTier = 1;
+      rpg.gems += 15;
+      rpg.addPlasma(35);
+      sfx.playGem(p.x);
+      fx.spawnShockwave(p.x, p.y, '#38e8ff', 135);
+      fx.spawnText(p.x, p.y - 52, '★ x5 COMBO! +15 💎 & +35 PLASMA ★', '#38e8ff', 18);
+      bus.emit('combat:milestone', { combo: c, label: 'x5', color: '#38e8ff' });
+    }
+    if (c >= 10 && this.comboMilestoneTier < 2) {
+      achievements.unlock('ach_combo10');
+      this.comboMilestoneTier = 2;
+      this.addFever(40);
+      this.runShardsEarned += 3;
+      saveStore.addCoreShards(3);
+      sfx.playSkillUnlock();
+      fx.spawnShockwave(p.x, p.y, '#ffbe3b', 165);
+      fx.spawnText(p.x, p.y - 54, '★★ x10 BRUTAL! +3 Ω KÄRNSKÄRVOR! ★★', '#ffbe3b', 19);
+    }
+    if (c >= 18 && this.comboMilestoneTier < 3) {
+      this.comboMilestoneTier = 3;
+      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+      rpg.sp += 1;
+      sfx.playSkillUnlock();
+      fx.spawnShockwave(p.x, p.y, '#2ef79f', 195);
+      fx.spawnText(p.x, p.y - 56, '★★★ x18 GUDOMLIG! +30 HP & +1 SP! ★★★', '#2ef79f', 20);
+    }
+    if (c >= 25 && this.comboMilestoneTier < 4) {
+      achievements.unlock('ach_combo25');
+      this.comboMilestoneTier = 4;
+      rpg.lives += 1;
+      sfx.playFeverFanfare();
+      cam.flash('#fde047', 0.32);
+      fx.spawnShockwave(p.x, p.y, '#ff3358', 240);
+      fx.spawnText(p.x, p.y - 60, '👑 x25 CYBER-LEGEND! +1 EXTRA LIV! 👑', '#fde047', 22);
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+
+  fixedUpdate(dt: number): void {
+    this.time += dt;
+    const p = this.player;
+    p.prevX = p.x;
+    p.prevY = p.y;
+
+    if (this.mode === 'title') {
+      this.depth += (32 * dt) / 26;
+      for (const m of this.bgMotes) {
+        m.y += m.vy * dt;
+        if (m.y < -10) m.y = H + 10;
+      }
+      p.animTime += dt * 16;
+      p.x = W / 2 + Math.sin(this.time * 1.25) * 145;
+      p.facing = Math.cos(this.time * 1.25) >= 0 ? 1 : -1;
+      p.y = 285 + Math.abs(Math.sin(this.time * 3.0)) * -36;
+      p.aimAngle = Math.PI * 0.5 + Math.sin(this.time * 2.2) * 0.45;
+      softSlime.updateMembrane(dt, this.buildRenderState(p.x, p.y));
+      return;
+    }
+
+    if (this.mode !== 'playing') return;
+
+    // Rolling score odometer
+    if (this.displayedScore < this.score) {
+      this.displayedScore += Math.ceil((this.score - this.displayedScore) * Math.min(1, dt * 14));
+    }
+
+    const stats = rpg.getStats();
+    const sw = stats.sw;
+
+    if (this.hitstop > 0) {
+      this.hitstop -= dt;
+      cam.update(dt, p.x, p.vy, this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro', sw.overclockPct);
+      return;
+    }
+
+    // Time Dilation (Chrono Field / Sandevistan Witch-Time!)
+    let worldScale = 1.0;
+    if (p.chronoFieldTimer > 0) {
+      p.chronoFieldTimer = Math.max(0, p.chronoFieldTimer - dt);
+      worldScale = sw.hasSandevistan ? 0.24 : 0.34;
+    } else if (this.slowMoTimer > 0) {
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - dt);
+      worldScale = 0.38;
+    }
+    const wDt = dt * worldScale;
+
+    // Sync Audio Engine live states
+    sfx.isFever = rpg.feverTimer > 0;
+    sfx.hasBoss = !!this.activeBoss;
+    sfx.intensity = Math.min(1, (this.depth / 1800) * 0.62 + (this.combo / 8) * 0.38);
+
+    // Bio-Plasma regeneration + Overclock Heat management!
+    const airBonus = !p.onGround ? 1.35 : 1.0;
+    rpg.addPlasma(14 * sw.plasmaRegenMult * airBonus * dt);
+    if (p.mirrorShieldCd > 0) p.mirrorShieldCd = Math.max(0, p.mirrorShieldCd - dt);
+
+    if (sw.overclockPct > 0 && this.checkpointPhase === 'none') {
+      // Edgerunner Overclock heats up slowly unless cooled by kills & crystals!
+      slimeware.overheat += (4.5 + sw.overclockPct * 12) * dt;
+      if (slimeware.overheat >= 100) {
+        slimeware.overheat = 45;
+        fx.spawnText(p.x, p.y - 36, '⚡ CYBER-OVERHEAT KORTSLUTNING! ⚡', '#f0abfc', 17);
+        this.damagePlayer(16, -180, true);
+      }
+    } else {
+      slimeware.coolOverheat(18 * dt);
+    }
+
+    // Overdrive Fever decay
+    if (rpg.feverTimer > 0) {
+      rpg.feverTimer = Math.max(0, rpg.feverTimer - dt);
+      rpg.fever = (rpg.feverTimer / (rpg.hasRelic('rel_quantum') ? 9.2 : 7.4)) * 100;
+      // Berserk burning aura in Fever!
+      if (sw.hasBerserkBurn) {
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 110) {
+            e.hp -= 45 * dt;
+            if (e.hp <= 0) this.killEnemy(e, false);
+          }
+        }
+      }
+    } else {
+      rpg.fever = Math.max(0, rpg.fever - dt * 3.6);
+    }
+
+    // Score Extra Life
+    if (this.score >= rpg.nextExtraLifeScore) {
+      rpg.lives++;
+      rpg.nextExtraLifeScore += 4200;
+      sfx.playSkillUnlock();
+      fx.spawnText(p.x, p.y - 46, '+1 EXTRA LIV (POÄNGBONUS)!', '#ff3358', 19);
+      bus.emit('hud:dirty', undefined);
+    }
+
+    // Multi-Phase Biome Boss Trigger!
+    if (
+      !this.activeBoss &&
+      this.checkpointPhase === 'none' &&
+      this.nextBossRosterIdx < BOSS_ROSTER.length &&
+      this.depth >= BOSS_ROSTER[this.nextBossRosterIdx].depth
+    ) {
+      this.spawnBiomeBoss(this.nextBossRosterIdx);
+      this.nextBossRosterIdx++;
+    }
+
+    // Biome Zone Transitions
+    for (let i = ZONES.length - 1; i >= 0; i--) {
+      if (this.depth >= ZONES[i].min) {
+        if (this.zoneIdx !== i) {
+          this.zoneIdx = i;
+          sfx.zone = i;
+          fx.spawnText(W / 2, 155, `NY SEKTOR: ${ZONES[i].name}`, ZONES[i].accent, 23);
+          const lore = ZONE_LORE[i];
+          if (lore) {
+            bus.emit('comms:show', { speaker: lore[0], avatar: lore[1], text: lore[2], dur: 6.2, tone: lore[3] });
+          }
+          bus.emit('zone:entered', { index: i, name: ZONES[i].name, accent: ZONES[i].accent });
+        }
+        break;
+      }
+    }
+
+    // Depth Regen Skill
+    if (rpg.hasSkill('v1') && Math.floor(this.depth / 100) > rpg.lastRegenDepth) {
+      rpg.lastRegenDepth = Math.floor(this.depth / 100);
+      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 18);
+      fx.spawnText(p.x, p.y - 28, '+18 BIO-REGEN HP', '#2ef79f', 14);
+      bus.emit('hud:dirty', undefined);
+    }
+
+    // Combo decay (Freezes mid-air if Kiroshi Combo-Overclocker equipped!)
+    if (this.combo > 0) {
+      const freezeAir = sw.hasAirComboFreeze && (!p.onGround || p.grappleActive);
+      if (!freezeAir) this.comboTimer -= dt;
+      if (this.comboTimer <= 0) {
+        this.combo = 0;
+        this.comboMilestoneTier = 0;
+        bus.emit('hud:dirty', undefined);
+      }
+    }
+
+    // Scroll Speed & Checkpoint Outpost Bridges
+    const overloadMult = this.riskOverloadActive ? 1.38 : 1.0;
+    const targetBaseSpeed =
+      (42 + Math.min(215, this.depth * 0.11 + Math.pow(this.depth * 0.01, 1.36))) * overloadMult;
+
+    if (this.checkpointPhase === 'lab_intro') {
+      sfx.safeMode = true;
+      this.scrollSpeed = 0;
+    } else if (this.checkpointPhase === 'active_bridge') {
+      sfx.safeMode = true;
+      this.scrollSpeed = this.bridge.y <= this.bridge.targetY ? 0 : 132;
+    } else if (this.activeBoss) {
+      // Lock arena scrolling to a slow tactical drift during Multi-Phase Boss Fights!
+      sfx.safeMode = false;
+      this.scrollSpeed += (26 - this.scrollSpeed) * Math.min(1, dt * 4);
+    } else {
+      sfx.safeMode = false;
+      this.scrollSpeed += (targetBaseSpeed - this.scrollSpeed) * Math.min(1, dt * 3);
+    }
+
+    if (this.checkpointPhase === 'none' && !this.activeBoss && this.depth >= this.nextCheckpointDepth) {
+      this.triggerCheckpointBridge();
+    }
+
+    const targetCamY = H * 0.57;
+    const canCatchUp =
+      this.checkpointPhase !== 'active_bridge' &&
+      this.checkpointPhase !== 'lab_intro' &&
+      !this.activeBoss &&
+      p.y > targetCamY;
+    const catchUpSpeed = canCatchUp ? (p.y - targetCamY) * 7.2 : 0;
+    const worldStep = (this.scrollSpeed * worldScale + catchUpSpeed) * dt;
+
+    if (worldStep > 0 && !this.activeBoss) {
+      this.depth += worldStep / 26;
+      this.score += Math.floor(worldStep * (rpg.feverTimer > 0 ? 0.3 : 0.15));
+    }
+
+    // Scroll World Entities
+    if (worldStep !== 0) {
+      for (const pl of this.platforms) pl.y -= worldStep;
+      for (const e of this.enemies) {
+        e.y -= worldStep;
+        e.baseY -= worldStep;
+      }
+      for (const pr of this.worldProps) pr.y -= worldStep;
+      for (const sc of this.secrets) sc.y -= worldStep;
+      for (const lt of this.lanterns) lt.ay -= worldStep;
+      for (const pk of this.pickups) pk.y -= worldStep;
+      for (const pj of this.projectiles) pj.y -= worldStep;
+      for (const bm of this.beams) {
+        bm.y1 -= worldStep;
+        bm.y2 -= worldStep;
+      }
+      for (const wd of this.wallDecals) wd.y -= worldStep;
+      for (const st of p.gooStrands) st.ay -= worldStep;
+      if (p.grappleActive) p.grappleY -= worldStep;
+      if (!p.onGround) p.y -= worldStep;
+      if (p.mitosisTimer > 0) p.cloneY -= worldStep;
+      fx.scrollAll(worldStep);
+    }
+
+    // Bridge Mechanics
+    if (this.checkpointPhase === 'active_bridge') {
+      this.bridge.y = Math.max(this.bridge.targetY, this.bridge.y - worldStep);
+    } else if (this.checkpointPhase === 'retracting') {
+      this.bridge.y -= worldStep;
+      this.bridge.openGap += 820 * dt;
+      if (Math.random() < 42 * dt) {
+        const lx = SHAFT_L + Math.max(0, SHAFT_W / 2 - this.bridge.openGap / 2);
+        const rx = SHAFT_R - Math.max(0, SHAFT_W / 2 - this.bridge.openGap / 2);
+        fx.spawnParticles(lx, this.bridge.y, 2, '#fbbf24', 120, 3, 320);
+        fx.spawnParticles(rx, this.bridge.y, 2, '#fbbf24', 120, 3, 320);
+      }
+      if (this.bridge.openGap >= SHAFT_W + 30 || this.bridge.y < -40) {
+        this.checkpointPhase = 'none';
+      }
+    }
+
+    // Spawn Seeded Chunks seamlessly below viewport!
+    if (this.checkpointPhase === 'none') {
+      this.lastSpawnY -= worldStep;
+      while (this.lastSpawnY < H + 340) {
+        this.lastSpawnY = chunkDirector.spawnNextChunk(
+          this.rng,
+          this.lastSpawnY,
+          this.depth,
+          this.platforms,
+          this.worldProps,
+          this.lanterns,
+          this.pickups,
+          this.enemies,
+          this.secrets
+        );
+      }
+    }
+
+    this.updateWorldObjects(dt, wDt);
+    this.updatePlayerAndCombat(dt, wDt, stats);
+    this.updateEnemiesAndBoss(dt, wDt, stats);
+    this.updateProjectilesAndPickups(dt, wDt, stats);
+
+    fx.update(dt, this.platforms, this.addSurfaceDecal);
+    for (const m of this.bgMotes) {
+      m.x += m.vx * dt;
+      m.y += m.vy * dt - worldStep * 0.28;
+      if (m.y < -10) {
+        m.y = H + 10;
+        m.x = Math.random() * W;
+      }
+    }
+
+    softSlime.updateMembrane(dt, this.buildRenderState(p.x, p.y));
+    saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
+    cam.update(
+      dt,
+      p.x,
+      p.vy,
+      this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro',
+      sw.overclockPct
+    );
+  }
+
+  private updateWorldObjects(dt: number, wDt: number): void {
+    const p = this.player;
+    for (const pl of this.platforms) {
+      if (pl.bounceSquish > 0) pl.bounceSquish = Math.max(0, pl.bounceSquish - dt * 5);
+      for (const s of pl.slimeSpots) if (s.drip < s.maxDrip) s.drip += dt * 4;
+      for (const b of pl.bloodSpots) if (b.drip < b.maxDrip) b.drip += dt * 5;
+
+      // Laser Gate Hazard pulsing on platforms!
+      if (pl.hasLaserGate && !pl.broken) {
+        pl.laserPhase = (pl.laserPhase || 0) + wDt * 2.6;
+        const laserHot = Math.sin(pl.laserPhase) > 0.35;
+        if (
+          laserHot &&
+          p.invulnTimer <= 0 &&
+          p.dashTimer <= 0 &&
+          p.x > pl.x + 12 &&
+          p.x < pl.x + pl.w - 12 &&
+          Math.abs(p.y - (pl.y - 26)) < 24
+        ) {
+          this.damagePlayer(20 * (1 - rpg.getStats().hazardRes), -260);
+        }
+      }
+
+      if (pl.type === 'moving') {
+        const oldX = pl.x;
+        pl.x += pl.vx * wDt;
+        if (pl.x < pl.railMin) {
+          pl.x = pl.railMin;
+          pl.vx = Math.abs(pl.vx);
+        }
+        if (pl.x + pl.w > pl.railMax) {
+          pl.x = pl.railMax - pl.w;
+          pl.vx = -Math.abs(pl.vx);
+        }
+        const dx = pl.x - oldX;
+        if (p.onGround && p.groundPlat === pl) {
+          p.x += dx;
+          p.platLiftVx = pl.vx;
+          p.platLiftBuffer = 0.12;
+        }
+        for (const pr of this.worldProps) if (pr.plat === pl) pr.x += dx;
+      } else if (pl.type === 'tipping') {
+        if (p.onGround && p.groundPlat === pl) {
+          const off = (p.x - (pl.x + pl.w / 2)) / (pl.w / 2);
+          pl.angVel += off * 2.1 * dt;
+        } else pl.angVel += -pl.angle * 3.4 * dt;
+        pl.angVel *= Math.pow(0.87, dt * 60);
+        pl.angle = Math.max(-0.5, Math.min(0.5, pl.angle + pl.angVel * dt));
+      } else if (pl.type === 'crumble' && pl.crumbling) {
+        pl.crumbleTimer -= dt;
+        if (pl.crumbleTimer <= 0) {
+          pl.broken = true;
+          sfx.playExplosion(pl.x + pl.w / 2, false);
+          cam.addTrauma(0.25);
+          fx.spawnGibs(pl.x + pl.w / 2, pl.y, 7, '#a8a29e', '#57534e');
+        }
+      }
+    }
+    this.platforms = this.platforms.filter((pl) => !pl.broken && pl.y > -120);
+
+    for (const lt of this.lanterns) {
+      const lx = lt.ax + Math.sin(lt.angle) * lt.len;
+      const ly = lt.ay + Math.cos(lt.angle) * lt.len;
+      if (Math.hypot(p.x - lx, p.y - ly) < 44) {
+        lt.angVel += p.vx * 0.0085;
+        if (Math.abs(p.vx) > 110 && Math.random() < 25 * dt) fx.spawnParticles(lx, ly, 2, lt.color, 75, 2, 200);
+      }
+      lt.angVel += -Math.sin(lt.angle) * 14 * dt;
+      lt.angVel *= Math.pow(0.97, dt * 60);
+      lt.angle += lt.angVel * dt;
+    }
+    this.lanterns = this.lanterns.filter((lt) => lt.ay > -110);
+
+    // World Props (dt-independent steam vents, TNT chains, Street-Autodocs!)
+    for (const pr of this.worldProps) {
+      if (pr.broken) continue;
+      if (pr.plat && pr.plat.broken) {
+        pr.broken = true;
+        continue;
+      }
+      if (pr.type === 'tnt' && pr.lit) {
+        pr.fuse -= dt;
+        if (Math.random() < 42 * dt) fx.spawnParticles(pr.x, pr.y - 22, 1, '#fde047', 90, 2.5, 160);
+        if (pr.fuse <= 0) {
+          this.detonateTNT(pr);
+          continue;
+        }
+      }
+      if (pr.type === 'vent') {
+        if (Math.random() < 24 * dt) {
+          fx.spawnSingleDrip(
+            pr.x + (Math.random() - 0.5) * 38,
+            pr.y - 4,
+            (Math.random() - 0.5) * 20,
+            -(215 + Math.random() * 140),
+            3.5 + Math.random() * 3.5,
+            'rgba(186,230,253,0.55)',
+            0.62,
+            -40,
+            false
+          );
+        }
+        if (Math.abs(p.x - pr.x) < 36 && p.y < pr.y && p.y > pr.y - 220) {
+          p.vy -= 2200 * dt;
+          p.vy = Math.max(p.vy, -480);
+        }
+        continue;
+      }
+      if (pr.type === 'autodoc') {
+        // Street-Autodoc in shaft: press Interact [Y / E] when close or touch it to heal + open Ripperdoc!
+        if (!pr.used && Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 28) {
+          pr.used = true;
+          rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+          rpg.gems += 18;
+          sfx.playRipperSurgery();
+          fx.spawnShockwave(pr.x, pr.y, '#2ef79f', 120);
+          fx.spawnText(pr.x, pr.y - 34, `🦿 AUTODOC SÄKRAD! +30 HP & +18💎 [${input.glyph('interact')}]`, '#2ef79f', 16);
+          bus.emit('hud:dirty', undefined);
+        }
+        continue;
+      }
+      if (Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 22) {
+        if (pr.type === 'tnt') {
+          if (!pr.lit) {
+            pr.lit = true;
+            pr.fuse = 0.38;
+            sfx.playVoiceComms('overseer');
+            fx.spawnText(pr.x, pr.y - 26, 'TNT TÄND!', '#f97316', 15);
+            if (p.vy > 40) {
+              p.vy = -460;
+              p.flipTimer = 0.44;
+              p.flipSpeed = 14;
+            }
+          }
+        } else {
+          this.smashWorldProp(pr);
+        }
+      }
+    }
+    this.worldProps = this.worldProps.filter((pr) => !pr.broken && pr.y > -110);
+
+    // Secret Wall Alcoves!
+    for (const sc of this.secrets) {
+      if (sc.crackedOpen && !sc.used) {
+        const sx = sc.side === 'L' ? SHAFT_L + 18 : SHAFT_R - 18;
+        if (Math.hypot(p.x - sx, p.y - (sc.y + sc.h * 0.5)) < 48) {
+          sc.used = true;
+          if (sc.rewardType === 'autodoc') {
+            this.runShardsEarned += 6;
+            saveStore.addCoreShards(6);
+            rpg.gems += 28;
+            sfx.playRipperSurgery();
+            fx.spawnShockwave(sx, sc.y + 40, '#2ef79f', 150);
+            fx.spawnText(sx, sc.y, '★ SVARTABÖRS-KLINIK! +28💎 & +6 Ω SKÄRVOR! ★', '#2ef79f', 18);
+          } else {
+            const rel = rpg.grantRandomRelic();
+            sfx.playSkillUnlock();
+            fx.spawnShockwave(sx, sc.y + 40, '#c074ff', 150);
+            fx.spawnText(sx, sc.y, `🔮 HEMLIGT ALTARE: ${rel ? rel.name.toUpperCase() : '+40 💎'}!`, '#c074ff', 18);
+            if (!rel) rpg.gems += 40;
+          }
+          bus.emit('hud:dirty', undefined);
+        }
+      }
+    }
+    this.secrets = this.secrets.filter((sc) => sc.y + sc.h > -100);
+    this.wallDecals = this.wallDecals.filter((wd) => wd.y > -80);
+  }
+
+  private updatePlayerAndCombat(dt: number, _wDt: number, stats: ReturnType<typeof rpg.getStats>): void {
+    const p = this.player;
+    const sw = stats.sw;
+
+    if (p.invulnTimer > 0) p.invulnTimer -= dt;
+    if (p.hurtAnim > 0) p.hurtAnim -= dt;
+    if (p.dashCdTimer > 0) p.dashCdTimer -= dt;
+    if (p.coyoteTimer > 0) p.coyoteTimer -= dt;
+    if (p.jumpBuffer > 0) p.jumpBuffer -= dt;
+    if (p.platLiftBuffer > 0) p.platLiftBuffer -= dt;
+    if (p.wallStickBuffer > 0) p.wallStickBuffer -= dt;
+    if (p.waveDashWindow > 0) p.waveDashWindow -= dt;
+    if (p.fireCdTimer > 0) p.fireCdTimer -= dt;
+    if (p.weaponRecoil > 0) p.weaponRecoil = Math.max(0, p.weaponRecoil - dt * 7);
+
+    // ★ PARASITE MECH-HIJACK MODE! ★
+    if (p.hijackTimer > 0) {
+      p.hijackTimer -= dt;
+      p.invulnTimer = 0.4;
+      p.vx = input.moveX * stats.moveSpeed * 1.35;
+      p.vy = input.moveY * 320;
+      p.x = Math.max(SHAFT_L + 30, Math.min(SHAFT_R - 30, p.x + p.vx * dt));
+      p.y = Math.max(CEIL_SPIKE_H + 40, Math.min(H - 50, p.y + p.vy * dt));
+      p.hijackFireCd -= dt;
+      if (p.hijackFireCd <= 0) {
+        p.hijackFireCd = 0.095;
+        this.updateAimAngle();
+        this.fireProjectile(p.x, p.y, p.aimAngle, stats.weaponDmg * 1.4, 'pellet', '#ff3358', 820);
+        sfx.playCyberWeapon('smart', p.x);
+      }
+      if (p.hijackTimer <= 0) {
+        // Chestburst slow-mo explosion!
+        sfx.playExplosion(p.x, true);
+        this.slowMoTimer = 0.35;
+        cam.addTrauma(0.8);
+        cam.chroma = 0.95;
+        input.rumble(0.95, 0.7, 260);
+        fx.spawnShockwave(p.x, p.y, '#ff3358', 210);
+        fx.spawnParticles(p.x, p.y, 38, '#ff3358', 360, 5.5, 420);
+        fx.spawnText(p.x, p.y - 40, '💥 PARASITE CHESTBURST! 💥', '#ff3358', 20);
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
+            e.hp -= 160;
+            if (e.hp <= 0) this.killEnemy(e, true);
+          }
+        }
+        p.vy = -stats.jumpVel * 1.1;
+      }
+      return;
+    }
+
+    if (input.consumePress('jump')) {
+      p.jumpBuffer = stats.timedWindow;
+    }
+
+    const moveX = input.moveX;
+    const moveY = input.moveY;
+    if (Math.abs(moveX) > 0.1) p.facing = moveX > 0 ? 1 : -1;
+
+    this.updateAimAngle();
+
+    // ★ ACTIVE FORM-WEAVING 1: STICKY GRAPPLE-WHIP [LB / Q / RightClick] ★
+    if (input.consumePress('grapple')) {
+      this.tryStickyGrapple(stats);
+    }
+    if (p.grappleActive) {
+      p.grappleTimer -= dt;
+      const dx = p.grappleX - p.x;
+      const dy = p.grappleY - p.y;
+      const d = Math.hypot(dx, dy) || 1;
+      p.vx += (dx / d) * 2900 * dt + moveX * 650 * dt;
+      p.vy += (dy / d) * 2900 * dt;
+      if (!input.isHeld('grapple') || p.grappleTimer <= 0 || d < 38) {
+        p.grappleActive = false;
+        p.vy = Math.min(p.vy, -stats.jumpVel * 0.86);
+        p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+        sfx.playJump(1.25, p.x);
+      }
+    }
+
+    // ★ ACTIVE FORM-WEAVING 2: CHRONO-PARRY / KATAMARI BURST [RB / F] ★
+    if (input.consumePress('chrono')) {
+      if (sw.wetwareKind === 'katamari' && p.katamariStacks > 0) {
+        const count = p.katamariStacks * 3;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          this.fireProjectile(p.x, p.y, a, stats.weaponDmg * 1.6, 'saw', '#fbbf24', 680, 2);
+        }
+        p.katamariStacks = 0;
+        sfx.playExplosion(p.x, false);
+        cam.addTrauma(0.5);
+        fx.spawnShockwave(p.x, p.y, '#fbbf24', 175);
+        fx.spawnText(p.x, p.y - 34, '⚙ SKROT-KATAMARI SPLITTERSTORM!', '#fbbf24', 18);
+      } else if (rpg.usePlasma(28)) {
+        p.chronoFieldTimer = 2.6;
+        sfx.playSkillUnlock();
+        cam.kickZoom(1.06);
+        cam.chroma = 0.65;
+        input.rumble(0.4, 0.8, 160);
+        fx.spawnShockwave(p.x, p.y, '#fde047', 165);
+        // Chrono-Parry reflects nearby enemy projectiles at 300% damage!
+        let parried = 0;
+        for (const pj of this.projectiles) {
+          if (!pj.fromPlayer && Math.hypot(pj.x - p.x, pj.y - p.y) < 165) {
+            pj.fromPlayer = true;
+            pj.vx *= -1.8;
+            pj.vy *= -1.8;
+            pj.dmg = stats.weaponDmg * (rpg.hasRelic('rel_chrono_re') ? 3.5 : 2.2);
+            pj.color = '#fde047';
+            parried++;
+          }
+        }
+        if (parried > 0) {
+          achievements.unlock('ach_parry');
+          if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
+          this.hitstop = 0.055;
+          fx.spawnText(p.x, p.y - 44, `⚡ CHRONO-PARRY! (${parried}X REFLEKT!) ⚡`, '#fde047', 20);
+        } else {
+          fx.spawnText(p.x, p.y - 34, sw.hasSandevistan ? '⚡ SANDEVISTAN WITCH-TIME! ⚡' : '⏱ CHRONO-FÄLT AKTIVT!', '#fde047', 16);
+        }
+        bus.emit('hud:dirty', undefined);
+      }
+    }
+
+    // ★ ACTIVE FORM-WEAVING 3: 360° CURVED / BLINK / WAVE VECTOR-DASH [X / LT / SHIFT] ★
+    if (input.consumePress('dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) {
+      let dx = moveX;
+      let dy = moveY;
+      if (Math.hypot(dx, dy) < 0.2) {
+        dx = p.facing;
+        dy = 0;
+      }
+      p.dashAngle = Math.atan2(dy, dx);
+      p.dashCdTimer = stats.dashCd;
+      p.invulnTimer = Math.max(p.invulnTimer, 0.28);
+      p.grappleActive = false;
+
+      if (sw.wetwareKind === 'mitosis') this.spawnMitosisClone();
+
+      if (sw.thrusterMode === 'blink') {
+        // Instant Cyberpunk Phase-Blink Teleport across lasers & hazards!
+        const dist = stats.dashSpeed * stats.dashDuration * 1.15;
+        const oldX = p.x;
+        const oldY = p.y;
+        p.x = Math.max(SHAFT_L + p.r, Math.min(SHAFT_R - p.r, p.x + Math.cos(p.dashAngle) * dist));
+        p.y = Math.max(CEIL_SPIKE_H + p.r + 6, Math.min(H - p.r - 10, p.y + Math.sin(p.dashAngle) * dist));
+        p.vx = Math.cos(p.dashAngle) * stats.moveSpeed * 1.25;
+        p.vy = Math.sin(p.dashAngle) * 260;
+        this.beams.push({ x1: oldX, y1: oldY, x2: p.x, y2: p.y, color: '#c074ff', life: 0.22, maxLife: 0.22 });
+        fx.spawnShockwave(p.x, p.y, '#c074ff', 105);
+        fx.spawnParticles(p.x, p.y, 18, '#c074ff', 240, 4.5, 120);
+        sfx.playDash(p.x, true);
+        cam.chroma = 0.55;
+        input.rumble(0.5, 0.7, 110);
+        // EMP damage along blink!
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 105) {
+            e.hp -= stats.stompDmg * 1.3;
+            if (e.hp <= 0) this.killEnemy(e, true);
+          }
+        }
+      } else {
+        p.dashTimer = stats.dashDuration;
+        p.vx = Math.cos(p.dashAngle) * stats.dashSpeed;
+        p.vy = Math.sin(p.dashAngle) * stats.dashSpeed * 0.88;
+        if (Math.sin(p.dashAngle) > 0.35) p.waveDashWindow = 0.24; // Ready for Celeste Wave-Dash on touchdown!
+        this.impulseSquish(1.46, 0.64);
+        sfx.playDash(p.x, false);
+        cam.addTrauma(0.22);
+        cam.kickDir(-Math.cos(p.dashAngle) * 7, -Math.sin(p.dashAngle) * 5);
+        input.rumble(0.35, 0.5, 95);
+        fx.spawnParticles(p.x, p.y, 16, '#38e8ff', 200, 4.8, 90);
+      }
+    }
+
+    // ★ ACTIVE FORM-WEAVING 4: HEAVY METEOR SLAM [B / S in mid-air] ★
+    if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam') && rpg.usePlasma(16)) {
+      p.meteorSlamActive = true;
+      p.dashTimer = 0;
+      p.grappleActive = false;
+      p.vy = Math.max(p.vy, 920);
+      p.vx *= 0.35;
+      this.impulseSquish(0.62, 1.48);
+      sfx.playJump(0.7, p.x);
+      fx.spawnParticles(p.x, p.y, 12, '#818cf8', 180, 4.5, 200);
+      bus.emit('hud:dirty', undefined);
+    }
+
+    // ★ EMBEDDED 360° CYBER-WEAPON FIRING & RECOIL PROPULSION [RT / LeftClick] ★
+    if (input.isHeld('fire') && p.fireCdTimer <= 0) {
+      this.fireEquippedCyberWeapon(stats);
+    }
+
+    // Horizontal Acceleration & 360° Curved Mid-Dash Steering!
+    const onIce = p.onGround && p.groundPlat?.type === 'ice' && !sw.hasIceGrip;
+    const onPoison = p.onGround && p.groundPlat?.type === 'poison';
+    const onRail = p.onGround && p.groundPlat?.type === 'rail';
+    const atApex = !p.onGround && Math.abs(p.vy) < (rpg.hasSkill('k2') ? 125 : 98);
+    const maxSpd = stats.moveSpeed * (onPoison ? 0.75 : 1) * (onRail ? 1.38 : 1) * (atApex ? 1.14 : 1);
+
+    if (p.dashTimer > 0) {
+      p.dashTimer -= dt;
+      // Twin-Vector Microjets: Curve the dash trajectory mid-flight in 360°!
+      if (sw.thrusterMode === 'curve' && Math.hypot(moveX, moveY) > 0.2) {
+        const desiredAng = Math.atan2(moveY, moveX);
+        let diff = desiredAng - p.dashAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        p.dashAngle += Math.max(-sw.dashCurveRate * dt, Math.min(sw.dashCurveRate * dt, diff));
+        p.vx = Math.cos(p.dashAngle) * stats.dashSpeed;
+        p.vy = Math.sin(p.dashAngle) * stats.dashSpeed * 0.92;
+      }
+      if (rpg.hasRelic('rel_afterburn') && Math.random() < 45 * dt) {
+        fx.spawnParticles(p.x, p.y, 2, '#f97316', 90, 5, -40);
+      }
+      // Smash crates / ignite TNT / hijack or slice enemies during dash!
+      for (const pr of this.worldProps) {
+        if (!pr.broken && Math.hypot(pr.x - p.x, pr.y - p.y) < p.r + 24) {
+          if (pr.type === 'tnt' && !pr.lit) {
+            pr.lit = true;
+            pr.fuse = 0.18;
+          } else if (pr.type === 'crate' || pr.type === 'crystal') {
+            this.smashWorldProp(pr);
+          }
+        }
+      }
+    } else if (!p.grappleActive) {
+      const aMul = p.onGround ? (onIce ? 0.3 : 1.05) : stats.airControl * (atApex ? 1.24 : 1);
+      if (Math.abs(moveX) > 0.08) {
+        // Instant air-braking boost when reversing direction!
+        const reversing = p.vx !== 0 && Math.sign(moveX) !== Math.sign(p.vx);
+        p.vx += moveX * stats.accel * aMul * (reversing ? 1.65 : 1) * dt;
+        if (Math.abs(p.vx) > maxSpd) {
+          p.vx += (Math.sign(moveX) * maxSpd - p.vx) * Math.min(1, dt * 10);
+        }
+      } else {
+        const drag = p.onGround ? (onIce ? 0.986 : onRail ? 0.95 : 0.7) : 0.935;
+        p.vx *= Math.pow(drag, dt * 60);
+        if (Math.abs(p.vx) < 6) p.vx = 0;
+      }
+
+      // Rail grind sparks!
+      if (onRail && Math.abs(p.vx) > 90 && Math.random() < 38 * dt) {
+        fx.spawnParticles(p.x, p.y + p.r, 2, '#38e8ff', 140, 2.8, 360);
+      }
+    }
+
+    if (p.onGround && p.groundPlat?.type === 'tipping' && !sw.hasIceGrip) {
+      p.vx += Math.sin(p.groundPlat.angle) * 680 * dt;
+    }
+
+    // Celeste Gravity Shaping + Zero-G Hover-Gyros!
+    const jumpHeld = input.isHeld('jump');
+    if (!jumpHeld && p.vy < -230 && p.flipTimer <= 0) {
+      p.vy *= Math.pow(0.84, dt * 60);
+    }
+
+    const holdingDown = input.isHeld('slam');
+    let gravMul = atApex ? 0.46 : p.vy > 80 ? 1.38 : 1.0;
+    if (sw.thrusterMode === 'hover' && jumpHeld && p.vy > 35 && !holdingDown) {
+      gravMul = 0.22; // Zero-G Hover glide!
+      p.vy = Math.min(p.vy, 135);
+    } else if (holdingDown && p.vy > -100) {
+      gravMul *= 1.48;
+    }
+
+    const grav = (p.meteorSlamActive ? 2200 : 1320) * gravMul;
+    if (p.wallStick !== 0 && sw.hasIceGrip) {
+      p.vy = holdingDown ? 250 : jumpHeld ? -210 : 32;
+    } else if (p.dashTimer <= 0 && !p.grappleActive) {
+      p.vy += grav * dt;
+      p.vy = Math.min(p.vy, p.meteorSlamActive ? 1320 : 960);
+    }
+
+    // Jump Execution (Ground + Celeste Wave-Dash + Wall Jump + Double Jump!)
+    if (p.jumpBuffer > 0) {
+      if (p.coyoteTimer > 0 || p.onGround) {
+        this.spawnGooStrand(p.x, p.y + p.r, '#2ef79f');
+        const isWaveDash = sw.thrusterMode === 'wavedash' && p.waveDashWindow > 0;
+        p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0);
+        if (isWaveDash) {
+          p.vx = p.facing * stats.moveSpeed * 1.9;
+          p.waveDashWindow = 0;
+          fx.spawnShockwave(p.x, p.y + p.r, '#ffbe3b', 95);
+          fx.spawnText(p.x, p.y - 32, '⚡ WAVE-DASH BOOST! ⚡', '#ffbe3b', 16);
+        } else if (p.platLiftBuffer > 0) {
+          p.vx += p.platLiftVx * 0.45;
+        }
+        p.onGround = false;
+        p.groundPlat = null;
+        p.coyoteTimer = 0;
+        p.jumpBuffer = 0;
+        p.meteorSlamActive = false;
+        this.impulseSquish(0.68, 1.42);
+        sfx.playJump(1, p.x);
+        fx.spawnParticles(p.x, p.y + p.r, 10, '#2ef79f', 140, 4, 380);
+
+        // Static Gel Capacitor Relic: fires chain lightning on jump!
+        if (rpg.hasRelic('rel_static')) this.fireChainLightning(p.x, p.y, stats.weaponDmg * 1.5);
+      } else if ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) {
+        const wDir = p.wallStick !== 0 ? p.wallStick : p.lastWallDir;
+        this.spawnGooStrand(p.x + wDir * p.r, p.y, '#34d399');
+        p.vy = -stats.jumpVel * 0.98;
+        p.vx = -wDir * stats.moveSpeed * 1.2;
+        p.wallStick = 0;
+        p.wallStickBuffer = 0;
+        p.jumpBuffer = 0;
+        p.meteorSlamActive = false;
+        this.impulseSquish(0.7, 1.38);
+        sfx.playJump(1.18, p.x);
+        fx.spawnParticles(p.x, p.y, 12, '#34d399', 165, 4, 320);
+      } else if (stats.hasDoubleJump && p.doubleJumpsLeft > 0) {
+        p.vy = -stats.jumpVel * 0.95;
+        p.doubleJumpsLeft--;
+        p.jumpBuffer = 0;
+        p.meteorSlamActive = false;
+        p.flipTimer = 0.44;
+        p.flipType = 'normal';
+        p.flipSpeed = 16;
+        this.impulseSquish(0.74, 1.34);
+        sfx.playJump(1.28, p.x);
+        fx.spawnShockwave(p.x, p.y + 10, '#ffbe3b', 56);
+      }
+    }
+
+    // 3-Substep Physics + 8px Celeste Ledge-Lip Corner Correction
+    const steps = 3;
+    const subDt = dt / steps;
+    let landedPlat: Platform | null = null;
+    p.wallStick = 0;
+
+    for (let s = 0; s < steps; s++) {
+      const prevY = p.y;
+      p.x += p.vx * subDt;
+      p.y += p.vy * subDt;
+
+      if (p.x - p.r < SHAFT_L) {
+        p.x = SHAFT_L + p.r;
+        if (sw.hasIceGrip && moveX < -0.1) {
+          p.wallStick = -1;
+          p.lastWallDir = -1;
+          p.wallStickBuffer = 0.12;
+          this.addWallDecal('L', p.y, '#34d399');
+        }
+        if (p.dashTimer > 0) this.tryCrackSecretWall('L', p.y);
+        p.vx = Math.max(0, p.vx * -0.18);
+      } else if (p.x + p.r > SHAFT_R) {
+        p.x = SHAFT_R - p.r;
+        if (sw.hasIceGrip && moveX > 0.1) {
+          p.wallStick = 1;
+          p.lastWallDir = 1;
+          p.wallStickBuffer = 0.12;
+          this.addWallDecal('R', p.y, '#34d399');
+        }
+        if (p.dashTimer > 0) this.tryCrackSecretWall('R', p.y);
+        p.vx = Math.min(0, p.vx * -0.18);
+      }
+
+      if (p.vy >= 0) {
+        const footPrev = prevY + p.r;
+        const footCurr = p.y + p.r;
+
+        if (
+          this.checkpointPhase === 'lab_intro' ||
+          this.checkpointPhase === 'active_bridge' ||
+          this.checkpointPhase === 'retracting'
+        ) {
+          const hg = this.bridge.openGap / 2;
+          if ((p.x < W / 2 - hg || p.x > W / 2 + hg) && footPrev <= this.bridge.y + 14 && footCurr >= this.bridge.y) {
+            p.y = this.bridge.y - p.r;
+            p.vy = 0;
+            landedPlat = {
+              type: 'bridge',
+              x: SHAFT_L,
+              y: this.bridge.y,
+              w: SHAFT_W,
+              h: 28,
+              vx: 0,
+              railMin: SHAFT_L,
+              railMax: SHAFT_R,
+              angle: 0,
+              angVel: 0,
+              crumbleTimer: 0,
+              crumbling: false,
+              broken: false,
+              bounceSquish: 0,
+              slimeSpots: [],
+              bloodSpots: [],
+              icicles: [],
+            };
+            if (this.checkpointPhase === 'active_bridge' && !this.bridge.triggered) {
+              this.bridge.triggered = true;
+              rpg.sp += 1;
+              rpg.hp = rpg.hasSkill('b5') ? rpg.maxHp : Math.min(rpg.maxHp, rpg.hp + 28);
+              slimeware.coolOverheat(100);
+              sfx.playSkillUnlock();
+              cam.kickZoom(1.05);
+              input.rumble(0.3, 0.5, 160);
+              fx.spawnShockwave(p.x, p.y + 20, '#2ef79f', 165);
+              this.saveCheckpointSuspend();
+              bus.emit('hud:dirty', undefined);
+            }
+            break;
+          }
+        }
+
+        for (let i = 0; i < this.platforms.length; i++) {
+          const pl = this.platforms[i];
+          if (pl.broken) continue;
+          if (p.x + p.r * 0.72 + 8 > pl.x && p.x - p.r * 0.72 - 8 < pl.x + pl.w) {
+            const relX = p.x - (pl.x + pl.w / 2);
+            const surfY = pl.y + (pl.type === 'tipping' ? Math.tan(pl.angle) * relX : 0);
+            if (footPrev <= surfY + 15 && footCurr >= surfY) {
+              if (p.x < pl.x + 6) p.x = pl.x + 6;
+              else if (p.x > pl.x + pl.w - 6) p.x = pl.x + pl.w - 6;
+
+              // Heavy Meteor Slam [B] smashes straight through 1 platform!
+              if (p.meteorSlamActive && pl.type !== 'bounce') {
+                p.meteorSlamActive = false;
+                pl.broken = true;
+                sfx.playExplosion(p.x, rpg.hasRelic('rel_nitro'));
+                cam.addTrauma(0.68);
+                cam.kickZoom(1.08);
+                cam.kickDir(0, 11);
+                cam.flash('#818cf8', 0.18);
+                cam.chroma = 0.75;
+                input.rumble(0.8, 0.5, 160);
+                this.hitstop = 0.045;
+                this.score += 110;
+                this.addFever(14);
+                fx.spawnSlash(p.x, surfY, '#a5b4fc', 155);
+                fx.spawnParticles(p.x, surfY, 28, '#818cf8', 300, 6, 560);
+                fx.spawnGibs(p.x, surfY, 9, '#64748b', '#818cf8');
+                fx.spawnShockwave(p.x, surfY, '#818cf8', rpg.hasRelic('rel_nitro') ? 195 : 135);
+                fx.spawnText(p.x, surfY - 14, '☄ METEOR KROSS!', '#c7d2fe', 17);
+                if (rpg.hasSkill('b3')) {
+                  rpg.gems += 5;
+                  fx.spawnText(p.x, surfY + 16, '+5 💎', '#38e8ff', 14);
+                }
+                // Flip or crush adjacent enemies!
+                const blastR = rpg.hasRelic('rel_nitro') ? 195 : 130;
+                for (const e of this.enemies) {
+                  if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {
+                    e.flippedTimer = 3.5;
+                    e.hp -= stats.stompDmg * (rpg.hasSkill('b3') ? 2.1 : 1.35);
+                    if (e.hp <= 0) this.killEnemy(e, true);
+                  }
+                }
+                continue;
+              }
+
+              if (pl.type === 'bounce') {
+                p.y = surfY - p.r;
+                p.vy = -stats.jumpVel * 1.44;
+                p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+                p.meteorSlamActive = false;
+                p.flipTimer = 0.58;
+                p.flipType = 'normal';
+                p.flipSpeed = 16;
+                this.impulseSquish(0.64, 1.46);
+                pl.bounceSquish = 1.0;
+                sfx.playJump(1.48, p.x);
+                cam.kickZoom(1.04);
+                cam.kickDir(0, -7);
+                input.rumble(0.25, 0.45, 80);
+                fx.spawnShockwave(p.x, surfY, '#e879f9', 88);
+                fx.spawnParticles(p.x, surfY, 16, '#e879f9', 190, 4.5, 300);
+                break;
+              }
+
+              p.y = surfY - p.r;
+              if (!p.onGround && p.vy > 130) {
+                this.impulseSquish(1.4, 0.64);
+                sfx.playSquish(0.95, 0.18, p.x);
+                this.addSurfaceDecal(pl, p.x, 'rgba(46,247,159,0.88)', false);
+                fx.spawnParticles(p.x, surfY, 8, 'rgba(46,247,159,0.88)', 115, 3.8, 360);
+                // Hard landing on same platform flips armored Crystal Beetles onto their backs!
+                if (p.vy > 480 || saveStore.data.selectedClass === 'obsidian') {
+                  for (const e of this.enemies) {
+                    if (!e.dead && e.type === 'beetle' && e.plat === pl) {
+                      e.flippedTimer = 3.8;
+                      e.vy = -180;
+                      fx.spawnText(e.x, e.y - 26, 'SKALBAGGE VÄLT!', '#38e8ff', 14);
+                    }
+                  }
+                }
+              }
+              p.vy = 0;
+              p.meteorSlamActive = false;
+              landedPlat = pl;
+              if (pl.type === 'crumble') pl.crumbling = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (landedPlat) {
+      p.onGround = true;
+      p.groundPlat = landedPlat;
+      p.coyoteTimer = rpg.hasSkill('k2') ? 0.2 : 0.125;
+      p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+      p.flipTimer = 0;
+
+      if (Math.abs(p.vx) > 25 && Math.random() < 34 * dt) {
+        this.addSurfaceDecal(landedPlat, p.x, 'rgba(46,247,159,0.86)', false);
+      }
+      if (landedPlat.type === 'lava' && p.invulnTimer <= 0) {
+        this.damagePlayer(26 * (1 - stats.hazardRes), -410);
+        fx.spawnParticles(p.x, p.y + p.r, 16, '#f97316', 240, 4.5, 320);
+      } else if (landedPlat.type === 'poison') {
+        if (saveStore.data.selectedClass === 'myco') {
+          rpg.hp = Math.min(rpg.maxHp, rpg.hp + 12 * dt);
+        } else if (p.invulnTimer <= 0) {
+          this.damagePlayer(14 * (1 - stats.hazardRes), 0);
+          fx.spawnParticles(p.x, p.y + p.r, 10, '#84cc16', 155, 4, 240);
+        }
+      }
+    } else {
+      p.onGround = false;
+      p.groundPlat = null;
+    }
+
+    if (p.y - p.r <= CEIL_SPIKE_H - 4 && this.checkpointPhase !== 'lab_intro') {
+      p.y = CEIL_SPIKE_H + p.r + 6;
+      this.damagePlayer(42, 370);
+      fx.spawnParticles(p.x, CEIL_SPIKE_H, 26, '#ff2a55', 290, 5.2, 520);
+      fx.spawnText(p.x, CEIL_SPIKE_H + 30, 'TAKKROSSEN!', '#ff3358', 19);
+    }
+    if (p.y > H - p.r - 12) p.y = H - p.r - 12;
+
+    // Update Mitosis Cyber-Slime Clone!
+    if (p.mitosisTimer > 0) {
+      p.mitosisTimer -= dt;
+      const targetCloneX = W - p.x; // Mirrors across shaft or flanks Vex!
+      p.cloneVx += (targetCloneX - p.cloneX) * 9 * dt;
+      p.cloneVx *= Math.pow(0.88, dt * 60);
+      p.cloneVy += ((p.y - 10) - p.cloneY) * 11 * dt;
+      p.cloneVy *= Math.pow(0.88, dt * 60);
+      p.cloneX = Math.max(SHAFT_L + 22, Math.min(SHAFT_R - 22, p.cloneX + p.cloneVx * dt));
+      p.cloneY = Math.max(CEIL_SPIKE_H + 30, Math.min(H - 30, p.cloneY + p.cloneVy * dt));
+    }
+
+    // Harmonic Spring Squash & Stretch Recovery
+    const springK = 215;
+    const damp = 14.2;
+    p.squishVx += ((1 - p.squishX) * springK - p.squishVx * damp) * dt;
+    p.squishVy += ((1 - p.squishY) * springK - p.squishVy * damp) * dt;
+    p.squishX = Math.max(0.55, Math.min(1.55, p.squishX + p.squishVx * dt));
+    p.squishY = Math.max(0.55, Math.min(1.55, p.squishY + p.squishVy * dt));
+
+    // Sandevistan Rainbow / Overdrive Afterimages
+    if (p.dashTimer > 0 || p.flipType === 'hurricane' || rpg.feverTimer > 0 || p.chronoFieldTimer > 0) {
+      const rainbow = ['#ff3358', '#ffbe3b', '#2ef79f', '#38e8ff', '#c074ff'][Math.floor(this.time * 28) % 5];
+      p.afterimages.push({
+        x: p.x,
+        y: p.y,
+        color: p.chronoFieldTimer > 0 && sw.hasSandevistan ? rainbow : rpg.feverTimer > 0 ? '#fde047' : '#38e8ff',
+        alpha: 0.56,
+      });
+      if (p.afterimages.length > 9) p.afterimages.shift();
+    }
+    for (let i = p.afterimages.length - 1; i >= 0; i--) {
+      p.afterimages[i].alpha -= dt * 2.8;
+      if (p.afterimages[i].alpha <= 0) p.afterimages.splice(i, 1);
+    }
+    for (let i = p.gooStrands.length - 1; i >= 0; i--) {
+      p.gooStrands[i].life -= dt;
+      if (p.gooStrands[i].life <= 0) p.gooStrands.splice(i, 1);
+    }
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      this.beams[i].life -= dt;
+      if (this.beams[i].life <= 0) this.beams.splice(i, 1);
+    }
+
+    // Dripping Bioluminescent Gel
+    p.dripTimer -= dt;
+    if (p.dripTimer <= 0 && (Math.abs(p.vx) > 45 || !p.onGround)) {
+      p.dripTimer = 0.068 + Math.random() * 0.075;
+      const c = rpg.feverTimer > 0 ? '#fde047' : p.meteorSlamActive ? '#818cf8' : '#2ef79f';
+      fx.spawnSingleDrip(
+        p.x + (Math.random() - 0.5) * 20,
+        p.y + p.r * 0.72,
+        p.vx * 0.16,
+        45 + Math.random() * 45,
+        2.5 + Math.random() * 2.5,
+        c
+      );
+    }
+
+    p.nucleusX += (-p.vx * 0.015 - p.nucleusX) * Math.min(1, dt * 10);
+    p.nucleusY += (-p.vy * 0.012 - p.nucleusY) * Math.min(1, dt * 10);
+    p.animTime += dt * 18;
+    p.rollPhase += p.vx * dt * 0.085;
+    if (p.flipTimer > 0) {
+      p.flipTimer -= dt;
+      p.spinAngle += p.flipSpeed * dt;
+      if (p.flipTimer <= 0) p.flipType = 'normal';
+    } else p.spinAngle = 0;
+
+    p.eyeBlink -= dt;
+    if (p.eyeBlink < -0.14) p.eyeBlink = 2.2 + Math.random() * 3.0;
+    if (p.hurtAnim > 0) p.mouthState = 'hurt';
+    else if (p.flipTimer > 0 || this.combo >= 3 || rpg.feverTimer > 0) p.mouthState = 'grin';
+    else if (p.vy > 390 || p.y < CEIL_SPIKE_H + 100) p.mouthState = 'o';
+    else if (p.meteorSlamActive || Math.abs(p.vx) > 240) p.mouthState = 'grit';
+    else p.mouthState = 'happy';
+  }
+
+  private updateAimAngle(): void {
+    const p = this.player;
+    if (input.hasManualAim) {
+      p.aimAngle = Math.atan2(input.aimY, input.aimX);
+      return;
+    }
+    // Kiroshi Smart-Lock: automatically tracks the closest threat below or around Vex!
+    let bestAng = Math.PI / 2; // Default straight down (Gunboots ready!)
+    let bestScore = 440;
+    if (this.activeBoss) {
+      bestAng = Math.atan2(this.activeBoss.y - p.y, this.activeBoss.x - p.x);
+      p.aimAngle = bestAng;
+      return;
+    }
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      const belowWeight = e.y >= p.y - 30 ? 0.8 : 1.15;
+      if (d * belowWeight < bestScore) {
+        bestScore = d * belowWeight;
+        bestAng = Math.atan2(e.y - p.y, e.x - p.x);
+      }
+    }
+    p.aimAngle = bestAng;
+  }
+
+  private tryStickyGrapple(stats: ReturnType<typeof rpg.getStats>): void {
+    const p = this.player;
+    // 1. If Parasite Hijack Wetware equipped & an enemy/mech is close, HIJACK IT!
+    if (stats.sw.wetwareKind === 'parasite') {
+      for (const e of this.enemies) {
+        if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
+          p.x = e.x;
+          p.y = e.y;
+          this.killEnemy(e, true);
+          p.hijackTimer = 3.4;
+          p.hijackFireCd = 0.05;
+          achievements.unlock('ach_parasite');
+          sfx.playRipperSurgery();
+          fx.spawnShockwave(p.x, p.y, '#ff3358', 135);
+          fx.spawnText(p.x, p.y - 36, '🔌 PARASITE KROPPSKAPNING!', '#ff3358', 19);
+          return;
+        }
+      }
+    }
+
+    // 2. Grapple to closest Lantern or upper platform ledge!
+    let bestX = 0;
+    let bestY = 0;
+    let bestD = 290;
+    for (const lt of this.lanterns) {
+      const lx = lt.ax + Math.sin(lt.angle) * lt.len;
+      const ly = lt.ay + Math.cos(lt.angle) * lt.len;
+      const d = Math.hypot(lx - p.x, ly - p.y);
+      if (ly < p.y + 40 && d < bestD) {
+        bestD = d;
+        bestX = lx;
+        bestY = ly;
+      }
+    }
+    if (bestD >= 290) {
+      for (const pl of this.platforms) {
+        if (pl.broken || pl.y > p.y - 25) continue;
+        const cx = Math.max(pl.x + 12, Math.min(pl.x + pl.w - 12, p.x + p.facing * 95));
+        const d = Math.hypot(cx - p.x, pl.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          bestX = cx;
+          bestY = pl.y;
+        }
+      }
+    }
+    if (bestD < 290) {
+      p.grappleActive = true;
+      p.grappleX = bestX;
+      p.grappleY = bestY;
+      p.grappleTimer = 0.55;
+      p.meteorSlamActive = false;
+      sfx.playSquish(1.4, 0.22, p.x);
+      input.rumble(0.2, 0.4, 70);
+    }
+  }
+
+  private fireEquippedCyberWeapon(stats: ReturnType<typeof rpg.getStats>): void {
+    const p = this.player;
+    const sw = stats.sw;
+    const plasmaCost = sw.weaponKind === 'railgun' ? 14 : sw.weaponKind === 'graviton' ? 15 : 5.5;
+    if (!rpg.usePlasma(plasmaCost)) return;
+
+    p.fireCdTimer = stats.fireInterval;
+    p.weaponRecoil = 1.0;
+    const isCrit = Math.random() < sw.critChance;
+    const dmg = stats.weaponDmg * (isCrit ? 1.65 : 1.0);
+    const ang = p.aimAngle;
+
+    // ★ PHYSICAL GUNBOOTS RECOIL PROPULSION! ★
+    // Firing downward (sin(ang) > 0.35) pushes Vex upward into the air!
+    if (!p.onGround) {
+      const recoilPush = 215 * sw.recoilLiftMult * (rpg.hasRelic('rel_recoil') ? 1.3 : 1.0);
+      p.vx -= Math.cos(ang) * recoilPush * 0.52;
+      if (Math.sin(ang) > 0.3) {
+        p.vy = Math.min(p.vy - Math.sin(ang) * recoilPush, -240 * sw.recoilLiftMult);
+      }
+    }
+
+    const origins: [number, number][] = [[p.x, p.y]];
+    if (p.mitosisTimer > 0) origins.push([p.cloneX, p.cloneY]);
+
+    sfx.playCyberWeapon(sw.weaponKind, p.x);
+    cam.kickDir(-Math.cos(ang) * 3.5, -Math.sin(ang) * 3.5);
+    input.rumble(0.18, 0.32, 55);
+
+    for (const [ox, oy] of origins) {
+      const mx = ox + Math.cos(ang) * 22;
+      const my = oy + Math.sin(ang) * 22;
+
+      if (sw.weaponKind === 'shotgun') {
+        fx.spawnParticles(mx, my, 8, '#fb923c', 230, 3.6, 180, false, ang, 0.72);
+        // Eject glowing brass shell casing sideways!
+        fx.spawnGibs(ox, oy, 1, '#fbbf24', '#f59e0b');
+        for (let i = -2; i <= 2; i++) {
+          this.fireProjectile(mx, my, ang + i * 0.11, dmg, 'pellet', '#fb923c', 760);
+        }
+      } else if (sw.weaponKind === 'smart') {
+        const count = rpg.hasRelic('rel_quantum') && Math.random() < 0.35 ? 4 : 3;
+        for (let i = 0; i < count; i++) {
+          this.fireProjectile(mx, my, ang + (i - 1) * 0.22, dmg, 'smart', '#38e8ff', 640);
+        }
+      } else if (sw.weaponKind === 'railgun') {
+        const endX = ox + Math.cos(ang) * 950;
+        const endY = oy + Math.sin(ang) * 950;
+        this.beams.push({ x1: mx, y1: my, x2: endX, y2: endY, color: '#fde047', life: 0.24, maxLife: 0.24 });
+        cam.addTrauma(0.38);
+        cam.chroma = 0.65;
+        this.damageAlongRay(mx, my, endX, endY, dmg);
+      } else if (sw.weaponKind === 'monowire') {
+        fx.spawnSlash(ox + Math.cos(ang) * 48, oy + Math.sin(ang) * 48, '#ff3358', 135, ang + Math.PI / 2);
+        // Slice enemies & erase enemy projectiles in a wide cone!
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.x - ox, e.y - oy) < 145) {
+            e.hp -= dmg * 1.25;
+            e.hurtTimer = 0.2;
+            if (e.hp <= 0) this.killEnemy(e, true);
+          }
+        }
+        if (this.activeBoss && Math.hypot(this.activeBoss.x - ox, this.activeBoss.y - oy) < 165) {
+          this.damageBoss(dmg);
+        }
+        this.projectiles = this.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > 145);
+      } else if (sw.weaponKind === 'graviton') {
+        this.fireProjectile(mx, my, ang, dmg, 'graviton', '#c074ff', 440);
+      } else if (sw.weaponKind === 'saw') {
+        this.fireProjectile(mx, my, ang, dmg, 'saw', '#2ef79f', 620, 2);
+      }
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+
+  private fireProjectile(
+    x: number,
+    y: number,
+    ang: number,
+    dmg: number,
+    kind: Projectile['kind'],
+    color: string,
+    speed: number,
+    bounces = 0,
+    fromPlayer = true
+  ): void {
+    this.projectiles.push({
+      x,
+      y,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      r: kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5,
+      dmg,
+      color,
+      life: kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1,
+      fromPlayer,
+      kind,
+      bounces,
+    });
+  }
+
+  private damageAlongRay(x1: number, y1: number, x2: number, y2: number, dmg: number): void {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy || 1;
+    const distToSeg = (px: number, py: number) => {
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    };
+
+    for (const e of this.enemies) {
+      if (!e.dead && distToSeg(e.x, e.y) < e.r + 16) {
+        e.flippedTimer = 2.0; // Pierces right through Beetle/Mech armor!
+        e.hp -= dmg;
+        e.hurtTimer = 0.24;
+        fx.spawnParticles(e.x, e.y, 10, '#fde047', 220, 4, 300);
+        if (e.hp <= 0) this.killEnemy(e, true);
+      }
+    }
+    if (this.activeBoss && distToSeg(this.activeBoss.x, this.activeBoss.y) < this.activeBoss.r + 18) {
+      this.damageBoss(dmg);
+    }
+    for (const pr of this.worldProps) {
+      if (!pr.broken && distToSeg(pr.x, pr.y) < 28) {
+        if (pr.type === 'tnt') this.detonateTNT(pr);
+        else if (pr.type === 'crate' || pr.type === 'crystal') this.smashWorldProp(pr);
+      }
+    }
+    if (x2 <= SHAFT_L + 40) this.tryCrackSecretWall('L', y1 + dy * 0.5);
+    if (x2 >= SHAFT_R - 40) this.tryCrackSecretWall('R', y1 + dy * 0.5);
+  }
+
+  private fireChainLightning(ox: number, oy: number, dmg: number): void {
+    let best: Enemy | null = null;
+    let bd = 280;
+    for (const e of this.enemies) {
+      if (!e.dead) {
+        const d = Math.hypot(e.x - ox, e.y - oy);
+        if (d < bd) {
+          bd = d;
+          best = e;
+        }
+      }
+    }
+    if (best) {
+      this.beams.push({ x1: ox, y1: oy, x2: best.x, y2: best.y, color: '#38e8ff', life: 0.18, maxLife: 0.18 });
+      best.hp -= dmg;
+      best.hurtTimer = 0.2;
+      if (best.hp <= 0) this.killEnemy(best, false);
+    }
+  }
+
+  private tryCrackSecretWall(side: 'L' | 'R', y: number): void {
+    for (const sc of this.secrets) {
+      if (!sc.crackedOpen && sc.side === side && y > sc.y - 45 && y < sc.y + sc.h + 45) {
+        sc.crackedOpen = true;
+        achievements.unlock('ach_secret');
+        const wx = side === 'L' ? SHAFT_L : SHAFT_R;
+        sfx.playExplosion(wx, false);
+        cam.addTrauma(0.5);
+        fx.spawnGibs(wx, sc.y + sc.h * 0.5, 12, '#334155', '#38e8ff');
+        fx.spawnText(wx + (side === 'L' ? 90 : -90), sc.y + 20, '💥 HEMLIG VÄGG SPRÄNGD! 💥', '#38e8ff', 18);
+      }
+    }
+  }
+
+  private updateEnemiesAndBoss(dt: number, wDt: number, stats: ReturnType<typeof rpg.getStats>): void {
+    const p = this.player;
+    const sw = stats.sw;
+    const jumpHeld = input.isHeld('jump');
+
+    // Orbital Saw-Drone melee shredding!
+    const hasOrbitalSaws = sw.weaponKind === 'saw';
+
+    for (const e of this.enemies) {
+      e.anim += wDt * 20;
+      if (e.hurtTimer > 0) e.hurtTimer -= dt;
+      if (e.flippedTimer > 0) e.flippedTimer -= wDt;
+      if (e.dead) {
+        e.deadTimer -= dt;
+        e.y += 180 * dt;
+        continue;
+      }
+
+      // ★ 11 DISTINCT TACTICAL ENEMY STATE MACHINES ★
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (e.type === 'bat' || e.type === 'spore') {
+        e.x += e.vx * wDt;
+        e.y = e.baseY + Math.sin(this.time * (e.type === 'spore' ? 2.4 : 4.8) + e.x * 0.02) * 20;
+        if (e.x < SHAFT_L + 28 || e.x > SHAFT_R - 28) e.vx *= -1;
+        // Bat diagonal sonic swoop when Vex passes underneath!
+        if (e.type === 'bat' && dist < 185 && dy > 20 && e.attackTimer <= 0) {
+          e.attackTimer = 2.2;
+          e.baseY += 65 * wDt;
+          e.vx = Math.sign(dx) * 195;
+        }
+        e.attackTimer -= wDt;
+      } else if (e.type === 'drone') {
+        // Magma Saw-Drone: locks red horizontal laser sight for 0.45s, then charges across shaft!
+        if (e.telegraphTimer > 0) {
+          e.telegraphTimer -= wDt;
+          if (e.telegraphTimer <= 0) {
+            e.vx = (p.x >= e.x ? 1 : -1) * 420;
+            e.stateTimer = 0.75;
+          }
+        } else if (e.stateTimer > 0) {
+          e.stateTimer -= wDt;
+          e.x += e.vx * wDt;
+          if (e.x < SHAFT_L + 28 || e.x > SHAFT_R - 28) {
+            e.vx *= -0.5;
+            e.stateTimer = 0;
+          }
+        } else {
+          e.x += e.vx * 0.45 * wDt;
+          if (e.x < SHAFT_L + 30 || e.x > SHAFT_R - 30) e.vx *= -1;
+          if (Math.abs(dy) < 42 && dist < 380) e.telegraphTimer = 0.48;
+        }
+      } else if (e.type === 'leech') {
+        // Void-Leech: homes toward Vex; latches on to drain Fever unless shaken off by Dash!
+        if (e.latched) {
+          e.x = p.x + Math.sin(this.time * 18) * 18;
+          e.y = p.y + 12;
+          rpg.fever = Math.max(0, rpg.fever - 14 * dt);
+          if (p.dashTimer > 0 || p.flipTimer > 0) {
+            e.latched = false;
+            this.killEnemy(e, true);
+            continue;
+          }
+        } else {
+          const ang = Math.atan2(dy, dx);
+          e.x += Math.cos(ang) * 135 * wDt;
+          e.y += Math.sin(ang) * 135 * wDt;
+        }
+      } else if (e.type === 'prism') {
+        // Prism-Sniper: floats & fires fast laser orbs!
+        e.x += e.vx * wDt;
+        if (e.x < SHAFT_L + 36 || e.x > SHAFT_R - 36) e.vx *= -1;
+        e.attackTimer -= wDt;
+        if (e.attackTimer <= 0 && dist < 430) {
+          e.attackTimer = 2.1;
+          this.fireProjectile(e.x, e.y, Math.atan2(dy, dx), 18, 'laser_orb', '#e879f9', 360, 0, false);
+        }
+      } else if (e.plat && !e.plat.broken) {
+        e.y = e.plat.y - 21;
+        if (e.type === 'turret') {
+          e.vx = dx >= 0 ? 1 : -1;
+          e.attackTimer -= wDt;
+          if (e.attackTimer <= 0 && dist < 440) {
+            e.attackTimer = 2.25;
+            // Shoots STOMPABLE Cryo-Orbs!
+            this.fireProjectile(e.x, e.y - 6, dx >= 0 ? 0 : Math.PI, 16, 'cryo', '#67e8f9', 210, 0, false);
+          }
+        } else if (e.type === 'mimic') {
+          // Pretends to be a crystal vein until Vex gets within 130px!
+          if (dist < 135) {
+            e.attackTimer = 0.5;
+            e.x += Math.sign(dx) * 145 * wDt;
+          }
+        } else if (e.flippedTimer <= 0) {
+          // Spider leap telegraph!
+          if (e.type === 'spider' && dist < 135 && Math.abs(dy) < 40 && e.attackTimer <= 0) {
+            e.attackTimer = 1.6;
+            e.vx = Math.sign(dx) * 210;
+          }
+          if (e.attackTimer > 0) e.attackTimer -= wDt;
+          e.x += e.vx * wDt;
+          if (e.x < e.plat.x + 20) {
+            e.x = e.plat.x + 20;
+            e.vx = Math.abs(e.vx);
+          }
+          if (e.x > e.plat.x + e.plat.w - 20) {
+            e.x = e.plat.x + e.plat.w - 20;
+            e.vx = -Math.abs(e.vx);
+          }
+        }
+      } else {
+        e.y += 330 * wDt;
+      }
+
+      // Orbital Saw-Drone passive shred!
+      if (hasOrbitalSaws && dist < p.r + e.r + 24) {
+        e.hp -= stats.weaponDmg * 2.4 * dt;
+        e.hurtTimer = 0.1;
+        if (e.hp <= 0) {
+          this.killEnemy(e, false);
+          continue;
+        }
+      }
+
+      // Player <-> Enemy Collision & Tactical Counterplay!
+      if (dist < p.r + e.r) {
+        if (e.type === 'leech' && !e.latched && p.dashTimer <= 0 && p.vy <= 30) {
+          e.latched = true;
+          fx.spawnText(p.x, p.y - 28, 'VOID-IGEL! DASHA FÖR ATT LOSSNA!', '#c074ff', 15);
+          continue;
+        }
+
+        //Parasite Auto-Hijack on Dash into Mech or Drone!
+        if (sw.wetwareKind === 'parasite' && p.dashTimer > 0 && (e.type === 'mech' || e.type === 'drone' || e.type === 'beetle')) {
+          p.x = e.x;
+          p.y = e.y;
+          this.killEnemy(e, true);
+          p.hijackTimer = 3.4;
+          p.hijackFireCd = 0.05;
+          achievements.unlock('ach_parasite');
+          sfx.playRipperSurgery();
+          fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
+          fx.spawnText(p.x, p.y - 36, '🔌 MECH KAPAD INIFRÅN!', '#ff3358', 19);
+          continue;
+        }
+
+        const isRazorCut = sw.hasRazorGel && (p.dashTimer > 0 || Math.hypot(p.vx, p.vy) > 540);
+        const isDashKill = p.dashTimer > 0 && (stats.hasPhantomDash || isRazorCut);
+        const isStomp = (p.vy > 28 && p.y < e.y + 14) || p.meteorSlamActive || isDashKill;
+
+        // ★ TACTICAL COUNTERPLAY: ARMORED CRYSTAL BEETLE & RIOT SHIELD MECH ★
+        if (isStomp && e.type === 'beetle' && e.flippedTimer <= 0 && !p.meteorSlamActive && !isDashKill) {
+          // Bounces Vex off the spiky crystal shell without hurting if stomped from above — teaches counterplay!
+          p.vy = -stats.jumpVel * 0.85;
+          sfx.playArmorClang(e.x);
+          fx.spawnParticles(e.x, e.y - 14, 10, '#38e8ff', 190, 3.5, 300);
+          fx.spawnText(e.x, e.y - 32, '🛡 PANSRAD! ANVÄND METEOR [B] / VAPEN / VÄLT!', '#38e8ff', 14);
+          continue;
+        }
+
+        if (!isStomp && e.type === 'mech' && Math.sign(p.x - e.x) === Math.sign(e.vx) && !p.meteorSlamActive) {
+          sfx.playArmorClang(e.x);
+          p.vx = Math.sign(p.x - e.x) * 320;
+          fx.spawnText(e.x, e.y - 30, '🛡 SKÖLD! HOPPA ÖVER / SKJUT BAKIFRÅN!', '#38e8ff', 14);
+          continue;
+        }
+
+        if (isStomp) {
+          const timedFlip = p.jumpBuffer > 0 || (jumpHeld && p.vy > 70);
+          // Perfect parry on charging Saw-Drone!
+          const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
+          const critMul =
+            (timedFlip ? (stats.hasSupernova ? 2.15 : 1.68) : 1.0) *
+            (p.meteorSlamActive ? 1.85 : 1.0) *
+            (droneParry ? 2.5 : 1.0);
+
+          e.hp -= stats.stompDmg * critMul;
+          e.hurtTimer = 0.24;
+
+          this.combo += timedFlip ? 2 : 1;
+          this.comboTimer = stats.comboDur;
+          if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+          this.checkComboMilestones();
+          this.addFever(timedFlip ? 18 : 9);
+          rpg.addPlasma(timedFlip ? 22 : 11);
+
+          if (sw.wetwareKind === 'mitosis' && timedFlip) this.spawnMitosisClone();
+          if (timedFlip && (sw.hasSandevistan || saveStore.data.selectedClass === 'chronozero')) {
+            this.slowMoTimer = 0.34;
+          }
+
+          p.vy = -(stats.jumpVel * (e.type === 'spore' ? 1.42 : timedFlip ? 1.18 : 0.92));
+          p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+          p.meteorSlamActive = false;
+          p.flipTimer = timedFlip ? 0.72 : 0.48;
+          p.flipType = timedFlip ? 'hurricane' : 'normal';
+          p.flipSpeed = timedFlip ? 28 : 15;
+          this.impulseSquish(1.42, 0.62);
+          p.invulnTimer = Math.max(p.invulnTimer, 0.25);
+
+          this.hitstop = timedFlip ? 0.052 : 0.026;
+          cam.addTrauma(timedFlip ? 0.52 : 0.25);
+          cam.kickZoom(timedFlip ? 1.08 : 1.03);
+          cam.kickDir(0, timedFlip ? 10 : 5);
+          input.rumble(timedFlip ? 0.65 : 0.3, timedFlip ? 0.8 : 0.4, timedFlip ? 120 : 65);
+
+          if (timedFlip) {
+            cam.flash('#ffbe3b', 0.14);
+            cam.chroma = 0.65;
+            fx.spawnSlash(e.x, e.y, '#fde047', 148);
+          }
+          sfx.playStomp(this.combo, timedFlip, e.x);
+
+          const sprayAng = Math.atan2(e.y - p.y, e.x - p.x);
+          fx.spawnParticles(e.x, e.y, timedFlip ? 26 : 14, '#dc2626', 300, 5, 560, true, sprayAng, 1.8);
+          if (e.plat) this.addSurfaceDecal(e.plat, e.x, 'rgba(200,22,42,0.92)', true);
+
+          if (droneParry) {
+            fx.spawnText(e.x, e.y - 42, `⚡ SÅG-DRÖNARE PARERAD! x${this.combo}`, '#fde047', 20);
+          } else if (timedFlip) {
+            fx.spawnShockwave(e.x, e.y, '#ffbe3b', 105);
+            fx.spawnText(e.x, e.y - 38, `HURRICANE FLIP! x${this.combo}`, '#ffbe3b', 19);
+          } else {
+            fx.spawnText(e.x, e.y - 28, `CYBER-STOMP! x${this.combo}`, '#2ef79f', 15);
+          }
+
+          if (stats.hasShockwave) {
+            fx.spawnShockwave(e.x, e.y, '#f97316', 155);
+            for (const other of this.enemies) {
+              if (other !== e && !other.dead && Math.hypot(other.x - e.x, other.y - e.y) < 155) {
+                other.flippedTimer = 3.2;
+                other.hp -= 44;
+                if (other.hp <= 0) this.killEnemy(other, timedFlip);
+              }
+            }
+            for (const pr of this.worldProps) {
+              if (!pr.broken && Math.hypot(pr.x - e.x, pr.y - e.y) < 135 && (pr.type === 'crate' || pr.type === 'crystal')) {
+                this.smashWorldProp(pr);
+              }
+            }
+          }
+          if (e.hp <= 0) this.killEnemy(e, timedFlip);
+        } else {
+          this.damagePlayer(e.type === 'drone' || e.type === 'mech' ? 26 : 20, -230);
+          p.vx = (p.x < e.x ? -1 : 1) * 280;
+        }
+      }
+    }
+    this.enemies = this.enemies.filter((e) => (!e.dead || e.deadTimer > 0) && e.y > -130 && e.y < H + 380);
+
+    // ★ 6 MULTI-PHASE BIOME BOSSES ★
+    if (this.activeBoss) {
+      this.updateActiveBoss(dt, wDt, stats);
+    }
+  }
+
+  private spawnBiomeBoss(rosterIdx: number): void {
+    const info = BOSS_ROSTER[rosterIdx];
+    this.activeBoss = {
+      tier: rosterIdx,
+      name: info.name,
+      x: W / 2,
+      y: H + 90,
+      targetY: H * 0.52,
+      vx: 155 + rosterIdx * 24,
+      vy: 0,
+      r: rosterIdx === 5 ? 56 : 48,
+      hp: info.hp,
+      maxHp: info.hp,
+      phase: 1,
+      actionState: 'patrol',
+      stateTimer: 3.2,
+      anim: 0,
+      hurtTimer: 0,
+      cloneOffsets: rosterIdx === 4 ? [-220, 220] : undefined,
+    };
+    sfx.playExplosion(W / 2, true);
+    cam.addTrauma(0.6);
+    input.rumble(0.8, 0.6, 320);
+    bus.emit('boss:spawn', { name: info.name, hp: info.hp, maxHp: info.hp, phase: 1 });
+    bus.emit('comms:show', {
+      speaker: rosterIdx === 5 ? 'OVERSEER-9 // PROJEKT OMEGA' : 'OVERSEER-9 // BOSS-VARNING',
+      avatar: 'AI',
+      text:
+        rosterIdx === 5
+          ? 'JAG ÄR SJÄLVA SCHAKTET, VEX. TAKKROSSEN LOSSNAR — FÖRBERED DIG PÅ TOTAL UTROTNING!'
+          : `${info.name} AKTIVERAD! Skjut med Cyber-Vapen och krossa den lysande reaktorkärnan!`,
+      dur: 5.8,
+      tone: 'overseer',
+    });
+  }
+
+  private updateActiveBoss(dt: number, wDt: number, stats: ReturnType<typeof rpg.getStats>): void {
+    const b = this.activeBoss!;
+    const p = this.player;
+    b.anim += wDt * 18;
+    if (b.hurtTimer > 0) b.hurtTimer -= dt;
+
+    // Phase escalation at 66% and 33% HP!
+    const hpRatio = b.hp / b.maxHp;
+    const newPhase = hpRatio <= 0.34 ? 3 : hpRatio <= 0.67 ? 2 : 1;
+    if (newPhase !== b.phase) {
+      b.phase = newPhase;
+      sfx.playFeverFanfare();
+      cam.addTrauma(0.65);
+      cam.flash('#ff3358', 0.22);
+      fx.spawnShockwave(b.x, b.y, '#ff3358', 220);
+      fx.spawnText(b.x, b.y - 54, `⚠ FAS ${b.phase} OVERDRIVE! ⚠`, '#ff3358', 21);
+      // Drop helpful TNT or Steam Vent platforms into the arena on phase shift!
+      const helperPlat = makePlatform(this.rng, W / 2 - 110, H + 40, 220, 'bounce', this.depth);
+      this.platforms.push(helperPlat);
+      bus.emit('boss:update', { hp: b.hp, maxHp: b.maxHp, phase: b.phase });
+    }
+
+    b.stateTimer -= wDt;
+    const speedMult = 1 + (b.phase - 1) * 0.28;
+
+    if (b.actionState === 'patrol') {
+      b.targetY = H * 0.5 + Math.sin(this.time * 2.1) * 78;
+      b.y += (b.targetY - b.y) * Math.min(1, dt * 3.5);
+      b.x += b.vx * speedMult * wDt;
+      if (b.x < SHAFT_L + 80) {
+        b.x = SHAFT_L + 80;
+        b.vx = Math.abs(b.vx);
+      }
+      if (b.x > SHAFT_R - 80) {
+        b.x = SHAFT_R - 80;
+        b.vx = -Math.abs(b.vx);
+      }
+
+      if (b.stateTimer <= 0) {
+        b.actionState = 'telegraph';
+        b.stateTimer = 0.65;
+        fx.spawnText(b.x, b.y - 58, '⚠ BOSS-ATTACK LADDAS! ⚠', '#fde047', 16);
+      }
+    } else if (b.actionState === 'telegraph') {
+      if (b.stateTimer <= 0) {
+        if (b.tier === 0 || b.tier === 3 || b.tier === 5) {
+          // Wall Drill / Hammer Charge -> Stuns briefly on wall impact!
+          b.actionState = 'charge';
+          b.vx = (p.x >= b.x ? 1 : -1) * 540 * speedMult;
+          b.stateTimer = 1.2;
+        } else {
+          // Radial Cryo / Acid / Prism Barrage!
+          b.actionState = 'laser_sweep';
+          b.stateTimer = 0.8;
+          const shots = 4 + b.phase * 2;
+          for (let i = 0; i < shots; i++) {
+            const a = (i / shots) * Math.PI * 2 + this.time;
+            this.fireProjectile(
+              b.x,
+              b.y,
+              a,
+              20,
+              b.tier === 1 ? 'cryo' : 'laser_orb',
+              b.tier === 1 ? '#67e8f9' : '#ff3358',
+              260 * speedMult,
+              0,
+              false
+            );
+          }
+          sfx.playExplosion(b.x, false);
+        }
+      }
+    } else if (b.actionState === 'charge') {
+      b.x += b.vx * wDt;
+      if (b.x <= SHAFT_L + 70 || b.x >= SHAFT_R - 70) {
+        b.x = Math.max(SHAFT_L + 70, Math.min(SHAFT_R - 70, b.x));
+        b.actionState = 'stunned';
+        b.stateTimer = 1.45;
+        sfx.playExplosion(b.x, false);
+        cam.addTrauma(0.55);
+        fx.spawnText(b.x, b.y - 55, '★ FASTKILAD — KROSSA KÄRNAN! ★', '#2ef79f', 18);
+      }
+    } else if (b.actionState === 'stunned' || b.actionState === 'laser_sweep') {
+      if (b.stateTimer <= 0) {
+        b.actionState = 'patrol';
+        b.vx = (Math.random() < 0.5 ? -1 : 1) * (160 + b.tier * 22);
+        b.stateTimer = Math.max(1.6, 3.0 - b.phase * 0.45);
+      }
+    }
+
+    // Keep safety bounce pads spawning periodically during boss fight so player always has aerial footing!
+    if (this.platforms.length < 5) {
+      this.platforms.push(
+        makePlatform(
+          this.rng,
+          SHAFT_L + this.rng.range(40, SHAFT_W - 220),
+          H + 30,
+          175,
+          this.rng.chance(0.4) ? 'bounce' : 'normal',
+          this.depth
+        )
+      );
+    }
+
+    // Player Stomp on Boss Core!
+    if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) {
+      if ((p.vy > 25 && p.y < b.y + 4) || p.meteorSlamActive || p.dashTimer > 0) {
+        const stompHit = stats.stompDmg * (rpg.hasSkill('v5') ? 2.1 : 1.45) * (p.meteorSlamActive ? 1.6 : 1.0);
+        p.vy = -stats.jumpVel * 1.26;
+        p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+        p.meteorSlamActive = false;
+        p.flipTimer = 0.74;
+        p.flipType = 'hurricane';
+        p.flipSpeed = 28;
+        p.invulnTimer = Math.max(p.invulnTimer, 0.42);
+        this.impulseSquish(1.44, 0.6);
+        this.combo += 2;
+        this.comboTimer = stats.comboDur;
+        this.checkComboMilestones();
+        this.addFever(24);
+        rpg.addPlasma(35);
+        this.hitstop = 0.058;
+        cam.addTrauma(0.65);
+        cam.kickZoom(1.1);
+        cam.kickDir(0, 12);
+        cam.flash('#2ef79f', 0.2);
+        cam.chroma = 0.85;
+        input.rumble(0.85, 0.7, 160);
+        sfx.playStomp(this.combo + 3, true, b.x);
+        fx.spawnSlash(b.x, b.y - 25, '#2ef79f', 170);
+        fx.spawnShockwave(b.x, b.y - 25, '#2ef79f', 135);
+        this.damageBoss(stompHit);
+      } else {
+        this.damagePlayer(26, -250);
+        p.vx = (p.x < b.x ? -1 : 1) * 340;
+      }
+    }
+  }
+
+  private damageBoss(dmg: number): void {
+    const b = this.activeBoss;
+    if (!b) return;
+    b.hp -= dmg;
+    b.hurtTimer = 0.28;
+    fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - 45, `-${Math.round(dmg)}`, '#fde047', 16);
+    bus.emit('boss:update', { hp: Math.max(0, b.hp), maxHp: b.maxHp, phase: b.phase });
+
+    if (b.hp <= 0) {
+      const bossAchIds = ['ach_boss1', 'ach_boss2', 'ach_boss3', 'ach_boss4', 'ach_boss5', 'ach_omega'];
+      if (bossAchIds[b.tier]) achievements.unlock(bossAchIds[b.tier]);
+      const wasFinalOmega = b.tier === 5;
+      const bx = b.x;
+      const by = b.y;
+      sfx.playExplosion(bx, true);
+      cam.addTrauma(1.0);
+      cam.flash('#fde047', 0.36);
+      cam.chroma = 1.0;
+      input.rumble(1.0, 1.0, 500);
+      this.slowMoTimer = 0.65;
+      fx.spawnShockwave(bx, by, '#ffbe3b', 280);
+      fx.spawnGibs(bx, by, 26, '#64748b', '#f97316');
+      fx.spawnParticles(bx, by, 70, '#fde047', 430, 6.5, 420);
+
+      const shards = Math.round((12 + b.tier * 8) * rpg.getStats().sw.shardRewardMult);
+      this.runShardsEarned += shards;
+      saveStore.addCoreShards(shards);
+      rpg.lives += 1;
+      rpg.sp += 2;
+      rpg.gems += 55;
+      this.score += 1800 + b.tier * 600;
+      this.gainXP(180 + b.tier * 60);
+      this.addFever(65);
+      rpg.grantRandomRelic();
+
+      fx.spawnText(bx, by - 32, `👑 BOSS KROSSAD! +1 LIV, +2 SP, +${shards} Ω! 👑`, '#fde047', 21);
+      this.activeBoss = null;
+      bus.emit('boss:defeated', undefined);
+
+      if (wasFinalOmega) {
+        saveStore.data.victories++;
+        saveStore.save();
+        bus.emit('comms:show', {
+          speaker: 'RIPPER-DOC KAELEN // SEGER!',
+          avatar: 'DK',
+          text: 'DU GJORDE DET VEX!! OVERSEER-9 OMEGA ÄR FÖRINTAD! Avgrunden tillhör dig — fortsätt i ENDLESS OVERDRIVE!',
+          dur: 8.5,
+          tone: 'kaelen',
+        });
+      } else {
+        bus.emit('comms:show', {
+          speaker: 'RIPPER-DOC KAELEN // LABB 9',
+          avatar: 'DK',
+          text: `Snyggt krom-arbete Vex! +${shards} Kärnskärvor & en ny Synergi-Relik syntetiserad!`,
+          dur: 5.5,
+          tone: 'kaelen',
+        });
+      }
+      bus.emit('hud:dirty', undefined);
+    }
+  }
+
+  private updateProjectilesAndPickups(dt: number, wDt: number, stats: ReturnType<typeof rpg.getStats>): void {
+    const p = this.player;
+    const jumpHeld = input.isHeld('jump');
+
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const pj = this.projectiles[i];
+      pj.life -= pj.fromPlayer ? dt : wDt;
+      if (pj.life <= 0) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+
+      // Smart-Needle Kiroshi Homing!
+      if (pj.fromPlayer && pj.kind === 'smart') {
+        let targetX: number | null = null;
+        let targetY: number | null = null;
+        let bd = 340;
+        if (this.activeBoss) {
+          targetX = this.activeBoss.x;
+          targetY = this.activeBoss.y;
+        } else {
+          for (const e of this.enemies) {
+            if (!e.dead) {
+              const d = Math.hypot(e.x - pj.x, e.y - pj.y);
+              if (d < bd) {
+                bd = d;
+                targetX = e.x;
+                targetY = e.y;
+              }
+            }
+          }
+        }
+        if (targetX !== null && targetY !== null) {
+          const desired = Math.atan2(targetY - pj.y, targetX - pj.x);
+          const cur = Math.atan2(pj.vy, pj.vx);
+          let diff = desired - cur;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const nextA = cur + Math.max(-11 * dt, Math.min(11 * dt, diff));
+          const sp = Math.hypot(pj.vx, pj.vy);
+          pj.vx = Math.cos(nextA) * sp;
+          pj.vy = Math.sin(nextA) * sp;
+        }
+      }
+
+      // Graviton Black-Hole Vortex Suction!
+      if (pj.fromPlayer && pj.kind === 'graviton') {
+        pj.vx *= Math.pow(0.94, dt * 60);
+        pj.vy *= Math.pow(0.94, dt * 60);
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < 190) {
+            e.x += (pj.x - e.x) * 4.5 * dt;
+            e.y += (pj.y - e.y) * 4.5 * dt;
+            e.hp -= pj.dmg * 0.8 * dt;
+            if (e.hp <= 0) this.killEnemy(e, false);
+          }
+        }
+        for (const pr of this.worldProps) {
+          if (!pr.broken && pr.type === 'tnt' && Math.hypot(pr.x - pj.x, pr.y - pj.y) < 180) {
+            pr.x += (pj.x - pr.x) * 4 * dt;
+            pr.lit = true;
+            pr.fuse = Math.min(pr.fuse || 0.3, 0.3);
+          }
+        }
+      }
+
+      const stepDt = pj.fromPlayer ? dt : wDt;
+      pj.x += pj.vx * stepDt;
+      pj.y += pj.vy * stepDt;
+
+      // Wall bounce or secret wall crack!
+      if (pj.x < SHAFT_L + pj.r || pj.x > SHAFT_R - pj.r) {
+        if (pj.fromPlayer) this.tryCrackSecretWall(pj.x < W / 2 ? 'L' : 'R', pj.y);
+        if (pj.bounces > 0) {
+          pj.bounces--;
+          pj.vx *= -1;
+          pj.x = Math.max(SHAFT_L + pj.r, Math.min(SHAFT_R - pj.r, pj.x));
+        } else {
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (pj.fromPlayer) {
+        let hit = false;
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
+            // Riot Mech blocks front pellets unless Graviton/Saw/flanked!
+            if (e.type === 'mech' && pj.kind === 'pellet' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
+              sfx.playArmorClang(e.x);
+              hit = true;
+              break;
+            }
+            e.hp -= pj.dmg;
+            e.hurtTimer = 0.18;
+            fx.spawnParticles(pj.x, pj.y, 5, pj.color, 150, 3, 250);
+            if (e.hp <= 0) this.killEnemy(e, false);
+            if (pj.kind !== 'graviton' && pj.bounces <= 0) {
+              hit = true;
+              break;
+            } else if (pj.bounces > 0) {
+              pj.bounces--;
+              pj.vy *= -1;
+            }
+          }
+        }
+        if (!hit && this.activeBoss && Math.hypot(this.activeBoss.x - pj.x, this.activeBoss.y - pj.y) < this.activeBoss.r + pj.r) {
+          this.damageBoss(pj.dmg);
+          if (pj.kind !== 'graviton') hit = true;
+        }
+        if (!hit) {
+          for (const pr of this.worldProps) {
+            if (!pr.broken && Math.hypot(pr.x - pj.x, pr.y - pj.y) < 24) {
+              if (pr.type === 'tnt' && !pr.lit) {
+                pr.lit = true;
+                pr.fuse = 0.15;
+                hit = true;
+                break;
+              } else if (pr.type === 'crate' || pr.type === 'crystal') {
+                this.smashWorldProp(pr);
+                hit = true;
+                break;
+              }
+            }
+          }
+        }
+        if (hit) this.projectiles.splice(i, 1);
+      } else {
+        // Enemy Projectile vs Player — note: Cryo-Orbs are STOMPABLE from above for aerial combos!
+        const d = Math.hypot(p.x - pj.x, p.y - pj.y);
+        if (d < p.r + pj.r) {
+          if (pj.kind === 'cryo' && p.vy > 20 && p.y < pj.y + 8) {
+            p.vy = -stats.jumpVel * (jumpHeld ? 1.15 : 0.9);
+            p.flipTimer = 0.52;
+            p.flipType = 'hurricane';
+            p.flipSpeed = 24;
+            this.combo++;
+            this.comboTimer = stats.comboDur;
+            sfx.playCrystalBreak(pj.x);
+            fx.spawnParticles(pj.x, pj.y, 12, '#67e8f9', 200, 4, 300);
+            fx.spawnText(pj.x, pj.y - 24, `IS-STUDS! x${this.combo}`, '#67e8f9', 16);
+            this.projectiles.splice(i, 1);
+          } else {
+            this.damagePlayer(pj.dmg, -190);
+            this.projectiles.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    // Pickups & Prism Laser Relic!
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const pk = this.pickups[i];
+      pk.anim += dt * 16;
+      const dx = p.x - pk.x;
+      const dy = p.y - pk.y;
+      const d = Math.hypot(dx, dy);
+      if (d < stats.magnetRange && d > 1) {
+        pk.x += (dx / d) * 490 * dt;
+        pk.y += (dy / d) * 490 * dt;
+      }
+      if (d < p.r + 20) {
+        slimeware.coolOverheat(12);
+        if (pk.kind === 'gem') {
+          const amt = Math.round(2 * stats.gemMult);
+          rpg.gems += amt;
+          this.score += 35 * (rpg.feverTimer > 0 ? 2 : 1);
+          this.gainXP(11);
+          this.addFever(6);
+          rpg.addPlasma(9);
+          sfx.playGem(pk.x);
+          fx.spawnParticles(pk.x, pk.y, 8, '#38e8ff', 145, 3.6, 200);
+          if (rpg.hasRelic('rel_prism')) {
+            p.gemLaserCounter++;
+            if (p.gemLaserCounter % 3 === 0) this.fireChainLightning(p.x, p.y, stats.weaponDmg * 1.8);
+          }
+        } else if (pk.kind === 'shard') {
+          const amt = Math.max(1, Math.round(2 * stats.sw.shardRewardMult));
+          this.runShardsEarned += amt;
+          saveStore.addCoreShards(amt);
+          rpg.gems += 6;
+          sfx.playCrystalBreak(pk.x);
+          fx.spawnText(pk.x, pk.y - 18, `+${amt} Ω KÄRNSKÄRVA!`, '#c074ff', 16);
+        } else if (pk.kind === 'heal') {
+          rpg.hp = Math.min(rpg.maxHp, rpg.hp + 28);
+          sfx.playSkillUnlock();
+          fx.spawnText(pk.x, pk.y - 16, '+28 HP', '#fb7185', 16);
+        } else if (pk.kind === 'chrono') {
+          p.chronoFieldTimer = 3.2;
+          rpg.addPlasma(45);
+          sfx.playSkillUnlock();
+          fx.spawnText(pk.x, pk.y - 18, '⏱ SANDEVISTAN BOOST!', '#fbbf24', 16);
+        } else if (pk.kind === 'shield') {
+          p.mirrorShieldCd = 0;
+          p.invulnTimer = Math.max(p.invulnTimer, 2.5);
+          rpg.addPlasma(40);
+          sfx.playSkillUnlock();
+          fx.spawnText(pk.x, pk.y - 18, '🛡 BIO-SKÖLD OVERCHARGE!', '#e879f9', 16);
+        }
+        this.pickups.splice(i, 1);
+        bus.emit('hud:dirty', undefined);
+      } else if (pk.y < -70) {
+        this.pickups.splice(i, 1);
+      }
+    }
+  }
+
+  private killEnemy(e: Enemy, timedFlip: boolean): void {
+    if (e.dead) return;
+    e.dead = true;
+    e.deadTimer = 0.55;
+    this.kills++;
+    saveStore.recordKill(e.type);
+    slimeware.coolOverheat(20);
+
+    const stats = rpg.getStats();
+    const mult = (1 + this.combo * 0.55 + (rpg.hasSkill('e3') && timedFlip ? 0.65 : 0)) * (rpg.feverTimer > 0 ? 2 : 1);
+    const pts = Math.round(80 * mult);
+    this.score += pts;
+    rpg.gems += Math.round((e.type === 'mimic' ? 14 : timedFlip ? 4 : 2) * stats.gemMult);
+    this.gainXP(Math.round(20 * mult));
+    rpg.addPlasma(14);
+
+    if (saveStore.data.selectedClass === 'volt9' && !this.player.onGround) {
+      this.player.dashCdTimer *= 0.45;
+    }
+    if (stats.sw.wetwareKind === 'katamari') {
+      this.player.katamariStacks = Math.min(8, this.player.katamariStacks + 1);
+    }
+
+    const healAmt =
+      (stats.hasBloodthirst ? (timedFlip ? 11 : 5) : 0) +
+      (rpg.hasRelic('rel_vamp') && timedFlip ? (rpg.feverTimer > 0 ? 14 : 8) : 0);
+    if (healAmt > 0) rpg.hp = Math.min(rpg.maxHp, rpg.hp + healAmt);
+
+    // Acid Crawler / Acid Nova Relic poison explosion!
+    if (e.type === 'crawler' || rpg.hasRelic('rel_acid_nova')) {
+      fx.spawnShockwave(e.x, e.y, '#84cc16', 110);
+      if (rpg.hasRelic('rel_acid_nova')) {
+        for (const other of this.enemies) {
+          if (!other.dead && Math.hypot(other.x - e.x, other.y - e.y) < 115) {
+            other.hp -= 35;
+          }
+        }
+      }
+    }
+
+    const gc = e.type === 'beetle' ? '#38e8ff' : e.type === 'crawler' ? '#84cc16' : e.type === 'drone' ? '#f97316' : '#7f1d1d';
+    fx.spawnGibs(e.x, e.y, timedFlip ? 11 : 6, gc, '#dc2626');
+    fx.spawnParticles(e.x, e.y, 26, '#dc2626', 310, 5.2, 580, true);
+    fx.spawnText(e.x, e.y - 12, `+${pts}`, '#fde047', 16);
+    bus.emit('hud:dirty', undefined);
+  }
+
+  private detonateTNT(prop: WorldProp): void {
+    prop.broken = true;
+    sfx.playExplosion(prop.x, true);
+    cam.addTrauma(0.88);
+    cam.kickZoom(1.1);
+    cam.flash('#fb923c', 0.28);
+    cam.chroma = 0.9;
+    input.rumble(0.95, 0.75, 240);
+    this.hitstop = 0.052;
+    fx.spawnShockwave(prop.x, prop.y, '#fb923c', 210);
+    fx.spawnShockwave(prop.x, prop.y, '#fef08a', 135);
+    fx.spawnSlash(prop.x, prop.y, '#fde047', 180);
+    fx.spawnParticles(prop.x, prop.y, 44, '#f97316', 370, 6.5, 420);
+    fx.spawnGibs(prop.x, prop.y, 10, '#dc2626', '#1e293b');
+    fx.spawnText(prop.x, prop.y - 24, '💥 BOOM! TNT KEDJA!', '#ffbe3b', 20);
+
+    if (prop.x < SHAFT_L + 160) this.tryCrackSecretWall('L', prop.y);
+    if (prop.x > SHAFT_R - 160) this.tryCrackSecretWall('R', prop.y);
+
+    for (const e of this.enemies) {
+      if (!e.dead && Math.hypot(e.x - prop.x, e.y - prop.y) < 210) {
+        this.combo += 1;
+        this.comboTimer = rpg.getStats().comboDur;
+        this.checkComboMilestones();
+        this.addFever(12);
+        this.killEnemy(e, true);
+      }
+    }
+    if (this.activeBoss && Math.hypot(this.activeBoss.x - prop.x, this.activeBoss.y - prop.y) < 220) {
+      this.damageBoss(135);
+    }
+    for (const o of this.worldProps) {
+      if (o !== prop && !o.broken && Math.hypot(o.x - prop.x, o.y - prop.y) < 195) {
+        if (o.type === 'tnt' && !o.lit) {
+          o.lit = true;
+          o.fuse = 0.14;
+        } else if (o.type === 'crate' || o.type === 'crystal') {
+          this.smashWorldProp(o);
+        }
+      }
+    }
+    const p = this.player;
+    if (Math.hypot(p.x - prop.x, p.y - prop.y) < 175) {
+      p.vy = -675;
+      p.flipTimer = 0.68;
+      p.flipType = 'hurricane';
+      p.flipSpeed = 25;
+      p.invulnTimer = Math.max(p.invulnTimer, 0.4);
+    }
+  }
+
+  private smashWorldProp(pr: WorldProp): void {
+    if (pr.broken) return;
+    const stats = rpg.getStats();
+    if (stats.sw.wetwareKind === 'katamari') {
+      this.player.katamariStacks = Math.min(8, this.player.katamariStacks + 1);
+    }
+    if (pr.type === 'crate') {
+      pr.broken = true;
+      sfx.playWoodBreak(pr.x);
+      cam.addTrauma(0.18);
+      fx.spawnGibs(pr.x, pr.y, 8, '#b45309', '#78350f');
+      const g = Math.round((4 + Math.floor(Math.random() * 3)) * stats.gemMult);
+      rpg.gems += g;
+      this.score += 65;
+      this.gainXP(15);
+      this.addFever(7);
+      rpg.addPlasma(12);
+      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎 LÅDA!`, '#fde68a', 15);
+    } else if (pr.type === 'crystal') {
+      pr.broken = true;
+      sfx.playCrystalBreak(pr.x);
+      cam.addTrauma(0.16);
+      fx.spawnParticles(pr.x, pr.y, 18, '#38e8ff', 220, 4.5, 420);
+      fx.spawnGibs(pr.x, pr.y, 6, '#ecfeff', '#38e8ff');
+      const g = Math.round(6 * stats.gemMult);
+      rpg.gems += g;
+      this.score += 85;
+      this.gainXP(22);
+      this.addFever(10);
+      rpg.addPlasma(18);
+      slimeware.coolOverheat(18);
+      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎 KRISTALLÅDER!`, '#38e8ff', 15);
+    } else if (pr.type === 'relic') {
+      pr.broken = true;
+      const rel = rpg.grantRandomRelic();
+      sfx.playSkillUnlock();
+      cam.kickZoom(1.06);
+      fx.spawnShockwave(pr.x, pr.y, '#fde047', 120);
+      rpg.gems += 15;
+      this.gainXP(80);
+      this.addFever(25);
+      fx.spawnText(
+        pr.x,
+        pr.y - 26,
+        rel ? `🔮 SYNERGI-RELIK: ${rel.name.toUpperCase()}!` : 'BIO-RELIK! +30 💎',
+        '#fde047',
+        17
+      );
+      if (!rel) rpg.gems += 15;
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+
+  private gainXP(amt: number): void {
+    rpg.xp += Math.round(amt * (rpg.hasSkill('v4') ? 1.5 : 1) * (rpg.feverTimer > 0 ? 1.5 : 1));
+    while (rpg.xp >= rpg.xpNext) {
+      rpg.xp -= rpg.xpNext;
+      rpg.level++;
+      rpg.sp++;
+      rpg.xpNext = Math.round(rpg.xpNext * 1.34);
+      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+      sfx.playSkillUnlock();
+      cam.kickZoom(1.06);
+      fx.spawnShockwave(this.player.x, this.player.y, '#2ef79f', 125);
+      fx.spawnText(this.player.x, this.player.y - 40, `LEVEL ${rpg.level}! +1 SKILL POINT`, '#2ef79f', 19);
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+
+  private triggerCheckpointBridge(): void {
+    this.checkpointPhase = 'active_bridge';
+    this.riskOverloadActive = false;
+    this.bridge = { y: H + 40, targetY: H * 0.67, openGap: 0, triggered: false };
+    this.enemies = this.enemies.filter((e) => e.y < H * 0.46);
+    fx.spawnText(W / 2, H * 0.46, 'UTPOST-BRO & RIPPERDOC FÄLLS UT!', '#2ef79f', 22);
+    bus.emit('comms:show', {
+      speaker: 'RIPPER-DOC KAELEN // UTPOST-AUTODOC',
+      avatar: 'DK',
+      text: `Utpost säkrad! Öppna min Ripper-Pod [${input.glyph('interact')}] för nya Thrusters, Cyber-Vapen & DNA innan du drar undan bron!`,
+      dur: 5.5,
+      tone: 'kaelen',
+    });
+    bus.emit('hud:dirty', undefined);
+  }
+
+  damagePlayer(rawAmount: number, knockY = 0, bypassMirror = false): void {
+    const p = this.player;
+    if (p.invulnTimer > 0 || this.mode !== 'playing') return;
+    const stats = rpg.getStats();
+
+    // Katamari Scrap-Armor absorbs 1 hit per 3 stacks!
+    if (!bypassMirror && p.katamariStacks >= 3) {
+      p.katamariStacks -= 3;
+      p.invulnTimer = 0.9;
+      sfx.playArmorClang(p.x);
+      fx.spawnShockwave(p.x, p.y, '#fbbf24', 120);
+      fx.spawnText(p.x, p.y - 30, '⚙ SKROTPANSAR ABSORBERADE TRÄFF!', '#fbbf24', 16);
+      return;
+    }
+
+    // Reactive Mirror-Chrome Implant reflects hit every 12s!
+    if (!bypassMirror && stats.sw.hasMirrorShield && p.mirrorShieldCd <= 0) {
+      p.mirrorShieldCd = 12.0;
+      p.invulnTimer = 1.15;
+      if (knockY !== 0) p.vy = knockY;
+      sfx.playExplosion(p.x, false);
+      cam.addTrauma(0.5);
+      cam.flash('#e879f9', 0.22);
+      cam.chroma = 0.7;
+      fx.spawnShockwave(p.x, p.y, '#e879f9', 170);
+      fx.spawnText(p.x, p.y - 30, '🛡 SPEGEL-KROM REFLEKTERADE!', '#e879f9', 17);
+      for (const e of this.enemies) {
+        if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 170) {
+          e.hp -= 85;
+          if (e.hp <= 0) this.killEnemy(e, true);
+        }
+      }
+      return;
+    }
+
+    const amount = rawAmount * stats.sw.damageTakenMult;
+    rpg.hp -= amount;
+    p.invulnTimer = 1.05;
+    p.hurtAnim = 0.48;
+    cam.addTrauma(0.68);
+    cam.flash('#ff2a55', 0.28);
+    cam.chroma = 1.0;
+    input.rumble(0.85, 0.6, 210);
+    this.hitstop = 0.056;
+    this.combo = 0;
+    this.comboMilestoneTier = 0;
+    sfx.playHurt();
+    this.impulseSquish(1.42, 0.62);
+    fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);
+    fx.spawnParticles(p.x, p.y, 14, '#2ef79f', 190, 4.2, 480, true);
+    fx.spawnText(p.x, p.y - 26, `-${Math.round(amount)} HP`, '#ff3358', 17);
+    if (knockY !== 0) p.vy = knockY;
+
+    if (rpg.hp <= 0) {
+      rpg.lives--;
+      if (rpg.lives > 0) {
+        rpg.hp = rpg.maxHp;
+        slimeware.overheat = 0;
+        p.invulnTimer = 2.2;
+        p.y = Math.max(195, Math.min(H * 0.48, p.y));
+        p.vy = -310;
+        fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
+        fx.spawnText(p.x, p.y - 44, `RESERV-KÄRNA AKTIVERAD! (${rpg.lives} KVAR)`, '#ffbe3b', 20);
+      } else {
+        rpg.hp = 0;
+        this.mode = 'gameover';
+        sfx.isPlaying = false;
+        achievements.clearSuspendedRun();
+        saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
+        bus.emit('screen:changed', { top: 'gameover' });
+      }
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+
+  saveCheckpointSuspend(): void {
+    achievements.saveSuspendedRun({
+      seed: this.rng.seedString,
+      depth: this.depth,
+      score: this.score,
+      kills: this.kills,
+      zoneIdx: this.zoneIdx,
+      nextCheckpointDepth: this.nextCheckpointDepth,
+      nextBossRosterIdx: this.nextBossRosterIdx,
+      level: rpg.level,
+      xp: rpg.xp,
+      xpNext: rpg.xpNext,
+      sp: rpg.sp,
+      gems: rpg.gems,
+      lives: rpg.lives,
+      hp: rpg.hp,
+      maxHp: rpg.maxHp,
+      unlockedSkills: [...rpg.unlockedSkills],
+      relics: [...rpg.relics],
+      equippedSlimeware: { ...slimeware.equipped },
+      slimewareLevels: { ...slimeware.levels },
+    });
+  }
+
+  resumeSuspendedRun(): boolean {
+    const snap = achievements.loadSuspendedRun();
+    if (!snap) return false;
+    this.startRun(snap.seed, false);
+    this.depth = snap.depth;
+    this.score = snap.score;
+    this.displayedScore = snap.score;
+    this.kills = snap.kills;
+    this.zoneIdx = snap.zoneIdx;
+    this.nextCheckpointDepth = snap.nextCheckpointDepth;
+    this.nextBossRosterIdx = snap.nextBossRosterIdx;
+    this.checkpointPhase = 'active_bridge';
+    this.bridge = { y: H * 0.67, targetY: H * 0.67, openGap: 0, triggered: true };
+    this.player.x = W / 2;
+    this.player.y = this.bridge.y - this.player.r;
+    this.player.prevX = this.player.x;
+    this.player.prevY = this.player.y;
+
+    rpg.level = snap.level;
+    rpg.xp = snap.xp;
+    rpg.xpNext = snap.xpNext;
+    rpg.sp = snap.sp;
+    rpg.gems = snap.gems;
+    rpg.lives = snap.lives;
+    rpg.hp = snap.hp;
+    rpg.maxHp = snap.maxHp;
+    rpg.unlockedSkills = new Set(snap.unlockedSkills);
+    rpg.relics = [...snap.relics];
+    Object.assign(slimeware.equipped, snap.equippedSlimeware);
+    Object.values(snap.equippedSlimeware).forEach((id) => slimeware.unlocked.add(id));
+    slimeware.levels = { ...snap.slimewareLevels };
+
+    sfx.zone = this.zoneIdx;
+    bus.emit('hud:dirty', undefined);
+    return true;
+  }
+
+  private spawnGooStrand(ax: number, ay: number, color: string): void {
+    if (this.player.gooStrands.length > 6) this.player.gooStrands.shift();
+    this.player.gooStrands.push({ ax, ay, color, life: 0.28, maxLife: 0.28 });
+  }
+
+  private buildRenderState(rx: number, ry: number): SlimeRenderState {
+    const p = this.player;
+    let bestE: Enemy | null = null;
+    let bd = 230;
+    for (const e of this.enemies) {
+      if (!e.dead) {
+        const d = Math.hypot(e.x - rx, e.y - ry);
+        if (d < bd) {
+          bd = d;
+          bestE = e;
+        }
+      }
+    }
+    return {
+      x: rx,
+      y: ry,
+      vx: p.vx,
+      vy: p.vy,
+      r: p.r,
+      facing: p.facing,
+      squishX: p.squishX,
+      squishY: p.squishY,
+      spinAngle: p.spinAngle,
+      flipTimer: p.flipTimer,
+      flipType: p.flipType,
+      wallStick: p.wallStick,
+      onGround: p.onGround,
+      hurtAnim: p.hurtAnim,
+      invulnTimer: p.invulnTimer,
+      aimAngle: p.aimAngle,
+      weaponRecoil: p.weaponRecoil,
+      dashTimer: p.dashTimer,
+      meteorSlamActive: p.meteorSlamActive,
+      chronoFieldTimer: p.chronoFieldTimer,
+      feverActive: rpg.feverTimer > 0,
+      combo: this.combo,
+      eyeBlink: p.eyeBlink,
+      mouthState: p.mouthState,
+      nucleusX: p.nucleusX,
+      nucleusY: p.nucleusY,
+      grappleActive: p.grappleActive,
+      grappleX: p.grappleX,
+      grappleY: p.grappleY,
+      katamariStacks: p.katamariStacks,
+      mirrorShieldReady: p.mirrorShieldCd <= 0,
+      nearestEnemyX: bestE ? bestE.x : null,
+      nearestEnemyY: bestE ? bestE.y : null,
+    };
+  }
+
+  // ================= AAA MULTI-PASS RENDERER (SCENE + SHADOWED LIGHTS + WEBGL2 BLOOM/SHADERS) =================
+  render(alpha: number): void {
+    const ctx = this.sceneCtx;
+    const zone = ZONES[this.zoneIdx];
+    const p = this.player;
+    const sw = slimeware.computeStats();
+
+    // 120Hz Smooth Render Alpha Interpolation!
+    const rx = this.mode === 'playing' ? p.prevX + (p.x - p.prevX) * alpha : p.x;
+    const ry = this.mode === 'playing' ? p.prevY + (p.y - p.prevY) * alpha : p.y;
+
+    ctx.save();
+    ctx.fillStyle = zone.bgTop;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.translate(W / 2 + cam.shakeX, H / 2 + cam.shakeY);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.rotate(cam.rot);
+    ctx.translate(-W / 2 + cam.offX, -H / 2 + cam.offY);
+
+    const bg = ctx.createLinearGradient(0, -80, 0, H + 80);
+    bg.addColorStop(0, zone.bgTop);
+    bg.addColorStop(1, zone.bgBot);
+    ctx.fillStyle = bg;
+    ctx.fillRect(-90, -90, W + 180, H + 180);
+
+    // Parallax Cyberpunk Shaft Struts
+    const farOff = (this.depth * 8.5) % 240;
+    for (let y = -farOff - 240; y < H + 260; y += 240) {
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillRect(SHAFT_L + 90, y, 38, 240);
+      ctx.fillRect(SHAFT_R - 128, y, 38, 240);
+      ctx.fillRect(SHAFT_L, y + 100, SHAFT_W, 28);
+      ctx.strokeStyle = 'rgba(0,0,0,0.34)';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(SHAFT_L + 128, y + 125);
+      ctx.lineTo(SHAFT_L + 195, y + 190);
+      ctx.moveTo(SHAFT_R - 128, y + 125);
+      ctx.lineTo(SHAFT_R - 195, y + 190);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(56,232,255,0.09)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(SHAFT_L + 260, y);
+      ctx.lineTo(SHAFT_L + 260, y + 190);
+      ctx.moveTo(SHAFT_R - 260, y + 30);
+      ctx.lineTo(SHAFT_R - 260, y + 220);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    for (const m of this.bgMotes) {
+      ctx.fillStyle = rpg.feverTimer > 0 ? '#fde047' : zone.accent;
+      ctx.globalAlpha = m.a;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Swinging Grapple Lanterns
+    for (const lt of this.lanterns) {
+      const lx = lt.ax + Math.sin(lt.angle) * lt.len;
+      const ly = lt.ay + Math.cos(lt.angle) * lt.len;
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(lt.ax, lt.ay);
+      ctx.lineTo(lx, ly);
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(lx - 7, ly - 10, 14, 18);
+      ctx.fillStyle = lt.color;
+      ctx.fillRect(lx - 4.5, ly - 6, 9, 10);
+    }
+
+    for (const pl of this.platforms) this.drawPlatformAAA(ctx, pl);
+
+    for (const pr of this.worldProps) {
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      if (pr.type === 'tnt' && pr.lit) {
+        const fl = Math.floor(this.time * 24) % 2 === 0;
+        ctx.scale(fl ? 1.15 : 1.0, fl ? 1.15 : 1.0);
+      }
+      const img = sprites.props[pr.type];
+      if (img) ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      ctx.restore();
+    }
+
+    if (
+      this.checkpointPhase === 'lab_intro' ||
+      this.checkpointPhase === 'active_bridge' ||
+      this.checkpointPhase === 'retracting'
+    ) {
+      this.drawCheckpointBridgeAAA(ctx);
+    }
+
+    for (const pk of this.pickups) {
+      const row =
+        pk.kind === 'gem'
+          ? 0
+          : pk.kind === 'heal'
+          ? 1
+          : pk.kind === 'chrono'
+          ? 5
+          : pk.kind === 'shield'
+          ? 6
+          : pk.kind === 'shard'
+          ? 7
+          : 3;
+      sprites.drawFrame(ctx, 'pickups', row, pk.anim, pk.x, pk.y + Math.sin(this.time * 4.5 + pk.x) * 4, 44, 44);
+    }
+
+    // Enemies + Drone Laser Sights + Hurricane Target Rings!
+    for (const e of this.enemies) {
+      if (e.type === 'drone' && e.telegraphTimer > 0 && !e.dead) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 51, 88, 0.78)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(SHAFT_L, e.y);
+        ctx.lineTo(SHAFT_R, e.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+      let row = e.dead ? 3 : e.hurtTimer > 0 ? 2 : e.attackTimer > 0 || e.telegraphTimer > 0 ? 1 : 0;
+      if (e.type === 'beetle') row = e.dead ? 3 : e.hurtTimer > 0 ? 2 : e.flippedTimer > 0 ? 1 : 0;
+      sprites.drawFrame(ctx, e.type, row, e.anim, e.x, e.y, 72, 72, e.vx < 0, e.dead ? 0 : e.vx * 0.0009);
+
+      if (!e.dead && p.vy > 65 && ry < e.y && Math.abs(rx - e.x) < 68 && e.y - ry < 135) {
+        const prox = 1 - Math.min(1, (e.y - ry) / 135);
+        ctx.save();
+        ctx.strokeStyle = prox > 0.62 ? '#ffbe3b' : 'rgba(56,232,255,0.72)';
+        ctx.lineWidth = prox > 0.62 ? 3.8 : 2;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, 46 - prox * 19, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (!e.dead && e.hp < e.maxHp) {
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(e.x - 20, e.y - 36, 40, 5);
+        ctx.fillStyle = '#ff3358';
+        ctx.fillRect(e.x - 20, e.y - 36, 40 * Math.max(0, e.hp / e.maxHp), 5);
+      }
+    }
+
+    // Multi-Phase Biome Boss (+ Prism Seraph Clones!)
+    if (this.activeBoss) {
+      const b = this.activeBoss;
+      if (b.cloneOffsets && b.phase >= 2) {
+        for (const ox of b.cloneOffsets) {
+          const cx = Math.max(SHAFT_L + 60, Math.min(SHAFT_R - 60, b.x + ox));
+          ctx.save();
+          ctx.globalAlpha = 0.46;
+          sprites.drawFrame(ctx, 'boss', b.tier, b.anim, cx, b.y, 152, 152, b.vx < 0);
+          ctx.restore();
+        }
+      }
+      sprites.drawFrame(
+        ctx,
+        'boss',
+        b.tier,
+        b.anim,
+        b.x,
+        b.y,
+        b.tier === 5 ? 176 : 156,
+        b.tier === 5 ? 176 : 156,
+        b.vx < 0,
+        b.vx * 0.0007
+      );
+      ctx.save();
+      ctx.strokeStyle = b.actionState === 'stunned' ? '#fde047' : '#2ef79f';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y - 34, 18 + Math.sin(this.time * 11) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Railgun / Blink / Chain-Lightning Beams
+    for (const bm of this.beams) {
+      const prog = bm.life / bm.maxLife;
+      ctx.save();
+      ctx.globalAlpha = prog;
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 14 * prog;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bm.x1, bm.y1);
+      ctx.lineTo(bm.x2, bm.y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5 * prog;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Projectiles
+    for (const pj of this.projectiles) {
+      ctx.save();
+      ctx.translate(pj.x, pj.y);
+      if (pj.kind === 'graviton') {
+        ctx.fillStyle = '#090214';
+        ctx.beginPath();
+        ctx.arc(0, 0, pj.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c074ff';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = pj.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, pj.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(0, 0, pj.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Goo Strands & Afterimages
+    for (const st of p.gooStrands) {
+      ctx.save();
+      ctx.globalAlpha = st.life / st.maxLife;
+      ctx.strokeStyle = st.color;
+      ctx.lineWidth = 5.5 * (st.life / st.maxLife);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry + 8);
+      ctx.quadraticCurveTo((rx + st.ax) / 2, (ry + st.ay) / 2 + 12, st.ax, st.ay);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const ai of p.afterimages) {
+      ctx.save();
+      ctx.globalAlpha = ai.alpha * 0.45;
+      ctx.fillStyle = ai.color;
+      ctx.beginPath();
+      ctx.arc(ai.x, ai.y, p.r * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Draw Mitosis Cyber-Clone + Main Translucent XPBD Soft-Body Vex (or Parasite Hijacked Mech!)
+    const rState = this.buildRenderState(rx, ry);
+    if (p.mitosisTimer > 0) {
+      softSlime.drawSlimeBody(ctx, { ...rState, x: p.cloneX, y: p.cloneY }, sw, this.time, true);
+    }
+    if (p.hijackTimer > 0) {
+      sprites.drawFrame(ctx, 'mech', 1, this.time * 24, rx, ry, 92, 92, p.facing < 0);
+      ctx.save();
+      ctx.strokeStyle = '#ff3358';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 36 + Math.sin(this.time * 25) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      softSlime.drawSlimeBody(ctx, rState, sw, this.time, false);
+    }
+
+    // Zero-GC Particles, Gibs, Impact Slashes & Shockwaves
+    fx.renderWorld(ctx);
+
+    this.drawShaftWallsAndSecretsAAA(ctx);
+    if (this.checkpointPhase !== 'lab_intro') {
+      this.drawCeilingSpikesAAA(ctx, ry);
+    }
+
+    fx.renderTexts(ctx);
+    ctx.restore();
+
+    // Speedlines & Screen Flash on Scene Buffer
+    if (p.vy > 560 || p.dashTimer > 0 || rpg.feverTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = rpg.feverTimer > 0 ? 'rgba(253,224,71,0.18)' : 'rgba(200,245,255,0.14)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 15; i++) {
+        const sx = SHAFT_L + ((i * 97 + Math.floor(this.time * 420)) % SHAFT_W);
+        const sy = (i * 73 + this.time * 1150) % H;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx, sy + 60);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (cam.flashAlpha > 0) {
+      ctx.fillStyle = cam.flashColor;
+      ctx.globalAlpha = cam.flashAlpha;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
+    // PASS 2: DYNAMIC 2D LIGHTING WITH PLATFORM SHADOW OCCLUSION!
+    this.renderShadowedLightingPass(rx, ry);
+
+    // PASS 3: WEBGL2 GPU SHADER COMPOSITE (HDR BLOOM, HEAT-HAZE, CHROMATIC SPLIT, OVERCLOCK GLITCH!)
+    if (this.postFx.enabled) {
+      this.postFx.present(
+        this.sceneCanvas,
+        this.lightCanvas,
+        this.time,
+        cam.chroma,
+        cam.glitch,
+        this.zoneIdx,
+        rpg.feverTimer > 0,
+        p.chronoFieldTimer > 0
+      );
+    } else if (this.fallbackCtx) {
+      this.fallbackCtx.drawImage(this.sceneCanvas, 0, 0);
+      this.fallbackCtx.save();
+      this.fallbackCtx.globalCompositeOperation = 'screen';
+      this.fallbackCtx.drawImage(this.lightCanvas, 0, 0, W, H);
+      this.fallbackCtx.restore();
+    }
+  }
+
+  private renderShadowedLightingPass(rx: number, ry: number): void {
+    const lctx = this.lightCtx;
+    lctx.clearRect(0, 0, this.lightCanvas.width, this.lightCanvas.height);
+    lctx.globalCompositeOperation = 'lighter';
+
+    const addL = (x: number, y: number, r: number, col: string) => {
+      const lx = x * 0.5;
+      const ly = y * 0.5;
+      const lr = r * 0.5;
+      const g = lctx.createRadialGradient(lx, ly, 2, lx, ly, lr);
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      lctx.fillStyle = g;
+      lctx.beginPath();
+      lctx.arc(lx, ly, lr, 0, Math.PI * 2);
+      lctx.fill();
+    };
+
+    const pc =
+      rpg.feverTimer > 0
+        ? 'rgba(253,224,71,0.52)'
+        : this.player.meteorSlamActive
+        ? 'rgba(129,140,248,0.46)'
+        : 'rgba(46,247,159,0.40)';
+    addL(rx, ry, rpg.feverTimer > 0 ? 270 : 215, pc);
+    if (this.player.mitosisTimer > 0) addL(this.player.cloneX, this.player.cloneY, 150, 'rgba(46,247,159,0.34)');
+
+    for (const lt of this.lanterns) {
+      const lx = lt.ax + Math.sin(lt.angle) * lt.len;
+      const ly = lt.ay + Math.cos(lt.angle) * lt.len;
+      addL(lx, ly, 185, lt.color === '#f97316' ? 'rgba(249,115,22,0.36)' : 'rgba(255,196,80,0.34)');
+    }
+    for (const pr of this.worldProps) {
+      if (pr.type === 'crystal') addL(pr.x, pr.y, 120, 'rgba(56,232,255,0.32)');
+      else if (pr.type === 'relic') addL(pr.x, pr.y, 135, 'rgba(253,224,71,0.36)');
+      else if (pr.type === 'autodoc') addL(pr.x, pr.y, 150, 'rgba(46,247,159,0.38)');
+      else if (pr.type === 'tnt' && pr.lit) addL(pr.x, pr.y, 155, 'rgba(255,90,40,0.46)');
+    }
+    for (const pl of this.platforms) {
+      if (pl.type === 'lava') addL(pl.x + pl.w / 2, pl.y, 155, 'rgba(249,115,22,0.32)');
+      else if (pl.type === 'poison') addL(pl.x + pl.w / 2, pl.y, 115, 'rgba(132,204,22,0.24)');
+      else if (pl.type === 'bounce') addL(pl.x + pl.w / 2, pl.y, 125, 'rgba(232,121,249,0.32)');
+      else if (pl.type === 'rail') addL(pl.x + pl.w / 2, pl.y, 120, 'rgba(56,232,255,0.22)');
+    }
+    for (const bm of this.beams) {
+      addL((bm.x1 + bm.x2) * 0.5, (bm.y1 + bm.y2) * 0.5, 190, 'rgba(253,224,71,0.45)');
+    }
+    if (this.activeBoss) addL(this.activeBoss.x, this.activeBoss.y - 25, 200, 'rgba(46,247,159,0.40)');
+
+    // ★ SOFT 2D PLATFORM SHADOW PENUMBRA OCCLUSION! ★
+    // Platforms cast soft trapezoidal shadow umbras downward away from Vex's bioluminescent light!
+    lctx.globalCompositeOperation = 'destination-out';
+    lctx.fillStyle = 'rgba(0,0,0,0.34)';
+    for (const pl of this.platforms) {
+      if (pl.y <= ry + 12 || pl.y - ry > 290 || pl.type === 'lava') continue;
+      const x1 = pl.x * 0.5;
+      const x2 = (pl.x + pl.w) * 0.5;
+      const py = (pl.y + pl.h) * 0.5;
+      const dx1 = (x1 - rx * 0.5) * 0.7;
+      const dx2 = (x2 - rx * 0.5) * 0.7;
+      lctx.beginPath();
+      lctx.moveTo(x1, py);
+      lctx.lineTo(x2, py);
+      lctx.lineTo(x2 + dx2, py + 75);
+      lctx.lineTo(x1 + dx1, py + 75);
+      lctx.closePath();
+      lctx.fill();
+    }
+    lctx.globalCompositeOperation = 'source-over';
+  }
+
+  private drawPlatformAAA(ctx: CanvasRenderingContext2D, pl: Platform): void {
+    ctx.save();
+    if (pl.type === 'moving') {
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(pl.railMin, pl.y + pl.h / 2);
+      ctx.lineTo(pl.railMax, pl.y + pl.h / 2);
+      ctx.stroke();
+    }
+    const cx = pl.x + pl.w / 2;
+    const cy = pl.y + pl.h / 2;
+    ctx.translate(cx, cy);
+    if (pl.angle !== 0) ctx.rotate(pl.angle);
+    if (pl.type === 'crumble' && pl.crumbling) ctx.translate((Math.random() - 0.5) * 5, 0);
+    if (pl.bounceSquish > 0) ctx.scale(1 + pl.bounceSquish * 0.16, 1 - pl.bounceSquish * 0.28);
+
+    const hw = pl.w / 2;
+    const hh = pl.h / 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    rrect(ctx, -hw + 2, -hh + 7, pl.w, pl.h, 6);
+    ctx.fill();
+
+    if (pl.type === 'rail') {
+      // Cyberpunk Magnetic Grind-Rail!
+      const gr = ctx.createLinearGradient(0, -hh, 0, hh);
+      gr.addColorStop(0, '#ecfeff');
+      gr.addColorStop(0.35, '#0284c7');
+      gr.addColorStop(1, '#0f172a');
+      ctx.fillStyle = gr;
+      rrect(ctx, -hw, -hh, pl.w, pl.h * 0.75, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#38e8ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Animated chevrons showing speed boost!
+      ctx.fillStyle = '#fde047';
+      const shift = Math.floor(this.time * 90) % 28;
+      for (let x = -hw + 12 + shift; x < hw - 12; x += 28) {
+        ctx.fillRect(x, -4, 8, 3);
+      }
+    } else if (pl.type === 'lava' || pl.type === 'poison' || pl.type === 'normal') {
+      ctx.save();
+      rrect(ctx, -hw, -hh, pl.w, pl.h, 6);
+      ctx.clip();
+      const rowY = pl.type === 'lava' ? 0 : pl.type === 'poison' ? 24 : 48;
+      const scroll = pl.type === 'normal' ? 0 : Math.floor(this.time * 44) % 256;
+      ctx.drawImage(sprites.sheets.envFx.canvas, 0, rowY, 256, 24, -hw - scroll, -hh, 256, pl.h);
+      ctx.drawImage(sprites.sheets.envFx.canvas, 0, rowY, 256, 24, -hw - scroll + 256, -hh, 256, pl.h);
+      ctx.restore();
+      ctx.strokeStyle = pl.type === 'lava' ? '#fde047' : pl.type === 'poison' ? '#d9f99d' : '#94a3b8';
+      ctx.lineWidth = 1.8;
+      rrect(ctx, -hw, -hh, pl.w, pl.h, 6);
+      ctx.stroke();
+    } else {
+      const gr = ctx.createLinearGradient(0, -hh, 0, hh);
+      if (pl.type === 'ice') {
+        gr.addColorStop(0, '#ecfeff');
+        gr.addColorStop(0.35, '#22d3ee');
+        gr.addColorStop(1, '#155e75');
+      } else if (pl.type === 'tipping') {
+        gr.addColorStop(0, '#fde68a');
+        gr.addColorStop(0.35, '#d97706');
+        gr.addColorStop(1, '#451a03');
+      } else if (pl.type === 'moving') {
+        gr.addColorStop(0, '#bfdbfe');
+        gr.addColorStop(0.35, '#2563eb');
+        gr.addColorStop(1, '#1e1b4b');
+      } else if (pl.type === 'crumble') {
+        gr.addColorStop(0, '#d6d3d1');
+        gr.addColorStop(0.45, '#78716c');
+        gr.addColorStop(1, '#292524');
+      } else {
+        gr.addColorStop(0, '#f5d0fe');
+        gr.addColorStop(0.4, '#c026d3');
+        gr.addColorStop(1, '#4a044e');
+      }
+      ctx.fillStyle = gr;
+      rrect(ctx, -hw, -hh, pl.w, pl.h, pl.type === 'bounce' ? 12 : 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.5;
+      rrect(ctx, -hw, -hh, pl.w, pl.h, pl.type === 'bounce' ? 12 : 6);
+      ctx.stroke();
+
+      if (pl.type === 'ice') {
+        ctx.fillStyle = 'rgba(165,243,252,0.82)';
+        for (const ic of pl.icicles) {
+          ctx.beginPath();
+          ctx.moveTo(-hw + ic.rx - 4, hh);
+          ctx.lineTo(-hw + ic.rx, hh + ic.h);
+          ctx.lineTo(-hw + ic.rx + 4, hh);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    // Pulsing Laser Gate Emitter above platform!
+    if (pl.hasLaserGate) {
+      const hot = Math.sin(pl.laserPhase || 0) > 0.35;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-hw + 4, -hh - 36, 8, 36);
+      ctx.fillRect(hw - 12, -hh - 36, 8, 36);
+      ctx.strokeStyle = hot ? '#ff3358' : 'rgba(255,51,88,0.22)';
+      ctx.lineWidth = hot ? 5 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-hw + 12, -hh - 26);
+      ctx.lineTo(hw - 12, -hh - 26);
+      ctx.stroke();
+    }
+
+    for (const s of pl.slimeSpots) {
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.ellipse(-hw + s.rx, -hh + 1.8, s.w / 2, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-hw + s.rx - 1.6, -hh + 1, 3.2, s.drip);
+    }
+    for (const b of pl.bloodSpots) {
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.ellipse(-hw + b.rx, -hh + 1.8, b.w / 2, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-hw + b.rx - 1.4, -hh + 1, 2.8, b.drip);
+    }
+    ctx.restore();
+  }
+
+  private drawCheckpointBridgeAAA(ctx: CanvasRenderingContext2D): void {
+    const by = this.bridge.y;
+    const hg = this.bridge.openGap / 2;
+    const lw = Math.max(0, SHAFT_W / 2 - hg);
+    const rx = W / 2 + hg;
+    const drawLeaf = (x: number, w: number) => {
+      if (w <= 2) return;
+      const gr = ctx.createLinearGradient(0, by, 0, by + 30);
+      gr.addColorStop(0, '#6ee7b7');
+      gr.addColorStop(0.2, '#0f766e');
+      gr.addColorStop(1, '#042f2e');
+      ctx.fillStyle = gr;
+      ctx.fillRect(x, by, w, 28);
+      ctx.strokeStyle = '#99f6e4';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, by, w, 28);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      for (let sx = x + 12; sx < x + w - 14; sx += 28) ctx.fillRect(sx, by + 8, 13, 12);
+    };
+    drawLeaf(SHAFT_L, lw);
+    drawLeaf(rx, lw);
+
+    if (this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro') {
+      const gKey = input.glyph('interact');
+      const dKey = input.glyph('retractBridge');
+      ctx.save();
+      if (this.checkpointPhase === 'lab_intro') {
+        // Broken Cryo-Tank & Lab 9 Header!
+        ctx.fillStyle = 'rgba(56, 232, 255, 0.08)';
+        rrect(ctx, W / 2 - 140, by - 145, 92, 145, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '950 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('KRYO-TANK 09', W / 2 - 94, by - 152);
+      }
+
+      // Dr. Kaelen's Ripperdoc Chair Hologram!
+      ctx.fillStyle = 'rgba(46,247,159,0.14)';
+      rrect(ctx, W / 2 + 40, by - 78, 145, 78, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#2ef79f';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#2ef79f';
+      ctx.font = '950 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🦿 RIPPERDOC [${gKey}]`, W / 2 + 112, by - 48);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '800 10px sans-serif';
+      ctx.fillText('CYBERWARE • VAPEN • DNA', W / 2 + 112, by - 30);
+      ctx.fillStyle = '#ffbe3b';
+      ctx.fillText(`ÖPPNA LUCKAN [${dKey}]`, W / 2 + 112, by - 12);
+      ctx.restore();
+    }
+  }
+
+  private drawShaftWallsAndSecretsAAA(ctx: CanvasRenderingContext2D): void {
+    const tile = sprites.wallTiles[this.zoneIdx % sprites.wallTiles.length];
+    const off = (this.depth * 26) % 256;
+    for (let y = -off - 256; y < H + 256; y += 256) {
+      ctx.drawImage(tile, -30, y);
+      ctx.save();
+      ctx.translate(W + 30, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(tile, 0, 0);
+      ctx.restore();
+    }
+
+    // Glowing Secret Fissures / Cracked Black-Market Alcoves!
+    for (const sc of this.secrets) {
+      const wx = sc.side === 'L' ? 6 : SHAFT_R - 4;
+      ctx.save();
+      if (!sc.crackedOpen) {
+        ctx.strokeStyle = '#2ef79f';
+        ctx.shadowColor = '#2ef79f';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 3;
+        const fxX = sc.side === 'L' ? SHAFT_L - 4 : SHAFT_R + 4;
+        ctx.beginPath();
+        ctx.moveTo(fxX, sc.y + 10);
+        ctx.lineTo(fxX + (sc.side === 'L' ? -14 : 14), sc.y + 38);
+        ctx.lineTo(fxX - 3, sc.y + 62);
+        ctx.lineTo(fxX + (sc.side === 'L' ? -10 : 10), sc.y + 82);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#050811';
+        rrect(ctx, wx, sc.y, 68, sc.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = sc.rewardType === 'autodoc' ? '#2ef79f' : '#c074ff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        if (!sc.used) {
+          const img = sprites.props[sc.rewardType === 'autodoc' ? 'autodoc' : 'altar'];
+          if (img) ctx.drawImage(img, wx + 10, sc.y + 16);
+        }
+      }
+      ctx.restore();
+    }
+
+    for (const wd of this.wallDecals) {
+      ctx.fillStyle = wd.color;
+      ctx.fillRect(wd.side === 'L' ? SHAFT_L : SHAFT_R - 6, wd.y, 6, wd.h);
+    }
+  }
+
+  private drawCeilingSpikesAAA(ctx: CanvasRenderingContext2D, ry: number): void {
+    const danger = Math.max(0, 1 - (ry - CEIL_SPIKE_H) / 165);
+    if (danger > 0) {
+      const pulse = 0.72 + Math.sin(this.time * 17) * 0.28;
+      const dg = ctx.createLinearGradient(0, 0, 0, 230);
+      dg.addColorStop(0, `rgba(255,25,65,${danger * 0.68 * pulse})`);
+      dg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = dg;
+      ctx.fillRect(SHAFT_L, -40, SHAFT_W, 270);
+    }
+    const bg = ctx.createLinearGradient(0, -45, 0, 24);
+    bg.addColorStop(0, '#090d16');
+    bg.addColorStop(0.58, '#334155');
+    bg.addColorStop(1, '#64748b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(-70, -45, W + 140, 69);
+    ctx.fillStyle = '#f59e0b';
+    for (let x = SHAFT_L; x < SHAFT_R; x += 48) ctx.fillRect(x, 8, 22, 8);
+    const spikeW = 28;
+    const pump = Math.sin(this.time * 6.5) * 3.8;
+    for (let x = SHAFT_L - 4; x < SHAFT_R + 4; x += spikeW) {
+      const sg = ctx.createLinearGradient(x, 20, x, CEIL_SPIKE_H + pump);
+      sg.addColorStop(0, '#475569');
+      sg.addColorStop(0.6, '#e2e8f0');
+      sg.addColorStop(0.86, '#dc2626');
+      sg.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(x, 22);
+      ctx.lineTo(x + spikeW / 2, CEIL_SPIKE_H + pump);
+      ctx.lineTo(x + spikeW, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#090d14';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+  }
+}

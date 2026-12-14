@@ -1,0 +1,367 @@
+import { SHAFT_L, SHAFT_R } from './Constants';
+
+/**
+ * Zero-GC TypedArray Struct-of-Arrays (SoA) FX Pool!
+ * Pre-allocates 6,000 particles, 384 physical gibs, 96 shockwave rings, 96 impact slashes, and 96 floating texts.
+ * Zero heap allocations during active 120Hz gameplay.
+ */
+export interface PlatformSurfaceLike {
+  x: number;
+  y: number;
+  w: number;
+  broken: boolean;
+}
+
+const MAX_PARTICLES = 6000;
+const MAX_GIBS = 384;
+const MAX_RINGS = 96;
+const MAX_SLASHES = 96;
+const MAX_TEXTS = 96;
+
+export class ParticlePool {
+  // Particles SoA
+  public pCount = 0;
+  public px = new Float32Array(MAX_PARTICLES);
+  public py = new Float32Array(MAX_PARTICLES);
+  public pvx = new Float32Array(MAX_PARTICLES);
+  public pvy = new Float32Array(MAX_PARTICLES);
+  public pr = new Float32Array(MAX_PARTICLES);
+  public plife = new Float32Array(MAX_PARTICLES);
+  public pmax = new Float32Array(MAX_PARTICLES);
+  public pgrav = new Float32Array(MAX_PARTICLES);
+  public pflags = new Uint8Array(MAX_PARTICLES); // bit 0: stick, bit 1: blood, bit 2: glow/spark
+  public pcolor: string[] = new Array(MAX_PARTICLES).fill('#fff');
+  private pCursor = 0;
+
+  // Gibs SoA
+  public gx = new Float32Array(MAX_GIBS);
+  public gy = new Float32Array(MAX_GIBS);
+  public gvx = new Float32Array(MAX_GIBS);
+  public gvy = new Float32Array(MAX_GIBS);
+  public grot = new Float32Array(MAX_GIBS);
+  public gvr = new Float32Array(MAX_GIBS);
+  public gw = new Float32Array(MAX_GIBS);
+  public gh = new Float32Array(MAX_GIBS);
+  public glife = new Float32Array(MAX_GIBS);
+  public gcolor: string[] = new Array(MAX_GIBS).fill('#fff');
+  private gCursor = 0;
+
+  // Rings SoA
+  public rx = new Float32Array(MAX_RINGS);
+  public ry = new Float32Array(MAX_RINGS);
+  public rr = new Float32Array(MAX_RINGS);
+  public rmaxR = new Float32Array(MAX_RINGS);
+  public rlife = new Float32Array(MAX_RINGS);
+  public rmax = new Float32Array(MAX_RINGS);
+  public rcolor: string[] = new Array(MAX_RINGS).fill('#38e8ff');
+  private rCursor = 0;
+
+  // Anime Impact Slashes SoA
+  public sx = new Float32Array(MAX_SLASHES);
+  public sy = new Float32Array(MAX_SLASHES);
+  public sang = new Float32Array(MAX_SLASHES);
+  public slen = new Float32Array(MAX_SLASHES);
+  public slife = new Float32Array(MAX_SLASHES);
+  public smax = new Float32Array(MAX_SLASHES);
+  public scolor: string[] = new Array(MAX_SLASHES).fill('#fde047');
+  private sCursor = 0;
+
+  // Floating Combat Texts SoA
+  public tx = new Float32Array(MAX_TEXTS);
+  public ty = new Float32Array(MAX_TEXTS);
+  public tvy = new Float32Array(MAX_TEXTS);
+  public tsize = new Float32Array(MAX_TEXTS);
+  public tlife = new Float32Array(MAX_TEXTS);
+  public tmax = new Float32Array(MAX_TEXTS);
+  public ttext: string[] = new Array(MAX_TEXTS).fill('');
+  public tcolor: string[] = new Array(MAX_TEXTS).fill('#fff');
+  private tCursor = 0;
+
+  clearAll(): void {
+    this.plife.fill(0);
+    this.glife.fill(0);
+    this.rlife.fill(0);
+    this.slife.fill(0);
+    this.tlife.fill(0);
+  }
+
+  spawnParticles(
+    x: number,
+    y: number,
+    count: number,
+    color: string,
+    speed = 210,
+    size = 4.2,
+    gravity = 500,
+    stick = false,
+    angCenter: number | null = null,
+    spread = Math.PI * 2,
+    glow = false
+  ): void {
+    const isBlood = color.includes('dc2626') || color.includes('200,22');
+    const flags = (stick ? 1 : 0) | (isBlood ? 2 : 0) | (glow ? 4 : 0);
+    for (let i = 0; i < count; i++) {
+      const idx = this.pCursor;
+      this.pCursor = (this.pCursor + 1) % MAX_PARTICLES;
+      const a = angCenter !== null ? angCenter + (Math.random() - 0.5) * spread : Math.random() * Math.PI * 2;
+      const sp = speed * (0.28 + Math.random() * 0.94);
+      const life = 0.38 + Math.random() * 0.65;
+      this.px[idx] = x;
+      this.py[idx] = y;
+      this.pvx[idx] = Math.cos(a) * sp;
+      this.pvy[idx] = Math.sin(a) * sp - (angCenter === null ? speed * 0.18 : 0);
+      this.pr[idx] = size * (0.55 + Math.random() * 0.9);
+      this.plife[idx] = life;
+      this.pmax[idx] = life;
+      this.pgrav[idx] = gravity;
+      this.pflags[idx] = flags;
+      this.pcolor[idx] = color;
+    }
+  }
+
+  spawnSingleDrip(x: number, y: number, vx: number, vy: number, r: number, color: string, life = 0.55, gravity = 480, stick = true): void {
+    const idx = this.pCursor;
+    this.pCursor = (this.pCursor + 1) % MAX_PARTICLES;
+    this.px[idx] = x;
+    this.py[idx] = y;
+    this.pvx[idx] = vx;
+    this.pvy[idx] = vy;
+    this.pr[idx] = r;
+    this.plife[idx] = life;
+    this.pmax[idx] = life;
+    this.pgrav[idx] = gravity;
+    this.pflags[idx] = stick ? 1 : 4;
+    this.pcolor[idx] = color;
+  }
+
+  spawnGibs(x: number, y: number, count: number, c1: string, c2: string): void {
+    for (let i = 0; i < count; i++) {
+      const idx = this.gCursor;
+      this.gCursor = (this.gCursor + 1) % MAX_GIBS;
+      const a = -Math.PI * 0.12 - Math.random() * Math.PI * 0.76;
+      const sp = 140 + Math.random() * 260;
+      this.gx[idx] = x;
+      this.gy[idx] = y;
+      this.gvx[idx] = Math.cos(a) * sp;
+      this.gvy[idx] = Math.sin(a) * sp - 90;
+      this.grot[idx] = Math.random() * Math.PI * 2;
+      this.gvr[idx] = (Math.random() - 0.5) * 20;
+      this.gw[idx] = 5 + Math.random() * 8;
+      this.gh[idx] = 4 + Math.random() * 6;
+      this.glife[idx] = 1.55 + Math.random() * 0.85;
+      this.gcolor[idx] = i % 2 === 0 ? c1 : c2;
+    }
+  }
+
+  spawnShockwave(x: number, y: number, color = '#38e8ff', maxR = 120, dur = 0.36): void {
+    const idx = this.rCursor;
+    this.rCursor = (this.rCursor + 1) % MAX_RINGS;
+    this.rx[idx] = x;
+    this.ry[idx] = y;
+    this.rr[idx] = 10;
+    this.rmaxR[idx] = maxR;
+    this.rlife[idx] = dur;
+    this.rmax[idx] = dur;
+    this.rcolor[idx] = color;
+  }
+
+  spawnSlash(x: number, y: number, color = '#fde047', len = 140, ang?: number): void {
+    const idx = this.sCursor;
+    this.sCursor = (this.sCursor + 1) % MAX_SLASHES;
+    this.sx[idx] = x;
+    this.sy[idx] = y;
+    this.sang[idx] = ang ?? ((Math.random() - 0.5) * 1.5 - 0.35);
+    this.slen[idx] = len;
+    this.slife[idx] = 0.16;
+    this.smax[idx] = 0.16;
+    this.scolor[idx] = color;
+  }
+
+  spawnText(x: number, y: number, text: string, color = '#fff', size = 16): void {
+    const idx = this.tCursor;
+    this.tCursor = (this.tCursor + 1) % MAX_TEXTS;
+    this.tx[idx] = x;
+    this.ty[idx] = y;
+    this.tvy[idx] = -76;
+    this.tsize[idx] = size;
+    this.tlife[idx] = 1.18;
+    this.tmax[idx] = 1.18;
+    this.ttext[idx] = text;
+    this.tcolor[idx] = color;
+  }
+
+  scrollAll(worldStep: number): void {
+    if (worldStep === 0) return;
+    for (let i = 0; i < MAX_PARTICLES; i++) if (this.plife[i] > 0) this.py[i] -= worldStep;
+    for (let i = 0; i < MAX_GIBS; i++) if (this.glife[i] > 0) this.gy[i] -= worldStep;
+    for (let i = 0; i < MAX_RINGS; i++) if (this.rlife[i] > 0) this.ry[i] -= worldStep;
+    for (let i = 0; i < MAX_SLASHES; i++) if (this.slife[i] > 0) this.sy[i] -= worldStep;
+    const textStep = worldStep * 0.35;
+    for (let i = 0; i < MAX_TEXTS; i++) if (this.tlife[i] > 0) this.ty[i] -= textStep;
+  }
+
+  update(
+    dt: number,
+    platforms: readonly PlatformSurfaceLike[],
+    onSurfaceDecal: (plat: any, wx: number, color: string, isBlood: boolean) => void
+  ): void {
+    let activeP = 0;
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      let life = this.plife[i];
+      if (life <= 0) continue;
+      life -= dt;
+      if (life <= 0) {
+        this.plife[i] = 0;
+        continue;
+      }
+      this.plife[i] = life;
+      activeP++;
+      const vy = (this.pvy[i] += this.pgrav[i] * dt);
+      const x = (this.px[i] += this.pvx[i] * dt);
+      const y = (this.py[i] += vy * dt);
+
+      const flags = this.pflags[i];
+      if ((flags & 1) !== 0 && vy > 0) {
+        for (let pIdx = 0; pIdx < platforms.length; pIdx++) {
+          const p = platforms[pIdx];
+          if (!p.broken && x > p.x && x < p.x + p.w && Math.abs(y - p.y) < 8) {
+            onSurfaceDecal(p, x, this.pcolor[i], (flags & 2) !== 0);
+            this.plife[i] = 0;
+            break;
+          }
+        }
+      }
+    }
+    this.pCount = activeP;
+
+    for (let i = 0; i < MAX_GIBS; i++) {
+      let life = this.glife[i];
+      if (life <= 0) continue;
+      life -= dt;
+      if (life <= 0) {
+        this.glife[i] = 0;
+        continue;
+      }
+      this.glife[i] = life;
+      const vy = (this.gvy[i] += 680 * dt);
+      const x = (this.gx[i] += this.gvx[i] * dt);
+      const y = (this.gy[i] += vy * dt);
+      this.grot[i] += this.gvr[i] * dt;
+      if (x < SHAFT_L + 4 || x > SHAFT_R - 4) this.gvx[i] *= -0.6;
+      if (vy > 0) {
+        for (let pIdx = 0; pIdx < platforms.length; pIdx++) {
+          const p = platforms[pIdx];
+          if (!p.broken && x > p.x && x < p.x + p.w && Math.abs(y - p.y) < 8) {
+            this.gvy[i] *= -0.45;
+            this.gvx[i] *= 0.72;
+            this.gy[i] = p.y - 3;
+            onSurfaceDecal(p, x, 'rgba(185,28,28,0.85)', true);
+            break;
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < MAX_RINGS; i++) {
+      if (this.rlife[i] <= 0) continue;
+      this.rlife[i] -= dt;
+      this.rr[i] += (this.rmaxR[i] - this.rr[i]) * 14 * dt;
+    }
+
+    for (let i = 0; i < MAX_SLASHES; i++) {
+      if (this.slife[i] > 0) this.slife[i] -= dt;
+    }
+
+    for (let i = 0; i < MAX_TEXTS; i++) {
+      if (this.tlife[i] <= 0) continue;
+      this.tlife[i] -= dt;
+      this.ty[i] += this.tvy[i] * dt;
+    }
+  }
+
+  renderWorld(ctx: CanvasRenderingContext2D): void {
+    // Gibs
+    for (let i = 0; i < MAX_GIBS; i++) {
+      if (this.glife[i] <= 0) continue;
+      ctx.save();
+      ctx.translate(this.gx[i], this.gy[i]);
+      ctx.rotate(this.grot[i]);
+      ctx.fillStyle = this.gcolor[i];
+      ctx.fillRect(-this.gw[i] * 0.5, -this.gh[i] * 0.5, this.gw[i], this.gh[i]);
+      ctx.restore();
+    }
+
+    // Impact Slashes
+    for (let i = 0; i < MAX_SLASHES; i++) {
+      const life = this.slife[i];
+      if (life <= 0) continue;
+      const p = life / this.smax[i];
+      ctx.save();
+      ctx.translate(this.sx[i], this.sy[i]);
+      ctx.rotate(this.sang[i]);
+      ctx.globalAlpha = p;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, this.slen[i] * (1.32 - p * 0.32), 7.5 * p, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = this.scolor[i];
+      ctx.lineWidth = 4.2 * p;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Shockwave Rings
+    for (let i = 0; i < MAX_RINGS; i++) {
+      const life = this.rlife[i];
+      if (life <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, life / this.rmax[i]);
+      ctx.strokeStyle = this.rcolor[i];
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(this.rx[i], this.ry[i], this.rr[i], 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Particles
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const life = this.plife[i];
+      if (life <= 0) continue;
+      const alpha = Math.max(0, life / this.pmax[i]);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = this.pcolor[i];
+      ctx.beginPath();
+      ctx.arc(this.px[i], this.py[i], this.pr[i], 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  renderTexts(ctx: CanvasRenderingContext2D): void {
+    for (let i = 0; i < MAX_TEXTS; i++) {
+      const life = this.tlife[i];
+      if (life <= 0) continue;
+      const prog = 1 - life / this.tmax[i];
+      const sc =
+        prog < 0.14
+          ? 0.4 + (prog / 0.14) * 0.94
+          : prog < 0.25
+          ? 1.34 - ((prog - 0.14) / 0.11) * 0.34
+          : 1.0;
+      ctx.save();
+      ctx.translate(this.tx[i], this.ty[i]);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = Math.min(1, life * 1.45);
+      ctx.font = `950 ${this.tsize[i]}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.88)';
+      ctx.fillText(this.ttext[i], 2, 2);
+      ctx.fillStyle = this.tcolor[i];
+      ctx.fillText(this.ttext[i], 0, 0);
+      ctx.restore();
+    }
+  }
+}
+
+export const fx = new ParticlePool();

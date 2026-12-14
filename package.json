@@ -1,0 +1,16 @@
+{
+  "name": "abyssal-slime-overdrive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ABYSSAL SLIME // Bio-Cyberpunk Ripperdoc Action-Roguelite Platformer (120Hz WebGL2 + ROG Ally X)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}

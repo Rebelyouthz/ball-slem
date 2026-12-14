@@ -1,0 +1,21 @@
+// SteamPipe AppBuild Template for ABYSSAL SLIME: OVERDRIVE
+// Usage: steamcmd.exe +login <build_account> +run_app_build ..\scripts\app_build_template.vdf +quit
+"AppBuild"
+{
+	"AppID" "1000" // Replace with your Steam Direct AppID
+	"Desc" "ABYSSAL SLIME: Bio-Cyberpunk Overdrive 1.0 (120Hz ROG Ally X / PC)"
+	"ContentRoot" "..\content\"
+	"BuildOutput" "..\output\"
+	"Depots"
+	{
+		"1001"
+		{
+			"FileMapping"
+			{
+				"LocalPath" "*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+		}
+	}
+}

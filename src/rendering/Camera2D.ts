@@ -1,0 +1,77 @@
+import { W } from '../core/Constants';
+import { fbm1D } from '../core/Noise1D';
+
+export class Camera2D {
+  public zoom = 1.0;
+  public targetZoom = 1.0;
+  public offX = 0;
+  public offY = 0;
+  public kickX = 0;
+  public kickY = 0;
+  public trauma = 0;
+  public shakeX = 0;
+  public shakeY = 0;
+  public rot = 0;
+  public flashAlpha = 0;
+  public flashColor = '#fff';
+  public chroma = 0;
+  public glitch = 0;
+  private noiseTime = 0;
+
+  // Accessibility user settings (0.0 .. 1.5)
+  public shakeScale = 1.0;
+  public flashEnabled = true;
+
+  kickZoom(z: number): void {
+    this.zoom = Math.max(this.zoom, z);
+  }
+
+  kickDir(dx: number, dy: number): void {
+    this.kickX += dx;
+    this.kickY += dy;
+  }
+
+  addTrauma(t: number): void {
+    this.trauma = Math.min(1, this.trauma + t);
+  }
+
+  flash(col: string, alpha = 0.25): void {
+    if (!this.flashEnabled) return;
+    this.flashColor = col;
+    this.flashAlpha = Math.max(this.flashAlpha, alpha);
+  }
+
+  update(dt: number, playerX: number, playerVy: number, onBridge: boolean, overclockRatio = 0): void {
+    this.noiseTime += dt * 34;
+
+    const fallZoom = playerVy > 510 ? 0.945 : 1.0;
+    const desired = onBridge ? 1.04 : fallZoom;
+    this.targetZoom += (desired - this.targetZoom) * Math.min(1, dt * 4.5);
+    this.zoom += (this.targetZoom - this.zoom) * Math.min(1, dt * 7.5);
+
+    // Dynamic Horizontal Framing + Downward Velocity Look-Ahead so hazards below are always readable!
+    const tx = -(playerX - W / 2) * 0.052;
+    const lookAheadDown = playerVy > 180 ? -Math.min(72, (playerVy - 180) * 0.095) : 0;
+    this.offX += (tx - this.offX) * Math.min(1, dt * 6);
+    this.offY += (lookAheadDown - this.offY) * Math.min(1, dt * 5.5);
+
+    this.kickX *= Math.pow(0.8, dt * 60);
+    this.kickY *= Math.pow(0.8, dt * 60);
+
+    this.trauma = Math.max(0, this.trauma - dt * 2.35);
+    const sh = this.trauma * this.trauma * this.shakeScale;
+
+    // Coherent Perlin/fbm 1D shake — weighty & physical at 120Hz, zero high-frequency static buzz!
+    this.shakeX = fbm1D(this.noiseTime, 11) * sh * 22 + this.kickX;
+    this.shakeY = fbm1D(this.noiseTime, 97) * sh * 22 + this.kickY;
+    this.rot = fbm1D(this.noiseTime * 0.8, 173) * sh * 0.026;
+
+    if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 2.1);
+    if (this.chroma > 0) this.chroma = Math.max(0, this.chroma - dt * 4.2);
+
+    const targetGlitch = overclockRatio > 0 ? overclockRatio * 0.45 : 0;
+    this.glitch += (targetGlitch - this.glitch) * Math.min(1, dt * 6);
+  }
+}
+
+export const cam = new Camera2D();
