@@ -71,6 +71,8 @@ export class GameSimulation {
 
   public nextCheckpointDepth = 230;
   public nextBossRosterIdx = 0;
+  private nextEndlessBossDepth = 3600;
+  private endlessLoopCount = 0;
   public checkpointPhase: 'lab_intro' | 'none' | 'active_bridge' | 'retracting' = 'lab_intro';
   public bridge = { y: 420, targetY: 420, openGap: 0, triggered: true };
   public riskOverloadActive = false;
@@ -216,6 +218,8 @@ export class GameSimulation {
     this.zoneIdx = 0;
     this.nextCheckpointDepth = 230;
     this.nextBossRosterIdx = 0;
+    this.nextEndlessBossDepth = 3600;
+    this.endlessLoopCount = 0;
     this.riskOverloadActive = false;
 
     // ★ INTERACTIVE LAB 9 RIPPERDOC MEZZANINE START! ★
@@ -556,15 +560,18 @@ export class GameSimulation {
       bus.emit('hud:dirty', undefined);
     }
 
-    // Multi-Phase Biome Boss Trigger!
-    if (
-      !this.activeBoss &&
-      this.checkpointPhase === 'none' &&
-      this.nextBossRosterIdx < BOSS_ROSTER.length &&
-      this.depth >= BOSS_ROSTER[this.nextBossRosterIdx].depth
-    ) {
-      this.spawnBiomeBoss(this.nextBossRosterIdx);
-      this.nextBossRosterIdx++;
+    // Multi-Phase Biome Boss Trigger (+ Endless Abyss Omega Loop every 600m!)
+    if (!this.activeBoss && this.checkpointPhase === 'none') {
+      if (this.nextBossRosterIdx < BOSS_ROSTER.length && this.depth >= BOSS_ROSTER[this.nextBossRosterIdx].depth) {
+        this.spawnBiomeBoss(this.nextBossRosterIdx, 1.0);
+        this.nextBossRosterIdx++;
+      } else if (this.nextBossRosterIdx >= BOSS_ROSTER.length && this.depth >= this.nextEndlessBossDepth) {
+        const loopTier = this.endlessLoopCount % BOSS_ROSTER.length;
+        const endlessScale = 1.45 + this.endlessLoopCount * 0.25;
+        this.endlessLoopCount++;
+        this.nextEndlessBossDepth += 600;
+        this.spawnBiomeBoss(loopTier, endlessScale, true);
+      }
     }
 
     // Biome Zone Transitions
@@ -2093,13 +2100,14 @@ export class GameSimulation {
     }
   }
 
-  private spawnBiomeBoss(rosterIdx: number): void {
+  private spawnBiomeBoss(rosterIdx: number, endlessScale = 1.0, isEndless = false): void {
     const info = BOSS_ROSTER[rosterIdx];
     const heatScale = 1 + saveStore.data.activeHeatLevel * 0.14;
-    const hp = Math.round(info.hp * heatScale);
+    const hp = Math.round(info.hp * heatScale * endlessScale);
+    const bossName = isEndless ? `ENDLESS Ω // ${info.name}` : info.name;
     this.activeBoss = {
       tier: rosterIdx,
-      name: info.name,
+      name: bossName,
       x: W / 2,
       y: H + 90,
       targetY: H * 0.52,
@@ -2126,7 +2134,7 @@ export class GameSimulation {
     sfx.playExplosion(W / 2, true);
     cam.addTrauma(0.6);
     input.rumble(0.8, 0.6, 320);
-    bus.emit('boss:spawn', { name: info.name, hp, maxHp: hp, phase: 1 });
+    bus.emit('boss:spawn', { name: bossName, hp, maxHp: hp, phase: 1 });
     bus.emit('comms:show', {
       speaker: rosterIdx === 5 ? 'OVERSEER-9 // PROJEKT OMEGA' : 'OVERSEER-9 // BOSS-VARNING',
       avatar: 'AI',
@@ -2406,7 +2414,7 @@ export class GameSimulation {
       this.activeBoss = null;
       bus.emit('boss:defeated', undefined);
 
-      if (wasFinalOmega) {
+      if (wasFinalOmega && this.endlessLoopCount === 0) {
         saveStore.data.victories++;
         if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
         saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);

@@ -157,6 +157,21 @@ export class InputManager {
       this.keys[e.code] = false;
     });
 
+    // Prevent stuck movement/firing if user Alt-Tabs or loses window focus
+    window.addEventListener('blur', () => {
+      for (const k in this.keys) this.keys[k] = false;
+      this.mouseDownLeft = false;
+      this.mouseDownRight = false;
+      this.touch.left = false;
+      this.touch.right = false;
+      this.touch.down = false;
+      this.touch.jump = false;
+      this.touch.dash = false;
+      this.touch.grapple = false;
+      this.touch.chrono = false;
+      this.touch.fire = false;
+    });
+
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') {
         const r = canvas.getBoundingClientRect();
