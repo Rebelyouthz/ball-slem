@@ -18,19 +18,25 @@ import {
   SKILL_NODES,
   SHOP_ITEMS,
   RELIC_CATALOG,
+  TAG_SET_BONUSES,
   SkillNodeDef,
 } from '../rpg/Progression';
 import { GameSimulation } from '../game/GameSimulation';
-import { achievements } from '../platform/Achievements';
+import { achievements, ACHIEVEMENTS } from '../platform/Achievements';
+import { ENEMY_INFO, EnemyType } from '../world/ChunkGenerator';
+import { tr } from '../core/Localization';
 
 const SLOTS_ORDER: SlimewareSlot[] = ['core', 'thrusters', 'weapon', 'membrane', 'optics', 'wetware'];
 
+export type ModalTab = 'ripper' | 'skills' | 'shop' | 'bestiary' | 'stats';
+
 export class UIController {
-  private activeTab: 'ripper' | 'skills' | 'shop' | 'stats' = 'ripper';
+  private activeTab: ModalTab = 'ripper';
   private selectedSlotIdx = 1; // Default on Vector-Thrusters / Weapons!
   private selectedImplantIdx = 0;
   private selectedSkillIdx = 0;
   private selectedShopIdx = 0;
+  private selectedDraftIdx = 0;
   private titleFocusIdx = 0; // 0..4 classes, 5: Start Run, 6: Daily Dive
   private pauseFocusIdx = 0;
   private commsTimer = 0;
@@ -64,10 +70,11 @@ export class UIController {
       'btn-audio', 'btn-open-ripper', 'btn-pause',
       'title-screen', 'best-strip', 'class-strip', 'btn-title-resume', 'btn-title-start', 'btn-title-daily',
       'upgrade-modal', 'm-sp', 'm-gems', 'm-shards', 'm-lives',
-      'view-ripper', 'view-skills', 'view-shop', 'view-stats',
+      'view-ripper', 'view-skills', 'view-shop', 'view-bestiary', 'view-stats',
       'slot-pills', 'implant-list', 'chrome-load-txt', 'chrome-bar-fill',
       'sk-branch', 'sk-name', 'sk-desc', 'sk-cost', 'sk-req',
-      'shop-grid', 'rpg-stats-grid', 'gameover-modal', 'go-title', 'go-desc', 'go-stats', 'btn-go-retry', 'btn-resume-pause',
+      'shop-grid', 'bestiary-content', 'rpg-stats-grid',
+      'gameover-modal', 'go-title', 'go-desc', 'go-stats', 'btn-go-retry', 'btn-resume-pause', 'btn-go-endless',
     ];
     for (const id of ids) {
       const node = document.getElementById(id);
@@ -83,9 +90,31 @@ export class UIController {
     this.bindMouseEvents();
     this.bindEventBus();
     this.applySavedSettings();
+    this.applyLanguage();
     this.renderTitleScreen();
     this.refreshDynamicGlyphs();
     input.onDeviceChange(() => this.refreshDynamicGlyphs());
+  }
+
+  private applyLanguage(): void {
+    const lang = saveStore.data.settings.lang || 'sv';
+    if (this.el['btn-title-start']) this.el['btn-title-start'].textContent = tr('startLab', lang);
+    if (this.el['btn-title-daily']) this.el['btn-title-daily'].textContent = tr('dailyDive', lang);
+    if (this.el['btn-cp-risk']) this.el['btn-cp-risk'].textContent = tr('riskDive', lang);
+    if (this.el['btn-go-endless']) this.el['btn-go-endless'].textContent = tr('endlessContinue', lang);
+    if (this.el['btn-go-retry']) this.el['btn-go-retry'].textContent = tr('newRunLab', lang);
+    const tabMap: [string, string][] = [
+      ['tab-ripper', `${tr('tabRipper', lang)} [LB/RB]`],
+      ['tab-skills', tr('tabSkills', lang)],
+      ['tab-shop', tr('tabShop', lang)],
+      ['tab-bestiary', tr('tabBestiary', lang)],
+      ['tab-stats', tr('tabSettings', lang)],
+    ];
+    for (const [id, label] of tabMap) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = label;
+    }
+    this.refreshDynamicGlyphs();
   }
 
   private applySavedSettings(): void {
@@ -137,11 +166,13 @@ export class UIController {
     this.el['btn-pause']?.addEventListener('click', () => this.togglePause());
     this.el['btn-go-retry']?.addEventListener('click', () => this.startGameFromTitle(false));
     this.el['btn-resume-pause']?.addEventListener('click', () => this.togglePause());
+    this.el['btn-go-endless']?.addEventListener('click', () => this.continueEndlessMode());
 
     document.getElementById('btn-close-modal')?.addEventListener('click', () => this.closeRipperModal());
     document.getElementById('tab-ripper')?.addEventListener('click', () => this.switchTab('ripper'));
     document.getElementById('tab-skills')?.addEventListener('click', () => this.switchTab('skills'));
     document.getElementById('tab-shop')?.addEventListener('click', () => this.switchTab('shop'));
+    document.getElementById('tab-bestiary')?.addEventListener('click', () => this.switchTab('bestiary'));
     document.getElementById('tab-stats')?.addEventListener('click', () => this.switchTab('stats'));
 
     // Skill tree mouse pointer hold-to-unlock
@@ -213,7 +244,8 @@ export class UIController {
       this.el['boss-bar-wrap'].classList.remove('show');
     });
     bus.on('screen:changed', ({ top }) => {
-      if (top === 'gameover') this.showGameOverModal(false);
+      if (top === 'gameover') this.showGameOverModal('gameover');
+      else if (top === 'victory') this.showGameOverModal('victory');
     });
   }
 
@@ -298,7 +330,7 @@ export class UIController {
         this.closeRipperModal();
         return;
       }
-      const tabs: ('ripper' | 'skills' | 'shop' | 'stats')[] = ['ripper', 'skills', 'shop', 'stats'];
+      const tabs: ModalTab[] = ['ripper', 'skills', 'shop', 'bestiary', 'stats'];
       if (input.consumePress('menuTabPrev')) {
         const idx = (tabs.indexOf(this.activeTab) - 1 + tabs.length) % tabs.length;
         this.switchTab(tabs[idx]);
@@ -359,23 +391,39 @@ export class UIController {
         }
         this.renderSkillTreeCanvas(rawDt);
       } else if (this.activeTab === 'shop') {
-        if (input.consumePress('menuLeft') || input.consumePress('menuUp')) {
-          this.selectedShopIdx = (this.selectedShopIdx - 1 + SHOP_ITEMS.length) % SHOP_ITEMS.length;
-          sfx.playUiMove();
-          this.renderShop();
-        } else if (input.consumePress('menuRight') || input.consumePress('menuDown')) {
-          this.selectedShopIdx = (this.selectedShopIdx + 1) % SHOP_ITEMS.length;
-          sfx.playUiMove();
-          this.renderShop();
-        } else if (input.consumePress('menuConfirm')) {
-          this.buyShopItem(SHOP_ITEMS[this.selectedShopIdx].id);
+        if (rpg.pendingRelicChoices.length > 0) {
+          const n = rpg.pendingRelicChoices.length;
+          if (input.consumePress('menuLeft') || input.consumePress('menuUp')) {
+            this.selectedDraftIdx = (this.selectedDraftIdx - 1 + n) % n;
+            sfx.playUiMove();
+            this.renderShop();
+          } else if (input.consumePress('menuRight') || input.consumePress('menuDown')) {
+            this.selectedDraftIdx = (this.selectedDraftIdx + 1) % n;
+            sfx.playUiMove();
+            this.renderShop();
+          } else if (input.consumePress('menuConfirm')) {
+            const pick = rpg.pendingRelicChoices[this.selectedDraftIdx];
+            if (pick) this.pickDraftRelic(pick.id);
+          }
+        } else {
+          if (input.consumePress('menuLeft') || input.consumePress('menuUp')) {
+            this.selectedShopIdx = (this.selectedShopIdx - 1 + SHOP_ITEMS.length) % SHOP_ITEMS.length;
+            sfx.playUiMove();
+            this.renderShop();
+          } else if (input.consumePress('menuRight') || input.consumePress('menuDown')) {
+            this.selectedShopIdx = (this.selectedShopIdx + 1) % SHOP_ITEMS.length;
+            sfx.playUiMove();
+            this.renderShop();
+          } else if (input.consumePress('menuConfirm')) {
+            this.buyShopItem(SHOP_ITEMS[this.selectedShopIdx].id);
+          }
         }
       }
       return;
     }
 
-    // ================= CONTROLLER NAVIGATION FOR PAUSE & GAME OVER =================
-    if (this.sim.mode === 'paused' || this.sim.mode === 'gameover') {
+    // ================= CONTROLLER NAVIGATION FOR PAUSE, VICTORY & GAME OVER =================
+    if (this.sim.mode === 'paused' || this.sim.mode === 'gameover' || this.sim.mode === 'victory') {
       if (this.sim.mode === 'paused' && (input.consumePress('pause') || input.consumePress('menuBack'))) {
         this.togglePause();
         return;
@@ -387,6 +435,7 @@ export class UIController {
       }
       if (input.consumePress('menuConfirm')) {
         if (this.sim.mode === 'paused' && this.pauseFocusIdx === 0) this.togglePause();
+        else if (this.sim.mode === 'victory' && this.pauseFocusIdx === 0) this.continueEndlessMode();
         else this.startGameFromTitle(false);
       }
     }
@@ -562,6 +611,7 @@ export class UIController {
         saveStore.data.unlockedClasses.push(id);
         saveStore.data.selectedClass = id;
         saveStore.save();
+        if (saveStore.data.unlockedClasses.length >= 2) achievements.unlock('ach_class2');
         sfx.init();
         sfx.playSkillUnlock();
       } else {
@@ -595,10 +645,11 @@ export class UIController {
   }
 
   // ================= RIPPERDOC X-RAY CLINIC & UPGRADE MODAL =================
-  openRipperModal(tab: 'ripper' | 'skills' | 'shop' | 'stats' = 'ripper'): void {
-    if (this.sim.mode === 'title' || this.sim.mode === 'gameover') return;
+  openRipperModal(tab: ModalTab = 'ripper'): void {
+    if (this.sim.mode === 'title' || this.sim.mode === 'gameover' || this.sim.mode === 'victory') return;
     this.sim.mode = 'ripper';
-    this.switchTab(tab);
+    const targetTab = tab === 'ripper' && rpg.pendingRelicChoices.length > 0 ? 'shop' : tab;
+    this.switchTab(targetTab);
     this.syncHUD();
     this.el['upgrade-modal'].classList.add('show');
   }
@@ -609,11 +660,13 @@ export class UIController {
     this.syncHUD();
   }
 
-  switchTab(tab: 'ripper' | 'skills' | 'shop' | 'stats'): void {
+  switchTab(tab: ModalTab): void {
     this.activeTab = tab;
-    (['ripper', 'skills', 'shop', 'stats'] as const).forEach((t) => {
-      this.el[`view-${t}`].style.display =
-        t === tab ? (t === 'ripper' || t === 'skills' ? 'grid' : 'block') : 'none';
+    (['ripper', 'skills', 'shop', 'bestiary', 'stats'] as const).forEach((t) => {
+      if (this.el[`view-${t}`]) {
+        this.el[`view-${t}`].style.display =
+          t === tab ? (t === 'ripper' || t === 'skills' ? 'grid' : 'block') : 'none';
+      }
       document.getElementById(`tab-${t}`)?.classList.toggle('active', t === tab);
     });
     if (tab === 'ripper') {
@@ -625,6 +678,8 @@ export class UIController {
       this.renderSkillTreeCanvas(0.016);
     } else if (tab === 'shop') {
       this.renderShop();
+    } else if (tab === 'bestiary') {
+      this.renderBestiaryAndAchievements();
     } else if (tab === 'stats') {
       this.renderStatsAndSettings();
     }
@@ -705,28 +760,30 @@ export class UIController {
 
   private installOrUpgradeImplant(def: ImplantDef): void {
     const isEquipped = slimeware.equipped[def.slot] === def.id;
+    let ok = false;
     if (isEquipped && slimeware.unlocked.has(def.id)) {
       const res = slimeware.upgradeImplant(def, rpg.gems);
       if (res.ok) {
         rpg.gems -= res.spent;
-        achievements.unlock('ach_chrome');
-        if (slimeware.computeStats().overclockPct > 0) achievements.unlock('ach_overclock');
-        sfx.playRipperSurgery();
-        input.rumble(0.6, 0.8, 150);
-      } else {
-        sfx.playHurt();
+        ok = true;
+        if (slimeware.getLevel(def.id) >= 5) achievements.unlock('ach_mk5');
       }
     } else {
       const res = slimeware.equipOrBuy(def, rpg.gems);
       if (res.ok) {
         rpg.gems -= res.spent;
-        achievements.unlock('ach_chrome');
-        if (slimeware.computeStats().overclockPct > 0) achievements.unlock('ach_overclock');
-        sfx.playRipperSurgery();
-        input.rumble(0.7, 0.9, 180);
-      } else {
-        sfx.playHurt();
+        ok = true;
       }
+    }
+    if (ok) {
+      achievements.unlock('ach_chrome');
+      const sw = slimeware.computeStats();
+      if (sw.overclockPct > 0) achievements.unlock('ach_overclock');
+      if (sw.chromeLoad >= 135) achievements.unlock('ach_maxchrome');
+      sfx.playRipperSurgery();
+      input.rumble(0.65, 0.85, 160);
+    } else {
+      sfx.playHurt();
     }
     this.renderRipperLists();
     this.syncHUD();
@@ -991,31 +1048,115 @@ export class UIController {
     });
   }
 
-  // ================= SHOP, RELIC SYNERGIES & ACCESSIBILITY STATS =================
+  // ================= SHOP, 3-CHOICE RELIC FORGE DRAFT, BESTIARY & SETTINGS =================
   private renderShop(): void {
+    const lang = saveStore.data.settings.lang || 'sv';
+
+    // 1. 3-Choice Relic Forge Draft Panel (if rolled from Shop or Boss!)
+    let draftHtml = '';
+    if (rpg.pendingRelicChoices.length > 0) {
+      if (this.selectedDraftIdx >= rpg.pendingRelicChoices.length) this.selectedDraftIdx = 0;
+      draftHtml = `
+        <div class="draft-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:950;color:#e879f9;letter-spacing:1.2px;">${tr('relicDraftTitle', lang)}</span>
+            <button class="btn-pill" id="btn-reroll-draft">${tr('rerollRelics', lang)}</button>
+          </div>
+          <div class="draft-grid">
+            ${rpg.pendingRelicChoices
+              .map(
+                (r, idx) => `
+              <div class="draft-card ${idx === this.selectedDraftIdx ? 'gp-focus' : ''}" data-rid="${r.id}">
+                <div>
+                  <div style="font-size:13px;font-weight:950;color:${r.color};">🔮 ${r.name}</div>
+                  <div style="font-size:10px;font-weight:900;color:#fde68a;margin:3px 0 5px;">[${r.tags[0]} • ${r.tags[1]}]</div>
+                  <div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${r.desc}</div>
+                </div>
+                <button class="btn-pill accent" style="margin-top:6px;width:100%;">VÄLJ RELIK</button>
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>`;
+    }
+
+    // 2. 6-Family Tag Synergy Set-Bonus Tracker (2x / 4x)
+    const setStripHtml = `
+      <div class="tag-set-strip">
+        ${TAG_SET_BONUSES.map((tb) => {
+          const cnt = rpg.countTag(tb.tag);
+          const cls = cnt >= 4 ? 'tier4' : cnt >= 2 ? 'tier2' : '';
+          return `
+            <div class="tag-pill ${cls}">
+              <div style="display:flex;justify-content:space-between;font-weight:950;color:${tb.color};">
+                <span>${tb.tag.toUpperCase()}</span>
+                <span>${cnt} / 4</span>
+              </div>
+              <div style="color:${cnt >= 2 ? '#eef6ff' : '#64748b'};font-size:9.8px;">${tb.tier2}</div>
+              <div style="color:${cnt >= 4 ? '#fde047' : '#64748b'};font-size:9.8px;">${tb.tier4}</div>
+            </div>`;
+        }).join('')}
+      </div>`;
+
+    // 3. Active Relics Badge List
     const relicHtml =
       rpg.relics.length === 0
-        ? '<div style="font-size:12px;color:#8298ba;margin-bottom:10px;">Inga Synergi-Reliker ännu — krossa Relik-kapslar, besök Altare eller köp nedan!</div>'
-        : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">${rpg.relics
+        ? '<div style="font-size:12px;color:#8298ba;margin-bottom:8px;">Inga Synergi-Reliker ännu — krossa Bossar, Altare eller öppna Relik-Smedjan nedan! (45 Reliker i katalogen)</div>'
+        : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${rpg.relics
             .map((id) => {
-              const r = RELIC_CATALOG.find((x) => x.id === id)!;
+              const r = RELIC_CATALOG.find((x) => x.id === id);
+              if (!r) return '';
               return `<span style="font-size:11px;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid ${r.color};color:#fff;" title="${r.desc}">🔮 <b>${r.name}</b> [${r.tags.join('•')}]</span>`;
             })
             .join('')}</div>`;
 
     this.el['shop-grid'].innerHTML =
+      draftHtml +
+      setStripHtml +
       `<div style="grid-column:1/-1;">${relicHtml}</div>` +
       SHOP_ITEMS.map(
         (item, idx) => `
-      <div class="shop-card ${idx === this.selectedShopIdx ? 'gp-focus' : ''}" data-shid="${item.id}">
+      <div class="shop-card ${rpg.pendingRelicChoices.length === 0 && idx === this.selectedShopIdx ? 'gp-focus' : ''}" data-shid="${item.id}">
         <div><h4>${item.title}</h4><p>${item.desc}</p></div>
         <button class="btn-pill ${rpg.gems >= item.cost ? 'accent' : ''}">${item.cost} 💎</button>
       </div>`
       ).join('');
 
+    this.el['shop-grid'].querySelectorAll('.draft-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const rid = (card as HTMLElement).dataset.rid!;
+        this.pickDraftRelic(rid);
+      });
+    });
+
+    document.getElementById('btn-reroll-draft')?.addEventListener('click', () => {
+      if (rpg.gems < 10) {
+        sfx.playHurt();
+        return;
+      }
+      rpg.gems -= 10;
+      rpg.rollRelicDraftChoices(3);
+      sfx.playUiMove();
+      this.renderShop();
+      this.syncHUD();
+    });
+
     this.el['shop-grid'].querySelectorAll('.shop-card').forEach((c) => {
       c.addEventListener('click', () => this.buyShopItem((c as HTMLElement).dataset.shid!));
     });
+  }
+
+  private pickDraftRelic(id: string): void {
+    const picked = rpg.pickRelicFromDraft(id);
+    if (!picked) return;
+    if (rpg.relics.length >= 6) achievements.unlock('ach_relics6');
+    for (const tb of TAG_SET_BONUSES) {
+      if (rpg.countTag(tb.tag) >= 4) achievements.unlock('ach_set4');
+    }
+    sfx.playSkillUnlock();
+    input.rumble(0.5, 0.7, 130);
+    this.renderShop();
+    this.syncHUD();
   }
 
   private buyShopItem(id: string): void {
@@ -1030,8 +1171,10 @@ export class UIController {
       slimeware.overheat = 0;
     } else if (id === 'life') rpg.lives++;
     else if (id === 'sp') rpg.sp++;
-    else if (id === 'relic') rpg.grantRandomRelic();
-    else if (id === 'cap') rpg.bonusSafeLoad += 15;
+    else if (id === 'draft' || id === 'relic') {
+      rpg.rollRelicDraftChoices(3);
+      this.selectedDraftIdx = 0;
+    } else if (id === 'cap') rpg.bonusSafeLoad += 15;
     else if (id === 'plasma') {
       rpg.plasma = rpg.maxPlasma;
       rpg.fever = 100;
@@ -1042,9 +1185,59 @@ export class UIController {
     this.syncHUD();
   }
 
+  private renderBestiaryAndAchievements(): void {
+    const best = saveStore.data.bestiary;
+    const enemyKeys = Object.keys(ENEMY_INFO) as EnemyType[];
+    const seenCount = enemyKeys.filter((k) => (best[k] || 0) > 0).length;
+
+    const bestHtml = `
+      <div class="bestiary-section-title">👾 BESTIARIUM — TAKTISK FIENDEKATALOG (${seenCount} / ${enemyKeys.length} UPPTÄCKTA)</div>
+      <div class="bestiary-grid">
+        ${enemyKeys
+          .map((k) => {
+            const info = ENEMY_INFO[k];
+            const kills = best[k] || 0;
+            return `
+              <div class="bestiary-card ${kills > 0 ? 'seen' : ''}">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <b style="color:${kills > 0 ? '#2ef79f' : '#94a3b8'};font-size:12px;">${info.name}</b>
+                  <span style="font-size:10px;color:#38e8ff;font-weight:900;">${kills} kills</span>
+                </div>
+                <div style="color:#fbbf24;font-size:10px;margin:2px 0;">${info.role}</div>
+                <div style="color:#cbd5e1;font-size:10.5px;">Motdrag: ${info.counter}</div>
+              </div>`;
+          })
+          .join('')}
+      </div>`;
+
+    const unlockedCount = ACHIEVEMENTS.filter((a) => achievements.unlocked.has(a.id)).length;
+    const achHtml = `
+      <div class="bestiary-section-title">🏆 STEAM-TROFÉER (${unlockedCount} / ${ACHIEVEMENTS.length} UPPLÅSTA)</div>
+      <div class="ach-grid">
+        ${ACHIEVEMENTS.map((a) => {
+          const ok = achievements.unlocked.has(a.id);
+          return `
+            <div class="ach-card ${ok ? 'unlocked' : ''}">
+              <div style="font-size:20px;line-height:1;">${a.icon}</div>
+              <div>
+                <div style="font-size:11px;font-weight:950;color:${ok ? '#ffbe3b' : '#94a3b8'};">${a.title} ${ok ? '✓' : ''}</div>
+                <div style="font-size:10px;color:#cbd5e1;line-height:1.3;margin-top:2px;">${a.desc}</div>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+
+    if (this.el['bestiary-content']) {
+      this.el['bestiary-content'].innerHTML = bestHtml + achHtml;
+    }
+  }
+
   private renderStatsAndSettings(): void {
     const s = rpg.getStats();
     const set = saveStore.data.settings;
+    const heat = saveStore.data.activeHeatLevel || 0;
+    const lang = set.lang || 'sv';
+
     const rows = [
       ['Rullhastighet', `${Math.round(s.moveSpeed)} px/s`],
       ['Hoppkraft', `${Math.round(s.jumpVel)} px/s`],
@@ -1059,13 +1252,42 @@ export class UIController {
 
     this.el['rpg-stats-grid'].innerHTML =
       rows.map((r) => `<div class="rpg-stat-card">${r[0]}<b>${r[1]}</b></div>`).join('') +
+      `<div class="rpg-stat-card" style="grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-color:rgba(249,115,22,0.45);">
+        <div>
+          <span style="color:#fb923c;font-weight:950;">${tr('heatProtocol', lang)}: NIVÅ ${heat} / 10</span>
+          <div style="font-size:10.5px;color:#cbd5e1;">+${heat * 18}% Fiende-HP & Fart  •  +${heat * 20}% Ω Kärnskärvor (gäller nästa run / bossar)</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn-pill" id="btn-heat-dec">− Heat</button>
+          <button class="btn-pill warn" id="btn-heat-inc">+ Heat</button>
+        </div>
+      </div>` +
       `<div class="rpg-stat-card" style="grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
-        <span><b>Tillgänglighet & ROG Ally X Haptics:</b></span>
+        <span><b>Tillgänglighet, Språk & ROG Ally X Haptics:</b></span>
+        <button class="btn-pill" id="tog-lang">Språk: ${lang === 'sv' ? '🇸🇪 SV' : '🇬🇧 EN'}</button>
         <button class="btn-pill" id="tog-shake">Skakning: ${Math.round(set.shakeScale * 100)}%</button>
         <button class="btn-pill" id="tog-flash">Blixtar: ${set.flashEnabled ? 'PÅ' : 'AV'}</button>
         <button class="btn-pill" id="tog-rumble">Rumble: ${set.hapticsEnabled ? 'PÅ' : 'AV'}</button>
       </div>`;
 
+    document.getElementById('btn-heat-dec')?.addEventListener('click', () => {
+      saveStore.data.activeHeatLevel = Math.max(0, (saveStore.data.activeHeatLevel || 0) - 1);
+      saveStore.save();
+      sfx.playUiMove();
+      this.renderStatsAndSettings();
+    });
+    document.getElementById('btn-heat-inc')?.addEventListener('click', () => {
+      saveStore.data.activeHeatLevel = Math.min(10, (saveStore.data.activeHeatLevel || 0) + 1);
+      saveStore.save();
+      sfx.playUiMove();
+      this.renderStatsAndSettings();
+    });
+    document.getElementById('tog-lang')?.addEventListener('click', () => {
+      set.lang = set.lang === 'sv' ? 'en' : 'sv';
+      saveStore.save();
+      this.applyLanguage();
+      this.renderStatsAndSettings();
+    });
     document.getElementById('tog-shake')?.addEventListener('click', () => {
       set.shakeScale = set.shakeScale >= 1.0 ? 0.4 : set.shakeScale >= 0.4 ? 0.0 : 1.0;
       cam.shakeScale = set.shakeScale;
@@ -1086,24 +1308,52 @@ export class UIController {
     });
   }
 
+  continueEndlessMode(): void {
+    this.el['gameover-modal'].classList.remove('show');
+    this.sim.mode = 'playing';
+    sfx.playSkillUnlock();
+    bus.emit('comms:show', {
+      speaker: 'RIPPER-DOC KAELEN // ENDLESS',
+      avatar: 'DK',
+      text: 'ENDLESS ABYSS AKTIVERAD! Du har krossat Overseer-9 Omega — nu väntar oändligt djup och +2X Kärnskärvor!',
+      dur: 6,
+      tone: 'kaelen',
+    });
+    this.syncHUD();
+  }
+
   togglePause(): void {
     if (this.sim.mode === 'playing') {
       this.sim.mode = 'paused';
-      this.showGameOverModal(true);
+      this.showGameOverModal('pause');
     } else if (this.sim.mode === 'paused') {
       this.el['gameover-modal'].classList.remove('show');
       this.sim.mode = 'playing';
     }
   }
 
-  private showGameOverModal(isPause: boolean): void {
+  private showGameOverModal(kind: 'pause' | 'gameover' | 'victory'): void {
+    const lang = saveStore.data.settings.lang || 'sv';
     this.pauseFocusIdx = 0;
-    this.el['go-title'].textContent = isPause ? 'SPELET PAUSAT' : 'VEX KROSSADES I SCHAKTET';
-    this.el['go-title'].style.color = isPause ? 'var(--cyan)' : 'var(--crimson)';
-    this.el['go-desc'].textContent = isPause
+    const isPause = kind === 'pause';
+    const isVictory = kind === 'victory';
+
+    this.el['go-title'].textContent = isVictory
+      ? tr('victory', lang)
+      : isPause
+      ? tr('paused', lang)
+      : tr('crushed', lang);
+    this.el['go-title'].style.color = isVictory ? 'var(--amber)' : isPause ? 'var(--cyan)' : 'var(--crimson)';
+    this.el['go-desc'].textContent = isVictory
+      ? `Du förintade Slutbossen på ${Math.floor(this.sim.depth)} m med Heat ${saveStore.data.activeHeatLevel}! Fortsätt ner i ENDLESS ABYSS eller starta en ny Heat-run!`
+      : isPause
       ? `Seed: ${this.sim.rng.seedString} — Hämta andan eller justera taktiken.`
       : `Du nådde ${Math.floor(this.sim.depth)} m i ${ZONES[this.sim.zoneIdx].name} (+${this.sim.runShardsEarned} Ω Kärnskärvor sparade till Labb 9!)`;
+
     this.el['btn-resume-pause'].style.display = isPause ? 'inline-block' : 'none';
+    if (this.el['btn-go-endless']) {
+      this.el['btn-go-endless'].style.display = isVictory ? 'inline-block' : 'none';
+    }
     this.el['go-stats'].innerHTML = `
       <div class="rpg-stat-card">Djup nått<b>${Math.floor(this.sim.depth)} m</b></div>
       <div class="rpg-stat-card">Total Poäng<b>${this.sim.score}</b></div>
@@ -1115,7 +1365,11 @@ export class UIController {
 
   private updatePauseFocusHighlight(): void {
     const isPause = this.sim.mode === 'paused';
+    const isVictory = this.sim.mode === 'victory';
     this.el['btn-resume-pause'].classList.toggle('gp-focus', isPause && this.pauseFocusIdx === 0);
-    this.el['btn-go-retry'].classList.toggle('gp-focus', !isPause || this.pauseFocusIdx === 1);
+    if (this.el['btn-go-endless']) {
+      this.el['btn-go-endless'].classList.toggle('gp-focus', isVictory && this.pauseFocusIdx === 0);
+    }
+    this.el['btn-go-retry'].classList.toggle('gp-focus', (!isPause && !isVictory) || this.pauseFocusIdx === 1);
   }
 }

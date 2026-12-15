@@ -175,6 +175,7 @@
           <button class="tab-btn active" id="tab-ripper">🦿 Slimeware Kirurgi [LB/RB]</button>
           <button class="tab-btn" id="tab-skills">🧬 DNA Skill Tree (20)</button>
           <button class="tab-btn" id="tab-shop">🔮 Reliker & Gruvbutik</button>
+          <button class="tab-btn" id="tab-bestiary">📖 Bestiarium & 35 Troféer</button>
           <button class="tab-btn" id="tab-stats">⚙ Telemetry & Inställningar</button>
         </div>
       </div>
@@ -221,7 +222,12 @@
         <!-- TAB 3: RELIC SYNERGIES & SHOP -->
         <div id="view-shop" style="display:none;"><div class="shop-grid" id="shop-grid"></div></div>
 
-        <!-- TAB 4: TELEMETRY & ACCESSIBILITY -->
+        <!-- TAB 4: BESTIARY & 35 STEAM ACHIEVEMENTS -->
+        <div id="view-bestiary" style="display:none;">
+          <div id="bestiary-content"></div>
+        </div>
+
+        <!-- TAB 5: TELEMETRY & ACCESSIBILITY -->
         <div id="view-stats" style="display:none;">
           <div class="rpg-stats-grid" id="rpg-stats-grid"></div>
         </div>
@@ -243,8 +249,9 @@
       <div class="modal-body">
         <p id="go-desc" style="color:var(--muted); font-size:13.5px; margin-top:4px;"></p>
         <div class="rpg-stats-grid" style="grid-template-columns:repeat(2,1fr); margin:14px 0;" id="go-stats"></div>
-        <div style="display:flex; gap:12px; justify-content:center; margin-top:16px;">
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
           <button class="btn-pill accent" id="btn-resume-pause" style="display:none; padding:12px 24px;">Fortsätt [A]</button>
+          <button class="btn-pill warn" id="btn-go-endless" style="display:none; padding:12px 24px;">⚡ Fortsätt i ENDLESS ABYSS!</button>
           <button class="btn-start" style="padding:12px 28px; font-size:15px;" id="btn-go-retry">Ny Run i Labb 9</button>
         </div>
       </div>

@@ -19,6 +19,7 @@ import {
   Enemy,
   BossEntity,
   SecretWallRoom,
+  FallingIcicle,
   BOSS_ROSTER,
   makePlatform,
   chunkDirector,
@@ -145,12 +146,14 @@ export class GameSimulation {
   public projectiles: Projectile[] = [];
   public beams: RailBeam[] = [];
   public worldProps: WorldProp[] = [];
+  public icicles: FallingIcicle[] = [];
   public secrets: SecretWallRoom[] = [];
   public lanterns: Lantern[] = [];
   public pickups: Pickup[] = [];
   public wallDecals: { side: 'L' | 'R'; y: number; h: number; color: string }[] = [];
   public bgMotes: { x: number; y: number; r: number; vy: number; vx: number; a: number }[] = [];
   public activeBoss: BossEntity | null = null;
+  private stormAvatarTimer = 0;
 
   // Offscreen Scene & Shadowed Light Buffers -> Composited on GPU via WebGL2!
   private sceneCanvas: HTMLCanvasElement;
@@ -258,31 +261,43 @@ export class GameSimulation {
     this.projectiles = [];
     this.beams = [];
     this.worldProps = [];
+    this.icicles = [];
     this.secrets = [];
     this.lanterns = [];
     this.pickups = [];
     this.wallDecals = [];
+    if (daily) achievements.unlock('ach_daily');
 
-    // Lab 9 Test Targets & Grapple Hook Lantern right in the starting room!
+    // Lab 9 Test Targets, Regenerating Holo-Drone & Grapple Hook Lantern right in the starting room!
     this.lanterns.push({ ax: W / 2, ay: 185, len: 48, angle: 0.1, angVel: 0, color: '#2ef79f' });
     const testPlatL = makePlatform(this.rng, SHAFT_L + 55, 315, 190, 'normal', 0);
     const testPlatR = makePlatform(this.rng, SHAFT_R - 245, 315, 190, 'rail', 0);
     this.platforms.push(testPlatL, testPlatR);
-    this.worldProps.push({ type: 'crate', x: testPlatL.x + 65, y: testPlatL.y - 22, plat: testPlatL, broken: false, fuse: 0, lit: false });
+    this.worldProps.push({ type: 'crate', x: testPlatL.x + 50, y: testPlatL.y - 22, plat: testPlatL, broken: false, fuse: 0, lit: false });
     this.worldProps.push({ type: 'crystal', x: testPlatR.x + 115, y: testPlatR.y - 20, plat: testPlatR, broken: false, fuse: 0, lit: false });
+    // Regenerating Holo-Dummy Drone in Lab 9 so you can test weapons & Hurricane Flips before dropping!
+    const dummy = chunkDirector.makeEnemy('drone', testPlatL.x + 135, testPlatL.y - 45, 0, 0, null, this.rng);
+    dummy.vx = 0;
+    dummy.isHoloDummy = true;
+    dummy.hp = 9999;
+    dummy.maxHp = 9999;
+    this.enemies.push(dummy);
 
+    const heat = saveStore.data.activeHeatLevel;
     let y = 570;
     while (y < H + 360) {
       y = chunkDirector.spawnNextChunk(
         this.rng,
         y,
         0,
+        heat,
         this.platforms,
         this.worldProps,
         this.lanterns,
         this.pickups,
         this.enemies,
-        this.secrets
+        this.secrets,
+        this.icicles
       );
     }
     this.lastSpawnY = y;
@@ -331,7 +346,10 @@ export class GameSimulation {
       20
     );
 
-    if (!wasLab) {
+    if (wasLab) {
+      // Remove Lab 9 Holo-Dummy when dropping into Shaft 9
+      this.enemies = this.enemies.filter((e) => !e.isHoloDummy);
+    } else {
       this.nextCheckpointDepth += 310 + Math.floor(this.depth * 0.16);
     }
     bus.emit('hud:dirty', undefined);
@@ -363,6 +381,7 @@ export class GameSimulation {
     if (rpg.feverTimer > 0) return;
     rpg.fever = Math.min(100, rpg.fever + amount * (rpg.hasSkill('e5') ? 1.65 : 1));
     if (rpg.fever >= 100) {
+      achievements.unlock('ach_fever');
       rpg.fever = 100;
       rpg.feverTimer = rpg.hasRelic('rel_quantum') ? 9.2 : 7.4;
       sfx.playFeverFanfare();
@@ -401,6 +420,7 @@ export class GameSimulation {
     const c = this.combo;
     const p = this.player;
     if (c >= 5 && this.comboMilestoneTier < 1) {
+      achievements.unlock('ach_combo5');
       this.comboMilestoneTier = 1;
       rpg.gems += 15;
       rpg.addPlasma(35);
@@ -420,6 +440,7 @@ export class GameSimulation {
       fx.spawnText(p.x, p.y - 54, '★★ x10 BRUTAL! +3 Ω KÄRNSKÄRVOR! ★★', '#ffbe3b', 19);
     }
     if (c >= 18 && this.comboMilestoneTier < 3) {
+      achievements.unlock('ach_combo18');
       this.comboMilestoneTier = 3;
       rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
       rpg.sp += 1;
@@ -582,8 +603,19 @@ export class GameSimulation {
       }
     }
 
-    // Scroll Speed & Checkpoint Outpost Bridges
-    const overloadMult = this.riskOverloadActive ? 1.38 : 1.0;
+    // 4x [Blixt] STORM-AVATAR Set-Bonus: Auto sky-lightning while airborne or in Fever!
+    if (stats.setStormAvatar && (!p.onGround || rpg.feverTimer > 0)) {
+      this.stormAvatarTimer -= dt;
+      if (this.stormAvatarTimer <= 0) {
+        this.stormAvatarTimer = 1.05;
+        this.fireChainLightning(p.x, p.y, stats.weaponDmg * 2.1);
+      }
+    }
+    if (this.depth >= 1000) achievements.unlock('ach_depth1000');
+
+    // Scroll Speed & Checkpoint Outpost Bridges (Scales with Overdrive Heat Protocol!)
+    const heatMult = 1 + saveStore.data.activeHeatLevel * 0.065;
+    const overloadMult = (this.riskOverloadActive ? 1.38 : 1.0) * heatMult;
     const targetBaseSpeed =
       (42 + Math.min(215, this.depth * 0.11 + Math.pow(this.depth * 0.01, 1.36))) * overloadMult;
 
@@ -628,6 +660,7 @@ export class GameSimulation {
         e.baseY -= worldStep;
       }
       for (const pr of this.worldProps) pr.y -= worldStep;
+      for (const ic of this.icicles) ic.y -= worldStep;
       for (const sc of this.secrets) sc.y -= worldStep;
       for (const lt of this.lanterns) lt.ay -= worldStep;
       for (const pk of this.pickups) pk.y -= worldStep;
@@ -669,12 +702,14 @@ export class GameSimulation {
           this.rng,
           this.lastSpawnY,
           this.depth,
+          saveStore.data.activeHeatLevel,
           this.platforms,
           this.worldProps,
           this.lanterns,
           this.pickups,
           this.enemies,
-          this.secrets
+          this.secrets,
+          this.icicles
         );
       }
     }
@@ -872,6 +907,44 @@ export class GameSimulation {
     }
     this.secrets = this.secrets.filter((sc) => sc.y + sc.h > -100);
     this.wallDecals = this.wallDecals.filter((wd) => wd.y > -80);
+
+    // Falling Frost Icicles!
+    for (const ic of this.icicles) {
+      if (ic.broken) continue;
+      if (ic.state === 'hanging') {
+        if (Math.abs(p.x - ic.x) < 62 && p.y > ic.y - 30 && p.y < ic.y + 260) {
+          ic.state = 'shaking';
+          ic.timer = 0.28;
+        }
+      } else if (ic.state === 'shaking') {
+        ic.timer -= wDt;
+        if (ic.timer <= 0) {
+          ic.state = 'falling';
+          ic.vy = 110;
+        }
+      } else if (ic.state === 'falling') {
+        ic.vy = Math.min(760, ic.vy + 1150 * wDt);
+        ic.y += ic.vy * wDt;
+        if (Math.hypot(p.x - ic.x, p.y - ic.y) < p.r + 14) {
+          ic.broken = true;
+          this.damagePlayer(18 * (1 - rpg.getStats().hazardRes), 120);
+          sfx.playCrystalBreak(ic.x);
+          fx.spawnParticles(ic.x, ic.y, 12, '#a5f3fc', 210, 4, 380);
+          continue;
+        }
+        for (const e of this.enemies) {
+          if (!e.dead && !e.isHoloDummy && Math.hypot(e.x - ic.x, e.y - ic.y) < e.r + 16) {
+            ic.broken = true;
+            e.hp -= 85;
+            sfx.playCrystalBreak(ic.x);
+            fx.spawnParticles(ic.x, ic.y, 14, '#67e8f9', 230, 4, 380);
+            if (e.hp <= 0) this.killEnemy(e, true);
+            break;
+          }
+        }
+      }
+    }
+    this.icicles = this.icicles.filter((ic) => !ic.broken && ic.y > -80 && ic.y < H + 220);
   }
 
   private updatePlayerAndCombat(dt: number, _wDt: number, stats: ReturnType<typeof rpg.getStats>): void {
@@ -957,6 +1030,7 @@ export class GameSimulation {
     // ★ ACTIVE FORM-WEAVING 2: CHRONO-PARRY / KATAMARI BURST [RB / F] ★
     if (input.consumePress('chrono')) {
       if (sw.wetwareKind === 'katamari' && p.katamariStacks > 0) {
+        achievements.unlock('ach_katamari');
         const count = p.katamariStacks * 3;
         for (let i = 0; i < count; i++) {
           const a = (i / count) * Math.PI * 2;
@@ -1014,6 +1088,7 @@ export class GameSimulation {
       if (sw.wetwareKind === 'mitosis') this.spawnMitosisClone();
 
       if (sw.thrusterMode === 'blink') {
+        achievements.unlock('ach_blink');
         // Instant Cyberpunk Phase-Blink Teleport across lasers & hazards!
         const dist = stats.dashSpeed * stats.dashDuration * 1.15;
         const oldX = p.x;
@@ -1155,6 +1230,7 @@ export class GameSimulation {
         const isWaveDash = sw.thrusterMode === 'wavedash' && p.waveDashWindow > 0;
         p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0);
         if (isWaveDash) {
+          achievements.unlock('ach_wavedash');
           p.vx = p.facing * stats.moveSpeed * 1.9;
           p.waveDashWindow = 0;
           fx.spawnShockwave(p.x, p.y + p.r, '#ffbe3b', 95);
@@ -1292,6 +1368,7 @@ export class GameSimulation {
 
               // Heavy Meteor Slam [B] smashes straight through 1 platform!
               if (p.meteorSlamActive && pl.type !== 'bounce') {
+                achievements.unlock('ach_meteor');
                 p.meteorSlamActive = false;
                 pl.broken = true;
                 sfx.playExplosion(p.x, rpg.hasRelic('rel_nitro'));
@@ -1382,7 +1459,7 @@ export class GameSimulation {
       if (Math.abs(p.vx) > 25 && Math.random() < 34 * dt) {
         this.addSurfaceDecal(landedPlat, p.x, 'rgba(46,247,159,0.86)', false);
       }
-      if (landedPlat.type === 'lava' && p.invulnTimer <= 0) {
+      if (landedPlat.type === 'lava' && !stats.setSupernovaLava && p.invulnTimer <= 0) {
         this.damagePlayer(26 * (1 - stats.hazardRes), -410);
         fx.spawnParticles(p.x, p.y + p.r, 16, '#f97316', 240, 4.5, 320);
       } else if (landedPlat.type === 'poison') {
@@ -1576,13 +1653,13 @@ export class GameSimulation {
     p.fireCdTimer = stats.fireInterval;
     p.weaponRecoil = 1.0;
     const isCrit = Math.random() < sw.critChance;
-    const dmg = stats.weaponDmg * (isCrit ? 1.65 : 1.0);
+    const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
+    const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0);
     const ang = p.aimAngle;
 
     // ★ PHYSICAL GUNBOOTS RECOIL PROPULSION! ★
-    // Firing downward (sin(ang) > 0.35) pushes Vex upward into the air!
     if (!p.onGround) {
-      const recoilPush = 215 * sw.recoilLiftMult * (rpg.hasRelic('rel_recoil') ? 1.3 : 1.0);
+      const recoilPush = 215 * sw.recoilLiftMult * stats.recoilBoost;
       p.vx -= Math.cos(ang) * recoilPush * 0.52;
       if (Math.sin(ang) > 0.3) {
         p.vy = Math.min(p.vy - Math.sin(ang) * recoilPush, -240 * sw.recoilLiftMult);
@@ -1613,6 +1690,7 @@ export class GameSimulation {
           this.fireProjectile(mx, my, ang + (i - 1) * 0.22, dmg, 'smart', '#38e8ff', 640);
         }
       } else if (sw.weaponKind === 'railgun') {
+        achievements.unlock('ach_railgun');
         const endX = ox + Math.cos(ang) * 950;
         const endY = oy + Math.sin(ang) * 950;
         this.beams.push({ x1: mx, y1: my, x2: endX, y2: endY, color: '#fde047', life: 0.24, maxLife: 0.24 });
@@ -1634,6 +1712,7 @@ export class GameSimulation {
         }
         this.projectiles = this.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > 145);
       } else if (sw.weaponKind === 'graviton') {
+        achievements.unlock('ach_graviton');
         this.fireProjectile(mx, my, ang, dmg, 'graviton', '#c074ff', 440);
       } else if (sw.weaponKind === 'saw') {
         this.fireProjectile(mx, my, ang, dmg, 'saw', '#2ef79f', 620, 2);
@@ -1751,10 +1830,26 @@ export class GameSimulation {
         continue;
       }
 
-      // ★ 11 DISTINCT TACTICAL ENEMY STATE MACHINES ★
+      // ★ 11 DISTINCT TACTICAL ENEMY STATE MACHINES (+ LAB 9 HOLO-DUMMY) ★
       const dx = p.x - e.x;
       const dy = p.y - e.y;
       const dist = Math.hypot(dx, dy);
+
+      if (e.isHoloDummy) {
+        e.y = e.baseY + Math.sin(this.time * 3.5) * 8;
+        if (e.hp < 9000) e.hp = 9999;
+        if (dist < p.r + e.r && p.vy > 20) {
+          p.vy = -stats.jumpVel * 1.12;
+          p.flipTimer = 0.62;
+          p.flipType = 'hurricane';
+          p.flipSpeed = 26;
+          rpg.addPlasma(40);
+          sfx.playStomp(3, true, e.x);
+          fx.spawnSlash(e.x, e.y, '#38e8ff', 130);
+          fx.spawnText(e.x, e.y - 34, `HOLO-TEST: ${Math.round(stats.stompDmg * 1.7)} DMG!`, '#38e8ff', 16);
+        }
+        continue;
+      }
 
       if (e.type === 'bat' || e.type === 'spore') {
         e.x += e.vx * wDt;
@@ -1886,8 +1981,14 @@ export class GameSimulation {
         const isStomp = (p.vy > 28 && p.y < e.y + 14) || p.meteorSlamActive || isDashKill;
 
         // ★ TACTICAL COUNTERPLAY: ARMORED CRYSTAL BEETLE & RIOT SHIELD MECH ★
-        if (isStomp && e.type === 'beetle' && e.flippedTimer <= 0 && !p.meteorSlamActive && !isDashKill) {
-          // Bounces Vex off the spiky crystal shell without hurting if stomped from above — teaches counterplay!
+        if (
+          isStomp &&
+          (e.type === 'beetle' || e.elite === 'shielded') &&
+          e.flippedTimer <= 0 &&
+          !p.meteorSlamActive &&
+          !isDashKill &&
+          !stats.setPlagueArmorMelt
+        ) {
           p.vy = -stats.jumpVel * 0.85;
           sfx.playArmorClang(e.x);
           fx.spawnParticles(e.x, e.y - 14, 10, '#38e8ff', 190, 3.5, 300);
@@ -1978,6 +2079,7 @@ export class GameSimulation {
           }
           if (e.hp <= 0) this.killEnemy(e, timedFlip);
         } else {
+          if (e.elite === 'vampiric') e.hp = Math.min(e.maxHp, e.hp + 25);
           this.damagePlayer(e.type === 'drone' || e.type === 'mech' ? 26 : 20, -230);
           p.vx = (p.x < e.x ? -1 : 1) * 280;
         }
@@ -1993,6 +2095,8 @@ export class GameSimulation {
 
   private spawnBiomeBoss(rosterIdx: number): void {
     const info = BOSS_ROSTER[rosterIdx];
+    const heatScale = 1 + saveStore.data.activeHeatLevel * 0.14;
+    const hp = Math.round(info.hp * heatScale);
     this.activeBoss = {
       tier: rosterIdx,
       name: info.name,
@@ -2002,19 +2106,27 @@ export class GameSimulation {
       vx: 155 + rosterIdx * 24,
       vy: 0,
       r: rosterIdx === 5 ? 56 : 48,
-      hp: info.hp,
-      maxHp: info.hp,
+      hp,
+      maxHp: hp,
       phase: 1,
       actionState: 'patrol',
-      stateTimer: 3.2,
+      stateTimer: 3.0,
       anim: 0,
       hurtTimer: 0,
-      cloneOffsets: rosterIdx === 4 ? [-220, 220] : undefined,
+      laserAngle: 0,
+      acidLevel: 0,
+      trueCloneIdx: 1,
+      clonePositions: [
+        { x: SHAFT_L + 180, y: H * 0.48, alive: false },
+        { x: W / 2, y: H * 0.48, alive: true },
+        { x: SHAFT_R - 180, y: H * 0.48, alive: false },
+      ],
+      cryoWebs: [],
     };
     sfx.playExplosion(W / 2, true);
     cam.addTrauma(0.6);
     input.rumble(0.8, 0.6, 320);
-    bus.emit('boss:spawn', { name: info.name, hp: info.hp, maxHp: info.hp, phase: 1 });
+    bus.emit('boss:spawn', { name: info.name, hp, maxHp: hp, phase: 1 });
     bus.emit('comms:show', {
       speaker: rosterIdx === 5 ? 'OVERSEER-9 // PROJEKT OMEGA' : 'OVERSEER-9 // BOSS-VARNING',
       avatar: 'AI',
@@ -2033,7 +2145,6 @@ export class GameSimulation {
     b.anim += wDt * 18;
     if (b.hurtTimer > 0) b.hurtTimer -= dt;
 
-    // Phase escalation at 66% and 33% HP!
     const hpRatio = b.hp / b.maxHp;
     const newPhase = hpRatio <= 0.34 ? 3 : hpRatio <= 0.67 ? 2 : 1;
     if (newPhase !== b.phase) {
@@ -2043,26 +2154,109 @@ export class GameSimulation {
       cam.flash('#ff3358', 0.22);
       fx.spawnShockwave(b.x, b.y, '#ff3358', 220);
       fx.spawnText(b.x, b.y - 54, `⚠ FAS ${b.phase} OVERDRIVE! ⚠`, '#ff3358', 21);
-      // Drop helpful TNT or Steam Vent platforms into the arena on phase shift!
       const helperPlat = makePlatform(this.rng, W / 2 - 110, H + 40, 220, 'bounce', this.depth);
       this.platforms.push(helperPlat);
+
+      // Dr. Kaelen drops emergency Bio-Heal & TNT support during Final Boss Overseer-9 Omega!
+      if (b.tier === 5) {
+        this.pickups.push({ x: W / 2, y: p.y - 90, kind: 'heal', anim: 0 });
+        rpg.addPlasma(60);
+      }
+      // Prism-Seraph activates 3 Mirror Bodies on Phase 2 & 3!
+      if (b.tier === 4) {
+        b.trueCloneIdx = this.rng.int(0, 2);
+        b.clonePositions = [
+          { x: SHAFT_L + 195, y: H * 0.45, alive: true },
+          { x: W / 2, y: H * 0.52, alive: true },
+          { x: SHAFT_R - 195, y: H * 0.45, alive: true },
+        ];
+      }
       bus.emit('boss:update', { hp: b.hp, maxHp: b.maxHp, phase: b.phase });
     }
 
     b.stateTimer -= wDt;
-    const speedMult = 1 + (b.phase - 1) * 0.28;
+    const speedMult = 1 + (b.phase - 1) * 0.26;
+
+    // ★ BESPOKE BOSS MECHANIC A: VULCAN-CORE & OVERSEER-9 ROTATING 4-BEAM MAGMA LASER CROSS! ★
+    if ((b.tier === 3 && b.phase >= 2) || (b.tier === 5 && b.phase >= 3)) {
+      b.laserAngle += (0.85 + b.phase * 0.18) * wDt;
+      const beamCount = b.tier === 5 ? 2 : 4;
+      for (let i = 0; i < beamCount; i++) {
+        const a = b.laserAngle + (i / beamCount) * Math.PI * 2;
+        const ex = b.x + Math.cos(a) * 520;
+        const ey = b.y + Math.sin(a) * 520;
+        // Player laser collision check (blink/dash invuln dodges right through!)
+        if (p.invulnTimer <= 0 && p.dashTimer <= 0) {
+          const dx = ex - b.x;
+          const dy = ey - b.y;
+          const t = Math.max(0.15, Math.min(1, ((p.x - b.x) * dx + (p.y - b.y) * dy) / (dx * dx + dy * dy)));
+          if (Math.hypot(p.x - (b.x + t * dx), p.y - (b.y + t * dy)) < p.r + 6) {
+            this.damagePlayer(20 * (1 - stats.hazardRes), -240);
+          }
+        }
+      }
+    }
+
+    // ★ BESPOKE BOSS MECHANIC B: CRYO-MATRIARCH BOUNCY ELASTIC ICE WEBS! ★
+    if (b.tier === 1) {
+      for (let i = b.cryoWebs.length - 1; i >= 0; i--) {
+        const web = b.cryoWebs[i];
+        web.y -= this.scrollSpeed * 0.4 * wDt;
+        if (p.vy > 0 && p.x > web.x1 && p.x < web.x2 && Math.abs(p.y + p.r - web.y) < 16) {
+          p.vy = -stats.jumpVel * 1.48;
+          p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+          p.flipTimer = 0.58;
+          p.flipType = 'hurricane';
+          p.flipSpeed = 24;
+          web.hp--;
+          sfx.playJump(1.4, p.x);
+          fx.spawnParticles(p.x, web.y, 12, '#a5f3fc', 180, 3.5, 250);
+          fx.spawnText(p.x, web.y - 22, '❄ ISNÄTS-STUDS!', '#67e8f9', 15);
+          if (web.hp <= 0) b.cryoWebs.splice(i, 1);
+        } else if (web.y < -40) {
+          b.cryoWebs.splice(i, 1);
+        }
+      }
+    }
+
+    // ★ BESPOKE BOSS MECHANIC C: ALCHEMIST COLOSSUS RISING TOXIC ACID TIDE! ★
+    if (b.tier === 2) {
+      const targetAcid = b.actionState === 'acid_surge' ? 115 + b.phase * 22 : 34;
+      b.acidLevel += (targetAcid - b.acidLevel) * Math.min(1, wDt * 2.5);
+      if (p.y + p.r > H - b.acidLevel && p.invulnTimer <= 0 && saveStore.data.selectedClass !== 'myco') {
+        this.damagePlayer(18 * (1 - stats.hazardRes), -470);
+      } else if (p.y + p.r > H - b.acidLevel && saveStore.data.selectedClass === 'myco') {
+        p.vy = -440;
+      }
+    }
+
+    // ★ BESPOKE BOSS MECHANIC D: PRISM-SERAPH MIRROR CLONES! ★
+    if (b.tier === 4 && b.phase >= 2) {
+      b.clonePositions.forEach((cl, idx) => {
+        if (!cl.alive) return;
+        cl.y = H * 0.48 + Math.sin(this.time * 2.4 + idx * 2) * 62;
+        if (idx === b.trueCloneIdx) {
+          b.x += (cl.x - b.x) * Math.min(1, dt * 6);
+          b.y += (cl.y - b.y) * Math.min(1, dt * 6);
+        } else if (Math.hypot(p.x - cl.x, p.y - cl.y) < p.r + 42) {
+          // Shatter mirror decoy for free bounce & plasma!
+          cl.alive = false;
+          p.vy = -stats.jumpVel * 1.2;
+          rpg.addPlasma(25);
+          sfx.playCrystalBreak(cl.x);
+          fx.spawnParticles(cl.x, cl.y, 20, '#e879f9', 260, 4.5, 320);
+          fx.spawnText(cl.x, cl.y - 30, '💎 SPEGELKLON KROSSAD!', '#e879f9', 16);
+        }
+      });
+    }
 
     if (b.actionState === 'patrol') {
-      b.targetY = H * 0.5 + Math.sin(this.time * 2.1) * 78;
-      b.y += (b.targetY - b.y) * Math.min(1, dt * 3.5);
-      b.x += b.vx * speedMult * wDt;
-      if (b.x < SHAFT_L + 80) {
-        b.x = SHAFT_L + 80;
-        b.vx = Math.abs(b.vx);
-      }
-      if (b.x > SHAFT_R - 80) {
-        b.x = SHAFT_R - 80;
-        b.vx = -Math.abs(b.vx);
+      if (!(b.tier === 4 && b.phase >= 2)) {
+        b.targetY = H * 0.5 + Math.sin(this.time * 2.1) * 78;
+        b.y += (b.targetY - b.y) * Math.min(1, dt * 3.5);
+        b.x += b.vx * speedMult * wDt;
+        if (b.x < SHAFT_L + 80) { b.x = SHAFT_L + 80; b.vx = Math.abs(b.vx); }
+        if (b.x > SHAFT_R - 80) { b.x = SHAFT_R - 80; b.vx = -Math.abs(b.vx); }
       }
 
       if (b.stateTimer <= 0) {
@@ -2073,28 +2267,36 @@ export class GameSimulation {
     } else if (b.actionState === 'telegraph') {
       if (b.stateTimer <= 0) {
         if (b.tier === 0 || b.tier === 3 || b.tier === 5) {
-          // Wall Drill / Hammer Charge -> Stuns briefly on wall impact!
           b.actionState = 'charge';
           b.vx = (p.x >= b.x ? 1 : -1) * 540 * speedMult;
           b.stateTimer = 1.2;
-        } else {
-          // Radial Cryo / Acid / Prism Barrage!
+        } else if (b.tier === 1) {
+          // Cryo-Matriarch spins a new Bouncy Cryo-Web + fires Stompable Cryo-Orbs!
           b.actionState = 'laser_sweep';
-          b.stateTimer = 0.8;
-          const shots = 4 + b.phase * 2;
+          b.stateTimer = 0.85;
+          if (b.cryoWebs.length < 2) {
+            b.cryoWebs.push({ y: b.y + 85, x1: SHAFT_L + 70, x2: SHAFT_R - 70, hp: 3 });
+          }
+          for (let i = 0; i < 4 + b.phase; i++) {
+            const a = (i / (4 + b.phase)) * Math.PI * 2 + this.time;
+            this.fireProjectile(b.x, b.y, a, 18, 'cryo', '#67e8f9', 235 * speedMult, 0, false);
+          }
+          sfx.playCrystalBreak(b.x);
+        } else if (b.tier === 2) {
+          // Alchemist Colossus triggers Rising Acid Surge + drops floating TNT barrel!
+          b.actionState = 'acid_surge';
+          b.stateTimer = 2.4;
+          const tntPlat = makePlatform(this.rng, W / 2 - 90, H * 0.62, 180, 'normal', this.depth);
+          this.platforms.push(tntPlat);
+          this.worldProps.push({ type: 'tnt', x: W / 2, y: tntPlat.y - 22, plat: tntPlat, broken: false, fuse: 0, lit: false });
+          fx.spawnText(W / 2, H - 140, '🧪 SYRAVÅG STIGER — HOPPA UPPÅT! 🧪', '#84cc16', 18);
+        } else {
+          b.actionState = 'laser_sweep';
+          b.stateTimer = 0.85;
+          const shots = 5 + b.phase * 2;
           for (let i = 0; i < shots; i++) {
             const a = (i / shots) * Math.PI * 2 + this.time;
-            this.fireProjectile(
-              b.x,
-              b.y,
-              a,
-              20,
-              b.tier === 1 ? 'cryo' : 'laser_orb',
-              b.tier === 1 ? '#67e8f9' : '#ff3358',
-              260 * speedMult,
-              0,
-              false
-            );
+            this.fireProjectile(b.x, b.y, a, 20, 'laser_orb', '#e879f9', 270 * speedMult, 0, false);
           }
           sfx.playExplosion(b.x, false);
         }
@@ -2109,15 +2311,14 @@ export class GameSimulation {
         cam.addTrauma(0.55);
         fx.spawnText(b.x, b.y - 55, '★ FASTKILAD — KROSSA KÄRNAN! ★', '#2ef79f', 18);
       }
-    } else if (b.actionState === 'stunned' || b.actionState === 'laser_sweep') {
+    } else if (b.actionState === 'stunned' || b.actionState === 'laser_sweep' || b.actionState === 'acid_surge') {
       if (b.stateTimer <= 0) {
         b.actionState = 'patrol';
         b.vx = (Math.random() < 0.5 ? -1 : 1) * (160 + b.tier * 22);
-        b.stateTimer = Math.max(1.6, 3.0 - b.phase * 0.45);
+        b.stateTimer = Math.max(1.5, 2.9 - b.phase * 0.42);
       }
     }
 
-    // Keep safety bounce pads spawning periodically during boss fight so player always has aerial footing!
     if (this.platforms.length < 5) {
       this.platforms.push(
         makePlatform(
@@ -2125,16 +2326,16 @@ export class GameSimulation {
           SHAFT_L + this.rng.range(40, SHAFT_W - 220),
           H + 30,
           175,
-          this.rng.chance(0.4) ? 'bounce' : 'normal',
+          this.rng.chance(0.45) ? 'bounce' : 'normal',
           this.depth
         )
       );
     }
 
-    // Player Stomp on Boss Core!
     if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) {
       if ((p.vy > 25 && p.y < b.y + 4) || p.meteorSlamActive || p.dashTimer > 0) {
-        const stompHit = stats.stompDmg * (rpg.hasSkill('v5') ? 2.1 : 1.45) * (p.meteorSlamActive ? 1.6 : 1.0);
+        const resBonus = b.tier === 4 ? 1.35 : 1.0;
+        const stompHit = stats.stompDmg * (rpg.hasSkill('v5') ? 2.1 : 1.45) * (p.meteorSlamActive ? 1.6 : 1.0) * resBonus;
         p.vy = -stats.jumpVel * 1.26;
         p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
         p.meteorSlamActive = false;
@@ -2207,19 +2408,17 @@ export class GameSimulation {
 
       if (wasFinalOmega) {
         saveStore.data.victories++;
+        if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
+        saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
         saveStore.save();
-        bus.emit('comms:show', {
-          speaker: 'RIPPER-DOC KAELEN // SEGER!',
-          avatar: 'DK',
-          text: 'DU GJORDE DET VEX!! OVERSEER-9 OMEGA ÄR FÖRINTAD! Avgrunden tillhör dig — fortsätt i ENDLESS OVERDRIVE!',
-          dur: 8.5,
-          tone: 'kaelen',
-        });
+        this.mode = 'victory';
+        bus.emit('screen:changed', { top: 'victory' });
       } else {
+        rpg.rollRelicDraftChoices(3);
         bus.emit('comms:show', {
           speaker: 'RIPPER-DOC KAELEN // LABB 9',
           avatar: 'DK',
-          text: `Snyggt krom-arbete Vex! +${shards} Kärnskärvor & en ny Synergi-Relik syntetiserad!`,
+          text: `Snyggt krom-arbete Vex! +${shards} Kärnskärvor & en ny Synergi-Relik redo i Relik-Smedjan!`,
           dur: 5.5,
           tone: 'kaelen',
         });
@@ -2360,6 +2559,7 @@ export class GameSimulation {
         const d = Math.hypot(p.x - pj.x, p.y - pj.y);
         if (d < p.r + pj.r) {
           if (pj.kind === 'cryo' && p.vy > 20 && p.y < pj.y + 8) {
+            achievements.unlock('ach_icebounce');
             p.vy = -stats.jumpVel * (jumpHeld ? 1.15 : 0.9);
             p.flipTimer = 0.52;
             p.flipType = 'hurricane';
@@ -2400,9 +2600,12 @@ export class GameSimulation {
           rpg.addPlasma(9);
           sfx.playGem(pk.x);
           fx.spawnParticles(pk.x, pk.y, 8, '#38e8ff', 145, 3.6, 200);
-          if (rpg.hasRelic('rel_prism')) {
+          if (rpg.hasRelic('rel_prism') || stats.setPrismOverlord) {
             p.gemLaserCounter++;
-            if (p.gemLaserCounter % 3 === 0) this.fireChainLightning(p.x, p.y, stats.weaponDmg * 1.8);
+            if (stats.setPrismOverlord) rpg.addPlasma(8);
+            if (stats.setPrismOverlord || p.gemLaserCounter % 3 === 0) {
+              this.fireChainLightning(p.x, p.y, stats.weaponDmg * 1.8);
+            }
           }
         } else if (pk.kind === 'shard') {
           const amt = Math.max(1, Math.round(2 * stats.sw.shardRewardMult));
@@ -2437,13 +2640,33 @@ export class GameSimulation {
 
   private killEnemy(e: Enemy, timedFlip: boolean): void {
     if (e.dead) return;
+    if (e.isHoloDummy) {
+      e.hp = 9999;
+      fx.spawnText(e.x, e.y - 26, 'HOLO-MÅL TRÄFFAT!', '#38e8ff', 15);
+      return;
+    }
     e.dead = true;
     e.deadTimer = 0.55;
     this.kills++;
+    if (e.type === 'beetle') achievements.unlock('ach_beetleflip');
+    if (e.elite !== 'none') {
+      achievements.unlock('ach_elite');
+      this.runShardsEarned += 2;
+      saveStore.addCoreShards(2);
+    }
     saveStore.recordKill(e.type);
     slimeware.coolOverheat(20);
 
     const stats = rpg.getStats();
+    // 4x [Magma] SUPERNOVA Set-Bonus: Every 4th kill erupts in a thermal blast!
+    if (stats.setSupernovaLava && this.kills % 4 === 0) {
+      fx.spawnShockwave(e.x, e.y, '#f97316', 145);
+      for (const other of this.enemies) {
+        if (!other.dead && !other.isHoloDummy && Math.hypot(other.x - e.x, other.y - e.y) < 145) {
+          other.hp -= stats.weaponDmg * 1.8;
+        }
+      }
+    }
     const mult = (1 + this.combo * 0.55 + (rpg.hasSkill('e3') && timedFlip ? 0.65 : 0)) * (rpg.feverTimer > 0 ? 2 : 1);
     const pts = Math.round(80 * mult);
     this.score += pts;
@@ -2484,6 +2707,7 @@ export class GameSimulation {
 
   private detonateTNT(prop: WorldProp): void {
     prop.broken = true;
+    achievements.unlock('ach_tntchain');
     sfx.playExplosion(prop.x, true);
     cam.addTrauma(0.88);
     cam.kickZoom(1.1);
@@ -2656,6 +2880,10 @@ export class GameSimulation {
     const amount = rawAmount * stats.sw.damageTakenMult;
     rpg.hp -= amount;
     p.invulnTimer = 1.05;
+    // 4x [Krono] TIME-LORD Set-Bonus: Taking damage triggers 1.4s free Witch-Time!
+    if (stats.setTimeLord) {
+      p.chronoFieldTimer = Math.max(p.chronoFieldTimer, 1.4);
+    }
     p.hurtAnim = 0.48;
     cam.addTrauma(0.68);
     cam.flash('#ff2a55', 0.28);
@@ -2721,6 +2949,7 @@ export class GameSimulation {
     const snap = achievements.loadSuspendedRun();
     if (!snap) return false;
     this.startRun(snap.seed, false);
+    this.enemies = []; // Clear Lab 9 Holo-Dummy when resuming at an Outpost Bridge!
     this.depth = snap.depth;
     this.score = snap.score;
     this.displayedScore = snap.score;
@@ -2889,6 +3118,24 @@ export class GameSimulation {
 
     for (const pl of this.platforms) this.drawPlatformAAA(ctx, pl);
 
+    // Falling Frost Icicles
+    for (const ic of this.icicles) {
+      ctx.save();
+      const jx = ic.state === 'shaking' ? (Math.random() - 0.5) * 5 : 0;
+      ctx.translate(ic.x + jx, ic.y);
+      ctx.fillStyle = '#a5f3fc';
+      ctx.beginPath();
+      ctx.moveTo(-8, -14);
+      ctx.lineTo(8, -14);
+      ctx.lineTo(0, 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     for (const pr of this.worldProps) {
       ctx.save();
       ctx.translate(pr.x, pr.y);
@@ -2939,6 +3186,25 @@ export class GameSimulation {
       }
       let row = e.dead ? 3 : e.hurtTimer > 0 ? 2 : e.attackTimer > 0 || e.telegraphTimer > 0 ? 1 : 0;
       if (e.type === 'beetle') row = e.dead ? 3 : e.hurtTimer > 0 ? 2 : e.flippedTimer > 0 ? 1 : 0;
+
+      // Elite Affix Aura or Lab 9 Holo-Dummy Hologram!
+      if (!e.dead && (e.elite !== 'none' || e.isHoloDummy)) {
+        ctx.save();
+        ctx.strokeStyle = e.isHoloDummy
+          ? '#38e8ff'
+          : e.elite === 'overclocked'
+          ? '#fde047'
+          : e.elite === 'vampiric'
+          ? '#ff3358'
+          : '#c074ff';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash(e.isHoloDummy ? [4, 4] : []);
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r + 9 + Math.sin(this.time * 12) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       sprites.drawFrame(ctx, e.type, row, e.anim, e.x, e.y, 72, 72, e.vx < 0, e.dead ? 0 : e.vx * 0.0009);
 
       if (!e.dead && p.vy > 65 && ry < e.y && Math.abs(rx - e.x) < 68 && e.y - ry < 135) {
@@ -2959,18 +3225,54 @@ export class GameSimulation {
       }
     }
 
-    // Multi-Phase Biome Boss (+ Prism Seraph Clones!)
+    // Multi-Phase Biome Boss (+ Cryo-Webs, Acid Tide, Rotating Magma Laser Cross & Prism Mirror Clones!)
     if (this.activeBoss) {
       const b = this.activeBoss;
-      if (b.cloneOffsets && b.phase >= 2) {
-        for (const ox of b.cloneOffsets) {
-          const cx = Math.max(SHAFT_L + 60, Math.min(SHAFT_R - 60, b.x + ox));
-          ctx.save();
-          ctx.globalAlpha = 0.46;
-          sprites.drawFrame(ctx, 'boss', b.tier, b.anim, cx, b.y, 152, 152, b.vx < 0);
-          ctx.restore();
-        }
+
+      // 1. Cryo-Matriarch Bouncy Elastic Ice Webs
+      for (const web of b.cryoWebs) {
+        ctx.save();
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 4;
+        ctx.shadowColor = '#67e8f9';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(web.x1, web.y);
+        ctx.quadraticCurveTo(W / 2, web.y + Math.sin(this.time * 12) * 6, web.x2, web.y);
+        ctx.stroke();
+        ctx.restore();
       }
+
+      // 2. Vulcan-Core / Overseer-9 Rotating Magma Laser Cross
+      if ((b.tier === 3 && b.phase >= 2) || (b.tier === 5 && b.phase >= 3)) {
+        const beamCount = b.tier === 5 ? 2 : 4;
+        ctx.save();
+        for (let i = 0; i < beamCount; i++) {
+          const a = b.laserAngle + (i / beamCount) * Math.PI * 2;
+          ctx.strokeStyle = 'rgba(255, 51, 88, 0.82)';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x + Math.cos(a) * 540, b.y + Math.sin(a) * 540);
+          ctx.stroke();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Prism-Seraph Mirror Clones
+      if (b.tier === 4 && b.phase >= 2) {
+        b.clonePositions.forEach((cl, idx) => {
+          if (!cl.alive || idx === b.trueCloneIdx) return;
+          ctx.save();
+          ctx.globalAlpha = 0.48;
+          sprites.drawFrame(ctx, 'boss', b.tier, b.anim, cl.x, cl.y, 152, 152, b.vx < 0);
+          ctx.restore();
+        });
+      }
+
       sprites.drawFrame(
         ctx,
         'boss',
@@ -2990,6 +3292,18 @@ export class GameSimulation {
       ctx.arc(b.x, b.y - 34, 18 + Math.sin(this.time * 11) * 4, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+
+      // 4. Alchemist Colossus Rising Toxic Acid Tide
+      if (b.tier === 2 && b.acidLevel > 5) {
+        ctx.save();
+        const ag = ctx.createLinearGradient(0, H - b.acidLevel, 0, H);
+        ag.addColorStop(0, 'rgba(190, 242, 100, 0.78)');
+        ag.addColorStop(0.3, 'rgba(101, 163, 13, 0.85)');
+        ag.addColorStop(1, 'rgba(20, 83, 45, 0.94)');
+        ctx.fillStyle = ag;
+        ctx.fillRect(SHAFT_L, H - b.acidLevel, SHAFT_W, b.acidLevel + 20);
+        ctx.restore();
+      }
     }
 
     // Railgun / Blink / Chain-Lightning Beams
@@ -3359,17 +3673,38 @@ export class GameSimulation {
       const dKey = input.glyph('retractBridge');
       ctx.save();
       if (this.checkpointPhase === 'lab_intro') {
-        // Broken Cryo-Tank & Lab 9 Header!
-        ctx.fillStyle = 'rgba(56, 232, 255, 0.08)';
-        rrect(ctx, W / 2 - 140, by - 145, 92, 145, 10);
+        // Station 1: Left Wing — Holographic Gene-Mirror & Holo-Range Label
+        ctx.fillStyle = 'rgba(192, 116, 255, 0.12)';
+        rrect(ctx, SHAFT_L + 35, by - 88, 128, 88, 8);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(56, 232, 255, 0.45)';
+        ctx.strokeStyle = '#c074ff';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = '950 10.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🧬 GEN-ARKIV & TROFÉER', SHAFT_L + 99, by - 56);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '800 9.5px sans-serif';
+        ctx.fillText('HOLO-MÅL OVANFÖR ▲', SHAFT_L + 99, by - 36);
+        ctx.fillStyle = '#ffbe3b';
+        ctx.fillText(`HEAT PROTOKOLL: ${saveStore.data.activeHeatLevel}`, SHAFT_L + 99, by - 16);
+
+        // Station 2: Shattered Cryo-Tank 09!
+        ctx.fillStyle = 'rgba(56, 232, 255, 0.09)';
+        rrect(ctx, W / 2 - 148, by - 142, 94, 142, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.48)';
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.fillStyle = '#7dd3fc';
         ctx.font = '950 11px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('KRYO-TANK 09', W / 2 - 94, by - 152);
+        ctx.fillText('KRYO-TANK 09', W / 2 - 101, by - 149);
+
+        // Station 3: Pulsing Shaft 09 Drop Hatch Chevrons!
+        ctx.fillStyle = 'rgba(255, 190, 59, 0.85)';
+        ctx.font = '950 11px sans-serif';
+        ctx.fillText(`▼ STÖRTLUCKA SCHAKT 09 [${dKey}] ▼`, W / 2, by + 46);
       }
 
       // Dr. Kaelen's Ripperdoc Chair Hologram!

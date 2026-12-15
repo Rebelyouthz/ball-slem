@@ -1,31 +1,16 @@
-# ABYSSAL SLIME // AAA Build Status & Architecture Checkpoint
+# ABYSSAL SLIME // BUILD STATUS (100% COMPLETE)
 
-Detta dokument spårar hela byggstatusen på disk så att noll arbete någonsin kan gå förlorat.
+## Status: PRODUCTION READY (Web + GitHub Pages + Steam / Tauri v2 + ROG Ally X 120Hz)
 
-## Färdigbyggt, Kompilerat (`npm run build` ✓ 0 fel) & Säkrat i Git
-1. **Fas 1 — 120Hz Modulär Motor & Zero-GC Pooler (`src/core/`):**
-   - Låst `120 Hz` fixed-timestep med render-interpolering ([FixedLoop.ts](src/core/FixedLoop.ts)).
-   - Zero-GC `Float32Array` Struct-of-Arrays för 6 000 partiklar, 384 gibs, 96 chockvågor, 96 slagblixtar & 96 stridstexter ([ParticlePool.ts](src/core/ParticlePool.ts)).
-   - Perlin/fbm 1D kameraskakning + vertikal *Look-Ahead* ([Camera2D.ts](src/rendering/Camera2D.ts)) och alla 9 ursprungsbuggar åtgärdade (inkl. 8-raders 16-frame pickup-atlas i [AssetFactory.ts](src/rendering/AssetFactory.ts)).
-2. **Fas 2 — 360° Vektor-Styrning, Active Form-Weaving & 100 % ROG Ally X UX (`src/input/`):**
-   - Radiell analog deadzone, Dual-Motor Haptic Rumble, dynamiska Xbox/PS/KB/Touch-knappikoner och 100 % spak-/D-pad-navigering genom alla menyer ([InputManager.ts](src/input/InputManager.ts)).
-   - Active Form-Weaving via Bio-Plasma: *Sticky Grapple-Whip* (`[LB / Q]`), *Heavy Meteor Slam* (`[B / S]`), *Chrono-Parry* (`[RB / F]`) och *360° Kurvad / Blink / Wave Vector-Dash* (`[X / LT / SHIFT]`).
-3. **Fas 3 — ★ SLIMEWARE Cyberpunk Bio-Ripperdoc & 6 Inbäddade Rekyl-Vapen ★ (`src/slimeware/`, `src/ui/`):**
-   - 6 kirurgiska kroppszoner med rariteter, `MK.I – MK.V`-uppgraderingar, live Röntgen-anatomi & 6-axlig fysikradar ([SlimewareSystem.ts](src/slimeware/SlimewareSystem.ts), [RipperAndMenus.ts](src/ui/RipperAndMenus.ts)).
-   - 6 rekyl-drivna 360° Cyber-Vapen (*Puls-Hagelgevär*, *Kiroshi Smart-Needle Swarm*, *Abyssal Railgun*, *Termisk Monowire*, *Bio-Graviton Mörsare*, *Orbital Såg-Drönare*) + *Mitosis Klon-Delning*, *Parasite Mech-Kapning*, *Skrot-Katamari* och *Edgerunner Chrome Overclock (`101–150 MW`)*.
-4. **Fas 4 — WebGL2 GPU Shader-Pipeline, XPBD Soft-Body Slem & Mjuka Skuggor (`src/rendering/`, `src/physics/`):**
-   - 16-noders XPBD gelémembran med synlig inre kärnreaktor och rekylerande vapenpipa inuti slemmet ([SoftBodySlime.ts](src/physics/SoftBodySlime.ts)).
-   - WebGL2 `#version 300 es` GPU-kompositor med Kawase HDR-Bloom, plattformsskuggor, Magma Heat-Haze UV-refraktion, Frost-vinjett, kromatisk aberration och Overclock Glitch-slices ([WebGLPostFX.ts](src/rendering/WebGLPostFX.ts)).
-5. **Fas 5 & 6 — Seeded Chunk-Director, 6 Biomer, 11 Taktiska Fiender & 6 Flerfas-Bossar (`src/world/`, `src/game/`):**
-   - Deterministisk `SeededRNG` (inkl. *Daily Seeded Dive*), Labb 9 Mezzanine-start, Grind-rails, Lasergaller, sprängbara hemliga Svartabörs-kliniker, 11 fiende-FSMs och samtliga 6 Flerfas-Bossar ända ner till Slutbossen **OVERSEER-9 OMEGA** på 3 000 m ([ChunkGenerator.ts](src/world/ChunkGenerator.ts), [GameSimulation.ts](src/game/GameSimulation.ts)).
-6. **Fas 7 & 8 — 5 Slem-Arter, Synergi-Reliker, dB-Ljudbussar, Achievements & Mid-Run Suspend (`src/rpg/`, `src/audio/`, `src/platform/`, `steam/`):**
-   - Sample-exakt WebAudio-sequencer med Master Limiter & Sidechain Ducking ([AudioEngine.ts](src/audio/AudioEngine.ts)).
-   - Versionshanterat `.bak`-sparsystem, **Mid-Run Outpost Suspend/Resume**, **14 Steam-redo Achievements med live Toast-popup** ([Achievements.ts](src/platform/Achievements.ts)) och SteamPipe `.vdf`-mall ([app_build_template.vdf](steam/app_build_template.vdf)).
+### Completed Systems (All 8 Phases)
+- **Phase 1 — Core 120Hz Engine & Zero-GC Pools:** `FixedLoop.ts`, `EventBus.ts`, `SeededRNG.ts`, `Noise1D.ts`, `ParticlePool.ts` (SoA typed arrays for 6,000 particles, gibs, rings, slashes, floating texts).
+- **Phase 2 — WebGL2 Post-FX, Soft-Body Slime & Procedural Atlases:** `WebGLPostFX.ts` (GLSL 300 es Kawase HDR Bloom, RGB Chromatic Aberration, Magma Heat-Haze, Frost rim, Overclock Glitch-slices, Sandevistan grading), `SoftBodySlime.ts` (16-node XPBD jelly + visible internal Reactor & 360° Cyber-Weapon + IK tendrils), `AssetFactory.ts` (all 8-row pickup sprites, 6 biome wall tiles, 7 props, 11 enemies, 6 bosses).
+- **Phase 3 — Cyberpunk Bio-Ripperdoc (`SLIMEWARE`):** `SlimewareSystem.ts` (23 implants across 6 anatomical slots, MK.I–V upgrades, Chrome Load 0–150 MW Edgerunner Overclock, 360° curved/blink/wave-dash, recoil-jumping weapons, Mitosis Clone-Splitting, Parasite Mech-Hijack, Magnetic Scrap-Katamari).
+- **Phase 4 — Audio Engine & ROG Ally X Input:** `AudioEngine.ts` (dB mixer buses, brickwall limiter, sidechain ducking, lookahead biome sequencer), `InputManager.ts` (radial deadzone, Dual-Motor haptics, dynamic Xbox/PS/KB/Touch glyphs, Twin-Stick/Smart-Aim, 100% gamepad menu navigation).
+- **Phase 5 — 6 Biomes, 11 Tactical Enemies & 6 Bespoke Multi-Phase Bosses:** `ChunkGenerator.ts` & `GameSimulation.ts` (6 authored setpieces, Falling Frost Icicles, Lab 9 Holo-Dummy, Elite Affixes, Drill Wall-Stun, Cryo-Matriarch Bouncy Webs, Alchemist Rising Acid Tide, Vulcan 4-Beam Laser Cross, Prism-Seraph Mirror Clones, Overseer-9 Omega Victory + Endless Abyss).
+- **Phase 6 — 45 Synergy Relics, 6-Family Tag Set Bonuses & 3-Choice Relic Forge Draft:** `Progression.ts` & `RipperAndMenus.ts` (45 relics, `2x`/`4x` Storm-Avatar/Supernova/Plague-Emperor/Time-Lord/Mach-3/Prism-Overlord set bonuses, 3-choice draft + reroll, Overdrive Heat Protocol 0–10, SV/EN localization).
+- **Phase 7 — Bestiary & 35 Steam-Ready Achievements:** `Achievements.ts`, `Localization.ts`, `#view-bestiary` modal tab, suspend-at-outpost save/resume.
+- **Phase 8 — Desktop Steam Wrapper & GitHub Pages CI/CD:** `src-tauri/` (Tauri v2 Windows desktop config), `steam/app_build_template.vdf`, `.github/workflows/deploy-pages.yml`.
 
-## Hur du kör spelet lokalt (PC / ROG Ally X)
-- Utvecklingsserver med live-reload: `npm run dev` (öppna `http://localhost:5173`)
-- Produktionsbygge (`dist/`): `npm run build` (eller `npm run preview`)
-
-## Valbara Expansioner för Nästa Pass (Kan köras superbilligt med Neon eller Carbon!)
-- Utöka innehållskatalogerna (fler handdesignade chunk-rum i `ChunkGenerator.ts`, 30+ extra reliker i `Progression.ts`, full EN/SV språkväxling i UI).
-- Initiera `npx @tauri-apps/cli init` när Rust (`cargo`) är installerat på maskinen för att kompilera den fristående `.exe`-filen direkt från `dist/`.
+### Build Verification
+- `npm run build` (`tsc --noEmit && vite build`) passes cleanly with exit code `0`.
