@@ -653,6 +653,101 @@ export class AudioEngine {
       o.stop(t + idx * 0.048 + 0.31);
     });
   }
+
+  /** Subtle tactile holographic hover tick for AAA menu feel */
+  playUiHover(): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(1180, t);
+    o.frequency.exponentialRampToValueAtTime(1520, t + 0.018);
+    g.gain.setValueAtTime(0.028, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+    o.connect(g);
+    g.connect(this.sfxBus);
+    o.start(t);
+    o.stop(t + 0.022);
+  }
+
+  /** Full Cyberpunk Dopamine Reward Fanfare: Sub-Bass Drop + Lydian Synth Arpeggio + Shimmer Bell! */
+  playDopamineReward(tier: 'standard' | 'epic' | 'iconic' = 'epic'): void {
+    if (!this.ctx || this.muted || !this.sfxBus || !this.impactBus) return;
+    this.duckMusic(0.26, 0.75);
+    const t = this.ctx.currentTime;
+
+    // 1. Sub-Bass Impact Thump
+    const sub = this.ctx.createOscillator();
+    const subG = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(115, t);
+    sub.frequency.exponentialRampToValueAtTime(34, t + 0.32);
+    subG.gain.setValueAtTime(0.42, t);
+    subG.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+    sub.connect(subG);
+    subG.connect(this.impactBus);
+    sub.start(t);
+    sub.stop(t + 0.38);
+
+    // 2. Shimmering Lydian / Major-9th Stereo Detuned Synth Fanfare
+    const notes =
+      tier === 'iconic'
+        ? [523.25, 659.25, 783.99, 987.77, 1174.66, 1479.98, 1567.98, 2093.0]
+        : tier === 'epic'
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]
+        : [440, 554.37, 659.25, 880, 1108.73];
+
+    notes.forEach((freq, i) => {
+      const start = t + i * 0.044;
+      const dur = i === notes.length - 1 ? 0.62 : 0.28;
+      for (const det of [-6, 6]) {
+        const o = this.ctx!.createOscillator();
+        const g = this.ctx!.createGain();
+        o.type = i === notes.length - 1 ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(freq, start);
+        o.detune.setValueAtTime(det, start);
+
+        const flt = this.ctx!.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(3600, start);
+        flt.frequency.exponentialRampToValueAtTime(1400, start + dur);
+
+        g.gain.setValueAtTime(0.11, start);
+        g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        o.connect(flt);
+        flt.connect(g);
+        g.connect(this.sfxBus!);
+        if (this.delay) g.connect(this.delay);
+        o.start(start);
+        o.stop(start + dur + 0.02);
+      }
+    });
+  }
+
+  /** Escalating Dopamine Chord Stab when hitting x5, x10, x18, x25 Combo Milestones! */
+  playComboMilestone(tier: number): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const root = 330 * Math.pow(1.18, Math.min(5, tier));
+    [1, 1.25, 1.5, 2].forEach((mult, idx) => {
+      const o = this.ctx!.createOscillator();
+      const g = this.ctx!.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(root * mult, t + idx * 0.02);
+      const flt = this.ctx!.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(2800, t);
+      g.gain.setValueAtTime(0.1, t + idx * 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      o.connect(flt);
+      flt.connect(g);
+      g.connect(this.sfxBus!);
+      if (this.delay) g.connect(this.delay);
+      o.start(t + idx * 0.02);
+      o.stop(t + 0.36);
+    });
+  }
 }
 
 export const sfx = new AudioEngine();

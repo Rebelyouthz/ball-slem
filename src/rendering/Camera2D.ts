@@ -1,4 +1,4 @@
-import { W } from '../core/Constants';
+import { W, H } from '../core/Constants';
 import { fbm1D } from '../core/Noise1D';
 
 export class Camera2D {
@@ -16,6 +16,12 @@ export class Camera2D {
   public flashColor = '#fff';
   public chroma = 0;
   public glitch = 0;
+
+  // GPU Radial Shockwave Distortion Uniforms (uvX, uvY, progress 0..1)
+  public waveUvX = 0.5;
+  public waveUvY = 0.5;
+  public waveProg = 0;
+
   private noiseTime = 0;
 
   // Accessibility user settings (0.0 .. 1.5)
@@ -41,8 +47,20 @@ export class Camera2D {
     this.flashAlpha = Math.max(this.flashAlpha, alpha);
   }
 
+  /** Triggers a real-time WebGL2 radial refraction shockwave across the screen! */
+  triggerShockwave(worldX: number, worldY: number): void {
+    this.waveUvX = Math.max(0.05, Math.min(0.95, worldX / W));
+    this.waveUvY = Math.max(0.05, Math.min(0.95, worldY / H));
+    this.waveProg = 0.01;
+  }
+
   update(dt: number, playerX: number, playerVy: number, onBridge: boolean, overclockRatio = 0): void {
     this.noiseTime += dt * 34;
+
+    if (this.waveProg > 0) {
+      this.waveProg += dt * 2.45;
+      if (this.waveProg >= 1.0) this.waveProg = 0;
+    }
 
     const fallZoom = playerVy > 510 ? 0.945 : 1.0;
     const desired = onBridge ? 1.04 : fallZoom;

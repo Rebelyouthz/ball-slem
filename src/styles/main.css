@@ -615,3 +615,241 @@ canvas#gameCanvas {
   border-color: rgba(255, 190, 59, 0.58);
   background: linear-gradient(135deg, rgba(46, 247, 159, 0.08), rgba(255, 190, 59, 0.08));
 }
+
+/* ================= AAA ARTWORK EMBLEMS & GREEN / RED / NEUTRAL STAT DIFFS ================= */
+.title-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.cyber-logo-svg {
+  filter: drop-shadow(0 0 18px rgba(46, 247, 159, 0.55));
+  animation: floatCrest 2.8s ease-in-out infinite alternate;
+}
+@keyframes floatCrest {
+  from { transform: translateY(-3px) rotate(-2deg); }
+  to { transform: translateY(3px) rotate(2deg); }
+}
+
+.card-with-art {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+}
+.card-art-box {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  position: relative;
+}
+.item-emblem-svg, .class-emblem-svg {
+  display: block;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65));
+  transition: transform 0.18s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+.implant-card:hover .item-emblem-svg,
+.implant-card.gp-focus .item-emblem-svg,
+.shop-card:hover .item-emblem-svg,
+.draft-card:hover .item-emblem-svg,
+.class-card:hover .class-emblem-svg {
+  transform: scale(1.09) rotate(-2deg);
+}
+
+.skill-hero-header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 8px;
+}
+
+.stat-diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+}
+.stat-diff-list.compact {
+  gap: 2px;
+  margin-top: 4px;
+}
+.stat-line {
+  font-size: 11px;
+  line-height: 1.32;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 750;
+}
+/* ★ GREEN = STAT UPGRADE / BETTER ★ */
+.stat-line.is-up {
+  color: #34f9a7;
+  background: rgba(46, 247, 159, 0.11);
+  border-left: 2.5px solid #2ef79f;
+  font-weight: 850;
+  text-shadow: 0 0 10px rgba(46, 247, 159, 0.32);
+}
+/* ★ RED = STAT DOWNGRADE / HIGHER CHROME LOAD COST ★ */
+.stat-line.is-down {
+  color: #ff5c7a;
+  background: rgba(255, 51, 88, 0.12);
+  border-left: 2.5px solid #ff3358;
+  font-weight: 850;
+}
+/* ★ NEUTRAL = NON-STAT MECHANIC / PASSIVE / UNCHANGED ★ */
+.stat-line.is-neutral {
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2.5px solid rgba(148, 163, 184, 0.45);
+  font-weight: 650;
+}
+
+.bestiary-portrait {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(56, 232, 255, 0.4);
+  background: #07101f;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+/* HUD DOPAMINE COMBO SURGE */
+#game-shell.dopamine-surge {
+  animation: shellDopaminePop 0.32s ease-out;
+}
+@keyframes shellDopaminePop {
+  0% { filter: brightness(1.32) saturate(1.35); }
+  100% { filter: brightness(1) saturate(1); }
+}
+.combo-box.rank-sss {
+  border-color: #f0abfc;
+  background: linear-gradient(135deg, rgba(232, 121, 249, 0.35), rgba(255, 190, 59, 0.35), rgba(46, 247, 159, 0.28));
+  box-shadow: 0 0 42px rgba(232, 121, 249, 0.65);
+  animation: popBeat 0.24s infinite alternate;
+}
+
+/* ================= ★ AAA DOPAMINE REWARD / CLAIM SHOWCASE SCREEN ★ ================= */
+#reward-showcase {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(12, 25, 48, 0.88), rgba(2, 4, 9, 0.95));
+  backdrop-filter: blur(14px);
+  padding: 18px;
+}
+#reward-showcase.show {
+  display: flex;
+  animation: fadeRewardBg 0.2s ease-out;
+}
+@keyframes fadeRewardBg {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+#rewardFxCanvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(880px, 100%);
+  height: min(620px, 100%);
+  pointer-events: none;
+}
+.reward-card {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  background: linear-gradient(165deg, rgba(15, 26, 46, 0.97) 0%, rgba(5, 9, 18, 0.98) 100%);
+  border: 2px solid var(--rw-accent, #2ef79f);
+  border-radius: 20px;
+  padding: 22px 24px 20px;
+  text-align: center;
+  box-shadow: 0 0 65px rgba(46, 247, 159, 0.42), 0 32px 90px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  animation: rewardCardPop 0.38s cubic-bezier(0.18, 1.45, 0.32, 1);
+}
+@keyframes rewardCardPop {
+  0% { opacity: 0; transform: scale(0.68) translateY(28px); }
+  70% { opacity: 1; transform: scale(1.03) translateY(-3px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.reward-holo-sheen {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.13) 48%, rgba(56, 232, 255, 0.16) 52%, transparent 62%);
+  transform: translateX(-80%);
+  animation: holoSweep 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes holoSweep {
+  0% { transform: translateX(-75%); }
+  65%, 100% { transform: translateX(75%); }
+}
+.reward-category {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 950;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #03111a;
+  background: var(--rw-accent, #2ef79f);
+  box-shadow: 0 0 22px var(--rw-accent, #2ef79f);
+}
+.reward-art-halo {
+  width: 126px;
+  height: 126px;
+  margin: 14px auto 10px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(56, 232, 255, 0.06) 58%, transparent 74%);
+  box-shadow: 0 0 44px var(--rw-accent, #2ef79f);
+  animation: pulseRewardArt 1.3s ease-in-out infinite alternate;
+}
+.reward-art-halo svg {
+  width: 96px !important;
+  height: 96px !important;
+}
+@keyframes pulseRewardArt {
+  from { transform: scale(0.97); }
+  to { transform: scale(1.05); }
+}
+.reward-title {
+  margin: 4px 0 3px;
+  font-size: 22px;
+  font-weight: 950;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+  text-shadow: 0 0 20px var(--rw-accent, #2ef79f);
+}
+.reward-subtitle {
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: var(--amber);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+.reward-stats-panel {
+  text-align: left;
+  background: rgba(3, 7, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  max-height: 185px;
+  overflow-y: auto;
+}
+.reward-claim-btn {
+  width: 100%;
+  padding: 13px 22px;
+  font-size: 14.5px;
+}

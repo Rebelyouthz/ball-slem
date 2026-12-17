@@ -291,7 +291,7 @@ export class ParticlePool {
       ctx.restore();
     }
 
-    // Impact Slashes
+    // Impact Slashes (with Anime Cross-Flare Star Glint!)
     for (let i = 0; i < MAX_SLASHES; i++) {
       const life = this.slife[i];
       if (life <= 0) continue;
@@ -302,61 +302,104 @@ export class ParticlePool {
       ctx.globalAlpha = p;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(0, 0, this.slen[i] * (1.32 - p * 0.32), 7.5 * p, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, this.slen[i] * (1.36 - p * 0.36), 8.2 * p, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = this.scolor[i];
-      ctx.lineWidth = 4.2 * p;
+      ctx.lineWidth = 4.6 * p;
       ctx.stroke();
+      // Perpendicular core glint
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18 * p, this.slen[i] * 0.28 * p, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
-    // Shockwave Rings
+    // Dual-Wave Pressure Shockwave Rings
     for (let i = 0; i < MAX_RINGS; i++) {
       const life = this.rlife[i];
       if (life <= 0) continue;
+      const p = Math.max(0, life / this.rmax[i]);
       ctx.save();
-      ctx.globalAlpha = Math.max(0, life / this.rmax[i]);
+      ctx.globalAlpha = p;
       ctx.strokeStyle = this.rcolor[i];
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 4.5 * p + 1.2;
       ctx.beginPath();
       ctx.arc(this.rx[i], this.ry[i], this.rr[i], 0, Math.PI * 2);
       ctx.stroke();
+      if (this.rr[i] > 18) {
+        ctx.globalAlpha = p * 0.55;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(this.rx[i], this.ry[i], this.rr[i] * 0.78, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // Particles
+    // Velocity-Stretched Sparks & Additive Neon Particles
+    ctx.lineCap = 'round';
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const life = this.plife[i];
       if (life <= 0) continue;
       const alpha = Math.max(0, life / this.pmax[i]);
+      const x = this.px[i];
+      const y = this.py[i];
+      const vx = this.pvx[i];
+      const vy = this.pvy[i];
+      const r = this.pr[i];
+      const spdSq = vx * vx + vy * vy;
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = this.pcolor[i];
-      ctx.beginPath();
-      ctx.arc(this.px[i], this.py[i], this.pr[i], 0, Math.PI * 2);
-      ctx.fill();
+
+      if (spdSq > 48000 && !(this.pflags[i] & 2)) {
+        // High-velocity neon spark streak!
+        ctx.strokeStyle = this.pcolor[i];
+        ctx.lineWidth = Math.max(1.6, r * 0.85);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - vx * 0.024, y - vy * 0.024);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = this.pcolor[i];
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        if (r > 3.6 && !(this.pflags[i] & 2)) {
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath();
+          ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
     ctx.globalAlpha = 1;
   }
 
   renderTexts(ctx: CanvasRenderingContext2D): void {
+    ctx.lineJoin = 'round';
     for (let i = 0; i < MAX_TEXTS; i++) {
       const life = this.tlife[i];
       if (life <= 0) continue;
       const prog = 1 - life / this.tmax[i];
       const sc =
-        prog < 0.14
-          ? 0.4 + (prog / 0.14) * 0.94
-          : prog < 0.25
-          ? 1.34 - ((prog - 0.14) / 0.11) * 0.34
+        prog < 0.13
+          ? 0.35 + (prog / 0.13) * 1.08
+          : prog < 0.26
+          ? 1.43 - ((prog - 0.13) / 0.13) * 0.43
           : 1.0;
       ctx.save();
       ctx.translate(this.tx[i], this.ty[i]);
       ctx.scale(sc, sc);
-      ctx.globalAlpha = Math.min(1, life * 1.45);
+      ctx.globalAlpha = Math.min(1, life * 1.55);
       ctx.font = `950 ${this.tsize[i]}px 'Segoe UI', system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(0,0,0,0.88)';
-      ctx.fillText(this.ttext[i], 2, 2);
+      ctx.strokeStyle = 'rgba(2, 6, 16, 0.94)';
+      ctx.lineWidth = 4.2;
+      ctx.strokeText(this.ttext[i], 0, 0);
       ctx.fillStyle = this.tcolor[i];
       ctx.fillText(this.ttext[i], 0, 0);
       ctx.restore();

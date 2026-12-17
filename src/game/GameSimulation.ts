@@ -11,6 +11,7 @@ import { input } from '../input/InputManager';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { rpg, saveStore } from '../rpg/Progression';
 import { achievements } from '../platform/Achievements';
+import { getRelicSvg, getRelicStatLines } from '../rendering/MenuArtwork';
 import {
   Platform,
   WorldProp,
@@ -428,9 +429,12 @@ export class GameSimulation {
       this.comboMilestoneTier = 1;
       rpg.gems += 15;
       rpg.addPlasma(35);
-      sfx.playGem(p.x);
-      fx.spawnShockwave(p.x, p.y, '#38e8ff', 135);
-      fx.spawnText(p.x, p.y - 52, '★ x5 COMBO! +15 💎 & +35 PLASMA ★', '#38e8ff', 18);
+      sfx.playComboMilestone(1);
+      cam.kickZoom(1.065);
+      cam.triggerShockwave(p.x, p.y);
+      fx.spawnShockwave(p.x, p.y, '#38e8ff', 145);
+      fx.spawnParticles(p.x, p.y, 24, '#38e8ff', 320, 4.5, 220, false, null, Math.PI * 2, true);
+      fx.spawnText(p.x, p.y - 52, '★ x5 DOPAMIN-GNISTA! +15 💎 & +35 PLASMA ★', '#38e8ff', 19);
       bus.emit('combat:milestone', { combo: c, label: 'x5', color: '#38e8ff' });
     }
     if (c >= 10 && this.comboMilestoneTier < 2) {
@@ -439,27 +443,43 @@ export class GameSimulation {
       this.addFever(40);
       this.runShardsEarned += 3;
       saveStore.addCoreShards(3);
-      sfx.playSkillUnlock();
-      fx.spawnShockwave(p.x, p.y, '#ffbe3b', 165);
-      fx.spawnText(p.x, p.y - 54, '★★ x10 BRUTAL! +3 Ω KÄRNSKÄRVOR! ★★', '#ffbe3b', 19);
+      sfx.playComboMilestone(2);
+      cam.kickZoom(1.085);
+      cam.chroma = 0.65;
+      cam.triggerShockwave(p.x, p.y);
+      fx.spawnShockwave(p.x, p.y, '#ffbe3b', 180);
+      fx.spawnParticles(p.x, p.y, 32, '#ffbe3b', 360, 5, 240, false, null, Math.PI * 2, true);
+      fx.spawnText(p.x, p.y - 54, '★★ x10 BRUTAL! +3 Ω KÄRNSKÄRVOR! ★★', '#ffbe3b', 20);
+      bus.emit('combat:milestone', { combo: c, label: 'x10', color: '#ffbe3b' });
     }
     if (c >= 18 && this.comboMilestoneTier < 3) {
       achievements.unlock('ach_combo18');
       this.comboMilestoneTier = 3;
       rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
       rpg.sp += 1;
-      sfx.playSkillUnlock();
-      fx.spawnShockwave(p.x, p.y, '#2ef79f', 195);
-      fx.spawnText(p.x, p.y - 56, '★★★ x18 GUDOMLIG! +30 HP & +1 SP! ★★★', '#2ef79f', 20);
+      sfx.playComboMilestone(3);
+      cam.kickZoom(1.1);
+      cam.chroma = 0.85;
+      cam.triggerShockwave(p.x, p.y);
+      fx.spawnShockwave(p.x, p.y, '#2ef79f', 210);
+      fx.spawnParticles(p.x, p.y, 40, '#2ef79f', 400, 5.4, 240, false, null, Math.PI * 2, true);
+      fx.spawnText(p.x, p.y - 56, '★★★ x18 GUDOMLIG! +30 HP & +1 SP! ★★★', '#2ef79f', 21);
+      bus.emit('combat:milestone', { combo: c, label: 'x18', color: '#2ef79f' });
     }
     if (c >= 25 && this.comboMilestoneTier < 4) {
       achievements.unlock('ach_combo25');
       this.comboMilestoneTier = 4;
       rpg.lives += 1;
+      sfx.playComboMilestone(4);
       sfx.playFeverFanfare();
       cam.flash('#fde047', 0.32);
-      fx.spawnShockwave(p.x, p.y, '#ff3358', 240);
-      fx.spawnText(p.x, p.y - 60, '👑 x25 CYBER-LEGEND! +1 EXTRA LIV! 👑', '#fde047', 22);
+      cam.kickZoom(1.12);
+      cam.chroma = 1.0;
+      cam.triggerShockwave(p.x, p.y);
+      fx.spawnShockwave(p.x, p.y, '#f0abfc', 260);
+      fx.spawnParticles(p.x, p.y, 55, '#fde047', 460, 6, 260, false, null, Math.PI * 2, true);
+      fx.spawnText(p.x, p.y - 60, '👑 x25 CYBER-LEGEND! +1 EXTRA LIV! 👑', '#fde047', 23);
+      bus.emit('combat:milestone', { combo: c, label: 'x25', color: '#f0abfc' });
     }
     bus.emit('hud:dirty', undefined);
   }
@@ -904,9 +924,22 @@ export class GameSimulation {
           } else {
             const rel = rpg.grantRandomRelic();
             sfx.playSkillUnlock();
+            cam.triggerShockwave(sx, sc.y + 40);
             fx.spawnShockwave(sx, sc.y + 40, '#c074ff', 150);
             fx.spawnText(sx, sc.y, `🔮 HEMLIGT ALTARE: ${rel ? rel.name.toUpperCase() : '+40 💎'}!`, '#c074ff', 18);
-            if (!rel) rpg.gems += 40;
+            if (rel) {
+              bus.emit('reward:claim', {
+                category: '🔮 HEMLIGT ALTARE CLAIMAT',
+                title: rel.name,
+                subtitle: `SYNERGI-RELIK • [${rel.tags[0]} • ${rel.tags[1]}]`,
+                svgHtml: getRelicSvg(rel, 96),
+                accentColor: rel.color,
+                tier: 'epic',
+                stats: getRelicStatLines(rel),
+              });
+            } else {
+              rpg.gems += 40;
+            }
           }
           bus.emit('hud:dirty', undefined);
         }
@@ -1225,6 +1258,9 @@ export class GameSimulation {
     const grav = (p.meteorSlamActive ? 2200 : 1320) * gravMul;
     if (p.wallStick !== 0 && sw.hasIceGrip) {
       p.vy = holdingDown ? 250 : jumpHeld ? -210 : 32;
+      if (Math.random() < 36 * dt) {
+        fx.spawnParticles(p.wallStick < 0 ? SHAFT_L + 3 : SHAFT_R - 3, p.y, 1, '#34d399', 110, 3.2, 240);
+      }
     } else if (p.dashTimer <= 0 && !p.grappleActive) {
       p.vy += grav * dt;
       p.vy = Math.min(p.vy, p.meteorSlamActive ? 1320 : 960);
@@ -1384,6 +1420,7 @@ export class GameSimulation {
                 cam.kickDir(0, 11);
                 cam.flash('#818cf8', 0.18);
                 cam.chroma = 0.75;
+                cam.triggerShockwave(p.x, surfY);
                 input.rumble(0.8, 0.5, 160);
                 this.hitstop = 0.045;
                 this.score += 110;
@@ -1679,6 +1716,9 @@ export class GameSimulation {
     sfx.playCyberWeapon(sw.weaponKind, p.x);
     cam.kickDir(-Math.cos(ang) * 3.5, -Math.sin(ang) * 3.5);
     input.rumble(0.18, 0.32, 55);
+    if (isCrit) {
+      fx.spawnParticles(p.x + Math.cos(ang) * 24, p.y + Math.sin(ang) * 24, 6, '#fde047', 280, 3.5, 90, false, ang, 0.5, true);
+    }
 
     for (const [ox, oy] of origins) {
       const mx = ox + Math.cos(ang) * 22;
@@ -2393,6 +2433,7 @@ export class GameSimulation {
       cam.addTrauma(1.0);
       cam.flash('#fde047', 0.36);
       cam.chroma = 1.0;
+      cam.triggerShockwave(bx, by);
       input.rumble(1.0, 1.0, 500);
       this.slowMoTimer = 0.65;
       fx.spawnShockwave(bx, by, '#ffbe3b', 280);
@@ -2408,7 +2449,8 @@ export class GameSimulation {
       this.score += 1800 + b.tier * 600;
       this.gainXP(180 + b.tier * 60);
       this.addFever(65);
-      rpg.grantRandomRelic();
+      const bossNameKilled = b.name;
+      const bossRel = rpg.grantRandomRelic();
 
       fx.spawnText(bx, by - 32, `👑 BOSS KROSSAD! +1 LIV, +2 SP, +${shards} Ω! 👑`, '#fde047', 21);
       this.activeBoss = null;
@@ -2423,6 +2465,21 @@ export class GameSimulation {
         bus.emit('screen:changed', { top: 'victory' });
       } else {
         rpg.rollRelicDraftChoices(3);
+        if (bossRel) {
+          bus.emit('reward:claim', {
+            category: `👑 ${bossNameKilled} BESEGRAD!`,
+            title: bossRel.name,
+            subtitle: `BOSS-LOOT • +1 LIV • +2 SP • +55 💎 • +${shards} Ω`,
+            svgHtml: getRelicSvg(bossRel, 96),
+            accentColor: '#fde047',
+            tier: 'iconic',
+            stats: [
+              { tone: 'up', text: `+1 Extra Reserv-Liv (❤), +2 DNA Skill Points & +${shards} Ω Kärnskärvor` },
+              ...getRelicStatLines(bossRel),
+              { tone: 'neutral', text: 'Extra 3-vals Relik-Smedja väntar också hos Ripperdoc [E]!' },
+            ],
+          });
+        }
         bus.emit('comms:show', {
           speaker: 'RIPPER-DOC KAELEN // LABB 9',
           avatar: 'DK',
@@ -2721,6 +2778,7 @@ export class GameSimulation {
     cam.kickZoom(1.1);
     cam.flash('#fb923c', 0.28);
     cam.chroma = 0.9;
+    cam.triggerShockwave(prop.x, prop.y);
     input.rumble(0.95, 0.75, 240);
     this.hitstop = 0.052;
     fx.spawnShockwave(prop.x, prop.y, '#fb923c', 210);
@@ -2802,6 +2860,7 @@ export class GameSimulation {
       const rel = rpg.grantRandomRelic();
       sfx.playSkillUnlock();
       cam.kickZoom(1.06);
+      cam.triggerShockwave(pr.x, pr.y);
       fx.spawnShockwave(pr.x, pr.y, '#fde047', 120);
       rpg.gems += 15;
       this.gainXP(80);
@@ -2813,7 +2872,19 @@ export class GameSimulation {
         '#fde047',
         17
       );
-      if (!rel) rpg.gems += 15;
+      if (rel) {
+        bus.emit('reward:claim', {
+          category: '🔮 RELIK-KAPSEL CLAIMAD',
+          title: rel.name,
+          subtitle: `SYNERGI-RELIK • [${rel.tags[0]} • ${rel.tags[1]}]`,
+          svgHtml: getRelicSvg(rel, 96),
+          accentColor: rel.color,
+          tier: 'epic',
+          stats: getRelicStatLines(rel),
+        });
+      } else {
+        rpg.gems += 15;
+      }
     }
     bus.emit('hud:dirty', undefined);
   }
@@ -3433,7 +3504,7 @@ export class GameSimulation {
     // PASS 2: DYNAMIC 2D LIGHTING WITH PLATFORM SHADOW OCCLUSION!
     this.renderShadowedLightingPass(rx, ry);
 
-    // PASS 3: WEBGL2 GPU SHADER COMPOSITE (HDR BLOOM, HEAT-HAZE, CHROMATIC SPLIT, OVERCLOCK GLITCH!)
+    // PASS 3: WEBGL2 GPU SHADER COMPOSITE (HDR BLOOM, HEAT-HAZE, RADIAL SHOCKWAVE, CHROMATIC SPLIT, OVERCLOCK GLITCH!)
     if (this.postFx.enabled) {
       this.postFx.present(
         this.sceneCanvas,
@@ -3443,7 +3514,10 @@ export class GameSimulation {
         cam.glitch,
         this.zoneIdx,
         rpg.feverTimer > 0,
-        p.chronoFieldTimer > 0
+        p.chronoFieldTimer > 0,
+        cam.waveUvX,
+        cam.waveUvY,
+        cam.waveProg
       );
     } else if (this.fallbackCtx) {
       this.fallbackCtx.drawImage(this.sceneCanvas, 0, 0);

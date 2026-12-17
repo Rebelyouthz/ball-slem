@@ -193,6 +193,56 @@ export class SoftBodySlimeRenderer {
       ctx.restore();
     }
 
+    // 5.5 ★ DOPAMINE COMBO BIO-LIGHTNING & THRUSTER MACH-CONE AURA ★
+    if (!isClone && (s.dashTimer > 0 || s.meteorSlamActive)) {
+      const ang = s.meteorSlamActive ? Math.PI * 0.5 : Math.atan2(s.vy, s.vx);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(ang);
+      const coneCol = s.meteorSlamActive ? 'rgba(129,140,248,0.52)' : 'rgba(56,232,255,0.48)';
+      ctx.strokeStyle = coneCol;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(s.r + 7, 0);
+      ctx.lineTo(-s.r - 22, -24);
+      ctx.moveTo(s.r + 7, 0);
+      ctx.lineTo(-s.r - 22, 24);
+      ctx.stroke();
+      ctx.fillStyle = s.meteorSlamActive ? 'rgba(199,210,254,0.34)' : 'rgba(46,247,159,0.34)';
+      ctx.beginPath();
+      ctx.moveTo(-s.r * 0.5, -11);
+      ctx.lineTo(-s.r - 28 - Math.sin(time * 45) * 9, 0);
+      ctx.lineTo(-s.r * 0.5, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (!isClone && (s.combo >= 5 || s.feverActive)) {
+      const arcColor = s.combo >= 15 ? '#f0abfc' : s.combo >= 10 || s.feverActive ? '#fde047' : '#38e8ff';
+      const arcCount = s.combo >= 15 ? 4 : 3;
+      ctx.save();
+      ctx.strokeStyle = arcColor;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = arcColor;
+      ctx.shadowBlur = 10;
+      for (let a = 0; a < arcCount; a++) {
+        const baseA = time * 5.5 + (a / arcCount) * Math.PI * 2;
+        ctx.beginPath();
+        for (let seg = 0; seg <= 4; seg++) {
+          const sa = baseA + seg * 0.24;
+          const jit = (Math.sin(time * 38 + a * 7 + seg * 13) * 4.5);
+          const rr = s.r + 9 + jit;
+          const px = s.x + Math.cos(sa) * rr;
+          const py = s.y + Math.sin(sa) * rr;
+          if (seg === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // ================= MAIN TRANSLUCENT SOFT-BODY JELLY & EMBEDDED CYBERWARE =================
     ctx.save();
     if (isClone) ctx.globalAlpha = 0.78;

@@ -32,6 +32,7 @@ uniform float u_glitch;
 uniform int u_biome;
 uniform float u_fever;
 uniform float u_chrono;
+uniform vec3 u_wave; // xy = center UV, z = progress (0 = inactive, 0.01..1.0 = expanding ring)
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -59,10 +60,24 @@ void main() {
     }
   }
 
+  // 2.5 GPU Radial Impact Shockwave Refraction Ring!
+  float waveChroma = 0.0;
+  if (u_wave.z > 0.001) {
+    vec2 wVec = uv - u_wave.xy;
+    vec2 aspectVec = vec2(wVec.x * 1.5, wVec.y);
+    float wDist = length(aspectVec);
+    float radius = u_wave.z * 0.92;
+    float band = 1.0 - smoothstep(0.0, 0.075, abs(wDist - radius));
+    float fade = 1.0 - u_wave.z;
+    vec2 wDir = wDist > 0.0001 ? normalize(wVec) : vec2(0.0);
+    uv -= wDir * band * fade * 0.026;
+    waveChroma = band * fade * 0.012;
+  }
+
   // 3. Radial RGB Chromatic Aberration Split
   vec2 dir = uv - vec2(0.5);
   float dist = length(dir);
-  float ca = (u_chroma * 0.0085 + abs(glitchShift) * 0.45) * (0.35 + dist * 1.35);
+  float ca = (u_chroma * 0.0085 + abs(glitchShift) * 0.45) * (0.35 + dist * 1.35) + waveChroma;
 
   float r = texture(u_scene, uv + dir * ca).r;
   float g = texture(u_scene, uv).g;
@@ -152,7 +167,7 @@ export class WebGLPostFX {
     this.texLight = this.createTex(gl);
 
     gl.useProgram(prog);
-    for (const u of ['u_scene', 'u_light', 'u_time', 'u_chroma', 'u_glitch', 'u_biome', 'u_fever', 'u_chrono']) {
+    for (const u of ['u_scene', 'u_light', 'u_time', 'u_chroma', 'u_glitch', 'u_biome', 'u_fever', 'u_chrono', 'u_wave']) {
       this.locs[u] = gl.getUniformLocation(prog, u);
     }
     gl.uniform1i(this.locs.u_scene, 0);
@@ -191,7 +206,10 @@ export class WebGLPostFX {
     glitch: number,
     biomeIdx: number,
     feverActive: boolean,
-    chronoActive: boolean
+    chronoActive: boolean,
+    waveX = 0.5,
+    waveY = 0.5,
+    waveProg = 0
   ): void {
     const gl = this.gl;
     if (!gl || !this.prog) return;
@@ -213,6 +231,7 @@ export class WebGLPostFX {
     gl.uniform1i(this.locs.u_biome, biomeIdx);
     gl.uniform1f(this.locs.u_fever, feverActive ? 1.0 : 0.0);
     gl.uniform1f(this.locs.u_chrono, chronoActive ? 1.0 : 0.0);
+    gl.uniform3f(this.locs.u_wave, waveX, waveY, waveProg);
 
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

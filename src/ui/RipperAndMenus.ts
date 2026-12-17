@@ -1,5 +1,5 @@
 import { ZONES } from '../core/Constants';
-import { bus } from '../core/EventBus';
+import { bus, RewardShowcasePayload } from '../core/EventBus';
 import { input } from '../input/InputManager';
 import { sfx } from '../audio/AudioEngine';
 import { cam } from '../rendering/Camera2D';
@@ -25,6 +25,23 @@ import { GameSimulation } from '../game/GameSimulation';
 import { achievements, ACHIEVEMENTS } from '../platform/Achievements';
 import { ENEMY_INFO, EnemyType } from '../world/ChunkGenerator';
 import { tr } from '../core/Localization';
+import {
+  renderStatLinesHtml,
+  compareImplantStats,
+  getSkillStatLines,
+  getRelicStatLines,
+  getShopStatLines,
+  getClassStatLines,
+  getGameLogoSvg,
+  getSlotSvg,
+  getImplantSvg,
+  getSkillSvg,
+  drawSkillNodeCanvasIcon,
+  getRelicSvg,
+  getShopSvg,
+  getClassSvg,
+  getEnemyPortraitDataUrl,
+} from '../rendering/MenuArtwork';
 
 const SLOTS_ORDER: SlimewareSlot[] = ['core', 'thrusters', 'weapon', 'membrane', 'optics', 'wetware'];
 
@@ -45,15 +62,24 @@ export class UIController {
   private el: Record<string, HTMLElement> = {};
   private lastCache: Record<string, string | number> = {};
 
-  // Canvases for Ripperdoc X-Ray & Skill Constellation
+  // Canvases for Ripperdoc X-Ray, Skill Constellation & Dopamine Reward Showcase
   private xrayCanvas!: HTMLCanvasElement;
   private xrayCtx!: CanvasRenderingContext2D;
   private skCanvas!: HTMLCanvasElement;
   private skCtx!: CanvasRenderingContext2D;
+  private rwCanvas!: HTMLCanvasElement;
+  private rwCtx!: CanvasRenderingContext2D;
   private skHoverNode: SkillNodeDef | null = null;
   private skHoldNode: SkillNodeDef | null = null;
   private skHoldProgress = 0;
   private skTickCd = 0;
+
+  // Dopamine Reward Showcase State
+  private rewardOpen = false;
+  private rewardTimer = 0;
+  private rewardAccent = '#2ef79f';
+  private prevModeBeforeReward: GameSimulation['mode'] = 'playing';
+  private rwSparks: { x: number; y: number; vx: number; vy: number; r: number; col: string; life: number; max: number; rot: number; vr: number }[] = [];
 
   constructor(private sim: GameSimulation) {}
 
@@ -72,19 +98,27 @@ export class UIController {
       'upgrade-modal', 'm-sp', 'm-gems', 'm-shards', 'm-lives',
       'view-ripper', 'view-skills', 'view-shop', 'view-bestiary', 'view-stats',
       'slot-pills', 'implant-list', 'chrome-load-txt', 'chrome-bar-fill',
-      'sk-branch', 'sk-name', 'sk-desc', 'sk-cost', 'sk-req',
+      'sk-branch', 'sk-name', 'sk-desc', 'sk-cost', 'sk-req', 'sk-icon-box', 'sk-stats-box',
       'shop-grid', 'bestiary-content', 'rpg-stats-grid',
       'gameover-modal', 'go-title', 'go-desc', 'go-stats', 'btn-go-retry', 'btn-resume-pause', 'btn-go-endless',
+      'title-crest-slot', 'reward-showcase', 'reward-card', 'rw-category', 'rw-art-halo', 'rw-icon-slot',
+      'rw-title', 'rw-subtitle', 'rw-stats', 'btn-reward-ok',
     ];
     for (const id of ids) {
       const node = document.getElementById(id);
       if (node) this.el[id] = node;
     }
 
+    if (this.el['title-crest-slot']) {
+      this.el['title-crest-slot'].innerHTML = getGameLogoSvg();
+    }
+
     this.xrayCanvas = document.getElementById('ripperXrayCanvas') as HTMLCanvasElement;
     this.xrayCtx = this.xrayCanvas.getContext('2d')!;
     this.skCanvas = document.getElementById('skillTreeCanvas') as HTMLCanvasElement;
     this.skCtx = this.skCanvas.getContext('2d')!;
+    this.rwCanvas = document.getElementById('rewardFxCanvas') as HTMLCanvasElement;
+    this.rwCtx = this.rwCanvas.getContext('2d')!;
 
     this.bindTouchControls();
     this.bindMouseEvents();
@@ -167,6 +201,12 @@ export class UIController {
     this.el['btn-go-retry']?.addEventListener('click', () => this.startGameFromTitle(false));
     this.el['btn-resume-pause']?.addEventListener('click', () => this.togglePause());
     this.el['btn-go-endless']?.addEventListener('click', () => this.continueEndlessMode());
+    this.el['btn-reward-ok']?.addEventListener('click', () => this.dismissRewardShowcase());
+    this.el['reward-showcase']?.addEventListener('click', (e) => {
+      if (e.target === this.el['reward-showcase'] && this.rewardTimer > 0.22) {
+        this.dismissRewardShowcase();
+      }
+    });
 
     document.getElementById('btn-close-modal')?.addEventListener('click', () => this.closeRipperModal());
     document.getElementById('tab-ripper')?.addEventListener('click', () => this.switchTab('ripper'));
@@ -247,6 +287,15 @@ export class UIController {
       if (top === 'gameover') this.showGameOverModal('gameover');
       else if (top === 'victory') this.showGameOverModal('victory');
     });
+    bus.on('combat:milestone', () => {
+      const shell = this.el['game-shell'];
+      if (shell) {
+        shell.classList.remove('dopamine-surge');
+        void shell.offsetWidth;
+        shell.classList.add('dopamine-surge');
+      }
+    });
+    bus.on('reward:claim', (payload) => this.showRewardShowcase(payload));
   }
 
   private refreshDynamicGlyphs(): void {
@@ -267,6 +316,22 @@ export class UIController {
     if (this.commsTimer > 0) {
       this.commsTimer -= rawDt;
       if (this.commsTimer <= 0) this.el['comms-box'].classList.remove('show');
+    }
+
+    // ★ DOPAMINE REWARD SHOWCASE OVERLAY INTERCEPT ★
+    if (this.rewardOpen) {
+      this.updateRewardFxCanvas(rawDt);
+      if (
+        this.rewardTimer > 0.18 &&
+        (input.consumePress('menuConfirm') ||
+          input.consumePress('jump') ||
+          input.consumePress('menuBack') ||
+          input.consumePress('pause') ||
+          input.consumePress('interact'))
+      ) {
+        this.dismissRewardShowcase();
+      }
+      return;
     }
 
     // Global Gameplay Shortcuts (ROG Ally X & Keyboard)
@@ -473,6 +538,7 @@ export class UIController {
 
     if (this.sim.combo > 0) {
       this.el['combo-box'].classList.add('active');
+      this.el['combo-box'].classList.toggle('rank-sss', this.sim.combo >= 15);
       const rk =
         this.sim.combo >= 15
           ? 'SSS CYBER-GUD!'
@@ -571,18 +637,24 @@ export class UIController {
       const focused = this.titleFocusIdx === idx;
       return `
         <div class="class-card ${selected ? 'selected' : ''} ${focused ? 'gp-focus' : ''}" data-cls="${c.id}">
-          <div style="font-size:12px;font-weight:950;color:${c.color};">${c.name} ${selected ? '✓' : ''}</div>
-          <div style="font-size:10px;color:#94a3b8;font-weight:800;margin-bottom:4px;">${c.title}</div>
-          <div style="font-size:10.5px;color:#cbd5e1;line-height:1.3;">${c.desc}</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+            ${getClassSvg(c, 42)}
+            <div>
+              <div style="font-size:12px;font-weight:950;color:${c.color};">${c.name} ${selected ? '✓' : ''}</div>
+              <div style="font-size:9.8px;color:#94a3b8;font-weight:800;">${c.title}</div>
+            </div>
+          </div>
+          ${renderStatLinesHtml(getClassStatLines(c), true)}
           ${
             unlocked
               ? ''
-              : `<div style="margin-top:5px;font-size:10px;font-weight:900;color:#ffbe3b;">🔒 Lås upp: ${c.unlockShards} Ω</div>`
+              : `<div style="margin-top:6px;font-size:10px;font-weight:900;color:#ffbe3b;">🔒 Lås upp: ${c.unlockShards} Ω</div>`
           }
         </div>`;
     }).join('');
 
     this.el['class-strip'].querySelectorAll('.class-card').forEach((card) => {
+      card.addEventListener('pointerenter', () => sfx.playUiHover());
       card.addEventListener('click', () => {
         const id = (card as HTMLElement).dataset.cls as any;
         this.selectOrUnlockClass(id);
@@ -613,7 +685,15 @@ export class UIController {
         saveStore.save();
         if (saveStore.data.unlockedClasses.length >= 2) achievements.unlock('ach_class2');
         sfx.init();
-        sfx.playSkillUnlock();
+        this.showRewardShowcase({
+          category: '🧪 NY SLEM-ART UPPLÅST',
+          title: def.name,
+          subtitle: `${def.title} • GENETISK ART`,
+          svgHtml: getClassSvg(def, 96),
+          accentColor: def.color,
+          tier: 'iconic',
+          stats: getClassStatLines(def),
+        });
       } else {
         sfx.init();
         sfx.playHurt();
@@ -691,13 +771,17 @@ export class UIController {
       const eq = slimeware.getEquipped(s);
       const meta = SLOT_LABELS[s];
       return `
-        <button class="slot-pill ${idx === this.selectedSlotIdx ? 'active gp-focus' : ''}" data-sidx="${idx}">
-          <div>${meta.icon} ${meta.title}</div>
-          <div style="font-size:10px;color:${eq.color};margin-top:2px;">${eq.name} (MK.${slimeware.getLevel(eq.id)})</div>
+        <button class="slot-pill ${idx === this.selectedSlotIdx ? 'active gp-focus' : ''}" data-sidx="${idx}" style="display:flex;align-items:center;gap:8px;">
+          ${getSlotSvg(s, eq.color)}
+          <div>
+            <div>${meta.title}</div>
+            <div style="font-size:10px;color:${eq.color};margin-top:1px;">${eq.name} (MK.${slimeware.getLevel(eq.id)})</div>
+          </div>
         </button>`;
     }).join('');
 
     this.el['slot-pills'].querySelectorAll('.slot-pill').forEach((btn) => {
+      btn.addEventListener('pointerenter', () => sfx.playUiHover());
       btn.addEventListener('click', () => {
         this.selectedSlotIdx = Number((btn as HTMLElement).dataset.sidx);
         this.selectedImplantIdx = 0;
@@ -724,15 +808,20 @@ export class UIController {
           ? `UPPGRADERA MK.${lvl + 1} (${upCost} 💎)`
           : 'MAXAD MK.V ✓';
 
+        const statComparisonHtml = renderStatLinesHtml(compareImplantStats(imp));
+
         return `
         <div class="implant-card ${equipped ? 'equipped' : ''} ${idx === this.selectedImplantIdx ? 'gp-focus' : ''}" data-iidx="${idx}">
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:14px;font-weight:950;color:${imp.color};">${imp.name} ${owned ? `(MK.${lvl})` : ''}</span>
-              <span style="font-size:9.5px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,0.07);color:${rCol};font-weight:900;">${imp.rarity.toUpperCase()} • ${imp.chromeLoad} MW</span>
+          <div class="card-with-art">
+            <div class="card-art-box">${getImplantSvg(imp, 58)}</div>
+            <div style="flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:14px;font-weight:950;color:${imp.color};">${imp.name} ${owned ? `(MK.${lvl})` : ''}</span>
+                <span style="font-size:9.5px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,0.07);color:${rCol};font-weight:900;">${imp.rarity.toUpperCase()} • ${imp.chromeLoad} MW</span>
+              </div>
+              <div style="font-size:10.5px;font-weight:900;color:#ffbe3b;margin-top:2px;">${imp.tagline}</div>
+              ${statComparisonHtml}
             </div>
-            <div style="font-size:10.5px;font-weight:900;color:#ffbe3b;margin-top:2px;">${imp.tagline}</div>
-            <div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;line-height:1.35;">${imp.desc}</div>
           </div>
           <button class="btn-pill ${equipped && lvl < 5 ? 'warn' : 'accent'}" style="flex-shrink:0;">${btnLabel}</button>
         </div>`;
@@ -740,6 +829,7 @@ export class UIController {
       .join('');
 
     this.el['implant-list'].querySelectorAll('.implant-card').forEach((card) => {
+      card.addEventListener('pointerenter', () => sfx.playUiHover());
       card.addEventListener('click', () => {
         const idx = Number((card as HTMLElement).dataset.iidx);
         this.selectedImplantIdx = idx;
@@ -760,12 +850,17 @@ export class UIController {
 
   private installOrUpgradeImplant(def: ImplantDef): void {
     const isEquipped = slimeware.equipped[def.slot] === def.id;
+    const wasOwned = slimeware.unlocked.has(def.id);
+    // Capture exact Green/Red stat diffs BEFORE mutating equipped state so the Reward Screen displays what changed!
+    const preDiffStats = compareImplantStats(def);
     let ok = false;
-    if (isEquipped && slimeware.unlocked.has(def.id)) {
+    let wasMkUpgrade = false;
+    if (isEquipped && wasOwned) {
       const res = slimeware.upgradeImplant(def, rpg.gems);
       if (res.ok) {
         rpg.gems -= res.spent;
         ok = true;
+        wasMkUpgrade = true;
         if (slimeware.getLevel(def.id) >= 5) achievements.unlock('ach_mk5');
       }
     } else {
@@ -782,6 +877,20 @@ export class UIController {
       if (sw.chromeLoad >= 135) achievements.unlock('ach_maxchrome');
       sfx.playRipperSurgery();
       input.rumble(0.65, 0.85, 160);
+      const newLvl = slimeware.getLevel(def.id);
+
+      // Show Dopamine Reward Showcase for new surgery purchase or MK upgrade!
+      if (!wasOwned || wasMkUpgrade) {
+        this.showRewardShowcase({
+          category: wasMkUpgrade ? `⚡ SLIMEWARE TRIMMAD TILL MK.${newLvl}` : '🦿 NYTT SLIMEWARE OPERERAT',
+          title: def.name,
+          subtitle: `${def.rarity.toUpperCase()} • MK.${newLvl} • ${def.chromeLoad} MW`,
+          svgHtml: getImplantSvg(def, 96),
+          accentColor: def.color,
+          tier: def.rarity === 'iconic' || newLvl === 5 ? 'iconic' : def.rarity === 'prototype' ? 'epic' : 'standard',
+          stats: preDiffStats,
+        });
+      }
     } else {
       sfx.playHurt();
     }
@@ -938,12 +1047,19 @@ export class UIController {
   private updateSkillSidebar(n: SkillNodeDef): void {
     this.el['sk-branch'].textContent = n.branch;
     this.el['sk-name'].textContent = n.name;
+    this.el['sk-name'].style.color = n.color;
     this.el['sk-desc'].textContent = n.desc;
+    if (this.el['sk-icon-box']) {
+      this.el['sk-icon-box'].innerHTML = getSkillSvg(n, 56);
+    }
+    if (this.el['sk-stats-box']) {
+      this.el['sk-stats-box'].innerHTML = renderStatLinesHtml(getSkillStatLines(n));
+    }
     this.el['sk-cost'].textContent = `Kostnad: ${n.cost} Skill Point(s)`;
     this.el['sk-req'].textContent = rpg.hasSkill(n.id)
       ? '✓ MUTATION AKTIV!'
       : this.canUnlockSkill(n)
-      ? `● TRYCK [${input.device === 'kb' ? 'HÅLL MUS / ENTER' : 'A'}] FÖR ATT LÅSA UPP!`
+      ? `● TRYCK [${input.device === 'kb' ? 'HÅLL MUS / ENTER' : 'A'}] FÖR ATT MUTERA!`
       : '🔒 Lås upp föregående nod / Kräver fler SP';
   }
 
@@ -955,10 +1071,18 @@ export class UIController {
       rpg.hp += 45;
     }
     if (n.id === 'v5') rpg.lives += 1;
-    sfx.playSkillUnlock();
-    input.rumble(0.5, 0.7, 140);
+    input.rumble(0.55, 0.8, 160);
     this.updateSkillSidebar(n);
     this.syncHUD();
+    this.showRewardShowcase({
+      category: '🧬 DNA-MUTATION UPPLÅST',
+      title: n.name,
+      subtitle: `${n.branch.toUpperCase()} • TIER ${n.id.slice(1)}`,
+      svgHtml: getSkillSvg(n, 96),
+      accentColor: n.color,
+      tier: n.cost >= 3 ? 'iconic' : 'epic',
+      stats: getSkillStatLines(n),
+    });
   }
 
   private renderSkillTreeCanvas(dt: number): void {
@@ -1021,29 +1145,66 @@ export class UIController {
       }
     }
 
+    const pulseT = performance.now() * 0.004;
     SKILL_NODES.forEach((n, idx) => {
       const owned = rpg.hasSkill(n.id);
       const avail = this.canUnlockSkill(n);
       const focused = idx === this.selectedSkillIdx;
       skCtx.save();
       skCtx.translate(n.x, n.y);
-      skCtx.fillStyle = owned ? n.color : avail ? '#152338' : '#0a0f1a';
-      skCtx.beginPath(); skCtx.arc(0, 0, 21, 0, Math.PI * 2); skCtx.fill();
-      skCtx.lineWidth = focused ? 3.5 : owned ? 3 : 2;
-      skCtx.strokeStyle = focused ? '#ffbe3b' : owned ? '#fff' : avail ? n.color : '#334155';
+
+      if (owned || avail || focused) {
+        const halo = skCtx.createRadialGradient(0, 0, 10, 0, 0, 34);
+        halo.addColorStop(0, focused ? 'rgba(255,190,59,0.34)' : `${n.color}44`);
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        skCtx.fillStyle = halo;
+        skCtx.beginPath();
+        skCtx.arc(0, 0, 34, 0, Math.PI * 2);
+        skCtx.fill();
+      }
+
+      // Hexagonal / Circular Cyberpunk Node Frame
+      skCtx.fillStyle = owned ? n.color : avail ? '#15253d' : '#0a0f1a';
+      skCtx.beginPath();
+      skCtx.arc(0, 0, 22, 0, Math.PI * 2);
+      skCtx.fill();
+      skCtx.lineWidth = focused ? 3.6 : owned ? 3 : 2;
+      skCtx.strokeStyle = focused ? '#ffbe3b' : owned ? '#ffffff' : avail ? n.color : '#334155';
       skCtx.stroke();
+
+      if (avail && !owned) {
+        const orbA = pulseT + idx;
+        skCtx.fillStyle = n.color;
+        skCtx.beginPath();
+        skCtx.arc(Math.cos(orbA) * 25, Math.sin(orbA) * 25, 2.5, 0, Math.PI * 2);
+        skCtx.fill();
+      }
+
       if (this.skHoldNode === n && this.skHoldProgress > 0) {
         skCtx.strokeStyle = '#fff';
         skCtx.lineWidth = 5;
         skCtx.beginPath();
-        skCtx.arc(0, 0, 27, -Math.PI / 2, -Math.PI / 2 + this.skHoldProgress * Math.PI * 2);
+        skCtx.arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + this.skHoldProgress * Math.PI * 2);
         skCtx.stroke();
       }
-      skCtx.fillStyle = owned ? '#020617' : avail ? '#eef6ff' : '#64748b';
-      skCtx.font = '950 11px sans-serif';
+
+      // ★ BESPOKE VECTOR LOGO / ICON INSIDE EACH SKILL NODE ★
+      drawSkillNodeCanvasIcon(skCtx, n, owned, avail);
+
+      // Cost / Owned Pill Badge directly below node
+      skCtx.fillStyle = owned ? '#052e16' : 'rgba(6, 11, 22, 0.92)';
+      skCtx.strokeStyle = owned ? '#2ef79f' : avail ? n.color : '#334155';
+      skCtx.lineWidth = 1.4;
+      skCtx.beginPath();
+      skCtx.roundRect(-19, 17, 38, 14, 6);
+      skCtx.fill();
+      skCtx.stroke();
+
+      skCtx.fillStyle = owned ? '#2ef79f' : avail ? '#eef6ff' : '#64748b';
+      skCtx.font = '900 9px sans-serif';
       skCtx.textAlign = 'center';
       skCtx.textBaseline = 'middle';
-      skCtx.fillText(owned ? '✓' : `${n.cost} SP`, 0, 1);
+      skCtx.fillText(owned ? 'AKTIV ✓' : `${n.cost} SP`, 0, 24.5);
       skCtx.restore();
     });
   }
@@ -1068,11 +1229,16 @@ export class UIController {
                 (r, idx) => `
               <div class="draft-card ${idx === this.selectedDraftIdx ? 'gp-focus' : ''}" data-rid="${r.id}">
                 <div>
-                  <div style="font-size:13px;font-weight:950;color:${r.color};">🔮 ${r.name}</div>
-                  <div style="font-size:10px;font-weight:900;color:#fde68a;margin:3px 0 5px;">[${r.tags[0]} • ${r.tags[1]}]</div>
-                  <div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${r.desc}</div>
+                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                    ${getRelicSvg(r, 52)}
+                    <div>
+                      <div style="font-size:13px;font-weight:950;color:${r.color};">${r.name}</div>
+                      <div style="font-size:10px;font-weight:900;color:#fde68a;margin-top:2px;">[${r.tags[0]} • ${r.tags[1]}]</div>
+                    </div>
+                  </div>
+                  ${renderStatLinesHtml(getRelicStatLines(r), true)}
                 </div>
-                <button class="btn-pill accent" style="margin-top:6px;width:100%;">VÄLJ RELIK</button>
+                <button class="btn-pill accent" style="margin-top:8px;width:100%;">CLAIM RELIK</button>
               </div>`
               )
               .join('')}
@@ -1098,7 +1264,7 @@ export class UIController {
         }).join('')}
       </div>`;
 
-    // 3. Active Relics Badge List
+    // 3. Active Relics Badge List (with Mini Relic Logos!)
     const relicHtml =
       rpg.relics.length === 0
         ? '<div style="font-size:12px;color:#8298ba;margin-bottom:8px;">Inga Synergi-Reliker ännu — krossa Bossar, Altare eller öppna Relik-Smedjan nedan! (45 Reliker i katalogen)</div>'
@@ -1106,7 +1272,7 @@ export class UIController {
             .map((id) => {
               const r = RELIC_CATALOG.find((x) => x.id === id);
               if (!r) return '';
-              return `<span style="font-size:11px;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid ${r.color};color:#fff;" title="${r.desc}">🔮 <b>${r.name}</b> [${r.tags.join('•')}]</span>`;
+              return `<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid ${r.color};color:#fff;" title="${r.desc}">${getRelicSvg(r, 22)} <b>${r.name}</b> [${r.tags.join('•')}]</span>`;
             })
             .join('')}</div>`;
 
@@ -1117,12 +1283,19 @@ export class UIController {
       SHOP_ITEMS.map(
         (item, idx) => `
       <div class="shop-card ${rpg.pendingRelicChoices.length === 0 && idx === this.selectedShopIdx ? 'gp-focus' : ''}" data-shid="${item.id}">
-        <div><h4>${item.title}</h4><p>${item.desc}</p></div>
-        <button class="btn-pill ${rpg.gems >= item.cost ? 'accent' : ''}">${item.cost} 💎</button>
+        <div class="card-with-art">
+          <div class="card-art-box">${getShopSvg(item.id, 50)}</div>
+          <div>
+            <h4>${item.title}</h4>
+            ${renderStatLinesHtml(getShopStatLines(item), true)}
+          </div>
+        </div>
+        <button class="btn-pill ${rpg.gems >= item.cost ? 'accent' : ''}" style="flex-shrink:0;">${item.cost} 💎</button>
       </div>`
       ).join('');
 
     this.el['shop-grid'].querySelectorAll('.draft-card').forEach((card) => {
+      card.addEventListener('pointerenter', () => sfx.playUiHover());
       card.addEventListener('click', () => {
         const rid = (card as HTMLElement).dataset.rid!;
         this.pickDraftRelic(rid);
@@ -1142,21 +1315,36 @@ export class UIController {
     });
 
     this.el['shop-grid'].querySelectorAll('.shop-card').forEach((c) => {
+      c.addEventListener('pointerenter', () => sfx.playUiHover());
       c.addEventListener('click', () => this.buyShopItem((c as HTMLElement).dataset.shid!));
     });
   }
 
   private pickDraftRelic(id: string): void {
+    const def = RELIC_CATALOG.find((r) => r.id === id);
+    const preStats = def ? getRelicStatLines(def) : [];
     const picked = rpg.pickRelicFromDraft(id);
     if (!picked) return;
     if (rpg.relics.length >= 6) achievements.unlock('ach_relics6');
+    let hitSet4 = false;
     for (const tb of TAG_SET_BONUSES) {
-      if (rpg.countTag(tb.tag) >= 4) achievements.unlock('ach_set4');
+      if (rpg.countTag(tb.tag) >= 4) {
+        achievements.unlock('ach_set4');
+        hitSet4 = true;
+      }
     }
-    sfx.playSkillUnlock();
-    input.rumble(0.5, 0.7, 130);
+    input.rumble(0.6, 0.85, 160);
     this.renderShop();
     this.syncHUD();
+    this.showRewardShowcase({
+      category: hitSet4 ? '👑 4X SETBONUS & RELIK CLAIMAD!' : '🔮 SYNERGI-RELIK CLAIMAD',
+      title: picked.name,
+      subtitle: `[${picked.tags[0].toUpperCase()} • ${picked.tags[1].toUpperCase()}] • AKTIV RELIK #${rpg.relics.length}`,
+      svgHtml: getRelicSvg(picked, 96),
+      accentColor: picked.color,
+      tier: hitSet4 ? 'iconic' : 'epic',
+      stats: preStats,
+    });
   }
 
   private buyShopItem(id: string): void {
@@ -1165,6 +1353,7 @@ export class UIController {
       sfx.playHurt();
       return;
     }
+    const preShopStats = getShopStatLines(item);
     rpg.gems -= item.cost;
     if (id === 'heal') {
       rpg.hp = rpg.maxHp;
@@ -1174,15 +1363,27 @@ export class UIController {
     else if (id === 'draft' || id === 'relic') {
       rpg.rollRelicDraftChoices(3);
       this.selectedDraftIdx = 0;
+      sfx.playSkillUnlock();
+      this.renderShop();
+      this.syncHUD();
+      return;
     } else if (id === 'cap') rpg.bonusSafeLoad += 15;
     else if (id === 'plasma') {
       rpg.plasma = rpg.maxPlasma;
       rpg.fever = 100;
       rpg.feverTimer = 7.4;
     }
-    sfx.playSkillUnlock();
     this.renderShop();
     this.syncHUD();
+    this.showRewardShowcase({
+      category: '💎 GRUVBUTIK UPPGRADERING',
+      title: item.title,
+      subtitle: 'OMEDELBAR BIO-CYBER FÖRSTÄRKNING',
+      svgHtml: getShopSvg(item.id, 96),
+      accentColor: id === 'life' ? '#ff3358' : id === 'plasma' ? '#fb923c' : '#2ef79f',
+      tier: id === 'life' || id === 'sp' ? 'epic' : 'standard',
+      stats: preShopStats,
+    });
   }
 
   private renderBestiaryAndAchievements(): void {
@@ -1197,14 +1398,18 @@ export class UIController {
           .map((k) => {
             const info = ENEMY_INFO[k];
             const kills = best[k] || 0;
+            const portraitUrl = getEnemyPortraitDataUrl(k);
             return `
-              <div class="bestiary-card ${kills > 0 ? 'seen' : ''}">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <b style="color:${kills > 0 ? '#2ef79f' : '#94a3b8'};font-size:12px;">${info.name}</b>
-                  <span style="font-size:10px;color:#38e8ff;font-weight:900;">${kills} kills</span>
+              <div class="bestiary-card ${kills > 0 ? 'seen' : ''}" style="display:flex;gap:10px;align-items:center;">
+                <img class="bestiary-portrait" src="${portraitUrl}" alt="${info.name}" style="${kills > 0 ? '' : 'filter:grayscale(1) brightness(0.45);'}" />
+                <div style="flex:1;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <b style="color:${kills > 0 ? '#2ef79f' : '#94a3b8'};font-size:12px;">${info.name}</b>
+                    <span style="font-size:10px;color:#38e8ff;font-weight:900;">${kills} kills</span>
+                  </div>
+                  <div style="color:#fbbf24;font-size:10px;margin:2px 0;">${info.role}</div>
+                  <div style="color:#cbd5e1;font-size:10.5px;">Motdrag: ${info.counter}</div>
                 </div>
-                <div style="color:#fbbf24;font-size:10px;margin:2px 0;">${info.role}</div>
-                <div style="color:#cbd5e1;font-size:10.5px;">Motdrag: ${info.counter}</div>
               </div>`;
           })
           .join('')}
@@ -1238,14 +1443,25 @@ export class UIController {
     const heat = saveStore.data.activeHeatLevel || 0;
     const lang = set.lang || 'sv';
 
+    const fmtBoost = (curr: number, base: number, suffix: string): string => {
+      const pct = Math.round(((curr - base) / base) * 100);
+      const badge =
+        pct > 0
+          ? `<span style="font-size:11px;color:#2ef79f;margin-left:6px;">▲ +${pct}%</span>`
+          : pct < 0
+          ? `<span style="font-size:11px;color:#ff5c7a;margin-left:6px;">▼ ${pct}%</span>`
+          : `<span style="font-size:10.5px;color:#94a3b8;margin-left:6px;">(Bas)</span>`;
+      return `${Math.round(curr)}${suffix}${badge}`;
+    };
+
     const rows = [
-      ['Rullhastighet', `${Math.round(s.moveSpeed)} px/s`],
-      ['Hoppkraft', `${Math.round(s.jumpVel)} px/s`],
-      ['Dash-Räckvidd', `${Math.round(s.dashSpeed * s.dashDuration)} px (${s.sw.thrusterMode})`],
-      ['Luftkontroll', `${Math.round(s.airControl * 100)}%`],
-      ['Cyber-Vapen DPS', `${Math.round(s.weaponDmg / s.fireInterval)}`],
-      ['Kritisk Chans', `${Math.round(s.sw.critChance * 100)}%`],
-      ['Skadereducering', `${Math.round((1 - s.sw.damageTakenMult) * 100)}%`],
+      ['Rullhastighet', fmtBoost(s.moveSpeed, 305, ' px/s')],
+      ['Hoppkraft', fmtBoost(s.jumpVel, 540, ' px/s')],
+      ['Dash-Räckvidd', `${fmtBoost(s.dashSpeed * s.dashDuration, 175, ' px')} <small style="color:#94a3b8;">(${s.sw.thrusterMode})</small>`],
+      ['Luftkontroll', fmtBoost(s.airControl * 100, 80, '%')],
+      ['Cyber-Vapen DPS', fmtBoost(s.weaponDmg / s.fireInterval, 130, ' DPS')],
+      ['Kritisk Chans', `${Math.round(s.sw.critChance * 100)}% ${s.sw.critChance > 0.08 ? `<span style="font-size:11px;color:#2ef79f;">▲ +${Math.round((s.sw.critChance - 0.08) * 100)}%</span>` : ''}`],
+      ['Skadereducering', `${Math.round((1 - s.sw.damageTakenMult) * 100)}% ${1 - s.sw.damageTakenMult > 0 ? '<span style="font-size:11px;color:#2ef79f;">▲ PANSAR</span>' : ''}`],
       ['Besegrade Arter', `${Object.keys(saveStore.data.bestiary).length} / 11 i Bestiariet`],
       ['Run Seed', this.sim.rng.seedString],
     ];
@@ -1306,6 +1522,143 @@ export class UIController {
       saveStore.save();
       this.renderStatsAndSettings();
     });
+  }
+
+  // ================= ★ AAA DOPAMINE REWARD / CLAIM SHOWCASE ENGINE ★ =================
+  showRewardShowcase(payload: RewardShowcasePayload): void {
+    if (!this.rewardOpen) {
+      this.prevModeBeforeReward = this.sim.mode;
+      if (this.sim.mode === 'playing') {
+        this.sim.mode = 'paused';
+      }
+    }
+    this.rewardOpen = true;
+    this.rewardTimer = 0;
+    this.rewardAccent = payload.accentColor || '#2ef79f';
+
+    const card = this.el['reward-card'];
+    if (card) {
+      card.style.setProperty('--rw-accent', this.rewardAccent);
+      card.style.animation = 'none';
+      void card.offsetWidth;
+      card.style.animation = '';
+    }
+    if (this.el['rw-category']) this.el['rw-category'].textContent = payload.category;
+    if (this.el['rw-title']) this.el['rw-title'].textContent = payload.title;
+    if (this.el['rw-subtitle']) this.el['rw-subtitle'].textContent = payload.subtitle;
+    if (this.el['rw-icon-slot']) this.el['rw-icon-slot'].innerHTML = payload.svgHtml;
+    if (this.el['rw-stats']) this.el['rw-stats'].innerHTML = renderStatLinesHtml(payload.stats);
+    if (this.el['btn-reward-ok']) {
+      const k = input.device === 'kb' ? 'SPACE / ENTER / KLICK' : 'A';
+      this.el['btn-reward-ok'].textContent = `GRYMT! FORTSÄTT [${k}]`;
+    }
+
+    // Burst 90 celebratory neon confetti & plasma sparks!
+    const palette = [this.rewardAccent, '#2ef79f', '#38e8ff', '#ffbe3b', '#f0abfc', '#ffffff'];
+    this.rwSparks = [];
+    const cx = this.rwCanvas.width / 2;
+    const cy = this.rwCanvas.height / 2 - 20;
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 120 + Math.random() * 380;
+      const max = 0.8 + Math.random() * 1.3;
+      this.rwSparks.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 70,
+        r: 2.5 + Math.random() * 5.2,
+        col: palette[i % palette.length],
+        life: max,
+        max,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 14,
+      });
+    }
+
+    this.el['reward-showcase']?.classList.add('show');
+    sfx.init();
+    sfx.playDopamineReward(payload.tier || 'epic');
+    input.rumble(0.75, 1.0, 220);
+  }
+
+  dismissRewardShowcase(): void {
+    if (!this.rewardOpen) return;
+    this.rewardOpen = false;
+    this.el['reward-showcase']?.classList.remove('show');
+    sfx.playUiMove();
+    if (this.prevModeBeforeReward === 'playing') {
+      this.sim.mode = 'playing';
+      // Grant brief Sandevistan bullet-time + invulnerability grace when returning directly to mid-air gameplay!
+      this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.75);
+      this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.25);
+    } else {
+      this.sim.mode = this.prevModeBeforeReward;
+    }
+    this.syncHUD();
+  }
+
+  private updateRewardFxCanvas(dt: number): void {
+    this.rewardTimer += dt;
+    const g = this.rwCtx;
+    const w = this.rwCanvas.width;
+    const h = this.rwCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2 - 15;
+
+    g.clearRect(0, 0, w, h);
+
+    // 1. Rotating Volumetric Cyberpunk God-Rays
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(this.rewardTimer * 0.45);
+    const rayCount = 14;
+    for (let i = 0; i < rayCount; i++) {
+      const a0 = (i / rayCount) * Math.PI * 2;
+      const grad = g.createRadialGradient(0, 0, 20, 0, 0, 390);
+      grad.addColorStop(0, `${this.rewardAccent}44`);
+      grad.addColorStop(0.55, `${this.rewardAccent}14`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, 390, a0, a0 + 0.14);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+
+    // 2. Expanding Holographic Shockwave Ring
+    if (this.rewardTimer < 0.75) {
+      const p = this.rewardTimer / 0.75;
+      g.save();
+      g.globalAlpha = 1 - p;
+      g.strokeStyle = this.rewardAccent;
+      g.lineWidth = 4 * (1 - p) + 1;
+      g.beginPath();
+      g.arc(cx, cy, 40 + p * 340, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
+
+    // 3. Celebratory Dopamine Confetti & Plasma Sparks
+    for (const sp of this.rwSparks) {
+      if (sp.life <= 0) continue;
+      sp.life -= dt;
+      sp.vy += 320 * dt;
+      sp.vx *= Math.pow(0.96, dt * 60);
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.rot += sp.vr * dt;
+
+      g.save();
+      g.globalAlpha = Math.max(0, sp.life / sp.max);
+      g.translate(sp.x, sp.y);
+      g.rotate(sp.rot);
+      g.fillStyle = sp.col;
+      g.fillRect(-sp.r, -sp.r * 0.45, sp.r * 2, sp.r * 0.9);
+      g.restore();
+    }
   }
 
   continueEndlessMode(): void {

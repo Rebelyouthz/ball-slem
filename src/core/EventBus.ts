@@ -1,3 +1,15 @@
+import { StatLine } from '../rendering/MenuArtwork';
+
+export interface RewardShowcasePayload {
+  category: string;
+  title: string;
+  subtitle: string;
+  svgHtml: string;
+  accentColor: string;
+  tier?: 'standard' | 'epic' | 'iconic';
+  stats: StatLine[];
+}
+
 export interface GameEvents {
   'hud:dirty': void;
   'comms:show': { speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };
@@ -8,6 +20,7 @@ export interface GameEvents {
   'boss:update': { hp: number; maxHp: number; phase: number; name?: string };
   'boss:defeated': void;
   'zone:entered': { index: number; name: string; accent: string };
+  'reward:claim': RewardShowcasePayload;
 }
 
 type Handler<T> = (payload: T) => void;
