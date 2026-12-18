@@ -1,5 +1,6 @@
 import { bus } from '../core/EventBus';
 import { slimeware, ComputedSlimewareStats } from '../slimeware/SlimewareSystem';
+import { ControllerProfileOverride } from '../input/InputManager';
 
 export type SlimeClassId = 'vex01' | 'obsidian' | 'volt9' | 'myco' | 'chronozero';
 
@@ -213,10 +214,13 @@ export interface PersistentSaveData {
   selectedClass: SlimeClassId;
   unlockedClasses: SlimeClassId[];
   bestiary: Record<string, number>;
+  tutorialsSeen: string[];
   settings: {
     shakeScale: number;
     flashEnabled: boolean;
     hapticsEnabled: boolean;
+    tutorialEnabled: boolean;
+    controllerProfile: ControllerProfileOverride;
     lang: 'sv' | 'en';
   };
 }
@@ -237,10 +241,13 @@ export class SaveManager {
     selectedClass: 'vex01',
     unlockedClasses: ['vex01'],
     bestiary: {},
+    tutorialsSeen: [],
     settings: {
       shakeScale: 1.0,
       flashEnabled: true,
       hapticsEnabled: true,
+      tutorialEnabled: true,
+      controllerProfile: 'auto',
       lang: 'sv',
     },
   };

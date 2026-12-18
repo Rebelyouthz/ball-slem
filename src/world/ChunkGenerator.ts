@@ -177,12 +177,12 @@ export interface BossEntity {
 }
 
 export const BOSS_ROSTER: readonly { depth: number; name: string; hp: number }[] = [
-  { depth: 350,  name: 'BORR-VÄKTAREN MK-IV // SCHAKTBOSS',      hp: 340 },
-  { depth: 800,  name: 'KRYO-MATRIARKEN // ARACHNO-ZERO',        hp: 540 },
-  { depth: 1350, name: 'ALKEMIST-KOLOSSEN // SYRAKOKAREN',       hp: 760 },
-  { depth: 1950, name: 'VULKAN-SMEDEN // VULCAN-CORE',           hp: 1020 },
-  { depth: 2550, name: 'PRISMA-SERAFEN // SPEGELVÄKTAREN',       hp: 1280 },
-  { depth: 3000, name: 'OVERSEER-9 // PROJEKT OMEGA (SLUTBOSS)', hp: 1850 },
+  { depth: 350,  name: 'BORR-VÄKTAREN MK-IV // SCHAKTBOSS',      hp: 350 },
+  { depth: 800,  name: 'KRYO-MATRIARKEN // ARACHNO-ZERO',        hp: 620 },
+  { depth: 1350, name: 'ALKEMIST-KOLOSSEN // SYRAKOKAREN',       hp: 960 },
+  { depth: 1950, name: 'VULKAN-SMEDEN // VULCAN-CORE',           hp: 1420 },
+  { depth: 2550, name: 'PRISMA-SERAFEN // SPEGELVÄKTAREN',       hp: 1950 },
+  { depth: 3000, name: 'OVERSEER-9 // PROJEKT OMEGA (SLUTBOSS)', hp: 2800 },
 ];
 
 export function makePlatform(
@@ -204,7 +204,7 @@ export function makePlatform(
     railMax: SHAFT_R - 16,
     angle: 0,
     angVel: 0,
-    crumbleTimer: type === 'crumble' ? 0.74 : 0,
+    crumbleTimer: type === 'crumble' ? Math.max(0.54, 0.92 - depth * 0.00014) : 0,
     crumbling: false,
     broken: false,
     bounceSquish: 0,
@@ -217,7 +217,7 @@ export function makePlatform(
             h: rng.range(9, 25),
           }))
         : [],
-    hasLaserGate: depth > 420 && type === 'normal' && rng.chance(0.12),
+    hasLaserGate: depth > 420 && type === 'normal' && rng.chance(Math.min(0.24, 0.07 + (depth - 420) * 0.000075)),
     laserPhase: rng.range(0, Math.PI * 2),
   };
 }
@@ -411,9 +411,9 @@ export class ChunkDirector {
     }
 
     for (let i = 0; i < count; i++) {
-      if (i === skipIdx && rng.chance(0.74)) continue;
-      const minW = depth < 160 ? 155 : 104;
-      const maxW = Math.min(268, segW - 24);
+      if (i === skipIdx && rng.chance(depth < 220 ? 0.58 : 0.74)) continue;
+      const minW = depth < 220 ? 166 : depth < 850 ? 136 : depth < 1850 ? 116 : 102;
+      const maxW = Math.min(depth < 350 ? 284 : 258, segW - 22);
       const pw = rng.range(minW, Math.max(minW + 20, maxW));
       const px = SHAFT_L + i * segW + 10 + rng.range(0, Math.max(4, segW - pw - 20));
       const type = choosePlatformType(rng, depth);
@@ -514,25 +514,27 @@ export class ChunkDirector {
     plat: Platform | null,
     rng: SeededRNG
   ): Enemy {
-    const eliteChance = Math.min(0.45, (depth > 500 ? 0.06 : 0) + heatLevel * 0.045);
+    const depthElite = depth > 450 ? 0.04 + Math.min(0.28, (depth - 450) * 0.00011) : 0;
+    const eliteChance = Math.min(0.52, depthElite + heatLevel * 0.045);
     const elite: EliteAffix =
       rng.chance(eliteChance) ? rng.pick(['overclocked', 'vampiric', 'shielded'] as const) : 'none';
-    const scale = (1 + depth * 0.0011 + heatLevel * 0.12) * (elite !== 'none' ? 1.65 : 1.0);
+    const scale = (1 + depth * 0.00125 + Math.pow(depth / 1200, 1.4) * 0.28 + heatLevel * 0.14) * (elite !== 'none' ? 1.68 : 1.0);
     const baseHp: Record<EnemyType, number> = {
-      spider: 38,
-      bat: 34,
+      spider: 36,
+      bat: 32,
       beetle: 74,
       crawler: 48,
-      drone: 64,
+      drone: 66,
       turret: 58,
-      spore: 32,
-      mech: 96,
-      leech: 28,
-      prism: 62,
-      mimic: 82,
+      spore: 30,
+      mech: 98,
+      leech: 30,
+      prism: 66,
+      mimic: 86,
     };
     const hp = Math.round(baseHp[type] * scale);
-    const spdMult = elite === 'overclocked' ? 1.45 : 1.0;
+    const depthSpdScale = 1 + Math.min(0.38, depth * 0.00012) + heatLevel * 0.025;
+    const spdMult = (elite === 'overclocked' ? 1.42 : 1.0) * depthSpdScale;
     const spd: Record<EnemyType, number> = {
       spider: 92,
       bat: 105,

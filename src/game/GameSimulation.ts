@@ -12,6 +12,7 @@ import { slimeware } from '../slimeware/SlimewareSystem';
 import { rpg, saveStore } from '../rpg/Progression';
 import { achievements } from '../platform/Achievements';
 import { getRelicSvg, getRelicStatLines } from '../rendering/MenuArtwork';
+import { coach } from '../ui/TutorialCoach';
 import {
   Platform,
   WorldProp,
@@ -326,11 +327,13 @@ export class GameSimulation {
       dur: 7.0,
       tone: 'kaelen',
     });
+    coach.tryTrigger('tut_lab_move_jump');
     bus.emit('hud:dirty', undefined);
   }
 
   retractBridgeAndDrop(overloadRisk = false): void {
     if (this.checkpointPhase !== 'active_bridge' && this.checkpointPhase !== 'lab_intro') return;
+    coach.completeIfActive('tut_lab_ripper_drop');
     const wasLab = this.checkpointPhase === 'lab_intro';
     this.riskOverloadActive = overloadRisk;
     this.checkpointPhase = 'retracting';
@@ -640,11 +643,34 @@ export class GameSimulation {
     }
     if (this.depth >= 1000) achievements.unlock('ach_depth1000');
 
-    // Scroll Speed & Checkpoint Outpost Bridges (Scales with Overdrive Heat Protocol!)
+    // Contextual First-Time Shaft Tutorial Triggers!
+    if (this.checkpointPhase === 'none') {
+      if (this.depth >= 60 && !coach.hasSeen('tut_shaft_grapple_slam')) {
+        coach.tryTrigger('tut_shaft_grapple_slam');
+      }
+      if (!coach.hasSeen('tut_shaft_beetle')) {
+        for (const e of this.enemies) {
+          if (!e.dead && e.type === 'beetle' && e.y > 60 && e.y < H - 40 && Math.abs(e.y - p.y) < 250) {
+            coach.tryTrigger('tut_shaft_beetle');
+            break;
+          }
+        }
+      }
+      if (!coach.hasSeen('tut_shaft_secret')) {
+        for (const sc of this.secrets) {
+          if (!sc.crackedOpen && sc.y > 60 && sc.y < H - 60 && Math.abs(sc.y - p.y) < 240) {
+            coach.tryTrigger('tut_shaft_secret');
+            break;
+          }
+        }
+      }
+    }
+
+    // Scroll Speed & Checkpoint Outpost Bridges (Smooth 6-Biome Ramp 0m -> 3000m+ & Overdrive Heat!)
     const heatMult = 1 + saveStore.data.activeHeatLevel * 0.065;
     const overloadMult = (this.riskOverloadActive ? 1.38 : 1.0) * heatMult;
     const targetBaseSpeed =
-      (42 + Math.min(215, this.depth * 0.11 + Math.pow(this.depth * 0.01, 1.36))) * overloadMult;
+      (42 + Math.min(272, this.depth * 0.082 + Math.pow(this.depth / 1000, 1.48) * 11)) * overloadMult;
 
     if (this.checkpointPhase === 'lab_intro') {
       sfx.safeMode = true;
@@ -1126,6 +1152,9 @@ export class GameSimulation {
       p.grappleActive = false;
 
       if (sw.wetwareKind === 'mitosis') this.spawnMitosisClone();
+      if (this.checkpointPhase === 'lab_intro') {
+        coach.completeIfActive('tut_lab_dash', 'tut_lab_ripper_drop');
+      }
 
       if (sw.thrusterMode === 'blink') {
         achievements.unlock('ach_blink');
@@ -1289,6 +1318,9 @@ export class GameSimulation {
         this.impulseSquish(0.68, 1.42);
         sfx.playJump(1, p.x);
         fx.spawnParticles(p.x, p.y + p.r, 10, '#2ef79f', 140, 4, 380);
+        if (this.checkpointPhase === 'lab_intro') {
+          coach.completeIfActive('tut_lab_move_jump', 'tut_lab_fire_recoil');
+        }
 
         // Static Gel Capacitor Relic: fires chain lightning on jump!
         if (rpg.hasRelic('rel_static')) this.fireChainLightning(p.x, p.y, stats.weaponDmg * 1.5);
@@ -1520,8 +1552,9 @@ export class GameSimulation {
     }
 
     if (p.y - p.r <= CEIL_SPIKE_H - 4 && this.checkpointPhase !== 'lab_intro') {
-      p.y = CEIL_SPIKE_H + p.r + 6;
-      this.damagePlayer(42, 370);
+      p.y = CEIL_SPIKE_H + p.r + 8;
+      p.vy = Math.max(275, p.vy);
+      this.damagePlayer(this.depth < 250 ? 30 : 42, 360);
       fx.spawnParticles(p.x, CEIL_SPIKE_H, 26, '#ff2a55', 290, 5.2, 520);
       fx.spawnText(p.x, CEIL_SPIKE_H + 30, 'TAKKROSSEN!', '#ff3358', 19);
     }
@@ -1696,6 +1729,9 @@ export class GameSimulation {
 
     p.fireCdTimer = stats.fireInterval;
     p.weaponRecoil = 1.0;
+    if (this.checkpointPhase === 'lab_intro') {
+      coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
+    }
     const isCrit = Math.random() < sw.critChance;
     const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
     const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0);
@@ -3477,7 +3513,11 @@ export class GameSimulation {
     }
 
     fx.renderTexts(ctx);
+    this.drawTutorialWorldHints(ctx);
     ctx.restore();
+
+    // Live Cyberpunk Kiroshi Crosshair Reticle (Mouse & Twin-Stick Right-Stick Aiming!)
+    this.drawKiroshiAimReticle(ctx, rx, ry);
 
     // Speedlines & Screen Flash on Scene Buffer
     if (p.vy > 560 || p.dashTimer > 0 || rpg.feverTimer > 0) {
@@ -3807,6 +3847,106 @@ export class GameSimulation {
       ctx.fillText(`ÖPPNA LUCKAN [${dKey}]`, W / 2 + 112, by - 12);
       ctx.restore();
     }
+  }
+
+  private drawTutorialWorldHints(ctx: CanvasRenderingContext2D): void {
+    if (this.mode !== 'playing' || !coach.activeStep) return;
+    const step = coach.activeStep;
+    const bob = Math.sin(this.time * 8) * 6;
+
+    const drawPointer = (tx: number, ty: number, label: string, col: string) => {
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.fillStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 36 + Math.sin(this.time * 10) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.font = '950 11.5px sans-serif';
+      ctx.textAlign = 'center';
+      const py = ty - 48 + bob;
+      ctx.fillStyle = 'rgba(4, 9, 20, 0.9)';
+      const tw = ctx.measureText(label).width + 18;
+      rrect(ctx, tx - tw / 2, py - 15, tw, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, tx, py);
+      ctx.restore();
+    };
+
+    if (step === 'tut_lab_move_jump' || step === 'tut_lab_fire_recoil') {
+      const dummy = this.enemies.find((e) => e.isHoloDummy);
+      if (dummy) {
+        drawPointer(
+          dummy.x,
+          dummy.y,
+          step === 'tut_lab_move_jump' ? `▼ HOPPA PÅ MIG [${input.glyph('jump')}]` : `▼ SKJUT MIG [${input.glyph('fire')}]`,
+          step === 'tut_lab_move_jump' ? '#2ef79f' : '#fb923c'
+        );
+      }
+    } else if (step === 'tut_lab_ripper_drop' && this.checkpointPhase === 'lab_intro') {
+      drawPointer(W / 2 + 112, this.bridge.y - 40, `🦿 KLINIK [${input.glyph('interact')}]`, '#2ef79f');
+      drawPointer(W / 2, this.bridge.y + 12, `▼ DYK NER [${input.glyph('retractBridge')}]`, '#fde047');
+    } else if (step === 'tut_shaft_beetle') {
+      const bt = this.enemies.find((e) => !e.dead && e.type === 'beetle' && e.y > 60 && e.y < H - 40);
+      if (bt) drawPointer(bt.x, bt.y, `⚠ VÄLT FÖRST [${input.glyph('slam')}]`, '#ffbe3b');
+    } else if (step === 'tut_shaft_secret') {
+      const sc = this.secrets.find((s) => !s.crackedOpen && s.y > 60 && s.y < H - 40);
+      if (sc) {
+        const sx = sc.side === 'L' ? SHAFT_L + 16 : SHAFT_R - 16;
+        drawPointer(sx, sc.y + sc.h * 0.5, `💥 DASHA IN [${input.glyph('dash')}]`, '#2ef79f');
+      }
+    }
+  }
+
+  private drawKiroshiAimReticle(ctx: CanvasRenderingContext2D, rx: number, ry: number): void {
+    if (this.mode !== 'playing') return;
+    const isMouse = input.device === 'kb' && input.mouseActive;
+    const isStickAim = input.device !== 'kb' && input.hasManualAim;
+    if (!isMouse && !isStickAim) return;
+
+    const cx = isMouse ? input.mouseCanvasX : rx + Math.cos(this.player.aimAngle) * 125;
+    const cy = isMouse ? input.mouseCanvasY : ry + Math.sin(this.player.aimAngle) * 125;
+    const bloom = 11 + this.player.weaponRecoil * 9;
+    const plasmaPct = Math.max(0, Math.min(1, rpg.plasma / rpg.maxPlasma));
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Bio-Plasma circular gauge arc around crosshair!
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, bloom + 5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = rpg.feverTimer > 0 ? '#fde047' : '#2ef79f';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, bloom + 5, -Math.PI / 2, -Math.PI / 2 + plasmaPct * Math.PI * 2);
+    ctx.stroke();
+
+    // 4 Rotating Kiroshi Tactical Ticks
+    ctx.rotate(this.time * 1.4);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (bloom - 3), Math.sin(a) * (bloom - 3));
+      ctx.lineTo(Math.cos(a) * (bloom + 3), Math.sin(a) * (bloom + 3));
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#ff3358';
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   private drawShaftWallsAndSecretsAAA(ctx: CanvasRenderingContext2D): void {

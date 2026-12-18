@@ -25,6 +25,8 @@ import { GameSimulation } from '../game/GameSimulation';
 import { achievements, ACHIEVEMENTS } from '../platform/Achievements';
 import { ENEMY_INFO, EnemyType } from '../world/ChunkGenerator';
 import { tr } from '../core/Localization';
+import { coach } from './TutorialCoach';
+import { ControllerProfileOverride } from '../input/InputManager';
 import {
   renderStatLinesHtml,
   compareImplantStats,
@@ -101,7 +103,8 @@ export class UIController {
       'sk-branch', 'sk-name', 'sk-desc', 'sk-cost', 'sk-req', 'sk-icon-box', 'sk-stats-box',
       'shop-grid', 'bestiary-content', 'rpg-stats-grid',
       'gameover-modal', 'go-title', 'go-desc', 'go-stats', 'btn-go-retry', 'btn-resume-pause', 'btn-go-endless',
-      'title-crest-slot', 'reward-showcase', 'reward-card', 'rw-category', 'rw-art-halo', 'rw-icon-slot',
+      'title-crest-slot', 'modal-crest-slot', 'go-crest-slot', 'hud-device-pill', 'title-controls-grid',
+      'reward-showcase', 'reward-card', 'rw-category', 'rw-art-halo', 'rw-icon-slot',
       'rw-title', 'rw-subtitle', 'rw-stats', 'btn-reward-ok',
     ];
     for (const id of ids) {
@@ -109,9 +112,12 @@ export class UIController {
       if (node) this.el[id] = node;
     }
 
-    if (this.el['title-crest-slot']) {
-      this.el['title-crest-slot'].innerHTML = getGameLogoSvg();
-    }
+    const logoSvg = getGameLogoSvg();
+    if (this.el['title-crest-slot']) this.el['title-crest-slot'].innerHTML = logoSvg;
+    if (this.el['modal-crest-slot']) this.el['modal-crest-slot'].innerHTML = logoSvg.replace('width="66" height="66"', 'width="44" height="44"');
+    if (this.el['go-crest-slot']) this.el['go-crest-slot'].innerHTML = logoSvg.replace('width="66" height="66"', 'width="54" height="54"');
+
+    coach.init();
 
     this.xrayCanvas = document.getElementById('ripperXrayCanvas') as HTMLCanvasElement;
     this.xrayCtx = this.xrayCanvas.getContext('2d')!;
@@ -156,6 +162,9 @@ export class UIController {
     cam.shakeScale = s.shakeScale;
     cam.flashEnabled = s.flashEnabled;
     input.hapticsEnabled = s.hapticsEnabled;
+    if (s.controllerProfile) {
+      input.setProfileOverride(s.controllerProfile);
+    }
   }
 
   private bindTouchControls(): void {
@@ -302,17 +311,31 @@ export class UIController {
     const iKey = input.glyph('interact');
     const dKey = input.glyph('retractBridge');
     const pKey = input.glyph('pause');
+    if (this.el['hud-device-pill']) this.el['hud-device-pill'].textContent = input.deviceLabel();
+    this.el['game-shell']?.classList.toggle('kb-aiming', input.device === 'kb');
     if (this.el['btn-open-ripper']) this.el['btn-open-ripper'].textContent = `🦿 Ripperdoc [${iKey}]`;
     if (this.el['btn-pause']) this.el['btn-pause'].textContent = `⏸ Paus [${pKey}]`;
     if (this.el['btn-cp-ripper']) this.el['btn-cp-ripper'].textContent = `🦿 Ripperdoc & DNA [${iKey}]`;
     if (this.el['btn-cp-drop']) this.el['btn-cp-drop'].textContent = `Öppna Luckan! [${dKey}]`;
     const closeBtn = document.getElementById('btn-close-modal');
-    if (closeBtn) closeBtn.textContent = `Stäng [${input.device === 'kb' ? 'ESC / E' : 'B'}]`;
+    if (closeBtn) closeBtn.textContent = `Stäng [${input.device === 'kb' ? 'ESC / E' : input.glyph('slam')}]`;
+
+    // Live Dynamic Controls Cheat-Sheet on Title Screen (ROG Ally X / PS4 / iPega / KB+Mouse!)
+    if (this.el['title-controls-grid']) {
+      this.el['title-controls-grid'].innerHTML = `
+        <div class="ctrl-item"><kbd>${input.glyph('move')}</kbd> <span style="color:#64748b;font-size:10px;">(${input.deviceLabel()})</span><br/>Rulla, Luftbromsa & Sikta 360°-Dash</div>
+        <div class="ctrl-item"><kbd>${input.glyph('jump')}</kbd> & <kbd>${input.glyph('dash')}</kbd><br/>Hoppa / Hurricane Flip & <b>Kurvad Vector-Dash</b></div>
+        <div class="ctrl-item"><kbd>${input.glyph('fire')}</kbd><br/>Skjut <b>Inbäddat Cyber-Vapen</b> (Rekyl-lyft!)</div>
+        <div class="ctrl-item"><kbd>${input.glyph('grapple')}</kbd><br/><b>Sticky Grapple-Whip</b> & Parasite Mech-Kapning</div>
+        <div class="ctrl-item"><kbd>${input.glyph('slam')}</kbd> & <kbd>${input.glyph('chrono')}</kbd><br/><b>Heavy Meteor Slam</b> & <b>Chrono-Parry / Katamari</b></div>
+        <div class="ctrl-item"><kbd>${iKey}</kbd> & <kbd>${dKey}</kbd><br/><b>Ripperdoc Röntgen-Stol</b> & Öppna Störtluckan</div>`;
+    }
   }
 
   /** Called every animation frame: handles 100% ROG Ally X / Gamepad Menu Navigation & smooth bars! */
   update(rawDt: number): void {
     achievements.updateToast(rawDt);
+    coach.update(rawDt);
     if (this.commsTimer > 0) {
       this.commsTimer -= rawDt;
       if (this.commsTimer <= 0) this.el['comms-box'].classList.remove('show');
@@ -727,6 +750,7 @@ export class UIController {
   // ================= RIPPERDOC X-RAY CLINIC & UPGRADE MODAL =================
   openRipperModal(tab: ModalTab = 'ripper'): void {
     if (this.sim.mode === 'title' || this.sim.mode === 'gameover' || this.sim.mode === 'victory') return;
+    coach.completeIfActive('tut_lab_ripper_drop');
     this.sim.mode = 'ripper';
     const targetTab = tab === 'ripper' && rpg.pendingRelicChoices.length > 0 ? 'shop' : tab;
     this.switchTab(targetTab);
@@ -736,12 +760,14 @@ export class UIController {
 
   closeRipperModal(): void {
     this.el['upgrade-modal'].classList.remove('show');
+    if (coach.activeStep?.startsWith('tut_menu_')) coach.completeCurrent(false);
     if (this.sim.mode === 'ripper') this.sim.mode = 'playing';
     this.syncHUD();
   }
 
   switchTab(tab: ModalTab): void {
     this.activeTab = tab;
+    if (coach.activeStep?.startsWith('tut_menu_')) coach.completeCurrent(false);
     (['ripper', 'skills', 'shop', 'bestiary', 'stats'] as const).forEach((t) => {
       if (this.el[`view-${t}`]) {
         this.el[`view-${t}`].style.display =
@@ -752,12 +778,15 @@ export class UIController {
     if (tab === 'ripper') {
       this.renderRipperLists();
       this.renderRipperXrayCanvas();
+      coach.tryTrigger('tut_menu_ripper');
     } else if (tab === 'skills') {
       this.skHoverNode = SKILL_NODES[this.selectedSkillIdx];
       this.updateSkillSidebar(this.skHoverNode);
       this.renderSkillTreeCanvas(0.016);
+      coach.tryTrigger('tut_menu_skills');
     } else if (tab === 'shop') {
       this.renderShop();
+      coach.tryTrigger('tut_menu_shop');
     } else if (tab === 'bestiary') {
       this.renderBestiaryAndAchievements();
     } else if (tab === 'stats') {
@@ -1478,13 +1507,54 @@ export class UIController {
           <button class="btn-pill warn" id="btn-heat-inc">+ Heat</button>
         </div>
       </div>` +
+      `<div class="rpg-stat-card" style="grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-color:rgba(56,232,255,0.4);">
+        <div>
+          <span style="color:#38e8ff;font-weight:950;">🎮 KONTROLL-PROFIL (ROG ALLY X / PS4 / IPEGA / MUS):</span>
+          <div style="font-size:10.5px;color:#cbd5e1;">Aktiv: <b>${input.deviceLabel()}</b> • Detekterad hårdvara: <i>${input.detectedGamepadName}</i></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn-pill ${set.controllerProfile === 'auto' ? 'accent' : ''}" data-prof="auto">Auto</button>
+          <button class="btn-pill ${set.controllerProfile === 'ally' ? 'accent' : ''}" data-prof="ally">ROG Ally X</button>
+          <button class="btn-pill ${set.controllerProfile === 'ps' ? 'accent' : ''}" data-prof="ps">PS4 DualShock</button>
+          <button class="btn-pill ${set.controllerProfile === 'ipega_std' ? 'accent' : ''}" data-prof="ipega_std">iPega (X-Mode)</button>
+          <button class="btn-pill ${set.controllerProfile === 'ipega_hid' ? 'accent' : ''}" data-prof="ipega_hid">iPega (HID/D-Input)</button>
+          <button class="btn-pill ${set.controllerProfile === 'kb' ? 'accent' : ''}" data-prof="kb">KB + Mus</button>
+        </div>
+      </div>` +
       `<div class="rpg-stat-card" style="grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
-        <span><b>Tillgänglighet, Språk & ROG Ally X Haptics:</b></span>
+        <span><b>Tillgänglighet, Tutorial & Haptics:</b></span>
+        <button class="btn-pill" id="tog-tut">Guidad Tutorial: ${set.tutorialEnabled !== false ? 'PÅ' : 'AV'}</button>
+        <button class="btn-pill warn" id="btn-reset-tut">🎓 Återställ Tutorial</button>
         <button class="btn-pill" id="tog-lang">Språk: ${lang === 'sv' ? '🇸🇪 SV' : '🇬🇧 EN'}</button>
         <button class="btn-pill" id="tog-shake">Skakning: ${Math.round(set.shakeScale * 100)}%</button>
         <button class="btn-pill" id="tog-flash">Blixtar: ${set.flashEnabled ? 'PÅ' : 'AV'}</button>
         <button class="btn-pill" id="tog-rumble">Rumble: ${set.hapticsEnabled ? 'PÅ' : 'AV'}</button>
       </div>`;
+
+    this.el['rpg-stats-grid'].querySelectorAll('[data-prof]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const prof = (btn as HTMLElement).dataset.prof as ControllerProfileOverride;
+        set.controllerProfile = prof;
+        input.setProfileOverride(prof);
+        saveStore.save();
+        sfx.playUiMove();
+        this.refreshDynamicGlyphs();
+        this.renderStatsAndSettings();
+      });
+    });
+    document.getElementById('tog-tut')?.addEventListener('click', () => {
+      set.tutorialEnabled = set.tutorialEnabled === false ? true : false;
+      if (!set.tutorialEnabled) coach.completeCurrent(false);
+      saveStore.save();
+      sfx.playUiMove();
+      this.renderStatsAndSettings();
+    });
+    document.getElementById('btn-reset-tut')?.addEventListener('click', () => {
+      coach.resetAllTutorials();
+      sfx.playSkillUnlock();
+      this.renderStatsAndSettings();
+      coach.tryTrigger('tut_menu_ripper');
+    });
 
     document.getElementById('btn-heat-dec')?.addEventListener('click', () => {
       saveStore.data.activeHeatLevel = Math.max(0, (saveStore.data.activeHeatLevel || 0) - 1);
