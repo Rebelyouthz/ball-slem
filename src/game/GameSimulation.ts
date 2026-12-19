@@ -11,7 +11,14 @@ import { input } from '../input/InputManager';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { rpg, saveStore } from '../rpg/Progression';
 import { achievements } from '../platform/Achievements';
-import { getRelicSvg, getRelicStatLines } from '../rendering/MenuArtwork';
+import {
+  getRelicSvg,
+  getRelicStatLines,
+  getImplantSvg,
+  compareImplantStats,
+  getChestSvg,
+  getBlueprintSvg,
+} from '../rendering/MenuArtwork';
 import { coach } from '../ui/TutorialCoach';
 import {
   Platform,
@@ -75,9 +82,12 @@ export class GameSimulation {
   public nextBossRosterIdx = 0;
   private nextEndlessBossDepth = 3600;
   private endlessLoopCount = 0;
-  public checkpointPhase: 'lab_intro' | 'none' | 'active_bridge' | 'retracting' = 'lab_intro';
+  public checkpointPhase: 'lab_intro' | 'none' | 'active_bridge' | 'retracting' = 'none';
   public bridge = { y: 420, targetY: 420, openGap: 0, triggered: true };
   public riskOverloadActive = false;
+  private crusherGraceTimer = 3.5;
+  public prevBestDepthAtRunStart = 0;
+  private passedBestRecordThisRun = false;
   private lastSpawnY = H;
 
   // Player state (with previous tick coordinates for 120Hz render interpolation!)
@@ -218,23 +228,24 @@ export class GameSimulation {
     this.hitstop = 0;
     this.slowMoTimer = 0;
     this.zoneIdx = 0;
-    this.nextCheckpointDepth = 230;
+    this.nextCheckpointDepth = 240;
     this.nextBossRosterIdx = 0;
     this.nextEndlessBossDepth = 3600;
     this.endlessLoopCount = 0;
     this.riskOverloadActive = false;
+    this.crusherGraceTimer = 3.6;
+    this.prevBestDepthAtRunStart = saveStore.data.bestDepth;
+    this.passedBestRecordThisRun = false;
 
-    // ★ INTERACTIVE LAB 9 RIPPERDOC MEZZANINE START! ★
-    // Start inside Lab 9 right above Shaft 9: test your cyber-weapon, dash, or enter Dr. Kaelen's Ripper-Pod [Y/E],
-    // then pull the blast doors [ENTER / START / X] to drop straight into Shaft 9 without a loading screen!
-    this.checkpointPhase = 'lab_intro';
-    this.bridge = { y: 460, targetY: 460, openGap: 0, triggered: true };
+    // ★ CLEAN ROGUELITE SHAFT-MOUTH START (Zero Menu Clutter — Dive Right In!) ★
+    this.checkpointPhase = 'none';
+    this.bridge = { y: 460, targetY: 460, openGap: SHAFT_W, triggered: false };
     this.activeBoss = null;
     bus.emit('boss:defeated', undefined);
 
     const p = this.player;
-    p.x = W / 2 - 90;
-    p.y = 390;
+    p.x = W / 2 - 70;
+    p.y = 225;
     p.prevX = p.x;
     p.prevY = p.y;
     p.vx = 0;
@@ -274,23 +285,28 @@ export class GameSimulation {
     this.wallDecals = [];
     if (daily) achievements.unlock('ach_daily');
 
-    // Lab 9 Test Targets, Regenerating Holo-Drone & Grapple Hook Lantern right in the starting room!
-    this.lanterns.push({ ax: W / 2, ay: 185, len: 48, angle: 0.1, angVel: 0, color: '#2ef79f' });
-    const testPlatL = makePlatform(this.rng, SHAFT_L + 55, 315, 190, 'normal', 0);
-    const testPlatR = makePlatform(this.rng, SHAFT_R - 245, 315, 190, 'rail', 0);
-    this.platforms.push(testPlatL, testPlatR);
-    this.worldProps.push({ type: 'crate', x: testPlatL.x + 50, y: testPlatL.y - 22, plat: testPlatL, broken: false, fuse: 0, lit: false });
-    this.worldProps.push({ type: 'crystal', x: testPlatR.x + 115, y: testPlatR.y - 20, plat: testPlatR, broken: false, fuse: 0, lit: false });
-    // Regenerating Holo-Dummy Drone in Lab 9 so you can test weapons & Hurricane Flips before dropping!
-    const dummy = chunkDirector.makeEnemy('drone', testPlatL.x + 135, testPlatL.y - 45, 0, 0, null, this.rng);
-    dummy.vx = 0;
-    dummy.isHoloDummy = true;
-    dummy.hp = 9999;
-    dummy.maxHp = 9999;
-    this.enemies.push(dummy);
+    // Clean Shaft Mouth Starter Ledge: Safe start ledge + first Wooden Chest + first bounce Spider below!
+    const startLedge = makePlatform(this.rng, W / 2 - 190, 270, 380, 'normal', 0);
+    const secondLedge = makePlatform(this.rng, W / 2 - 165, 435, 330, 'normal', 0);
+    this.platforms.push(startLedge, secondLedge);
+    this.worldProps.push({
+      type: 'chest_wood',
+      x: startLedge.x + 285,
+      y: startLedge.y - 22,
+      plat: startLedge,
+      broken: false,
+      fuse: 0,
+      lit: false,
+    });
+    const firstSpider = chunkDirector.makeEnemy('spider', secondLedge.x + 165, secondLedge.y - 21, 0, 0, secondLedge, this.rng);
+    firstSpider.hp = 26;
+    firstSpider.maxHp = 26;
+    this.enemies.push(firstSpider);
+    this.pickups.push({ x: secondLedge.x + 75, y: secondLedge.y - 28, kind: 'gold', anim: 0 });
+    this.pickups.push({ x: secondLedge.x + 255, y: secondLedge.y - 28, kind: 'gold', anim: 4 });
 
     const heat = saveStore.data.activeHeatLevel;
-    let y = 570;
+    let y = 565;
     while (y < H + 360) {
       y = chunkDirector.spawnNextChunk(
         this.rng,
@@ -314,26 +330,18 @@ export class GameSimulation {
     sfx.zone = 0;
     sfx.safeMode = true;
 
-    // Glass tank shatter spawn effect in Lab 9!
     sfx.playCrystalBreak(p.x);
-    fx.spawnParticles(p.x, p.y, 26, '#38e8ff', 240, 4.5, 420);
-    fx.spawnShockwave(p.x, p.y, '#2ef79f', 135);
-    fx.spawnText(p.x, p.y - 48, 'KRYO-TANK KROSSAD // LABB 9', '#2ef79f', 18);
+    fx.spawnParticles(p.x, p.y, 18, '#38e8ff', 210, 4.2, 420);
+    fx.spawnShockwave(p.x, p.y, '#2ef79f', 110);
+    sfx.safeMode = false;
 
-    bus.emit('comms:show', {
-      speaker: ZONE_LORE[0][0],
-      avatar: ZONE_LORE[0][1],
-      text: `Seed [${this.rng.seedString}] redo! Testa vapen & Ripper-stolen [${input.glyph('interact')}], öppna sedan störtluckan [${input.glyph('retractBridge')}]!`,
-      dur: 7.0,
-      tone: 'kaelen',
-    });
     coach.tryTrigger('tut_lab_move_jump');
     bus.emit('hud:dirty', undefined);
   }
 
   retractBridgeAndDrop(overloadRisk = false): void {
     if (this.checkpointPhase !== 'active_bridge' && this.checkpointPhase !== 'lab_intro') return;
-    coach.completeIfActive('tut_lab_ripper_drop');
+    coach.completeIfActive('tut_outpost_station');
     const wasLab = this.checkpointPhase === 'lab_intro';
     this.riskOverloadActive = overloadRisk;
     this.checkpointPhase = 'retracting';
@@ -643,15 +651,53 @@ export class GameSimulation {
     }
     if (this.depth >= 1000) achievements.unlock('ach_depth1000');
 
-    // Contextual First-Time Shaft Tutorial Triggers!
+    // Check Best-Depth Record Laser Line Crossing!
+    if (
+      !this.passedBestRecordThisRun &&
+      this.prevBestDepthAtRunStart >= 25 &&
+      this.depth >= this.prevBestDepthAtRunStart
+    ) {
+      this.passedBestRecordThisRun = true;
+      this.awardGold(25);
+      sfx.playDopamineReward('epic');
+      cam.kickZoom(1.06);
+      cam.triggerShockwave(p.x, p.y);
+      fx.spawnShockwave(p.x, p.y, '#fde047', 190);
+      fx.spawnParticles(p.x, p.y, 34, '#fde047', 340, 5, 220, false, null, Math.PI * 2, true);
+      fx.spawnText(p.x, p.y - 48, '🚩 NYTT DJUPREKORD! +25 GULD! 🚩', '#fde047', 21);
+    }
+
+    this.evaluateActiveContracts();
+
+    // Contextual First-Time Shaft Tutorial Triggers (with Pointing Hand/Arrow!)
     if (this.checkpointPhase === 'none') {
-      if (this.depth >= 60 && !coach.hasSeen('tut_shaft_grapple_slam')) {
+      for (const pr of this.worldProps) {
+        if (!pr.broken && pr.y > 70 && pr.y < H - 70 && Math.abs(pr.y - p.y) < 210) {
+          if (pr.type === 'chest_wood' && !coach.hasSeen('tut_chest_wood')) {
+            if (coach.tryTrigger('tut_chest_wood')) this.slowMoTimer = Math.max(this.slowMoTimer, 0.9);
+            break;
+          }
+          if ((pr.type === 'chest_gold' || pr.type === 'chest_cyber') && !coach.hasSeen('tut_chest_locked')) {
+            if (coach.tryTrigger('tut_chest_locked')) this.slowMoTimer = Math.max(this.slowMoTimer, 1.1);
+            break;
+          }
+        }
+      }
+      if (!coach.hasSeen('tut_key_pickup')) {
+        for (const pk of this.pickups) {
+          if (pk.kind === 'key' && pk.y > 70 && pk.y < H - 70 && Math.abs(pk.y - p.y) < 220) {
+            if (coach.tryTrigger('tut_key_pickup')) this.slowMoTimer = Math.max(this.slowMoTimer, 1.0);
+            break;
+          }
+        }
+      }
+      if (this.depth >= 85 && !coach.hasSeen('tut_shaft_grapple_slam')) {
         coach.tryTrigger('tut_shaft_grapple_slam');
       }
       if (!coach.hasSeen('tut_shaft_beetle')) {
         for (const e of this.enemies) {
           if (!e.dead && e.type === 'beetle' && e.y > 60 && e.y < H - 40 && Math.abs(e.y - p.y) < 250) {
-            coach.tryTrigger('tut_shaft_beetle');
+            if (coach.tryTrigger('tut_shaft_beetle')) this.slowMoTimer = Math.max(this.slowMoTimer, 1.1);
             break;
           }
         }
@@ -659,18 +705,22 @@ export class GameSimulation {
       if (!coach.hasSeen('tut_shaft_secret')) {
         for (const sc of this.secrets) {
           if (!sc.crackedOpen && sc.y > 60 && sc.y < H - 60 && Math.abs(sc.y - p.y) < 240) {
-            coach.tryTrigger('tut_shaft_secret');
+            if (coach.tryTrigger('tut_shaft_secret')) this.slowMoTimer = Math.max(this.slowMoTimer, 1.1);
             break;
           }
         }
       }
     }
 
+    if (this.crusherGraceTimer > 0) this.crusherGraceTimer -= dt;
+
     // Scroll Speed & Checkpoint Outpost Bridges (Smooth 6-Biome Ramp 0m -> 3000m+ & Overdrive Heat!)
     const heatMult = 1 + saveStore.data.activeHeatLevel * 0.065;
     const overloadMult = (this.riskOverloadActive ? 1.38 : 1.0) * heatMult;
     const targetBaseSpeed =
-      (42 + Math.min(272, this.depth * 0.082 + Math.pow(this.depth / 1000, 1.48) * 11)) * overloadMult;
+      this.crusherGraceTimer > 0
+        ? 0
+        : (42 + Math.min(272, this.depth * 0.082 + Math.pow(this.depth / 1000, 1.48) * 11)) * overloadMult;
 
     if (this.checkpointPhase === 'lab_intro') {
       sfx.safeMode = true;
@@ -914,7 +964,8 @@ export class GameSimulation {
         }
         continue;
       }
-      if (Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 22) {
+      if (pr.lockNoticeCd && pr.lockNoticeCd > 0) pr.lockNoticeCd -= dt;
+      if (Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 24) {
         if (pr.type === 'tnt') {
           if (!pr.lit) {
             pr.lit = true;
@@ -1152,9 +1203,7 @@ export class GameSimulation {
       p.grappleActive = false;
 
       if (sw.wetwareKind === 'mitosis') this.spawnMitosisClone();
-      if (this.checkpointPhase === 'lab_intro') {
-        coach.completeIfActive('tut_lab_dash', 'tut_lab_ripper_drop');
-      }
+      coach.completeIfActive('tut_lab_dash');
 
       if (sw.thrusterMode === 'blink') {
         achievements.unlock('ach_blink');
@@ -1239,7 +1288,7 @@ export class GameSimulation {
           if (pr.type === 'tnt' && !pr.lit) {
             pr.lit = true;
             pr.fuse = 0.18;
-          } else if (pr.type === 'crate' || pr.type === 'crystal') {
+          } else if (pr.type === 'crate' || pr.type === 'crystal' || pr.type === 'chest_wood') {
             this.smashWorldProp(pr);
           }
         }
@@ -1318,9 +1367,7 @@ export class GameSimulation {
         this.impulseSquish(0.68, 1.42);
         sfx.playJump(1, p.x);
         fx.spawnParticles(p.x, p.y + p.r, 10, '#2ef79f', 140, 4, 380);
-        if (this.checkpointPhase === 'lab_intro') {
-          coach.completeIfActive('tut_lab_move_jump', 'tut_lab_fire_recoil');
-        }
+        coach.completeIfActive('tut_lab_move_jump', 'tut_lab_fire_recoil');
 
         // Static Gel Capacitor Relic: fires chain lightning on jump!
         if (rpg.hasRelic('rel_static')) this.fireChainLightning(p.x, p.y, stats.weaponDmg * 1.5);
@@ -1417,14 +1464,15 @@ export class GameSimulation {
             };
             if (this.checkpointPhase === 'active_bridge' && !this.bridge.triggered) {
               this.bridge.triggered = true;
-              rpg.sp += 1;
-              rpg.hp = rpg.hasSkill('b5') ? rpg.maxHp : Math.min(rpg.maxHp, rpg.hp + 28);
+              rpg.hp = rpg.hasSkill('b5') ? rpg.maxHp : Math.min(rpg.maxHp, rpg.hp + 30);
+              this.awardGold(15);
               slimeware.coolOverheat(100);
               sfx.playSkillUnlock();
               cam.kickZoom(1.05);
               input.rumble(0.3, 0.5, 160);
               fx.spawnShockwave(p.x, p.y + 20, '#2ef79f', 165);
               this.saveCheckpointSuspend();
+              bus.emit('outpost:arrived', undefined);
               bus.emit('hud:dirty', undefined);
             }
             break;
@@ -1729,9 +1777,7 @@ export class GameSimulation {
 
     p.fireCdTimer = stats.fireInterval;
     p.weaponRecoil = 1.0;
-    if (this.checkpointPhase === 'lab_intro') {
-      coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
-    }
+    coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
     const isCrit = Math.random() < sw.critChance;
     const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
     const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0);
@@ -1886,6 +1932,8 @@ export class GameSimulation {
       if (!sc.crackedOpen && sc.side === side && y > sc.y - 45 && y < sc.y + sc.h + 45) {
         sc.crackedOpen = true;
         achievements.unlock('ach_secret');
+        const done = saveStore.tryCompleteContract('c_secret1');
+        if (done) rpg.runContractsDone.push(done);
         const wx = side === 'L' ? SHAFT_L : SHAFT_R;
         sfx.playExplosion(wx, false);
         cam.addTrauma(0.5);
@@ -2492,7 +2540,23 @@ export class GameSimulation {
       this.activeBoss = null;
       bus.emit('boss:defeated', undefined);
 
+      // Boss death also drops Gold fountain + unlocks a permanent Ripperdoc Blueprint!
+      this.spawnGoldCoins(bx, by, 10 + b.tier * 3);
+      const bossBp = slimeware.discoverRandomBlueprint();
+      if (bossBp) {
+        rpg.runBlueprintsFound.push(bossBp.name);
+        saveStore.save();
+      }
+      if (b.tier === 0) {
+        const done = saveStore.tryCompleteContract('c_boss1');
+        if (done) rpg.runContractsDone.push(done);
+      } else if (b.tier === 1) {
+        const done = saveStore.tryCompleteContract('c_boss2');
+        if (done) rpg.runContractsDone.push(done);
+      }
+
       if (wasFinalOmega && this.endlessLoopCount === 0) {
+        saveStore.data.runsPlayed++;
         saveStore.data.victories++;
         if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
         saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
@@ -2646,7 +2710,7 @@ export class GameSimulation {
                 pr.fuse = 0.15;
                 hit = true;
                 break;
-              } else if (pr.type === 'crate' || pr.type === 'crystal') {
+              } else if (pr.type === 'crate' || pr.type === 'crystal' || pr.type === 'chest_wood') {
                 this.smashWorldProp(pr);
                 hit = true;
                 break;
@@ -2679,20 +2743,46 @@ export class GameSimulation {
       }
     }
 
-    // Pickups & Prism Laser Relic!
+    // Pickups (including physical bouncing Gold Coins 🪙, Mine Keys 🗝 & Prism Laser Relic!)
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const pk = this.pickups[i];
       pk.anim += dt * 16;
+      if (pk.vx !== undefined && pk.vy !== undefined) {
+        pk.vy += 680 * dt;
+        pk.x = Math.max(SHAFT_L + 16, Math.min(SHAFT_R - 16, pk.x + pk.vx * dt));
+        pk.y += pk.vy * dt;
+        pk.vx *= Math.pow(0.92, dt * 60);
+        if (pk.vy > 180) {
+          pk.vx = undefined;
+          pk.vy = undefined;
+        }
+      }
       const dx = p.x - pk.x;
       const dy = p.y - pk.y;
       const d = Math.hypot(dx, dy);
       if (d < stats.magnetRange && d > 1) {
-        pk.x += (dx / d) * 490 * dt;
-        pk.y += (dy / d) * 490 * dt;
+        pk.x += (dx / d) * 520 * dt;
+        pk.y += (dy / d) * 520 * dt;
       }
-      if (d < p.r + 20) {
+      if (d < p.r + 22) {
         slimeware.coolOverheat(12);
-        if (pk.kind === 'gem') {
+        if (pk.kind === 'gold') {
+          const baseGold = 3 + Math.floor(this.depth / 350);
+          const earned = this.awardGold(baseGold);
+          this.score += 30;
+          this.gainXP(8);
+          sfx.playGem(pk.x);
+          fx.spawnParticles(pk.x, pk.y, 7, '#facc15', 140, 3.5, 220);
+          fx.spawnText(pk.x, pk.y - 16, `+${earned} 🪙`, '#fde047', 14);
+        } else if (pk.kind === 'key') {
+          rpg.keys += 1;
+          coach.completeIfActive('tut_key_pickup');
+          sfx.playSkillUnlock();
+          cam.kickZoom(1.04);
+          fx.spawnShockwave(pk.x, pk.y, '#fde047', 95);
+          fx.spawnParticles(pk.x, pk.y, 16, '#fde047', 210, 4.2, 180, false, null, Math.PI * 2, true);
+          fx.spawnText(pk.x, pk.y - 22, '+1 🗝 GRUVNYCKEL!', '#fde047', 18);
+        } else if (pk.kind === 'gem') {
           const amt = Math.round(2 * stats.gemMult);
           rpg.gems += amt;
           this.score += 35 * (rpg.feverTimer > 0 ? 2 : 1);
@@ -2771,7 +2861,11 @@ export class GameSimulation {
     const mult = (1 + this.combo * 0.55 + (rpg.hasSkill('e3') && timedFlip ? 0.65 : 0)) * (rpg.feverTimer > 0 ? 2 : 1);
     const pts = Math.round(80 * mult);
     this.score += pts;
-    rpg.gems += Math.round((e.type === 'mimic' ? 14 : timedFlip ? 4 : 2) * stats.gemMult);
+    rpg.gems += Math.round((e.type === 'mimic' ? 8 : timedFlip ? 3 : 2) * stats.gemMult);
+    this.awardGold(e.type === 'mimic' ? 18 : e.elite !== 'none' ? 10 : timedFlip ? 4 : 2);
+    if (e.type === 'mimic' || (e.elite !== 'none' && Math.random() < 0.45)) {
+      this.pickups.push({ x: e.x, y: e.y - 12, kind: 'key', anim: 0, vx: (Math.random() - 0.5) * 90, vy: -220 });
+    }
     this.gainXP(Math.round(20 * mult));
     rpg.addPlasma(14);
 
@@ -2891,6 +2985,97 @@ export class GameSimulation {
       rpg.addPlasma(18);
       slimeware.coolOverheat(18);
       fx.spawnText(pr.x, pr.y - 16, `+${g} 💎 KRISTALLÅDER!`, '#38e8ff', 15);
+    } else if (pr.type === 'chest_wood') {
+      pr.broken = true;
+      rpg.runChestsOpened++;
+      coach.completeIfActive('tut_chest_wood');
+      sfx.playWoodBreak(pr.x);
+      sfx.playGem(pr.x);
+      cam.addTrauma(0.22);
+      fx.spawnGibs(pr.x, pr.y, 8, '#b45309', '#fbbf24');
+      this.spawnGoldCoins(pr.x, pr.y - 10, 5);
+      rpg.gems += 4;
+      rpg.addPlasma(18);
+      this.gainXP(22);
+      fx.spawnText(pr.x, pr.y - 22, '🧰 TRÄKISTA! +GULD 🪙!', '#fde047', 17);
+    } else if (pr.type === 'chest_gold' || pr.type === 'chest_cyber') {
+      if (rpg.keys <= 0) {
+        if (!pr.lockNoticeCd || pr.lockNoticeCd <= 0) {
+          pr.lockNoticeCd = 1.25;
+          sfx.playArmorClang(pr.x);
+          fx.spawnText(pr.x, pr.y - 26, '🔒 LÅST KISTA — KRÄVER 1 🗝 NYCKEL!', '#fde047', 15);
+        }
+        return;
+      }
+      rpg.keys -= 1;
+      pr.broken = true;
+      rpg.runChestsOpened++;
+      rpg.runLockedChestsOpened++;
+      coach.completeIfActive('tut_chest_locked');
+      cam.kickZoom(1.07);
+      cam.triggerShockwave(pr.x, pr.y);
+      fx.spawnShockwave(pr.x, pr.y, pr.type === 'chest_cyber' ? '#38e8ff' : '#fde047', 150);
+      this.spawnGoldCoins(pr.x, pr.y - 10, 8);
+      this.gainXP(65);
+      this.addFever(25);
+
+      if (pr.type === 'chest_gold') {
+        const bonusGold = this.awardGold(32);
+        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+        const rel = rpg.grantRandomRelic();
+        bus.emit('reward:claim', {
+          category: '🗝 GULDKISTA UPPLÅST!',
+          title: rel ? rel.name : 'Kunglig Guldhög',
+          subtitle: `+${bonusGold} 🪙 GULD (+MYNT) • +30 HP${rel ? ` • [${rel.tags.join(' • ')}]` : ''}`,
+          svgHtml: rel ? getRelicSvg(rel, 96) : getChestSvg('gold', 96),
+          accentColor: '#fde047',
+          tier: 'epic',
+          stats: [
+            { tone: 'up', text: `+${bonusGold} 🪙 Permanent Guld till Labb 9 + +30 HP Läkning` },
+            ...(rel ? getRelicStatLines(rel) : []),
+          ],
+        });
+      } else {
+        // Cyber-Vault Blueprint Chest: permanently unlocks a new Ripperdoc Implant Blueprint for Lab 9!
+        const bp = slimeware.discoverRandomBlueprint();
+        const shards = Math.round(14 * stats.sw.shardRewardMult);
+        this.runShardsEarned += shards;
+        saveStore.addCoreShards(shards);
+        const bonusGold = this.awardGold(35);
+        saveStore.save();
+        if (bp) {
+          rpg.runBlueprintsFound.push(bp.name);
+          bus.emit('reward:claim', {
+            category: '📜 NY RIPPERDOC-RITNING HITTAD!',
+            title: bp.name,
+            subtitle: `PERMANENT RITNING TILL LABB 9 • +${shards} Ω • +${bonusGold} 🪙`,
+            svgHtml: getImplantSvg(bp, 96),
+            accentColor: bp.color,
+            tier: 'iconic',
+            stats: [
+              { tone: 'up', text: `Låste upp ritningen permanent hos Ripperdoc Kaelen i Labb 9!` },
+              { tone: 'up', text: `+${shards} Ω Kärnskärvor & +${bonusGold} 🪙 Guld sparade` },
+              ...compareImplantStats(bp),
+            ],
+          });
+        } else {
+          const rel = rpg.grantRandomRelic();
+          bus.emit('reward:claim', {
+            category: '💎 CYBER-VALVKISTA UPPLÅST!',
+            title: rel ? rel.name : 'Omega Skärv-Valv',
+            subtitle: `+${shards + 12} Ω SKÄRVOR • +${bonusGold} 🪙 GULD`,
+            svgHtml: rel ? getRelicSvg(rel, 96) : getBlueprintSvg('#38e8ff', 96),
+            accentColor: '#38e8ff',
+            tier: 'iconic',
+            stats: [
+              { tone: 'up', text: `+${shards + 12} Ω Kärnskärvor & +${bonusGold} 🪙 Guld` },
+              ...(rel ? getRelicStatLines(rel) : []),
+            ],
+          });
+          this.runShardsEarned += 12;
+          saveStore.addCoreShards(12);
+        }
+      }
     } else if (pr.type === 'relic') {
       pr.broken = true;
       const rel = rpg.grantRandomRelic();
@@ -2925,18 +3110,82 @@ export class GameSimulation {
     bus.emit('hud:dirty', undefined);
   }
 
+  public awardGold(rawBase: number): number {
+    const goldMult = (1 + saveStore.getMetaLevel('meta_gold') * 0.18) * (this.riskOverloadActive ? 2.0 : 1.0);
+    const amt = Math.max(1, Math.round(rawBase * goldMult));
+    rpg.runGoldEarned += amt;
+    saveStore.addGold(amt);
+    return amt;
+  }
+
+  private spawnGoldCoins(x: number, y: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.4;
+      const spd = 150 + Math.random() * 190;
+      this.pickups.push({
+        x,
+        y,
+        kind: 'gold',
+        anim: Math.random() * 16,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+      });
+    }
+  }
+
+  private evaluateActiveContracts(): void {
+    const active = saveStore.getActiveContracts();
+    for (const c of active) {
+      let ok = false;
+      if (c.id === 'c_depth80' && this.depth >= 80) ok = true;
+      else if (c.id === 'c_kills5' && this.kills >= 5) ok = true;
+      else if (c.id === 'c_chest1' && rpg.runChestsOpened >= 1) ok = true;
+      else if (c.id === 'c_depth200' && this.depth >= 200) ok = true;
+      else if (c.id === 'c_locked1' && rpg.runLockedChestsOpened >= 1) ok = true;
+      else if (c.id === 'c_combo5' && this.combo >= 5) ok = true;
+      else if (c.id === 'c_depth600' && this.depth >= 600) ok = true;
+      else if (c.id === 'c_combo10' && this.combo >= 10) ok = true;
+      else if (c.id === 'c_depth1350' && this.depth >= 1350) ok = true;
+
+      if (ok) {
+        const done = saveStore.tryCompleteContract(c.id);
+        if (done) {
+          rpg.runContractsDone.push(done);
+          rpg.runGoldEarned += done.rewardGold;
+          this.runShardsEarned += done.rewardShards;
+          sfx.playSkillUnlock();
+          fx.spawnText(
+            this.player.x,
+            this.player.y - 54,
+            `🎯 KONTRAKT KLART: ${done.title.toUpperCase()} (+${done.rewardGold}🪙 +${done.rewardShards}Ω)!`,
+            '#2ef79f',
+            18
+          );
+          bus.emit('hud:dirty', undefined);
+        }
+      }
+    }
+  }
+
   private gainXP(amt: number): void {
     rpg.xp += Math.round(amt * (rpg.hasSkill('v4') ? 1.5 : 1) * (rpg.feverTimer > 0 ? 1.5 : 1));
+    let leveledUp = false;
     while (rpg.xp >= rpg.xpNext) {
       rpg.xp -= rpg.xpNext;
       rpg.level++;
-      rpg.sp++;
-      rpg.xpNext = Math.round(rpg.xpNext * 1.34);
-      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+      rpg.xpNext = Math.round(rpg.xpNext * 1.38);
+      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 20);
+      leveledUp = true;
       sfx.playSkillUnlock();
       cam.kickZoom(1.06);
       fx.spawnShockwave(this.player.x, this.player.y, '#2ef79f', 125);
-      fx.spawnText(this.player.x, this.player.y - 40, `LEVEL ${rpg.level}! +1 SKILL POINT`, '#2ef79f', 19);
+      fx.spawnText(this.player.x, this.player.y - 40, `LEVEL ${rpg.level}! VÄLJ MUTATION!`, '#2ef79f', 19);
+    }
+    if (leveledUp) {
+      const choices = rpg.rollLevelUpSkillChoices(3);
+      if (choices.length > 0) {
+        bus.emit('levelup:draft', undefined);
+      }
     }
     bus.emit('hud:dirty', undefined);
   }
@@ -2946,12 +3195,12 @@ export class GameSimulation {
     this.riskOverloadActive = false;
     this.bridge = { y: H + 40, targetY: H * 0.67, openGap: 0, triggered: false };
     this.enemies = this.enemies.filter((e) => e.y < H * 0.46);
-    fx.spawnText(W / 2, H * 0.46, 'UTPOST-BRO & RIPPERDOC FÄLLS UT!', '#2ef79f', 22);
+    fx.spawnText(W / 2, H * 0.46, '🏕 SÄKER UTPOST-BRO FÄLLS UT!', '#2ef79f', 22);
     bus.emit('comms:show', {
-      speaker: 'RIPPER-DOC KAELEN // UTPOST-AUTODOC',
+      speaker: 'DR. KAELEN // UTPOST-STATION',
       avatar: 'DK',
-      text: `Utpost säkrad! Öppna min Ripper-Pod [${input.glyph('interact')}] för nya Thrusters, Cyber-Vapen & DNA innan du drar undan bron!`,
-      dur: 5.5,
+      text: 'Landa på utpost-bron för att rusta upp med Läkning, Gruvnycklar & Reliker innan du dyker vidare!',
+      dur: 4.5,
       tone: 'kaelen',
     });
     bus.emit('hud:dirty', undefined);
@@ -3029,7 +3278,9 @@ export class GameSimulation {
         this.mode = 'gameover';
         sfx.isPlaying = false;
         achievements.clearSuspendedRun();
+        saveStore.data.runsPlayed++;
         saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
+        saveStore.save();
         bus.emit('screen:changed', { top: 'gameover' });
       }
     }
@@ -3094,6 +3345,7 @@ export class GameSimulation {
     slimeware.levels = { ...snap.slimewareLevels };
 
     sfx.zone = this.zoneIdx;
+    bus.emit('outpost:arrived', undefined);
     bus.emit('hud:dirty', undefined);
     return true;
   }
@@ -3260,7 +3512,40 @@ export class GameSimulation {
       }
       const img = sprites.props[pr.type];
       if (img) ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      if (pr.type === 'chest_gold' || pr.type === 'chest_cyber') {
+        const hasK = rpg.keys > 0;
+        ctx.font = '950 10.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = hasK ? '#2ef79f' : '#fde047';
+        ctx.fillText(hasK ? '🗝 ÖPPNA!' : '🔒 1 🗝', 0, -28 + Math.sin(this.time * 6) * 2.5);
+      }
       ctx.restore();
+    }
+
+    // Physical Best-Depth Record Laser Banner in the Shaft!
+    if (this.prevBestDepthAtRunStart >= 25 && !this.passedBestRecordThisRun) {
+      const diffMeters = this.prevBestDepthAtRunStart - this.depth;
+      const recY = ry + diffMeters * 26;
+      if (recY > 40 && recY < H + 40) {
+        ctx.save();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(SHAFT_L, recY);
+        ctx.lineTo(SHAFT_R, recY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        rrect(ctx, SHAFT_L + 16, recY - 22, 195, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '950 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`🚩 DITT REKORD: ${this.prevBestDepthAtRunStart} m`, SHAFT_L + 24, recY - 8);
+        ctx.restore();
+      }
     }
 
     if (
@@ -3283,8 +3568,13 @@ export class GameSimulation {
           ? 6
           : pk.kind === 'shard'
           ? 7
+          : pk.kind === 'gold'
+          ? 8
+          : pk.kind === 'key'
+          ? 9
           : 3;
-      sprites.drawFrame(ctx, 'pickups', row, pk.anim, pk.x, pk.y + Math.sin(this.time * 4.5 + pk.x) * 4, 44, 44);
+      const sz = pk.kind === 'key' ? 48 : pk.kind === 'gold' ? 38 : 44;
+      sprites.drawFrame(ctx, 'pickups', row, pk.anim, pk.x, pk.y + Math.sin(this.time * 4.5 + pk.x) * 4, sz, sz);
     }
 
     // Enemies + Drone Laser Sights + Hurricane Target Rings!
@@ -3586,14 +3876,15 @@ export class GameSimulation {
       lctx.fill();
     };
 
+    // Subtle ambient player light (toned down 70% so Vex never glows whiteout, while still casting soft platform shadows!)
     const pc =
       rpg.feverTimer > 0
-        ? 'rgba(253,224,71,0.52)'
+        ? 'rgba(253,224,71,0.22)'
         : this.player.meteorSlamActive
-        ? 'rgba(129,140,248,0.46)'
-        : 'rgba(46,247,159,0.40)';
-    addL(rx, ry, rpg.feverTimer > 0 ? 270 : 215, pc);
-    if (this.player.mitosisTimer > 0) addL(this.player.cloneX, this.player.cloneY, 150, 'rgba(46,247,159,0.34)');
+        ? 'rgba(129,140,248,0.18)'
+        : 'rgba(16,185,129,0.13)';
+    addL(rx, ry, rpg.feverTimer > 0 ? 250 : 210, pc);
+    if (this.player.mitosisTimer > 0) addL(this.player.cloneX, this.player.cloneY, 135, 'rgba(16,185,129,0.11)');
 
     for (const lt of this.lanterns) {
       const lx = lt.ax + Math.sin(lt.angle) * lt.len;
@@ -3852,53 +4143,77 @@ export class GameSimulation {
   private drawTutorialWorldHints(ctx: CanvasRenderingContext2D): void {
     if (this.mode !== 'playing' || !coach.activeStep) return;
     const step = coach.activeStep;
-    const bob = Math.sin(this.time * 8) * 6;
+    const bob = Math.sin(this.time * 9) * 7;
 
-    const drawPointer = (tx: number, ty: number, label: string, col: string) => {
+    const drawHandAndArrow = (tx: number, ty: number, label: string, col: string) => {
       ctx.save();
       ctx.strokeStyle = col;
       ctx.fillStyle = col;
       ctx.shadowColor = col;
-      ctx.shadowBlur = 12;
-      ctx.lineWidth = 2.4;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(tx, ty, 36 + Math.sin(this.time * 10) * 3, 0, Math.PI * 2);
+      ctx.arc(tx, ty, 34 + Math.sin(this.time * 10) * 3.5, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.font = '950 11.5px sans-serif';
+      // Glowing Bouncing Arrow + Pointing Hand directly above target!
+      const ay = ty - 42 + bob;
+      ctx.beginPath();
+      ctx.moveTo(tx, ay + 10);
+      ctx.lineTo(tx - 9, ay - 2);
+      ctx.lineTo(tx + 9, ay - 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = '950 12px sans-serif';
       ctx.textAlign = 'center';
-      const py = ty - 48 + bob;
-      ctx.fillStyle = 'rgba(4, 9, 20, 0.9)';
-      const tw = ctx.measureText(label).width + 18;
-      rrect(ctx, tx - tw / 2, py - 15, tw, 22, 6);
+      const py = ay - 16;
+      ctx.fillStyle = 'rgba(4, 9, 20, 0.94)';
+      const tw = ctx.measureText(`👇 ${label}`).width + 20;
+      rrect(ctx, tx - tw / 2, py - 15, tw, 23, 7);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(label, tx, py);
+      ctx.fillText(`👇 ${label}`, tx, py);
       ctx.restore();
     };
 
     if (step === 'tut_lab_move_jump' || step === 'tut_lab_fire_recoil') {
-      const dummy = this.enemies.find((e) => e.isHoloDummy);
-      if (dummy) {
-        drawPointer(
-          dummy.x,
-          dummy.y,
-          step === 'tut_lab_move_jump' ? `▼ HOPPA PÅ MIG [${input.glyph('jump')}]` : `▼ SKJUT MIG [${input.glyph('fire')}]`,
+      const targetEnemy = this.enemies.find((e) => !e.dead && e.y > 40 && e.y < H - 40);
+      if (targetEnemy) {
+        drawHandAndArrow(
+          targetEnemy.x,
+          targetEnemy.y,
+          step === 'tut_lab_move_jump' ? `HOPPA PÅ MIG [${input.glyph('jump')}]` : `SKJUT [${input.glyph('fire')}]`,
           step === 'tut_lab_move_jump' ? '#2ef79f' : '#fb923c'
         );
       }
-    } else if (step === 'tut_lab_ripper_drop' && this.checkpointPhase === 'lab_intro') {
-      drawPointer(W / 2 + 112, this.bridge.y - 40, `🦿 KLINIK [${input.glyph('interact')}]`, '#2ef79f');
-      drawPointer(W / 2, this.bridge.y + 12, `▼ DYK NER [${input.glyph('retractBridge')}]`, '#fde047');
+    } else if (step === 'tut_chest_wood') {
+      const ch = this.worldProps.find((p) => !p.broken && p.type === 'chest_wood' && p.y > 40 && p.y < H - 40);
+      if (ch) drawHandAndArrow(ch.x, ch.y, 'ÖPPNA TRÄKISTAN (+GULD 🪙)', '#fde047');
+    } else if (step === 'tut_key_pickup') {
+      const ky = this.pickups.find((k) => k.kind === 'key' && k.y > 40 && k.y < H - 40);
+      if (ky) drawHandAndArrow(ky.x, ky.y, 'TA GRUVNYCKELN 🗝!', '#fde047');
+    } else if (step === 'tut_chest_locked') {
+      const lch = this.worldProps.find(
+        (p) => !p.broken && (p.type === 'chest_gold' || p.type === 'chest_cyber') && p.y > 40 && p.y < H - 40
+      );
+      if (lch) {
+        drawHandAndArrow(
+          lch.x,
+          lch.y,
+          rpg.keys > 0 ? 'ÖPPNA LÅST KISTA NU!' : 'KRÄVER 1 🗝 NYCKEL',
+          lch.type === 'chest_cyber' ? '#38e8ff' : '#fde047'
+        );
+      }
     } else if (step === 'tut_shaft_beetle') {
       const bt = this.enemies.find((e) => !e.dead && e.type === 'beetle' && e.y > 60 && e.y < H - 40);
-      if (bt) drawPointer(bt.x, bt.y, `⚠ VÄLT FÖRST [${input.glyph('slam')}]`, '#ffbe3b');
+      if (bt) drawHandAndArrow(bt.x, bt.y, `PANSRAD! VÄLT MED [${input.glyph('slam')}]`, '#ffbe3b');
     } else if (step === 'tut_shaft_secret') {
       const sc = this.secrets.find((s) => !s.crackedOpen && s.y > 60 && s.y < H - 40);
       if (sc) {
         const sx = sc.side === 'L' ? SHAFT_L + 16 : SHAFT_R - 16;
-        drawPointer(sx, sc.y + sc.h * 0.5, `💥 DASHA IN [${input.glyph('dash')}]`, '#2ef79f');
+        drawHandAndArrow(sx, sc.y + sc.h * 0.5, `HEMLIG VÄGG! DASHA [${input.glyph('dash')}]`, '#2ef79f');
       }
     }
   }

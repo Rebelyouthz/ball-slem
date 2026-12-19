@@ -469,6 +469,64 @@ export class SlimewareManager {
 
   // Runtime Overheat meter when overclocked > 100 MW (0 .. 100)
   public overheat = 0;
+  // Blueprints discovered from Cyber-Chests & Bosses (persistent across runs!)
+  public blueprints = new Set<string>([
+    'core_biosync',
+    'thr_tendons',
+    'wpn_shotgun',
+    'mem_gel',
+    'opt_basic',
+    'wet_none',
+  ]);
+
+  loadPersistentState(data: {
+    foundBlueprints?: string[];
+    unlockedImplants?: string[];
+    equippedImplants?: Record<string, string>;
+    implantLevels?: Record<string, number>;
+  }): void {
+    const starters = ['core_biosync', 'thr_tendons', 'wpn_shotgun', 'mem_gel', 'opt_basic', 'wet_none'];
+    this.blueprints = new Set([...starters, ...(data.foundBlueprints || [])]);
+    this.unlocked = new Set([...starters, ...(data.unlockedImplants || [])]);
+    // Ensure any unlocked implant also counts its blueprint as found
+    for (const id of this.unlocked) this.blueprints.add(id);
+    if (data.equippedImplants) {
+      for (const slot of Object.keys(this.equipped) as SlimewareSlot[]) {
+        const cand = data.equippedImplants[slot];
+        if (cand && this.unlocked.has(cand)) {
+          this.equipped[slot] = cand;
+        }
+      }
+    }
+    this.levels = { ...(data.implantLevels || {}) };
+  }
+
+  exportPersistentState(): {
+    foundBlueprints: string[];
+    unlockedImplants: string[];
+    equippedImplants: Record<SlimewareSlot, string>;
+    implantLevels: Record<string, number>;
+  } {
+    return {
+      foundBlueprints: Array.from(this.blueprints),
+      unlockedImplants: Array.from(this.unlocked),
+      equippedImplants: { ...this.equipped },
+      implantLevels: { ...this.levels },
+    };
+  }
+
+  hasBlueprint(id: string): boolean {
+    return this.blueprints.has(id);
+  }
+
+  discoverRandomBlueprint(): ImplantDef | null {
+    const pool = IMPLANT_CATALOG.filter((imp) => !this.blueprints.has(imp.id));
+    if (pool.length === 0) return null;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    this.blueprints.add(pick.id);
+    bus.emit('slimeware:updated', undefined);
+    return pick;
+  }
 
   resetForNewRun(keepMetaBlueprints = true): void {
     this.overheat = 0;

@@ -21,6 +21,8 @@ export interface GameEvents {
   'boss:defeated': void;
   'zone:entered': { index: number; name: string; accent: string };
   'reward:claim': RewardShowcasePayload;
+  'levelup:draft': void;
+  'outpost:arrived': void;
 }
 
 type Handler<T> = (payload: T) => void;

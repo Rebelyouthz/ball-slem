@@ -10,6 +10,8 @@ export interface SlimeClassDef {
   title: string;
   color: string;
   unlockShards: number;
+  minRuns: number;
+  minDepth: number;
   desc: string;
   startImplant?: string;
 }
@@ -18,17 +20,21 @@ export const SLIME_CLASSES: readonly SlimeClassDef[] = [
   {
     id: 'vex01',
     name: 'VEX-01',
-    title: 'Bio-Cyber Prototyp',
+    title: 'Original Bio-Prototyp',
     color: '#2ef79f',
     unlockShards: 0,
-    desc: 'Balanserad Hurricane Flip-specialist med +15 % Bio-Plasmaregen och smidig luftstyrning.',
+    minRuns: 0,
+    minDepth: 0,
+    desc: 'Originalet! Balanserad Hurricane Flip-specialist med +15 % Bio-Plasmaregen och smidig luftstyrning.',
   },
   {
     id: 'obsidian',
     name: 'OBSIDIAN-X',
     title: 'Tung Kross-Juggernaut',
     color: '#818cf8',
-    unlockShards: 25,
+    unlockShards: 35,
+    minRuns: 1,
+    minDepth: 220,
     desc: '+35 Max HP! Varje hård landning skapar en automatisk chockvåg som välter pansarskalbaggar.',
     startImplant: 'core_berserk',
   },
@@ -37,7 +43,9 @@ export const SLIME_CLASSES: readonly SlimeClassDef[] = [
     name: 'VOLT-9',
     title: 'Plasma Speedrunner',
     color: '#22d3ee',
-    unlockShards: 40,
+    unlockShards: 55,
+    minRuns: 2,
+    minDepth: 450,
     desc: 'Startar med Twin-Vector Microjets! Varje kill i luften återställer 55 % Dash-cooldown direkt.',
     startImplant: 'thr_microjets',
   },
@@ -46,7 +54,9 @@ export const SLIME_CLASSES: readonly SlimeClassDef[] = [
     name: 'MYCO-Ω',
     title: 'Syra-Alkemist',
     color: '#84cc16',
-    unlockShards: 55,
+    unlockShards: 80,
+    minRuns: 3,
+    minDepth: 850,
     desc: 'Immun mot giftplattformar (läker dig istället!) och lämnar frätande sporer vid vägghopp.',
     startImplant: 'mem_smartgrip',
   },
@@ -55,7 +65,9 @@ export const SLIME_CLASSES: readonly SlimeClassDef[] = [
     name: 'CHRONO-ZERO',
     title: 'Sandevistan-Fantom',
     color: '#ffbe3b',
-    unlockShards: 75,
+    unlockShards: 110,
+    minRuns: 4,
+    minDepth: 1350,
     desc: 'Startar med Sandevistan-kärna! Perfekta Hurricane Flips utlöser lokal Witch-Time.',
     startImplant: 'core_sandevistan',
   },
@@ -194,25 +206,159 @@ export interface ShopItemDef {
 }
 
 export const SHOP_ITEMS: readonly ShopItemDef[] = [
-  { id: 'heal',   title: 'Bio-Gel Full Läkning',          desc: 'Återställer Vex till 100 % Max HP & kyler all Overheat.', cost: 16 },
-  { id: 'draft',  title: '🔮 Relik-Smedja (Välj 1 av 3!)', desc: 'Öppnar ett val mellan 3 Synergi-Reliker för ditt bygge!', cost: 34 },
-  { id: 'life',   title: 'Extra Reserv-Liv (+1 ❤)',       desc: 'Lägger till en extra klon-kärna i reserv för djupa biomer.', cost: 45 },
-  { id: 'sp',     title: 'Syntetisk DNA-Kod (+1 SP)',     desc: 'Ger +1 Skill Point direkt till ditt 20-noders DNA-träd.', cost: 48 },
-  { id: 'cap',    title: 'Bio-Tolerans Booster (+15 MW)', desc: 'Ökar din säkra Chrome-gräns med +15 MW resten av runnen!', cost: 32 },
-  { id: 'plasma', title: 'Overdrive-Injektion (100 %)',   desc: 'Fyller både Bio-Plasma och Overdrive Fever till MAX direkt!', cost: 20 },
+  { id: 'heal',   title: 'Bio-Gel Läkning (+50 HP)',      desc: 'Läker +50 HP direkt & kyler all Overheat vid utposten.', cost: 12 },
+  { id: 'key',    title: 'Gruvnyckel (+1 🗝)',            desc: 'Öppnar en Låst Guldkista eller Cyber-Valvkista i schaktet!', cost: 16 },
+  { id: 'draft',  title: 'Fält-Relik (Välj 1 av 3!)',     desc: 'Öppnar Relik-Smedjan med 3 starka Synergi-Reliker!', cost: 26 },
+];
+
+// ★ PERMANENT BIO-GENETICS META-UPGRADES IN LAB 9 (BOUGHT WITH GOLD 🪙) ★
+export interface MetaUpgradeDef {
+  id: string;
+  name: string;
+  maxLevel: number;
+  baseCostGold: number;
+  costStepGold: number;
+  color: string;
+  iconType: 'hp' | 'life' | 'gold' | 'key' | 'magnet' | 'air' | 'weapon' | 'chrome';
+  shortEffect: (nextLvl: number) => string;
+  desc: string;
+}
+
+export const META_UPGRADES: readonly MetaUpgradeDef[] = [
+  {
+    id: 'meta_hp',
+    name: 'Cell-Vitalitet',
+    maxLevel: 8,
+    baseCostGold: 30,
+    costStepGold: 25,
+    color: '#2ef79f',
+    iconType: 'hp',
+    shortEffect: (lvl) => `+${lvl * 15} Permanent Max HP (från +${(lvl - 1) * 15})`,
+    desc: 'Förstärker Vex cellmembran permanent så du tål fler smällar varje dyk.',
+  },
+  {
+    id: 'meta_lives',
+    name: 'Reserv-Klonkärna',
+    maxLevel: 2,
+    baseCostGold: 120,
+    costStepGold: 180,
+    color: '#ff3358',
+    iconType: 'life',
+    shortEffect: (lvl) => `Starta varje dyk med ${1 + lvl} ❤ Liv (från ${lvl})`,
+    desc: 'Återupplivar dig automatiskt mitt i schaktet när HP når 0!',
+  },
+  {
+    id: 'meta_gold',
+    name: 'Guld- Raffinaderi',
+    maxLevel: 6,
+    baseCostGold: 40,
+    costStepGold: 35,
+    color: '#facc15',
+    iconType: 'gold',
+    shortEffect: (lvl) => `+${lvl * 18}% Mer Guld 🪙 från kistor & fiender`,
+    desc: 'Ökar permanent hur mycket Guld du tjänar i hela gruvschaktet.',
+  },
+  {
+    id: 'meta_startkey',
+    name: 'Mästar-Dyrk',
+    maxLevel: 2,
+    baseCostGold: 95,
+    costStepGold: 145,
+    color: '#fde047',
+    iconType: 'key',
+    shortEffect: (lvl) => `Starta varje dyk med +${lvl} Gruvnyckel 🗝 i fickan!`,
+    desc: 'Gör att du kan öppna Låsta Guld- & Cyber-kistor direkt i början av dyket!',
+  },
+  {
+    id: 'meta_weapon',
+    name: 'Plasma-Kalibrering',
+    maxLevel: 6,
+    baseCostGold: 45,
+    costStepGold: 35,
+    color: '#fb923c',
+    iconType: 'weapon',
+    shortEffect: (lvl) => `+${lvl * 12}% Vapen- & Stompskada +${lvl * 10}% Plasmaregen`,
+    desc: 'Trimmar ditt inbäddade Cyber-Vapen och din Hurricane Flip permanent.',
+  },
+  {
+    id: 'meta_air',
+    name: 'Aero-Gel Reflexer',
+    maxLevel: 5,
+    baseCostGold: 35,
+    costStepGold: 30,
+    color: '#38e8ff',
+    iconType: 'air',
+    shortEffect: (lvl) => `+${lvl * 10}% Luftkontroll & +${lvl * 6}% Hopphöjd`,
+    desc: 'Gör det mycket lättare att styra undan takkrossen och landa precisionshopp.',
+  },
+  {
+    id: 'meta_magnet',
+    name: 'Magnet-Membran',
+    maxLevel: 5,
+    baseCostGold: 30,
+    costStepGold: 25,
+    color: '#c074ff',
+    iconType: 'magnet',
+    shortEffect: (lvl) => `+${lvl * 28}% Större Magnetradie för Guld, Nycklar & Kristaller`,
+    desc: 'Suger automatiskt in loot från plattformar du flyger förbi.',
+  },
+  {
+    id: 'meta_chrome',
+    name: 'Nerv-Isolering (MW)',
+    maxLevel: 5,
+    baseCostGold: 55,
+    costStepGold: 45,
+    color: '#e879f9',
+    iconType: 'chrome',
+    shortEffect: (lvl) => `+${lvl * 10} MW Säker Chrome-gräns hos Ripperdoc`,
+    desc: 'Låter dig operera in tyngre Iconic Cyberware utan att överhettas.',
+  },
+];
+
+// ★ KAELEN'S PROGRESSIVE CONTRACTS / BOUNTIES (ALWAYS 3 ACTIVE GOALS!) ★
+export interface ContractDef {
+  id: string;
+  title: string;
+  desc: string;
+  rewardGold: number;
+  rewardShards: number;
+  grantsBlueprint?: boolean;
+}
+
+export const CONTRACT_CHAIN: readonly ContractDef[] = [
+  { id: 'c_depth80',    title: 'Första Djupdyket',     desc: 'Nå 80 meters djup i Schakt 9.',                         rewardGold: 40,  rewardShards: 8 },
+  { id: 'c_kills5',     title: 'Slem-Jägaren',         desc: 'Besegra 5 fiender under ett och samma dyk.',            rewardGold: 45,  rewardShards: 8 },
+  { id: 'c_chest1',     title: 'Skattletaren',         desc: 'Öppna din första Skattkista i schaktet.',               rewardGold: 50,  rewardShards: 10 },
+  { id: 'c_depth200',   title: 'Mot Frostgränsen',     desc: 'Nå 200 meters djup i ett dyk.',                         rewardGold: 65,  rewardShards: 12 },
+  { id: 'c_locked1',    title: 'Låssmeden',            desc: 'Hitta en Gruvnyckel 🗝 och lås upp en Låst Kista!',      rewardGold: 80,  rewardShards: 15, grantsBlueprint: true },
+  { id: 'c_combo5',     title: 'Orkan-Akrobat',        desc: 'Nå minst x5 i Combo-kedja!',                            rewardGold: 75,  rewardShards: 12 },
+  { id: 'c_boss1',      title: 'Borr-Krossaren',       desc: 'Besegra första bossen (Borr-Väktaren) på 350 m!',       rewardGold: 130, rewardShards: 28, grantsBlueprint: true },
+  { id: 'c_secret1',    title: 'Väggsprängaren',       desc: 'Dasha eller spräng upp en lysande Hemlig Vägg.',        rewardGold: 95,  rewardShards: 18 },
+  { id: 'c_depth600',   title: 'Frostvalvens Djup',    desc: 'Överlev ner till 600 meters djup!',                     rewardGold: 140, rewardShards: 25 },
+  { id: 'c_boss2',      title: 'Spindeldödaren',       desc: 'Besegra Kryo-Matriarken på 800 m!',                     rewardGold: 200, rewardShards: 40, grantsBlueprint: true },
+  { id: 'c_combo10',    title: 'SS Brutal Kedja',      desc: 'Nå en obruten x10 Combo-kedja i schaktet!',             rewardGold: 160, rewardShards: 30 },
+  { id: 'c_depth1350',  title: 'Syrasumpens Mästare',  desc: 'Nå 1 350 m och möt Alkemist-Kolossen!',                 rewardGold: 260, rewardShards: 50, grantsBlueprint: true },
 ];
 
 export interface PersistentSaveData {
   version: number;
+  runsPlayed: number;
   bestDepth: number;
   bestScore: number;
   maxCombo: number;
+  gold: number;
   coreShards: number;
   victories: number;
   maxHeatCleared: number;
   activeHeatLevel: number; // Overdrive Protocol 0..10!
   selectedClass: SlimeClassId;
   unlockedClasses: SlimeClassId[];
+  metaLevels: Record<string, number>;
+  foundBlueprints: string[];
+  unlockedImplants: string[];
+  equippedImplants: Record<string, string>;
+  implantLevels: Record<string, number>;
+  completedContracts: string[];
   bestiary: Record<string, number>;
   tutorialsSeen: string[];
   settings: {
@@ -225,21 +371,36 @@ export interface PersistentSaveData {
   };
 }
 
-const SAVE_KEY = 'abyssal_slime_aaa_v2';
-const SAVE_BAK_KEY = 'abyssal_slime_aaa_v2_bak';
+const SAVE_KEY = 'abyssal_slime_roguelite_v3';
+const SAVE_BAK_KEY = 'abyssal_slime_roguelite_v3_bak';
 
 export class SaveManager {
   public data: PersistentSaveData = {
-    version: 2,
+    version: 3,
+    runsPlayed: 0,
     bestDepth: 0,
     bestScore: 0,
     maxCombo: 0,
-    coreShards: 35,
+    gold: 0,
+    coreShards: 0,
     victories: 0,
     maxHeatCleared: 0,
     activeHeatLevel: 0,
     selectedClass: 'vex01',
     unlockedClasses: ['vex01'],
+    metaLevels: {},
+    foundBlueprints: ['core_biosync', 'thr_tendons', 'wpn_shotgun', 'mem_gel', 'opt_basic', 'wet_none'],
+    unlockedImplants: ['core_biosync', 'thr_tendons', 'wpn_shotgun', 'mem_gel', 'opt_basic', 'wet_none'],
+    equippedImplants: {
+      core: 'core_biosync',
+      thrusters: 'thr_tendons',
+      weapon: 'wpn_shotgun',
+      membrane: 'mem_gel',
+      optics: 'opt_basic',
+      wetware: 'wet_none',
+    },
+    implantLevels: {},
+    completedContracts: [],
     bestiary: {},
     tutorialsSeen: [],
     settings: {
@@ -262,21 +423,61 @@ export class SaveManager {
           ...parsed,
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
-      } else {
-        const old = JSON.parse(localStorage.getItem('abyssal_slime_v4') || '{}');
-        if (old.bestDepth) this.data.bestDepth = old.bestDepth;
-        if (old.bestScore) this.data.bestScore = old.bestScore;
-        if (old.maxCombo) this.data.maxCombo = old.maxCombo;
       }
     } catch {}
+    slimeware.loadPersistentState(this.data);
   }
 
   save(): void {
+    const swState = slimeware.exportPersistentState();
+    this.data.foundBlueprints = swState.foundBlueprints;
+    this.data.unlockedImplants = swState.unlockedImplants;
+    this.data.equippedImplants = swState.equippedImplants;
+    this.data.implantLevels = swState.implantLevels;
     try {
       const prev = localStorage.getItem(SAVE_KEY);
       if (prev) localStorage.setItem(SAVE_BAK_KEY, prev);
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
     } catch {}
+  }
+
+  getMetaLevel(id: string): number {
+    return this.data.metaLevels[id] || 0;
+  }
+
+  getMetaCost(def: MetaUpgradeDef): number {
+    const lvl = this.getMetaLevel(def.id);
+    return def.baseCostGold + lvl * def.costStepGold;
+  }
+
+  canAffordAnyLabUpgrade(): boolean {
+    for (const m of META_UPGRADES) {
+      if (this.getMetaLevel(m.id) < m.maxLevel && this.data.gold >= this.getMetaCost(m)) return true;
+    }
+    return false;
+  }
+
+  addGold(amt: number): void {
+    this.data.gold += Math.max(0, Math.round(amt));
+    this.save();
+  }
+
+  getActiveContracts(): ContractDef[] {
+    return CONTRACT_CHAIN.filter((c) => !this.data.completedContracts.includes(c.id)).slice(0, 3);
+  }
+
+  tryCompleteContract(id: string): ContractDef | null {
+    if (this.data.completedContracts.includes(id)) return null;
+    const def = CONTRACT_CHAIN.find((c) => c.id === id);
+    if (!def) return null;
+    this.data.completedContracts.push(id);
+    this.data.gold += def.rewardGold;
+    this.data.coreShards += def.rewardShards;
+    if (def.grantsBlueprint) {
+      slimeware.discoverRandomBlueprint();
+    }
+    this.save();
+    return def;
   }
 
   recordRunStats(depth: number, score: number, combo: number): void {
@@ -343,10 +544,11 @@ export interface FullPlayerStats {
 export class RPGState {
   public level = 1;
   public xp = 0;
-  public xpNext = 65;
-  public sp = 1;
-  public gems = 35;
-  public lives = 3;
+  public xpNext = 60;
+  public sp = 0;
+  public gems = 0;
+  public keys = 0;
+  public lives = 1;
   public hp = 100;
   public maxHp = 100;
   public plasma = 100;
@@ -354,44 +556,78 @@ export class RPGState {
   public fever = 0;
   public feverTimer = 0;
 
+  // Run Expedition Tracking
+  public runGoldEarned = 0;
+  public runChestsOpened = 0;
+  public runLockedChestsOpened = 0;
+  public runBlueprintsFound: string[] = [];
+  public runContractsDone: ContractDef[] = [];
+
   public unlockedSkills = new Set<string>();
   public relics: string[] = [];
   public pendingRelicChoices: RelicDef[] = [];
+  public pendingSkillChoices: SkillNodeDef[] = [];
   public bonusSafeLoad = 0;
   public lastRegenDepth = 0;
-  public nextExtraLifeScore = 3200;
+  public nextExtraLifeScore = 4800;
 
   reset(): void {
     const cls = saveStore.data.selectedClass;
+    slimeware.loadPersistentState(saveStore.data);
+
+    const hpBonus = saveStore.getMetaLevel('meta_hp') * 15;
+    const extraLives = saveStore.getMetaLevel('meta_lives');
+    const startKeys = saveStore.getMetaLevel('meta_startkey');
+
     this.level = 1;
     this.xp = 0;
-    this.xpNext = 65;
-    this.sp = 1;
-    this.gems = 35;
-    this.lives = 3;
-    this.maxHp = cls === 'obsidian' ? 135 : 100;
+    this.xpNext = 60;
+    this.sp = 0;
+    this.gems = 0;
+    this.keys = startKeys;
+    this.lives = 1 + extraLives;
+    this.maxHp = (cls === 'obsidian' ? 135 : 100) + hpBonus;
     this.hp = this.maxHp;
     this.maxPlasma = 100;
     this.plasma = 100;
     this.fever = 0;
     this.feverTimer = 0;
+
+    this.runGoldEarned = 0;
+    this.runChestsOpened = 0;
+    this.runLockedChestsOpened = 0;
+    this.runBlueprintsFound = [];
+    this.runContractsDone = [];
+
     this.unlockedSkills.clear();
     this.relics = [];
     this.pendingRelicChoices = [];
+    this.pendingSkillChoices = [];
     this.bonusSafeLoad = 0;
     this.lastRegenDepth = 0;
-    this.nextExtraLifeScore = 3200;
+    this.nextExtraLifeScore = 4800;
 
-    slimeware.maxSafeLoad = 100;
+    slimeware.maxSafeLoad = 100 + saveStore.getMetaLevel('meta_chrome') * 10;
     slimeware.resetForNewRun(true);
 
     const classDef = SLIME_CLASSES.find((c) => c.id === cls);
-    if (classDef?.startImplant) {
+    if (classDef?.startImplant && saveStore.data.unlockedClasses.includes(cls)) {
       const imp = slimeware.getImplant(classDef.startImplant);
+      slimeware.blueprints.add(imp.id);
       slimeware.unlocked.add(imp.id);
       slimeware.equipped[imp.slot] = imp.id;
     }
     bus.emit('hud:dirty', undefined);
+  }
+
+  rollLevelUpSkillChoices(count = 3): SkillNodeDef[] {
+    const avail = SKILL_NODES.filter(
+      (n) => !this.unlockedSkills.has(n.id) && n.req.every((r) => this.unlockedSkills.has(r))
+    );
+    const pool = avail.length > 0 ? avail : SKILL_NODES.filter((n) => !this.unlockedSkills.has(n.id));
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    this.pendingSkillChoices = shuffled.slice(0, count);
+    return this.pendingSkillChoices;
   }
 
   hasSkill(id: string): boolean {
@@ -454,7 +690,12 @@ export class RPGState {
   }
 
   getStats(): FullPlayerStats {
-    slimeware.maxSafeLoad = 100 + this.bonusSafeLoad + (this.hasSkill('b4') ? 20 : 0);
+    const metaChrome = saveStore.getMetaLevel('meta_chrome') * 10;
+    const metaWpn = saveStore.getMetaLevel('meta_weapon');
+    const metaAir = saveStore.getMetaLevel('meta_air');
+    const metaMagnet = saveStore.getMetaLevel('meta_magnet');
+
+    slimeware.maxSafeLoad = 100 + metaChrome + this.bonusSafeLoad + (this.hasSkill('b4') ? 20 : 0);
     const sw = slimeware.computeStats();
     const fever = this.feverTimer > 0;
 
@@ -489,19 +730,19 @@ export class RPGState {
     if (cKristall >= 2) { rGem += 0.30; }
 
     sw.critChance = Math.min(0.92, sw.critChance + rCrit);
-    sw.plasmaRegenMult *= 1 + rPlasma;
+    sw.plasmaRegenMult *= (1 + rPlasma) * (1 + metaWpn * 0.10);
 
     let moveSpeed = 365 * sw.moveSpeedMult * (1 + rSpd);
-    let accel = 2750 * sw.airControlMult;
-    let airControl = Math.min(1.6, 0.76 * sw.airControlMult);
-    let jumpVel = 625 * Math.pow(sw.jumpHeightMult * (1 + rJump), 0.62);
+    let accel = 2750 * sw.airControlMult * (1 + metaAir * 0.08);
+    let airControl = Math.min(1.75, 0.78 * sw.airControlMult * (1 + metaAir * 0.10));
+    let jumpVel = 625 * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaAir * 0.06), 0.62);
     let dashSpeed = 890 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.55);
     let dashDuration = 0.175 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
     let dashCd = 1.15;
-    let stompDmg = 42 * sw.weaponDpsMult * (1 + rDmg);
-    let weaponDmg = 24 * sw.weaponDpsMult * (1 + rDmg);
+    let stompDmg = 42 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.12);
+    let weaponDmg = 24 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.12);
     let fireInterval = 0.24 / (1 + rFire);
-    let magnetRange = (fever ? 320 : 95) * (cKristall >= 2 ? 1.4 : 1);
+    let magnetRange = (fever ? 320 : 100) * (1 + metaMagnet * 0.28) * (cKristall >= 2 ? 1.4 : 1);
     let comboDur = 3.9 * (cKrono >= 2 ? 1.3 : 1);
     let hazardRes = sw.hasIceGrip ? 0.5 : 0;
 

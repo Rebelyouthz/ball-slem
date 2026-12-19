@@ -92,9 +92,9 @@ void main() {
   lightCol += texture(u_light, uv + vec2( texel.x * 2.5, -texel.y * 2.5)).rgb * 0.16;
   lightCol += texture(u_light, uv + vec2(-texel.x * 2.5, -texel.y * 2.5)).rgb * 0.16;
 
-  // Screen-blend HDR dynamic lighting + soft bloom
-  vec3 col = 1.0 - (1.0 - sceneCol) * (1.0 - clamp(lightCol * 1.28, 0.0, 1.0));
-  col += lightCol * 0.34;
+  // Screen-blend HDR dynamic lighting + controlled subtle bloom (prevents overexposing Vex!)
+  vec3 col = 1.0 - (1.0 - sceneCol) * (1.0 - clamp(lightCol * 0.92, 0.0, 0.78));
+  col += lightCol * 0.09;
 
   // 5. Sandevistan / Chrono Bullet-Time Iridescent Grading
   if (u_chrono > 0.01) {

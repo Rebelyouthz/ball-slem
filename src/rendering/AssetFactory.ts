@@ -289,6 +289,89 @@ export class WorldAssetFactory {
     ag.arc(25, 14, 9, 0, Math.PI * 2);
     ag.fill();
     this.props.altar = alt;
+
+    // 1. Unlocked Wooden Treasure Chest (chest_wood)
+    const cw = this.mk(52, 42);
+    const cwg = cw.getContext('2d')!;
+    rrect(cwg, 4, 10, 44, 29, 6);
+    cwg.fillStyle = '#78350f';
+    cwg.fill();
+    cwg.strokeStyle = '#d97706';
+    cwg.lineWidth = 2.4;
+    cwg.stroke();
+    cwg.fillStyle = '#92400e';
+    rrect(cwg, 3, 6, 46, 13, 6);
+    cwg.fill();
+    cwg.stroke();
+    // Iron bands & brass latch
+    cwg.fillStyle = '#475569';
+    cwg.fillRect(11, 6, 5, 33);
+    cwg.fillRect(36, 6, 5, 33);
+    cwg.fillStyle = '#fbbf24';
+    rrect(cwg, 22, 15, 8, 9, 2);
+    cwg.fill();
+    this.props.chest_wood = cw;
+
+    // 2. Locked Golden Treasure Chest (chest_gold — requires 1 Key!)
+    const cgold = this.mk(56, 46);
+    const cgg = cgold.getContext('2d')!;
+    const gGrad = cgg.createLinearGradient(0, 4, 56, 44);
+    gGrad.addColorStop(0, '#fef08a');
+    gGrad.addColorStop(0.5, '#f59e0b');
+    gGrad.addColorStop(1, '#92400e');
+    rrect(cgg, 4, 12, 48, 30, 7);
+    cgg.fillStyle = gGrad;
+    cgg.fill();
+    cgg.strokeStyle = '#ffffff';
+    cgg.lineWidth = 2;
+    cgg.stroke();
+    rrect(cgg, 3, 6, 50, 15, 7);
+    cgg.fill();
+    cgg.stroke();
+    // Ruby trim & glowing keyhole padlock
+    cgg.fillStyle = '#dc2626';
+    cgg.fillRect(12, 7, 5, 34);
+    cgg.fillRect(39, 7, 5, 34);
+    cgg.fillStyle = '#0f172a';
+    rrect(cgg, 21, 15, 14, 15, 4);
+    cgg.fill();
+    cgg.strokeStyle = '#fde047';
+    cgg.lineWidth = 1.8;
+    cgg.stroke();
+    cgg.fillStyle = '#fde047';
+    cgg.beginPath();
+    cgg.arc(28, 21, 2.4, 0, Math.PI * 2);
+    cgg.fill();
+    cgg.fillRect(27, 22, 2, 5);
+    this.props.chest_gold = cgold;
+
+    // 3. Locked Cyber-Vault Blueprint Chest (chest_cyber — unlocks Ripperdoc Blueprints!)
+    const ccyb = this.mk(58, 48);
+    const cyg = ccyb.getContext('2d')!;
+    rrect(cyg, 4, 11, 50, 33, 8);
+    cyg.fillStyle = '#0f172a';
+    cyg.fill();
+    cyg.strokeStyle = '#38e8ff';
+    cyg.lineWidth = 2.5;
+    cyg.stroke();
+    rrect(cyg, 3, 6, 52, 14, 7);
+    cyg.fillStyle = '#1e293b';
+    cyg.fill();
+    cyg.stroke();
+    cyg.fillStyle = '#c074ff';
+    cyg.fillRect(12, 7, 4, 36);
+    cyg.fillRect(42, 7, 4, 36);
+    cyg.fillStyle = '#020617';
+    rrect(cyg, 20, 15, 18, 16, 4);
+    cyg.fill();
+    cyg.strokeStyle = '#2ef79f';
+    cyg.lineWidth = 1.8;
+    cyg.stroke();
+    cyg.fillStyle = '#2ef79f';
+    cyg.font = '950 9px sans-serif';
+    cyg.textAlign = 'center';
+    cyg.fillText('BP', 29, 26);
+    this.props.chest_cyber = ccyb;
   }
 
   /**
@@ -299,11 +382,11 @@ export class WorldAssetFactory {
     const FW = 56;
     const FH = 56;
     const COLS = 16;
-    const ROWS = 8;
+    const ROWS = 10;
     const c = this.mk(FW * COLS, FH * ROWS);
     const g = c.getContext('2d')!;
-    const cols = ['#38e8ff', '#fb7185', '#818cf8', '#22d3ee', '#34d399', '#fbbf24', '#e879f9', '#c074ff'];
-    const lbls = ['', '+', 'H', 'S', 'K', 'T', '🛡', 'Ω'];
+    const cols = ['#38e8ff', '#fb7185', '#818cf8', '#22d3ee', '#34d399', '#fbbf24', '#e879f9', '#c074ff', '#facc15', '#fde047'];
+    const lbls = ['', '+', 'H', 'S', 'K', 'T', '🛡', 'Ω', 'G', '🗝'];
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         const t = col / COLS;
@@ -328,6 +411,52 @@ export class WorldAssetFactory {
           g.fill();
           g.strokeStyle = '#fff';
           g.lineWidth = 1.5;
+          g.stroke();
+        } else if (row === 8) {
+          // Row 8: Spinning Solid Gold Coin (Permanent Meta-Currency!)
+          const w = Math.max(0.24, Math.abs(Math.cos(tau))) * 15;
+          const cg = g.createLinearGradient(-w, -15, w, 15);
+          cg.addColorStop(0, '#fef9c3');
+          cg.addColorStop(0.45, '#facc15');
+          cg.addColorStop(1, '#b45309');
+          g.fillStyle = cg;
+          g.beginPath();
+          g.ellipse(0, 0, w, 15, 0, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = '#ffffff';
+          g.lineWidth = 1.6;
+          g.stroke();
+          if (w > 6) {
+            g.fillStyle = '#78350f';
+            g.font = '950 13px sans-serif';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText('G', 0, 1);
+          }
+        } else if (row === 9) {
+          // Row 9: Glowing Golden Mine Key!
+          g.rotate(Math.sin(tau) * 0.22 - 0.45);
+          const hl = g.createRadialGradient(0, 0, 2, 0, 0, 22);
+          hl.addColorStop(0, 'rgba(253,224,71,0.55)');
+          hl.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = hl;
+          g.beginPath();
+          g.arc(0, 0, 22, 0, Math.PI * 2);
+          g.fill();
+
+          g.strokeStyle = '#fde047';
+          g.fillStyle = '#f59e0b';
+          g.lineWidth = 3.2;
+          g.beginPath();
+          g.arc(-9, 0, 7, 0, Math.PI * 2);
+          g.stroke();
+          g.beginPath();
+          g.moveTo(-2, 0);
+          g.lineTo(16, 0);
+          g.moveTo(9, 0);
+          g.lineTo(9, 6);
+          g.moveTo(15, 0);
+          g.lineTo(15, 8);
           g.stroke();
         } else if (row === 7) {
           // Abyssal Core Chrome Shard (Hexagonal cyber-crystal)

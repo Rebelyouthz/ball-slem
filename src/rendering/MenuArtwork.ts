@@ -287,13 +287,18 @@ export function getShopStatLines(item: ShopItemDef): StatLine[] {
   switch (item.id) {
     case 'heal':
       return [
-        { tone: 'up', text: `+${Math.max(0, Math.ceil(rpg.maxHp - rpg.hp))} HP (Återställer 100% Max HP)` },
+        { tone: 'up', text: '+50 HP Direktläkning vid utposten' },
         { tone: 'up', text: '-100% Edgerunner Overheat-värme' },
+      ];
+    case 'key':
+      return [
+        { tone: 'up', text: '+1 Gruvnyckel 🗝 i fickan direkt' },
+        { tone: 'neutral', text: 'Öppnar Låsta Guldkistor eller Cyber-Valvkistor med Ritningar 📜!' },
       ];
     case 'draft':
       return [
-        { tone: 'up', text: '+1 Valbar Synergi-Relik (Välj 1 av 3 med Reroll)' },
-        { tone: 'neutral', text: 'Bygger mot 2x och 4x Element-Setbonusar' },
+        { tone: 'up', text: '+1 Valbar Synergi-Relik (Välj 1 av 3)' },
+        { tone: 'neutral', text: 'Bygger mot 2x och 4x Element-Setbonusar detta dyk' },
       ];
     case 'life':
       return [
@@ -730,6 +735,11 @@ export function getShopSvg(id: string, size = 48): string {
       c: '#2ef79f',
       svg: `<rect x="27" y="14" width="10" height="36" rx="3" fill="#2ef79f"/><rect x="14" y="27" width="36" height="10" rx="3" fill="#2ef79f"/>`,
     },
+    key: {
+      c: '#fde047',
+      svg: `<circle cx="22" cy="32" r="9" fill="none" stroke="#fde047" stroke-width="3.6"/>
+            <path d="M31,32 H50 M42,32 V41 M48,32 V43" stroke="#fde047" stroke-width="3.6" stroke-linecap="round"/>`,
+    },
     draft: {
       c: '#e879f9',
       svg: `<polygon points="32,10 49,26 42,51 22,51 15,26" fill="#c074ff" stroke="#fff" stroke-width="2"/>
@@ -802,4 +812,58 @@ export function getEnemyPortraitDataUrl(type: EnemyType): string {
   const url = c.toDataURL();
   enemyPortraitCache[type] = url;
   return url;
+}
+
+export function getMetaUpgradeSvg(iconType: string, color: string, size = 50): string {
+  const icons: Record<string, string> = {
+    hp: `<path d="M32,49 C32,49 14,37 14,24 C14,17 20,13 26,16 C29,17 32,21 32,21 C32,21 35,17 38,16 C44,13 50,17 50,24 C50,37 32,49 32,49 Z" fill="${color}" stroke="#fff" stroke-width="1.8"/>`,
+    life: `<circle cx="32" cy="32" r="17" fill="none" stroke="${color}" stroke-width="2.6" stroke-dasharray="5 3"/>
+           <path d="M32,44 C32,44 19,35 19,25 C19,20 24,17 28,19 C30,20 32,23 32,23 C32,23 34,20 36,19 C40,17 45,20 45,25 C45,35 32,44 32,44 Z" fill="${color}"/>`,
+    gold: `<circle cx="27" cy="34" r="13" fill="#facc15" stroke="#fff" stroke-width="1.8"/>
+           <circle cx="39" cy="26" r="11" fill="#fde047" stroke="#fff" stroke-width="1.6"/>
+           <text x="27" y="38" text-anchor="middle" fill="#78350f" font-size="13" font-weight="950">G</text>`,
+    key: `<circle cx="22" cy="32" r="9" fill="none" stroke="${color}" stroke-width="3.6"/>
+          <path d="M31,32 H50 M41,32 V40 M48,32 V43" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>`,
+    weapon: `<rect x="12" y="25" width="26" height="8" rx="2" fill="${color}"/><polygon points="40,21 53,16 48,29 53,42 40,37" fill="#fde047"/>`,
+    air: `<path d="M14,38 Q32,14 50,26 M18,46 Q34,28 48,38" fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round"/>
+          <polygon points="32,11 26,20 38,20" fill="#fff"/>`,
+    magnet: `<path d="M19,16 V33 C19,42 45,42 45,33 V16" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>
+             <rect x="15" y="13" width="8" height="7" fill="#fff"/><rect x="41" y="13" width="8" height="7" fill="#fff"/>`,
+    chrome: `<polygon points="34,12 20,34 31,34 28,52 44,29 33,29" fill="${color}" stroke="#fff" stroke-width="1.6"/>`,
+  };
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect x="3" y="3" width="58" height="58" rx="13" fill="rgba(8,14,26,0.94)" stroke="${color}" stroke-width="2.2"/>
+    ${icons[iconType] || icons.hp}
+  </svg>`;
+}
+
+export function getBlueprintSvg(color = '#38e8ff', size = 64): string {
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect x="6" y="8" width="52" height="48" rx="8" fill="#0b1d3a" stroke="${color}" stroke-width="2.4"/>
+    <line x1="14" y1="18" x2="50" y2="18" stroke="rgba(56,232,255,0.3)" stroke-width="1.2"/>
+    <line x1="14" y1="32" x2="50" y2="32" stroke="rgba(56,232,255,0.3)" stroke-width="1.2"/>
+    <line x1="14" y1="46" x2="50" y2="46" stroke="rgba(56,232,255,0.3)" stroke-width="1.2"/>
+    <circle cx="32" cy="32" r="11" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="4 3"/>
+    <polygon points="32,23 39,32 32,41 25,32" fill="${color}"/>
+  </svg>`;
+}
+
+export function getChestSvg(kind: 'wood' | 'gold' | 'cyber', size = 64): string {
+  const c = kind === 'cyber' ? '#38e8ff' : kind === 'gold' ? '#fde047' : '#d97706';
+  const fill = kind === 'cyber' ? '#0f172a' : kind === 'gold' ? '#f59e0b' : '#78350f';
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect x="3" y="3" width="58" height="58" rx="14" fill="rgba(7,13,24,0.94)" stroke="${c}" stroke-width="2.4"/>
+    <rect x="12" y="24" width="40" height="24" rx="5" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
+    <rect x="10" y="16" width="44" height="12" rx="5" fill="${fill}" stroke="${c}" stroke-width="2"/>
+    <rect x="27" y="23" width="10" height="11" rx="3" fill="#09111f" stroke="${c}" stroke-width="1.8"/>
+    <circle cx="32" cy="28" r="2.2" fill="${c}"/>
+  </svg>`;
+}
+
+/** Animated Glowing Cyber-Hand + Arrow SVG for Pointing Tutorial System */
+export function getPointingHandSvg(accent = '#2ef79f'): string {
+  return `<svg viewBox="0 0 56 56" width="44" height="44" class="cyber-hand-svg" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="26" cy="10" r="7" fill="none" stroke="${accent}" stroke-width="2" opacity="0.7"/>
+    <path d="M23,12 C23,8.5 29,8.5 29,12 V26 L39,28 C42,29 43,32 42,36 L39,46 C38,49 35,50 30,50 H22 C17,50 14,47 13,42 L11,33 C10,30 13,28 16,30 L21,34 V12 Z" fill="${accent}" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
 }

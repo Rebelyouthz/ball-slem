@@ -273,30 +273,30 @@ export class SoftBodySlimeRenderer {
     ctx.scale(s.squishX, s.squishY);
     if (s.flipTimer > 0) ctx.rotate(s.spinAngle * s.facing);
 
-    // Determine gel palette based on active form/overclock/implant!
+    // Determine gel palette based on active form/overclock/implant (Rich, crisp contrast — zero whiteout!)
     const coreImp = slimeware.getEquipped('core');
-    let cHi = '#dcffef';
-    let cMid = '#2ef79f';
-    let cDeep = '#047857';
-    let cRim = '#a7f3d0';
+    let cHi = '#6ee7b7';
+    let cMid = '#10b981';
+    let cDeep = '#064e3b';
+    let cRim = '#34d399';
 
     if (s.hurtAnim > 0) {
-      cHi = '#ffe4e6'; cMid = '#ff3358'; cDeep = '#881337'; cRim = '#fecdd3';
+      cHi = '#fda4af'; cMid = '#e11d48'; cDeep = '#881337'; cRim = '#fb7185';
     } else if (s.meteorSlamActive) {
-      cHi = '#e0e7ff'; cMid = '#818cf8'; cDeep = '#312e81'; cRim = '#c7d2fe';
+      cHi = '#c7d2fe'; cMid = '#6366f1'; cDeep = '#312e81'; cRim = '#818cf8';
     } else if (s.feverActive) {
-      cHi = '#fef9c3'; cMid = '#34d399'; cDeep = '#065f46'; cRim = '#fde047';
+      cHi = '#fde68a'; cMid = '#10b981'; cDeep = '#065f46'; cRim = '#fbbf24';
     } else if (sw.overclockPct > 0) {
-      cHi = '#fae8ff'; cMid = '#2ef79f'; cDeep = '#3b0764'; cRim = '#f0abfc';
+      cHi = '#f5d0fe'; cMid = '#10b981'; cDeep = '#3b0764'; cRim = '#e879f9';
     }
 
-    // Outer Bioluminescent Aura
-    const halo = ctx.createRadialGradient(0, 0, s.r * 0.3, 0, 0, s.r * 1.65);
-    halo.addColorStop(0, s.feverActive ? 'rgba(253,224,71,0.45)' : 'rgba(46,247,159,0.34)');
+    // Subtle Outer Rim Aura (toned down 70% so Vex's silhouette, eyes & internal cyberware stay razor-sharp!)
+    const halo = ctx.createRadialGradient(0, 0, s.r * 0.55, 0, 0, s.r * 1.38);
+    halo.addColorStop(0, s.feverActive ? 'rgba(253,224,71,0.18)' : 'rgba(16,185,129,0.11)');
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(0, 0, s.r * 1.65, 0, Math.PI * 2);
+    ctx.arc(0, 0, s.r * 1.38, 0, Math.PI * 2);
     ctx.fill();
 
     // Hurricane Spin Slash Arcs
