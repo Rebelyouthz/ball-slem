@@ -26,9 +26,9 @@ export type ActionName =
 const GLYPHS: Record<InputDevice, Record<string, string>> = {
   kb: {
     move: 'WASD / PILAR',
-    jump: 'SPACE',
+    jump: 'SPACE / W',
     dash: 'SHIFT',
-    slam: 'S / ▼',
+    slam: 'CTRL / X',
     grapple: 'Q / HÖGERMUS',
     chrono: 'F / C',
     fire: 'VÄNSTERMUS',
@@ -172,7 +172,8 @@ export class InputManager {
       if (!was) {
         if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') this.queue('jump');
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.queue('dash');
-        if (e.code === 'KeyS' || e.code === 'ArrowDown') this.queue('slam');
+        // Separate Meteor Dive (Ctrl / X) from Down/Fast-Fall (S / ArrowDown) so players never accidentally smash floors!
+        if (e.code === 'KeyX' || e.code === 'ControlLeft' || e.code === 'ControlRight') this.queue('slam');
         if (e.code === 'KeyQ') {
           this.queue('grapple');
           this.queue('menuTabPrev');
@@ -330,12 +331,13 @@ export class InputManager {
     this.queuedPress[action] = true;
   }
 
-  /** Radial analog deadzone: preserves full 360° diagonal precision without axis-snapping! */
-  private radialDeadzone(x: number, y: number, deadzone = 0.17): [number, number, number] {
+  /** Radial analog deadzone + fine-control curve: preserves full 360° precision without axis-snapping! */
+  private radialDeadzone(x: number, y: number, deadzone = 0.14): [number, number, number] {
     const mag = Math.hypot(x, y);
     if (mag < deadzone) return [0, 0, 0];
-    const scaled = Math.min(1, (mag - deadzone) / (1 - deadzone));
-    return [(x / mag) * scaled, (y / mag) * scaled, scaled];
+    const raw = Math.min(1, (mag - deadzone) / (1 - deadzone));
+    const curved = Math.pow(raw, 1.12);
+    return [(x / mag) * curved, (y / mag) * curved, curved];
   }
 
   /** Decodes 8-way DirectInput POV Hat axis (used by iPega HID & raw Bluetooth PS4 DualShock 4 on axes[9]) */

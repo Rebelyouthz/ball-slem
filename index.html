@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ABYSSAL SLIME // Bio-Cyberpunk Roguelite Platformer (120Hz WebGL2)</title>
-  <meta name="description" content="Dyk nedåt i Gruvschakt 9, samla Guld, Nycklar, Skattkistor & Ritningar och bygg om Vex permanent hos Ripperdoc Kaelen i Labb 9!" />
+  <title>ABYSSAL SLIME // Bio-Cyberpunk Roguelite Platformer (PixiJS v8 + 120Hz)</title>
+  <meta name="description" content="Dyk nedåt i Gruvschakt 9, flipsnurra på fiender, följ Story-uppdrag, lås upp kistor & 7-dagars belöningar och bygg ut Vex i Labb 9!" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='26' fill='%2310b981' stroke='%23047857' stroke-width='4'/%3E%3Ccircle cx='32' cy='35' r='9' fill='%230f172a' stroke='%2338e8ff' stroke-width='2'/%3E%3Cellipse cx='22' cy='21' rx='7' ry='4' transform='rotate(-25 22 21)' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='24' cy='31' r='4.5' fill='%23fff'/%3E%3Ccircle cx='40' cy='31' r='4.5' fill='%23fff'/%3E%3Ccircle cx='25' cy='31' r='2.3' fill='%23022c22'/%3E%3Ccircle cx='41' cy='31' r='2.3' fill='%2338e8ff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -20,28 +20,39 @@
     </div>
   </div>
 
-  <!-- ================= 1. CLEAN FREE-SIGHT IN-GAME HUD (ZERO BOTTOM CLUTTER!) ================= -->
+  <!-- ================= 1. CLEAN FREE-SIGHT IN-GAME HUD (WITH ACTIVE QUEST TRACKER!) ================= -->
   <div id="hud" style="display:none;">
     <div class="hud-top">
-      <!-- TOP LEFT: HP, LIVES, PLASMA & XP -->
-      <div class="hud-card">
-        <div class="hp-row">
-          <div>
-            <div class="bar-wrap">
-              <div class="bar-fill" id="hp-fill"></div>
-              <div class="bar-text" id="hp-text">100 / 100 HP</div>
+      <!-- TOP LEFT: HP, LIVES, PLASMA, XP & ACTIVE STORY QUEST TRACKER -->
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <div class="hud-card">
+          <div class="hp-row">
+            <div>
+              <div class="bar-wrap">
+                <div class="bar-fill" id="hp-fill"></div>
+                <div class="bar-text" id="hp-text">100 / 100 HP</div>
+              </div>
+              <div class="sub-bars">
+                <div class="mini-bar-wrap" title="Bio-Plasma (Vapen, Whip & Slam)"><div class="plasma-fill" id="plasma-fill"></div></div>
+                <div class="mini-bar-wrap" title="XP till nästa Level-Up"><div class="xp-fill" id="xp-fill"></div></div>
+                <div class="mini-bar-wrap" title="Overdrive Fever 2X"><div class="fever-fill" id="fever-fill"></div></div>
+              </div>
             </div>
-            <div class="sub-bars">
-              <div class="mini-bar-wrap" title="Bio-Plasma (Vapen, Whip & Slam)"><div class="plasma-fill" id="plasma-fill"></div></div>
-              <div class="mini-bar-wrap" title="XP till nästa Level-Up"><div class="xp-fill" id="xp-fill"></div></div>
-              <div class="mini-bar-wrap" title="Overdrive Fever 2X"><div class="fever-fill" id="fever-fill"></div></div>
-            </div>
+            <div class="lives-row" id="lives-row">❤</div>
           </div>
-          <div class="lives-row" id="lives-row">❤</div>
+          <div class="stat-mini">
+            <span>LVL <b id="hud-lvl" style="color:#2ef79f;">1</b></span>
+            <span id="hud-diff-pill" style="color:#2ef79f; font-weight:900;">STANDARD</span>
+            <span id="hud-device-pill" style="color:#38e8ff; font-weight:900;">🎮 ROG ALLY X</span>
+          </div>
         </div>
-        <div class="stat-mini">
-          <span>LVL <b id="hud-lvl" style="color:#2ef79f;">1</b></span>
-          <span id="hud-device-pill" style="color:#38e8ff; font-weight:900;">🎮 ROG ALLY X</span>
+        <!-- COMPACT LIVE STORY QUEST PILL -->
+        <div class="hud-quest-pill" id="hud-quest-pill">
+          <div class="hud-quest-head">
+            <span id="hud-quest-title">📖 Kapitel 1: Första Fallet</span>
+            <b id="hud-quest-prog">0 / 75</b>
+          </div>
+          <div class="hud-quest-bar"><div class="hud-quest-fill" id="hud-quest-fill"></div></div>
         </div>
       </div>
 
@@ -64,8 +75,8 @@
           <span title="Permanent Guld (Behålls till Labb 9!)">🪙 <b id="hud-gold" style="color:#facc15;">0</b></span>
           <span title="Gruvnycklar (Öppnar Låsta Kistor!)">🗝 <b id="hud-keys" style="color:#fde047;">0</b></span>
           <span title="Run-Kristaller (Används vid Utposter)">💎 <b id="hud-gems" style="color:#38e8ff;">0</b></span>
-          <button class="btn-icon-mini" id="btn-audio" title="Ljud PÅ/AV">🔊</button>
-          <button class="btn-icon-mini" id="btn-pause" title="Paus">⏸</button>
+          <button type="button" class="btn-icon-mini" id="btn-audio" title="Ljud PÅ/AV">🔊</button>
+          <button type="button" class="btn-icon-mini" id="btn-pause" title="Paus">⏸</button>
         </div>
         <div class="combo-box" id="combo-box">
           <div class="combo-rank" id="combo-rank">S // x5</div>
@@ -75,7 +86,7 @@
       </div>
     </div>
 
-    <!-- COMPACT RADIO COMMS (DOCKED LEFT — NEVER COLLIDES WITH BOSS OR BOTTOM!) -->
+    <!-- COMPACT RADIO COMMS -->
     <div id="comms-box">
       <div class="comms-avatar" id="comms-avatar">DK</div>
       <div>
@@ -110,7 +121,7 @@
     </div>
   </div>
 
-  <!-- ================= 2. CLEAN AAA TITLE SCREEN (CLEAR GOAL, ZERO WALL OF TEXT!) ================= -->
+  <!-- ================= 2. CLEAN AAA TITLE SCREEN (WITH 3 DIFFICULTY MODES & STORY BRIEF!) ================= -->
   <div class="modal-overlay show" id="title-screen">
     <div class="title-clean-card">
       <div class="title-brand-row">
@@ -123,84 +134,71 @@
 
       <div id="best-strip" class="title-record-pill" style="display:none;"></div>
 
-      <!-- 3-STEP VISUAL "HOW THE GAME WORKS" CARDS -->
-      <div class="how-it-works-strip">
-        <div class="how-card">
-          <div class="how-icon">⬇</div>
-          <div>
-            <b>1. Fly Takkrossen</b>
-            <span>Dyk nedåt genom 6 biomer, studsa på monster & krossa bossar!</span>
-          </div>
-        </div>
-        <div class="how-card">
-          <div class="how-icon">🗝</div>
-          <div>
-            <b>2. Nycklar & Kistor</b>
-            <span>Hitta Nycklar för att öppna Guld- & Cyber-kistor med Guld & Ritningar!</span>
-          </div>
-        </div>
-        <div class="how-card">
-          <div class="how-icon">🦿</div>
-          <div>
-            <b>3. Bygg ut i Labb 9</b>
-            <span>Behåll allt Guld vid Game Over och operera in permanent Cyberware!</span>
-          </div>
-        </div>
+      <!-- ACTIVE STORY CHAPTER MINI-BANNER ON TITLE -->
+      <div class="title-story-banner" id="title-story-banner"></div>
+
+      <!-- 3 DIFFICULTY MODES SELECTOR (STANDARD / HARD / VERY HARD) -->
+      <div class="difficulty-selector-box">
+        <div class="diff-pills-row" id="title-diff-row" role="radiogroup" aria-label="Välj svårighetsgrad"></div>
+        <div class="diff-desc-line" id="title-diff-desc"></div>
       </div>
 
       <!-- MAIN MENU BUTTONS -->
       <div class="title-main-actions">
-        <button class="btn-pill warn" id="btn-title-resume" style="display:none; padding:14px 24px; font-size:14.5px;">▶ FORTSÄTT SPARAD UTPOST</button>
-        <button class="btn-start" id="btn-title-start">▶ STARTA DYK</button>
-        <button class="btn-lab-hub" id="btn-title-lab">🏥 LABB 9 // BAS & RIPPERDOC</button>
+        <button type="button" class="btn-pill warn" id="btn-title-resume" style="display:none; padding:13px 22px; font-size:14px;">▶ FORTSÄTT UTPOST</button>
+        <button type="button" class="btn-start" id="btn-title-start">▶ STARTA DYK</button>
+        <button type="button" class="btn-lab-hub" id="btn-title-lab">🏥 LABB 9 // BAS & RIPPERDOC</button>
       </div>
 
       <div class="title-sub-actions">
-        <button class="btn-pill" id="btn-title-daily">🌐 Dagens Seed</button>
-        <button class="btn-pill" id="btn-title-codex">📖 Troféer & Bestiarium</button>
-        <button class="btn-pill" id="btn-title-settings">⚙ Kontroller & Inställningar</button>
+        <button type="button" class="btn-pill" id="btn-title-rewards">🎁 7-Dagars & Milstolpe-Kistor</button>
+        <button type="button" class="btn-pill" id="btn-title-quests">📖 Story & Uppdrag</button>
+        <button type="button" class="btn-pill" id="btn-title-daily">🌐 Dagens Seed</button>
+        <button type="button" class="btn-pill" id="btn-title-codex">🏆 Troféer & Bestiarium</button>
+        <button type="button" class="btn-pill" id="btn-title-settings">⚙ Kontroller</button>
       </div>
 
-      <div style="margin-top:12px; font-size:11px; color:var(--muted); font-weight:700;" id="title-device-banner">
-        Aktiv styrning: ROG Ally X / PS4 / iPega / Tangentbord + Mus (120Hz WebGL2)
+      <div style="margin-top:10px; font-size:11px; color:var(--muted); font-weight:700;" id="title-device-banner">
+        Aktiv styrning: ROG Ally X / PS4 / iPega / Tangentbord + Mus (PixiJS v8 Custom Normal-Lights)
       </div>
     </div>
   </div>
 
-  <!-- ================= 3. LABB 9 // PERMANENT ROGUELITE BASE (BETWEEN RUNS ONLY!) ================= -->
+  <!-- ================= 3. LABB 9 // ORGANIZED & SORTED ROGUELITE COMMAND HUB ================= -->
   <div class="modal-overlay" id="lab-modal">
     <div class="modal-box">
       <div class="modal-header">
         <div style="display:flex; align-items:center; gap:12px;">
           <div id="modal-crest-slot"></div>
           <div>
-            <div class="modal-title">🏥 LABB 9 // DR. KAELENS PERMANENTA BAS</div>
+            <div class="modal-title">🏥 LABB 9 // DR. KAELENS KOMMANDOBAS</div>
             <div class="lab-wallet-strip">
               <span>🪙 Guld: <b id="lab-gold" style="color:#facc15;">0</b></span>
-              <span>Ω Kärnskärvor: <b id="lab-shards" style="color:#c074ff;">0</b></span>
+              <span>Ω Skärvor: <b id="lab-shards" style="color:#c074ff;">0</b></span>
               <span>📜 Ritningar: <b id="lab-bps" style="color:#38e8ff;">6 / 23</b></span>
+              <span>Evolution: <b id="lab-evo-stage" style="color:#2ef79f;">STEG 0</b></span>
               <span>Art: <b id="lab-active-class" style="color:#2ef79f;">VEX-01</b></span>
             </div>
           </div>
         </div>
-        <div class="tabs">
-          <button class="tab-btn active" id="tab-lab-meta">🧬 1. Bio-Genetik (🪙)</button>
-          <button class="tab-btn" id="tab-lab-ripper">🦿 2. Ripperdoc Kirurgi (Ω)</button>
-          <button class="tab-btn" id="tab-lab-classes">🧪 3. Karaktärer & Kontrakt</button>
+        <div class="tabs" role="tablist" aria-label="Labb 9 Sektioner">
+          <button type="button" role="tab" aria-selected="true" class="tab-btn active" id="tab-lab-meta">🧬 1. Bio-Genetik</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-ripper">🦿 2. Ripperdoc</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-story">📖 3. Story & Quests</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-rewards">🎁 4. 7-Dagars & Kistor</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-classes">🧪 5. Arter</button>
         </div>
       </div>
 
       <div class="modal-body">
-        <!-- ROOM 1: PERMANENT BIO-GENETICS BASE STATS (GOLD 🪙) -->
-        <div id="view-lab-meta">
-          <div class="section-lead">
-            <b>Permanenta Bas-Uppgraderingar:</b> Gör Vex starkare inför <i>varje</i> nytt dyk så du överlever mycket djupare!
-          </div>
-          <div class="meta-upgrade-grid" id="lab-meta-grid"></div>
+        <!-- TAB 1: SORTED PERMANENT BIO-GENETICS BASE STATS (GOLD 🪙) -->
+        <div id="view-lab-meta" role="tabpanel" aria-labelledby="tab-lab-meta">
+          <div class="section-lead" id="lab-evo-banner"></div>
+          <div id="lab-meta-grid"></div>
         </div>
 
-        <!-- ROOM 2: RIPPERDOC X-RAY CYBERWARE SURGERY (BLUEPRINTS 📜 & SHARDS Ω) -->
-        <div id="view-lab-ripper" class="ripper-layout" style="display:none;">
+        <!-- TAB 2: RIPPERDOC X-RAY CYBERWARE SURGERY (BLUEPRINTS 📜 & SHARDS Ω) -->
+        <div id="view-lab-ripper" role="tabpanel" aria-labelledby="tab-lab-ripper" class="ripper-layout" style="display:none;">
           <div class="ripper-xray-panel">
             <div style="font-size:10.5px; font-weight:950; letter-spacing:1.4px; color:var(--cyan);">RÖNTGEN-ANATOMI & FYSIK-RADAR</div>
             <canvas id="ripperXrayCanvas" width="310" height="284"></canvas>
@@ -208,31 +206,40 @@
               <div style="font-size:10.5px; font-weight:900;" id="chrome-load-txt">BIO-TOLERANS: 52 / 100 MW</div>
               <div class="chrome-bar-bg"><div class="chrome-bar-fill" id="chrome-bar-fill" style="width:35%;"></div></div>
             </div>
-            <button class="btn-pill warn" id="btn-scan-blueprint" style="width:100%; margin-top:8px;">📜 Skanna Ny Vapen/Krom-Ritning (90 🪙)</button>
+            <button type="button" class="btn-pill warn" id="btn-scan-blueprint" style="width:100%; margin-top:8px;">📜 Skanna Ny Vapen/Krom-Ritning (90 🪙)</button>
           </div>
           <div>
             <div style="font-size:11px; color:var(--amber); font-weight:900; margin-bottom:6px;">
-              VÄLJ KROPPSZON & OPERERA IN PERMANENTA IMPLANTAT (<span style="color:#34f9a7;">▲ Grön = Bättre stat</span> • <span style="color:#ff5c7a;">▼ Röd = Högre MW-last</span>):
+              SORTERAT EFTER KROPPSZON (<span style="color:#34f9a7;">▲ Grön = Bättre stat</span> • <span style="color:#ff5c7a;">▼ Röd = Högre MW-last</span>):
             </div>
             <div class="slot-pills" id="slot-pills"></div>
             <div class="implant-list" id="implant-list"></div>
           </div>
         </div>
 
-        <!-- ROOM 3: SLIME SPECIES CAPSULES & KAELEN'S 3 ACTIVE CONTRACTS -->
-        <div id="view-lab-classes" style="display:none;">
-          <div class="bestiary-section-title">🎯 KAELENS KONTRAKT — AKTIVA DELMÅL (GER GULD 🪙, SKÄRVOR Ω & RITNINGAR 📜)</div>
-          <div class="contracts-grid" id="contracts-grid"></div>
+        <!-- TAB 3: STORYLINE CAMPAIGN, ACTIVE MAIN QUEST & SIDEQUESTS -->
+        <div id="view-lab-story" role="tabpanel" aria-labelledby="tab-lab-story" style="display:none;">
+          <div id="story-campaign-content"></div>
+        </div>
 
-          <div class="bestiary-section-title" style="margin-top:16px;">🧪 KLON-KAPSLAR — SPELBARA SLEM-ARTER (KRÄVER DJUPREKORD + SKÄRVOR Ω)</div>
+        <!-- TAB 4: 7-DAY DAILY LOGIN & MILESTONE CHEST NODE ROAD -->
+        <div id="view-lab-rewards" role="tabpanel" aria-labelledby="tab-lab-rewards" style="display:none;">
+          <div id="rewards-vault-content"></div>
+        </div>
+
+        <!-- TAB 5: SLIME SPECIES CAPSULES & KAELEN CONTRACTS -->
+        <div id="view-lab-classes" role="tabpanel" aria-labelledby="tab-lab-classes" style="display:none;">
+          <div class="bestiary-section-title">🧪 KLON-KAPSLAR — SPELBARA SLEM-ARTER (LÅSES UPP MED DJUPREKORD + SKÄRVOR Ω)</div>
           <div class="class-strip" id="class-strip"></div>
+          <div class="bestiary-section-title" style="margin-top:16px;">🎯 SNABB-KONTRAKT UNDER DYKET (KLARAS AUTOMATISKT I SCHAKTET)</div>
+          <div class="contracts-grid" id="contracts-grid"></div>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn-pill" id="btn-lab-back">← Till Startmenyn [B / ESC]</button>
-        <div style="font-size:11px; color:var(--muted);">Byt rum med <b>[LB / RB]</b> eller klick</div>
-        <button class="btn-start" style="padding:11px 28px; font-size:14.5px;" id="btn-lab-dive">🚀 STARTA NÄSTA DYK!</button>
+        <button type="button" class="btn-pill" id="btn-lab-back">← Till Startmenyn [B / ESC]</button>
+        <div style="font-size:11px; color:var(--muted);">Byt flik med <b>[LB / RB]</b> • Svårighet: <b id="lab-diff-label" style="color:#2ef79f;">STANDARD</b></div>
+        <button type="button" class="btn-start" style="padding:11px 28px; font-size:14.5px;" id="btn-lab-dive">🚀 STARTA NÄSTA DYK!</button>
       </div>
     </div>
   </div>
@@ -272,18 +279,18 @@
         <div id="outpost-shop-grid"></div>
       </div>
       <div class="modal-footer" style="justify-content:center; gap:14px;">
-        <button class="btn-start" style="padding:12px 30px; font-size:15px;" id="btn-outpost-drop">▶ ÖPPNA LUCKAN & DYK VIDARE</button>
-        <button class="btn-pill warn" style="padding:12px 20px; font-size:13px;" id="btn-outpost-risk">🔥 Risk-Dyk (+38% Fart = 2X 🪙 Guld!)</button>
+        <button type="button" class="btn-start" style="padding:12px 30px; font-size:15px;" id="btn-outpost-drop">▶ ÖPPNA LUCKAN & DYK VIDARE</button>
+        <button type="button" class="btn-pill warn" style="padding:12px 20px; font-size:13px;" id="btn-outpost-risk">🔥 Risk-Dyk (+38% Fart = 2X 🪙 Guld!)</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= 6. STANDALONE CODEX (BESTIARY & 35 TROPHIES) ================= -->
+  <!-- ================= 6. STANDALONE CODEX (CLAIMABLE 35 TROPHIES & SORTED BESTIARY) ================= -->
   <div class="modal-overlay" id="codex-modal">
     <div class="modal-box">
       <div class="modal-header">
-        <div class="modal-title">📖 BESTIARIUM & 35 STEAM-TROFÉER</div>
-        <button class="btn-pill accent" id="btn-close-codex">Stäng [ESC / B]</button>
+        <div class="modal-title">🏆 35 TROFÉER (MED BELÖNINGAR!) & BESTIARIUM</div>
+        <button type="button" class="btn-pill accent" id="btn-close-codex">Stäng [ESC / B]</button>
       </div>
       <div class="modal-body">
         <div id="bestiary-content"></div>
@@ -291,12 +298,12 @@
     </div>
   </div>
 
-  <!-- ================= 7. STANDALONE CONTROLS & SETTINGS MODAL ================= -->
+  <!-- ================= 7. STANDALONE CONTROLS & ACCESSIBILITY SETTINGS MODAL ================= -->
   <div class="modal-overlay" id="settings-modal">
     <div class="modal-box" style="max-width:880px;">
       <div class="modal-header">
-        <div class="modal-title">⚙ KONTROLLER, HÅRDVARA & INSTÄLLNINGAR</div>
-        <button class="btn-pill accent" id="btn-close-settings">Stäng [ESC / B]</button>
+        <div class="modal-title">⚙ KONTROLLER, HÅRDVARA & VISUELLT</div>
+        <button type="button" class="btn-pill accent" id="btn-close-settings">Stäng [ESC / B]</button>
       </div>
       <div class="modal-body">
         <div class="bestiary-section-title">🎮 AKTIV KONTROLL-LAYOUT (UPPDATERAS AUTOMATISKT FÖR DIN KONTROLL)</div>
@@ -308,7 +315,7 @@
 
   <!-- ================= 8. EXPEDITION REPORT (GAME OVER) / PAUSE / VICTORY ================= -->
   <div class="modal-overlay" id="gameover-modal">
-    <div class="modal-box" style="max-width:600px; text-align:center;">
+    <div class="modal-box" style="max-width:620px; text-align:center;">
       <div class="modal-header" style="justify-content:center; flex-direction:column; gap:6px;">
         <div id="go-crest-slot"></div>
         <div class="modal-title" id="go-title" style="color:var(--crimson);">EXPEDITIONS-RAPPORT</div>
@@ -318,11 +325,11 @@
         <div class="rpg-stats-grid" style="grid-template-columns:repeat(2,1fr); margin:10px 0;" id="go-stats"></div>
         <div id="go-unlocks-box"></div>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
-          <button class="btn-pill accent" id="btn-resume-pause" style="display:none; padding:12px 24px;">▶ Fortsätt Dyk [A]</button>
-          <button class="btn-pill" id="btn-pause-settings" style="display:none; padding:12px 18px;">⚙ Kontroller</button>
-          <button class="btn-pill warn" id="btn-go-endless" style="display:none; padding:12px 24px;">⚡ Fortsätt i ENDLESS ABYSS!</button>
-          <button class="btn-start" id="btn-go-lab" style="padding:13px 26px; font-size:15px;">🏥 TILL LABB 9 (UPPGRADERA DIG!)</button>
-          <button class="btn-pill" style="padding:12px 20px; font-size:13.5px;" id="btn-go-retry">🔄 Snabbdyk Igen</button>
+          <button type="button" class="btn-pill accent" id="btn-resume-pause" style="display:none; padding:12px 24px;">▶ Fortsätt Dyk [A]</button>
+          <button type="button" class="btn-pill" id="btn-pause-settings" style="display:none; padding:12px 18px;">⚙ Kontroller</button>
+          <button type="button" class="btn-pill warn" id="btn-go-endless" style="display:none; padding:12px 24px;">⚡ Fortsätt i ENDLESS ABYSS!</button>
+          <button type="button" class="btn-start" id="btn-go-lab" style="padding:13px 26px; font-size:15px;">🏥 TILL LABB 9 (UPPGRADERA & KISTOR!)</button>
+          <button type="button" class="btn-pill" style="padding:12px 20px; font-size:13.5px;" id="btn-go-retry">🔄 Snabbdyk Igen</button>
         </div>
       </div>
     </div>
@@ -336,10 +343,10 @@
       <div class="coach-badge" id="coach-badge">🎓 GUIDAD TIPS</div>
       <div class="coach-text" id="coach-text"></div>
     </div>
-    <button class="btn-pill accent coach-ok-btn" id="btn-coach-ok">OK ✓</button>
+    <button type="button" class="btn-pill accent coach-ok-btn" id="btn-coach-ok">OK ✓</button>
   </div>
 
-  <!-- ★ AAA DOPAMINE REWARD / CLAIM / UPGRADE SHOWCASE SCREEN ★ -->
+  <!-- ★ AAA DOPAMINE REWARD / CHEST OPENING / CLAIM SHOWCASE SCREEN ★ -->
   <div id="reward-showcase">
     <canvas id="rewardFxCanvas" width="840" height="580"></canvas>
     <div class="reward-card" id="reward-card">
@@ -351,7 +358,7 @@
       <h2 class="reward-title" id="rw-title">TWIN-VECTOR MICROJETS</h2>
       <div class="reward-subtitle" id="rw-subtitle">ICONIC • MK.I INSTALLERAD</div>
       <div class="reward-stats-panel" id="rw-stats"></div>
-      <button class="btn-start reward-claim-btn" id="btn-reward-ok">GRYMT! FORTSÄTT [A / SPACE]</button>
+      <button type="button" class="btn-start reward-claim-btn" id="btn-reward-ok">GRYMT! FORTSÄTT [A / SPACE]</button>
     </div>
   </div>
 </div>

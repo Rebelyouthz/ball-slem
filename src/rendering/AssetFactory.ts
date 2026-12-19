@@ -49,6 +49,8 @@ export class WorldAssetFactory {
     this.sheets.mimic = this.buildMimicAtlas();
     this.sheets.boss = this.buildBossAtlas();
     this.sheets.pickups = this.buildPickupAtlas();
+    this.sheets.chests = this.buildChestAtlas();
+    this.sheets.saw = this.buildBuzzsawAtlas();
     this.sheets.envFx = this.buildEnvStrips();
     this.buildBiomeWalls();
     this.buildWorldProps();
@@ -372,6 +374,216 @@ export class WorldAssetFactory {
     cyg.textAlign = 'center';
     cyg.fillText('BP', 29, 26);
     this.props.chest_cyber = ccyb;
+
+    // 4. Mythic Omega Treasure Chest (chest_mythic — supreme gold/violet vault!)
+    const cmyt = this.mk(62, 52);
+    const cmg = cmyt.getContext('2d')!;
+    const mGrad = cmg.createLinearGradient(0, 4, 62, 50);
+    mGrad.addColorStop(0, '#3b0764');
+    mGrad.addColorStop(0.5, '#1e1b4b');
+    mGrad.addColorStop(1, '#090414');
+    rrect(cmg, 4, 12, 54, 35, 8);
+    cmg.fillStyle = mGrad;
+    cmg.fill();
+    cmg.strokeStyle = '#fde047';
+    cmg.lineWidth = 2.6;
+    cmg.stroke();
+    rrect(cmg, 3, 6, 56, 15, 8);
+    cmg.fill();
+    cmg.stroke();
+    cmg.fillStyle = '#e879f9';
+    cmg.fillRect(13, 7, 5, 39);
+    cmg.fillRect(44, 7, 5, 39);
+    cmg.fillStyle = '#fde047';
+    cmg.beginPath();
+    cmg.moveTo(31, 14);
+    cmg.lineTo(38, 24);
+    cmg.lineTo(31, 34);
+    cmg.lineTo(24, 24);
+    cmg.closePath();
+    cmg.fill();
+    this.props.chest_mythic = cmyt;
+  }
+
+  /**
+   * ★ 16-FRAME ANIMATED TREASURE CHEST SPRITE SHEET (8 ROWS!) ★
+   * Even rows (0,2,4,6): Idle breathing & metallic specular sweep (wood, gold, cyber, mythic)
+   * Odd rows  (1,3,5,7): Hinged lid popping open with glowing treasure beam & coins!
+   */
+  private buildChestAtlas(): SpriteSheet {
+    const FW = 72;
+    const FH = 68;
+    const COLS = 16;
+    const ROWS = 8;
+    const c = this.mk(FW * COLS, FH * ROWS);
+    const g = c.getContext('2d')!;
+    const styles = [
+      { body: '#78350f', lid: '#92400e', rim: '#f59e0b', band: '#475569', core: '#fde047', beam: 'rgba(253,224,71,0.45)' },
+      { body: '#b45309', lid: '#f59e0b', rim: '#fef08a', band: '#dc2626', core: '#ffffff', beam: 'rgba(253,224,71,0.72)' },
+      { body: '#0f172a', lid: '#1e293b', rim: '#38e8ff', band: '#c074ff', core: '#2ef79f', beam: 'rgba(56,232,255,0.72)' },
+      { body: '#1e1038', lid: '#3b0764', rim: '#fde047', band: '#e879f9', core: '#f0abfc', beam: 'rgba(232,121,249,0.78)' },
+    ];
+
+    for (let tier = 0; tier < 4; tier++) {
+      const st = styles[tier];
+      for (let state = 0; state < 2; state++) {
+        const row = tier * 2 + state;
+        for (let col = 0; col < COLS; col++) {
+          const t = col / (COLS - 1);
+          const tau = (col / COLS) * Math.PI * 2;
+          const cx = col * FW + FW / 2;
+          const cy = row * FH + FH / 2 + 8;
+          g.save();
+          g.translate(cx, cy);
+
+          if (state === 0) {
+            const bob = Math.sin(tau) * 1.4;
+            g.scale(1 + Math.sin(tau) * 0.02, 1 - Math.sin(tau) * 0.02);
+            g.translate(0, bob);
+          } else if (col < 4) {
+            // Anticipation squash before lid bursts open!
+            const sq = Math.sin((col / 4) * Math.PI) * 0.14;
+            g.scale(1 + sq, 1 - sq);
+          }
+
+          // Base chest box with 3D bevel
+          g.fillStyle = 'rgba(0,0,0,0.45)';
+          rrect(g, -25, 13, 50, 7, 3);
+          g.fill();
+
+          rrect(g, -24, -8, 48, 25, 5);
+          g.fillStyle = st.body;
+          g.fill();
+          g.strokeStyle = st.rim;
+          g.lineWidth = 2.2;
+          g.stroke();
+
+          // Vertical reinforcement bands
+          g.fillStyle = st.band;
+          g.fillRect(-16, -7, 5, 23);
+          g.fillRect(11, -7, 5, 23);
+
+          const openProg = state === 1 ? Math.min(1, Math.max(0, (t - 0.12) / 0.55)) : 0;
+
+          // Glowing treasure interior & vertical light beam when opening!
+          if (openProg > 0.05) {
+            const bg = g.createLinearGradient(0, -8, 0, -42);
+            bg.addColorStop(0, st.beam);
+            bg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = bg;
+            g.beginPath();
+            g.moveTo(-18, -7);
+            g.lineTo(-26 * openProg, -40 * openProg);
+            g.lineTo(26 * openProg, -40 * openProg);
+            g.lineTo(18, -7);
+            g.closePath();
+            g.fill();
+
+            // Heap of gold coins & gems visible inside opened chest!
+            g.fillStyle = '#fde047';
+            for (const ox of [-11, -4, 4, 11]) {
+              g.beginPath();
+              g.arc(ox, -8, 4.2, Math.PI, Math.PI * 2);
+              g.fill();
+            }
+          }
+
+          // Hinged Lid (tilts upward & backward as openProg -> 1)
+          const lidLift = openProg * 14;
+          const lidH = Math.max(5, 13 * (1 - openProg * 0.45));
+          g.save();
+          g.translate(0, -8 - lidLift);
+          rrect(g, -25, -lidH, 50, lidH, 6);
+          g.fillStyle = st.lid;
+          g.fill();
+          g.strokeStyle = st.rim;
+          g.lineWidth = 2.2;
+          g.stroke();
+
+          // Specular metallic sweep across closed chest lid
+          if (state === 0) {
+            const sweepX = -26 + t * 52;
+            g.fillStyle = 'rgba(255,255,255,0.26)';
+            g.beginPath();
+            g.ellipse(sweepX, -lidH * 0.5, 5, lidH * 0.42, 0.35, 0, Math.PI * 2);
+            g.fill();
+          }
+          g.restore();
+
+          // Front Lock / Core Emblem when closed
+          if (openProg < 0.35) {
+            g.fillStyle = '#090d16';
+            rrect(g, -7, -12, 14, 13, 3);
+            g.fill();
+            g.strokeStyle = st.rim;
+            g.lineWidth = 1.8;
+            g.stroke();
+            g.fillStyle = st.core;
+            g.beginPath();
+            g.arc(0, -6, 2.8, 0, Math.PI * 2);
+            g.fill();
+          }
+
+          g.restore();
+        }
+      }
+    }
+    return { canvas: c, fw: FW, fh: FH, cols: COLS, rows: ROWS };
+  }
+
+  /** 16-Frame Spinning Industrial Sawblade Sprite Sheet for the Ceiling Crusher! */
+  private buildBuzzsawAtlas(): SpriteSheet {
+    const FW = 64;
+    const FH = 64;
+    const COLS = 16;
+    const c = this.mk(FW * COLS, FH);
+    const g = c.getContext('2d')!;
+    for (let col = 0; col < COLS; col++) {
+      const ang = (col / COLS) * Math.PI * 2;
+      const cx = col * FW + FW / 2;
+      const cy = FH / 2;
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(ang);
+
+      // 12 wicked carbide saw teeth
+      g.fillStyle = '#cbd5e1';
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2;
+        const a1 = a0 + 0.22;
+        const a2 = a0 + 0.48;
+        if (i === 0) g.moveTo(Math.cos(a0) * 20, Math.sin(a0) * 20);
+        else g.lineTo(Math.cos(a0) * 20, Math.sin(a0) * 20);
+        g.lineTo(Math.cos(a1) * 29, Math.sin(a1) * 29);
+        g.lineTo(Math.cos(a2) * 19, Math.sin(a2) * 19);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+
+      // Blood-red heated inner disc + rivets
+      const dg = g.createRadialGradient(0, 0, 4, 0, 0, 20);
+      dg.addColorStop(0, '#1e293b');
+      dg.addColorStop(0.7, '#475569');
+      dg.addColorStop(1, '#dc2626');
+      g.fillStyle = dg;
+      g.beginPath();
+      g.arc(0, 0, 19, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#94a3b8';
+      g.lineWidth = 1.8;
+      g.stroke();
+
+      g.fillStyle = '#ff3358';
+      g.beginPath();
+      g.arc(0, 0, 5.5, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+    return { canvas: c, fw: FW, fh: FH, cols: COLS, rows: 1 };
   }
 
   /**

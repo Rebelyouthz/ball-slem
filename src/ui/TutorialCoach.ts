@@ -46,13 +46,13 @@ const COACH_STEPS: Record<TutorialStepId, CoachStepDef> = {
   },
   tut_lab_move_jump: {
     id: 'tut_lab_move_jump',
-    badge: '🎓 STEG 1/3 • RULLA & HOPPA PÅ FIENDER',
+    badge: '🎓 STEG 1/3 • SUPER MARIO-FLIPSNURR PÅ FIENDER',
     accent: '#2ef79f',
     minDuration: 0.4,
     maxDuration: 20,
     svg: (c) => getPointingHandSvg(c),
     buildHtml: () =>
-      `Styr med <kbd>${input.glyph('move')}</kbd> och hoppa med <kbd>${input.glyph('jump')}</kbd>!<br/><span style="color:#a7f3d0;">Hoppa ovanpå monster (tryck <kbd>${input.glyph('jump')}</kbd> precis vid träff för en kritisk <b>Hurricane Flip</b>)!</span>`,
+      `Styr med <kbd>${input.glyph('move')}</kbd> och hoppa i luckorna med <kbd>${input.glyph('jump')}</kbd>!<br/><span style="color:#a7f3d0;">Hoppa rakt på <b>fiendernas huvuden</b> (håll/tryck <kbd>${input.glyph('jump')}</kbd> vid träff för en 720° <b>Super Flipsnurr</b>)!</span>`,
   },
   tut_lab_fire_recoil: {
     id: 'tut_lab_fire_recoil',
@@ -161,13 +161,13 @@ const COACH_STEPS: Record<TutorialStepId, CoachStepDef> = {
   },
   tut_shaft_grapple_slam: {
     id: 'tut_shaft_grapple_slam',
-    badge: '⚡ WHIP, METEOR SLAM & PARRY',
+    badge: '⚡ WHIP, METEOR DIVE & PARRY',
     accent: '#38e8ff',
     minDuration: 0.8,
     maxDuration: 12,
     svg: (c) => getPointingHandSvg(c),
     buildHtml: () =>
-      `Svinga i taklyktor med <b>Whip</b> <kbd>${input.glyph('grapple')}</kbd>, krossa golv med <b>Meteor Slam</b> <kbd>${input.glyph('slam')}</kbd>, och reflektera skott med <b>Parry</b> <kbd>${input.glyph('chrono')}</kbd>!`,
+      `Svinga i taklyktor med <b>Whip</b> <kbd>${input.glyph('grapple')}</kbd>, krossa <i>spruckna/isiga</i> golv med <b>Meteor Dive</b> <kbd>${input.glyph('slam')}</kbd>, och reflektera skott med <b>Parry</b> <kbd>${input.glyph('chrono')}</kbd>!`,
   },
   tut_shaft_beetle: {
     id: 'tut_shaft_beetle',

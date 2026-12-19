@@ -1,5 +1,6 @@
 import { SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
 import { SeededRNG } from '../core/SeededRNG';
+import { DIFFICULTY_MODES, DifficultyId } from '../rpg/StoryAndRewards';
 
 export type PlatformType =
   | 'normal'
@@ -53,7 +54,8 @@ export type PropType =
   | 'altar'
   | 'chest_wood'
   | 'chest_gold'
-  | 'chest_cyber';
+  | 'chest_cyber'
+  | 'chest_mythic';
 
 export interface WorldProp {
   type: PropType;
@@ -61,6 +63,8 @@ export interface WorldProp {
   y: number;
   plat: Platform | null;
   broken: boolean;
+  opened?: boolean;
+  openAnim?: number;
   fuse: number;
   lit: boolean;
   used?: boolean;
@@ -204,20 +208,25 @@ export function makePlatform(
   y: number,
   w: number,
   type: PlatformType,
-  depth: number
+  depth: number,
+  diffId: DifficultyId = 'standard'
 ): Platform {
+  const diff = DIFFICULTY_MODES[diffId] || DIFFICULTY_MODES.standard;
+  // Moving platforms progressively speed up the deeper you descend (+ scale with Difficulty Mode!)
+  const basePlatSpd = (68 + Math.min(220, depth * 0.12 + Math.pow(depth / 850, 1.35) * 34)) * diff.platSpeedMult;
   return {
     x,
     y,
     w,
     h: 24,
     type,
-    vx: type === 'moving' ? rng.sign() * (72 + Math.min(130, depth * 0.085)) : 0,
+    vx: type === 'moving' ? rng.sign() * basePlatSpd : 0,
     railMin: SHAFT_L + 16,
     railMax: SHAFT_R - 16,
     angle: 0,
     angVel: 0,
-    crumbleTimer: type === 'crumble' ? Math.max(0.54, 0.92 - depth * 0.00014) : 0,
+    crumbleTimer:
+      type === 'crumble' ? Math.max(0.32, (0.88 - Math.min(0.38, depth * 0.00018)) * diff.crumbleTimeMult) : 0,
     crumbling: false,
     broken: false,
     bounceSquish: 0,
@@ -230,50 +239,54 @@ export function makePlatform(
             h: rng.range(9, 25),
           }))
         : [],
-    hasLaserGate: depth > 420 && type === 'normal' && rng.chance(Math.min(0.24, 0.07 + (depth - 420) * 0.000075)),
+    hasLaserGate:
+      depth > 310 &&
+      (type === 'normal' || type === 'moving') &&
+      rng.chance(Math.min(0.36, (0.06 + (depth - 310) * 0.00009) * diff.laserChanceMult)),
     laserPhase: rng.range(0, Math.PI * 2),
   };
 }
 
 function choosePlatformType(rng: SeededRNG, depth: number): PlatformType {
-  if (depth < 75) return rng.chance(0.88) ? 'normal' : 'bounce';
+  if (depth < 55) return rng.chance(0.82) ? 'normal' : 'moving';
   const r = rng.next();
   if (depth < 350) {
-    if (r < 0.48) return 'normal';
-    if (r < 0.65) return 'rail';
-    if (r < 0.80) return 'moving';
-    if (r < 0.91) return 'tipping';
+    if (r < 0.36) return 'normal';
+    if (r < 0.58) return 'moving';
+    if (r < 0.72) return 'rail';
+    if (r < 0.84) return 'crumble';
+    if (r < 0.93) return 'tipping';
     return 'bounce';
   }
   if (depth < 800) {
-    if (r < 0.26) return 'normal';
-    if (r < 0.54) return 'ice';
-    if (r < 0.66) return 'rail';
-    if (r < 0.78) return 'moving';
-    if (r < 0.88) return 'crumble';
+    if (r < 0.18) return 'normal';
+    if (r < 0.44) return 'ice';
+    if (r < 0.66) return 'moving';
+    if (r < 0.80) return 'crumble';
+    if (r < 0.90) return 'rail';
     return 'bounce';
   }
   if (depth < 1350) {
-    if (r < 0.22) return 'normal';
-    if (r < 0.48) return 'poison';
-    if (r < 0.62) return 'bounce';
-    if (r < 0.76) return 'moving';
-    if (r < 0.88) return 'tipping';
-    return 'crumble';
-  }
-  if (depth < 1950) {
-    if (r < 0.20) return 'normal';
-    if (r < 0.46) return 'lava';
-    if (r < 0.60) return 'rail';
-    if (r < 0.74) return 'moving';
-    if (r < 0.88) return 'crumble';
+    if (r < 0.16) return 'normal';
+    if (r < 0.40) return 'poison';
+    if (r < 0.64) return 'moving';
+    if (r < 0.80) return 'crumble';
+    if (r < 0.90) return 'tipping';
     return 'bounce';
   }
-  if (r < 0.24) return 'normal';
-  if (r < 0.42) return 'rail';
-  if (r < 0.58) return 'moving';
-  if (r < 0.72) return 'lava';
-  if (r < 0.86) return 'crumble';
+  if (depth < 1950) {
+    if (r < 0.14) return 'normal';
+    if (r < 0.38) return 'lava';
+    if (r < 0.64) return 'moving';
+    if (r < 0.80) return 'crumble';
+    if (r < 0.90) return 'rail';
+    return 'bounce';
+  }
+  if (r < 0.14) return 'normal';
+  if (r < 0.42) return 'moving';
+  if (r < 0.58) return 'rail';
+  if (r < 0.74) return 'lava';
+  if (r < 0.88) return 'crumble';
   return 'bounce';
 }
 
@@ -288,7 +301,7 @@ export class ChunkDirector {
     rng: SeededRNG,
     startY: number,
     depth: number,
-    heatLevel: number,
+    diffId: DifficultyId,
     platforms: Platform[],
     props: WorldProp[],
     lanterns: Lantern[],
@@ -299,6 +312,7 @@ export class ChunkDirector {
   ): number {
     this.chunkCounter++;
     const roll = rng.next();
+    const diff = DIFFICULTY_MODES[diffId] || DIFFICULTY_MODES.standard;
 
     // Secret Cracked Wall Street-Autodoc / Cursed Altar every 7 chunks!
     if (depth > 110 && this.chunkCounter % 7 === 0) {
@@ -320,19 +334,19 @@ export class ChunkDirector {
         const y = startY + i * 76;
         const x = W / 2 + Math.sin(i * 0.85) * 240 * dir;
         const eType: EnemyType = depth > 800 && depth < 1350 ? 'spore' : 'bat';
-        enemies.push(this.makeEnemy(eType, x, y, depth, heatLevel, null, rng));
+        enemies.push(this.makeEnemy(eType, x, y, depth, diffId, null, rng));
         pickups.push({ x, y: y - 34, kind: i === 4 ? 'shard' : 'gem', anim: rng.range(0, 16) });
       }
-      platforms.push(makePlatform(rng, SHAFT_L + 30, startY + 190, 150, 'bounce', depth));
-      platforms.push(makePlatform(rng, SHAFT_R - 180, startY + 350, 150, 'normal', depth));
+      platforms.push(makePlatform(rng, SHAFT_L + 30, startY + 190, 150, 'bounce', depth, diffId));
+      platforms.push(makePlatform(rng, SHAFT_R - 180, startY + 350, 150, 'normal', depth, diffId));
       return startY + 410;
     }
 
     // SETPIECE 2: Pinball Bounce Reactor + Prism Shard Ring!
     if (depth > 220 && this.chunkCounter % 11 === 0) {
-      const bL = makePlatform(rng, SHAFT_L + 60, startY + 60, 165, 'bounce', depth);
-      const bR = makePlatform(rng, SHAFT_R - 225, startY + 60, 165, 'bounce', depth);
-      const bC = makePlatform(rng, W / 2 - 110, startY + 185, 220, 'bounce', depth);
+      const bL = makePlatform(rng, SHAFT_L + 60, startY + 60, 165, 'bounce', depth, diffId);
+      const bR = makePlatform(rng, SHAFT_R - 225, startY + 60, 165, 'bounce', depth, diffId);
+      const bC = makePlatform(rng, W / 2 - 110, startY + 185, 220, 'bounce', depth, diffId);
       platforms.push(bL, bR, bC);
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2;
@@ -343,28 +357,33 @@ export class ChunkDirector {
           anim: k * 2,
         });
       }
-      enemies.push(this.makeEnemy('drone', W / 2, startY + 90, depth, heatLevel, null, rng));
+      enemies.push(this.makeEnemy('drone', W / 2, startY + 90, depth, diffId, null, rng));
       return startY + 285;
     }
 
-    // SETPIECE 3: Double Pendulum Grapple Treasure Vault (Key under swing + Locked Gold/Cyber Chest!)
+    // SETPIECE 3: Double Pendulum Grapple Treasure Vault (Key under swing + Locked Gold/Cyber/Mythic Chest!)
     if (depth > 130 && roll < 0.12) {
       lanterns.push({ ax: SHAFT_L + 280, ay: startY - 20, len: 52, angle: 0.22, angVel: 0, color: '#2ef79f' });
       lanterns.push({ ax: SHAFT_R - 280, ay: startY + 75, len: 52, angle: -0.22, angVel: 0, color: '#38e8ff' });
       pickups.push({ x: SHAFT_L + 280, y: startY + 42, kind: 'key', anim: 0 });
-      const catchP = makePlatform(rng, W / 2 - 150, startY + 215, 300, 'normal', depth);
+      const catchP = makePlatform(rng, W / 2 - 150, startY + 215, 300, 'normal', depth, diffId);
       platforms.push(catchP);
-      const chestType: PropType = depth > 260 && rng.chance(0.45) ? 'chest_cyber' : 'chest_gold';
+      const chestType: PropType =
+        depth > 950 && rng.chance(0.28)
+          ? 'chest_mythic'
+          : depth > 260 && rng.chance(0.45 + diff.bpBonusChance)
+          ? 'chest_cyber'
+          : 'chest_gold';
       props.push({ type: chestType, x: W / 2, y: catchP.y - 23, plat: catchP, broken: false, fuse: 0, lit: false });
-      this.spawnEnemyOnPlat(rng, catchP, depth, heatLevel, enemies);
+      this.spawnEnemyOnPlat(rng, catchP, depth, diffId, enemies);
       return startY + 305;
     }
 
     // SETPIECE 4: Frost Falling Icicle Gauntlet (Sector B & E!)
     if (depth >= 330 && depth <= 900 && roll >= 0.11 && roll < 0.24) {
-      const pTop = makePlatform(rng, SHAFT_L + 80, startY, SHAFT_W - 160, 'ice', depth);
-      const pBotL = makePlatform(rng, SHAFT_L + 35, startY + 145, 240, 'ice', depth);
-      const pBotR = makePlatform(rng, SHAFT_R - 275, startY + 145, 240, 'normal', depth);
+      const pTop = makePlatform(rng, SHAFT_L + 80, startY, SHAFT_W - 160, 'ice', depth, diffId);
+      const pBotL = makePlatform(rng, SHAFT_L + 35, startY + 145, 240, 'ice', depth, diffId);
+      const pBotR = makePlatform(rng, SHAFT_R - 275, startY + 145, 240, 'normal', depth, diffId);
       platforms.push(pTop, pBotL, pBotR);
       for (let k = 0; k < 4; k++) {
         icicles.push({
@@ -376,36 +395,36 @@ export class ChunkDirector {
           broken: false,
         });
       }
-      this.spawnEnemyOnPlat(rng, pBotR, depth, heatLevel, enemies);
+      this.spawnEnemyOnPlat(rng, pBotR, depth, diffId, enemies);
       return startY + 245;
     }
 
     // SETPIECE 5: TNT Chain-Reaction Funnel!
     if (depth > 130 && roll >= 0.24 && roll < 0.36) {
-      const pLeft = makePlatform(rng, SHAFT_L + 40, startY, 270, 'normal', depth);
-      const pRight = makePlatform(rng, SHAFT_R - 310, startY, 270, 'normal', depth);
-      const pCenter = makePlatform(rng, W / 2 - 140, startY + 108, 280, 'crumble', depth);
+      const pLeft = makePlatform(rng, SHAFT_L + 40, startY, 270, 'normal', depth, diffId);
+      const pRight = makePlatform(rng, SHAFT_R - 310, startY, 270, 'normal', depth, diffId);
+      const pCenter = makePlatform(rng, W / 2 - 140, startY + 108, 280, 'crumble', depth, diffId);
       platforms.push(pLeft, pRight, pCenter);
       props.push({ type: 'tnt', x: pLeft.x + pLeft.w - 40, y: pLeft.y - 22, plat: pLeft, broken: false, fuse: 0, lit: false });
       props.push({ type: 'tnt', x: pRight.x + 40, y: pRight.y - 22, plat: pRight, broken: false, fuse: 0, lit: false });
       props.push({ type: 'tnt', x: W / 2, y: pCenter.y - 22, plat: pCenter, broken: false, fuse: 0, lit: false });
       props.push({ type: 'crystal', x: W / 2 - 70, y: pCenter.y - 20, plat: pCenter, broken: false, fuse: 0, lit: false });
       props.push({ type: 'crystal', x: W / 2 + 70, y: pCenter.y - 20, plat: pCenter, broken: false, fuse: 0, lit: false });
-      this.spawnEnemyOnPlat(rng, pCenter, depth, heatLevel, enemies);
+      this.spawnEnemyOnPlat(rng, pCenter, depth, diffId, enemies);
       return startY + 210;
     }
 
     // SETPIECE 6: Cyberpunk Magnetic Grind-Rail Slalom!
     if (depth > 105 && roll >= 0.36 && roll < 0.49) {
-      const r1 = makePlatform(rng, SHAFT_L + 50, startY, 380, 'rail', depth);
-      const r2 = makePlatform(rng, SHAFT_R - 430, startY + 112, 380, 'rail', depth);
+      const r1 = makePlatform(rng, SHAFT_L + 50, startY, 380, 'rail', depth, diffId);
+      const r2 = makePlatform(rng, SHAFT_R - 430, startY + 112, 380, 'rail', depth, diffId);
       platforms.push(r1, r2);
       lanterns.push({ ax: W / 2, ay: startY - 32, len: 44, angle: 0.15, angVel: 0, color: '#38e8ff' });
       for (let k = 0; k < 4; k++) {
         pickups.push({ x: r1.x + 70 + k * 75, y: r1.y - 28, kind: 'gem', anim: k * 2 });
         pickups.push({ x: r2.x + 70 + k * 75, y: r2.y - 28, kind: 'gem', anim: k * 2 });
       }
-      this.spawnEnemyOnPlat(rng, r2, depth, heatLevel, enemies);
+      this.spawnEnemyOnPlat(rng, r2, depth, diffId, enemies);
       return startY + 216;
     }
 
@@ -426,20 +445,22 @@ export class ChunkDirector {
     }
 
     for (let i = 0; i < count; i++) {
-      if (i === skipIdx && rng.chance(depth < 220 ? 0.58 : 0.74)) continue;
-      const minW = depth < 220 ? 166 : depth < 850 ? 136 : depth < 1850 ? 116 : 102;
-      const maxW = Math.min(depth < 350 ? 284 : 258, segW - 22);
-      const pw = rng.range(minW, Math.max(minW + 20, maxW));
-      const px = SHAFT_L + i * segW + 10 + rng.range(0, Math.max(4, segW - pw - 20));
+      // Ensure clear descending gaps (cannot smash solid floors, so every tier MUST have navigable gaps!)
+      if (i === skipIdx) continue;
+      const widthShrink = diffId === 'very_hard' ? 0.88 : diffId === 'hard' ? 0.94 : 1.0;
+      const minW = (depth < 220 ? 156 : depth < 850 ? 128 : depth < 1850 ? 110 : 96) * widthShrink;
+      const maxW = Math.min((depth < 350 ? 270 : 244) * widthShrink, segW - 26);
+      const pw = rng.range(minW, Math.max(minW + 18, maxW));
+      const px = SHAFT_L + i * segW + 12 + rng.range(0, Math.max(4, segW - pw - 24));
       const type = choosePlatformType(rng, depth);
-      const plat = makePlatform(rng, px, startY, pw, type, depth);
+      const plat = makePlatform(rng, px, startY, pw, type, depth, diffId);
       platforms.push(plat);
 
       if (type === 'ice' && rng.chance(0.45)) {
         icicles.push({ x: px + pw * 0.5, y: startY + 26, vy: 0, state: 'hanging', timer: 0.32, broken: false });
       }
 
-      if (type !== 'lava' && type !== 'bounce' && pw > 118 && rng.chance(0.46)) {
+      if (type !== 'lava' && type !== 'bounce' && pw > 112 && rng.chance(0.46)) {
         const pr = rng.next();
         let ptype: PropType = 'crate';
         if (pr < 0.20) ptype = 'tnt';
@@ -447,12 +468,12 @@ export class ChunkDirector {
         else if (pr < 0.56) ptype = 'chest_wood';
         else if (pr < 0.70) ptype = 'vent';
         else if (pr < 0.82 && depth > 70) ptype = 'chest_gold';
-        else if (pr < 0.91 && depth > 180) ptype = 'chest_cyber';
+        else if (pr < 0.91 && depth > 180) ptype = depth > 950 && rng.chance(0.22) ? 'chest_mythic' : 'chest_cyber';
         else if (pr < 0.96 && depth > 220) ptype = 'relic';
         props.push({
           type: ptype,
           x: px + rng.range(32, pw - 32),
-          y: startY - (ptype === 'vent' ? 10 : ptype.startsWith('chest_') ? 22 : 22),
+          y: startY - (ptype === 'vent' ? 10 : 22),
           plat,
           broken: false,
           fuse: 0,
@@ -465,8 +486,8 @@ export class ChunkDirector {
         let kind: PickupKind = 'gold';
         if (rr < 0.34) kind = 'gold';
         else if (rr < 0.62) kind = 'gem';
-        else if (rr < 0.72 && depth > 45) kind = 'key';
-        else if (rr < 0.80 && depth > 160) kind = 'shard';
+        else if (rr < 0.73 && depth > 45) kind = 'key';
+        else if (rr < 0.81 && depth > 160) kind = 'shard';
         else if (rr < 0.90) kind = 'heal';
         else if (rr < 0.95) kind = 'chrono';
         else kind = 'shield';
@@ -478,13 +499,13 @@ export class ChunkDirector {
         });
       }
 
-      const eChance = Math.min(0.6, 0.16 + depth * 0.00035 + heatLevel * 0.025);
+      const eChance = Math.min(0.68, 0.17 + depth * 0.00036 + diff.eliteBonus * 0.5);
       if (type !== 'lava' && type !== 'bounce' && rng.chance(eChance)) {
-        this.spawnEnemyOnPlat(rng, plat, depth, heatLevel, enemies);
+        this.spawnEnemyOnPlat(rng, plat, depth, diffId, enemies);
       }
     }
 
-    if (depth > 70 && rng.chance(Math.min(0.45, 0.14 + depth * 0.00022 + heatLevel * 0.02))) {
+    if (depth > 65 && rng.chance(Math.min(0.52, 0.15 + depth * 0.00024 + diff.eliteBonus * 0.4))) {
       let aType: EnemyType = 'bat';
       const r = rng.next();
       if (depth > 2200 && r < 0.36) aType = 'leech';
@@ -497,21 +518,21 @@ export class ChunkDirector {
           SHAFT_L + rng.range(95, SHAFT_W - 95),
           startY - 48,
           depth,
-          heatLevel,
+          diffId,
           null,
           rng
         )
       );
     }
 
-    return startY + rng.range(94, 118);
+    return startY + rng.range(96, 120);
   }
 
   private spawnEnemyOnPlat(
     rng: SeededRNG,
     plat: Platform,
     depth: number,
-    heatLevel: number,
+    diffId: DifficultyId,
     enemies: Enemy[]
   ): void {
     let type: EnemyType = 'spider';
@@ -522,7 +543,7 @@ export class ChunkDirector {
     else if (depth > 360 && r < 0.52) type = 'crawler';
     else if (depth > 150 && r < 0.76) type = 'beetle';
 
-    enemies.push(this.makeEnemy(type, plat.x + plat.w * 0.5, plat.y - 21, depth, heatLevel, plat, rng));
+    enemies.push(this.makeEnemy(type, plat.x + plat.w * 0.5, plat.y - 21, depth, diffId, plat, rng));
   }
 
   makeEnemy(
@@ -530,18 +551,22 @@ export class ChunkDirector {
     x: number,
     y: number,
     depth: number,
-    heatLevel: number,
+    diffId: DifficultyId,
     plat: Platform | null,
     rng: SeededRNG
   ): Enemy {
-    const depthElite = depth > 450 ? 0.04 + Math.min(0.28, (depth - 450) * 0.00011) : 0;
-    const eliteChance = Math.min(0.52, depthElite + heatLevel * 0.045);
+    const diff = DIFFICULTY_MODES[diffId] || DIFFICULTY_MODES.standard;
+    const depthElite = depth > 380 ? 0.04 + Math.min(0.28, (depth - 380) * 0.00012) : 0;
+    const eliteChance = Math.min(0.62, depthElite + diff.eliteBonus);
     const elite: EliteAffix =
       rng.chance(eliteChance) ? rng.pick(['overclocked', 'vampiric', 'shielded'] as const) : 'none';
-    const scale = (1 + depth * 0.00125 + Math.pow(depth / 1200, 1.4) * 0.28 + heatLevel * 0.14) * (elite !== 'none' ? 1.68 : 1.0);
+    const scale =
+      (1 + depth * 0.00125 + Math.pow(depth / 1200, 1.4) * 0.28) *
+      diff.enemyHpMult *
+      (elite !== 'none' ? 1.65 : 1.0);
     const baseHp: Record<EnemyType, number> = {
-      spider: 36,
-      bat: 32,
+      spider: 34,
+      bat: 30,
       beetle: 74,
       crawler: 48,
       drone: 66,
@@ -553,7 +578,7 @@ export class ChunkDirector {
       mimic: 86,
     };
     const hp = Math.round(baseHp[type] * scale);
-    const depthSpdScale = 1 + Math.min(0.38, depth * 0.00012) + heatLevel * 0.025;
+    const depthSpdScale = (1 + Math.min(0.46, depth * 0.00016)) * diff.enemySpdMult;
     const spdMult = (elite === 'overclocked' ? 1.42 : 1.0) * depthSpdScale;
     const spd: Record<EnemyType, number> = {
       spider: 92,

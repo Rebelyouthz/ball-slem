@@ -214,6 +214,7 @@ export const SHOP_ITEMS: readonly ShopItemDef[] = [
 // ★ PERMANENT BIO-GENETICS META-UPGRADES IN LAB 9 (BOUGHT WITH GOLD 🪙) ★
 export interface MetaUpgradeDef {
   id: string;
+  category: 'vitality' | 'mobility' | 'economy';
   name: string;
   maxLevel: number;
   baseCostGold: number;
@@ -227,6 +228,7 @@ export interface MetaUpgradeDef {
 export const META_UPGRADES: readonly MetaUpgradeDef[] = [
   {
     id: 'meta_hp',
+    category: 'vitality',
     name: 'Cell-Vitalitet',
     maxLevel: 8,
     baseCostGold: 30,
@@ -238,6 +240,7 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
   },
   {
     id: 'meta_lives',
+    category: 'vitality',
     name: 'Reserv-Klonkärna',
     maxLevel: 2,
     baseCostGold: 120,
@@ -248,11 +251,36 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     desc: 'Återupplivar dig automatiskt mitt i schaktet när HP når 0!',
   },
   {
-    id: 'meta_gold',
-    name: 'Guld- Raffinaderi',
+    id: 'meta_air',
+    category: 'mobility',
+    name: 'Aero-Gel Reflexer',
     maxLevel: 6,
-    baseCostGold: 40,
-    costStepGold: 35,
+    baseCostGold: 32,
+    costStepGold: 28,
+    color: '#38e8ff',
+    iconType: 'air',
+    shortEffect: (lvl) => `+${lvl * 11}% Luftstyrning, +${lvl * 6}% Fart & +${lvl * 6}% Hopphöjd`,
+    desc: 'Gör Vex fysiskt spänstigare, snabbare i luften och ger högre Super Mario-studs!',
+  },
+  {
+    id: 'meta_weapon',
+    category: 'mobility',
+    name: 'Plasma-Kalibrering',
+    maxLevel: 6,
+    baseCostGold: 42,
+    costStepGold: 34,
+    color: '#fb923c',
+    iconType: 'weapon',
+    shortEffect: (lvl) => `+${lvl * 14}% Vapen- & Stompskada +${lvl * 12}% Plasmaregen`,
+    desc: 'Trimmar ditt inbäddade Cyber-Vapen, rekyl-lyft och din Flipsnurr permanent.',
+  },
+  {
+    id: 'meta_gold',
+    category: 'economy',
+    name: 'Guld-Raffinaderi',
+    maxLevel: 6,
+    baseCostGold: 38,
+    costStepGold: 34,
     color: '#facc15',
     iconType: 'gold',
     shortEffect: (lvl) => `+${lvl * 18}% Mer Guld 🪙 från kistor & fiender`,
@@ -260,6 +288,7 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
   },
   {
     id: 'meta_startkey',
+    category: 'economy',
     name: 'Mästar-Dyrk',
     maxLevel: 2,
     baseCostGold: 95,
@@ -270,40 +299,20 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     desc: 'Gör att du kan öppna Låsta Guld- & Cyber-kistor direkt i början av dyket!',
   },
   {
-    id: 'meta_weapon',
-    name: 'Plasma-Kalibrering',
-    maxLevel: 6,
-    baseCostGold: 45,
-    costStepGold: 35,
-    color: '#fb923c',
-    iconType: 'weapon',
-    shortEffect: (lvl) => `+${lvl * 12}% Vapen- & Stompskada +${lvl * 10}% Plasmaregen`,
-    desc: 'Trimmar ditt inbäddade Cyber-Vapen och din Hurricane Flip permanent.',
-  },
-  {
-    id: 'meta_air',
-    name: 'Aero-Gel Reflexer',
-    maxLevel: 5,
-    baseCostGold: 35,
-    costStepGold: 30,
-    color: '#38e8ff',
-    iconType: 'air',
-    shortEffect: (lvl) => `+${lvl * 10}% Luftkontroll & +${lvl * 6}% Hopphöjd`,
-    desc: 'Gör det mycket lättare att styra undan takkrossen och landa precisionshopp.',
-  },
-  {
     id: 'meta_magnet',
+    category: 'economy',
     name: 'Magnet-Membran',
     maxLevel: 5,
     baseCostGold: 30,
     costStepGold: 25,
     color: '#c074ff',
     iconType: 'magnet',
-    shortEffect: (lvl) => `+${lvl * 28}% Större Magnetradie för Guld, Nycklar & Kristaller`,
+    shortEffect: (lvl) => `+${lvl * 30}% Större Magnetradie för Guld, Nycklar & Kristaller`,
     desc: 'Suger automatiskt in loot från plattformar du flyger förbi.',
   },
   {
     id: 'meta_chrome',
+    category: 'vitality',
     name: 'Nerv-Isolering (MW)',
     maxLevel: 5,
     baseCostGold: 55,
@@ -344,13 +353,15 @@ export interface PersistentSaveData {
   version: number;
   runsPlayed: number;
   bestDepth: number;
+  bestHardDepth: number;
   bestScore: number;
   maxCombo: number;
   gold: number;
   coreShards: number;
   victories: number;
   maxHeatCleared: number;
-  activeHeatLevel: number; // Overdrive Protocol 0..10!
+  activeHeatLevel: number;
+  difficulty: 'standard' | 'hard' | 'very_hard';
   selectedClass: SlimeClassId;
   unlockedClasses: SlimeClassId[];
   metaLevels: Record<string, number>;
@@ -359,6 +370,19 @@ export interface PersistentSaveData {
   equippedImplants: Record<string, string>;
   implantLevels: Record<string, number>;
   completedContracts: string[];
+  // Storyline Quests, 7-Day Login & Milestone Chest Nodes!
+  totalFlips: number;
+  totalChestsOpened: number;
+  totalLockedChestsOpened: number;
+  totalTntDetonated: number;
+  totalSecretsCracked: number;
+  highestBossCleared: number;
+  claimedQuests: string[];
+  claimedMilestones: string[];
+  claimedAchievementRewards: string[];
+  lastLoginDateKey: string;
+  unlockedLoginDays: number;
+  claimedLoginDays: number[];
   bestiary: Record<string, number>;
   tutorialsSeen: string[];
   settings: {
@@ -376,9 +400,10 @@ const SAVE_BAK_KEY = 'abyssal_slime_roguelite_v3_bak';
 
 export class SaveManager {
   public data: PersistentSaveData = {
-    version: 3,
+    version: 4,
     runsPlayed: 0,
     bestDepth: 0,
+    bestHardDepth: 0,
     bestScore: 0,
     maxCombo: 0,
     gold: 0,
@@ -386,6 +411,7 @@ export class SaveManager {
     victories: 0,
     maxHeatCleared: 0,
     activeHeatLevel: 0,
+    difficulty: 'standard',
     selectedClass: 'vex01',
     unlockedClasses: ['vex01'],
     metaLevels: {},
@@ -401,6 +427,18 @@ export class SaveManager {
     },
     implantLevels: {},
     completedContracts: [],
+    totalFlips: 0,
+    totalChestsOpened: 0,
+    totalLockedChestsOpened: 0,
+    totalTntDetonated: 0,
+    totalSecretsCracked: 0,
+    highestBossCleared: 0,
+    claimedQuests: [],
+    claimedMilestones: [],
+    claimedAchievementRewards: [],
+    lastLoginDateKey: '',
+    unlockedLoginDays: 1,
+    claimedLoginDays: [],
     bestiary: {},
     tutorialsSeen: [],
     settings: {
@@ -482,8 +520,13 @@ export class SaveManager {
 
   recordRunStats(depth: number, score: number, combo: number): void {
     let changed = false;
-    if (Math.floor(depth) > this.data.bestDepth) {
-      this.data.bestDepth = Math.floor(depth);
+    const fd = Math.floor(depth);
+    if (fd > this.data.bestDepth) {
+      this.data.bestDepth = fd;
+      changed = true;
+    }
+    if ((this.data.difficulty === 'hard' || this.data.difficulty === 'very_hard') && fd > (this.data.bestHardDepth || 0)) {
+      this.data.bestHardDepth = fd;
       changed = true;
     }
     if (score > this.data.bestScore) {
@@ -732,17 +775,19 @@ export class RPGState {
     sw.critChance = Math.min(0.92, sw.critChance + rCrit);
     sw.plasmaRegenMult *= (1 + rPlasma) * (1 + metaWpn * 0.10);
 
-    let moveSpeed = 365 * sw.moveSpeedMult * (1 + rSpd);
-    let accel = 2750 * sw.airControlMult * (1 + metaAir * 0.08);
-    let airControl = Math.min(1.75, 0.78 * sw.airControlMult * (1 + metaAir * 0.10));
-    let jumpVel = 625 * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaAir * 0.06), 0.62);
-    let dashSpeed = 890 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.55);
-    let dashDuration = 0.175 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
-    let dashCd = 1.15;
-    let stompDmg = 42 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.12);
-    let weaponDmg = 24 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.12);
-    let fireInterval = 0.24 / (1 + rFire);
-    let magnetRange = (fever ? 320 : 100) * (1 + metaMagnet * 0.28) * (cKristall >= 2 ? 1.4 : 1);
+    // ★ START WEAK & EARN PHYSICAL POWER: Base stats at 0 upgrades require real platforming skill,
+    //   while Meta-Upgrades, Slimeware Implants, and In-Run Mutations noticeably transform Vex! ★
+    let moveSpeed = (305 + metaAir * 18) * sw.moveSpeedMult * (1 + rSpd);
+    let accel = (2350 + metaAir * 190) * sw.airControlMult;
+    let airControl = Math.min(1.85, 0.72 * sw.airControlMult * (1 + metaAir * 0.11));
+    let jumpVel = 520 * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaAir * 0.06), 0.62);
+    let dashSpeed = 745 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.58);
+    let dashDuration = 0.155 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
+    let dashCd = Math.max(0.55, 1.38 - metaAir * 0.05);
+    let stompDmg = 28 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.14);
+    let weaponDmg = 17 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.14);
+    let fireInterval = 0.28 / (1 + rFire + metaWpn * 0.05);
+    let magnetRange = (fever ? 320 : 88) * (1 + metaMagnet * 0.30) * (cKristall >= 2 ? 1.4 : 1);
     let comboDur = 3.9 * (cKrono >= 2 ? 1.3 : 1);
     let hazardRes = sw.hasIceGrip ? 0.5 : 0;
 

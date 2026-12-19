@@ -848,15 +848,126 @@ export function getBlueprintSvg(color = '#38e8ff', size = 64): string {
   </svg>`;
 }
 
-export function getChestSvg(kind: 'wood' | 'gold' | 'cyber', size = 64): string {
-  const c = kind === 'cyber' ? '#38e8ff' : kind === 'gold' ? '#fde047' : '#d97706';
-  const fill = kind === 'cyber' ? '#0f172a' : kind === 'gold' ? '#f59e0b' : '#78350f';
+export function getChestSvg(
+  kind: 'wood' | 'gold' | 'cyber' | 'mythic',
+  size = 64,
+  isOpen = false
+): string {
+  const c =
+    kind === 'mythic'
+      ? '#e879f9'
+      : kind === 'cyber'
+      ? '#38e8ff'
+      : kind === 'gold'
+      ? '#fde047'
+      : '#d97706';
+  const rim = kind === 'mythic' ? '#fde047' : c;
+  const fill =
+    kind === 'mythic'
+      ? '#2e1065'
+      : kind === 'cyber'
+      ? '#0f172a'
+      : kind === 'gold'
+      ? '#f59e0b'
+      : '#78350f';
+  const band =
+    kind === 'mythic'
+      ? '#fde047'
+      : kind === 'cyber'
+      ? '#c074ff'
+      : kind === 'gold'
+      ? '#dc2626'
+      : '#475569';
+
+  const wings =
+    kind === 'mythic'
+      ? `<path d="M10,30 L3,21 L12,23 M54,30 L61,21 L52,23" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>`
+      : '';
+
+  if (isOpen) {
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="3" width="58" height="58" rx="14" fill="rgba(7,13,24,0.94)" stroke="${rim}" stroke-width="2.4"/>
+      ${wings}
+      <polygon points="16,28 8,8 56,8 48,28" fill="${c}" opacity="0.26"/>
+      <rect x="12" y="10" width="40" height="10" rx="4" fill="${fill}" stroke="${rim}" stroke-width="1.8"/>
+      <circle cx="24" cy="26" r="5" fill="#fde047" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="32" cy="24" r="5.8" fill="#facc15" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="40" cy="26" r="5" fill="#38e8ff" stroke="#fff" stroke-width="1.2"/>
+      <rect x="12" y="27" width="40" height="23" rx="5" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
+      <rect x="19" y="27" width="4.5" height="23" fill="${band}"/>
+      <rect x="40.5" y="27" width="4.5" height="23" fill="${band}"/>
+    </svg>`;
+  }
+
   return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
-    <rect x="3" y="3" width="58" height="58" rx="14" fill="rgba(7,13,24,0.94)" stroke="${c}" stroke-width="2.4"/>
-    <rect x="12" y="24" width="40" height="24" rx="5" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
-    <rect x="10" y="16" width="44" height="12" rx="5" fill="${fill}" stroke="${c}" stroke-width="2"/>
-    <rect x="27" y="23" width="10" height="11" rx="3" fill="#09111f" stroke="${c}" stroke-width="1.8"/>
-    <circle cx="32" cy="28" r="2.2" fill="${c}"/>
+    <rect x="3" y="3" width="58" height="58" rx="14" fill="rgba(7,13,24,0.94)" stroke="${rim}" stroke-width="2.4"/>
+    ${wings}
+    <rect x="12" y="25" width="40" height="23" rx="5" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
+    <rect x="10" y="16" width="44" height="12" rx="5" fill="${fill}" stroke="${rim}" stroke-width="2"/>
+    <rect x="18" y="16" width="4.5" height="32" fill="${band}"/>
+    <rect x="41.5" y="16" width="4.5" height="32" fill="${band}"/>
+    <rect x="27" y="23" width="10" height="11" rx="3" fill="#09111f" stroke="${rim}" stroke-width="1.8"/>
+    <circle cx="32" cy="28" r="2.4" fill="${rim}"/>
+  </svg>`;
+}
+
+export function getDifficultySvg(id: 'standard' | 'hard' | 'very_hard', size = 34): string {
+  if (id === 'standard') {
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="20" fill="rgba(16,185,129,0.16)" stroke="#2ef79f" stroke-width="2.4"/>
+      <polygon points="24,11 35,24 24,37 13,24" fill="#2ef79f" stroke="#fff" stroke-width="1.6"/>
+    </svg>`;
+  }
+  if (id === 'hard') {
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="20" fill="rgba(245,158,11,0.18)" stroke="#ffbe3b" stroke-width="2.4"/>
+      <path d="M24,9 L33,21 L28,21 L35,36 L15,23 L21,23 Z" fill="#ffbe3b" stroke="#fff" stroke-width="1.5"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="24" cy="24" r="20" fill="rgba(255,51,88,0.22)" stroke="#ff3358" stroke-width="2.4"/>
+    <circle cx="24" cy="22" r="10" fill="#ff3358" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="20" cy="21" r="2.3" fill="#090d16"/><circle cx="28" cy="21" r="2.3" fill="#090d16"/>
+    <rect x="19" y="30" width="10" height="6" rx="1.5" fill="#fff"/>
+  </svg>`;
+}
+
+export function getStoryCharacterSvg(avatar: 'DK' | 'AI' | 'VX', size = 58): string {
+  if (avatar === 'DK') {
+    // Dr. Kaelen — Ripperdoc with glowing cyber-goggles!
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="3" width="58" height="58" rx="14" fill="#071324" stroke="#2ef79f" stroke-width="2.4"/>
+      <path d="M14,56 C14,42 50,42 50,56" fill="#0f766e" stroke="#2ef79f" stroke-width="1.8"/>
+      <circle cx="32" cy="27" r="13" fill="#cbd5e1"/>
+      <rect x="18" y="22" width="28" height="8" rx="4" fill="#090d16" stroke="#38e8ff" stroke-width="1.8"/>
+      <circle cx="25" cy="26" r="2.6" fill="#2ef79f"/><circle cx="39" cy="26" r="2.6" fill="#38e8ff"/>
+    </svg>`;
+  }
+  if (avatar === 'AI') {
+    // OVERSEER-9 — Menacing Crimson Corporate AI Core!
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="3" width="58" height="58" rx="14" fill="#18050c" stroke="#ff3358" stroke-width="2.4"/>
+      <polygon points="32,9 53,21 53,43 32,55 11,43 11,21" fill="#09040a" stroke="#ff3358" stroke-width="2"/>
+      <circle cx="32" cy="32" r="10" fill="#ff3358"/><circle cx="32" cy="32" r="4" fill="#fde047"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect x="3" y="3" width="58" height="58" rx="14" fill="#061814" stroke="#38e8ff" stroke-width="2.4"/>
+    <path d="M15,40 C15,24 23,17 32,17 C41,17 49,24 49,40 C49,49 42,53 32,53 C22,53 15,49 15,40 Z" fill="#10b981" stroke="#a7f3d0" stroke-width="1.8"/>
+    <circle cx="26" cy="33" r="3.6" fill="#fff"/><circle cx="38" cy="33" r="3.6" fill="#fff"/>
+    <circle cx="26.8" cy="33" r="1.8" fill="#022c22"/><circle cx="38.8" cy="33" r="1.8" fill="#0284c7"/>
+  </svg>`;
+}
+
+export function getQuestEmblemSvg(isMain: boolean, color: string, size = 46): string {
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect x="3" y="3" width="58" height="58" rx="13" fill="rgba(8,14,26,0.94)" stroke="${color}" stroke-width="2.3"/>
+    ${
+      isMain
+        ? `<polygon points="32,10 38,24 53,25 41,35 45,50 32,41 19,50 23,35 11,25 26,24" fill="${color}" stroke="#fff" stroke-width="1.6"/>`
+        : `<circle cx="32" cy="32" r="16" fill="none" stroke="${color}" stroke-width="2.6"/>
+           <circle cx="32" cy="32" r="7" fill="${color}"/><path d="M32,10 v7 M32,47 v7 M10,32 h7 M47,32 h7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`
+    }
   </svg>`;
 }
 

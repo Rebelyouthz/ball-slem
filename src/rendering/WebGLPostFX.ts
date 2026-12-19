@@ -1,38 +1,59 @@
+import {
+  WebGLRenderer,
+  Container,
+  Sprite,
+  Texture,
+  CanvasSource,
+  Filter,
+  GlProgram,
+  UniformGroup,
+  defaultFilterVert,
+} from 'pixi.js';
 import { W, H } from '../core/Constants';
 
 /**
- * ★ AAA WEBGL2 GPU POST-FX & HDR BLOOM COMPOSITOR ★
- * Runs at locked 120 FPS on ROG Ally X Radeon 780M & Desktop GPUs!
- * Combines the 2D Scene Buffer + Dynamic Shadowed Lightmap Buffer in GLSL 300 es:
- *  - Dual-Kawase / Multi-Tap HDR Neon Bloom
- *  - Radial RGB Chromatic Aberration Impact Split
- *  - Biome-Specific Shaders (Magma Heat-Haze UV Refraction, Frost Crystal Vignette, Prism Shimmer)
- *  - Edgerunner Chrome Overclock Cyberpunk Glitch-Slices & Sandevistan Spectrum Tint!
+ * ★ AAA PIXI.JS v8 CUSTOM DEFERRED 2D NORMAL-MAP & DYNAMIC POINT-LIGHT COMPOSITOR ★
+ * Far superior to standard additive/screen lights:
+ *  - Extracts per-pixel 3D tangent-space normals (N = vec3(nx, ny, nz)) from scene relief on the GPU
+ *  - Evaluates up to 16 true 3D point lights with Lambertian N·L diffuse + Blinn-Phong metallic/wet specular glints
+ *  - Modulates lights by the 2D Platform Shadow Penumbra Occlusion map
+ *  - Applies a strict Player Anti-Glow Mask around Vex so Vex NEVER washes out or glows milky white,
+ *    while Vex casts crisp directional 3D light onto nearby rock walls, chests, platforms, and enemies!
+ *  - Includes Volumetric Cavern God-Rays, Biome Heat-Haze, Radial Shockwave Refraction, & ACES Filmic Tone-Mapping!
  */
 
-const VERT_SRC = `#version 300 es
-in vec2 a_pos;
-out vec2 v_uv;
-void main() {
-  v_uv = a_pos * 0.5 + 0.5;
-  v_uv.y = 1.0 - v_uv.y;
-  gl_Position = vec4(a_pos, 0.0, 1.0);
-}`;
+export const MAX_GPU_LIGHTS = 16;
 
-const FRAG_SRC = `#version 300 es
-precision highp float;
-in vec2 v_uv;
-out vec4 outColor;
+export interface GpuPointLight {
+  x: number;       // World/Screen X (0..W)
+  y: number;       // World/Screen Y (0..H)
+  z: number;       // Virtual 3D height above 2D plane (px, e.g. 55..110)
+  radius: number;  // Falloff radius in px
+  r: number;       // 0..1
+  g: number;       // 0..1
+  b: number;       // 0..1
+  intensity: number;
+  isPlayerLight?: boolean;
+}
 
-uniform sampler2D u_scene;
-uniform sampler2D u_light;
-uniform float u_time;
-uniform float u_chroma;
-uniform float u_glitch;
-uniform int u_biome;
-uniform float u_fever;
-uniform float u_chrono;
-uniform vec3 u_wave; // xy = center UV, z = progress (0 = inactive, 0.01..1.0 = expanding ring)
+const CUSTOM_PIXILIGHT_FRAG = `#version 300 es
+in vec2 vTextureCoord;
+out vec4 finalColor;
+
+uniform sampler2D uTexture;
+uniform sampler2D uShadowTex;
+
+uniform float uTime;
+uniform float uChroma;
+uniform float uGlitch;
+uniform float uBiome;
+uniform float uFever;
+uniform float uChrono;
+uniform vec3 uWave;       // xy = center UV, z = progress (0..1)
+uniform vec3 uPlayerMask; // xy = player UV, z = player UV radius
+uniform float uLightCount;
+uniform vec4 uLightPos[16]; // x = uvX, y = uvY, z = zNorm, w = radiusNorm
+uniform vec4 uLightCol[16]; // rgb = color, w = intensity (negative w = player light with anti-self-glow!)
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -40,167 +61,267 @@ float hash12(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
-void main() {
-  vec2 uv = v_uv;
+float luma(vec3 c) {
+  return dot(c, vec3(0.299, 0.587, 0.114));
+}
 
-  // 1. Biome 3 (Magma Forge) Heat-Haze UV Refraction!
-  if (u_biome == 3) {
-    float wave = sin(uv.y * 42.0 + u_time * 5.2) * 0.0016 + cos(uv.x * 28.0 - u_time * 3.8) * 0.0011;
+// Filmic ACES-inspired contrast curve that preserves rich deep shadows & crisp highlights without whiteout
+vec3 acesFilmic(vec3 x) {
+  float a = 2.51;
+  float b = 0.03;
+  float c = 2.43;
+  float d = 0.59;
+  float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main() {
+  vec2 uv = vTextureCoord;
+  vec2 aspect = vec2(1.5, 1.0); // 1200 / 800
+
+  // 1. Magma Forge Heat-Haze UV Refraction
+  if (abs(uBiome - 3.0) < 0.5) {
+    float wave = sin(uv.y * 44.0 + uTime * 5.0) * 0.0014 + cos(uv.x * 30.0 - uTime * 3.6) * 0.001;
     uv.x += wave * smoothstep(0.15, 0.95, uv.y);
   }
 
-  // 2. Cyberpunk Edgerunner Overclock Glitch-Slices!
+  // 2. Cyberpunk Edgerunner Overclock Glitch-Slices
   float glitchShift = 0.0;
-  if (u_glitch > 0.01) {
-    float band = floor(uv.y * 36.0 + u_time * 18.0);
-    float rnd = hash12(vec2(band, floor(u_time * 22.0)));
-    if (rnd > 1.0 - u_glitch * 0.28) {
-      glitchShift = (rnd - 0.5) * 0.032 * u_glitch;
+  if (uGlitch > 0.01) {
+    float band = floor(uv.y * 38.0 + uTime * 18.0);
+    float rnd = hash12(vec2(band, floor(uTime * 22.0)));
+    if (rnd > 1.0 - uGlitch * 0.26) {
+      glitchShift = (rnd - 0.5) * 0.028 * uGlitch;
       uv.x += glitchShift;
     }
   }
 
-  // 2.5 GPU Radial Impact Shockwave Refraction Ring!
+  // 3. GPU Radial Impact Shockwave Refraction Ring
   float waveChroma = 0.0;
-  if (u_wave.z > 0.001) {
-    vec2 wVec = uv - u_wave.xy;
-    vec2 aspectVec = vec2(wVec.x * 1.5, wVec.y);
-    float wDist = length(aspectVec);
-    float radius = u_wave.z * 0.92;
-    float band = 1.0 - smoothstep(0.0, 0.075, abs(wDist - radius));
-    float fade = 1.0 - u_wave.z;
+  if (uWave.z > 0.001) {
+    vec2 wVec = uv - uWave.xy;
+    float wDist = length(wVec * aspect);
+    float radius = uWave.z * 0.94;
+    float band = 1.0 - smoothstep(0.0, 0.072, abs(wDist - radius));
+    float fade = 1.0 - uWave.z;
     vec2 wDir = wDist > 0.0001 ? normalize(wVec) : vec2(0.0);
-    uv -= wDir * band * fade * 0.026;
-    waveChroma = band * fade * 0.012;
+    uv -= wDir * band * fade * 0.025;
+    waveChroma = band * fade * 0.011;
   }
 
-  // 3. Radial RGB Chromatic Aberration Split
+  uv = clamp(uv, vec2(0.001), vec2(0.999));
+
+  // 4. Radial Chromatic Aberration on Impacts
   vec2 dir = uv - vec2(0.5);
-  float dist = length(dir);
-  float ca = (u_chroma * 0.0085 + abs(glitchShift) * 0.45) * (0.35 + dist * 1.35) + waveChroma;
+  float distCenter = length(dir);
+  float ca = (uChroma * 0.0075 + abs(glitchShift) * 0.4) * (0.32 + distCenter * 1.25) + waveChroma;
 
-  float r = texture(u_scene, uv + dir * ca).r;
-  float g = texture(u_scene, uv).g;
-  float b = texture(u_scene, uv - dir * ca).b;
-  vec3 sceneCol = vec3(r, g, b);
+  float r = texture(uTexture, clamp(uv + dir * ca, 0.001, 0.999)).r;
+  float g = texture(uTexture, uv).g;
+  float b = texture(uTexture, clamp(uv - dir * ca, 0.001, 0.999)).b;
+  vec3 albedo = vec3(r, g, b);
 
-  // 4. Multi-Tap Kawase-Style HDR Bloom from Lightmap + Bright Scene Highlights!
-  vec2 texel = vec2(1.0 / 600.0, 1.0 / 400.0);
-  vec3 lightCol = texture(u_light, uv).rgb * 0.36;
-  lightCol += texture(u_light, uv + vec2( texel.x * 2.5,  texel.y * 2.5)).rgb * 0.16;
-  lightCol += texture(u_light, uv + vec2(-texel.x * 2.5,  texel.y * 2.5)).rgb * 0.16;
-  lightCol += texture(u_light, uv + vec2( texel.x * 2.5, -texel.y * 2.5)).rgb * 0.16;
-  lightCol += texture(u_light, uv + vec2(-texel.x * 2.5, -texel.y * 2.5)).rgb * 0.16;
+  // 5. GPU Sobel Surface Relief -> Per-Pixel 3D Normal Map (Nx, Ny, Nz)!
+  vec2 texel = vec2(1.0 / 1200.0, 1.0 / 800.0);
+  float hL = luma(texture(uTexture, uv - vec2(texel.x * 1.5, 0.0)).rgb);
+  float hR = luma(texture(uTexture, uv + vec2(texel.x * 1.5, 0.0)).rgb);
+  float hU = luma(texture(uTexture, uv - vec2(0.0, texel.y * 1.5)).rgb);
+  float hD = luma(texture(uTexture, uv + vec2(0.0, texel.y * 1.5)).rgb);
 
-  // Screen-blend HDR dynamic lighting + controlled subtle bloom (prevents overexposing Vex!)
-  vec3 col = 1.0 - (1.0 - sceneCol) * (1.0 - clamp(lightCol * 0.92, 0.0, 0.78));
-  col += lightCol * 0.09;
+  // Mask normal bump on Vex's interior so Vex's face & eyes stay ultra-clean and readable!
+  float pDist = length((uv - uPlayerMask.xy) * aspect);
+  float playerBodyProtect = smoothstep(uPlayerMask.z * 0.85, uPlayerMask.z * 1.55, pDist);
+  float bumpScale = mix(0.45, 2.85, playerBodyProtect);
+  vec3 normal = normalize(vec3((hL - hR) * bumpScale, (hU - hD) * bumpScale, 1.0));
 
-  // 5. Sandevistan / Chrono Bullet-Time Iridescent Grading
-  if (u_chrono > 0.01) {
-    vec3 luma = vec3(dot(col, vec3(0.299, 0.587, 0.114)));
-    vec3 sandeTint = vec3(1.05, 0.92, 0.55) + 0.14 * cos(u_time * 8.0 + uv.xyx * 4.0 + vec3(0.0, 2.0, 4.0));
-    col = mix(col, mix(luma, col, 0.65) * sandeTint, u_chrono * 0.55);
+  // Sample 2D Shadow Occlusion (R = shadow visibility 0..1, GBA = soft emissive bounce)
+  vec4 shadowSample = texture(uShadowTex, uv);
+  float shadowVis = mix(1.0, shadowSample.a, playerBodyProtect);
+
+  // 6. Custom Multi-Point 3D Normal-Mapped Lighting (Lambertian Diffuse + Blinn-Phong Specular!)
+  // Rich atmospheric base illumination so colors stay crisp & deep
+  vec3 ambient = vec3(0.76, 0.80, 0.88);
+  if (abs(uBiome - 1.0) < 0.5) ambient = vec3(0.72, 0.84, 0.95);
+  else if (abs(uBiome - 2.0) < 0.5) ambient = vec3(0.74, 0.86, 0.75);
+  else if (abs(uBiome - 3.0) < 0.5) ambient = vec3(0.86, 0.74, 0.70);
+  else if (abs(uBiome - 4.0) < 0.5) ambient = vec3(0.78, 0.76, 0.94);
+  else if (abs(uBiome - 5.0) < 0.5) ambient = vec3(0.74, 0.70, 0.88);
+
+  vec3 diffuseAccum = vec3(0.0);
+  vec3 specAccum = vec3(0.0);
+  vec3 viewDir = vec3(0.0, 0.0, 1.0);
+  int count = int(uLightCount + 0.5);
+
+  for (int i = 0; i < 16; i++) {
+    if (i >= count) break;
+    vec4 lp = uLightPos[i];
+    vec4 lc = uLightCol[i];
+    bool isPlayerSrc = lc.w < 0.0;
+    float intensity = abs(lc.w);
+
+    vec2 delta = (lp.xy - uv) * aspect;
+    float d2d = length(delta);
+    if (d2d >= lp.w) continue;
+
+    // Smooth physical inverse-square-like cubic window attenuation
+    float normD = clamp(d2d / max(0.001, lp.w), 0.0, 1.0);
+    float atten = (1.0 - normD * normD);
+    atten *= atten;
+
+    // STRICT ANTI-GLOW ON PLAYER: Vex's own light illuminates walls/platforms/enemies, ZERO self-whiteout!
+    if (isPlayerSrc) {
+      atten *= playerBodyProtect * shadowVis;
+    } else {
+      // External lights (lanterns, crystals, lasers, explosions) also don't wash out Vex's core
+      atten *= mix(0.22, 1.0, playerBodyProtect);
+    }
+
+    vec3 lightVec = normalize(vec3(delta, lp.z));
+    float ndotl = max(dot(normal, lightVec), 0.0);
+
+    // Blinn-Phong metallic/wet bevel specular glint on edges!
+    vec3 halfVec = normalize(lightVec + viewDir);
+    float edgeMask = clamp(length(vec2(hL - hR, hU - hD)) * 3.2, 0.0, 1.0);
+    float spec = pow(max(dot(normal, halfVec), 0.0), 26.0) * edgeMask * 0.65;
+
+    diffuseAccum += lc.rgb * (ndotl * intensity * atten);
+    specAccum += lc.rgb * (spec * intensity * atten);
   }
 
-  // 6. Frost Vaults Crystalline Rim & Overdrive Fever Golden Edge
-  if (u_biome == 1) {
-    float frostEdge = smoothstep(0.42, 0.78, dist);
-    col += vec3(0.10, 0.32, 0.48) * frostEdge * 0.42;
+  // Physically shaded color: Albedo * (Ambient + 3D Normal-Mapped Diffuse) + Crisp Bevel Specular!
+  // Notice: Vex (where playerBodyProtect == 0) keeps 100% pure crisp un-washed sprite colors!
+  vec3 litScene = albedo * mix(vec3(1.0), ambient + diffuseAccum * 0.88, playerBodyProtect) + specAccum * 0.42;
+
+  // 7. Subtle Volumetric Diagonal Cavern Shaft God-Rays (background atmosphere only, masked off Vex!)
+  float rayCoord = uv.x * 3.6 - uv.y * 1.15 + sin(uTime * 0.35) * 0.12;
+  float rays = pow(0.5 + 0.5 * sin(rayCoord * 6.2831), 5.0) * (1.0 - smoothstep(0.05, 0.88, uv.y));
+  vec3 rayCol = abs(uBiome - 3.0) < 0.5 ? vec3(1.0, 0.45, 0.15)
+              : abs(uBiome - 1.0) < 0.5 ? vec3(0.4, 0.88, 1.0)
+              : vec3(0.22, 0.85, 0.95);
+  float bgMask = (1.0 - smoothstep(0.08, 0.32, luma(albedo))) * playerBodyProtect;
+  vec3 col = litScene + rayCol * rays * 0.055 * bgMask;
+
+  // 8. Sandevistan Bullet-Time & Overdrive Edge Rim (never washes center!)
+  if (uChrono > 0.01) {
+    vec3 lum = vec3(luma(col));
+    vec3 sandeTint = vec3(1.04, 0.93, 0.58) + 0.12 * cos(uTime * 8.0 + uv.xyx * 4.0 + vec3(0.0, 2.0, 4.0));
+    col = mix(col, mix(lum, col, 0.68) * sandeTint, uChrono * 0.48);
   }
-  if (u_fever > 0.01) {
-    float pulse = 0.5 + 0.5 * sin(u_time * 14.0);
-    float edge = smoothstep(0.46, 0.74, dist);
-    col += vec3(1.0, 0.76, 0.18) * edge * (0.22 + 0.14 * pulse) * u_fever;
+  if (uFever > 0.01) {
+    float pulse = 0.5 + 0.5 * sin(uTime * 14.0);
+    float edge = smoothstep(0.48, 0.78, distCenter);
+    col += vec3(1.0, 0.76, 0.18) * edge * (0.18 + 0.10 * pulse) * uFever;
   }
 
-  // 7. Crisp Cinema Vignette
-  float vig = smoothstep(0.86, 0.36, dist);
-  col *= mix(0.52, 1.04, vig);
+  // 9. Cinema Depth Vignette & ACES Contrast Polish
+  float vig = smoothstep(0.92, 0.36, distCenter);
+  col *= mix(0.56, 1.03, vig);
+  col = mix(col, acesFilmic(col * 1.06), 0.32);
 
-  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-}`;
+  finalColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
 
 export class WebGLPostFX {
-  private gl: WebGL2RenderingContext | null = null;
-  private prog: WebGLProgram | null = null;
-  private texScene: WebGLTexture | null = null;
-  private texLight: WebGLTexture | null = null;
-  private vao: WebGLVertexArrayObject | null = null;
-  private locs: Record<string, WebGLUniformLocation | null> = {};
+  private renderer: WebGLRenderer | null = null;
+  private stage: Container | null = null;
+  private sceneSource: CanvasSource | null = null;
+  private shadowSource: CanvasSource | null = null;
+  private uniforms: UniformGroup | null = null;
+  private lightPosData = new Float32Array(MAX_GPU_LIGHTS * 4);
+  private lightColData = new Float32Array(MAX_GPU_LIGHTS * 4);
+
   public enabled = false;
+  public initializing = false;
 
-  init(displayCanvas: HTMLCanvasElement): boolean {
-    const gl = displayCanvas.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'high-performance',
-    });
-    if (!gl) return false;
+  init(
+    displayCanvas: HTMLCanvasElement,
+    sceneCanvas: HTMLCanvasElement,
+    shadowCanvas: HTMLCanvasElement
+  ): boolean {
+    if (this.enabled || this.initializing) return true;
+    this.initializing = true;
 
-    const vs = this.compile(gl, gl.VERTEX_SHADER, VERT_SRC);
-    const fs = this.compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) return false;
+    const renderer = new WebGLRenderer();
+    renderer
+      .init({
+        canvas: displayCanvas,
+        width: W,
+        height: H,
+        resolution: 1,
+        antialias: false,
+        powerPreference: 'high-performance',
+        backgroundAlpha: 1,
+        clearBeforeRender: false,
+      })
+      .then(() => {
+        this.sceneSource = new CanvasSource({
+          resource: sceneCanvas,
+          scaleMode: 'linear',
+        });
+        this.shadowSource = new CanvasSource({
+          resource: shadowCanvas,
+          scaleMode: 'linear',
+        });
 
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+        const sceneTex = new Texture({ source: this.sceneSource });
+        const sceneSprite = new Sprite(sceneTex);
+        sceneSprite.width = W;
+        sceneSprite.height = H;
 
-    this.gl = gl;
-    this.prog = prog;
+        this.uniforms = new UniformGroup({
+          uTime: { value: 0, type: 'f32' },
+          uChroma: { value: 0, type: 'f32' },
+          uGlitch: { value: 0, type: 'f32' },
+          uBiome: { value: 0, type: 'f32' },
+          uFever: { value: 0, type: 'f32' },
+          uChrono: { value: 0, type: 'f32' },
+          uWave: { value: new Float32Array([0.5, 0.5, 0]), type: 'vec3<f32>' },
+          uPlayerMask: { value: new Float32Array([0.5, 0.5, 0.032]), type: 'vec3<f32>' },
+          uLightCount: { value: 0, type: 'f32' },
+          uLightPos: { value: this.lightPosData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
+          uLightCol: { value: this.lightColData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
+        });
 
-    const vao = gl.createVertexArray()!;
-    gl.bindVertexArray(vao);
-    const buf = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const posLoc = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-    this.vao = vao;
+        const glProgram = GlProgram.from({
+          vertex: defaultFilterVert,
+          fragment: CUSTOM_PIXILIGHT_FRAG,
+          name: 'abyssal-pixi-deferred-normal-lights',
+          preferredFragmentPrecision: 'highp',
+        });
 
-    this.texScene = this.createTex(gl);
-    this.texLight = this.createTex(gl);
+        const deferredLightFilter = new Filter({
+          glProgram,
+          resources: {
+            lightUniforms: this.uniforms,
+            uShadowTex: this.shadowSource,
+            uShadowTexSampler: this.shadowSource.style,
+          },
+        });
 
-    gl.useProgram(prog);
-    for (const u of ['u_scene', 'u_light', 'u_time', 'u_chroma', 'u_glitch', 'u_biome', 'u_fever', 'u_chrono', 'u_wave']) {
-      this.locs[u] = gl.getUniformLocation(prog, u);
-    }
-    gl.uniform1i(this.locs.u_scene, 0);
-    gl.uniform1i(this.locs.u_light, 1);
+        const stage = new Container();
+        stage.addChild(sceneSprite);
+        stage.filters = [deferredLightFilter];
 
-    this.enabled = true;
+        this.renderer = renderer;
+        this.stage = stage;
+        this.enabled = true;
+        this.initializing = false;
+      })
+      .catch((err) => {
+        console.warn('PixiJS WebGLRenderer init fallback:', err);
+        this.initializing = false;
+        this.enabled = false;
+      });
+
     return true;
   }
 
-  private compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.warn('Shader compile error:', gl.getShaderInfoLog(s));
-      return null;
-    }
-    return s;
-  }
-
-  private createTex(gl: WebGL2RenderingContext): WebGLTexture {
-    const t = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return t;
-  }
-
   present(
-    sceneCanvas: HTMLCanvasElement,
-    lightCanvas: HTMLCanvasElement,
+    lights: readonly GpuPointLight[],
+    playerScreenX: number,
+    playerScreenY: number,
+    playerRadiusPx: number,
     time: number,
     chroma: number,
     glitch: number,
@@ -211,29 +332,48 @@ export class WebGLPostFX {
     waveY = 0.5,
     waveProg = 0
   ): void {
-    const gl = this.gl;
-    if (!gl || !this.prog) return;
+    if (!this.enabled || !this.renderer || !this.stage || !this.sceneSource || !this.shadowSource || !this.uniforms) {
+      return;
+    }
 
-    gl.viewport(0, 0, W, H);
-    gl.useProgram(this.prog);
+    this.sceneSource.update();
+    this.shadowSource.update();
 
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.texScene);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sceneCanvas);
+    const u = this.uniforms.uniforms as any;
+    u.uTime = time;
+    u.uChroma = chroma;
+    u.uGlitch = glitch;
+    u.uBiome = biomeIdx;
+    u.uFever = feverActive ? 1.0 : 0.0;
+    u.uChrono = chronoActive ? 1.0 : 0.0;
 
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.texLight);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lightCanvas);
+    u.uWave[0] = waveX;
+    u.uWave[1] = waveY;
+    u.uWave[2] = waveProg;
 
-    gl.uniform1f(this.locs.u_time, time);
-    gl.uniform1f(this.locs.u_chroma, chroma);
-    gl.uniform1f(this.locs.u_glitch, glitch);
-    gl.uniform1i(this.locs.u_biome, biomeIdx);
-    gl.uniform1f(this.locs.u_fever, feverActive ? 1.0 : 0.0);
-    gl.uniform1f(this.locs.u_chrono, chronoActive ? 1.0 : 0.0);
-    gl.uniform3f(this.locs.u_wave, waveX, waveY, waveProg);
+    u.uPlayerMask[0] = playerScreenX / W;
+    u.uPlayerMask[1] = playerScreenY / H;
+    u.uPlayerMask[2] = (playerRadiusPx / H) * 1.15;
 
-    gl.bindVertexArray(this.vao);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const count = Math.min(MAX_GPU_LIGHTS, lights.length);
+    u.uLightCount = count;
+
+    for (let i = 0; i < count; i++) {
+      const L = lights[i];
+      const base = i * 4;
+      this.lightPosData[base] = L.x / W;
+      this.lightPosData[base + 1] = L.y / H;
+      this.lightPosData[base + 2] = L.z / H;
+      this.lightPosData[base + 3] = L.radius / H;
+
+      this.lightColData[base] = L.r;
+      this.lightColData[base + 1] = L.g;
+      this.lightColData[base + 2] = L.b;
+      // Negative intensity signals player light in GLSL so it never washes out Vex!
+      this.lightColData[base + 3] = L.isPlayerLight ? -Math.abs(L.intensity) : Math.abs(L.intensity);
+    }
+
+    this.uniforms.update();
+    this.renderer.render({ container: this.stage });
   }
 }
