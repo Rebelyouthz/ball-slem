@@ -308,11 +308,24 @@ export class AudioEngine {
     this.playNoise(0.09, 2600, 0.18, 'bandpass', x);
   }
 
-  playCyberWeapon(kind: 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw', x = W / 2): void {
+  playCyberWeapon(kind: 'pistol' | 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw', x = W / 2): void {
     if (!this.ctx || this.muted || !this.impactBus) return;
     const t = this.ctx.currentTime;
     const dest = this.panNode(x, this.impactBus);
-    if (kind === 'shotgun') {
+    if (kind === 'pistol') {
+      this.playNoise(0.085, 1650, 0.28, 'bandpass', x, true);
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(340, t);
+      o.frequency.exponentialRampToValueAtTime(78, t + 0.08);
+      g.gain.setValueAtTime(0.28, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      o.connect(g);
+      g.connect(dest);
+      o.start(t);
+      o.stop(t + 0.095);
+    } else if (kind === 'shotgun') {
       this.playNoise(0.18, 950, 0.44, 'lowpass', x, true);
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();

@@ -54,6 +54,8 @@ import {
   getDifficultySvg,
   getStoryCharacterSvg,
   getQuestEmblemSvg,
+  getLevelUpCrestSvg,
+  getHudWeaponBadgeSvg,
 } from '../rendering/MenuArtwork';
 
 const SLOTS_ORDER: SlimewareSlot[] = ['core', 'thrusters', 'weapon', 'membrane', 'optics', 'wetware'];
@@ -85,8 +87,10 @@ export class UIController {
   private rwCanvas!: HTMLCanvasElement;
   private rwCtx!: CanvasRenderingContext2D;
 
-  // Dopamine Reward Showcase State
+  // Dopamine Reward Showcase State + FIFO Queue (Never misses or overwrites Chest / Level-Up rewards!)
   private rewardOpen = false;
+  private rewardQueue: RewardShowcasePayload[] = [];
+  private pendingLevelUpDraft = false;
   private rewardTimer = 0;
   private rewardAccent = '#2ef79f';
   private prevModeBeforeReward: GameSimulation['mode'] = 'playing';
@@ -103,6 +107,7 @@ export class UIController {
       'hud-quest-pill', 'hud-quest-title', 'hud-quest-prog', 'hud-quest-fill',
       'boss-bar-wrap', 'boss-title', 'boss-hp-fill',
       'hud-gold', 'hud-keys', 'hud-gems', 'btn-audio', 'btn-pause',
+      'hud-loadout-pill', 'hud-wpn-svg', 'hud-wpn-name', 'hud-stomp-tag',
       'combo-box', 'combo-rank', 'combo-sub', 'combo-bar-fill',
       'comms-box', 'comms-avatar', 'comms-speaker', 'comms-text',
       'gauge-top-lbl', 'gauge-fill', 'gauge-dot', 'gauge-next-lbl',
@@ -269,7 +274,13 @@ export class UIController {
     bus.on('boss:defeated', () => {
       this.el['boss-bar-wrap'].classList.remove('show');
     });
-    bus.on('levelup:draft', () => this.openLevelUpDraftModal());
+    bus.on('levelup:draft', () => {
+      if (this.rewardOpen) {
+        this.pendingLevelUpDraft = true;
+      } else {
+        this.openLevelUpDraftModal();
+      }
+    });
     bus.on('outpost:arrived', () => this.openOutpostModal());
     bus.on('screen:changed', ({ top }) => {
       if (top === 'gameover') this.showGameOverModal('gameover');
@@ -303,11 +314,11 @@ export class UIController {
 
     if (this.el['title-controls-grid']) {
       this.el['title-controls-grid'].innerHTML = `
-        <div class="ctrl-item"><kbd>${input.glyph('move')}</kbd> <span style="color:#64748b;font-size:10px;">(${input.deviceLabel()})</span><br/>Rulla, Snabbdyk i luckor & Sikta 360°-Dash</div>
-        <div class="ctrl-item"><kbd>${input.glyph('jump')}</kbd> & <kbd>${input.glyph('dash')}</kbd><br/>Hoppa / <b>Super Mario-Flipsnurr</b> & <b>Vector-Dash</b></div>
-        <div class="ctrl-item"><kbd>${input.glyph('fire')}</kbd><br/>Skjut <b>Inbäddat Cyber-Vapen</b> (Rekyl-lyft!)</div>
+        <div class="ctrl-item"><kbd>${input.glyph('move')}</kbd> <span style="color:#64748b;font-size:10px;">(${input.deviceLabel()})</span><br/>Rulla, Snabbdyk i luckor [Ner] & Sikta Dash</div>
+        <div class="ctrl-item"><kbd>${input.glyph('jump')}</kbd> & <kbd>${input.glyph('dash')}</kbd><br/>Hoppa (håll för högre) / <b>Mario-Flipsnurr</b> & <b>Dash</b></div>
+        <div class="ctrl-item"><kbd>${input.glyph('fire')}</kbd><br/>Skjut <b>Enkel Gruvpistol → Cyber-Vapen</b></div>
         <div class="ctrl-item"><kbd>${input.glyph('grapple')}</kbd><br/><b>Sticky Grapple-Whip</b> & Mech-Kapning</div>
-        <div class="ctrl-item"><kbd>${input.glyph('slam')}</kbd> & <kbd>${input.glyph('chrono')}</kbd><br/><b>Meteor Dive</b> (krossar spröda golv) & <b>Chrono-Parry</b></div>
+        <div class="ctrl-item"><kbd>${input.glyph('slam')}</kbd> & <kbd>${input.glyph('chrono')}</kbd><br/><b>Stomp-Dash Nedåt</b> (Lås upp i Labb 9!) & <b>Chrono-Parry</b></div>
         <div class="ctrl-item"><kbd>${pKey}</kbd><br/><b>Pausa</b> & Kontroll-inställningar</div>`;
     }
   }
@@ -662,6 +673,36 @@ export class UIController {
     this.setDirtyText('hud-keys', rpg.keys);
     this.setDirtyText('hud-gems', rpg.gems);
     this.setDirtyText('hud-zone', ZONES[this.sim.zoneIdx].name);
+
+    // Sync Live Equipped Weapon Emblem & Stomp-Dash Unlock Status!
+    const stats = rpg.getStats();
+    const wpnEq = slimeware.getEquipped('weapon');
+    const wpnKey = `${stats.sw.weaponKind}_${stats.pistolMk}_${slimeware.getLevel(wpnEq.id)}`;
+    if (this.lastCache['hudWpnKey'] !== wpnKey) {
+      this.lastCache['hudWpnKey'] = wpnKey;
+      if (this.el['hud-wpn-svg']) {
+        this.el['hud-wpn-svg'].innerHTML = getHudWeaponBadgeSvg(stats.sw.weaponKind, stats.pistolMk, 24);
+      }
+      if (this.el['hud-wpn-name']) {
+        const wTitle =
+          stats.sw.weaponKind === 'pistol'
+            ? stats.pistolMk >= 5
+              ? 'Guld-Magnum Mk.5'
+              : stats.pistolMk >= 3
+              ? `Dubbelpistol Mk.${stats.pistolMk}`
+              : `Enkel Pistol Mk.${stats.pistolMk}`
+            : `${wpnEq.name.split(' ')[0]} Mk.${slimeware.getLevel(wpnEq.id)}`;
+        this.el['hud-wpn-name'].textContent = wTitle;
+      }
+    }
+    if (this.el['hud-stomp-tag']) {
+      const unlocked = stats.stompDashTier > 0;
+      this.el['hud-stomp-tag'].classList.toggle('locked', !unlocked);
+      this.setDirtyText(
+        'hud-stomp-tag',
+        unlocked ? `☄ Stomp LV.${stats.stompDashTier} [${input.glyph('slam')}]` : '🔒 Stomp Låst'
+      );
+    }
   }
 
   // ================= 1. CLEAN AAA TITLE SCREEN (WITH 3 DIFFICULTIES & STORY BRIEF!) =================
@@ -919,9 +960,9 @@ export class UIController {
     const gold = saveStore.data.gold;
     const evo = storyRewards.computeVisualEvolutionTier();
     const evoTitles = [
-      'STEG 0: Svag Bio-Prototyp (Liten kropp & enkel kärna)',
-      'STEG 1: Stabiliserad Cell (Glödande reaktorring & förstärkt pipa)',
-      'STEG 2: Vektor-Muterad (Synliga sido-thrusters & inre bio-nerver)',
+      'STEG 0: Helt Naken Slemboll + Enkel Gruvpistol Mk.1 (Inga implantat)',
+      'STEG 1: Förstärkt Cell (Första spänsten, Stomp-Dash eller trimmad pistol)',
+      'STEG 2: Vektor-Muterad (Synliga sido-thrusters, inre bio-nerver & tyngre vapen)',
       'STEG 3: Cyber-Bepansrad (Ryggfena, visir-pansar & dubbelpipig kylmantel)',
       'STEG 4: APEX OMEGA-FORM (Fullt utbyggda jetvingar, gyro-krona & tung kanon!)',
     ];
@@ -1275,12 +1316,13 @@ export class UIController {
   }
 
   private getImplantShardCost(imp: ImplantDef): number {
-    return Math.max(12, Math.round(imp.costGems * 0.55));
+    return Math.max(6, Math.round(imp.costGems * 0.5));
   }
 
   private getImplantUpgradeShardCost(imp: ImplantDef): number {
     const lvl = slimeware.getLevel(imp.id);
-    return Math.round(10 + lvl * 9);
+    if (imp.id === 'wpn_pistol') return Math.round(5 + lvl * 6);
+    return Math.round(8 + lvl * 8);
   }
 
   private renderRipperLists(): void {
@@ -1343,6 +1385,7 @@ export class UIController {
 
         const owned = slimeware.unlocked.has(imp.id);
         const equipped = slimeware.equipped[imp.slot] === imp.id;
+        const isNakedEmpty = imp.chromeLoad === 0 && imp.id !== 'wpn_pistol';
         const lvl = slimeware.getLevel(imp.id);
         const buyShards = this.getImplantShardCost(imp);
         const upShards = this.getImplantUpgradeShardCost(imp);
@@ -1351,6 +1394,8 @@ export class UIController {
           ? `OPERERA IN (${buyShards} Ω)`
           : !equipped
           ? 'MONTERA (ÄGD)'
+          : isNakedEmpty
+          ? 'NAKEN BAS (0 MW) ✓'
           : lvl < 5
           ? `TRIMMA MK.${lvl + 1} (${upShards} Ω)`
           : 'MAXAD MK.V ✓';
@@ -1361,14 +1406,14 @@ export class UIController {
             <div class="card-art-box">${getImplantSvg(imp, 58)}</div>
             <div style="flex:1;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span style="font-size:14px;font-weight:950;color:${imp.color};">${imp.name} ${owned ? `(MK.${lvl})` : ''}</span>
+                <span style="font-size:14px;font-weight:950;color:${imp.color};">${imp.name} ${owned && !isNakedEmpty ? `(MK.${lvl})` : ''}</span>
                 <span style="font-size:9.5px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,0.07);color:${rCol};font-weight:900;">${imp.rarity.toUpperCase()} • ${imp.chromeLoad} MW</span>
               </div>
               <div style="font-size:10.5px;font-weight:900;color:#ffbe3b;margin-top:2px;">${imp.tagline}</div>
               ${renderStatLinesHtml(compareImplantStats(imp))}
             </div>
           </div>
-          <button type="button" class="btn-pill ${equipped && lvl < 5 ? 'warn' : 'accent'}" style="flex-shrink:0;">${btnLabel}</button>
+          <button type="button" class="btn-pill ${equipped && !isNakedEmpty && lvl < 5 ? 'warn' : 'accent'}" style="flex-shrink:0;">${btnLabel}</button>
         </div>`;
       })
       .join('');
@@ -1402,6 +1447,10 @@ export class UIController {
     const preDiffStats = compareImplantStats(def);
 
     if (isEquipped && wasOwned) {
+      if (def.chromeLoad === 0 && def.id !== 'wpn_pistol') {
+        sfx.playUiMove();
+        return;
+      }
       const lvl = slimeware.getLevel(def.id);
       const cost = this.getImplantUpgradeShardCost(def);
       if (lvl >= 5 || saveStore.data.coreShards < cost) {
@@ -1613,12 +1662,22 @@ export class UIController {
     coach.completeCurrent(false);
     this.el['levelup-modal'].classList.remove('show');
     this.overlay = 'none';
-    this.sim.mode = 'playing';
-    this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.75);
-    this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.25);
-    sfx.playDopamineReward('standard');
-    input.rumble(0.45, 0.7, 130);
     this.syncHUD();
+
+    // ★ ALWAYS PRESENT CELEBRATORY LEVEL-UP REWARD SCREEN WITH EMBLEM & GREEN STAT DIFFS! ★
+    this.prevModeBeforeReward = 'playing';
+    this.showRewardShowcase({
+      category: `⬆ LEVEL ${rpg.level} UPPNÅDD // NY MUTATION!`,
+      title: n.name,
+      subtitle: `${n.branch.toUpperCase()} • +6 MAX HP • +24 HP LÄKNING`,
+      svgHtml: getLevelUpCrestSvg(rpg.level, n.color, 96),
+      accentColor: n.color,
+      tier: 'epic',
+      stats: [
+        { tone: 'up', text: `Level ${rpg.level} Bonus: +6 Max HP (Nu: ${rpg.maxHp} HP) & +24 HP Läkning` },
+        ...getSkillStatLines(n),
+      ],
+    });
   }
 
   // ================= 4. CLEAN TAB-FREE OUTPOST CHECKPOINT STATION =================
@@ -2037,14 +2096,30 @@ export class UIController {
     });
   }
 
-  // ================= 7. DOPAMINE REWARD SHOWCASE SCREEN =================
+  // ================= 7. DOPAMINE REWARD SHOWCASE SCREEN (WITH FIFO QUEUE!) =================
   showRewardShowcase(payload: RewardShowcasePayload): void {
-    if (!this.rewardOpen) {
-      this.prevModeBeforeReward = this.sim.mode;
-      if (this.sim.mode === 'playing') {
-        this.sim.mode = 'paused';
-      }
+    if (this.rewardOpen) {
+      // Queue cleanly so simultaneous Chest + Level-Up rewards NEVER overwrite each other!
+      this.rewardQueue.push(payload);
+      this.refreshRewardOkButtonLabel();
+      return;
     }
+    this.prevModeBeforeReward = this.sim.mode;
+    if (this.sim.mode === 'playing') {
+      this.sim.mode = 'paused';
+    }
+    this.presentRewardPayloadNow(payload);
+  }
+
+  private refreshRewardOkButtonLabel(): void {
+    if (!this.el['btn-reward-ok']) return;
+    const k = input.device === 'kb' ? 'SPACE / KLICK' : input.glyph('jump');
+    const more = this.rewardQueue.length + (this.pendingLevelUpDraft ? 1 : 0);
+    this.el['btn-reward-ok'].textContent =
+      more > 0 ? `NÄSTA BELÖNING (+${more} KVAR) [${k}]` : `GRYMT! FORTSÄTT [${k}]`;
+  }
+
+  private presentRewardPayloadNow(payload: RewardShowcasePayload): void {
     this.rewardOpen = true;
     this.rewardTimer = 0;
     this.rewardAccent = payload.accentColor || '#2ef79f';
@@ -2061,10 +2136,7 @@ export class UIController {
     if (this.el['rw-subtitle']) this.el['rw-subtitle'].textContent = payload.subtitle;
     if (this.el['rw-icon-slot']) this.el['rw-icon-slot'].innerHTML = payload.svgHtml;
     if (this.el['rw-stats']) this.el['rw-stats'].innerHTML = renderStatLinesHtml(payload.stats);
-    if (this.el['btn-reward-ok']) {
-      const k = input.device === 'kb' ? 'SPACE / KLICK' : input.glyph('jump');
-      this.el['btn-reward-ok'].textContent = `GRYMT! FORTSÄTT [${k}]`;
-    }
+    this.refreshRewardOkButtonLabel();
 
     const palette = [this.rewardAccent, '#2ef79f', '#38e8ff', '#ffbe3b', '#f0abfc', '#ffffff'];
     this.rwSparks = [];
@@ -2096,13 +2168,30 @@ export class UIController {
 
   dismissRewardShowcase(): void {
     if (!this.rewardOpen) return;
+
+    // 1. Pop next queued Reward Screen if multiple rewards triggered together!
+    if (this.rewardQueue.length > 0) {
+      const next = this.rewardQueue.shift()!;
+      this.presentRewardPayloadNow(next);
+      return;
+    }
+
     this.rewardOpen = false;
     this.el['reward-showcase']?.classList.remove('show');
     sfx.playUiMove();
+
+    // 2. If a Level-Up Draft arrived while viewing a Chest Reward Screen, open it right now!
+    if (this.pendingLevelUpDraft && rpg.pendingSkillChoices.length > 0) {
+      this.pendingLevelUpDraft = false;
+      this.openLevelUpDraftModal();
+      return;
+    }
+    this.pendingLevelUpDraft = false;
+
     if (this.prevModeBeforeReward === 'playing' && this.overlay === 'none') {
       this.sim.mode = 'playing';
-      this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.75);
-      this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.25);
+      this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.85);
+      this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.28);
     } else {
       this.sim.mode = this.prevModeBeforeReward;
     }

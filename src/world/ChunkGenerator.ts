@@ -460,16 +460,17 @@ export class ChunkDirector {
         icicles.push({ x: px + pw * 0.5, y: startY + 26, vy: 0, state: 'hanging', timer: 0.32, broken: false });
       }
 
-      if (type !== 'lava' && type !== 'bounce' && pw > 112 && rng.chance(0.46)) {
+      if (type !== 'lava' && type !== 'bounce' && pw > 112 && rng.chance(0.32)) {
         const pr = rng.next();
         let ptype: PropType = 'crate';
-        if (pr < 0.20) ptype = 'tnt';
-        else if (pr < 0.40) ptype = 'crystal';
-        else if (pr < 0.56) ptype = 'chest_wood';
-        else if (pr < 0.70) ptype = 'vent';
-        else if (pr < 0.82 && depth > 70) ptype = 'chest_gold';
-        else if (pr < 0.91 && depth > 180) ptype = depth > 950 && rng.chance(0.22) ? 'chest_mythic' : 'chest_cyber';
-        else if (pr < 0.96 && depth > 220) ptype = 'relic';
+        if (pr < 0.24) ptype = 'crate';
+        else if (pr < 0.44) ptype = 'tnt';
+        else if (pr < 0.66) ptype = 'crystal';
+        else if (pr < 0.80) ptype = 'vent';
+        else if (pr < 0.90) ptype = 'chest_wood';
+        else if (pr < 0.955 && depth > 65) ptype = 'chest_gold';
+        else if (pr < 0.988 && depth > 170) ptype = depth > 950 && rng.chance(0.25) ? 'chest_mythic' : 'chest_cyber';
+        else if (depth > 280) ptype = 'relic';
         props.push({
           type: ptype,
           x: px + rng.range(32, pw - 32),
@@ -481,16 +482,16 @@ export class ChunkDirector {
         });
       }
 
-      if (rng.chance(0.56)) {
+      if (rng.chance(0.28)) {
         const rr = rng.next();
         let kind: PickupKind = 'gold';
-        if (rr < 0.34) kind = 'gold';
-        else if (rr < 0.62) kind = 'gem';
-        else if (rr < 0.73 && depth > 45) kind = 'key';
-        else if (rr < 0.81 && depth > 160) kind = 'shard';
-        else if (rr < 0.90) kind = 'heal';
-        else if (rr < 0.95) kind = 'chrono';
-        else kind = 'shield';
+        if (rr < 0.38) kind = 'gold';
+        else if (rr < 0.68) kind = 'gem';
+        else if (rr < 0.78 && depth > 55) kind = 'key';
+        else if (rr < 0.84 && depth > 200) kind = 'shard';
+        else if (rr < 0.93) kind = 'heal';
+        else if (rr < 0.97 && depth > 150) kind = 'chrono';
+        else if (depth > 150) kind = 'shield';
         pickups.push({
           x: px + pw * 0.5 + rng.range(-pw * 0.2, pw * 0.2),
           y: startY - 28,

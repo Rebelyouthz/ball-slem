@@ -417,6 +417,26 @@ export function getImplantSvg(def: ImplantDef, size = 54): string {
       art = `<circle cx="32" cy="32" r="16" fill="none" stroke="${c}" stroke-width="3"/>
              <circle cx="32" cy="32" r="8" fill="${c}"/><path d="M32,10 v8 M32,46 v8 M10,32 h8 M46,32 h8" stroke="#ecfeff" stroke-width="2.4" stroke-linecap="round"/>`;
       break;
+    case 'core_naked':
+      art = `<circle cx="32" cy="32" r="15" fill="rgba(46,247,159,0.2)" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/>
+             <circle cx="32" cy="32" r="6" fill="${c}" opacity="0.7"/>`;
+      break;
+    case 'thr_naked':
+      art = `<ellipse cx="32" cy="35" rx="16" ry="11" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/>
+             <circle cx="32" cy="35" r="4" fill="${c}"/>`;
+      break;
+    case 'mem_naked':
+      art = `<circle cx="32" cy="33" r="17" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      break;
+    case 'opt_naked':
+      art = `<circle cx="25" cy="32" r="5" fill="#fff"/><circle cx="26" cy="32" r="2.2" fill="#041318"/>
+             <circle cx="39" cy="32" r="5" fill="#fff"/><circle cx="40" cy="32" r="2.2" fill="#041318"/>`;
+      break;
+    case 'wpn_pistol':
+      art = `<path d="M16,24 H44 V32 H28 L24,45 H15 L18,32 H16 Z" fill="#475569" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+             <rect x="40" y="21" width="3" height="3" fill="#fde047"/>
+             <circle cx="50" cy="28" r="3" fill="#fde047"/>`;
+      break;
     case 'core_sandevistan':
       art = `<polygon points="32,9 46,24 38,24 45,39 29,39 35,55 19,34 28,34 20,21" fill="${c}" stroke="#fff" stroke-width="1.6"/>
              <circle cx="32" cy="32" r="21" fill="none" stroke="#38e8ff" stroke-width="2" stroke-dasharray="6 4"/>`;
@@ -824,7 +844,13 @@ export function getMetaUpgradeSvg(iconType: string, color: string, size = 50): s
            <text x="27" y="38" text-anchor="middle" fill="#78350f" font-size="13" font-weight="950">G</text>`,
     key: `<circle cx="22" cy="32" r="9" fill="none" stroke="${color}" stroke-width="3.6"/>
           <path d="M31,32 H50 M41,32 V40 M48,32 V43" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>`,
-    weapon: `<rect x="12" y="25" width="26" height="8" rx="2" fill="${color}"/><polygon points="40,21 53,16 48,29 53,42 40,37" fill="#fde047"/>`,
+    weapon: `<path d="M14,24 H42 V32 H27 L23,44 H15 L18,32 H14 Z" fill="${color}" stroke="#fff" stroke-width="1.6"/>
+             <polygon points="45,23 54,19 50,28 54,36 45,32" fill="#fde047"/>`,
+    jump: `<path d="M22,48 L42,43 L22,38 L42,33 L24,28" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+           <polygon points="32,11 22,23 28,23 28,29 36,29 36,23 42,23" fill="#fff"/>`,
+    stomp: `<rect x="12" y="43" width="16" height="7" rx="2" transform="rotate(-14 20 46)" fill="#64748b" stroke="#fff" stroke-width="1.2"/>
+            <rect x="36" y="43" width="16" height="7" rx="2" transform="rotate(14 44 46)" fill="#64748b" stroke="#fff" stroke-width="1.2"/>
+            <polygon points="32,42 21,25 27,25 27,12 37,12 37,25 43,25" fill="${color}" stroke="#fff" stroke-width="1.6"/>`,
     air: `<path d="M14,38 Q32,14 50,26 M18,46 Q34,28 48,38" fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round"/>
           <polygon points="32,11 26,20 38,20" fill="#fff"/>`,
     magnet: `<path d="M19,16 V33 C19,42 45,42 45,33 V16" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>
@@ -968,6 +994,50 @@ export function getQuestEmblemSvg(isMain: boolean, color: string, size = 46): st
         : `<circle cx="32" cy="32" r="16" fill="none" stroke="${color}" stroke-width="2.6"/>
            <circle cx="32" cy="32" r="7" fill="${color}"/><path d="M32,10 v7 M32,47 v7 M10,32 h7 M47,32 h7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`
     }
+  </svg>`;
+}
+
+/** Bespoke Level-Up Emblem SVG for Level-Up Reward Screen */
+export function getLevelUpCrestSvg(level: number, color = '#2ef79f', size = 96): string {
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect x="3" y="3" width="58" height="58" rx="15" fill="rgba(6,14,24,0.95)" stroke="${color}" stroke-width="2.5"/>
+    <polygon points="32,8 52,20 52,44 32,56 12,44 12,20" fill="${color}" fill-opacity="0.16" stroke="#fde047" stroke-width="1.8"/>
+    <polygon points="32,12 24,23 29,23 29,28 35,28 35,23 40,23" fill="#fde047"/>
+    <text x="32" y="45" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="950" font-family="sans-serif">LV.${level}</text>
+  </svg>`;
+}
+
+/** Compact HUD Weapon & Stomp-Dash Icon SVG */
+export function getHudWeaponBadgeSvg(kind: string, pistolMk = 1, size = 24): string {
+  const c =
+    kind === 'pistol'
+      ? pistolMk >= 5
+        ? '#fde047'
+        : pistolMk >= 3
+        ? '#38e8ff'
+        : '#cbd5e1'
+      : kind === 'shotgun'
+      ? '#fb923c'
+      : kind === 'railgun'
+      ? '#fde047'
+      : kind === 'smart'
+      ? '#38e8ff'
+      : kind === 'monowire'
+      ? '#ff3358'
+      : kind === 'graviton'
+      ? '#c074ff'
+      : '#2ef79f';
+  const glyph =
+    kind === 'pistol'
+      ? `<path d="M9,14 H28 V20 H18 L15,29 H9 L11,20 H9 Z" fill="${c}" stroke="#fff" stroke-width="1.2"/>`
+      : kind === 'shotgun'
+      ? `<rect x="7" y="13" width="18" height="4.5" rx="1" fill="${c}"/><rect x="7" y="19.5" width="18" height="4.5" rx="1" fill="${c}"/><polygon points="26,13 33,10 31,18 33,26 26,23" fill="#fde047"/>`
+      : kind === 'railgun'
+      ? `<rect x="6" y="14" width="18" height="8" rx="1.5" fill="#1e293b" stroke="${c}" stroke-width="1.5"/><line x1="24" y1="18" x2="34" y2="18" stroke="#fff" stroke-width="3"/>`
+      : `<circle cx="19" cy="18" r="8" fill="none" stroke="${c}" stroke-width="2.2"/><circle cx="19" cy="18" r="3.5" fill="#fff"/>`;
+  return `<svg viewBox="0 0 38 36" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="34" height="32" rx="8" fill="rgba(8,14,26,0.92)" stroke="${c}" stroke-width="1.8"/>
+    ${glyph}
   </svg>`;
 }
 

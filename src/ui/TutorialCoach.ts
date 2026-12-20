@@ -56,13 +56,13 @@ const COACH_STEPS: Record<TutorialStepId, CoachStepDef> = {
   },
   tut_lab_fire_recoil: {
     id: 'tut_lab_fire_recoil',
-    badge: '🎓 STEG 2/3 • SKJUT & REKYL-HOPPA',
+    badge: '🎓 STEG 2/3 • ENKEL GRUVPISTOL → CYBER-VAPEN',
     accent: '#fb923c',
     minDuration: 0.4,
     maxDuration: 18,
     svg: (c) => getPointingHandSvg(c),
     buildHtml: () =>
-      `Skjut ditt inbäddade vapen med <kbd>${input.glyph('fire')}</kbd>! Siktar du nedåt i luften lyfter rekylen dig som ett extra hopp!`,
+      `Du startar helt naken med en <b>Enkel Gruvpistol Mk.1</b> på <kbd>${input.glyph('fire')}</kbd>! I Labb 9 trimmar du pistolen eller låser upp <b>Hagelgevär, Smart-Gun & Railgun</b>!`,
   },
   tut_lab_dash: {
     id: 'tut_lab_dash',
@@ -139,14 +139,14 @@ const COACH_STEPS: Record<TutorialStepId, CoachStepDef> = {
   },
   tut_lab_meta_gold: {
     id: 'tut_lab_meta_gold',
-    badge: '🧬 PERMANENT BIO-GENETIK (GULD 🪙)',
+    badge: '🧬 PERMANENT BIO-GENETIK & STOMP-DASH (GULD 🪙)',
     accent: '#facc15',
     targetSelector: '#lab-meta-grid',
     minDuration: 0.5,
     maxDuration: 25,
     svg: (c) => getPointingHandSvg(c),
     buildHtml: () =>
-      `Här köper du <b>permanenta bas-stats</b> för ditt Guld 🪙 (Mer HP, Extra Start-Liv ❤, Start-Nycklar 🗝 & Mer Guld). Kolla även fliken <b>🦿 Ripperdoc Kirurgi</b> här ovanför!`,
+      `Lås upp <b>Stomp-Dash Krossare</b> (så du kan mosa spruckna golv!), <b>Elastiska Fjädersenor</b> för högre hopp, <b>Pistolsmedja</b> och mer HP! Kolla även <b>🦿 Ripperdoc</b> ovanför!`,
   },
   tut_lab_ripper_tab: {
     id: 'tut_lab_ripper_tab',
@@ -161,13 +161,13 @@ const COACH_STEPS: Record<TutorialStepId, CoachStepDef> = {
   },
   tut_shaft_grapple_slam: {
     id: 'tut_shaft_grapple_slam',
-    badge: '⚡ WHIP, METEOR DIVE & PARRY',
+    badge: '⚡ WHIP, STOMP-DASH & PARRY',
     accent: '#38e8ff',
     minDuration: 0.8,
     maxDuration: 12,
     svg: (c) => getPointingHandSvg(c),
     buildHtml: () =>
-      `Svinga i taklyktor med <b>Whip</b> <kbd>${input.glyph('grapple')}</kbd>, krossa <i>spruckna/isiga</i> golv med <b>Meteor Dive</b> <kbd>${input.glyph('slam')}</kbd>, och reflektera skott med <b>Parry</b> <kbd>${input.glyph('chrono')}</kbd>!`,
+      `Svinga i taklyktor med <b>Whip</b> <kbd>${input.glyph('grapple')}</kbd>, lås upp <b>Stomp-Dash</b> <kbd>${input.glyph('slam')}</kbd> i Labb 9 för att mosa spröda golv, och reflektera skott med <b>Parry</b> <kbd>${input.glyph('chrono')}</kbd>!`,
   },
   tut_shaft_beetle: {
     id: 'tut_shaft_beetle',

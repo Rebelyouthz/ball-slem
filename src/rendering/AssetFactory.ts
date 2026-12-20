@@ -51,6 +51,7 @@ export class WorldAssetFactory {
     this.sheets.pickups = this.buildPickupAtlas();
     this.sheets.chests = this.buildChestAtlas();
     this.sheets.saw = this.buildBuzzsawAtlas();
+    this.sheets.propsAnim = this.buildAnimatedPropsAtlas();
     this.sheets.envFx = this.buildEnvStrips();
     this.buildBiomeWalls();
     this.buildWorldProps();
@@ -1081,6 +1082,140 @@ export class WorldAssetFactory {
         g.fillStyle = '#ff2a55'; g.beginPath(); g.arc(0, 4, 9 + Math.sin(tau * 2) * 2, 0, Math.PI * 2); g.fill();
       }
       g.restore();
+    }
+    return { canvas: c, fw: FW, fh: FH, cols: COLS, rows: ROWS };
+  }
+
+  private buildAnimatedPropsAtlas(): SpriteSheet {
+    // 5 rows x 16 frames: 0=TNT (sizzling fuse), 1=Crystal (prism glint), 2=Relic (spinning helix), 3=Vent (turbine+steam), 4=Autodoc (laser scan)
+    const FW = 64, FH = 64, COLS = 16, ROWS = 5;
+    const c = this.mk(FW * COLS, FH * ROWS), g = c.getContext('2d')!;
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const t = col / COLS, tau = t * Math.PI * 2;
+        const cx = col * FW + FW / 2, cy = row * FH + FH / 2;
+        g.save();
+        g.translate(cx, cy);
+        if (row === 0) {
+          // Row 0: TNT Barrel + animated sizzling spark fuse!
+          rrect(g, -16, -15, 32, 36, 5);
+          g.fillStyle = '#b91c1c';
+          g.fill();
+          g.strokeStyle = '#450a0a';
+          g.lineWidth = 2;
+          g.stroke();
+          g.fillStyle = '#1e293b';
+          g.fillRect(-16, -7, 32, 4);
+          g.fillRect(-16, 8, 32, 4);
+          g.fillStyle = '#fef08a';
+          g.font = '950 9px sans-serif';
+          g.textAlign = 'center';
+          g.fillText('TNT', 0, 5);
+          // Fuse cord + animated spark burst
+          g.strokeStyle = '#d6d3d1';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(0, -15);
+          g.quadraticCurveTo(5, -23, 8, -21);
+          g.stroke();
+          const spR = 3.2 + Math.sin(tau * 2) * 1.6;
+          g.fillStyle = col % 2 === 0 ? '#fde047' : '#fb923c';
+          g.beginPath();
+          g.arc(8, -21, spR, 0, Math.PI * 2);
+          g.fill();
+        } else if (row === 1) {
+          // Row 1: Crystal Cluster + travelling prism shimmer!
+          const spikes: [number, number, number, string][] = [
+            [-9, -0.25, 22, '#0284c7'],
+            [9, 0.25, 24, '#0ea5e9'],
+            [0, 0, 31, '#38e8ff'],
+          ];
+          for (const [ox, rot, h, colFill] of spikes) {
+            g.save();
+            g.translate(ox, 16);
+            g.rotate(rot);
+            g.fillStyle = colFill;
+            g.beginPath();
+            g.moveTo(-6, 0);
+            g.lineTo(-4, -h * 0.72);
+            g.lineTo(0, -h);
+            g.lineTo(4, -h * 0.72);
+            g.lineTo(6, 0);
+            g.closePath();
+            g.fill();
+            g.strokeStyle = '#e0f2fe';
+            g.lineWidth = 1.2;
+            g.stroke();
+            g.restore();
+          }
+          const glintY = 10 - t * 26;
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.arc(Math.sin(tau) * 5, glintY, 2.4, 0, Math.PI * 2);
+          g.fill();
+        } else if (row === 2) {
+          // Row 2: Relic Capsule + rotating golden DNA core!
+          rrect(g, -11, -19, 22, 38, 6);
+          g.fillStyle = '#1e293b';
+          g.fill();
+          g.strokeStyle = '#fde047';
+          g.lineWidth = 2;
+          g.stroke();
+          rrect(g, -8, -12, 16, 24, 3);
+          g.fillStyle = 'rgba(245, 158, 11, 0.28)';
+          g.fill();
+          for (let k = -2; k <= 2; k++) {
+            const sx = Math.sin(tau + k * 0.9) * 5;
+            g.fillStyle = k % 2 === 0 ? '#fde047' : '#e879f9';
+            g.beginPath();
+            g.arc(sx, k * 4, 2.3, 0, Math.PI * 2);
+            g.fill();
+          }
+        } else if (row === 3) {
+          // Row 3: Steam Updraft Vent + rising cyan puffs!
+          rrect(g, -22, 4, 44, 13, 4);
+          g.fillStyle = '#334155';
+          g.fill();
+          g.strokeStyle = '#94a3b8';
+          g.lineWidth = 1.8;
+          g.stroke();
+          g.fillStyle = '#38e8ff';
+          g.fillRect(-16, 1, 32, 4);
+          for (let p = 0; p < 3; p++) {
+            const prog = (t + p / 3) % 1;
+            g.globalAlpha = 1 - prog;
+            g.strokeStyle = '#67e8f9';
+            g.lineWidth = 2;
+            const py = -prog * 22;
+            g.beginPath();
+            g.arc((p - 1) * 9, py, 3 + prog * 4, Math.PI, Math.PI * 2);
+            g.stroke();
+          }
+          g.globalAlpha = 1;
+        } else {
+          // Row 4: Street-Autodoc Pod + scanning laser!
+          rrect(g, -18, -24, 36, 48, 7);
+          g.fillStyle = '#0f172a';
+          g.fill();
+          g.strokeStyle = '#2ef79f';
+          g.lineWidth = 2.2;
+          g.stroke();
+          rrect(g, -13, -19, 26, 26, 4);
+          g.fillStyle = 'rgba(46,247,159,0.22)';
+          g.fill();
+          g.fillStyle = '#ff3358';
+          g.fillRect(-2.5, -13, 5, 14);
+          g.fillRect(-7, -8.5, 14, 5);
+          const scanY = -17 + ((Math.sin(tau) + 1) * 0.5) * 22;
+          g.strokeStyle = '#a7f3d0';
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.moveTo(-12, scanY);
+          g.lineTo(12, scanY);
+          g.stroke();
+        }
+        g.restore();
+      }
     }
     return { canvas: c, fw: FW, fh: FH, cols: COLS, rows: ROWS };
   }

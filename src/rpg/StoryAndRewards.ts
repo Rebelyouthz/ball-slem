@@ -1,5 +1,5 @@
 import { saveStore } from './Progression';
-import { slimeware } from '../slimeware/SlimewareSystem';
+import { slimeware, NAKED_STARTER_UNLOCKED } from '../slimeware/SlimewareSystem';
 import { achievements, ACHIEVEMENTS } from '../platform/Achievements';
 
 export type DifficultyId = 'standard' | 'hard' | 'very_hard';
@@ -16,6 +16,8 @@ export interface DifficultyConfig {
   crumbleTimeMult: number;
   enemyHpMult: number;
   enemySpdMult: number;
+  enemyDmgMult: number;
+  ceilingDmgMult: number;
   eliteBonus: number;
   laserChanceMult: number;
   goldMult: number;
@@ -36,6 +38,8 @@ export const DIFFICULTY_MODES: Record<DifficultyId, DifficultyConfig> = {
     crumbleTimeMult: 1.0,
     enemyHpMult: 1.0,
     enemySpdMult: 1.0,
+    enemyDmgMult: 1.0,
+    ceilingDmgMult: 1.0,
     eliteBonus: 0.0,
     laserChanceMult: 1.0,
     goldMult: 1.0,
@@ -54,6 +58,8 @@ export const DIFFICULTY_MODES: Record<DifficultyId, DifficultyConfig> = {
     crumbleTimeMult: 0.76,
     enemyHpMult: 1.28,
     enemySpdMult: 1.18,
+    enemyDmgMult: 1.28,
+    ceilingDmgMult: 1.25,
     eliteBonus: 0.14,
     laserChanceMult: 1.45,
     goldMult: 1.35,
@@ -72,6 +78,8 @@ export const DIFFICULTY_MODES: Record<DifficultyId, DifficultyConfig> = {
     crumbleTimeMult: 0.56,
     enemyHpMult: 1.62,
     enemySpdMult: 1.34,
+    enemyDmgMult: 1.55,
+    ceilingDmgMult: 1.5,
     eliteBonus: 0.28,
     laserChanceMult: 1.95,
     goldMult: 1.8,
@@ -196,26 +204,26 @@ export const MAIN_STORY_QUESTS: readonly QuestDef[] = [
     isMain: true,
     act: 1,
     title: 'Kapitel 1: Första Fallet',
-    storyQuote: 'Kaelen: "Hoppa över avgrunderna och studsa på spindlarnas huvuden för att hålla farten nedåt!"',
+    storyQuote: 'Kaelen: "Du är helt naken med bara en enkel gruvpistol Vex! Hoppa över avgrunderna och studsa på spindlarna!"',
     objectiveText: 'Nå 75 meters djup i Gruvschakt 9',
     metric: 'best_depth',
     target: 75,
     chestTier: 'wood',
-    rewardGold: 55,
-    rewardShards: 10,
+    rewardGold: 26,
+    rewardShards: 5,
   },
   {
     id: 'mq_02_dna',
     isMain: true,
     act: 1,
-    title: 'Kapitel 2: Bygg Upp Cellkärnan',
-    storyQuote: 'Kaelen: "Du är för svag i grundformen Vex! Köp en permanent Bio-Genetik i Labb 9 med ditt Guld."',
+    title: 'Kapitel 2: Lås Upp Stomp & Spänst',
+    storyQuote: 'Kaelen: "Du börjar svag i grundformen! Köp Fjädersenor eller lås upp Stomp-Dash i Labb 9 med ditt Guld."',
     objectiveText: 'Köp minst 1 permanent Bio-Genetik uppgradering i Labb 9',
     metric: 'meta_upgrades_bought',
     target: 1,
     chestTier: 'wood',
-    rewardGold: 70,
-    rewardShards: 14,
+    rewardGold: 34,
+    rewardShards: 7,
   },
   {
     id: 'mq_03_flips',
@@ -227,8 +235,8 @@ export const MAIN_STORY_QUESTS: readonly QuestDef[] = [
     metric: 'total_flips',
     target: 8,
     chestTier: 'gold',
-    rewardGold: 95,
-    rewardShards: 18,
+    rewardGold: 48,
+    rewardShards: 10,
   },
   {
     id: 'mq_04_outpost',
@@ -240,8 +248,8 @@ export const MAIN_STORY_QUESTS: readonly QuestDef[] = [
     metric: 'best_depth',
     target: 240,
     chestTier: 'gold',
-    rewardGold: 120,
-    rewardShards: 22,
+    rewardGold: 65,
+    rewardShards: 14,
   },
   {
     id: 'mq_05_boss1',
@@ -253,8 +261,8 @@ export const MAIN_STORY_QUESTS: readonly QuestDef[] = [
     metric: 'boss_tier_cleared',
     target: 1,
     chestTier: 'cyber',
-    rewardGold: 180,
-    rewardShards: 35,
+    rewardGold: 105,
+    rewardShards: 22,
     grantsBlueprint: true,
   },
   {
@@ -348,13 +356,13 @@ export const SIDEQUEST_CATALOG: readonly QuestDef[] = [
     isMain: false,
     act: 1,
     title: 'Sidouppdrag: Kistplundraren I',
-    storyQuote: 'Kaelen: "Aethelgards arbetare lämnade fullt med träkistor på avsatserna."',
+    storyQuote: 'Kaelen: "Aethelgards arbetare lämnade träkistor på avsatserna — varje kista öppnar en belöningsskärm!"',
     objectiveText: 'Öppna 3 Skattkistor i gruvschaktet (totalt)',
     metric: 'total_chests',
     target: 3,
     chestTier: 'wood',
-    rewardGold: 60,
-    rewardShards: 10,
+    rewardGold: 32,
+    rewardShards: 6,
   },
   {
     id: 'sq_kills_15',
@@ -366,8 +374,8 @@ export const SIDEQUEST_CATALOG: readonly QuestDef[] = [
     metric: 'total_kills',
     target: 15,
     chestTier: 'wood',
-    rewardGold: 65,
-    rewardShards: 12,
+    rewardGold: 35,
+    rewardShards: 7,
   },
   {
     id: 'sq_locked_1',
@@ -379,8 +387,8 @@ export const SIDEQUEST_CATALOG: readonly QuestDef[] = [
     metric: 'total_locked_chests',
     target: 1,
     chestTier: 'gold',
-    rewardGold: 95,
-    rewardShards: 18,
+    rewardGold: 52,
+    rewardShards: 10,
     grantsBlueprint: true,
   },
   {
@@ -388,13 +396,13 @@ export const SIDEQUEST_CATALOG: readonly QuestDef[] = [
     isMain: false,
     act: 1,
     title: 'Sidouppdrag: Luft-Virtuos',
-    storyQuote: 'Kaelen: "Kedja flera huvudhopp och skott i rad utan att tappa tempot!"',
+    storyQuote: 'Kaelen: "Kedja flera huvudhopp och skott i rad så tänds din bioluminescenta Skill-Glow!"',
     objectiveText: 'Nå en x6 Combo-kedja',
     metric: 'best_combo',
     target: 6,
     chestTier: 'gold',
-    rewardGold: 85,
-    rewardShards: 15,
+    rewardGold: 45,
+    rewardShards: 9,
   },
   {
     id: 'sq_tnt_4',
@@ -406,8 +414,8 @@ export const SIDEQUEST_CATALOG: readonly QuestDef[] = [
     metric: 'total_tnt',
     target: 4,
     chestTier: 'wood',
-    rewardGold: 80,
-    rewardShards: 15,
+    rewardGold: 42,
+    rewardShards: 8,
   },
   {
     id: 'sq_flips_25',
@@ -518,13 +526,13 @@ export interface DailyLoginRewardDef {
 }
 
 export const DAILY_LOGIN_REWARDS: readonly DailyLoginRewardDef[] = [
-  { day: 1, title: 'Dag 1 // Startkista',       chestTier: 'wood',   gold: 65,  shards: 10 },
-  { day: 2, title: 'Dag 2 // Skärv-Paket',      chestTier: 'wood',   gold: 90,  shards: 20 },
-  { day: 3, title: 'Dag 3 // Kunglig Guldkista',chestTier: 'gold',   gold: 140, shards: 28 },
-  { day: 4, title: 'Dag 4 // Smed-Förråd',      chestTier: 'gold',   gold: 175, shards: 36 },
-  { day: 5, title: 'Dag 5 // Cyber-Valvkista',  chestTier: 'cyber',  gold: 210, shards: 45, grantsBlueprint: true },
-  { day: 6, title: 'Dag 6 // Elit-Kassavalv',   chestTier: 'cyber',  gold: 280, shards: 60 },
-  { day: 7, title: 'Dag 7 // MYTISK OMEGA-KISTA',chestTier: 'mythic', gold: 450, shards: 95, grantsBlueprint: true },
+  { day: 1, title: 'Dag 1 // Startkista',       chestTier: 'wood',   gold: 25,  shards: 5 },
+  { day: 2, title: 'Dag 2 // Skärv-Paket',      chestTier: 'wood',   gold: 38,  shards: 10 },
+  { day: 3, title: 'Dag 3 // Kunglig Guldkista',chestTier: 'gold',   gold: 60,  shards: 15 },
+  { day: 4, title: 'Dag 4 // Smed-Förråd',      chestTier: 'gold',   gold: 80,  shards: 20 },
+  { day: 5, title: 'Dag 5 // Cyber-Valvkista',  chestTier: 'cyber',  gold: 110, shards: 28, grantsBlueprint: true },
+  { day: 6, title: 'Dag 6 // Elit-Kassavalv',   chestTier: 'cyber',  gold: 150, shards: 36 },
+  { day: 7, title: 'Dag 7 // MYTISK OMEGA-KISTA',chestTier: 'mythic', gold: 240, shards: 55, grantsBlueprint: true },
 ];
 
 // ================= MILESTONE CHEST NODE ROAD =================
@@ -539,16 +547,16 @@ export interface MilestoneChestNodeDef {
 }
 
 export const MILESTONE_CHEST_NODES: readonly MilestoneChestNodeDef[] = [
-  { id: 'ms_60',   depthReq: 60,   title: '60 m Kista',    chestTier: 'wood',   gold: 50,  shards: 8 },
-  { id: 'ms_150',  depthReq: 150,  title: '150 m Kista',   chestTier: 'wood',   gold: 80,  shards: 14 },
-  { id: 'ms_260',  depthReq: 260,  title: '260 m Kista',   chestTier: 'gold',   gold: 115, shards: 22 },
-  { id: 'ms_350',  depthReq: 350,  title: '350 m Bossvalv',chestTier: 'cyber',  gold: 165, shards: 32, grantsBlueprint: true },
-  { id: 'ms_550',  depthReq: 550,  title: '550 m Frostvalv',chestTier: 'gold',  gold: 190, shards: 38 },
-  { id: 'ms_800',  depthReq: 800,  title: '800 m Kryovalv',chestTier: 'cyber',  gold: 250, shards: 48, grantsBlueprint: true },
-  { id: 'ms_1100', depthReq: 1100, title: '1 100 m Kista', chestTier: 'gold',   gold: 290, shards: 55 },
-  { id: 'ms_1350', depthReq: 1350, title: '1 350 m Syravalv',chestTier: 'cyber',gold: 350, shards: 68, grantsBlueprint: true },
-  { id: 'ms_1950', depthReq: 1950, title: '1 950 m Magmavalv',chestTier: 'mythic',gold: 480, shards: 90, grantsBlueprint: true },
-  { id: 'ms_3000', depthReq: 3000, title: '3 000 m OMEGA', chestTier: 'mythic', gold: 900, shards: 160, grantsBlueprint: true },
+  { id: 'ms_60',   depthReq: 60,   title: '60 m Kista',    chestTier: 'wood',   gold: 22,  shards: 4 },
+  { id: 'ms_150',  depthReq: 150,  title: '150 m Kista',   chestTier: 'wood',   gold: 36,  shards: 8 },
+  { id: 'ms_260',  depthReq: 260,  title: '260 m Kista',   chestTier: 'gold',   gold: 55,  shards: 12 },
+  { id: 'ms_350',  depthReq: 350,  title: '350 m Bossvalv',chestTier: 'cyber',  gold: 85,  shards: 18, grantsBlueprint: true },
+  { id: 'ms_550',  depthReq: 550,  title: '550 m Frostvalv',chestTier: 'gold',  gold: 105, shards: 22 },
+  { id: 'ms_800',  depthReq: 800,  title: '800 m Kryovalv',chestTier: 'cyber',  gold: 145, shards: 30, grantsBlueprint: true },
+  { id: 'ms_1100', depthReq: 1100, title: '1 100 m Kista', chestTier: 'gold',   gold: 175, shards: 36 },
+  { id: 'ms_1350', depthReq: 1350, title: '1 350 m Syravalv',chestTier: 'cyber',gold: 220, shards: 45, grantsBlueprint: true },
+  { id: 'ms_1950', depthReq: 1950, title: '1 950 m Magmavalv',chestTier: 'mythic',gold: 310, shards: 65, grantsBlueprint: true },
+  { id: 'ms_3000', depthReq: 3000, title: '3 000 m OMEGA', chestTier: 'mythic', gold: 600, shards: 120, grantsBlueprint: true },
 ];
 
 /** Local calendar date key YYYY-MM-DD with zero UTC timezone drift */
@@ -732,8 +740,8 @@ export class StoryAndRewardsManager {
     if (!saveStore.data.claimedAchievementRewards) saveStore.data.claimedAchievementRewards = [];
     saveStore.data.claimedAchievementRewards.push(achId);
     const isBoss = achId.startsWith('ach_boss') || achId === 'ach_omega';
-    const gold = isBoss ? 120 : 55;
-    const shards = isBoss ? 24 : 10;
+    const gold = isBoss ? 65 : 22;
+    const shards = isBoss ? 14 : 5;
     saveStore.data.gold += gold;
     saveStore.data.coreShards += shards;
     saveStore.save();
@@ -765,7 +773,7 @@ export class StoryAndRewardsManager {
   computeVisualEvolutionTier(): number {
     const metaTotal = Object.values(saveStore.data.metaLevels || {}).reduce((a, b) => a + (b || 0), 0);
     const nonStarterEquipped = Object.values(slimeware.equipped).filter(
-      (id) => !['core_biosync', 'thr_tendons', 'wpn_shotgun', 'mem_gel', 'opt_basic', 'wet_none'].includes(id)
+      (id) => !NAKED_STARTER_UNLOCKED.includes(id)
     ).length;
     const mkBonus = Object.values(slimeware.levels).reduce((a, lv) => a + Math.max(0, (lv || 1) - 1), 0);
     const score = metaTotal + nonStarterEquipped * 3 + mkBonus * 2;

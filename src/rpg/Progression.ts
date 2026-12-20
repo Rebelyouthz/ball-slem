@@ -1,5 +1,11 @@
 import { bus } from '../core/EventBus';
-import { slimeware, ComputedSlimewareStats } from '../slimeware/SlimewareSystem';
+import {
+  slimeware,
+  ComputedSlimewareStats,
+  NAKED_STARTER_EQUIP,
+  NAKED_STARTER_UNLOCKED,
+  STARTER_KNOWN_BLUEPRINTS,
+} from '../slimeware/SlimewareSystem';
 import { ControllerProfileOverride } from '../input/InputManager';
 
 export type SlimeClassId = 'vex01' | 'obsidian' | 'volt9' | 'myco' | 'chronozero';
@@ -220,70 +226,111 @@ export interface MetaUpgradeDef {
   baseCostGold: number;
   costStepGold: number;
   color: string;
-  iconType: 'hp' | 'life' | 'gold' | 'key' | 'magnet' | 'air' | 'weapon' | 'chrome';
+  iconType: 'hp' | 'life' | 'gold' | 'key' | 'magnet' | 'air' | 'jump' | 'stomp' | 'weapon' | 'chrome';
   shortEffect: (nextLvl: number) => string;
   desc: string;
 }
 
 export const META_UPGRADES: readonly MetaUpgradeDef[] = [
   {
-    id: 'meta_hp',
-    category: 'vitality',
-    name: 'Cell-Vitalitet',
-    maxLevel: 8,
-    baseCostGold: 30,
-    costStepGold: 25,
-    color: '#2ef79f',
-    iconType: 'hp',
-    shortEffect: (lvl) => `+${lvl * 15} Permanent Max HP (från +${(lvl - 1) * 15})`,
-    desc: 'Förstärker Vex cellmembran permanent så du tål fler smällar varje dyk.',
+    id: 'meta_stompdash',
+    category: 'mobility',
+    name: 'Stomp-Dash Krossare',
+    maxLevel: 3,
+    baseCostGold: 22,
+    costStepGold: 34,
+    color: '#818cf8',
+    iconType: 'stomp',
+    shortEffect: (lvl) =>
+      lvl === 1
+        ? 'LÅSER UPP STOMP-DASH NEDÅT [X / Ctrl / B]! Krossa spruckna & is-golv!'
+        : lvl === 2
+        ? 'Nivå 2: Krossar även Tipp-golv + 175px Chockvåg & +35% Stompskada!'
+        : 'Nivå 3: +65% Chockvåg, 0 Plasmakostnad vid golvkross & Bonuskristaller!',
+    desc: 'Låser upp förmågan att störtbomba rakt nedåt i luften och mosa igenom spröda plattformar!',
   },
   {
-    id: 'meta_lives',
-    category: 'vitality',
-    name: 'Reserv-Klonkärna',
-    maxLevel: 2,
-    baseCostGold: 120,
-    costStepGold: 180,
-    color: '#ff3358',
-    iconType: 'life',
-    shortEffect: (lvl) => `Starta varje dyk med ${1 + lvl} ❤ Liv (från ${lvl})`,
-    desc: 'Återupplivar dig automatiskt mitt i schaktet när HP når 0!',
+    id: 'meta_jump',
+    category: 'mobility',
+    name: 'Elastiska Fjädersenor',
+    maxLevel: 6,
+    baseCostGold: 20,
+    costStepGold: 18,
+    color: '#2ef79f',
+    iconType: 'jump',
+    shortEffect: (lvl) => `+${lvl * 7}% Hopphöjd, Spänstigare Frånskjut & Högre Mario-Studs`,
+    desc: 'Bygger upp Vex spänst från det låga starthoppet till akrobatiska plattformshopp.',
   },
   {
     id: 'meta_air',
     category: 'mobility',
     name: 'Aero-Gel Reflexer',
     maxLevel: 6,
-    baseCostGold: 32,
-    costStepGold: 28,
+    baseCostGold: 24,
+    costStepGold: 22,
     color: '#38e8ff',
     iconType: 'air',
-    shortEffect: (lvl) => `+${lvl * 11}% Luftstyrning, +${lvl * 6}% Fart & +${lvl * 6}% Hopphöjd`,
-    desc: 'Gör Vex fysiskt spänstigare, snabbare i luften och ger högre Super Mario-studs!',
+    shortEffect: (lvl) => `+${lvl * 12}% Luftstyrning, +${lvl * 6}% Fart & Längre Dash`,
+    desc: 'Ger skarpare luftkontroll i hög gravitation, högre rullfart och längre sid-dash.',
   },
   {
     id: 'meta_weapon',
     category: 'mobility',
-    name: 'Plasma-Kalibrering',
+    name: 'Pistol- & Vapensmedja',
     maxLevel: 6,
-    baseCostGold: 42,
-    costStepGold: 34,
+    baseCostGold: 26,
+    costStepGold: 24,
     color: '#fb923c',
     iconType: 'weapon',
-    shortEffect: (lvl) => `+${lvl * 14}% Vapen- & Stompskada +${lvl * 12}% Plasmaregen`,
-    desc: 'Trimmar ditt inbäddade Cyber-Vapen, rekyl-lyft och din Flipsnurr permanent.',
+    shortEffect: (lvl) => `+${lvl * 15}% Pistol-/Vapenskada, +${lvl * 8}% Eldhastighet & +${lvl * 10}% Plasma`,
+    desc: 'Trimmar din Enkla Gruvpistol (och alla framtida Cyber-Vapen), eldhastighet och rekyllyft.',
+  },
+  {
+    id: 'meta_hp',
+    category: 'vitality',
+    name: 'Cell-Vitalitet',
+    maxLevel: 8,
+    baseCostGold: 22,
+    costStepGold: 20,
+    color: '#4ade80',
+    iconType: 'hp',
+    shortEffect: (lvl) => `+${lvl * 15} Permanent Max HP (från +${(lvl - 1) * 15})`,
+    desc: 'Förstärker Vex nakna cellmembran permanent så du tål takkrossen och fiender bättre.',
+  },
+  {
+    id: 'meta_lives',
+    category: 'vitality',
+    name: 'Reserv-Klonkärna',
+    maxLevel: 2,
+    baseCostGold: 110,
+    costStepGold: 165,
+    color: '#ff3358',
+    iconType: 'life',
+    shortEffect: (lvl) => `Starta varje dyk med ${1 + lvl} ❤ Liv (från ${lvl})`,
+    desc: 'Återupplivar dig automatiskt mitt i schaktet när HP når 0!',
+  },
+  {
+    id: 'meta_chrome',
+    category: 'vitality',
+    name: 'Nerv-Isolering (MW)',
+    maxLevel: 5,
+    baseCostGold: 44,
+    costStepGold: 36,
+    color: '#e879f9',
+    iconType: 'chrome',
+    shortEffect: (lvl) => `+${lvl * 10} MW Säker Chrome-gräns hos Ripperdoc`,
+    desc: 'Låter dig operera in tyngre Iconic Cyberware utan att överhettas.',
   },
   {
     id: 'meta_gold',
     category: 'economy',
     name: 'Guld-Raffinaderi',
     maxLevel: 6,
-    baseCostGold: 38,
-    costStepGold: 34,
+    baseCostGold: 28,
+    costStepGold: 26,
     color: '#facc15',
     iconType: 'gold',
-    shortEffect: (lvl) => `+${lvl * 18}% Mer Guld 🪙 från kistor & fiender`,
+    shortEffect: (lvl) => `+${lvl * 16}% Mer Guld 🪙 från kistor & fiender`,
     desc: 'Ökar permanent hur mycket Guld du tjänar i hela gruvschaktet.',
   },
   {
@@ -291,8 +338,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'economy',
     name: 'Mästar-Dyrk',
     maxLevel: 2,
-    baseCostGold: 95,
-    costStepGold: 145,
+    baseCostGold: 75,
+    costStepGold: 115,
     color: '#fde047',
     iconType: 'key',
     shortEffect: (lvl) => `Starta varje dyk med +${lvl} Gruvnyckel 🗝 i fickan!`,
@@ -303,24 +350,12 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'economy',
     name: 'Magnet-Membran',
     maxLevel: 5,
-    baseCostGold: 30,
-    costStepGold: 25,
+    baseCostGold: 24,
+    costStepGold: 20,
     color: '#c074ff',
     iconType: 'magnet',
-    shortEffect: (lvl) => `+${lvl * 30}% Större Magnetradie för Guld, Nycklar & Kristaller`,
+    shortEffect: (lvl) => `+${lvl * 28}% Större Magnetradie för Guld, Nycklar & Kristaller`,
     desc: 'Suger automatiskt in loot från plattformar du flyger förbi.',
-  },
-  {
-    id: 'meta_chrome',
-    category: 'vitality',
-    name: 'Nerv-Isolering (MW)',
-    maxLevel: 5,
-    baseCostGold: 55,
-    costStepGold: 45,
-    color: '#e879f9',
-    iconType: 'chrome',
-    shortEffect: (lvl) => `+${lvl * 10} MW Säker Chrome-gräns hos Ripperdoc`,
-    desc: 'Låter dig operera in tyngre Iconic Cyberware utan att överhettas.',
   },
 ];
 
@@ -335,18 +370,18 @@ export interface ContractDef {
 }
 
 export const CONTRACT_CHAIN: readonly ContractDef[] = [
-  { id: 'c_depth80',    title: 'Första Djupdyket',     desc: 'Nå 80 meters djup i Schakt 9.',                         rewardGold: 40,  rewardShards: 8 },
-  { id: 'c_kills5',     title: 'Slem-Jägaren',         desc: 'Besegra 5 fiender under ett och samma dyk.',            rewardGold: 45,  rewardShards: 8 },
-  { id: 'c_chest1',     title: 'Skattletaren',         desc: 'Öppna din första Skattkista i schaktet.',               rewardGold: 50,  rewardShards: 10 },
-  { id: 'c_depth200',   title: 'Mot Frostgränsen',     desc: 'Nå 200 meters djup i ett dyk.',                         rewardGold: 65,  rewardShards: 12 },
-  { id: 'c_locked1',    title: 'Låssmeden',            desc: 'Hitta en Gruvnyckel 🗝 och lås upp en Låst Kista!',      rewardGold: 80,  rewardShards: 15, grantsBlueprint: true },
-  { id: 'c_combo5',     title: 'Orkan-Akrobat',        desc: 'Nå minst x5 i Combo-kedja!',                            rewardGold: 75,  rewardShards: 12 },
-  { id: 'c_boss1',      title: 'Borr-Krossaren',       desc: 'Besegra första bossen (Borr-Väktaren) på 350 m!',       rewardGold: 130, rewardShards: 28, grantsBlueprint: true },
-  { id: 'c_secret1',    title: 'Väggsprängaren',       desc: 'Dasha eller spräng upp en lysande Hemlig Vägg.',        rewardGold: 95,  rewardShards: 18 },
-  { id: 'c_depth600',   title: 'Frostvalvens Djup',    desc: 'Överlev ner till 600 meters djup!',                     rewardGold: 140, rewardShards: 25 },
-  { id: 'c_boss2',      title: 'Spindeldödaren',       desc: 'Besegra Kryo-Matriarken på 800 m!',                     rewardGold: 200, rewardShards: 40, grantsBlueprint: true },
-  { id: 'c_combo10',    title: 'SS Brutal Kedja',      desc: 'Nå en obruten x10 Combo-kedja i schaktet!',             rewardGold: 160, rewardShards: 30 },
-  { id: 'c_depth1350',  title: 'Syrasumpens Mästare',  desc: 'Nå 1 350 m och möt Alkemist-Kolossen!',                 rewardGold: 260, rewardShards: 50, grantsBlueprint: true },
+  { id: 'c_depth80',    title: 'Första Djupdyket',     desc: 'Nå 80 meters djup i Schakt 9.',                         rewardGold: 18,  rewardShards: 4 },
+  { id: 'c_kills5',     title: 'Slem-Jägaren',         desc: 'Besegra 5 fiender under ett och samma dyk.',            rewardGold: 20,  rewardShards: 4 },
+  { id: 'c_chest1',     title: 'Skattletaren',         desc: 'Öppna din första Skattkista i schaktet.',               rewardGold: 22,  rewardShards: 5 },
+  { id: 'c_depth200',   title: 'Mot Frostgränsen',     desc: 'Nå 200 meters djup i ett dyk.',                         rewardGold: 35,  rewardShards: 7 },
+  { id: 'c_locked1',    title: 'Låssmeden',            desc: 'Hitta en Gruvnyckel 🗝 och lås upp en Låst Kista!',      rewardGold: 45,  rewardShards: 9, grantsBlueprint: true },
+  { id: 'c_combo5',     title: 'Orkan-Akrobat',        desc: 'Nå minst x5 i Combo-kedja!',                            rewardGold: 40,  rewardShards: 8 },
+  { id: 'c_boss1',      title: 'Borr-Krossaren',       desc: 'Besegra första bossen (Borr-Väktaren) på 350 m!',       rewardGold: 75,  rewardShards: 16, grantsBlueprint: true },
+  { id: 'c_secret1',    title: 'Väggsprängaren',       desc: 'Dasha eller spräng upp en lysande Hemlig Vägg.',        rewardGold: 55,  rewardShards: 12 },
+  { id: 'c_depth600',   title: 'Frostvalvens Djup',    desc: 'Överlev ner till 600 meters djup!',                     rewardGold: 85,  rewardShards: 18 },
+  { id: 'c_boss2',      title: 'Spindeldödaren',       desc: 'Besegra Kryo-Matriarken på 800 m!',                     rewardGold: 120, rewardShards: 26, grantsBlueprint: true },
+  { id: 'c_combo10',    title: 'SS Brutal Kedja',      desc: 'Nå en obruten x10 Combo-kedja i schaktet!',             rewardGold: 95,  rewardShards: 20 },
+  { id: 'c_depth1350',  title: 'Syrasumpens Mästare',  desc: 'Nå 1 350 m och möt Alkemist-Kolossen!',                 rewardGold: 155, rewardShards: 32, grantsBlueprint: true },
 ];
 
 export interface PersistentSaveData {
@@ -395,12 +430,13 @@ export interface PersistentSaveData {
   };
 }
 
-const SAVE_KEY = 'abyssal_slime_roguelite_v3';
-const SAVE_BAK_KEY = 'abyssal_slime_roguelite_v3_bak';
+const SAVE_KEY = 'abyssal_slime_roguelite_v5';
+const SAVE_BAK_KEY = 'abyssal_slime_roguelite_v5_bak';
+const LEGACY_V3_KEY = 'abyssal_slime_roguelite_v3';
 
 export class SaveManager {
   public data: PersistentSaveData = {
-    version: 4,
+    version: 5,
     runsPlayed: 0,
     bestDepth: 0,
     bestHardDepth: 0,
@@ -415,16 +451,9 @@ export class SaveManager {
     selectedClass: 'vex01',
     unlockedClasses: ['vex01'],
     metaLevels: {},
-    foundBlueprints: ['core_biosync', 'thr_tendons', 'wpn_shotgun', 'mem_gel', 'opt_basic', 'wet_none'],
-    unlockedImplants: ['core_biosync', 'thr_tendons', 'wpn_shotgun', 'mem_gel', 'opt_basic', 'wet_none'],
-    equippedImplants: {
-      core: 'core_biosync',
-      thrusters: 'thr_tendons',
-      weapon: 'wpn_shotgun',
-      membrane: 'mem_gel',
-      optics: 'opt_basic',
-      wetware: 'wet_none',
-    },
+    foundBlueprints: [...STARTER_KNOWN_BLUEPRINTS],
+    unlockedImplants: [...NAKED_STARTER_UNLOCKED],
+    equippedImplants: { ...NAKED_STARTER_EQUIP },
     implantLevels: {},
     completedContracts: [],
     totalFlips: 0,
@@ -461,6 +490,15 @@ export class SaveManager {
           ...parsed,
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
+      } else {
+        // Carry over controller/audio/shake preferences from v3 while starting fresh naked v5 progression!
+        const legacyRaw = localStorage.getItem(LEGACY_V3_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          if (legacy?.settings) {
+            this.data.settings = { ...this.data.settings, ...legacy.settings };
+          }
+        }
       }
     } catch {}
     slimeware.loadPersistentState(this.data);
@@ -569,6 +607,8 @@ export interface FullPlayerStats {
   timedWindow: number;
   gemMult: number;
   recoilBoost: number;
+  stompDashTier: number; // 0 = locked, 1..3 = unlocked & upgraded!
+  pistolMk: number;      // 1..5 pistol evolution tier!
   hasDoubleJump: boolean;
   hasShockwave: boolean;
   hasSupernova: boolean;
@@ -587,7 +627,7 @@ export interface FullPlayerStats {
 export class RPGState {
   public level = 1;
   public xp = 0;
-  public xpNext = 60;
+  public xpNext = 135;
   public sp = 0;
   public gems = 0;
   public keys = 0;
@@ -624,7 +664,7 @@ export class RPGState {
 
     this.level = 1;
     this.xp = 0;
-    this.xpNext = 60;
+    this.xpNext = 135;
     this.sp = 0;
     this.gems = 0;
     this.keys = startKeys;
@@ -736,6 +776,8 @@ export class RPGState {
     const metaChrome = saveStore.getMetaLevel('meta_chrome') * 10;
     const metaWpn = saveStore.getMetaLevel('meta_weapon');
     const metaAir = saveStore.getMetaLevel('meta_air');
+    const metaJump = saveStore.getMetaLevel('meta_jump');
+    const metaStomp = saveStore.getMetaLevel('meta_stompdash');
     const metaMagnet = saveStore.getMetaLevel('meta_magnet');
 
     slimeware.maxSafeLoad = 100 + metaChrome + this.bonusSafeLoad + (this.hasSkill('b4') ? 20 : 0);
@@ -775,35 +817,45 @@ export class RPGState {
     sw.critChance = Math.min(0.92, sw.critChance + rCrit);
     sw.plasmaRegenMult *= (1 + rPlasma) * (1 + metaWpn * 0.10);
 
-    // ★ START WEAK & EARN PHYSICAL POWER: Base stats at 0 upgrades require real platforming skill,
-    //   while Meta-Upgrades, Slimeware Implants, and In-Run Mutations noticeably transform Vex! ★
-    let moveSpeed = (305 + metaAir * 18) * sw.moveSpeedMult * (1 + rSpd);
-    let accel = (2350 + metaAir * 190) * sw.airControlMult;
-    let airControl = Math.min(1.85, 0.72 * sw.airControlMult * (1 + metaAir * 0.11));
-    let jumpVel = 520 * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaAir * 0.06), 0.62);
-    let dashSpeed = 745 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.58);
-    let dashDuration = 0.155 * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
-    let dashCd = Math.max(0.55, 1.38 - metaAir * 0.05);
-    let stompDmg = 28 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.14);
-    let weaponDmg = 17 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.14);
-    let fireInterval = 0.28 / (1 + rFire + metaWpn * 0.05);
-    let magnetRange = (fever ? 320 : 88) * (1 + metaMagnet * 0.30) * (cKristall >= 2 ? 1.4 : 1);
-    let comboDur = 3.9 * (cKrono >= 2 ? 1.3 : 1);
+    // ★ START TRULY NAKED & GROUNDED:
+    //   With base GRAVITY = 1820 px/s², starter jumpVel = 505 gives a tight, snappy ~70px hop!
+    //   Upgrades (Elastiska Fjädersenor, Aero-Gel, Thrusters, Gummikärna) visibly & physically build jump, speed & dash! ★
+    const isNakedThruster = sw.thrusterMode === 'naked';
+    let moveSpeed = (288 + metaAir * 19) * sw.moveSpeedMult * (1 + rSpd);
+    let accel = (2250 + metaAir * 210) * sw.airControlMult;
+    let airControl = Math.min(1.85, 0.64 * sw.airControlMult * (1 + metaAir * 0.12));
+    let jumpVel = 505 * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaJump * 0.07 + metaAir * 0.025), 0.56);
+    let dashSpeed = (isNakedThruster ? 645 : 755) * Math.pow(sw.dashLengthMult * (1 + rDash + metaAir * 0.04), 0.58);
+    let dashDuration = (isNakedThruster ? 0.13 : 0.155) * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
+    let dashCd = Math.max(0.55, (isNakedThruster ? 1.55 : 1.32) - metaAir * 0.055);
+
+    const stompDashTier = Math.min(3, metaStomp + (this.hasSkill('b3') ? 1 : 0));
+    const pistolMk = Math.min(5, Math.max(1, slimeware.getLevel('wpn_pistol') + Math.floor(metaWpn / 2)));
+
+    let stompDmg = (26 + stompDashTier * 5) * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15);
+    let weaponDmg = 15 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15);
+    let fireInterval = 0.34 / (1 + rFire + metaWpn * 0.08);
+    let magnetRange = (fever ? 310 : 78) * (1 + metaMagnet * 0.28) * (cKristall >= 2 ? 1.4 : 1);
+    let comboDur = 3.8 * (cKrono >= 2 ? 1.3 : 1);
     let hazardRes = sw.hasIceGrip ? 0.5 : 0;
 
-    if (this.hasSkill('k1')) { moveSpeed *= 1.2; accel *= 1.32; }
+    if (this.hasSkill('k1')) { moveSpeed *= 1.18; accel *= 1.3; }
     if (this.hasSkill('k2')) { airControl = Math.max(airControl, 1.05); }
     if (this.hasSkill('k3')) { dashCd *= 0.68; dashDuration *= 1.15; }
-    if (this.hasSkill('k4')) { moveSpeed *= 1.2; dashCd *= 0.82; }
-    if (this.hasSkill('e1')) { jumpVel *= 1.15; }
+    if (this.hasSkill('k4')) { moveSpeed *= 1.18; dashCd *= 0.82; }
+    if (this.hasSkill('e1')) { jumpVel *= 1.12; }
     if (this.hasSkill('e3')) { comboDur *= 1.65; }
     if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130; }
     if (this.hasSkill('b2')) { hazardRes = Math.max(hazardRes, 0.68); }
-    if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 260); }
+    if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 250); }
     if (this.hasRelic('rel_greed')) { magnetRange *= 1.75; }
     if (this.hasSkill('v5')) { stompDmg *= 1.45; }
 
-    if (sw.weaponKind === 'shotgun') { fireInterval *= 1.55; weaponDmg *= 0.62; }
+    if (sw.weaponKind === 'pistol') {
+      // Humble single-shot starter pistol -> scales into snappy burst/magnum as Pistol MK rises!
+      fireInterval *= Math.max(0.68, 1.08 - (pistolMk - 1) * 0.09);
+      weaponDmg *= 0.92 + (pistolMk - 1) * 0.16;
+    } else if (sw.weaponKind === 'shotgun') { fireInterval *= 1.55; weaponDmg *= 0.64; }
     else if (sw.weaponKind === 'smart') { fireInterval *= 0.75; weaponDmg *= 0.78; }
     else if (sw.weaponKind === 'railgun') { fireInterval *= 2.2; weaponDmg *= 2.85; }
     else if (sw.weaponKind === 'monowire') { fireInterval *= 1.15; weaponDmg *= 1.65; }
@@ -837,6 +889,8 @@ export class RPGState {
       timedWindow,
       gemMult,
       recoilBoost: 1 + rRecoil,
+      stompDashTier,
+      pistolMk,
       hasDoubleJump: this.hasSkill('e2'),
       hasShockwave: this.hasSkill('e4') || saveStore.data.selectedClass === 'obsidian',
       hasSupernova: this.hasSkill('e5'),

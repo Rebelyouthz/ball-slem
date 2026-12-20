@@ -19,6 +19,7 @@ import {
   compareImplantStats,
   getChestSvg,
   getBlueprintSvg,
+  getGameLogoSvg,
 } from '../rendering/MenuArtwork';
 import { coach } from '../ui/TutorialCoach';
 import {
@@ -117,6 +118,7 @@ export class GameSimulation {
     waveDashWindow: 0,
     invulnTimer: 0,
     meteorSlamActive: false,
+    stompLockNoticeCd: 0,
     chronoFieldTimer: 0,
     grappleActive: false,
     grappleX: 0,
@@ -1253,17 +1255,26 @@ export class GameSimulation {
       }
     }
 
-    // ★ ACTIVE FORM-WEAVING 4: HEAVY METEOR SLAM [B / S in mid-air] ★
-    if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam') && rpg.usePlasma(16)) {
-      p.meteorSlamActive = true;
-      p.dashTimer = 0;
-      p.grappleActive = false;
-      p.vy = Math.max(p.vy, 920);
-      p.vx *= 0.35;
-      this.impulseSquish(0.62, 1.48);
-      sfx.playJump(0.7, p.x);
-      fx.spawnParticles(p.x, p.y, 12, '#818cf8', 180, 4.5, 200);
-      bus.emit('hud:dirty', undefined);
+    // ★ ACTIVE FORM-WEAVING 4: UNLOCKABLE STOMP-DASH DOWN [X / Ctrl / B in mid-air] ★
+    if (p.stompLockNoticeCd > 0) p.stompLockNoticeCd -= dt;
+    if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam')) {
+      if (stats.stompDashTier <= 0) {
+        if (p.stompLockNoticeCd <= 0) {
+          p.stompLockNoticeCd = 2.0;
+          sfx.playArmorClang(p.x);
+          fx.spawnText(p.x, p.y - 24, '🔒 LÅS UPP STOMP-DASH I LABB 9!', '#94a3b8', 14);
+        }
+      } else if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
+        p.meteorSlamActive = true;
+        p.dashTimer = 0;
+        p.grappleActive = false;
+        p.vy = Math.max(p.vy, 980 + stats.stompDashTier * 65);
+        p.vx *= 0.32;
+        this.impulseSquish(0.6, 1.5);
+        sfx.playJump(0.68, p.x);
+        fx.spawnParticles(p.x, p.y, 14, '#818cf8', 195, 4.5, 220);
+        bus.emit('hud:dirty', undefined);
+      }
     }
 
     // ★ EMBEDDED 360° CYBER-WEAPON FIRING & RECOIL PROPULSION [RT / LeftClick] ★
@@ -1275,8 +1286,8 @@ export class GameSimulation {
     const onIce = p.onGround && p.groundPlat?.type === 'ice' && !sw.hasIceGrip;
     const onPoison = p.onGround && p.groundPlat?.type === 'poison';
     const onRail = p.onGround && p.groundPlat?.type === 'rail';
-    const atApex = !p.onGround && Math.abs(p.vy) < (rpg.hasSkill('k2') ? 125 : 98);
-    const maxSpd = stats.moveSpeed * (onPoison ? 0.75 : 1) * (onRail ? 1.38 : 1) * (atApex ? 1.14 : 1);
+    const atApex = !p.onGround && Math.abs(p.vy) < (rpg.hasSkill('k2') ? 68 : 46);
+    const maxSpd = stats.moveSpeed * (onPoison ? 0.75 : 1) * (onRail ? 1.38 : 1) * (atApex ? 1.12 : 1);
 
     if (p.dashTimer > 0) {
       p.dashTimer -= dt;
@@ -1329,30 +1340,33 @@ export class GameSimulation {
       p.vx += Math.sin(p.groundPlat.angle) * 680 * dt;
     }
 
-    // Celeste Gravity Shaping + Zero-G Hover-Gyros!
+    // ★ WEIGHTY SNAPPY PLATFORMER GRAVITY (1820 px/s² Base + Asymmetric Fall + Crisp Variable Jump Cut!) ★
     const jumpHeld = input.isHeld('jump');
-    if (!jumpHeld && p.vy < -230 && p.flipTimer <= 0) {
-      p.vy *= Math.pow(0.84, dt * 60);
+    const holdingDown = input.moveY > 0.45;
+    let gravMul = atApex ? 0.80 : p.vy > 35 ? 1.48 : 1.0;
+
+    // Crisp Variable Jump Height when releasing Jump early!
+    if (!jumpHeld && p.vy < -85 && p.flipTimer <= 0) {
+      gravMul = 2.45;
+      p.vy *= Math.pow(0.86, dt * 60);
     }
 
-    const holdingDown = input.isHeld('slam');
-    let gravMul = atApex ? 0.46 : p.vy > 80 ? 1.38 : 1.0;
     if (sw.thrusterMode === 'hover' && jumpHeld && p.vy > 35 && !holdingDown) {
-      gravMul = 0.22; // Zero-G Hover glide!
-      p.vy = Math.min(p.vy, 135);
-    } else if (holdingDown && p.vy > -100) {
-      gravMul *= 1.48;
+      gravMul = 0.24; // Zero-G Hover glide!
+      p.vy = Math.min(p.vy, 145);
+    } else if (holdingDown && p.vy > -75) {
+      gravMul *= 1.52; // Fast-fall through shaft gaps!
     }
 
-    const grav = (p.meteorSlamActive ? 2200 : 1320) * gravMul;
+    const grav = (p.meteorSlamActive ? 2650 : 1820) * gravMul;
     if (p.wallStick !== 0 && sw.hasIceGrip) {
-      p.vy = holdingDown ? 250 : jumpHeld ? -210 : 32;
+      p.vy = holdingDown ? 265 : jumpHeld ? -215 : 36;
       if (Math.random() < 36 * dt) {
         fx.spawnParticles(p.wallStick < 0 ? SHAFT_L + 3 : SHAFT_R - 3, p.y, 1, '#34d399', 110, 3.2, 240);
       }
     } else if (p.dashTimer <= 0 && !p.grappleActive) {
       p.vy += grav * dt;
-      p.vy = Math.min(p.vy, p.meteorSlamActive ? 1320 : 960);
+      p.vy = Math.min(p.vy, p.meteorSlamActive ? 1420 : holdingDown ? 1140 : 980);
     }
 
     // Jump Execution (Ground + Celeste Wave-Dash + Wall Jump + Double Jump!)
@@ -1500,17 +1514,19 @@ export class GameSimulation {
               if (p.x < pl.x + 6) p.x = pl.x + 6;
               else if (p.x > pl.x + pl.w - 6) p.x = pl.x + pl.w - 6;
 
-              // ★ TACTICAL METEOR DIVE [CTRL / X / B]:
-              //   Solid steel/rock/moving platforms CANNOT be cheesed/deleted!
-              //   Meteor Dive shatters ONLY fragile 'crumble' & 'ice' platforms; on solid decks it unleashes a seismic shockwave! ★
+              // ★ UNLOCKABLE TACTICAL STOMP-DASH DOWN [X / CTRL / B]:
+              //   Tier 1 shatters 'crumble' & 'ice'; Tier 2+ also shatters 'tipping' hatches + wider shockwave;
+              //   Tier 3 refunds Bio-Plasma & bursts out bonus crystals! Solid steel/rock decks never cheese-delete! ★
               if (p.meteorSlamActive && pl.type !== 'bounce') {
                 p.meteorSlamActive = false;
-                const blastR = rpg.hasRelic('rel_nitro') ? 195 : 130;
+                const baseBlast = stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : 130;
+                const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
+                const stompMul = (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : 1.0);
                 for (const e of this.enemies) {
                   if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {
                     e.flippedTimer = 3.8;
                     e.vy = -190;
-                    e.hp -= stats.stompDmg * (rpg.hasSkill('b3') ? 1.9 : 1.25);
+                    e.hp -= stats.stompDmg * stompMul;
                     if (e.hp <= 0) this.killEnemy(e, true);
                   }
                 }
@@ -1522,7 +1538,12 @@ export class GameSimulation {
                   }
                 }
 
-                if (pl.type === 'crumble' || pl.type === 'ice') {
+                const canSmashFloor =
+                  pl.type === 'crumble' ||
+                  pl.type === 'ice' ||
+                  (pl.type === 'tipping' && stats.stompDashTier >= 2);
+
+                if (canSmashFloor) {
                   achievements.unlock('ach_meteor');
                   pl.broken = true;
                   sfx.playExplosion(p.x, rpg.hasRelic('rel_nitro'));
@@ -1533,15 +1554,16 @@ export class GameSimulation {
                   input.rumble(0.75, 0.5, 150);
                   this.hitstop = 0.042;
                   this.score += 110;
-                  this.addFever(12);
+                  this.addFever(10);
                   fx.spawnSlash(p.x, surfY, '#a5b4fc', 145);
                   fx.spawnParticles(p.x, surfY, 24, '#818cf8', 290, 5.5, 540);
                   fx.spawnGibs(p.x, surfY, 8, '#64748b', '#818cf8');
                   fx.spawnShockwave(p.x, surfY, '#818cf8', blastR);
-                  fx.spawnText(p.x, surfY - 14, '☄ SPRÖTT GOLV KROSSAT!', '#c7d2fe', 16);
-                  if (rpg.hasSkill('b3')) {
-                    rpg.gems += 5;
-                    fx.spawnText(p.x, surfY + 16, '+5 💎', '#38e8ff', 14);
+                  fx.spawnText(p.x, surfY - 14, '☄ STOMP-DASH KROSS!', '#c7d2fe', 16);
+                  if (stats.stompDashTier >= 3 || rpg.hasSkill('b3')) {
+                    rpg.addPlasma(12);
+                    rpg.gems += 3;
+                    fx.spawnText(p.x, surfY + 16, '+3 💎', '#38e8ff', 14);
                   }
                   continue;
                 } else {
@@ -1634,12 +1656,16 @@ export class GameSimulation {
       p.groundPlat = null;
     }
 
-    if (p.y - p.r <= CEIL_SPIKE_H - 4 && this.checkpointPhase !== 'lab_intro') {
-      p.y = CEIL_SPIKE_H + p.r + 8;
-      p.vy = Math.max(275, p.vy);
-      this.damagePlayer(this.depth < 250 ? 30 : 42, 360);
-      fx.spawnParticles(p.x, CEIL_SPIKE_H, 26, '#ff2a55', 290, 5.2, 520);
-      fx.spawnText(p.x, CEIL_SPIKE_H + 30, 'TAKKROSSEN!', '#ff3358', 19);
+    if (p.y - p.r <= CEIL_SPIKE_H - 2 && this.checkpointPhase !== 'lab_intro') {
+      const diff = storyRewards.getDifficulty();
+      const ceilDmg = Math.round((48 + Math.min(36, Math.floor(this.depth / 130) * 5)) * diff.ceilingDmgMult);
+      p.y = CEIL_SPIKE_H + p.r + 10;
+      p.vy = Math.max(395, p.vy);
+      sfx.playExplosion(p.x, false);
+      this.damagePlayer(ceilDmg, 410);
+      fx.spawnParticles(p.x, CEIL_SPIKE_H, 32, '#ff2a55', 330, 5.6, 560);
+      fx.spawnParticles(p.x, CEIL_SPIKE_H + 6, 14, '#fde047', 280, 3.8, 320, false, Math.PI * 0.5, 1.3, true);
+      fx.spawnText(p.x, CEIL_SPIKE_H + 34, `⚠ SÅGKROSSEN! -${ceilDmg} HP!`, '#ff3358', 20);
     }
     if (p.y > H - p.r - 12) p.y = H - p.r - 12;
 
@@ -1807,7 +1833,14 @@ export class GameSimulation {
   private fireEquippedCyberWeapon(stats: ReturnType<typeof rpg.getStats>): void {
     const p = this.player;
     const sw = stats.sw;
-    const plasmaCost = sw.weaponKind === 'railgun' ? 14 : sw.weaponKind === 'graviton' ? 15 : 5.5;
+    const plasmaCost =
+      sw.weaponKind === 'pistol'
+        ? 3.2
+        : sw.weaponKind === 'railgun'
+        ? 14
+        : sw.weaponKind === 'graviton'
+        ? 15
+        : 5.5;
     if (!rpg.usePlasma(plasmaCost)) return;
 
     p.fireCdTimer = stats.fireInterval;
@@ -1818,13 +1851,13 @@ export class GameSimulation {
     const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0);
     const ang = p.aimAngle;
 
-    // ★ PHYSICAL GUNBOOTS RECOIL PROPULSION (Scales from gentle starter nudge -> strong upgraded lift!) ★
+    // ★ PHYSICAL GUNBOOTS RECOIL PROPULSION (Gentle nudge on starter pistol -> strong lift on Shotgun/Railgun!) ★
     if (!p.onGround) {
       const evoBonus = 0.72 + storyRewards.computeVisualEvolutionTier() * 0.12;
-      const recoilPush = 205 * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
-      p.vx -= Math.cos(ang) * recoilPush * 0.48;
+      const recoilPush = 195 * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
+      p.vx -= Math.cos(ang) * recoilPush * 0.45;
       if (Math.sin(ang) > 0.3) {
-        p.vy = Math.min(p.vy - Math.sin(ang) * recoilPush, -225 * sw.recoilLiftMult * evoBonus);
+        p.vy = Math.min(p.vy - Math.sin(ang) * recoilPush, -210 * sw.recoilLiftMult * evoBonus);
       }
     }
 
@@ -1832,8 +1865,8 @@ export class GameSimulation {
     if (p.mitosisTimer > 0) origins.push([p.cloneX, p.cloneY]);
 
     sfx.playCyberWeapon(sw.weaponKind, p.x);
-    cam.kickDir(-Math.cos(ang) * 3.5, -Math.sin(ang) * 3.5);
-    input.rumble(0.18, 0.32, 55);
+    cam.kickDir(-Math.cos(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5), -Math.sin(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5));
+    input.rumble(sw.weaponKind === 'pistol' ? 0.1 : 0.18, sw.weaponKind === 'pistol' ? 0.2 : 0.32, 48);
     if (isCrit) {
       fx.spawnParticles(p.x + Math.cos(ang) * 24, p.y + Math.sin(ang) * 24, 6, '#fde047', 280, 3.5, 90, false, ang, 0.5, true);
     }
@@ -1842,7 +1875,28 @@ export class GameSimulation {
       const mx = ox + Math.cos(ang) * 22;
       const my = oy + Math.sin(ang) * 22;
 
-      if (sw.weaponKind === 'shotgun') {
+      if (sw.weaponKind === 'pistol') {
+        const pMk = stats.pistolMk;
+        const bulletCol = pMk >= 5 ? '#fde047' : pMk >= 3 ? '#38e8ff' : '#e2e8f0';
+        const bulletSpd = 670 + (pMk - 1) * 52;
+        fx.spawnParticles(mx, my, 4, bulletCol, 170, 2.8, 120, false, ang, 0.38);
+        fx.spawnGibs(ox, oy, 1, '#94a3b8', '#cbd5e1');
+        if (pMk <= 2) {
+          // Humble single-shot starter 9mm Gruvpistol!
+          this.fireProjectile(mx, my, ang, dmg, 'pellet', bulletCol, bulletSpd);
+        } else if (pMk <= 4) {
+          // Upgraded Taktisk Dubbel-Pistol!
+          const px = -Math.sin(ang) * 4;
+          const py = Math.cos(ang) * 4;
+          this.fireProjectile(mx + px, my + py, ang - 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
+          this.fireProjectile(mx - px, my - py, ang + 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
+        } else {
+          // MK.5 Guld-Magnum Tri-Burst!
+          this.fireProjectile(mx, my, ang, dmg * 0.95, 'pellet', '#fde047', bulletSpd + 60);
+          this.fireProjectile(mx, my, ang - 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
+          this.fireProjectile(mx, my, ang + 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
+        }
+      } else if (sw.weaponKind === 'shotgun') {
         fx.spawnParticles(mx, my, 8, '#fb923c', 230, 3.6, 180, false, ang, 0.72);
         // Eject glowing brass shell casing sideways!
         fx.spawnGibs(ox, oy, 1, '#fbbf24', '#f59e0b');
@@ -2073,8 +2127,9 @@ export class GameSimulation {
         if (e.x < SHAFT_L + 36 || e.x > SHAFT_R - 36) e.vx *= -1;
         e.attackTimer -= wDt;
         if (e.attackTimer <= 0 && dist < 430) {
-          e.attackTimer = 2.1;
-          this.fireProjectile(e.x, e.y, Math.atan2(dy, dx), 18, 'laser_orb', '#e879f9', 360, 0, false);
+          e.attackTimer = 2.05;
+          const orbDmg = Math.round((25 + Math.min(18, Math.floor(this.depth / 260) * 3)) * storyRewards.getDifficulty().enemyDmgMult);
+          this.fireProjectile(e.x, e.y, Math.atan2(dy, dx), orbDmg, 'laser_orb', '#e879f9', 365, 0, false);
         }
       } else if (e.plat && !e.plat.broken) {
         e.y = e.plat.y - 21;
@@ -2082,9 +2137,10 @@ export class GameSimulation {
           e.vx = dx >= 0 ? 1 : -1;
           e.attackTimer -= wDt;
           if (e.attackTimer <= 0 && dist < 440) {
-            e.attackTimer = 2.25;
+            e.attackTimer = 2.2;
+            const cryoDmg = Math.round((22 + Math.min(16, Math.floor(this.depth / 260) * 3)) * storyRewards.getDifficulty().enemyDmgMult);
             // Shoots STOMPABLE Cryo-Orbs!
-            this.fireProjectile(e.x, e.y - 6, dx >= 0 ? 0 : Math.PI, 16, 'cryo', '#67e8f9', 210, 0, false);
+            this.fireProjectile(e.x, e.y - 6, dx >= 0 ? 0 : Math.PI, cryoDmg, 'cryo', '#67e8f9', 215, 0, false);
           }
         } else if (e.type === 'mimic') {
           // Pretends to be a crystal vein until Vex gets within 130px!
@@ -2201,7 +2257,7 @@ export class GameSimulation {
 
           // ★ SUPER MARIO BROS HEAD-BOUNCE + FULL 360°/720° ACROBAT FLIPSNURR! ★
           p.y = Math.min(p.y, e.y - e.r - p.r * 0.65);
-          p.vy = -(stats.jumpVel * (e.type === 'spore' ? 1.44 : timedFlip ? 1.28 : 0.96));
+          p.vy = -(stats.jumpVel * (e.type === 'spore' ? 1.32 : timedFlip ? 1.15 : 0.88));
           p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
           p.meteorSlamActive = false;
           p.spinAngle = 0;
@@ -2267,8 +2323,12 @@ export class GameSimulation {
           if (e.hp <= 0) this.killEnemy(e, timedFlip);
         } else {
           if (e.elite === 'vampiric') e.hp = Math.min(e.maxHp, e.hp + 25);
-          this.damagePlayer(e.type === 'drone' || e.type === 'mech' ? 26 : 20, -230);
-          p.vx = (p.x < e.x ? -1 : 1) * 280;
+          const diff = storyRewards.getDifficulty();
+          const heavy = e.type === 'drone' || e.type === 'mech' || e.type === 'beetle' || e.type === 'mimic';
+          const depthDmg = Math.min(24, Math.floor(this.depth / 220) * 4);
+          const hitDmg = Math.round(((heavy ? 35 : 26) + depthDmg + (e.elite !== 'none' ? 7 : 0)) * diff.enemyDmgMult);
+          this.damagePlayer(hitDmg, -245);
+          p.vx = (p.x < e.x ? -1 : 1) * 295;
         }
       }
     }
@@ -2826,30 +2886,30 @@ export class GameSimulation {
       if (d < p.r + 22) {
         slimeware.coolOverheat(12);
         if (pk.kind === 'gold') {
-          const baseGold = 3 + Math.floor(this.depth / 350);
+          const baseGold = 1 + Math.floor(this.depth / 450);
           const earned = this.awardGold(baseGold);
-          this.score += 30;
-          this.gainXP(8);
+          this.score += 25;
+          this.gainXP(4);
           sfx.playGem(pk.x);
-          fx.spawnParticles(pk.x, pk.y, 7, '#facc15', 140, 3.5, 220);
-          fx.spawnText(pk.x, pk.y - 16, `+${earned} 🪙`, '#fde047', 14);
+          fx.spawnParticles(pk.x, pk.y, 6, '#facc15', 135, 3.4, 220);
+          fx.spawnText(pk.x, pk.y - 16, `+${earned} 🪙`, '#fde047', 13);
         } else if (pk.kind === 'key') {
           rpg.keys += 1;
           coach.completeIfActive('tut_key_pickup');
           sfx.playSkillUnlock();
           cam.kickZoom(1.04);
           fx.spawnShockwave(pk.x, pk.y, '#fde047', 95);
-          fx.spawnParticles(pk.x, pk.y, 16, '#fde047', 210, 4.2, 180, false, null, Math.PI * 2, true);
-          fx.spawnText(pk.x, pk.y - 22, '+1 🗝 GRUVNYCKEL!', '#fde047', 18);
+          fx.spawnParticles(pk.x, pk.y, 14, '#fde047', 200, 4.0, 180, false, null, Math.PI * 2, true);
+          fx.spawnText(pk.x, pk.y - 22, '+1 🗝 GRUVNYCKEL!', '#fde047', 17);
         } else if (pk.kind === 'gem') {
-          const amt = Math.round(2 * stats.gemMult);
+          const amt = Math.max(1, Math.round(1 * stats.gemMult));
           rpg.gems += amt;
-          this.score += 35 * (rpg.feverTimer > 0 ? 2 : 1);
-          this.gainXP(11);
-          this.addFever(6);
-          rpg.addPlasma(9);
+          this.score += 30 * (rpg.feverTimer > 0 ? 2 : 1);
+          this.gainXP(5);
+          this.addFever(5);
+          rpg.addPlasma(8);
           sfx.playGem(pk.x);
-          fx.spawnParticles(pk.x, pk.y, 8, '#38e8ff', 145, 3.6, 200);
+          fx.spawnParticles(pk.x, pk.y, 7, '#38e8ff', 140, 3.4, 200);
           if (rpg.hasRelic('rel_prism') || stats.setPrismOverlord) {
             p.gemLaserCounter++;
             if (stats.setPrismOverlord) rpg.addPlasma(8);
@@ -2917,16 +2977,17 @@ export class GameSimulation {
         }
       }
     }
-    const mult = (1 + this.combo * 0.55 + (rpg.hasSkill('e3') && timedFlip ? 0.65 : 0)) * (rpg.feverTimer > 0 ? 2 : 1);
-    const pts = Math.round(80 * mult);
+    const mult = (1 + this.combo * 0.45 + (rpg.hasSkill('e3') && timedFlip ? 0.55 : 0)) * (rpg.feverTimer > 0 ? 2 : 1);
+    const pts = Math.round(75 * mult);
     this.score += pts;
-    rpg.gems += Math.round((e.type === 'mimic' ? 8 : timedFlip ? 3 : 2) * stats.gemMult);
-    this.awardGold(e.type === 'mimic' ? 18 : e.elite !== 'none' ? 10 : timedFlip ? 4 : 2);
-    if (e.type === 'mimic' || (e.elite !== 'none' && Math.random() < 0.45)) {
+    rpg.gems += Math.max(1, Math.round((e.type === 'mimic' ? 5 : timedFlip ? 2 : 1) * stats.gemMult));
+    this.awardGold(e.type === 'mimic' ? 9 : e.elite !== 'none' ? 5 : timedFlip ? 2 : 1);
+    if (e.type === 'mimic' || (e.elite !== 'none' && Math.random() < 0.42)) {
       this.pickups.push({ x: e.x, y: e.y - 12, kind: 'key', anim: 0, vx: (Math.random() - 0.5) * 90, vy: -220 });
     }
-    this.gainXP(Math.round(20 * mult));
-    rpg.addPlasma(14);
+    const xpComboMult = 1 + Math.min(1.4, this.combo * 0.14);
+    this.gainXP(Math.round(14 * xpComboMult));
+    rpg.addPlasma(13);
 
     if (saveStore.data.selectedClass === 'volt9' && !this.player.onGround) {
       this.player.dashCdTimer *= 0.45;
@@ -3024,46 +3085,63 @@ export class GameSimulation {
     if (pr.type === 'crate') {
       pr.broken = true;
       sfx.playWoodBreak(pr.x);
-      cam.addTrauma(0.18);
+      cam.addTrauma(0.16);
       fx.spawnGibs(pr.x, pr.y, 8, '#b45309', '#78350f');
-      const g = Math.round((4 + Math.floor(Math.random() * 3)) * stats.gemMult);
+      const g = Math.max(1, Math.round(2 * stats.gemMult));
       rpg.gems += g;
-      this.score += 65;
-      this.gainXP(15);
-      this.addFever(7);
-      rpg.addPlasma(12);
-      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎 LÅDA!`, '#fde68a', 15);
+      this.score += 55;
+      this.gainXP(7);
+      this.addFever(5);
+      rpg.addPlasma(10);
+      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎`, '#fde68a', 14);
     } else if (pr.type === 'crystal') {
       pr.broken = true;
       sfx.playCrystalBreak(pr.x);
-      cam.addTrauma(0.16);
-      fx.spawnParticles(pr.x, pr.y, 18, '#38e8ff', 220, 4.5, 420);
+      cam.addTrauma(0.15);
+      fx.spawnParticles(pr.x, pr.y, 16, '#38e8ff', 210, 4.2, 420);
       fx.spawnGibs(pr.x, pr.y, 6, '#ecfeff', '#38e8ff');
-      const g = Math.round(6 * stats.gemMult);
+      const g = Math.max(2, Math.round(3 * stats.gemMult));
       rpg.gems += g;
-      this.score += 85;
-      this.gainXP(22);
-      this.addFever(10);
-      rpg.addPlasma(18);
-      slimeware.coolOverheat(18);
-      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎 KRISTALLÅDER!`, '#38e8ff', 15);
+      this.score += 75;
+      this.gainXP(10);
+      this.addFever(8);
+      rpg.addPlasma(15);
+      slimeware.coolOverheat(16);
+      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎`, '#38e8ff', 14);
     } else if (pr.type === 'chest_wood') {
-      // Animated 16-frame Chest Lid Opening Ceremony!
+      // ★ ALWAYS SHOW FULL REWARD SCREEN ON EVERY CHEST (INCLUDING WOODEN CHESTS!) ★
       pr.opened = true;
       pr.openAnim = 0;
       rpg.runChestsOpened++;
       saveStore.data.totalChestsOpened = (saveStore.data.totalChestsOpened || 0) + 1;
-      saveStore.save();
       coach.completeIfActive('tut_chest_wood');
       sfx.playWoodBreak(pr.x);
       sfx.playGem(pr.x);
       cam.addTrauma(0.22);
       fx.spawnParticles(pr.x, pr.y - 10, 14, '#fde047', 200, 4, 240, false, null, Math.PI * 2, true);
-      this.spawnGoldCoins(pr.x, pr.y - 14, 5);
-      rpg.gems += 4;
-      rpg.addPlasma(18);
-      this.gainXP(22);
-      fx.spawnText(pr.x, pr.y - 26, '🧰 TRÄKISTA ÖPPNAD! +GULD 🪙!', '#fde047', 17);
+      const bonusGold = this.awardGold(7 + Math.floor(this.depth / 220));
+      const bonusGems = Math.max(3, Math.round(3 * stats.gemMult));
+      const gotKey = Math.random() < 0.24;
+      if (gotKey) rpg.keys += 1;
+      rpg.gems += bonusGems;
+      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 15);
+      rpg.addPlasma(22);
+      saveStore.save();
+      this.spawnGoldCoins(pr.x, pr.y - 14, 2);
+      this.gainXP(16);
+      bus.emit('reward:claim', {
+        category: '🧰 GRUVANS TRÄKISTA ÖPPNAD!',
+        title: gotKey ? 'Träkista med Gruvnyckel!' : 'Gruvarbetarens Guldgömma',
+        subtitle: `+${bonusGold} 🪙 GULD • +${bonusGems} 💎 KRISTALLER${gotKey ? ' • +1 🗝 NYCKEL!' : ''}`,
+        svgHtml: getChestSvg('wood', 96, true),
+        accentColor: '#f59e0b',
+        tier: gotKey ? 'epic' : 'standard',
+        stats: [
+          { tone: 'up', text: `+${bonusGold} 🪙 Permanent Guld till Labb 9` },
+          { tone: 'up', text: `+${bonusGems} 💎 Kristaller & +15 HP Läkning` },
+          ...(gotKey ? [{ tone: 'up' as const, text: '+1 🗝 Gruvnyckel hittad för Låsta Kistor!' }] : []),
+        ],
+      });
     } else if (pr.type === 'chest_gold' || pr.type === 'chest_cyber' || pr.type === 'chest_mythic') {
       const reqKeys = pr.type === 'chest_mythic' ? 2 : 1;
       if (rpg.keys < reqKeys) {
@@ -3086,32 +3164,32 @@ export class GameSimulation {
       cam.triggerShockwave(pr.x, pr.y);
       const waveCol = pr.type === 'chest_mythic' ? '#e879f9' : pr.type === 'chest_cyber' ? '#38e8ff' : '#fde047';
       fx.spawnShockwave(pr.x, pr.y, waveCol, 165);
-      this.spawnGoldCoins(pr.x, pr.y - 14, pr.type === 'chest_mythic' ? 14 : 8);
-      this.gainXP(pr.type === 'chest_mythic' ? 120 : 65);
-      this.addFever(pr.type === 'chest_mythic' ? 45 : 25);
+      this.spawnGoldCoins(pr.x, pr.y - 14, pr.type === 'chest_mythic' ? 5 : 3);
+      this.gainXP(pr.type === 'chest_mythic' ? 55 : 32);
+      this.addFever(pr.type === 'chest_mythic' ? 35 : 20);
 
       if (pr.type === 'chest_gold') {
-        const bonusGold = this.awardGold(34);
-        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+        const bonusGold = this.awardGold(18 + Math.floor(this.depth / 180));
+        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 28);
         const rel = rpg.grantRandomRelic();
         bus.emit('reward:claim', {
           category: '🗝 KUNGLIG GULDKISTA UPPLÅST!',
           title: rel ? rel.name : 'Kunglig Guldhög',
-          subtitle: `+${bonusGold} 🪙 GULD (+MYNTFONTÄN) • +30 HP`,
+          subtitle: `+${bonusGold} 🪙 GULD • +28 HP${rel ? ' • SYNERGI-RELIK!' : ''}`,
           svgHtml: getChestSvg('gold', 96, true),
           accentColor: '#fde047',
           tier: 'epic',
           stats: [
-            { tone: 'up', text: `+${bonusGold} 🪙 Permanent Guld till Labb 9 + +30 HP Läkning` },
+            { tone: 'up', text: `+${bonusGold} 🪙 Permanent Guld till Labb 9 + +28 HP Läkning` },
             ...(rel ? [{ tone: 'up' as const, text: `Relik hittad: ${rel.name}` }, ...getRelicStatLines(rel)] : []),
           ],
         });
       } else if (pr.type === 'chest_mythic') {
         const bp = slimeware.discoverRandomBlueprint();
-        const shards = Math.round(28 * stats.sw.shardRewardMult * diff.shardMult);
+        const shards = Math.max(8, Math.round(16 * stats.sw.shardRewardMult * diff.shardMult));
         this.runShardsEarned += shards;
         saveStore.addCoreShards(shards);
-        const bonusGold = this.awardGold(75);
+        const bonusGold = this.awardGold(42);
         const rel = rpg.grantRandomRelic();
         rpg.lives += 1;
         saveStore.save();
@@ -3132,10 +3210,10 @@ export class GameSimulation {
       } else {
         // Cyber-Vault Blueprint Chest
         const bp = slimeware.discoverRandomBlueprint();
-        const shards = Math.round(14 * stats.sw.shardRewardMult * diff.shardMult);
+        const shards = Math.max(5, Math.round(9 * stats.sw.shardRewardMult * diff.shardMult));
         this.runShardsEarned += shards;
         saveStore.addCoreShards(shards);
-        const bonusGold = this.awardGold(38);
+        const bonusGold = this.awardGold(22);
         saveStore.save();
         if (bp) {
           rpg.runBlueprintsFound.push(bp.name);
@@ -3157,17 +3235,17 @@ export class GameSimulation {
           bus.emit('reward:claim', {
             category: '💎 CYBER-VALVKISTA UPPLÅST!',
             title: rel ? rel.name : 'Omega Skärv-Valv',
-            subtitle: `+${shards + 12} Ω SKÄRVOR • +${bonusGold} 🪙 GULD`,
+            subtitle: `+${shards + 6} Ω SKÄRVOR • +${bonusGold} 🪙 GULD`,
             svgHtml: getChestSvg('cyber', 96, true),
             accentColor: '#38e8ff',
             tier: 'iconic',
             stats: [
-              { tone: 'up', text: `+${shards + 12} Ω Kärnskärvor & +${bonusGold} 🪙 Guld` },
+              { tone: 'up', text: `+${shards + 6} Ω Kärnskärvor & +${bonusGold} 🪙 Guld` },
               ...(rel ? getRelicStatLines(rel) : []),
             ],
           });
-          this.runShardsEarned += 12;
-          saveStore.addCoreShards(12);
+          this.runShardsEarned += 6;
+          saveStore.addCoreShards(6);
         }
       }
     } else if (pr.type === 'relic') {
@@ -3267,23 +3345,38 @@ export class GameSimulation {
 
   private gainXP(amt: number): void {
     const diff = storyRewards.getDifficulty();
-    rpg.xp += Math.round(amt * diff.xpMult * (rpg.hasSkill('v4') ? 1.5 : 1) * (rpg.feverTimer > 0 ? 1.5 : 1));
+    rpg.xp += Math.round(amt * diff.xpMult * (rpg.hasSkill('v4') ? 1.35 : 1) * (rpg.feverTimer > 0 ? 1.25 : 1));
     let leveledUp = false;
     while (rpg.xp >= rpg.xpNext) {
       rpg.xp -= rpg.xpNext;
       rpg.level++;
-      rpg.xpNext = Math.round(rpg.xpNext * 1.38);
-      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 20);
+      rpg.xpNext = Math.round(rpg.xpNext * 1.46);
+      rpg.maxHp += 6;
+      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 24);
       leveledUp = true;
       sfx.playSkillUnlock();
       cam.kickZoom(1.06);
       fx.spawnShockwave(this.player.x, this.player.y, '#2ef79f', 125);
-      fx.spawnText(this.player.x, this.player.y - 40, `LEVEL ${rpg.level}! VÄLJ MUTATION!`, '#2ef79f', 19);
+      fx.spawnText(this.player.x, this.player.y - 40, `★ LEVEL ${rpg.level}! ★`, '#2ef79f', 19);
     }
     if (leveledUp) {
       const choices = rpg.rollLevelUpSkillChoices(3);
       if (choices.length > 0) {
         bus.emit('levelup:draft', undefined);
+      } else {
+        // Fallback Level-Up Reward Screen even after all 20 mutations are mastered!
+        bus.emit('reward:claim', {
+          category: `⬆ LEVEL ${rpg.level} UPPNÅDD!`,
+          title: `Apex Bio-Nivå ${rpg.level}`,
+          subtitle: '+6 MAX HP • +24 HP LÄKNING • FULL BIO-PLASMA',
+          svgHtml: getGameLogoSvg(),
+          accentColor: '#2ef79f',
+          tier: 'epic',
+          stats: [
+            { tone: 'up', text: `+6 Permanent Max HP under dyket (Nu: ${rpg.maxHp} HP)` },
+            { tone: 'up', text: '+24 HP Cell-läkning & Fulladdad Bio-Plasma' },
+          ],
+        });
       }
     }
     bus.emit('hud:dirty', undefined);
@@ -3480,6 +3573,8 @@ export class GameSimulation {
       flipTimer: p.flipTimer,
       flipType: p.flipType,
       evolutionTier: storyRewards.computeVisualEvolutionTier(),
+      pistolMk: rpg.getStats().pistolMk,
+      skillGlow: rpg.feverTimer > 0 ? 1.0 : this.combo >= 4 ? Math.min(1.0, (this.combo - 3) / 12) : 0,
       wallStick: p.wallStick,
       onGround: p.onGround,
       hurtAnim: p.hurtAnim,
@@ -3685,6 +3780,16 @@ export class GameSimulation {
           ctx.fillStyle = hasK ? '#2ef79f' : '#fde047';
           ctx.fillText(hasK ? '🗝 ÖPPNA!' : `🔒 ${reqK} 🗝`, 0, -30 + Math.sin(this.time * 6) * 2.5);
         }
+      } else if (
+        pr.type === 'tnt' ||
+        pr.type === 'crystal' ||
+        pr.type === 'relic' ||
+        pr.type === 'vent' ||
+        pr.type === 'autodoc'
+      ) {
+        const pRow =
+          pr.type === 'tnt' ? 0 : pr.type === 'crystal' ? 1 : pr.type === 'relic' ? 2 : pr.type === 'vent' ? 3 : 4;
+        sprites.drawFrame(ctx, 'propsAnim', pRow, this.time * 14 + pr.x * 0.06, 0, pr.type === 'vent' ? -6 : -4, 58, 58);
       } else {
         const img = sprites.props[pr.type];
         if (img) ctx.drawImage(img, -img.width / 2, -img.height / 2);
@@ -4085,13 +4190,16 @@ export class GameSimulation {
       });
     };
 
-    // Light 0: Vex's Bioluminescent Light (casts 3D normal-mapped light onto walls & platforms, ZERO self-glow on Vex!)
+    // Light 0: Vex's Bioluminescent Light (0 self-glow normally; scales world radius & power when playing at high combo/fever!)
+    const skillGlow = rpg.feverTimer > 0 ? 1.0 : this.combo >= 4 ? Math.min(1.0, (this.combo - 3) / 12) : 0;
     if (rpg.feverTimer > 0) {
-      pushLight(rx, ry, 75, 290, 1.0, 0.85, 0.25, 0.95, true);
+      pushLight(rx, ry, 80, 365, 1.0, 0.85, 0.25, 1.15, true);
     } else if (this.player.meteorSlamActive) {
-      pushLight(rx, ry, 70, 250, 0.55, 0.58, 1.0, 0.85, true);
+      pushLight(rx, ry, 72, 270, 0.55, 0.58, 1.0, 0.92, true);
+    } else if (skillGlow > 0.05) {
+      pushLight(rx, ry, 76, 240 + skillGlow * 125, 0.18 + skillGlow * 0.45, 0.95, 0.68 + skillGlow * 0.25, 0.72 + skillGlow * 0.42, true);
     } else {
-      pushLight(rx, ry, 72, 245, 0.16, 0.92, 0.65, 0.72, true);
+      pushLight(rx, ry, 70, 225, 0.16, 0.9, 0.62, 0.65, true);
     }
 
     // Ceiling Crusher Rotating Red Alarm Beacons!

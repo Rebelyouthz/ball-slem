@@ -10,8 +10,8 @@ import { bus } from '../core/EventBus';
 
 export type SlimewareSlot = 'core' | 'thrusters' | 'weapon' | 'membrane' | 'optics' | 'wetware';
 export type ImplantRarity = 'standard' | 'milspec' | 'prototype' | 'iconic';
-export type CyberWeaponKind = 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw';
-export type ThrusterMode = 'standard' | 'curve' | 'blink' | 'wavedash' | 'hover';
+export type CyberWeaponKind = 'pistol' | 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw';
+export type ThrusterMode = 'naked' | 'standard' | 'curve' | 'blink' | 'wavedash' | 'hover';
 export type WetwareKind = 'none' | 'mitosis' | 'parasite' | 'katamari';
 
 export interface ImplantDef {
@@ -59,16 +59,28 @@ export const RARITY_COLORS: Record<ImplantRarity, string> = {
 export const IMPLANT_CATALOG: readonly ImplantDef[] = [
   // ================= 1. NUCLEUS CORES =================
   {
+    id: 'core_naked',
+    slot: 'core',
+    name: 'Ren Slem-Kärna (Naken)',
+    rarity: 'standard',
+    chromeLoad: 0,
+    costGems: 0,
+    color: '#6ee7b7',
+    tagline: '0 MW — Helt naken ursprungskärna',
+    desc: 'Naturlig biologisk gelékärna utan cybernetik. Samla Guld & Kärnskärvor för att operera in riktiga reaktorer!',
+  },
+  {
     id: 'core_biosync',
     slot: 'core',
     name: 'Bio-Synk Kärnreaktor',
     rarity: 'standard',
     chromeLoad: 12,
-    costGems: 0,
+    costGems: 12,
     color: '#2ef79f',
-    tagline: 'Stabil grundkärna',
-    desc: 'Balanserad bio-reaktor med +15 % Bio-Plasmaregen och mjuk geléåterhämtning.',
-    plasmaRegenBonus: 0.15,
+    tagline: '+20 % Bio-Plasmaregen & +10 % Skada',
+    desc: 'Första cyber-reaktorn! Ger +20 % snabbare Bio-Plasmaregen och +10 % vapenskada.',
+    plasmaRegenBonus: 0.20,
+    weaponDpsBonus: 0.10,
   },
   {
     id: 'core_sandevistan',
@@ -113,17 +125,30 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
 
   // ================= 2. KINETIC DRIVETRAIN & VECTOR THRUSTERS =================
   {
+    id: 'thr_naked',
+    slot: 'thrusters',
+    name: 'Naturlig Gelékropp (Ingen Thruster)',
+    rarity: 'standard',
+    chromeLoad: 0,
+    costGems: 0,
+    color: '#94a3b8',
+    tagline: '0 MW — Grundläggande kort sid-ryck',
+    desc: 'Inga inopererade jetmunstycken än. Kort sid-ryck och låg grundstuds tills du uppgraderar ben & thrusters!',
+    thrusterMode: 'naked',
+  },
+  {
     id: 'thr_tendons',
     slot: 'thrusters',
     name: 'Syntetiska Bio-Senor',
     rarity: 'standard',
     chromeLoad: 10,
-    costGems: 0,
+    costGems: 14,
     color: '#38e8ff',
-    tagline: '8-Riktnings Vector-Dash',
-    desc: 'Rikta din dash fritt i 360° med spaken! Balanserad hopphöjd och luftkontroll.',
-    jumpHeightBonus: 0.05,
-    dashLengthBonus: 0.10,
+    tagline: '8-Riktnings Vector-Dash & +14 % Hopp!',
+    desc: 'Första thruster-uppgraderingen! Rikta din dash fritt i 360° med spaken, +14 % Hopphöjd och +18 % Dash-längd.',
+    jumpHeightBonus: 0.14,
+    dashLengthBonus: 0.18,
+    airControlBonus: 0.15,
     thrusterMode: 'standard',
   },
   {
@@ -188,18 +213,32 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
     thrusterMode: 'hover',
   },
 
-  // ================= 3. EMBEDDED 360° CYBER-WEAPONS (WITH RECOIL PHYSICS!) =================
+  // ================= 3. EMBEDDED 360° CYBER-WEAPONS (START WITH SIMPLE PISTOL -> EXPAND!) =================
+  {
+    id: 'wpn_pistol',
+    slot: 'weapon',
+    name: 'Enkel Gruvpistol Mk.I',
+    rarity: 'standard',
+    chromeLoad: 0,
+    costGems: 0,
+    color: '#94a3b8',
+    tagline: 'ENKEL STARTPISTOL (TRIMMAS MK.1 → MK.5!)',
+    desc: 'Enkel rostig 9mm gruvpistol med ett skott i taget och lätt rekyl. Trimma till MK.3 för Dubbel-Salva och MK.5 Magnum, eller lås upp tyngre Cyber-Vapen!',
+    recoilLiftBonus: 0.34,
+    weaponKind: 'pistol',
+  },
   {
     id: 'wpn_shotgun',
     slot: 'weapon',
     name: 'Puls-Hagelgevär "Recoil-Jumper"',
-    rarity: 'standard',
+    rarity: 'milspec',
     chromeLoad: 16,
-    costGems: 0,
+    costGems: 18,
     color: '#fb923c',
-    tagline: 'SKJUT NEDÅT FÖR REKYL-DUBBELHOPP!',
-    desc: 'Inbäddad dubbelpipig plasmabössa. Avfyrar 6 glödande hagel — rekylen lyfter dig i luften som raketstövlar!',
+    tagline: '5 GLÖDANDE HAGEL + REKYL-DUBBELHOPP!',
+    desc: 'Dubbelpipig plasmabössa! Avfyrar 5 glödande hagel i bred kon — skjut nedåt i luften för kraftigt Gunboots-rekyllyft!',
     recoilLiftBonus: 1.0,
+    weaponDpsBonus: 0.15,
     weaponKind: 'shotgun',
   },
   {
@@ -274,15 +313,28 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
 
   // ================= 4. OUTER MEMBRANE & SUBDERMAL PLATING =================
   {
+    id: 'mem_naked',
+    slot: 'membrane',
+    name: 'Naket Slem-Membran (Inget Pansar)',
+    rarity: 'standard',
+    chromeLoad: 0,
+    costGems: 0,
+    color: '#6ee7b7',
+    tagline: '0 MW — Oskyddad rå geléhud',
+    desc: 'Helt naken hud utan subdermalt skydd. Var försiktig mot fiender och takkrossens sågklingor!',
+  },
+  {
     id: 'mem_gel',
     slot: 'membrane',
-    name: 'Elastiskt Bio-Membran',
+    name: 'Elastiskt Pansar-Membran',
     rarity: 'standard',
     chromeLoad: 8,
-    costGems: 0,
+    costGems: 12,
     color: '#2ef79f',
-    tagline: 'Klassisk geléstuds',
-    desc: 'Smidigt ytterhölje med låg vikt och naturlig studs.',
+    tagline: '+12 % Skadereducering & +8 % Hopp',
+    desc: 'Härdat bio-membran som dämpar smällar med 12 % och ger spänstigare frånskjut.',
+    armorBonus: 0.12,
+    jumpHeightBonus: 0.08,
   },
   {
     id: 'mem_smartgrip',
@@ -325,15 +377,27 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
 
   // ================= 5. KIROSHI OPTICS & NEURAL CO-PROCESSOR =================
   {
+    id: 'opt_naked',
+    slot: 'optics',
+    name: 'Naturliga Slem-Ögon (Ingen Optik)',
+    rarity: 'standard',
+    chromeLoad: 0,
+    costGems: 0,
+    color: '#94a3b8',
+    tagline: '0 MW — Enkel manuell/när-siktning',
+    desc: 'Inga cybernetiska siktlinser installerade än.',
+  },
+  {
     id: 'opt_basic',
     slot: 'optics',
-    name: 'Synaptisk Grundlänk',
+    name: 'Synaptisk Grundlänk MK.I',
     rarity: 'standard',
     chromeLoad: 6,
-    costGems: 0,
+    costGems: 12,
     color: '#38e8ff',
-    tagline: 'Kiroshi Auto-Target aktiv',
-    desc: 'Ger Kiroshi Smart-Aim på närmaste mål när du inte siktar manuellt med högerspak/mus.',
+    tagline: '+12 % Crit-chans & Snabbare Låsning',
+    desc: 'Förbättrar träffsäkerheten med Kiroshi Smart-Aim på längre avstånd och ger +12 % kritisk träffchans.',
+    critBonus: 0.12,
   },
   {
     id: 'opt_kiroshi',
@@ -443,24 +507,37 @@ export interface ComputedSlimewareStats {
   hasBerserkBurn: boolean;
 }
 
-export class SlimewareManager {
-  public equipped: Record<SlimewareSlot, string> = {
-    core: 'core_biosync',
-    thrusters: 'thr_tendons',
-    weapon: 'wpn_shotgun',
-    membrane: 'mem_gel',
-    optics: 'opt_basic',
-    wetware: 'wet_none',
-  };
+export const NAKED_STARTER_EQUIP: Record<SlimewareSlot, string> = {
+  core: 'core_naked',
+  thrusters: 'thr_naked',
+  weapon: 'wpn_pistol',
+  membrane: 'mem_naked',
+  optics: 'opt_naked',
+  wetware: 'wet_none',
+};
 
-  public unlocked = new Set<string>([
-    'core_biosync',
-    'thr_tendons',
-    'wpn_shotgun',
-    'mem_gel',
-    'opt_basic',
-    'wet_none',
-  ]);
+export const NAKED_STARTER_UNLOCKED = [
+  'core_naked',
+  'thr_naked',
+  'wpn_pistol',
+  'mem_naked',
+  'opt_naked',
+  'wet_none',
+];
+
+export const STARTER_KNOWN_BLUEPRINTS = [
+  ...NAKED_STARTER_UNLOCKED,
+  'core_biosync',
+  'thr_tendons',
+  'wpn_shotgun',
+  'mem_gel',
+  'opt_basic',
+];
+
+export class SlimewareManager {
+  public equipped: Record<SlimewareSlot, string> = { ...NAKED_STARTER_EQUIP };
+
+  public unlocked = new Set<string>(NAKED_STARTER_UNLOCKED);
 
   // Upgrade levels MK.I (1) -> MK.V (5)
   public levels: Record<string, number> = {};
@@ -470,14 +547,7 @@ export class SlimewareManager {
   // Runtime Overheat meter when overclocked > 100 MW (0 .. 100)
   public overheat = 0;
   // Blueprints discovered from Cyber-Chests & Bosses (persistent across runs!)
-  public blueprints = new Set<string>([
-    'core_biosync',
-    'thr_tendons',
-    'wpn_shotgun',
-    'mem_gel',
-    'opt_basic',
-    'wet_none',
-  ]);
+  public blueprints = new Set<string>(STARTER_KNOWN_BLUEPRINTS);
 
   loadPersistentState(data: {
     foundBlueprints?: string[];
@@ -485,11 +555,10 @@ export class SlimewareManager {
     equippedImplants?: Record<string, string>;
     implantLevels?: Record<string, number>;
   }): void {
-    const starters = ['core_biosync', 'thr_tendons', 'wpn_shotgun', 'mem_gel', 'opt_basic', 'wet_none'];
-    this.blueprints = new Set([...starters, ...(data.foundBlueprints || [])]);
-    this.unlocked = new Set([...starters, ...(data.unlockedImplants || [])]);
-    // Ensure any unlocked implant also counts its blueprint as found
+    this.blueprints = new Set([...STARTER_KNOWN_BLUEPRINTS, ...(data.foundBlueprints || [])]);
+    this.unlocked = new Set([...NAKED_STARTER_UNLOCKED, ...(data.unlockedImplants || [])]);
     for (const id of this.unlocked) this.blueprints.add(id);
+    this.equipped = { ...NAKED_STARTER_EQUIP };
     if (data.equippedImplants) {
       for (const slot of Object.keys(this.equipped) as SlimewareSlot[]) {
         const cand = data.equippedImplants[slot];
@@ -531,14 +600,7 @@ export class SlimewareManager {
   resetForNewRun(keepMetaBlueprints = true): void {
     this.overheat = 0;
     if (!keepMetaBlueprints) {
-      this.equipped = {
-        core: 'core_biosync',
-        thrusters: 'thr_tendons',
-        weapon: 'wpn_shotgun',
-        membrane: 'mem_gel',
-        optics: 'opt_basic',
-        wetware: 'wet_none',
-      };
+      this.equipped = { ...NAKED_STARTER_EQUIP };
       this.levels = {};
     }
   }
@@ -665,8 +727,8 @@ export class SlimewareManager {
       critChance: Math.min(0.85, crit),
       damageTakenMult: Math.max(0.35, 1 - armor),
       shardRewardMult: 1 + overclockPct * 2.0,
-      thrusterMode: thr.thrusterMode || 'standard',
-      weaponKind: wpn.weaponKind || 'shotgun',
+      thrusterMode: thr.thrusterMode || 'naked',
+      weaponKind: wpn.weaponKind || 'pistol',
       wetwareKind: wet.wetwareKind || 'none',
       hasIceGrip: mem.id === 'mem_smartgrip',
       hasRazorGel: mem.id === 'mem_razor',

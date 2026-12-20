@@ -23,7 +23,9 @@ export interface SlimeRenderState {
   spinAngle: number;
   flipTimer: number;
   flipType: 'normal' | 'hurricane';
-  evolutionTier: number; // 0 (weak starter) .. 4 (apex cyber-slime!)
+  evolutionTier: number; // 0 (naked starter) .. 4 (apex cyber-slime!)
+  pistolMk?: number;     // 1..5 starter pistol upgrade visual!
+  skillGlow?: number;    // 0 (no glow) .. 1 (blazing combo / fever skill aura!)
   wallStick: number;
   onGround: boolean;
   hurtAnim: number;
@@ -216,8 +218,43 @@ export class SoftBodySlimeRenderer {
       ctx.restore();
     }
 
-    // 7. Combo Bio-Lightning (crisp razor arcs, zero shadowBlur bloom!)
-    if (!isClone && (s.combo >= 5 || s.feverActive)) {
+    // 7. Dynamic Performance Skill-Glow & Combo Bio-Lightning ("om man kör bra som fan"!)
+    //    0% glow during normal play; gradually ignites an outer power-aura behind Vex's dark outline at high Combos / Fever!
+    const skillGlow = Math.max(0, Math.min(1, s.skillGlow ?? (s.feverActive ? 1 : s.combo >= 4 ? (s.combo - 3) / 12 : 0)));
+    if (!isClone && skillGlow > 0.02) {
+      const auraCol =
+        s.combo >= 14 || s.feverActive
+          ? '251, 191, 36'
+          : s.combo >= 9
+          ? '56, 232, 255'
+          : '46, 247, 159';
+      const pulse = 0.88 + 0.12 * Math.sin(time * 14);
+      const outerR = s.r + 10 + skillGlow * 18 * pulse;
+      ctx.save();
+      const ag = ctx.createRadialGradient(s.x, s.y, s.r * 0.82, s.x, s.y, outerR);
+      ag.addColorStop(0, `rgba(${auraCol}, ${(0.34 * skillGlow).toFixed(3)})`);
+      ag.addColorStop(0.55, `rgba(${auraCol}, ${(0.16 * skillGlow).toFixed(3)})`);
+      ag.addColorStop(1, `rgba(${auraCol}, 0)`);
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, outerR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rising plasma sparks outside Vex when popping off!
+      const sparkCount = Math.floor(2 + skillGlow * 4);
+      for (let m = 0; m < sparkCount; m++) {
+        const ma = time * 4.2 + (m / sparkCount) * Math.PI * 2;
+        const mr = s.r + 7 + ((time * 28 + m * 11) % (6 + skillGlow * 11));
+        ctx.fillStyle = s.combo >= 14 || s.feverActive ? '#fde047' : '#6ee7b7';
+        ctx.globalAlpha = 0.55 * skillGlow;
+        ctx.beginPath();
+        ctx.arc(s.x + Math.cos(ma) * mr, s.y + Math.sin(ma) * mr - 2, 1.8 + skillGlow * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (!isClone && (s.combo >= 6 || s.feverActive)) {
       const arcColor = s.combo >= 15 ? '#e879f9' : s.combo >= 10 || s.feverActive ? '#f59e0b' : '#38bdf8';
       const arcCount = s.combo >= 15 ? 4 : 2;
       ctx.save();
@@ -444,62 +481,128 @@ export class SoftBodySlimeRenderer {
       ctx.restore();
     }
 
-    // ★ EMBEDDED CYBERPUNK NUCLEUS REACTOR (Scales visually from humble seed at Stage 0 -> Gyro Core at Stage 4!) ★
+    // ★ NUCLEUS: PURE ORGANIC DROPLET WHEN NAKED (Stage 0) -> CYBERPUNK GYRO REACTOR AS YOU UPGRADE! ★
     ctx.save();
     ctx.translate(s.nucleusX * 0.5, s.nucleusY * 0.5);
-    const coreRad = 5.5 + evo * 1.25;
-    ctx.fillStyle = '#090d16';
-    ctx.beginPath();
-    ctx.arc(0, 2, coreRad, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = evo === 0 ? '#64748b' : coreImp.color;
-    ctx.lineWidth = evo === 0 ? 1.4 : 2.1;
-    ctx.stroke();
+    if (evo === 0 && coreImp.id === 'core_naked') {
+      // 100% Naked biological slime nucleus — soft translucent organic bubble, zero cybernetic metal!
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
+      ctx.beginPath();
+      ctx.arc(0, 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.45)';
+      ctx.beginPath();
+      ctx.arc(-1.2, 0.8, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const coreRad = 5.5 + evo * 1.25;
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.arc(0, 2, coreRad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = coreImp.color;
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
 
-    if (evo >= 1) {
       ctx.fillStyle = coreImp.color;
       ctx.beginPath();
       ctx.arc(0, 2, 2.2 + evo * 0.45, 0, Math.PI * 2);
       ctx.fill();
-    }
-    if (evo >= 2) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.ellipse(0, 2, coreRad + 3.5, 4, time * 4, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    if (evo >= 4) {
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.ellipse(0, 2, coreRad + 4.5, 4, -time * 4.5, 0, Math.PI * 2);
-      ctx.stroke();
+
+      if (evo >= 2) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, coreRad + 3.5, 4, time * 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (evo >= 4) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, coreRad + 4.5, 4, -time * 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     ctx.restore();
 
-    // ★ EMBEDDED 360° CYBER-WEAPON BARREL (Evolves from stubby Stage 0 pipe -> Twin/Rail Shroud Cannon!) ★
+    // ★ 360° SIDEARM / CYBER-WEAPON SILHOUETTE (Starts with humble Enkel Gruvpistol -> Heavy Cyber-Cannons!) ★
     ctx.save();
     const localAim = s.aimAngle - (s.flipTimer > 0 ? s.spinAngle * s.facing : 0);
     ctx.rotate(localAim);
-    const recoilBack = -s.weaponRecoil * (5 + evo * 0.9);
-    const bLen = 15 + evo * 2.4;
-    const bHalfH = 2.8 + evo * 0.55;
+    const flipGrip = Math.cos(s.aimAngle) < 0 ? -1 : 1;
+    const recoilBack = -s.weaponRecoil * (4.2 + evo * 0.85);
 
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(2 + recoilBack, -bHalfH, bLen, bHalfH * 2);
-    ctx.strokeStyle = evo === 0 ? '#94a3b8' : wpnImp.color;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(2 + recoilBack, -bHalfH, bLen, bHalfH * 2);
+    if (sw.weaponKind === 'pistol') {
+      const pMk = s.pistolMk || 1;
+      const slideLen = 13 + (pMk - 1) * 1.6;
+      const slideCol = pMk >= 5 ? '#fde047' : pMk >= 3 ? '#38bdf8' : '#94a3b8';
+      // Compact pistol grip tucked at Vex's edge
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(7 + recoilBack, 0);
+      ctx.lineTo(5 + recoilBack, flipGrip * 6.5);
+      ctx.lineTo(9.5 + recoilBack, flipGrip * 6.5);
+      ctx.lineTo(11 + recoilBack, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    if (evo >= 2) {
-      // Top & bottom rail cooling shroud!
+      // Handgun slide & front sight
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(6 + recoilBack, -2.3, slideLen, 4.6);
+      ctx.strokeStyle = slideCol;
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(6 + recoilBack, -2.3, slideLen, 4.6);
+      // Tiny iron sight & muzzle tip
+      ctx.fillStyle = slideCol;
+      ctx.fillRect(6 + slideLen - 2.5 + recoilBack, -3.4 * flipGrip, 2, 1.5);
+      if (pMk >= 3) {
+        // Under-barrel tactical laser/compensator on upgraded pistol!
+        ctx.fillStyle = pMk >= 5 ? '#f59e0b' : '#0284c7';
+        ctx.fillRect(10 + recoilBack, flipGrip * 2.2, slideLen * 0.65, 1.8);
+      }
+    } else if (sw.weaponKind === 'shotgun') {
+      // Double-barreled heavy pulse shotgun!
+      const bLen = 18 + evo * 1.8;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(3 + recoilBack, -4.4, bLen, 8.8);
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(3 + recoilBack, -4.4, bLen, 8.8);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(bLen - 1 + recoilBack, -3.6, 3.5, 2.6);
+      ctx.fillRect(bLen - 1 + recoilBack, 1.0, 3.5, 2.6);
+    } else if (sw.weaponKind === 'railgun') {
+      // Open twin-prong electromagnetic railgun!
+      const bLen = 21 + evo * 2.2;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(3 + recoilBack, -5, bLen, 3.2);
+      ctx.fillRect(3 + recoilBack, 1.8, bLen, 3.2);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(3 + recoilBack, -5, bLen, 3.2);
+      ctx.strokeRect(3 + recoilBack, 1.8, bLen, 3.2);
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillRect(8 + recoilBack, -1.4, bLen - 6, 2.8);
+    } else {
+      const bLen = 16 + evo * 2.2;
+      const bHalfH = 3.0 + evo * 0.5;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(3 + recoilBack, -bHalfH, bLen, bHalfH * 2);
+      ctx.strokeStyle = wpnImp.color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(3 + recoilBack, -bHalfH, bLen, bHalfH * 2);
+      if (evo >= 2) {
+        ctx.fillStyle = wpnImp.color;
+        ctx.fillRect(6 + recoilBack, -bHalfH - 1.5, bLen * 0.62, 1.4);
+        ctx.fillRect(6 + recoilBack, bHalfH + 0.1, bLen * 0.62, 1.4);
+      }
       ctx.fillStyle = wpnImp.color;
-      ctx.fillRect(6 + recoilBack, -bHalfH - 1.6, bLen * 0.62, 1.4);
-      ctx.fillRect(6 + recoilBack, bHalfH + 0.2, bLen * 0.62, 1.4);
+      ctx.fillRect(bLen - 1 + recoilBack, -bHalfH * 0.65, 4.5, bHalfH * 1.3);
     }
-    ctx.fillStyle = evo === 0 ? '#cbd5e1' : wpnImp.color;
-    ctx.fillRect(bLen - 2 + recoilBack, -bHalfH * 0.65, 5, bHalfH * 1.3);
     ctx.restore();
 
     // Razor-Gel / Meteor Spikes on Membrane Rim
