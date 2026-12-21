@@ -36,6 +36,7 @@ import {
   makePlatform,
   chunkDirector,
 } from '../world/ChunkGenerator';
+import { PLATFORM_CLEARANCE, findFreeY, maxTilt, railEase } from '../world/PlatformLayout';
 
 export interface Projectile {
   x: number;
@@ -807,8 +808,8 @@ export class GameSimulation {
     }
 
     // Spawn Seeded Chunks seamlessly below viewport!
+    this.lastSpawnY -= worldStep;
     if (this.checkpointPhase === 'none') {
-      this.lastSpawnY -= worldStep;
       const diffId = saveStore.data.difficulty || 'standard';
       while (this.lastSpawnY < H + 340) {
         this.lastSpawnY = chunkDirector.spawnNextChunk(
@@ -878,7 +879,8 @@ export class GameSimulation {
 
       if (pl.type === 'moving') {
         const oldX = pl.x;
-        pl.x += pl.vx * wDt;
+        const railVx = pl.vx * railEase(pl);
+        pl.x += railVx * wDt;
         if (pl.x < pl.railMin) {
           pl.x = pl.railMin;
           pl.vx = Math.abs(pl.vx);
@@ -890,7 +892,7 @@ export class GameSimulation {
         const dx = pl.x - oldX;
         if (p.onGround && p.groundPlat === pl) {
           p.x += dx;
-          p.platLiftVx = pl.vx;
+          p.platLiftVx = railVx;
           p.platLiftBuffer = 0.12;
         }
         for (const pr of this.worldProps) if (pr.plat === pl) pr.x += dx;
@@ -900,7 +902,8 @@ export class GameSimulation {
           pl.angVel += off * 2.1 * dt;
         } else pl.angVel += -pl.angle * 3.4 * dt;
         pl.angVel *= Math.pow(0.87, dt * 60);
-        pl.angle = Math.max(-0.5, Math.min(0.5, pl.angle + pl.angVel * dt));
+        const tilt = maxTilt(pl);
+        pl.angle = Math.max(-tilt, Math.min(tilt, pl.angle + pl.angVel * dt));
       } else if (pl.type === 'crumble' && pl.crumbling) {
         pl.crumbleTimer -= dt;
         if (pl.crumbleTimer <= 0) {
@@ -2419,8 +2422,7 @@ export class GameSimulation {
       cam.flash('#ff3358', 0.22);
       fx.spawnShockwave(b.x, b.y, '#ff3358', 220);
       fx.spawnText(b.x, b.y - 54, `⚠ FAS ${b.phase} OVERDRIVE! ⚠`, '#ff3358', 21);
-      const helperPlat = makePlatform(this.rng, W / 2 - 110, H + 40, 220, 'bounce', this.depth);
-      this.platforms.push(helperPlat);
+      this.spawnArenaPlatform(makePlatform(this.rng, W / 2 - 110, H + 40, 220, 'bounce', this.depth));
 
       // Dr. Kaelen drops emergency Bio-Heal & TNT support during Final Boss Overseer-9 Omega!
       if (b.tier === 5) {
@@ -2551,9 +2553,12 @@ export class GameSimulation {
           // Alchemist Colossus triggers Rising Acid Surge + drops floating TNT barrel!
           b.actionState = 'acid_surge';
           b.stateTimer = 2.4;
-          const tntPlat = makePlatform(this.rng, W / 2 - 90, H * 0.62, 180, 'normal', this.depth);
-          this.platforms.push(tntPlat);
-          this.worldProps.push({ type: 'tnt', x: W / 2, y: tntPlat.y - 22, plat: tntPlat, broken: false, fuse: 0, lit: false });
+          const tntPlat = this.spawnArenaPlatform(
+            makePlatform(this.rng, W / 2 - 90, H * 0.62, 180, 'normal', this.depth)
+          );
+          if (tntPlat) {
+            this.worldProps.push({ type: 'tnt', x: W / 2, y: tntPlat.y - 22, plat: tntPlat, broken: false, fuse: 0, lit: false });
+          }
           fx.spawnText(W / 2, H - 140, '🧪 SYRAVÅG STIGER — HOPPA UPPÅT! 🧪', '#84cc16', 18);
         } else {
           b.actionState = 'laser_sweep';
@@ -2585,7 +2590,7 @@ export class GameSimulation {
     }
 
     if (this.platforms.length < 5) {
-      this.platforms.push(
+      this.spawnArenaPlatform(
         makePlatform(
           this.rng,
           SHAFT_L + this.rng.range(40, SHAFT_W - 220),
@@ -3400,7 +3405,14 @@ export class GameSimulation {
   private triggerCheckpointBridge(): void {
     this.checkpointPhase = 'active_bridge';
     this.riskOverloadActive = false;
-    this.bridge = { y: H + 40, targetY: H * 0.67, openGap: 0, triggered: false };
+    // Dock the bridge below the last platform the player can already see, then clear what was
+    // generated further down so nothing sticks through the deck.
+    let above = H - 60;
+    for (const pl of this.platforms) if (pl.y <= H + 60) above = Math.max(above, pl.y);
+    const deckY = above + PLATFORM_CLEARANCE + 24;
+    this.bridge = { y: deckY, targetY: H * 0.67, openGap: 0, triggered: false };
+    this.clearWorldBelow(deckY - 70);
+    this.lastSpawnY = deckY + 130;
     this.enemies = this.enemies.filter((e) => e.y < H * 0.46);
     fx.spawnText(W / 2, H * 0.46, '🏕 SÄKER UTPOST-BRO FÄLLS UT!', '#2ef79f', 22);
     bus.emit('comms:show', {
@@ -3411,6 +3423,25 @@ export class GameSimulation {
       tone: 'kaelen',
     });
     bus.emit('hud:dirty', undefined);
+  }
+
+  private clearWorldBelow(y: number): void {
+    this.platforms = this.platforms.filter((o) => o.y < y);
+    this.worldProps = this.worldProps.filter((o) => o.y < y && (!o.plat || o.plat.y < y));
+    this.enemies = this.enemies.filter((o) => o.y < y);
+    this.pickups = this.pickups.filter((o) => o.y < y);
+    this.icicles = this.icicles.filter((o) => o.y < y);
+    this.lanterns = this.lanterns.filter((o) => o.ay + o.len < y);
+    this.secrets = this.secrets.filter((o) => o.y + o.h < y);
+  }
+
+  /** Adds a platform mid-fight at the nearest free height. Returns null if there is no room. */
+  private spawnArenaPlatform(pl: Platform): Platform | null {
+    const y = findFreeY(this.platforms, pl);
+    if (y === null) return null;
+    pl.y = y;
+    this.platforms.push(pl);
+    return pl;
   }
 
   damagePlayer(rawAmount: number, knockY = 0, bypassMirror = false): void {
@@ -3522,7 +3553,14 @@ export class GameSimulation {
     const snap = achievements.loadSuspendedRun();
     if (!snap) return false;
     this.startRun(snap.seed, false);
-    this.enemies = []; // Clear Lab 9 Holo-Dummy when resuming at an Outpost Bridge!
+    // startRun() built the shaft mouth. An outpost deck replaces it.
+    this.platforms = [];
+    this.worldProps = [];
+    this.enemies = [];
+    this.pickups = [];
+    this.lanterns = [];
+    this.icicles = [];
+    this.secrets = [];
     this.depth = snap.depth;
     this.score = snap.score;
     this.displayedScore = snap.score;
@@ -3532,6 +3570,7 @@ export class GameSimulation {
     this.nextBossRosterIdx = snap.nextBossRosterIdx;
     this.checkpointPhase = 'active_bridge';
     this.bridge = { y: H * 0.67, targetY: H * 0.67, openGap: 0, triggered: true };
+    this.lastSpawnY = this.bridge.y + 130;
     this.player.x = W / 2;
     this.player.y = this.bridge.y - this.player.r;
     this.player.prevX = this.player.x;
