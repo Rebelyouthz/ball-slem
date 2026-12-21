@@ -21,7 +21,7 @@ export interface GameEvents {
   'boss:defeated': void;
   'zone:entered': { index: number; name: string; accent: string };
   'reward:claim': RewardShowcasePayload;
-  'levelup:draft': void;
+  'levelup:draft': { level: number };
   'outpost:arrived': void;
 }
 

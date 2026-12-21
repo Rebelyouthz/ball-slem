@@ -22,6 +22,7 @@ import {
   getGameLogoSvg,
 } from '../rendering/MenuArtwork';
 import { coach } from '../ui/TutorialCoach';
+import type { SimMode } from '../ui/RunFlow';
 import {
   Platform,
   WorldProp,
@@ -61,7 +62,7 @@ export interface RailBeam {
 }
 
 export class GameSimulation {
-  public mode: 'title' | 'playing' | 'paused' | 'ripper' | 'gameover' | 'victory' = 'title';
+  public mode: SimMode = 'title';
   public rng = new SeededRNG();
   public isDailyRun = false;
 
@@ -3380,38 +3381,18 @@ export class GameSimulation {
   private gainXP(amt: number): void {
     const diff = storyRewards.getDifficulty();
     rpg.xp += Math.round(amt * diff.xpMult * (rpg.hasSkill('v4') ? 1.35 : 1) * (rpg.feverTimer > 0 ? 1.25 : 1));
-    let leveledUp = false;
     while (rpg.xp >= rpg.xpNext) {
       rpg.xp -= rpg.xpNext;
       rpg.level++;
       rpg.xpNext = Math.round(rpg.xpNext * 1.46);
       rpg.maxHp += 6;
       rpg.hp = Math.min(rpg.maxHp, rpg.hp + 24);
-      leveledUp = true;
       sfx.playSkillUnlock();
       cam.kickZoom(1.06);
       fx.spawnShockwave(this.player.x, this.player.y, '#2ef79f', 125);
       fx.spawnText(this.player.x, this.player.y - 40, `★ LEVEL ${rpg.level}! ★`, '#2ef79f', 19);
-    }
-    if (leveledUp) {
-      const choices = rpg.rollLevelUpSkillChoices(3);
-      if (choices.length > 0) {
-        bus.emit('levelup:draft', undefined);
-      } else {
-        // Fallback Level-Up Reward Screen even after all 20 mutations are mastered!
-        bus.emit('reward:claim', {
-          category: `⬆ LEVEL ${rpg.level} UPPNÅDD!`,
-          title: `Apex Bio-Nivå ${rpg.level}`,
-          subtitle: '+6 MAX HP • +24 HP LÄKNING • FULL BIO-PLASMA',
-          svgHtml: getGameLogoSvg(),
-          accentColor: '#2ef79f',
-          tier: 'epic',
-          stats: [
-            { tone: 'up', text: `+6 Permanent Max HP under dyket (Nu: ${rpg.maxHp} HP)` },
-            { tone: 'up', text: '+24 HP Cell-läkning & Fulladdad Bio-Plasma' },
-          ],
-        });
-      }
+      // One draft per level. The UI queues them and rolls the cards when each one opens.
+      bus.emit('levelup:draft', { level: rpg.level });
     }
     bus.emit('hud:dirty', undefined);
   }
