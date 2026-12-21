@@ -308,6 +308,24 @@ export class AudioEngine {
     this.playNoise(0.09, 2600, 0.18, 'bandpass', x);
   }
 
+  playStompDiveWhistle(x = W / 2): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const dest = this.panNode(x, this.sfxBus);
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(680, t);
+    o.frequency.exponentialRampToValueAtTime(115, t + 0.19);
+    g.gain.setValueAtTime(0.24, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+    o.connect(g);
+    g.connect(dest);
+    o.start(t);
+    o.stop(t + 0.22);
+    this.playNoise(0.12, 1400, 0.2, 'bandpass', x);
+  }
+
   playCyberWeapon(kind: 'pistol' | 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw', x = W / 2): void {
     if (!this.ctx || this.muted || !this.impactBus) return;
     const t = this.ctx.currentTime;

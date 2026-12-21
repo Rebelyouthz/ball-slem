@@ -1005,12 +1005,26 @@ export class GameSimulation {
         if (Math.hypot(p.x - sx, p.y - (sc.y + sc.h * 0.5)) < 48) {
           sc.used = true;
           if (sc.rewardType === 'autodoc') {
-            this.runShardsEarned += 6;
-            saveStore.addCoreShards(6);
-            rpg.gems += 28;
+            const shards = 6;
+            const bonusGold = this.awardGold(16);
+            this.runShardsEarned += shards;
+            saveStore.addCoreShards(shards);
+            rpg.gems += 18;
+            rpg.hp = Math.min(rpg.maxHp, rpg.hp + 25);
             sfx.playRipperSurgery();
             fx.spawnShockwave(sx, sc.y + 40, '#2ef79f', 150);
-            fx.spawnText(sx, sc.y, '★ SVARTABÖRS-KLINIK! +28💎 & +6 Ω SKÄRVOR! ★', '#2ef79f', 18);
+            bus.emit('reward:claim', {
+              category: '🦿 HEMLIG SVARTABÖRS-KLINIK!',
+              title: 'Kaelens Gömda Kirurg-Valv',
+              subtitle: `+${shards} Ω SKÄRVOR • +${bonusGold} 🪙 GULD • +25 HP`,
+              svgHtml: getChestSvg('cyber', 96, true),
+              accentColor: '#2ef79f',
+              tier: 'iconic',
+              stats: [
+                { tone: 'up', text: `+${shards} Ω Kärnskärvor & +${bonusGold} 🪙 Permanent Guld till Labb 9` },
+                { tone: 'up', text: '+18 💎 Run-Kristaller & +25 HP Direktläkning' },
+              ],
+            });
           } else {
             const rel = rpg.grantRandomRelic();
             sfx.playSkillUnlock();
@@ -1270,9 +1284,11 @@ export class GameSimulation {
         p.grappleActive = false;
         p.vy = Math.max(p.vy, 980 + stats.stompDashTier * 65);
         p.vx *= 0.32;
-        this.impulseSquish(0.6, 1.5);
-        sfx.playJump(0.68, p.x);
-        fx.spawnParticles(p.x, p.y, 14, '#818cf8', 195, 4.5, 220);
+        this.impulseSquish(0.58, 1.54);
+        sfx.playStompDiveWhistle(p.x);
+        cam.kickDir(0, -4);
+        fx.spawnShockwave(p.x, p.y, '#818cf8', 72, 0.22);
+        fx.spawnParticles(p.x, p.y, 16, '#818cf8', 210, 4.5, 220);
         bus.emit('hud:dirty', undefined);
       }
     }
@@ -2801,12 +2817,30 @@ export class GameSimulation {
             // Riot Mech blocks front pellets unless Graviton/Saw/flanked!
             if (e.type === 'mech' && pj.kind === 'pellet' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
               sfx.playArmorClang(e.x);
+              fx.spawnParticles(pj.x, pj.y, 6, '#38e8ff', 165, 2.8, 220);
+              fx.spawnText(e.x, e.y - 26, '🛡 SKÖLD!', '#38e8ff', 12);
               hit = true;
               break;
             }
+            const wasHighDmg = pj.dmg >= stats.weaponDmg * 1.45;
             e.hp -= pj.dmg;
             e.hurtTimer = 0.18;
-            fx.spawnParticles(pj.x, pj.y, 5, pj.color, 150, 3, 250);
+            if (e.plat) {
+              e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
+            } else {
+              e.x += Math.sign(pj.vx) * 3.5;
+            }
+            const hitAng = Math.atan2(pj.vy, pj.vx);
+            fx.spawnParticles(pj.x, pj.y, 6, pj.color, 180, 3.1, 250, false, hitAng, 0.9);
+            if (e.hp > 0) {
+              fx.spawnText(
+                e.x + (Math.random() - 0.5) * 14,
+                e.y - 24,
+                wasHighDmg ? `⚡ -${Math.round(pj.dmg)}!` : `-${Math.round(pj.dmg)}`,
+                wasHighDmg ? '#fde047' : '#f8fafc',
+                wasHighDmg ? 14 : 12
+              );
+            }
             if (e.hp <= 0) this.killEnemy(e, false);
             if (pj.kind !== 'graviton' && pj.bounces <= 0) {
               hit = true;
@@ -3738,7 +3772,34 @@ export class GameSimulation {
       ctx.fillRect(lx - 4.5, ly - 6, 9, 10);
     }
 
-    for (const pl of this.platforms) this.drawPlatformAAA(ctx, pl);
+    const curStompTier = rpg.getStats().stompDashTier;
+    for (const pl of this.platforms) {
+      this.drawPlatformAAA(ctx, pl);
+      // ★ STOMP-DASH BREAKABLE FLOOR VISUAL AFFORDANCE WHEN AIRBORNE ABOVE SMASHABLE DECKS! ★
+      if (
+        !pl.broken &&
+        !p.onGround &&
+        curStompTier >= 1 &&
+        (pl.type === 'crumble' || pl.type === 'ice' || (pl.type === 'tipping' && curStompTier >= 2)) &&
+        pl.y > ry + 12 &&
+        pl.y - ry < 225 &&
+        rx > pl.x - 24 &&
+        rx < pl.x + pl.w + 24
+      ) {
+        ctx.save();
+        const pulse = 0.55 + 0.45 * Math.sin(this.time * 14);
+        ctx.strokeStyle = `rgba(165, 180, 252, ${(0.72 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(pl.x - 2, pl.y - 3, pl.w + 4, pl.h + 6);
+        ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(199, 210, 254, ${(0.88 * pulse).toFixed(2)})`;
+        ctx.font = '950 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('☄ STOMP-KROSS', pl.x + pl.w * 0.5, pl.y - 6);
+        ctx.restore();
+      }
+    }
 
     // Falling Frost Icicles
     for (const ic of this.icicles) {
@@ -3887,14 +3948,28 @@ export class GameSimulation {
 
       sprites.drawFrame(ctx, e.type, row, e.anim, e.x, e.y, 72, 72, e.vx < 0, e.dead ? 0 : e.vx * 0.0009);
 
-      if (!e.dead && p.vy > 65 && ry < e.y && Math.abs(rx - e.x) < 68 && e.y - ry < 135) {
-        const prox = 1 - Math.min(1, (e.y - ry) / 135);
+      if (!e.dead && p.vy > 55 && ry < e.y && Math.abs(rx - e.x) < 70 && e.y - ry < 142) {
+        const prox = 1 - Math.min(1, (e.y - ry) / 142);
+        const armoredSpikes = (e.type === 'beetle' || e.elite === 'shielded') && e.flippedTimer <= 0 && !p.meteorSlamActive;
+        const vulnerableBelly = e.type === 'beetle' && e.flippedTimer > 0;
         ctx.save();
-        ctx.strokeStyle = prox > 0.62 ? '#ffbe3b' : 'rgba(56,232,255,0.72)';
-        ctx.lineWidth = prox > 0.62 ? 3.8 : 2;
+        ctx.strokeStyle = armoredSpikes
+          ? '#ff3358'
+          : vulnerableBelly
+          ? '#2ef79f'
+          : prox > 0.62
+          ? '#ffbe3b'
+          : 'rgba(56,232,255,0.72)';
+        ctx.lineWidth = prox > 0.62 || armoredSpikes ? 3.4 : 2;
         ctx.beginPath();
         ctx.arc(e.x, e.y, 46 - prox * 19, 0, Math.PI * 2);
         ctx.stroke();
+        if (armoredSpikes || vulnerableBelly) {
+          ctx.font = '950 9.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = armoredSpikes ? '#fda4af' : '#6ee7b7';
+          ctx.fillText(armoredSpikes ? '🛡 PANSAR!' : '★ KROSSA!', e.x, e.y - 38);
+        }
         ctx.restore();
       }
       if (!e.dead && e.hp < e.maxHp) {
@@ -4004,7 +4079,7 @@ export class GameSimulation {
       ctx.restore();
     }
 
-    // Projectiles
+    // Bespoke Weapon Projectiles (Spinning 16-Frame Saws, Homing Needles, Tracer Bullets & Stompable Cryo-Orbs!)
     for (const pj of this.projectiles) {
       ctx.save();
       ctx.translate(pj.x, pj.y);
@@ -4015,6 +4090,56 @@ export class GameSimulation {
         ctx.fill();
         ctx.strokeStyle = '#c074ff';
         ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (pj.kind === 'saw') {
+        sprites.drawFrame(ctx, 'saw', 0, this.time * 42 + pj.x * 0.1, 0, 0, 26, 26);
+      } else if (pj.kind === 'smart') {
+        ctx.rotate(Math.atan2(pj.vy, pj.vx));
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.55)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(0, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#ecfeff';
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(-4, -3.5);
+        ctx.lineTo(-4, 3.5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (pj.kind === 'pellet' && pj.fromPlayer) {
+        ctx.rotate(Math.atan2(pj.vy, pj.vx));
+        ctx.strokeStyle = pj.color;
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-13, 0);
+        ctx.lineTo(3, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(3, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pj.kind === 'cryo') {
+        ctx.fillStyle = '#083344';
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, pj.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ecfeff';
+        ctx.beginPath();
+        ctx.arc(-3, -3, pj.r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        // Subtle top bounce chevron showing Cryo-Orbs are Mario-stompable!
+        ctx.strokeStyle = '#a5f3fc';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-5, -pj.r - 3);
+        ctx.lineTo(0, -pj.r - 7);
+        ctx.lineTo(5, -pj.r - 3);
         ctx.stroke();
       } else {
         ctx.fillStyle = pj.color;
@@ -4104,6 +4229,16 @@ export class GameSimulation {
       ctx.globalAlpha = cam.flashAlpha;
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
+    }
+
+    // Low-HP Tactical Heartbeat Edge Pulse (<30% HP) — keeps center 100% clear!
+    if (this.mode === 'playing' && rpg.hp > 0 && rpg.hp / rpg.maxHp < 0.3) {
+      const beat = 0.5 + 0.5 * Math.sin(this.time * 9.5);
+      const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, W * 0.62);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(225, 29, 72, ${(0.12 + 0.14 * beat).toFixed(3)})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
     }
 
     // PASS 2: 2D PLATFORM SHADOW PENUMBRA MAP + 16 DYNAMIC 3D NORMAL-MAPPED POINT LIGHTS!
@@ -4656,6 +4791,14 @@ export class GameSimulation {
       dg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = dg;
       ctx.fillRect(SHAFT_L, -40, SHAFT_W, 250);
+      if (danger > 0.38) {
+        ctx.save();
+        ctx.font = '950 11.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = `rgba(254, 202, 202, ${(0.65 + 0.35 * pulse).toFixed(2)})`;
+        ctx.fillText('⚠ VARNING: SÅGKROSSEN NÄRA — DYK NEDÅT! ⚠', W / 2, CEIL_SPIKE_H + 22);
+        ctx.restore();
+      }
     }
 
     const pump = Math.sin(this.time * 8.5) * 3.5;

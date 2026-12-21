@@ -37,26 +37,31 @@ export function renderStatLinesHtml(lines: readonly StatLine[], compact = false)
 // ============================================================================
 
 const PASSIVE_IMPLANT_NOTES: Record<string, string> = {
+  core_naked: 'Helt naken biologisk kärna (0 MW) — operera in en reaktor för bio-energi',
   core_biosync: 'Stabil bio-synkroniserad gelékärna utan överhettningsrisk',
   core_sandevistan: 'Perfekta Hurricane Flips & Parries aktiverar 25% Sandevistan Witch-Time',
   core_berserk: 'Kokar slemmet vid Overdrive och bränner närliggande fiender automatiskt',
-  core_airgyro: ' Optimerad för långa luftkombos utan markkontakt',
+  core_airgyro: 'Optimerad för långa luftkombos utan markkontakt',
+  thr_naked: 'Naturlig gelékropp med kort sid-ryck — operera in Bio-Senor för full Vector-Dash',
   thr_tendons: '360° fritt riktbar Vector-Dash med analog spak eller WASD',
   thr_microjets: 'Styr och kurva dash-banan mitt i luften runt lasrar',
   thr_blinkwarp: 'Fas-teleporterar genom lasrar, plattformar och fiender med EMP-puls',
   thr_piston: 'Dasha snett ner i plattform + Hopp för 190% Celeste Wave-Dash!',
   thr_hovergyro: 'Håll inne Hopp under fall för kontrollerad Zero-G svävning',
-  wpn_shotgun: 'Avfyrar 6 plasmahagel — rekylen fungerar som extra dubbelhopp',
+  wpn_pistol: 'Startpistol: MK.3 låser upp Dubbelpistol-salva & MK.5 låser upp Guld-Magnum!',
+  wpn_shotgun: 'Avfyrar 5 glödande plasmahagel — rekylen lyfter dig som raketstövlar!',
   wpn_smartswarm: 'Låser automatiskt på mål och kurvar mikronålar runt hörn',
   wpn_railgun: 'Genomträngande hyperstråle genom 6 fiender, TNT och hemliga väggar',
   wpn_monowire: '2 400°C nanotråd klyver grupper och raderar fiendeskott i en båge',
   wpn_graviton: 'Skjuter ett svart hål som klumpar ihop fiender & TNT för Mega-Stomp',
   wpn_orbitalsaw: '3 autonoma sågklingor kretsar runt Vex + studsande sågskott',
-  mem_gel: 'Klassiskt lättviktsmembran med ren biologisk spänst',
+  mem_naked: 'Naket oskyddat cellmembran (0 MW)',
+  mem_gel: 'Härdat lättviktsmembran med 12% skadedämpning och spänst',
   mem_smartgrip: '100% fäste på is, permanent väggklister & -50% skada från fällor',
   mem_razor: 'Klyver fiender på kontakt under hög fart, dash eller pisk-sving',
   mem_mirror: 'Uppladdningsbar krom-sköld som reflekterar 1 träff var 12:e sekund',
-  opt_basic: 'Automatisk Kiroshi Smart-Aim på närmaste hot',
+  opt_naked: 'Naturliga slem-ögon utan cyber-optik (0 MW)',
+  opt_basic: 'Förbättrad Kiroshi Smart-Aim med +12% kritisk chans',
   opt_kiroshi: 'Projicerar live holografisk lasersiktlinje för vapen & 360°-Dash',
   opt_aircombo: 'Combo-timern fryser helt i luften & +50% Hurricane Flip-fönster',
   wet_none: 'Ren biologi — noll Chrome-belastning på nervsystemet',
@@ -119,6 +124,21 @@ export function compareImplantStats(def: ImplantDef, previewNextMk = false): Sta
         lines.push({ tone: 'up', text: `Dash-kurvstyrning: ${cNow.toFixed(1)} → ${cNxt.toFixed(1)} rad/s` });
       } else {
         lines.push({ tone: 'up', text: `Dash-kurvstyrning: ${cNow.toFixed(1)} rad/s` });
+      }
+    }
+    if (def.id === 'wpn_pistol') {
+      if (canUpgrade) {
+        lines.unshift({
+          tone: 'up',
+          text:
+            nextLvl === 3
+              ? `MK.3 MILSTOLPE: Låser upp DUBBELPISTOL (2 skott/salva) +16% Skada & +9% Eldhastighet!`
+              : nextLvl === 5
+              ? `MK.5 MILSTOLPE: Låser upp GULD-MAGNUM (3-skotts tri-burst) +16% Skada!`
+              : `Pistol-trim MK.${curLvl} → MK.${nextLvl}: +16% Skada, +9% Eldhastighet & Snabbare Kulor`,
+        });
+      } else {
+        lines.unshift({ tone: 'up', text: 'GULD-MAGNUM MK.5 AKTIV (3-skotts tri-burst & maximal eldhastighet!)' });
       }
     }
     lines.push({ tone: 'neutral', text: `Chrome-belastning: ${def.chromeLoad} MW (ingen ökning vid MK-trim)` });
@@ -1038,6 +1058,40 @@ export function getHudWeaponBadgeSvg(kind: string, pistolMk = 1, size = 24): str
   return `<svg viewBox="0 0 38 36" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
     <rect x="2" y="2" width="34" height="32" rx="8" fill="rgba(8,14,26,0.92)" stroke="${c}" stroke-width="1.8"/>
     ${glyph}
+  </svg>`;
+}
+
+const bossPortraitCache: Record<number, string> = {};
+
+export function getBossPortraitDataUrl(tier: number): string {
+  if (bossPortraitCache[tier]) return bossPortraitCache[tier];
+  const sheet = sprites.sheets.boss;
+  if (!sheet) return '';
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#070f1e';
+  g.fillRect(0, 0, 64, 64);
+  g.drawImage(sheet.canvas, sheet.fw * 2, (tier % sheet.rows) * sheet.fh, sheet.fw, sheet.fh, 3, 3, 58, 58);
+  const url = c.toDataURL();
+  bossPortraitCache[tier] = url;
+  return url;
+}
+
+export function getSynergyTagSvg(tag: SynergyTag, size = 34): string {
+  const col = TAG_COLORS[tag] || '#38e8ff';
+  const glyphs: Record<SynergyTag, string> = {
+    Blixt: `<polygon points="20,6 10,20 18,20 15,32 27,17 19,17" fill="${col}" stroke="#fff" stroke-width="1.2"/>`,
+    Magma: `<path d="M19,6 C26,14 28,20 25,27 C23,32 15,32 13,27 C11,21 15,15 19,6 Z" fill="${col}" stroke="#fde047" stroke-width="1.2"/>`,
+    Syra: `<circle cx="19" cy="21" r="9" fill="${col}" stroke="#fff" stroke-width="1.2"/><circle cx="16" cy="14" r="3" fill="#ecfccb"/>`,
+    Krono: `<polygon points="12,9 26,9 20,19 26,29 12,29 18,19" fill="${col}" stroke="#fff" stroke-width="1.2"/>`,
+    Kinetik: `<path d="M9,14 L19,19 L9,24 M18,11 L29,19 L18,27" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/>`,
+    Kristall: `<polygon points="19,6 28,17 19,31 10,17" fill="${col}" stroke="#fff" stroke-width="1.3"/>`,
+  };
+  return `<svg viewBox="0 0 38 38" width="${size}" height="${size}" class="item-emblem-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="34" height="34" rx="9" fill="rgba(8,14,26,0.94)" stroke="${col}" stroke-width="1.8"/>
+    ${glyphs[tag]}
   </svg>`;
 }
 

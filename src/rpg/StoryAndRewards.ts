@@ -727,6 +727,11 @@ export class StoryAndRewardsManager {
   }
 
   // ================= CLAIMABLE ACHIEVEMENT REWARDS =================
+  getAchievementRewardAmounts(achId: string): { gold: number; shards: number } {
+    const isBoss = achId.startsWith('ach_boss') || achId === 'ach_omega';
+    return { gold: isBoss ? 65 : 22, shards: isBoss ? 14 : 5 };
+  }
+
   canClaimAchievementReward(achId: string): boolean {
     if (saveStore.data.runsPlayed < 1) return false;
     const claimed = saveStore.data.claimedAchievementRewards || [];
@@ -739,9 +744,7 @@ export class StoryAndRewardsManager {
     if (!def) return null;
     if (!saveStore.data.claimedAchievementRewards) saveStore.data.claimedAchievementRewards = [];
     saveStore.data.claimedAchievementRewards.push(achId);
-    const isBoss = achId.startsWith('ach_boss') || achId === 'ach_omega';
-    const gold = isBoss ? 65 : 22;
-    const shards = isBoss ? 14 : 5;
+    const { gold, shards } = this.getAchievementRewardAmounts(achId);
     saveStore.data.gold += gold;
     saveStore.data.coreShards += shards;
     saveStore.save();

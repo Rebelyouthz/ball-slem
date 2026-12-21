@@ -157,10 +157,11 @@
       </div>
 
       <div class="title-sub-actions">
-        <button type="button" class="btn-pill" id="btn-title-rewards">🎁 7-Dagars & Milstolpe-Kistor</button>
+        <button type="button" class="btn-pill" id="btn-title-armory">🔫 Vapen-Smedja</button>
+        <button type="button" class="btn-pill" id="btn-title-rewards">🎁 7-Dagars & Milstolpar</button>
         <button type="button" class="btn-pill" id="btn-title-quests">📖 Story & Uppdrag</button>
+        <button type="button" class="btn-pill" id="btn-title-codex">🏆 Troféer & Katalog</button>
         <button type="button" class="btn-pill" id="btn-title-daily">🌐 Dagens Seed</button>
-        <button type="button" class="btn-pill" id="btn-title-codex">🏆 Troféer & Bestiarium</button>
         <button type="button" class="btn-pill" id="btn-title-settings">⚙ Kontroller</button>
       </div>
 
@@ -188,35 +189,54 @@
           </div>
         </div>
         <div class="tabs" role="tablist" aria-label="Labb 9 Sektioner">
-          <button type="button" role="tab" aria-selected="true" class="tab-btn active" id="tab-lab-meta">🧬 1. Bio-Genetik</button>
-          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-ripper">🦿 2. Ripperdoc</button>
-          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-story">📖 3. Story & Quests</button>
-          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-rewards">🎁 4. 7-Dagars & Kistor</button>
-          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-classes">🧪 5. Arter</button>
+          <button type="button" role="tab" aria-selected="true" class="tab-btn active" id="tab-lab-meta">🧬 1. Fysik & Förmågor</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-armory">🔫 2. Vapen-Smedja</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-ripper">🦿 3. Ripperdoc Krom</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-story">📖 4. Story & Quests</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-rewards">🎁 5. Kistor & 7-Dagars</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-lab-classes">🧪 6. Arter & Kontrakt</button>
         </div>
       </div>
 
       <div class="modal-body">
-        <!-- TAB 1: SORTED PERMANENT BIO-GENETICS BASE STATS (GOLD 🪙) -->
+        <!-- TAB 1: SORTED PERMANENT BIO-GENETICS BASE STATS & ABILITY UNLOCKS (GOLD 🪙) -->
         <div id="view-lab-meta" role="tabpanel" aria-labelledby="tab-lab-meta">
+          <div class="build-summary-strip" id="lab-build-summary"></div>
+          <div class="filter-pills-row" id="lab-meta-filters" role="group" aria-label="Filtrera uppgraderingar"></div>
           <div class="section-lead" id="lab-evo-banner"></div>
           <div id="lab-meta-grid"></div>
         </div>
 
-        <!-- TAB 2: RIPPERDOC X-RAY CYBERWARE SURGERY (BLUEPRINTS 📜 & SHARDS Ω) -->
+        <!-- TAB 2: DEDICATED WEAPON ARMORY & LIVE FIRING RANGE (ENKEL PISTOL -> HEAVY CYBER-WEAPONS!) -->
+        <div id="view-lab-armory" role="tabpanel" aria-labelledby="tab-lab-armory" class="ripper-layout" style="display:none;">
+          <div class="ripper-xray-panel">
+            <div style="font-size:10.5px; font-weight:950; letter-spacing:1.4px; color:var(--amber);">LIVE SKJUTBANA & VAPEN-TELEMETRI</div>
+            <canvas id="armoryPreviewCanvas" width="310" height="226"></canvas>
+            <div id="armory-stat-bars" class="armory-stat-bars"></div>
+            <button type="button" class="btn-pill warn" id="btn-armory-scan" style="width:100%; margin-top:8px;">📜 Skanna Ny Vapen-Ritning (80 🪙)</button>
+          </div>
+          <div>
+            <div style="font-size:11px; color:var(--amber); font-weight:900; margin-bottom:6px;">
+              VAPEN-STEGE — FRÅN ENKEL GRUVPISTOL TILL TUNGA CYBER-VAPEN (<span style="color:#34f9a7;">▲ Grön = Starkare</span>):
+            </div>
+            <div class="implant-list" id="armory-weapon-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: RIPPERDOC X-RAY CYBERWARE SURGERY (5 ANATOMICAL BODY SLOTS!) -->
         <div id="view-lab-ripper" role="tabpanel" aria-labelledby="tab-lab-ripper" class="ripper-layout" style="display:none;">
           <div class="ripper-xray-panel">
             <div style="font-size:10.5px; font-weight:950; letter-spacing:1.4px; color:var(--cyan);">RÖNTGEN-ANATOMI & FYSIK-RADAR</div>
             <canvas id="ripperXrayCanvas" width="310" height="284"></canvas>
             <div class="chrome-meter-box">
-              <div style="font-size:10.5px; font-weight:900;" id="chrome-load-txt">BIO-TOLERANS: 52 / 100 MW</div>
-              <div class="chrome-bar-bg"><div class="chrome-bar-fill" id="chrome-bar-fill" style="width:35%;"></div></div>
+              <div style="font-size:10.5px; font-weight:900;" id="chrome-load-txt">BIO-TOLERANS: 0 / 100 MW</div>
+              <div class="chrome-bar-bg"><div class="chrome-bar-fill" id="chrome-bar-fill" style="width:0%;"></div></div>
             </div>
-            <button type="button" class="btn-pill warn" id="btn-scan-blueprint" style="width:100%; margin-top:8px;">📜 Skanna Ny Vapen/Krom-Ritning (90 🪙)</button>
+            <button type="button" class="btn-pill warn" id="btn-scan-blueprint" style="width:100%; margin-top:8px;">📜 Skanna Ny Krom-Ritning (90 🪙)</button>
           </div>
           <div>
             <div style="font-size:11px; color:var(--amber); font-weight:900; margin-bottom:6px;">
-              SORTERAT EFTER KROPPSZON (<span style="color:#34f9a7;">▲ Grön = Bättre stat</span> • <span style="color:#ff5c7a;">▼ Röd = Högre MW-last</span>):
+              KROPPS-ANATOMI (5 ZONER — <span style="color:#34f9a7;">▲ Grön = Bättre stat</span> • <span style="color:#ff5c7a;">▼ Röd = Högre MW-last</span>):
             </div>
             <div class="slot-pills" id="slot-pills"></div>
             <div class="implant-list" id="implant-list"></div>
@@ -282,6 +302,7 @@
         </div>
       </div>
       <div class="modal-body">
+        <div class="run-loadout-strip" id="outpost-build-strip"></div>
         <div id="outpost-shop-grid"></div>
       </div>
       <div class="modal-footer" style="justify-content:center; gap:14px;">
@@ -291,11 +312,16 @@
     </div>
   </div>
 
-  <!-- ================= 6. STANDALONE CODEX (CLAIMABLE 35 TROPHIES & SORTED BESTIARY) ================= -->
+  <!-- ================= 6. STANDALONE CODEX (3 ORGANIZED TABS: TROPHIES, BESTIARY/BOSSES & SYNERGY RELICS!) ================= -->
   <div class="modal-overlay" id="codex-modal">
     <div class="modal-box">
       <div class="modal-header">
-        <div class="modal-title">🏆 35 TROFÉER (MED BELÖNINGAR!) & BESTIARIUM</div>
+        <div class="modal-title">🏆 ARKIV // TROFÉER, BESTIARIUM & SYNERGIER</div>
+        <div class="tabs" role="tablist" aria-label="Arkiv Sektioner">
+          <button type="button" role="tab" aria-selected="true" class="tab-btn active" id="tab-codex-trophies">🏆 Troféer (35)</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-codex-bestiary">👾 Fiender & Bossar</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-codex-synergies">🔮 Reliker & Setbonusar</button>
+        </div>
         <button type="button" class="btn-pill accent" id="btn-close-codex">Stäng [ESC / B]</button>
       </div>
       <div class="modal-body">
@@ -327,8 +353,9 @@
         <div class="modal-title" id="go-title" style="color:var(--crimson);">EXPEDITIONS-RAPPORT</div>
       </div>
       <div class="modal-body">
-        <p id="go-desc" style="color:#cbd5e1; font-size:13.5px; margin:2px 0 12px;"></p>
+        <p id="go-desc" style="color:#cbd5e1; font-size:13.5px; margin:2px 0 10px;"></p>
         <div class="rpg-stats-grid" style="grid-template-columns:repeat(2,1fr); margin:10px 0;" id="go-stats"></div>
+        <div class="run-loadout-strip" id="go-build-strip" style="margin:8px 0;"></div>
         <div id="go-unlocks-box"></div>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
           <button type="button" class="btn-pill accent" id="btn-resume-pause" style="display:none; padding:12px 24px;">▶ Fortsätt Dyk [A]</button>

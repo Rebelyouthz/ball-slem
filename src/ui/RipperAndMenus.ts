@@ -17,14 +17,18 @@ import {
   SLIME_CLASSES,
   SHOP_ITEMS,
   RELIC_CATALOG,
+  TAG_SET_BONUSES,
+  SKILL_NODES,
   META_UPGRADES,
   MetaUpgradeDef,
   SkillNodeDef,
+  SynergyTag,
 } from '../rpg/Progression';
 import {
   storyRewards,
   DIFFICULTY_MODES,
   DifficultyId,
+  STORY_ACTS,
   DAILY_LOGIN_REWARDS,
   MILESTONE_CHEST_NODES,
   QuestDef,
@@ -56,22 +60,29 @@ import {
   getQuestEmblemSvg,
   getLevelUpCrestSvg,
   getHudWeaponBadgeSvg,
+  getBossPortraitDataUrl,
+  getSynergyTagSvg,
 } from '../rendering/MenuArtwork';
 
-const SLOTS_ORDER: SlimewareSlot[] = ['core', 'thrusters', 'weapon', 'membrane', 'optics', 'wetware'];
+const BODY_SLOTS_ORDER: SlimewareSlot[] = ['core', 'thrusters', 'membrane', 'optics', 'wetware'];
 
-export type LabTab = 'meta' | 'ripper' | 'story' | 'rewards' | 'classes';
+export type LabTab = 'meta' | 'armory' | 'ripper' | 'story' | 'rewards' | 'classes';
+export type CodexTab = 'trophies' | 'bestiary' | 'synergies';
+export type MetaFilter = 'all' | 'mobility' | 'vitality' | 'economy';
 type ActiveOverlay = 'none' | 'title' | 'lab' | 'levelup' | 'outpost' | 'codex' | 'settings' | 'gameover';
 
 export class UIController {
   private overlay: ActiveOverlay = 'title';
   private prevOverlayBeforeSettings: ActiveOverlay = 'title';
   private labTab: LabTab = 'meta';
+  private codexTab: CodexTab = 'trophies';
+  private metaFilter: MetaFilter = 'all';
 
   // Gamepad Focus Indices per clean separated screen
-  private titleFocusIdx = 0; // 0: Start, 1: Labb 9, 2: Rewards, 3: Quests, 4: Daily, 5: Codex, 6: Settings
+  private titleFocusIdx = 0; // 0: Start, 1: Labb 9, 2: Armory, 3: Rewards, 4: Quests, 5: Codex, 6: Daily, 7: Settings
   private selectedMetaIdx = 0;
-  private selectedSlotIdx = 1;
+  private selectedArmoryIdx = 0;
+  private selectedSlotIdx = 0;
   private selectedImplantIdx = 0;
   private selectedClassIdx = 0;
   private levelupFocusIdx = 0;
@@ -84,6 +95,8 @@ export class UIController {
 
   private xrayCanvas!: HTMLCanvasElement;
   private xrayCtx!: CanvasRenderingContext2D;
+  private armoryCanvas!: HTMLCanvasElement;
+  private armoryCtx!: CanvasRenderingContext2D;
   private rwCanvas!: HTMLCanvasElement;
   private rwCtx!: CanvasRenderingContext2D;
 
@@ -113,19 +126,21 @@ export class UIController {
       'gauge-top-lbl', 'gauge-fill', 'gauge-dot', 'gauge-next-lbl',
       'title-screen', 'title-crest-slot', 'best-strip', 'title-story-banner',
       'title-diff-row', 'title-diff-desc', 'title-device-banner',
-      'btn-title-resume', 'btn-title-start', 'btn-title-lab',
+      'btn-title-resume', 'btn-title-start', 'btn-title-lab', 'btn-title-armory',
       'btn-title-rewards', 'btn-title-quests', 'btn-title-daily', 'btn-title-codex', 'btn-title-settings',
       'lab-modal', 'modal-crest-slot', 'lab-gold', 'lab-shards', 'lab-bps', 'lab-evo-stage', 'lab-active-class',
-      'tab-lab-meta', 'tab-lab-ripper', 'tab-lab-story', 'tab-lab-rewards', 'tab-lab-classes',
-      'view-lab-meta', 'view-lab-ripper', 'view-lab-story', 'view-lab-rewards', 'view-lab-classes',
-      'lab-evo-banner', 'lab-meta-grid', 'story-campaign-content', 'rewards-vault-content',
+      'tab-lab-meta', 'tab-lab-armory', 'tab-lab-ripper', 'tab-lab-story', 'tab-lab-rewards', 'tab-lab-classes',
+      'view-lab-meta', 'view-lab-armory', 'view-lab-ripper', 'view-lab-story', 'view-lab-rewards', 'view-lab-classes',
+      'lab-build-summary', 'lab-meta-filters', 'lab-evo-banner', 'lab-meta-grid',
+      'armory-stat-bars', 'btn-armory-scan', 'armory-weapon-list',
+      'story-campaign-content', 'rewards-vault-content',
       'chrome-load-txt', 'chrome-bar-fill', 'btn-scan-blueprint', 'slot-pills', 'implant-list',
       'contracts-grid', 'class-strip', 'btn-lab-back', 'lab-diff-label', 'btn-lab-dive',
       'levelup-modal', 'levelup-grid',
-      'outpost-modal', 'outpost-gems', 'outpost-keys', 'outpost-hp', 'outpost-shop-grid', 'btn-outpost-drop', 'btn-outpost-risk',
-      'codex-modal', 'btn-close-codex', 'bestiary-content',
+      'outpost-modal', 'outpost-gems', 'outpost-keys', 'outpost-hp', 'outpost-build-strip', 'outpost-shop-grid', 'btn-outpost-drop', 'btn-outpost-risk',
+      'codex-modal', 'tab-codex-trophies', 'tab-codex-bestiary', 'tab-codex-synergies', 'btn-close-codex', 'bestiary-content',
       'settings-modal', 'btn-close-settings', 'title-controls-grid', 'rpg-stats-grid',
-      'gameover-modal', 'go-crest-slot', 'go-title', 'go-desc', 'go-stats', 'go-unlocks-box',
+      'gameover-modal', 'go-crest-slot', 'go-title', 'go-desc', 'go-stats', 'go-build-strip', 'go-unlocks-box',
       'btn-resume-pause', 'btn-pause-settings', 'btn-go-endless', 'btn-go-lab', 'btn-go-retry',
       'reward-showcase', 'reward-card', 'rw-category', 'rw-art-halo', 'rw-icon-slot',
       'rw-title', 'rw-subtitle', 'rw-stats', 'btn-reward-ok',
@@ -142,6 +157,8 @@ export class UIController {
 
     this.xrayCanvas = document.getElementById('ripperXrayCanvas') as HTMLCanvasElement;
     this.xrayCtx = this.xrayCanvas.getContext('2d')!;
+    this.armoryCanvas = document.getElementById('armoryPreviewCanvas') as HTMLCanvasElement;
+    this.armoryCtx = this.armoryCanvas.getContext('2d')!;
     this.rwCanvas = document.getElementById('rewardFxCanvas') as HTMLCanvasElement;
     this.rwCtx = this.rwCanvas.getContext('2d')!;
 
@@ -199,6 +216,7 @@ export class UIController {
     this.el['btn-title-resume']?.addEventListener('click', () => this.resumeGameFromTitle());
     this.el['btn-title-start']?.addEventListener('click', () => this.startGameFromTitle(false));
     this.el['btn-title-lab']?.addEventListener('click', () => this.openLabHubFromMenu('meta'));
+    this.el['btn-title-armory']?.addEventListener('click', () => this.openLabHubFromMenu('armory'));
     this.el['btn-title-rewards']?.addEventListener('click', () => this.openLabHubFromMenu('rewards'));
     this.el['btn-title-quests']?.addEventListener('click', () => this.openLabHubFromMenu('story'));
     this.el['btn-title-daily']?.addEventListener('click', () => this.startGameFromTitle(true));
@@ -212,13 +230,15 @@ export class UIController {
     });
     this.el['btn-pause']?.addEventListener('click', () => this.togglePause());
 
-    // Labb 9 Navigation
+    // Labb 9 Navigation (6 Organized Tabs!)
     this.el['tab-lab-meta']?.addEventListener('click', () => this.switchLabTab('meta'));
+    this.el['tab-lab-armory']?.addEventListener('click', () => this.switchLabTab('armory'));
     this.el['tab-lab-ripper']?.addEventListener('click', () => this.switchLabTab('ripper'));
     this.el['tab-lab-story']?.addEventListener('click', () => this.switchLabTab('story'));
     this.el['tab-lab-rewards']?.addEventListener('click', () => this.switchLabTab('rewards'));
     this.el['tab-lab-classes']?.addEventListener('click', () => this.switchLabTab('classes'));
-    this.el['btn-scan-blueprint']?.addEventListener('click', () => this.scanRandomBlueprintWithGold());
+    this.el['btn-armory-scan']?.addEventListener('click', () => this.scanRandomBlueprintWithGold('weapon'));
+    this.el['btn-scan-blueprint']?.addEventListener('click', () => this.scanRandomBlueprintWithGold('body'));
     this.el['btn-lab-back']?.addEventListener('click', () => this.closeLabToTitle());
     this.el['btn-lab-dive']?.addEventListener('click', () => this.startGameFromTitle(false));
 
@@ -226,9 +246,18 @@ export class UIController {
     this.el['btn-outpost-drop']?.addEventListener('click', () => this.leaveOutpostAndDrop(false));
     this.el['btn-outpost-risk']?.addEventListener('click', () => this.leaveOutpostAndDrop(true));
 
-    // Codex & Settings Close
+    // Codex 3-Tab Archive & Light-Dismiss Backdrops
+    this.el['tab-codex-trophies']?.addEventListener('click', () => this.switchCodexTab('trophies'));
+    this.el['tab-codex-bestiary']?.addEventListener('click', () => this.switchCodexTab('bestiary'));
+    this.el['tab-codex-synergies']?.addEventListener('click', () => this.switchCodexTab('synergies'));
     this.el['btn-close-codex']?.addEventListener('click', () => this.closeCodexModal());
     this.el['btn-close-settings']?.addEventListener('click', () => this.closeSettingsModal());
+    this.el['codex-modal']?.addEventListener('click', (e) => {
+      if (e.target === this.el['codex-modal']) this.closeCodexModal();
+    });
+    this.el['settings-modal']?.addEventListener('click', (e) => {
+      if (e.target === this.el['settings-modal']) this.closeSettingsModal();
+    });
 
     // Pause / Game Over / Victory
     this.el['btn-resume-pause']?.addEventListener('click', () => this.togglePause());
@@ -250,6 +279,7 @@ export class UIController {
     bus.on('hud:dirty', () => this.syncHUD());
     bus.on('slimeware:updated', () => {
       if (this.overlay === 'lab' && this.labTab === 'ripper') this.renderRipperLists();
+      if (this.overlay === 'lab' && this.labTab === 'armory') this.renderArmoryTab();
       this.syncHUD();
     });
     bus.on('comms:show', ({ speaker, avatar, text, dur = 5.0, tone = 'kaelen' }) => {
@@ -370,20 +400,21 @@ export class UIController {
         sfx.playUiMove();
         this.renderTitleScreen();
       } else if (input.consumePress('menuLeft') || input.consumePress('menuUp')) {
-        this.titleFocusIdx = (this.titleFocusIdx - 1 + 7) % 7;
+        this.titleFocusIdx = (this.titleFocusIdx - 1 + 8) % 8;
         sfx.playUiMove();
         this.updateTitleFocus();
       } else if (input.consumePress('menuRight') || input.consumePress('menuDown')) {
-        this.titleFocusIdx = (this.titleFocusIdx + 1) % 7;
+        this.titleFocusIdx = (this.titleFocusIdx + 1) % 8;
         sfx.playUiMove();
         this.updateTitleFocus();
       } else if (input.consumePress('menuConfirm')) {
         if (this.titleFocusIdx === 0) this.startGameFromTitle(false);
         else if (this.titleFocusIdx === 1) this.openLabHubFromMenu('meta');
-        else if (this.titleFocusIdx === 2) this.openLabHubFromMenu('rewards');
-        else if (this.titleFocusIdx === 3) this.openLabHubFromMenu('story');
-        else if (this.titleFocusIdx === 4) this.startGameFromTitle(true);
+        else if (this.titleFocusIdx === 2) this.openLabHubFromMenu('armory');
+        else if (this.titleFocusIdx === 3) this.openLabHubFromMenu('rewards');
+        else if (this.titleFocusIdx === 4) this.openLabHubFromMenu('story');
         else if (this.titleFocusIdx === 5) this.openCodexModal();
+        else if (this.titleFocusIdx === 6) this.startGameFromTitle(true);
         else this.openSettingsModal('title');
       }
       return;
@@ -399,7 +430,7 @@ export class UIController {
         this.startGameFromTitle(false);
         return;
       }
-      const tabs: LabTab[] = ['meta', 'ripper', 'story', 'rewards', 'classes'];
+      const tabs: LabTab[] = ['meta', 'armory', 'ripper', 'story', 'rewards', 'classes'];
       if (input.consumePress('menuTabPrev')) {
         this.switchLabTab(tabs[(tabs.indexOf(this.labTab) - 1 + tabs.length) % tabs.length]);
         sfx.playUiMove();
@@ -409,8 +440,8 @@ export class UIController {
       }
 
       if (this.labTab === 'meta') {
-        const sorted = this.getSortedMetaUpgrades();
-        const n = sorted.length;
+        const sorted = this.getFilteredMetaUpgrades();
+        const n = Math.max(1, sorted.length);
         if (input.consumePress('menuLeft') || input.consumePress('menuUp')) {
           this.selectedMetaIdx = (this.selectedMetaIdx - 1 + n) % n;
           sfx.playUiMove();
@@ -419,19 +450,34 @@ export class UIController {
           this.selectedMetaIdx = (this.selectedMetaIdx + 1) % n;
           sfx.playUiMove();
           this.renderLabMetaGrid();
-        } else if (input.consumePress('menuConfirm')) {
+        } else if (input.consumePress('menuConfirm') && sorted[this.selectedMetaIdx]) {
           this.buyMetaUpgrade(sorted[this.selectedMetaIdx]);
         }
+      } else if (this.labTab === 'armory') {
+        const wList = this.getSortedArmoryWeapons();
+        if (input.consumePress('menuUp') || input.consumePress('menuLeft')) {
+          this.selectedArmoryIdx = (this.selectedArmoryIdx - 1 + wList.length) % wList.length;
+          sfx.playUiMove();
+          this.renderArmoryTab();
+        } else if (input.consumePress('menuDown') || input.consumePress('menuRight')) {
+          this.selectedArmoryIdx = (this.selectedArmoryIdx + 1) % wList.length;
+          sfx.playUiMove();
+          this.renderArmoryTab();
+        } else if (input.consumePress('menuConfirm')) {
+          const def = wList[this.selectedArmoryIdx];
+          if (def) this.installOrUpgradeWeaponInArmory(def);
+        }
+        this.renderArmoryPreviewCanvas();
       } else if (this.labTab === 'ripper') {
-        const slot = SLOTS_ORDER[this.selectedSlotIdx];
-        const list = IMPLANT_CATALOG.filter((x) => x.slot === slot);
+        const slot = BODY_SLOTS_ORDER[this.selectedSlotIdx];
+        const list = this.getSortedSlotImplants(slot);
         if (input.consumePress('menuLeft')) {
-          this.selectedSlotIdx = (this.selectedSlotIdx - 1 + SLOTS_ORDER.length) % SLOTS_ORDER.length;
+          this.selectedSlotIdx = (this.selectedSlotIdx - 1 + BODY_SLOTS_ORDER.length) % BODY_SLOTS_ORDER.length;
           this.selectedImplantIdx = 0;
           sfx.playUiMove();
           this.renderRipperLists();
         } else if (input.consumePress('menuRight')) {
-          this.selectedSlotIdx = (this.selectedSlotIdx + 1) % SLOTS_ORDER.length;
+          this.selectedSlotIdx = (this.selectedSlotIdx + 1) % BODY_SLOTS_ORDER.length;
           this.selectedImplantIdx = 0;
           sfx.playUiMove();
           this.renderRipperLists();
@@ -522,10 +568,17 @@ export class UIController {
       return;
     }
 
-    // 7. Codex & Settings Back Navigation
+    // 7. Codex (with [LB/RB] Sub-Tab Switching!) & Settings Back Navigation
     if (this.overlay === 'codex') {
+      const cTabs: CodexTab[] = ['trophies', 'bestiary', 'synergies'];
       if (input.consumePress('menuBack') || input.consumePress('pause')) {
         this.closeCodexModal();
+      } else if (input.consumePress('menuTabPrev') || input.consumePress('menuLeft')) {
+        this.switchCodexTab(cTabs[(cTabs.indexOf(this.codexTab) - 1 + 3) % 3]);
+        sfx.playUiMove();
+      } else if (input.consumePress('menuTabNext') || input.consumePress('menuRight')) {
+        this.switchCodexTab(cTabs[(cTabs.indexOf(this.codexTab) + 1) % 3]);
+        sfx.playUiMove();
       }
       return;
     }
@@ -797,7 +850,12 @@ export class UIController {
 
     const achReady = d.runsPlayed >= 1 ? ACHIEVEMENTS.filter((a) => storyRewards.canClaimAchievementReward(a.id)).length : 0;
     if (this.el['btn-title-codex']) {
-      this.el['btn-title-codex'].innerHTML = `🏆 Troféer & Bestiarium${achReady > 0 ? `<span class="notif-badge">${achReady}</span>` : ''}`;
+      this.el['btn-title-codex'].innerHTML = `🏆 Troféer & Katalog${achReady > 0 ? `<span class="notif-badge">${achReady}</span>` : ''}`;
+    }
+    if (this.el['btn-title-armory']) {
+      const wEq = slimeware.getEquipped('weapon');
+      const wShort = wEq.id === 'wpn_pistol' ? `Pistol Mk.${rpg.getStats().pistolMk}` : wEq.name.split(' ')[0];
+      this.el['btn-title-armory'].innerHTML = d.runsPlayed === 0 ? '🔒 Vapen-Smedja' : `🔫 Vapen (${wShort})`;
     }
 
     const snap = achievements.loadSuspendedRun();
@@ -813,11 +871,12 @@ export class UIController {
   private updateTitleFocus(): void {
     this.el['btn-title-start']?.classList.toggle('gp-focus', this.titleFocusIdx === 0);
     this.el['btn-title-lab']?.classList.toggle('gp-focus', this.titleFocusIdx === 1);
-    this.el['btn-title-rewards']?.classList.toggle('gp-focus', this.titleFocusIdx === 2);
-    this.el['btn-title-quests']?.classList.toggle('gp-focus', this.titleFocusIdx === 3);
-    this.el['btn-title-daily']?.classList.toggle('gp-focus', this.titleFocusIdx === 4);
+    this.el['btn-title-armory']?.classList.toggle('gp-focus', this.titleFocusIdx === 2);
+    this.el['btn-title-rewards']?.classList.toggle('gp-focus', this.titleFocusIdx === 3);
+    this.el['btn-title-quests']?.classList.toggle('gp-focus', this.titleFocusIdx === 4);
     this.el['btn-title-codex']?.classList.toggle('gp-focus', this.titleFocusIdx === 5);
-    this.el['btn-title-settings']?.classList.toggle('gp-focus', this.titleFocusIdx === 6);
+    this.el['btn-title-daily']?.classList.toggle('gp-focus', this.titleFocusIdx === 6);
+    this.el['btn-title-settings']?.classList.toggle('gp-focus', this.titleFocusIdx === 7);
   }
 
   resumeGameFromTitle(): void {
@@ -903,29 +962,55 @@ export class UIController {
       this.el['lab-diff-label'].style.color = diff.color;
     }
 
-    // Tab notification badges inside Labb 9!
+    // Live Tab Notification Badges across ALL Labb 9 Sections!
+    const affordableMeta = META_UPGRADES.filter(
+      (m) => saveStore.getMetaLevel(m.id) < m.maxLevel && d.gold >= saveStore.getMetaCost(m)
+    ).length;
+    if (this.el['tab-lab-meta']) {
+      this.el['tab-lab-meta'].innerHTML = `🧬 1. Fysik & Förmågor${affordableMeta > 0 ? `<span class="tab-dot-badge emerald">${affordableMeta}</span>` : ''}`;
+    }
+
+    const pistolLvl = slimeware.getLevel('wpn_pistol');
+    const pistolGoldCost = 22 + pistolLvl * 18;
+    const canAffordWeapon =
+      (pistolLvl < 5 && (d.gold >= pistolGoldCost || d.coreShards >= this.getImplantUpgradeShardCost(slimeware.getImplant('wpn_pistol')))) ||
+      IMPLANT_CATALOG.some(
+        (i) => i.slot === 'weapon' && slimeware.hasBlueprint(i.id) && !slimeware.unlocked.has(i.id) && d.coreShards >= this.getImplantShardCost(i)
+      );
+    if (this.el['tab-lab-armory']) {
+      this.el['tab-lab-armory'].innerHTML = `🔫 2. Vapen-Smedja${canAffordWeapon ? '<span class="tab-dot-badge emerald">!</span>' : ''}`;
+    }
+
+    const canAffordBody = IMPLANT_CATALOG.some(
+      (i) => i.slot !== 'weapon' && i.chromeLoad > 0 && slimeware.hasBlueprint(i.id) && !slimeware.unlocked.has(i.id) && d.coreShards >= this.getImplantShardCost(i)
+    );
+    if (this.el['tab-lab-ripper']) {
+      this.el['tab-lab-ripper'].innerHTML = `🦿 3. Ripperdoc Krom${canAffordBody ? '<span class="tab-dot-badge emerald">!</span>' : ''}`;
+    }
+
     const mq = storyRewards.getActiveMainQuest();
     const qReady =
       (mq && storyRewards.isQuestReadyToClaim(mq) ? 1 : 0) +
       storyRewards.getActiveSideQuests().filter((q) => storyRewards.isQuestReadyToClaim(q)).length;
     if (this.el['tab-lab-story']) {
-      this.el['tab-lab-story'].innerHTML = `📖 3. Story & Quests${qReady > 0 ? `<span class="notif-badge">${qReady}</span>` : ''}`;
+      this.el['tab-lab-story'].innerHTML = `📖 4. Story & Quests${qReady > 0 ? `<span class="tab-dot-badge">${qReady}</span>` : ''}`;
     }
 
     const rReady =
       DAILY_LOGIN_REWARDS.filter((x) => storyRewards.canClaimLoginDay(x.day)).length +
       MILESTONE_CHEST_NODES.filter((m) => storyRewards.canClaimMilestone(m.id)).length;
     if (this.el['tab-lab-rewards']) {
-      this.el['tab-lab-rewards'].innerHTML = `🎁 4. 7-Dagars & Kistor${rReady > 0 ? `<span class="notif-badge">${rReady}</span>` : ''}`;
+      this.el['tab-lab-rewards'].innerHTML = `🎁 5. Kistor & 7-Dagars${rReady > 0 ? `<span class="tab-dot-badge">${rReady}</span>` : ''}`;
     }
   }
 
   switchLabTab(tab: LabTab): void {
     this.labTab = tab;
     coach.completeCurrent(false);
-    (['meta', 'ripper', 'story', 'rewards', 'classes'] as const).forEach((t) => {
+    (['meta', 'armory', 'ripper', 'story', 'rewards', 'classes'] as const).forEach((t) => {
       if (this.el[`view-lab-${t}`]) {
-        this.el[`view-lab-${t}`].style.display = t === tab ? (t === 'ripper' ? 'grid' : 'block') : 'none';
+        const isGrid = t === 'ripper' || t === 'armory';
+        this.el[`view-lab-${t}`].style.display = t === tab ? (isGrid ? 'grid' : 'block') : 'none';
       }
       const btn = this.el[`tab-lab-${t}`];
       if (btn) {
@@ -938,6 +1023,9 @@ export class UIController {
     if (tab === 'meta') {
       this.renderLabMetaGrid();
       setTimeout(() => coach.tryTrigger('tut_lab_meta_gold'), 120);
+    } else if (tab === 'armory') {
+      this.renderArmoryTab();
+      this.renderArmoryPreviewCanvas();
     } else if (tab === 'ripper') {
       this.renderRipperLists();
       this.renderRipperXrayCanvas();
@@ -956,9 +1044,54 @@ export class UIController {
     return [...META_UPGRADES].sort((a, b) => order[a.category] - order[b.category]);
   }
 
+  private getFilteredMetaUpgrades(): MetaUpgradeDef[] {
+    const sorted = this.getSortedMetaUpgrades();
+    if (this.metaFilter === 'all') return sorted;
+    return sorted.filter((m) => m.category === this.metaFilter);
+  }
+
   private renderLabMetaGrid(): void {
     const gold = saveStore.data.gold;
     const evo = storyRewards.computeVisualEvolutionTier();
+    const st = rpg.getStats();
+    const jumpPx = Math.round((st.jumpVel * st.jumpVel) / (2 * 1820));
+    const maxHp = 100 + saveStore.getMetaLevel('meta_hp') * 15;
+    const startLives = 1 + saveStore.getMetaLevel('meta_lives');
+    const eqWpn = slimeware.getEquipped('weapon');
+    const wLabel = eqWpn.id === 'wpn_pistol' ? `Pistol Mk.${st.pistolMk}` : eqWpn.name.split(' ')[0];
+
+    if (this.el['lab-build-summary']) {
+      this.el['lab-build-summary'].innerHTML = `
+        <div class="build-stat-chip"><span>Hopphöjd</span><b style="color:#2ef79f;">~${jumpPx} px (${Math.round(st.jumpVel)} px/s)</b></div>
+        <div class="build-stat-chip"><span>Stomp-Dash</span><b style="color:${st.stompDashTier > 0 ? '#a5b4fc' : '#94a3b8'};">${st.stompDashTier > 0 ? `☄ Nivå ${st.stompDashTier} / 3` : '🔒 Låst'}</b></div>
+        <div class="build-stat-chip"><span>Rullfart & Dash</span><b style="color:#38e8ff;">${Math.round(st.moveSpeed)} px/s • ${Math.round(st.dashSpeed * st.dashDuration)} px</b></div>
+        <div class="build-stat-chip"><span>Vitalitet</span><b style="color:#4ade80;">${maxHp} HP • ${startLives} ❤ Liv</b></div>
+        <div class="build-stat-chip"><span>Aktivt Vapen</span><b style="color:#fb923c;">🔫 ${wLabel}</b></div>`;
+    }
+
+    if (this.el['lab-meta-filters']) {
+      const filters: { id: MetaFilter; label: string }[] = [
+        { id: 'all', label: `Alla (${META_UPGRADES.length})` },
+        { id: 'mobility', label: '🚀 Rörelse, Hopp & Stomp (4)' },
+        { id: 'vitality', label: '🛡 Vitalitet & MW (3)' },
+        { id: 'economy', label: '🪙 Guld & Nycklar (3)' },
+      ];
+      this.el['lab-meta-filters'].innerHTML = filters
+        .map(
+          (f) =>
+            `<button type="button" class="filter-pill-btn ${this.metaFilter === f.id ? 'active' : ''}" data-mfilt="${f.id}">${f.label}</button>`
+        )
+        .join('');
+      this.el['lab-meta-filters'].querySelectorAll('[data-mfilt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.metaFilter = (btn as HTMLElement).dataset.mfilt as MetaFilter;
+          this.selectedMetaIdx = 0;
+          sfx.playUiMove();
+          this.renderLabMetaGrid();
+        });
+      });
+    }
+
     const evoTitles = [
       'STEG 0: Helt Naken Slemboll + Enkel Gruvpistol Mk.1 (Inga implantat)',
       'STEG 1: Förstärkt Cell (Första spänsten, Stomp-Dash eller trimmad pistol)',
@@ -967,20 +1100,21 @@ export class UIController {
       'STEG 4: APEX OMEGA-FORM (Fullt utbyggda jetvingar, gyro-krona & tung kanon!)',
     ];
     if (this.el['lab-evo-banner']) {
-      this.el['lab-evo-banner'].innerHTML = `<b>Visuell & Fysisk Evolution — ${evoTitles[evo]}:</b> Varje uppgradering gör Vex både <i>fysiskt starkare/snabbare</i> och <i>visuellt mer utbyggd</i> i schaktet!`;
+      this.el['lab-evo-banner'].innerHTML = `<b>Visuell & Fysisk Evolution — ${evoTitles[evo]}:</b> Varje uppgradering gör Vex både <i>fysiskt spänstigare/starkare</i> och <i>visuellt mer utbyggd</i> i schaktet!`;
     }
 
-    const sorted = this.getSortedMetaUpgrades();
+    const sorted = this.getFilteredMetaUpgrades();
+    if (this.selectedMetaIdx >= sorted.length) this.selectedMetaIdx = 0;
     const catHeaders: Record<MetaUpgradeDef['category'], string> = {
-      mobility: '🚀 RÖRELSE, HOPPHÖJD, FLIPSNURR & VAPENKRAFT',
-      vitality: '🛡 ÖVERLEVNAD, LIV & BIO-TOLERANS (MW)',
-      economy: '🪙 GULD-INKOMST, START-NYCKLAR & LOOT-MAGNET',
+      mobility: '🚀 STEG 1: HOPPHÖJD, STOMP-DASH, LUFTSTYRNING & PISTOLTRIM',
+      vitality: '🛡 STEG 2: MAX HP, EXTRA LIV & SÄKER BIO-TOLERANS (MW)',
+      economy: '🪙 STEG 3: GULD-RAFFINADERI, START-NYCKLAR & LOOT-MAGNET',
     };
 
     let lastCat = '';
     const cardsHtml: string[] = [];
     sorted.forEach((m, idx) => {
-      if (m.category !== lastCat) {
+      if (this.metaFilter === 'all' && m.category !== lastCat) {
         lastCat = m.category;
         cardsHtml.push(`<div class="meta-cat-title">${catHeaders[m.category]}</div>`);
       }
@@ -988,6 +1122,7 @@ export class UIController {
       const maxed = lvl >= m.maxLevel;
       const cost = saveStore.getMetaCost(m);
       const canBuy = !maxed && gold >= cost;
+      const isRecommended = lvl === 0 && (m.id === 'meta_stompdash' || m.id === 'meta_jump');
       const pips = Array.from({ length: m.maxLevel }, (_, i) => `<span class="level-pip ${i < lvl ? 'on' : ''}"></span>`).join('');
       const effectHtml = renderStatLinesHtml(
         [
@@ -1001,13 +1136,14 @@ export class UIController {
       );
 
       cardsHtml.push(`
-        <div class="meta-card ${idx === this.selectedMetaIdx ? 'gp-focus' : ''}" data-midx="${idx}">
+        <div class="meta-card ${idx === this.selectedMetaIdx ? 'gp-focus' : ''}" data-midx="${idx}" style="${canBuy ? 'border-color:rgba(46,247,159,0.55);' : ''}">
           <div class="card-with-art">
             <div class="card-art-box">${getMetaUpgradeSvg(m.iconType, m.color, 52)}</div>
-            <div style="flex:1;">
-              <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;min-inline-size:0;">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
                 <b style="font-size:14px;color:${m.color};">${m.name}</b>
                 <span style="font-size:10.5px;color:#94a3b8;font-weight:900;">LV ${lvl} / ${m.maxLevel}</span>
+                ${isRecommended ? '<span class="rec-tag">★ REKOMMENDERAD</span>' : ''}
               </div>
               <div class="level-pips">${pips}</div>
               ${effectHtml}
@@ -1095,7 +1231,21 @@ export class UIController {
         </div>`;
     };
 
+    const actStepperHtml = STORY_ACTS.map((a) => {
+      const reached = saveStore.data.bestDepth >= a.minDepth;
+      const isCur = a.act === act.act;
+      return `<div class="act-step-chip ${reached ? 'reached' : ''} ${isCur ? 'current' : ''}">
+        <div>AKT ${a.act}</div>
+        <div style="font-size:9px;font-weight:700;opacity:0.85;">${a.minDepth}–${a.maxDepth}m</div>
+      </div>`;
+    }).join('');
+
+    const readyQuestsCount =
+      (mq && storyRewards.isQuestReadyToClaim(mq) ? 1 : 0) +
+      sideQuests.filter((q) => storyRewards.isQuestReadyToClaim(q)).length;
+
     this.el['story-campaign-content'].innerHTML = `
+      <div class="act-stepper-row">${actStepperHtml}</div>
       <div class="story-act-hero" style="border-color:${act.color};">
         ${getStoryCharacterSvg(act.avatar, 64)}
         <div style="flex:1;">
@@ -1103,6 +1253,7 @@ export class UIController {
           <div style="font-size:11px;color:#94a3b8;font-weight:800;margin-top:1px;">SÄNDARE: ${act.speaker}</div>
           <div style="font-size:12.5px;color:#eef6ff;line-height:1.42;margin-top:5px;">${act.synopsis}</div>
         </div>
+        ${readyQuestsCount >= 2 ? `<button type="button" class="btn-pill warn" id="btn-claim-all-quests">🎁 HÄMTA ALLA (${readyQuestsCount})</button>` : ''}
       </div>
 
       <div class="bestiary-section-title">📖 AKTIVT STORY-HUVUDUPPDRAG</div>
@@ -1125,6 +1276,21 @@ export class UIController {
         const qid = (btn as HTMLElement).dataset.claimQ!;
         this.claimQuestWithChestCeremony(qid);
       });
+    });
+    document.getElementById('btn-claim-all-quests')?.addEventListener('click', () => {
+      while (true) {
+        const activeM = storyRewards.getActiveMainQuest();
+        if (activeM && storyRewards.isQuestReadyToClaim(activeM)) {
+          this.claimQuestWithChestCeremony(activeM.id);
+          continue;
+        }
+        const activeS = storyRewards.getActiveSideQuests().find((q) => storyRewards.isQuestReadyToClaim(q));
+        if (activeS) {
+          this.claimQuestWithChestCeremony(activeS.id);
+          continue;
+        }
+        break;
+      }
     });
   }
 
@@ -1205,8 +1371,15 @@ export class UIController {
         </div>`;
     }).join('');
 
+    const readyVaultCount =
+      DAILY_LOGIN_REWARDS.filter((x) => storyRewards.canClaimLoginDay(x.day)).length +
+      MILESTONE_CHEST_NODES.filter((m) => storyRewards.canClaimMilestone(m.id)).length;
+
     this.el['rewards-vault-content'].innerHTML = `
-      <div class="bestiary-section-title">📅 7-DAGARS DAGLIG INLOGGNING (NY KISTA VARJE DAG — DAG 7 GER MYTISK OMEGA-KISTA!)</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+        <div class="bestiary-section-title" style="margin:0;">📅 7-DAGARS DAGLIG INLOGGNING (DAG 7 GER MYTISK OMEGA-KISTA!)</div>
+        ${readyVaultCount >= 2 ? `<button type="button" class="btn-pill warn" id="btn-claim-all-vault">🎁 ÖPPNA ALLA KLARA KISTOR (${readyVaultCount})</button>` : ''}
+      </div>
       <div class="daily-login-grid">${loginHtml}</div>
 
       <div class="bestiary-section-title">🗺 DJUP-MILSTOLPAR MED KIST-NODER (DITT REKORD: ${d.bestDepth} m)</div>
@@ -1215,6 +1388,15 @@ export class UIController {
         <div class="milestone-nodes-row">${nodesHtml}</div>
       </div>
     `;
+
+    document.getElementById('btn-claim-all-vault')?.addEventListener('click', () => {
+      for (const item of DAILY_LOGIN_REWARDS) {
+        if (storyRewards.canClaimLoginDay(item.day)) this.claimDailyLoginChest(item.day);
+      }
+      for (const node of MILESTONE_CHEST_NODES) {
+        if (storyRewards.canClaimMilestone(node.id)) this.claimMilestoneChestNode(node.id);
+      }
+    });
 
     this.el['rewards-vault-content'].querySelectorAll('[data-lday]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -1290,29 +1472,34 @@ export class UIController {
     });
   }
 
-  private scanRandomBlueprintWithGold(): void {
-    const undiscovered = IMPLANT_CATALOG.filter((i) => !slimeware.hasBlueprint(i.id));
-    if (undiscovered.length === 0 || saveStore.data.gold < 90) {
+  private scanRandomBlueprintWithGold(scope: 'weapon' | 'body' | 'all' = 'all'): void {
+    const cost = scope === 'weapon' ? 80 : 90;
+    const pool = IMPLANT_CATALOG.filter(
+      (i) =>
+        !slimeware.hasBlueprint(i.id) &&
+        (scope === 'all' ? true : scope === 'weapon' ? i.slot === 'weapon' : i.slot !== 'weapon')
+    );
+    if (pool.length === 0 || saveStore.data.gold < cost) {
       sfx.init();
       sfx.playHurt();
       return;
     }
-    saveStore.data.gold -= 90;
-    const bp = slimeware.discoverRandomBlueprint();
+    saveStore.data.gold -= cost;
+    const bp = pool[Math.floor(Math.random() * pool.length)];
+    slimeware.blueprints.add(bp.id);
     saveStore.save();
     this.syncLabWallet();
-    this.renderRipperLists();
-    if (bp) {
-      this.showRewardShowcase({
-        category: '📜 NY SLIMEWARE-RITNING SKANNAD!',
-        title: bp.name,
-        subtitle: `${SLOT_LABELS[bp.slot].title} • KAN NU OPERERAS IN`,
-        svgHtml: getImplantSvg(bp, 96),
-        accentColor: bp.color,
-        tier: bp.rarity === 'iconic' ? 'iconic' : 'epic',
-        stats: compareImplantStats(bp),
-      });
-    }
+    if (this.labTab === 'armory') this.renderArmoryTab();
+    if (this.labTab === 'ripper') this.renderRipperLists();
+    this.showRewardShowcase({
+      category: scope === 'weapon' ? '🔫 NY VAPEN-RITNING SKANNAD!' : '📜 NY SLIMEWARE-RITNING SKANNAD!',
+      title: bp.name,
+      subtitle: `${SLOT_LABELS[bp.slot].title} • KAN NU OPERERAS IN`,
+      svgHtml: getImplantSvg(bp, 96),
+      accentColor: bp.color,
+      tier: bp.rarity === 'iconic' ? 'iconic' : 'epic',
+      stats: compareImplantStats(bp),
+    });
   }
 
   private getImplantShardCost(imp: ImplantDef): number {
@@ -1325,19 +1512,352 @@ export class UIController {
     return Math.round(8 + lvl * 8);
   }
 
+  private getSortedSlotImplants(slot: SlimewareSlot): ImplantDef[] {
+    return IMPLANT_CATALOG.filter((x) => x.slot === slot).sort((a, b) => {
+      const eqA = slimeware.equipped[a.slot] === a.id ? 3 : slimeware.unlocked.has(a.id) ? 2 : slimeware.hasBlueprint(a.id) ? 1 : 0;
+      const eqB = slimeware.equipped[b.slot] === b.id ? 3 : slimeware.unlocked.has(b.id) ? 2 : slimeware.hasBlueprint(b.id) ? 1 : 0;
+      if (eqB !== eqA) return eqB - eqA;
+      return a.costGems - b.costGems;
+    });
+  }
+
+  // ================= TAB 2: DEDICATED WEAPON ARMORY & LIVE FIRING RANGE =================
+  private getSortedArmoryWeapons(): ImplantDef[] {
+    const rarityOrder: Record<string, number> = { standard: 0, milspec: 1, prototype: 2, iconic: 3 };
+    return IMPLANT_CATALOG.filter((x) => x.slot === 'weapon').sort((a, b) => {
+      if (a.id === 'wpn_pistol') return -1;
+      if (b.id === 'wpn_pistol') return 1;
+      return (rarityOrder[a.rarity] ?? 9) - (rarityOrder[b.rarity] ?? 9) || a.costGems - b.costGems;
+    });
+  }
+
+  private renderArmoryTab(): void {
+    slimeware.maxSafeLoad = 100 + saveStore.getMetaLevel('meta_chrome') * 10;
+    const wList = this.getSortedArmoryWeapons();
+    if (this.selectedArmoryIdx >= wList.length) this.selectedArmoryIdx = 0;
+    const sel = wList[this.selectedArmoryIdx] || wList[0];
+
+    const undiscoveredWeapons = wList.filter((i) => !slimeware.hasBlueprint(i.id)).length;
+    if (this.el['btn-armory-scan']) {
+      this.el['btn-armory-scan'].style.display = undiscoveredWeapons > 0 ? 'block' : 'none';
+      this.el['btn-armory-scan'].textContent = `📜 Skanna Ny Vapen-Ritning (80 🪙) — ${undiscoveredWeapons} kvar`;
+    }
+
+    // Render 5 Visual Weapon Telemetry Bars for currently focused weapon!
+    if (this.el['armory-stat-bars'] && sel) {
+      const hasBp = slimeware.hasBlueprint(sel.id);
+      const mk = slimeware.getLevel(sel.id);
+      const kind = sel.weaponKind || 'pistol';
+      const dmgScore =
+        kind === 'pistol'
+          ? 28 + (mk - 1) * 14
+          : kind === 'shotgun'
+          ? 74 + (mk - 1) * 6
+          : kind === 'smart'
+          ? 62 + (mk - 1) * 6
+          : kind === 'saw'
+          ? 68 + (mk - 1) * 6
+          : kind === 'monowire'
+          ? 78 + (mk - 1) * 5
+          : kind === 'graviton'
+          ? 85 + (mk - 1) * 4
+          : 96;
+      const rateScore =
+        kind === 'pistol'
+          ? 52 + (mk - 1) * 9
+          : kind === 'smart'
+          ? 92
+          : kind === 'monowire'
+          ? 72
+          : kind === 'saw'
+          ? 66
+          : kind === 'shotgun'
+          ? 54
+          : 36;
+      const recoilScore = Math.min(100, Math.round(((sel.recoilLiftBonus || 0.34) / 1.35) * 100));
+      const plasmaCost = kind === 'pistol' ? 3.2 : kind === 'railgun' ? 14 : kind === 'graviton' ? 15 : 5.5;
+      const bar = (lbl: string, pct: number, valTxt: string, col: string) => `
+        <div class="armory-bar-row">
+          <span>${lbl}</span>
+          <div class="armory-bar-track"><div class="armory-bar-fill" style="width:${hasBp ? Math.min(100, pct) : 12}%;background:${col};"></div></div>
+          <span style="text-align:right;color:${col};">${hasBp ? valTxt : '???'}</span>
+        </div>`;
+      this.el['armory-stat-bars'].innerHTML = [
+        bar('SALV-KRAFT', dmgScore, `${Math.min(100, dmgScore)}%`, '#fb923c'),
+        bar('ELDTAKT', rateScore, `${Math.min(100, rateScore)}%`, '#38e8ff'),
+        bar('REKYL-LYFT', recoilScore, `${recoilScore}%`, '#2ef79f'),
+        bar('PLASMA/SKOTT', (plasmaCost / 15) * 100, `${plasmaCost}`, '#c074ff'),
+        bar('CHROME-LAST', (sel.chromeLoad / 36) * 100, `${sel.chromeLoad} MW`, '#fde047'),
+      ].join('');
+    }
+
+    if (this.el['armory-weapon-list']) {
+      this.el['armory-weapon-list'].innerHTML = wList
+        .map((imp, idx) => {
+          const hasBp = slimeware.hasBlueprint(imp.id);
+          if (!hasBp) {
+            return `
+              <div class="implant-card ${idx === this.selectedArmoryIdx ? 'gp-focus' : ''}" style="opacity:0.65;" data-widx="${idx}">
+                <div class="card-with-art">
+                  <div class="card-art-box">${getBlueprintSvg('#475569', 54)}</div>
+                  <div>
+                    <div style="font-size:13.5px;font-weight:950;color:#94a3b8;">🔒 LÅST VAPEN-RITNING (${imp.rarity.toUpperCase()})</div>
+                    <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">Hitta ritningen 📜 i <b>Cyber-Kistor</b>, <b>Boss-Valv</b> eller skanna för 80 🪙 till vänster!</div>
+                  </div>
+                </div>
+                <span style="font-size:11px;font-weight:900;color:#64748b;">LÅST 📜</span>
+              </div>`;
+          }
+
+          const owned = slimeware.unlocked.has(imp.id);
+          const equipped = slimeware.equipped.weapon === imp.id;
+          const lvl = slimeware.getLevel(imp.id);
+          const buyShards = this.getImplantShardCost(imp);
+          const upShards = this.getImplantUpgradeShardCost(imp);
+          const pistolGoldCost = 22 + lvl * 18;
+          const rCol = RARITY_COLORS[imp.rarity];
+
+          let btnLabel = '';
+          if (!owned) {
+            btnLabel = `LÅS UPP (${buyShards} Ω)`;
+          } else if (!equipped) {
+            btnLabel = 'BYT TILL VAPEN';
+          } else if (lvl < 5) {
+            btnLabel =
+              imp.id === 'wpn_pistol' && saveStore.data.coreShards < upShards
+                ? `TRIMMA MK.${lvl + 1} (${pistolGoldCost} 🪙)`
+                : `TRIMMA MK.${lvl + 1} (${upShards} Ω)`;
+          } else {
+            btnLabel = 'MAXAD MK.V ✓';
+          }
+
+          const pistolStageTitle =
+            imp.id === 'wpn_pistol'
+              ? lvl >= 5
+                ? 'Guld-Magnum Revolver (MK.5)'
+                : lvl >= 3
+                ? `Taktisk Dubbelpistol (MK.${lvl})`
+                : `Enkel Gruvpistol (MK.${lvl})`
+              : `${imp.name} ${owned ? `(MK.${lvl})` : ''}`;
+
+          return `
+            <div class="implant-card ${equipped ? 'equipped' : ''} ${idx === this.selectedArmoryIdx ? 'gp-focus' : ''}" data-widx="${idx}">
+              <div class="card-with-art">
+                <div class="card-art-box">${getImplantSvg(imp, 58)}</div>
+                <div style="flex:1;min-inline-size:0;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:14px;font-weight:950;color:${imp.color};">${pistolStageTitle}</span>
+                    <span style="font-size:9.5px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,0.07);color:${rCol};font-weight:900;">${imp.id === 'wpn_pistol' ? 'STARTVAPEN' : imp.rarity.toUpperCase()} • ${imp.chromeLoad} MW</span>
+                    ${equipped ? '<span class="rec-tag" style="background:#2ef79f;">AKTIVT VAPEN</span>' : ''}
+                  </div>
+                  <div style="font-size:10.5px;font-weight:900;color:#ffbe3b;margin-top:2px;">${imp.tagline}</div>
+                  ${renderStatLinesHtml(compareImplantStats(imp), true)}
+                </div>
+              </div>
+              <button type="button" class="btn-pill ${equipped && lvl < 5 ? 'warn' : 'accent'}" style="flex-shrink:0;">${btnLabel}</button>
+            </div>`;
+        })
+        .join('');
+
+      this.el['armory-weapon-list'].querySelectorAll('.implant-card').forEach((card) => {
+        card.addEventListener('pointerenter', () => {
+          const idx = Number((card as HTMLElement).dataset.widx);
+          if (this.selectedArmoryIdx !== idx) {
+            this.selectedArmoryIdx = idx;
+            sfx.playUiHover();
+            this.renderArmoryTab();
+          }
+        });
+        card.addEventListener('click', () => {
+          const idx = Number((card as HTMLElement).dataset.widx);
+          this.selectedArmoryIdx = idx;
+          this.installOrUpgradeWeaponInArmory(wList[idx]);
+        });
+      });
+    }
+  }
+
+  private installOrUpgradeWeaponInArmory(def: ImplantDef): void {
+    if (!slimeware.hasBlueprint(def.id)) {
+      sfx.init();
+      sfx.playHurt();
+      return;
+    }
+    const isEquipped = slimeware.equipped.weapon === def.id;
+    const wasOwned = slimeware.unlocked.has(def.id);
+
+    // Special convenience for starter pistol: can be trimmed with Shards OR Gold!
+    if (def.id === 'wpn_pistol' && isEquipped && wasOwned) {
+      const lvl = slimeware.getLevel('wpn_pistol');
+      const shardCost = this.getImplantUpgradeShardCost(def);
+      const goldCost = 22 + lvl * 18;
+      if (lvl >= 5) {
+        sfx.playHurt();
+        return;
+      }
+      const preDiff = compareImplantStats(def);
+      if (saveStore.data.coreShards >= shardCost) {
+        saveStore.data.coreShards -= shardCost;
+      } else if (saveStore.data.gold >= goldCost) {
+        saveStore.data.gold -= goldCost;
+      } else {
+        sfx.playHurt();
+        return;
+      }
+      slimeware.levels.wpn_pistol = lvl + 1;
+      if (lvl + 1 >= 5) achievements.unlock('ach_mk5');
+      saveStore.save();
+      this.syncLabWallet();
+      this.renderArmoryTab();
+      const stageName = lvl + 1 >= 5 ? 'Guld-Magnum Mk.5!' : lvl + 1 >= 3 ? `Taktisk Dubbelpistol Mk.${lvl + 1}!` : `Enkel Gruvpistol Mk.${lvl + 1}`;
+      this.showRewardShowcase({
+        category: `🔫 PISTOLSMEDJA // TRIMMAD TILL MK.${lvl + 1}!`,
+        title: stageName,
+        subtitle: lvl + 1 === 3 ? 'NY ELDFORM: DUBBELSALVA UPPLÅST!' : lvl + 1 === 5 ? 'MAXFORM: GULD-MAGNUM TRI-BURST!' : '+16% SKADA & +9% ELDHASTIGHET',
+        svgHtml: getImplantSvg(def, 96),
+        accentColor: lvl + 1 >= 5 ? '#fde047' : '#38e8ff',
+        tier: lvl + 1 >= 3 ? 'iconic' : 'epic',
+        stats: preDiff,
+      });
+      return;
+    }
+
+    this.installOrUpgradeImplantInLab(def);
+    this.renderArmoryTab();
+  }
+
+  private renderArmoryPreviewCanvas(): void {
+    if (!this.armoryCanvas || !this.armoryCtx) return;
+    const g = this.armoryCtx;
+    const w = this.armoryCanvas.width;
+    const h = this.armoryCanvas.height;
+    const t = performance.now() * 0.001;
+    const wList = this.getSortedArmoryWeapons();
+    const sel = wList[this.selectedArmoryIdx] || wList[0];
+    const hasBp = slimeware.hasBlueprint(sel.id);
+    const kind = hasBp ? sel.weaponKind || 'pistol' : 'pistol';
+    const mk = slimeware.getLevel(sel.id);
+
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(56,232,255,0.08)';
+    g.lineWidth = 1;
+    for (let x = 0; x < w; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y < h; y += 26) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+
+    // Floor & Target Dummy on Right
+    g.strokeStyle = 'rgba(148,163,184,0.35)';
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(16, 178); g.lineTo(w - 16, 178); g.stroke();
+
+    const tx = 252;
+    const ty = 116 + Math.sin(t * 3.2) * 14;
+    g.strokeStyle = '#ff3358';
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(tx, ty, 20, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(tx, ty, 9, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(255,51,88,0.22)';
+    g.fill();
+
+    // Vex on Left firing toward Target Dummy!
+    const cycle = (t * (kind === 'smart' ? 3.4 : kind === 'railgun' ? 1.1 : 2.1)) % 1;
+    const recoil = Math.max(0, 1 - cycle * 5);
+    const vx = 68 - recoil * (kind === 'shotgun' || kind === 'railgun' ? 7 : 3);
+    const vy = 132 - (kind === 'shotgun' ? Math.sin(cycle * Math.PI) * 10 : 0);
+
+    // Vex body
+    g.fillStyle = '#059669';
+    g.strokeStyle = '#021c15';
+    g.lineWidth = 2.6;
+    g.beginPath(); g.arc(vx, vy, 21, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(vx + 6, vy - 5, 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#022c22';
+    g.beginPath(); g.arc(vx + 7, vy - 5, 2, 0, Math.PI * 2); g.fill();
+
+    // Barrel
+    g.fillStyle = '#1e293b';
+    g.strokeStyle = hasBp ? sel.color : '#475569';
+    g.lineWidth = 1.6;
+    g.fillRect(vx + 10 - recoil * 4, vy - 3, kind === 'railgun' ? 24 : 17, 6);
+    g.strokeRect(vx + 10 - recoil * 4, vy - 3, kind === 'railgun' ? 24 : 17, 6);
+
+    if (hasBp) {
+      const mx = vx + 28;
+      const my = vy;
+      const bx = mx + cycle * (tx - mx);
+      const by = my + cycle * (ty - my);
+
+      if (kind === 'pistol') {
+        g.fillStyle = mk >= 5 ? '#fde047' : mk >= 3 ? '#38e8ff' : '#e2e8f0';
+        const count = mk >= 5 ? 3 : mk >= 3 ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          const offY = (i - (count - 1) * 0.5) * 6;
+          g.beginPath(); g.arc(bx, by + offY, 3.5, 0, Math.PI * 2); g.fill();
+        }
+      } else if (kind === 'shotgun') {
+        g.fillStyle = '#fb923c';
+        for (let i = -2; i <= 2; i++) {
+          g.beginPath(); g.arc(bx, by + i * cycle * 15, 3.2, 0, Math.PI * 2); g.fill();
+        }
+      } else if (kind === 'smart') {
+        g.strokeStyle = '#38e8ff';
+        g.lineWidth = 2;
+        for (let i = -1; i <= 1; i++) {
+          g.beginPath();
+          g.moveTo(mx, my);
+          g.quadraticCurveTo((mx + tx) * 0.5, my + i * 32, bx, by);
+          g.stroke();
+        }
+      } else if (kind === 'railgun') {
+        if (cycle < 0.45) {
+          g.strokeStyle = '#fde047';
+          g.lineWidth = 6 * (1 - cycle * 2);
+          g.beginPath(); g.moveTo(mx, my); g.lineTo(tx + 24, ty); g.stroke();
+        }
+      } else if (kind === 'monowire') {
+        g.strokeStyle = '#ff3358';
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(vx + 22, vy, 38 + cycle * 25, -0.7, 0.7); g.stroke();
+      } else if (kind === 'graviton') {
+        g.fillStyle = '#090214';
+        g.strokeStyle = '#c074ff';
+        g.lineWidth = 2.4;
+        g.beginPath(); g.arc(bx, by, 9 + Math.sin(t * 14) * 2, 0, Math.PI * 2); g.fill(); g.stroke();
+      } else if (kind === 'saw') {
+        for (let i = 0; i < 3; i++) {
+          const sa = t * 5 + (i / 3) * Math.PI * 2;
+          g.fillStyle = '#2ef79f';
+          g.beginPath(); g.arc(vx + Math.cos(sa) * 30, vy + Math.sin(sa) * 30, 4.5, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = '#a7f3d0';
+        g.beginPath(); g.arc(bx, by, 5.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    g.fillStyle = hasBp ? sel.color : '#64748b';
+    g.font = '950 11px sans-serif';
+    g.textAlign = 'left';
+    g.fillText(hasBp ? `${sel.name} (MK.${mk})` : '🔒 OKÄND VAPEN-RITNING', 12, 204);
+    g.fillStyle = '#94a3b8';
+    g.font = '800 9.5px sans-serif';
+    g.fillText(hasBp ? sel.tagline : 'Hitta eller skanna ritningen för att låsa upp!', 12, 218);
+  }
+
   private renderRipperLists(): void {
     slimeware.maxSafeLoad = 100 + saveStore.getMetaLevel('meta_chrome') * 10;
-    const activeSlot = SLOTS_ORDER[this.selectedSlotIdx];
+    if (this.selectedSlotIdx >= BODY_SLOTS_ORDER.length) this.selectedSlotIdx = 0;
+    const activeSlot = BODY_SLOTS_ORDER[this.selectedSlotIdx];
 
-    this.el['slot-pills'].innerHTML = SLOTS_ORDER.map((s, idx) => {
+    this.el['slot-pills'].innerHTML = BODY_SLOTS_ORDER.map((s, idx) => {
       const eq = slimeware.getEquipped(s);
       const meta = SLOT_LABELS[s];
+      const isNaked = eq.chromeLoad === 0;
       return `
         <button type="button" class="slot-pill ${idx === this.selectedSlotIdx ? 'active gp-focus' : ''}" data-sidx="${idx}" style="display:flex;align-items:center;gap:8px;">
           ${getSlotSvg(s, eq.color)}
           <div>
             <div>${meta.title}</div>
-            <div style="font-size:10px;color:${eq.color};margin-top:1px;">${eq.name} (MK.${slimeware.getLevel(eq.id)})</div>
+            <div style="font-size:10px;color:${eq.color};margin-top:1px;">${eq.name}${isNaked ? '' : ` (MK.${slimeware.getLevel(eq.id)})`}</div>
           </div>
         </button>`;
     }).join('');
@@ -1352,18 +1872,13 @@ export class UIController {
       });
     });
 
-    // Sort slot implants: Equipped first -> Unlocked Blueprints -> Locked Blueprints!
-    const list = IMPLANT_CATALOG.filter((x) => x.slot === activeSlot).sort((a, b) => {
-      const eqA = slimeware.equipped[a.slot] === a.id ? 2 : slimeware.hasBlueprint(a.id) ? 1 : 0;
-      const eqB = slimeware.equipped[b.slot] === b.id ? 2 : slimeware.hasBlueprint(b.id) ? 1 : 0;
-      return eqB - eqA;
-    });
+    const list = this.getSortedSlotImplants(activeSlot);
     if (this.selectedImplantIdx >= list.length) this.selectedImplantIdx = 0;
 
-    const undiscoveredCount = IMPLANT_CATALOG.filter((i) => !slimeware.hasBlueprint(i.id)).length;
+    const undiscoveredCount = IMPLANT_CATALOG.filter((i) => i.slot !== 'weapon' && !slimeware.hasBlueprint(i.id)).length;
     if (this.el['btn-scan-blueprint']) {
       this.el['btn-scan-blueprint'].style.display = undiscoveredCount > 0 ? 'block' : 'none';
-      this.el['btn-scan-blueprint'].textContent = `📜 Skanna Ny Ritning (90 🪙) — ${undiscoveredCount} kvar`;
+      this.el['btn-scan-blueprint'].textContent = `📜 Skanna Ny Krom-Ritning (90 🪙) — ${undiscoveredCount} kvar`;
     }
 
     this.el['implant-list'].innerHTML = list
@@ -1693,10 +2208,51 @@ export class UIController {
     setTimeout(() => coach.tryTrigger('tut_outpost_station'), 120);
   }
 
+  private buildActiveRunLoadoutHtml(): string {
+    const st = rpg.getStats();
+    const wEq = slimeware.getEquipped('weapon');
+    const wTitle =
+      st.sw.weaponKind === 'pistol'
+        ? st.pistolMk >= 5
+          ? 'Guld-Magnum Mk.5'
+          : st.pistolMk >= 3
+          ? `Dubbelpistol Mk.${st.pistolMk}`
+          : `Enkel Pistol Mk.${st.pistolMk}`
+        : `${wEq.name.split(' ')[0]} Mk.${slimeware.getLevel(wEq.id)}`;
+    const stompTxt = st.stompDashTier > 0 ? `☄ Stomp-Dash LV.${st.stompDashTier}` : '🔒 Stomp Låst';
+
+    const tagPills = TAG_SET_BONUSES.map((tb) => {
+      const cnt = rpg.countTag(tb.tag);
+      if (cnt <= 0) return '';
+      const cls = cnt >= 4 ? 'tier4' : cnt >= 2 ? 'tier2' : '';
+      return `<span class="synergy-chip ${cls}" style="color:${tb.color};">${getSynergyTagSvg(tb.tag, 16)} ${tb.tag} ${cnt}/4</span>`;
+    })
+      .filter(Boolean)
+      .join('');
+
+    const mutNames = [...rpg.unlockedSkills]
+      .map((sid) => SKILL_NODES.find((n) => n.id === sid)?.name)
+      .filter(Boolean);
+
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:11.5px;">
+        <span>🔫 <b>${wTitle}</b> &nbsp;•&nbsp; <b style="color:${st.stompDashTier > 0 ? '#a5b4fc' : '#94a3b8'};">${stompTxt}</b> &nbsp;•&nbsp; LVL <b style="color:#2ef79f;">${rpg.level}</b></span>
+        <span style="color:#cbd5e1;font-size:10.5px;">Mutationer (${mutNames.length}): <b>${mutNames.length ? mutNames.join(', ') : 'Inga än'}</b></span>
+      </div>
+      ${
+        tagPills
+          ? `<div class="synergy-pill-row">${tagPills}</div>`
+          : `<div style="font-size:10.5px;color:#94a3b8;margin-top:4px;">🔮 Inga aktiva Relik-taggar än — samla 2x eller 4x av samma element för Setbonusar!</div>`
+      }`;
+  }
+
   private renderOutpostStation(): void {
     if (this.el['outpost-gems']) this.el['outpost-gems'].textContent = String(rpg.gems);
     if (this.el['outpost-keys']) this.el['outpost-keys'].textContent = String(rpg.keys);
     if (this.el['outpost-hp']) this.el['outpost-hp'].textContent = `${Math.ceil(rpg.hp)}/${rpg.maxHp}`;
+    if (this.el['outpost-build-strip']) {
+      this.el['outpost-build-strip'].innerHTML = this.buildActiveRunLoadoutHtml();
+    }
 
     if (rpg.pendingRelicChoices.length > 0) {
       this.el['outpost-shop-grid'].innerHTML = `
@@ -1802,12 +2358,24 @@ export class UIController {
   }
 
   // ================= 5. STANDALONE CODEX (CLAIMABLE TROPHIES!) & SETTINGS MODALS =================
-  private openCodexModal(): void {
+  private openCodexModal(tab: CodexTab = 'trophies'): void {
     coach.completeCurrent(false);
     this.hideAllModals();
     this.overlay = 'codex';
-    this.renderBestiaryAndAchievements();
+    this.switchCodexTab(tab);
     this.el['codex-modal'].classList.add('show');
+  }
+
+  private switchCodexTab(tab: CodexTab): void {
+    this.codexTab = tab;
+    (['trophies', 'bestiary', 'synergies'] as const).forEach((t) => {
+      const btn = this.el[`tab-codex-${t}`];
+      if (btn) {
+        btn.classList.toggle('active', t === tab);
+        btn.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      }
+    });
+    this.renderBestiaryAndAchievements();
   }
 
   private closeCodexModal(): void {
@@ -1871,10 +2439,10 @@ export class UIController {
     g.stroke();
 
     const nodeCoords: [number, number][] = [
-      [sx, sy], [sx - 34, sy + 26], [sx + 26, sy + 6], [sx, sy + 50], [sx + 18, sy - 24], [sx - 26, sy - 20],
+      [sx, sy], [sx - 34, sy + 26], [sx, sy + 50], [sx + 18, sy - 24], [sx - 26, sy - 20],
     ];
     nodeCoords.forEach(([nx, ny], idx) => {
-      const imp = slimeware.getEquipped(SLOTS_ORDER[idx]);
+      const imp = slimeware.getEquipped(BODY_SLOTS_ORDER[idx]);
       const active = idx === this.selectedSlotIdx;
       g.fillStyle = imp.color;
       g.beginPath();
@@ -1942,88 +2510,175 @@ export class UIController {
   }
 
   private renderBestiaryAndAchievements(): void {
-    const best = saveStore.data.bestiary;
-    const enemyKeys = (Object.keys(ENEMY_INFO) as EnemyType[]).sort((a, b) => (best[b] || 0) - (best[a] || 0));
-    const seenCount = enemyKeys.filter((k) => (best[k] || 0) > 0).length;
+    if (!this.el['bestiary-content']) return;
 
-    // Sort Achievements: Unclaimed Rewards FIRST -> Unlocked -> Locked!
-    const sortedAch = [...ACHIEVEMENTS].sort((a, b) => {
-      const rank = (id: string) =>
-        storyRewards.canClaimAchievementReward(id) ? 2 : achievements.unlocked.has(id) ? 1 : 0;
-      return rank(b.id) - rank(a.id);
-    });
-    const unlockedCount = ACHIEVEMENTS.filter((a) => achievements.unlocked.has(a.id)).length;
+    // Update Trophy badge count on Codex Tab!
+    const readyTrophies = ACHIEVEMENTS.filter((a) => storyRewards.canClaimAchievementReward(a.id));
+    if (this.el['tab-codex-trophies']) {
+      this.el['tab-codex-trophies'].innerHTML = `🏆 Troféer (${ACHIEVEMENTS.filter((a) => achievements.unlocked.has(a.id)).length}/35)${readyTrophies.length > 0 ? `<span class="tab-dot-badge">${readyTrophies.length}</span>` : ''}`;
+    }
 
-    const achHtml = `
-      <div class="bestiary-section-title">🏆 35 TROFÉER MED GULD- & SKÄRV-BELÖNINGAR (${unlockedCount} / ${ACHIEVEMENTS.length} UPPLÅSTA)</div>
-      <div class="ach-grid" style="margin-bottom:16px;">
-        ${sortedAch
-          .map((a) => {
-            const ok = achievements.unlocked.has(a.id);
-            const claimable = storyRewards.canClaimAchievementReward(a.id);
-            const isBoss = a.id.startsWith('ach_boss') || a.id === 'ach_omega';
-            const rwTxt = isBoss ? '+120🪙 +24Ω' : '+55🪙 +10Ω';
-            return `
-            <div class="ach-card ${ok ? 'unlocked' : ''}" style="${claimable ? 'border-color:#fde047;box-shadow:0 0 18px rgba(253,224,71,0.32);' : ''}">
-              <div style="font-size:20px;line-height:1;">${a.icon}</div>
-              <div style="flex:1;">
-                <div style="font-size:11px;font-weight:950;color:${ok ? '#ffbe3b' : '#94a3b8'};">${a.title} ${ok && !claimable ? '✓' : ''}</div>
-                <div style="font-size:10px;color:#cbd5e1;line-height:1.3;margin-top:2px;">${a.desc}</div>
-                ${
-                  claimable
-                    ? `<button type="button" class="btn-pill warn" data-claim-ach="${a.id}" style="margin-top:6px;padding:4px 9px;font-size:10px;">🎁 HÄMTA ${rwTxt}</button>`
-                    : `<div style="font-size:9.5px;color:#94a3b8;margin-top:4px;font-weight:800;">Belöning: ${rwTxt}</div>`
-                }
-              </div>
-            </div>`;
-          })
-          .join('')}
-      </div>`;
+    if (this.codexTab === 'trophies') {
+      const sortedAch = [...ACHIEVEMENTS].sort((a, b) => {
+        const rank = (id: string) =>
+          storyRewards.canClaimAchievementReward(id) ? 2 : achievements.unlocked.has(id) ? 1 : 0;
+        return rank(b.id) - rank(a.id);
+      });
+      const unlockedCount = ACHIEVEMENTS.filter((a) => achievements.unlocked.has(a.id)).length;
 
-    const bestHtml = `
-      <div class="bestiary-section-title">👾 BESTIARIUM (${seenCount} / ${enemyKeys.length} UPPTÄCKTA ARTER — SORTERAT EFTER KILLS)</div>
-      <div class="bestiary-grid">
-        ${enemyKeys
-          .map((k) => {
-            const info = ENEMY_INFO[k];
-            const kills = best[k] || 0;
-            return `
-              <div class="bestiary-card ${kills > 0 ? 'seen' : ''}" style="display:flex;gap:10px;align-items:center;">
-                <img class="bestiary-portrait" src="${getEnemyPortraitDataUrl(k)}" alt="${info.name}" style="${kills > 0 ? '' : 'filter:grayscale(1) brightness(0.42);'}" />
+      this.el['bestiary-content'].innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div class="bestiary-section-title" style="margin:0;">🏆 35 TROFÉER MED GULD- & SKÄRV-BELÖNINGAR (${unlockedCount} / ${ACHIEVEMENTS.length} UPPLÅSTA)</div>
+          ${readyTrophies.length >= 2 ? `<button type="button" class="btn-pill warn" id="btn-claim-all-ach">🎁 HÄMTA ALLA TROFÉER (${readyTrophies.length})</button>` : ''}
+        </div>
+        <div class="ach-grid">
+          ${sortedAch
+            .map((a) => {
+              const ok = achievements.unlocked.has(a.id);
+              const claimable = storyRewards.canClaimAchievementReward(a.id);
+              const { gold, shards } = storyRewards.getAchievementRewardAmounts(a.id);
+              const rwTxt = `+${gold}🪙 +${shards}Ω`;
+              return `
+              <div class="ach-card ${ok ? 'unlocked' : ''}" style="${claimable ? 'border-color:#fde047;box-shadow:0 0 18px rgba(253,224,71,0.32);' : ''}">
+                <div style="font-size:20px;line-height:1;">${a.icon}</div>
                 <div style="flex:1;">
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <b style="color:${kills > 0 ? '#2ef79f' : '#94a3b8'};font-size:12px;">${kills > 0 ? info.name : '???'}</b>
-                    <span style="font-size:10px;color:#38e8ff;font-weight:900;">${kills} kills</span>
-                  </div>
-                  <div style="color:#fbbf24;font-size:10px;margin:2px 0;">${info.role}</div>
-                  <div style="color:#cbd5e1;font-size:10.5px;">Motdrag: ${info.counter}</div>
+                  <div style="font-size:11px;font-weight:950;color:${ok ? '#ffbe3b' : '#94a3b8'};">${a.title} ${ok && !claimable ? '✓' : ''}</div>
+                  <div style="font-size:10px;color:#cbd5e1;line-height:1.3;margin-top:2px;">${a.desc}</div>
+                  ${
+                    claimable
+                      ? `<button type="button" class="btn-pill warn" data-claim-ach="${a.id}" style="margin-top:6px;padding:4px 9px;font-size:10px;">🎁 HÄMTA ${rwTxt}</button>`
+                      : `<div style="font-size:9.5px;color:#94a3b8;margin-top:4px;font-weight:800;">Belöning: ${rwTxt}</div>`
+                  }
                 </div>
               </div>`;
-          })
-          .join('')}
-      </div>`;
+            })
+            .join('')}
+        </div>`;
 
-    if (this.el['bestiary-content']) {
-      this.el['bestiary-content'].innerHTML = achHtml + bestHtml;
+      const claimOne = (id: string) => {
+        const res = storyRewards.claimAchievementReward(id);
+        if (res) {
+          this.showRewardShowcase({
+            category: '🏆 TROFÉ-BELÖNING HÄMTAD!',
+            title: res.title,
+            subtitle: `+${res.gold} 🪙 GULD • +${res.shards} Ω SKÄRVOR`,
+            svgHtml: getChestSvg(res.gold >= 50 ? 'cyber' : 'gold', 96, true),
+            accentColor: '#fde047',
+            tier: 'epic',
+            stats: [{ tone: 'up', text: `+${res.gold} 🪙 Permanent Guld & +${res.shards} Ω Kärnskärvor sparade till Labb 9!` }],
+          });
+        }
+      };
+
       this.el['bestiary-content'].querySelectorAll('[data-claim-ach]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = (btn as HTMLElement).dataset.claimAch!;
-          const res = storyRewards.claimAchievementReward(id);
-          if (res) {
-            this.renderBestiaryAndAchievements();
-            this.showRewardShowcase({
-              category: '🏆 TROFÉ-BELÖNING HÄMTAD!',
-              title: res.title,
-              subtitle: `+${res.gold} 🪙 GULD • +${res.shards} Ω SKÄRVOR`,
-              svgHtml: getChestSvg(res.gold >= 100 ? 'cyber' : 'gold', 96, true),
-              accentColor: '#fde047',
-              tier: 'epic',
-              stats: [{ tone: 'up', text: `+${res.gold} 🪙 Permanent Guld & +${res.shards} Ω Kärnskärvor sparade till Labb 9!` }],
-            });
-          }
+          claimOne((btn as HTMLElement).dataset.claimAch!);
+          this.renderBestiaryAndAchievements();
         });
       });
+      document.getElementById('btn-claim-all-ach')?.addEventListener('click', () => {
+        for (const a of readyTrophies) claimOne(a.id);
+        this.renderBestiaryAndAchievements();
+      });
+      return;
     }
+
+    if (this.codexTab === 'bestiary') {
+      const best = saveStore.data.bestiary;
+      const enemyKeys = (Object.keys(ENEMY_INFO) as EnemyType[]).sort((a, b) => (best[b] || 0) - (best[a] || 0));
+      const seenCount = enemyKeys.filter((k) => (best[k] || 0) > 0).length;
+      const bossHints = [
+        'Stanna ovanför borren, vänta tills den kilar fast sig i väggen och krossa reaktorkärnan!',
+        'Använd hennes studsande isnät för gratis Hurricane Flips och krossa hennes is-sköld!',
+        'Håll dig högt när giftvågen stiger och spräng de flytande TNT-tunnorna mot kolossen!',
+        'Dasha genom det roterande 4-strålars magmakorset och skjut reaktorn!',
+        'Krossa spegelklonerna för gratis studs + Bio-Plasma tills den äkta kärnan blottas!',
+        'Slutbossen på 3 000 m! Kombinera all din krom, pisk-sving, TNT och Overdrive Fever!',
+      ];
+
+      const bossHtml = `
+        <div class="bestiary-section-title">💀 6 FLERFAS-BOSSAR I AVGRUNDEN (BESEGRADE: ${saveStore.data.highestBossCleared || 0} / 6)</div>
+        <div class="bestiary-grid" style="margin-bottom:16px;">
+          ${BOSS_ROSTER.map((b, idx) => {
+            const cleared = (saveStore.data.highestBossCleared || 0) > idx;
+            const seen = saveStore.data.bestDepth >= b.depth - 30 || cleared;
+            return `
+              <div class="bestiary-card ${seen ? 'seen' : ''}" style="display:flex;gap:10px;align-items:center;border-color:${cleared ? 'rgba(46,247,159,0.5)' : 'rgba(255,51,88,0.28)'};">
+                <img class="bestiary-portrait" src="${getBossPortraitDataUrl(idx)}" alt="${b.name}" style="width:60px;height:60px;${seen ? '' : 'filter:grayscale(1) brightness(0.35);'}" />
+                <div style="flex:1;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <b style="color:${cleared ? '#2ef79f' : seen ? '#fb7185' : '#94a3b8'};font-size:12px;">${seen ? b.name : `??? (${b.depth} m Boss)`} ${cleared ? '✓' : ''}</b>
+                    <span style="font-size:10px;color:#fde047;font-weight:900;">${b.depth} m • ${b.hp} HP</span>
+                  </div>
+                  <div style="color:#cbd5e1;font-size:10.5px;margin-top:3px;">Taktik: ${seen ? bossHints[idx] : 'Nå detta djup i schaktet för att avslöja bossen.'}</div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+
+      const enemyHtml = `
+        <div class="bestiary-section-title">👾 11 FIENDE-ARTER (${seenCount} / ${enemyKeys.length} UPPTÄCKTA — SORTERADE EFTER KILLS)</div>
+        <div class="bestiary-grid">
+          ${enemyKeys
+            .map((k) => {
+              const info = ENEMY_INFO[k];
+              const kills = best[k] || 0;
+              return `
+                <div class="bestiary-card ${kills > 0 ? 'seen' : ''}" style="display:flex;gap:10px;align-items:center;">
+                  <img class="bestiary-portrait" src="${getEnemyPortraitDataUrl(k)}" alt="${info.name}" style="${kills > 0 ? '' : 'filter:grayscale(1) brightness(0.42);'}" />
+                  <div style="flex:1;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <b style="color:${kills > 0 ? '#2ef79f' : '#94a3b8'};font-size:12px;">${kills > 0 ? info.name : '???'}</b>
+                      <span style="font-size:10px;color:#38e8ff;font-weight:900;">${kills} kills</span>
+                    </div>
+                    <div style="color:#fbbf24;font-size:10px;margin:2px 0;">${info.role}</div>
+                    <div style="color:#cbd5e1;font-size:10.5px;">Motdrag: ${info.counter}</div>
+                  </div>
+                </div>`;
+            })
+            .join('')}
+        </div>`;
+
+      this.el['bestiary-content'].innerHTML = bossHtml + enemyHtml;
+      return;
+    }
+
+    // Tab 3: 6 Element Set-Bonuses & 45 Synergy Relics Catalog!
+    const setsHtml = `
+      <div class="bestiary-section-title">🔗 6 ELEMENT-SETBONUSAR (SAMLA 2x & 4x RELIK-TAGGAR UNDER ETT DYK!)</div>
+      <div class="bestiary-grid" style="margin-bottom:16px;">
+        ${TAG_SET_BONUSES.map(
+          (tb) => `
+          <div class="bestiary-card seen" style="display:flex;gap:10px;align-items:flex-start;border-color:${tb.color}55;">
+            ${getSynergyTagSvg(tb.tag, 40)}
+            <div style="flex:1;">
+              <b style="color:${tb.color};font-size:12.5px;">[${tb.tag.toUpperCase()}]-SYNERGI</b>
+              <div style="color:#34f9a7;font-size:10.5px;font-weight:800;margin-top:2px;">▲ ${tb.tier2}</div>
+              <div style="color:#fde047;font-size:10.5px;font-weight:900;margin-top:2px;">★ ${tb.tier4}</div>
+            </div>
+          </div>`
+        ).join('')}
+      </div>`;
+
+    const relicsHtml = `
+      <div class="bestiary-section-title">🔮 SYNERGI-RELIKER I SCHAKTET (${RELIC_CATALOG.length} ST — HITTAS I GULDKISTOR & UTPOSTER)</div>
+      <div class="bestiary-grid">
+        ${RELIC_CATALOG.map(
+          (r) => `
+          <div class="bestiary-card seen" style="display:flex;gap:10px;align-items:center;">
+            ${getRelicSvg(r, 44)}
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <b style="color:${r.color};font-size:11.5px;">${r.name}</b>
+                <span style="font-size:9.5px;color:#fde68a;font-weight:900;">[${r.tags[0]} • ${r.tags[1]}]</span>
+              </div>
+              <div style="color:#cbd5e1;font-size:10.5px;margin-top:2px;">${r.desc}</div>
+            </div>
+          </div>`
+        ).join('')}
+      </div>`;
+
+    this.el['bestiary-content'].innerHTML = setsHtml + relicsHtml;
   }
 
   private renderStatsAndSettings(): void {
@@ -2313,6 +2968,10 @@ export class UIController {
       <div class="rpg-stat-card">Guld Tjänat (Totalt: ${saveStore.data.gold} 🪙)<b style="color:#facc15;">+${rpg.runGoldEarned} 🪙</b></div>
       <div class="rpg-stat-card">Kärnskärvor (Totalt: ${saveStore.data.coreShards} Ω)<b style="color:#c074ff;">+${this.sim.runShardsEarned} Ω</b></div>
       <div class="rpg-stat-card">Kistor Öppnade / Kills<b>${rpg.runChestsOpened} 🧰 / ${this.sim.kills} kills</b></div>`;
+
+    if (this.el['go-build-strip']) {
+      this.el['go-build-strip'].innerHTML = this.buildActiveRunLoadoutHtml();
+    }
 
     if (this.el['go-unlocks-box']) {
       const notes: string[] = [];
