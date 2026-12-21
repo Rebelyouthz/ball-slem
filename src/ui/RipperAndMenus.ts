@@ -37,6 +37,7 @@ import { GameSimulation } from '../game/GameSimulation';
 import { achievements, ACHIEVEMENTS } from '../platform/Achievements';
 import { ENEMY_INFO, EnemyType, BOSS_ROSTER } from '../world/ChunkGenerator';
 import { coach } from './TutorialCoach';
+import { RunScreen, RunScreenQueue, resolveRunMode } from './RunFlow';
 import {
   renderStatLinesHtml,
   compareImplantStats,
@@ -65,6 +66,9 @@ import {
 } from '../rendering/MenuArtwork';
 
 const BODY_SLOTS_ORDER: SlimewareSlot[] = ['core', 'thrusters', 'membrane', 'optics', 'wetware'];
+
+/** A held jump key must not pick a card the instant the draft opens. */
+const LEVELUP_INPUT_GUARD = 0.35;
 
 export type LabTab = 'meta' | 'armory' | 'ripper' | 'story' | 'rewards' | 'classes';
 export type CodexTab = 'trophies' | 'bestiary' | 'synergies';
@@ -103,10 +107,10 @@ export class UIController {
   // Dopamine Reward Showcase State + FIFO Queue (Never misses or overwrites Chest / Level-Up rewards!)
   private rewardOpen = false;
   private rewardQueue: RewardShowcasePayload[] = [];
-  private pendingLevelUpDraft = false;
+  private runScreens = new RunScreenQueue();
+  private screenAge = 0;
   private rewardTimer = 0;
   private rewardAccent = '#2ef79f';
-  private prevModeBeforeReward: GameSimulation['mode'] = 'playing';
   private rwSparks: { x: number; y: number; vx: number; vy: number; r: number; col: string; life: number; max: number; rot: number; vr: number }[] = [];
 
   constructor(private sim: GameSimulation) {}
@@ -304,17 +308,12 @@ export class UIController {
     bus.on('boss:defeated', () => {
       this.el['boss-bar-wrap'].classList.remove('show');
     });
-    bus.on('levelup:draft', () => {
-      if (this.rewardOpen) {
-        this.pendingLevelUpDraft = true;
-      } else {
-        this.openLevelUpDraftModal();
-      }
+    bus.on('levelup:draft', ({ level }) => {
+      if (this.sim.mode !== 'gameover') this.enqueueRunScreen({ kind: 'levelup', level });
     });
-    bus.on('outpost:arrived', () => this.openOutpostModal());
+    bus.on('outpost:arrived', () => this.enqueueRunScreen({ kind: 'outpost' }));
     bus.on('screen:changed', ({ top }) => {
-      if (top === 'gameover') this.showGameOverModal('gameover');
-      else if (top === 'victory') this.showGameOverModal('victory');
+      if (top === 'gameover' || top === 'victory') this.enqueueRunScreen({ kind: 'end', result: top });
     });
     bus.on('combat:milestone', () => {
       const shell = this.el['game-shell'];
@@ -324,7 +323,51 @@ export class UIController {
         shell.classList.add('dopamine-surge');
       }
     });
-    bus.on('reward:claim', (payload) => this.showRewardShowcase(payload));
+    bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
+  }
+
+  // ================= RUN FLOW: ONE BLOCKING SCREEN AT A TIME =================
+  private isScreenOpen(): boolean {
+    return this.rewardOpen || this.overlay !== 'none';
+  }
+
+  /** Every run event that needs the player's attention goes through here. */
+  private enqueueRunScreen(screen: RunScreen): void {
+    this.runScreens.push(screen);
+    if (!this.isScreenOpen()) this.advanceRunFlow();
+    else if (this.rewardOpen) this.refreshRewardOkButtonLabel();
+  }
+
+  /** Call after closing a screen: opens the next queued one, or lets the run continue. */
+  private advanceRunFlow(): void {
+    while (!this.isScreenOpen()) {
+      const next = this.runScreens.next();
+      if (!next) break;
+      if (next.kind === 'reward') this.presentRewardPayloadNow(next.payload);
+      else if (next.kind === 'levelup') this.openLevelUpDraftModal(next.level);
+      else if (next.kind === 'outpost') this.openOutpostModal();
+      else this.showGameOverModal(next.result);
+    }
+    this.syncRunMode();
+  }
+
+  /** The simulation mode is derived from the open screen, so a run can never stay paused behind nothing. */
+  private syncRunMode(): void {
+    const mode = resolveRunMode(this.sim.mode, this.isScreenOpen());
+    if (mode === this.sim.mode) return;
+    this.sim.mode = mode;
+    if (mode === 'playing') {
+      this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.85);
+      this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.28);
+      input.clearPresses();
+    }
+  }
+
+  private resetRunFlow(): void {
+    this.runScreens.clear();
+    this.rewardQueue.length = 0;
+    this.rewardOpen = false;
+    this.el['reward-showcase']?.classList.remove('show');
   }
 
   private hideAllModals(): void {
@@ -354,6 +397,8 @@ export class UIController {
   }
 
   update(rawDt: number): void {
+    this.syncRunMode();
+    this.screenAge += rawDt;
     achievements.updateToast(rawDt);
     coach.update(rawDt);
     if (this.commsTimer > 0) {
@@ -531,7 +576,7 @@ export class UIController {
         this.levelupFocusIdx = (this.levelupFocusIdx + 1) % n;
         sfx.playUiMove();
         this.renderLevelUpCards();
-      } else if (input.consumePress('menuConfirm')) {
+      } else if (input.consumePress('menuConfirm') && this.screenAge > LEVELUP_INPUT_GUARD) {
         const chosen = rpg.pendingSkillChoices[this.levelupFocusIdx];
         if (chosen) this.pickLevelUpSkill(chosen);
       }
@@ -881,6 +926,7 @@ export class UIController {
 
   resumeGameFromTitle(): void {
     coach.completeCurrent(false);
+    this.resetRunFlow();
     this.hideAllModals();
     this.overlay = 'none';
     this.el['hud'].style.display = 'flex';
@@ -890,6 +936,7 @@ export class UIController {
 
   startGameFromTitle(daily: boolean): void {
     coach.completeCurrent(false);
+    this.resetRunFlow();
     this.hideAllModals();
     this.overlay = 'none';
     this.el['hud'].style.display = 'flex';
@@ -916,6 +963,7 @@ export class UIController {
 
   openLabFromGameOver(): void {
     coach.completeCurrent(false);
+    this.resetRunFlow();
     this.hideAllModals();
     this.el['hud'].style.display = 'none';
     this.overlay = 'lab';
@@ -2125,11 +2173,26 @@ export class UIController {
   }
 
   // ================= 3. FAST 3-CARD IN-RUN LEVEL-UP DRAFT =================
-  private openLevelUpDraftModal(): void {
-    if (rpg.pendingSkillChoices.length === 0) return;
-    this.sim.mode = 'paused';
+  private openLevelUpDraftModal(level: number): void {
+    // Rolled when shown, so two level-ups in a row never offer something already owned.
+    if (rpg.rollLevelUpSkillChoices(3).length === 0) {
+      this.presentRewardPayloadNow({
+        category: `⬆ LEVEL ${level} UPPNÅDD!`,
+        title: `Apex Bio-Nivå ${level}`,
+        subtitle: '+6 MAX HP • +24 HP LÄKNING',
+        svgHtml: getLevelUpCrestSvg(level, '#2ef79f', 96),
+        accentColor: '#2ef79f',
+        tier: 'epic',
+        stats: [
+          { tone: 'up', text: `+6 Max HP under dyket (Nu: ${rpg.maxHp} HP)` },
+          { tone: 'up', text: '+24 HP cell-läkning' },
+        ],
+      });
+      return;
+    }
     this.overlay = 'levelup';
     this.levelupFocusIdx = 0;
+    this.screenAge = 0;
     this.renderLevelUpCards();
     this.el['levelup-modal'].classList.add('show');
     setTimeout(() => coach.tryTrigger('tut_levelup_draft'), 120);
@@ -2179,9 +2242,7 @@ export class UIController {
     this.overlay = 'none';
     this.syncHUD();
 
-    // ★ ALWAYS PRESENT CELEBRATORY LEVEL-UP REWARD SCREEN WITH EMBLEM & GREEN STAT DIFFS! ★
-    this.prevModeBeforeReward = 'playing';
-    this.showRewardShowcase({
+    this.presentRewardPayloadNow({
       category: `⬆ LEVEL ${rpg.level} UPPNÅDD // NY MUTATION!`,
       title: n.name,
       subtitle: `${n.branch.toUpperCase()} • +6 MAX HP • +24 HP LÄKNING`,
@@ -2197,7 +2258,6 @@ export class UIController {
 
   // ================= 4. CLEAN TAB-FREE OUTPOST CHECKPOINT STATION =================
   private openOutpostModal(): void {
-    this.sim.mode = 'paused';
     this.overlay = 'outpost';
     this.outpostFocusIdx = SHOP_ITEMS.length;
     if (this.el['btn-outpost-risk']) {
@@ -2352,8 +2412,8 @@ export class UIController {
     coach.completeCurrent(false);
     this.el['outpost-modal'].classList.remove('show');
     this.overlay = 'none';
-    this.sim.mode = 'playing';
     this.sim.retractBridgeAndDrop(risk);
+    this.advanceRunFlow();
     this.syncHUD();
   }
 
@@ -2759,17 +2819,14 @@ export class UIController {
       this.refreshRewardOkButtonLabel();
       return;
     }
-    this.prevModeBeforeReward = this.sim.mode;
-    if (this.sim.mode === 'playing') {
-      this.sim.mode = 'paused';
-    }
     this.presentRewardPayloadNow(payload);
+    this.syncRunMode();
   }
 
   private refreshRewardOkButtonLabel(): void {
     if (!this.el['btn-reward-ok']) return;
     const k = input.device === 'kb' ? 'SPACE / KLICK' : input.glyph('jump');
-    const more = this.rewardQueue.length + (this.pendingLevelUpDraft ? 1 : 0);
+    const more = this.rewardQueue.length + this.runScreens.count('reward') + this.runScreens.count('levelup');
     this.el['btn-reward-ok'].textContent =
       more > 0 ? `NÄSTA BELÖNING (+${more} KVAR) [${k}]` : `GRYMT! FORTSÄTT [${k}]`;
   }
@@ -2835,21 +2892,8 @@ export class UIController {
     this.el['reward-showcase']?.classList.remove('show');
     sfx.playUiMove();
 
-    // 2. If a Level-Up Draft arrived while viewing a Chest Reward Screen, open it right now!
-    if (this.pendingLevelUpDraft && rpg.pendingSkillChoices.length > 0) {
-      this.pendingLevelUpDraft = false;
-      this.openLevelUpDraftModal();
-      return;
-    }
-    this.pendingLevelUpDraft = false;
-
-    if (this.prevModeBeforeReward === 'playing' && this.overlay === 'none') {
-      this.sim.mode = 'playing';
-      this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.85);
-      this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.28);
-    } else {
-      this.sim.mode = this.prevModeBeforeReward;
-    }
+    // 2. Hand over to the next queued run screen, or let the run continue.
+    this.advanceRunFlow();
     this.syncHUD();
   }
 
@@ -2915,18 +2959,19 @@ export class UIController {
     this.el['gameover-modal'].classList.remove('show');
     this.overlay = 'none';
     this.sim.mode = 'playing';
+    this.advanceRunFlow();
     sfx.playSkillUnlock();
     this.syncHUD();
   }
 
   togglePause(): void {
     if (this.sim.mode === 'playing' && this.overlay === 'none') {
-      this.sim.mode = 'paused';
       this.showGameOverModal('pause');
+      this.syncRunMode();
     } else if (this.sim.mode === 'paused' && this.overlay === 'gameover') {
       this.el['gameover-modal'].classList.remove('show');
       this.overlay = 'none';
-      this.sim.mode = 'playing';
+      this.advanceRunFlow();
     }
   }
 
@@ -3001,7 +3046,7 @@ export class UIController {
   }
 
   private updatePauseFocusHighlight(): void {
-    const isPause = this.sim.mode === 'paused';
+    const isPause = this.sim.mode === 'paused' || this.sim.mode === 'playing';
     const isVictory = this.sim.mode === 'victory';
     this.el['btn-resume-pause']?.classList.toggle('gp-focus', isPause && this.pauseFocusIdx === 0);
     this.el['btn-go-endless']?.classList.toggle('gp-focus', isVictory && this.pauseFocusIdx === 0);

@@ -164,7 +164,8 @@ export class InputManager {
       if (this.profileOverride === 'auto' || this.profileOverride === 'kb') {
         this.setDevice('kb');
       }
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
+      // Enter is included: a focused button would otherwise fire a native click on top of menuConfirm.
+      if (['Space', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
         e.preventDefault();
       }
       const was = !!this.keys[e.code];
@@ -602,6 +603,12 @@ export class InputManager {
       return true;
     }
     return false;
+  }
+
+  /** Drops buffered presses so a key that closed a menu does not also act in the game (or the reverse). */
+  clearPresses(): void {
+    for (const k in this.justPressedFrame) this.justPressedFrame[k as ActionName] = false;
+    for (const k in this.queuedPress) this.queuedPress[k as ActionName] = false;
   }
 
   peekPress(action: ActionName): boolean {
