@@ -86,8 +86,7 @@ export class WorldRenderer {
 
   /** Steps down after about a second of frames under 50 a second. Never back up in the same visit. */
   private watchSpeed(frame: number): void {
-    if (frame <= 0 || frame > 0.08) return;
-    this.slow = Math.max(0, this.slow + (frame > 1 / 50 ? frame : -frame * 1.5));
+    this.slow = Math.max(0, this.slow + (frame > 1 / 50 ? Math.min(frame, 0.1) : -frame * 1.5));
     if (this.slow < 1.1) return;
     this.slow = 0;
     if (this.resolution > 1) {

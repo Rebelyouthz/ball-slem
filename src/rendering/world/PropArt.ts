@@ -1,24 +1,23 @@
 import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/ChunkGenerator';
-import { sprites } from '../AssetFactory';
 import { drawGlow, flicker, glowSprite } from '../GlowSprites';
 import { BAKE, drawStamp, drawStanding, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
 
-const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: string; row: number }> = {
-  gem: { art: 'cur_gems', size: 38, glow: '#ff5fd2', row: 0 },
-  heal: { art: 'shop_heal', size: 42, glow: '#5dff8f', row: 1 },
-  plasma: { art: 'cur_plasma', size: 40, glow: '#38e8ff', row: 3 },
-  chrono: { art: 'pk_chrono', size: 42, glow: '#c074ff', row: 5 },
-  shield: { art: 'pk_shield', size: 44, glow: '#38e8ff', row: 6 },
-  shard: { art: 'cur_shards', size: 42, glow: '#2ef79f', row: 7 },
-  gold: { art: 'cur_gold', size: 32, glow: '#ffcb52', row: 8 },
-  key: { art: 'cur_key', size: 46, glow: '#ffcb52', row: 9 },
+const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: string }> = {
+  gem: { art: 'cur_gems', size: 38, glow: '#ff5fd2' },
+  heal: { art: 'shop_heal', size: 42, glow: '#5dff8f' },
+  plasma: { art: 'cur_plasma', size: 40, glow: '#38e8ff' },
+  chrono: { art: 'pk_chrono', size: 42, glow: '#c074ff' },
+  shield: { art: 'pk_shield', size: 44, glow: '#38e8ff' },
+  shard: { art: 'cur_shards', size: 42, glow: '#2ef79f' },
+  gold: { art: 'cur_gold', size: 32, glow: '#ffcb52' },
+  key: { art: 'cur_key', size: 46, glow: '#ffcb52' },
 };
 
 const CHESTS = {
-  chest_wood: { open: 'chest_wood_open', glow: '#ffb04a', row: 0, idle: 0.12 },
-  chest_gold: { open: 'chest_gold_open', glow: '#ffcb52', row: 1, idle: 0.42 },
-  chest_cyber: { open: 'chest_cyber_open', glow: '#38e8ff', row: 2, idle: 0.42 },
-  chest_mythic: { open: 'chest_mythic_open', glow: '#c074ff', row: 3, idle: 0.6 },
+  chest_wood: { open: 'chest_wood_open', glow: '#ffb04a', idle: 0.12 },
+  chest_gold: { open: 'chest_gold_open', glow: '#ffcb52', idle: 0.42 },
+  chest_cyber: { open: 'chest_cyber_open', glow: '#38e8ff', idle: 0.42 },
+  chest_mythic: { open: 'chest_mythic_open', glow: '#c074ff', idle: 0.6 },
 } as const;
 type ChestType = keyof typeof CHESTS;
 
@@ -78,10 +77,7 @@ export class PropArt {
       const y = pk.y + Math.sin(time * 4.5 + pk.x) * 4;
       drawGlow(ctx, def.glow, pk.x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
       const s = worldArt.stamp(def.art, def.size);
-      if (!s) {
-        sprites.drawFrame(ctx, 'pickups', def.row, pk.anim, pk.x, y, 42, 42);
-        continue;
-      }
+      if (!s) continue;
       const w = s.width / BAKE;
       const h = s.height / BAKE;
       if (pk.kind === 'gold') {
@@ -113,16 +109,16 @@ export class PropArt {
             ctx.scale(k, k);
             ctx.translate(0, -FOOT);
           }
-          if (!drawStanding(ctx, 'pr_tnt', 52, 0, FOOT)) this.old(ctx, pr, 0, time);
+          drawStanding(ctx, 'pr_tnt', 52, 0, FOOT);
           drawGlow(ctx, '#ffc247', 1, -FOOT - 8, pr.lit ? 20 : 11, 0.5 + 0.5 * flicker(time * 3, pr.x));
           break;
         }
         case 'crystal':
           drawGlow(ctx, '#38e8ff', 0, 0, 52, 0.42 + 0.14 * Math.sin(time * 3 + pr.x));
-          if (!drawStanding(ctx, 'pr_crystal', 54, 0, FOOT)) this.old(ctx, pr, 1, time);
+          drawStanding(ctx, 'pr_crystal', 54, 0, FOOT);
           break;
         case 'vent':
-          if (!drawStanding(ctx, 'pr_vent', 56, 0, FOOT)) this.old(ctx, pr, 3, time);
+          drawStanding(ctx, 'pr_vent', 56, 0, FOOT);
           for (let i = 0; i < 4; i++) {
             const t = (time * 0.8 + i / 4) % 1;
             drawGlow(ctx, '#dff4fb', Math.sin(i * 2 + time) * 7, -t * 70, 13 + t * 20, 0.34 * (1 - t));
@@ -131,25 +127,19 @@ export class PropArt {
         case 'autodoc':
           drawGlow(ctx, '#2ef79f', 0, -8, 56, pr.used ? 0.1 : 0.4 + 0.1 * flicker(time, 3));
           if (pr.used) ctx.globalAlpha = 0.6;
-          if (!drawStanding(ctx, 'pr_autodoc', 66, 0, FOOT)) this.old(ctx, pr, 4, time);
+          drawStanding(ctx, 'pr_autodoc', 66, 0, FOOT);
           break;
         case 'altar':
         case 'relic':
           drawGlow(ctx, '#c074ff', 0, -12, 54, 0.46 + 0.16 * flicker(time * 1.3, pr.x));
-          if (!drawStanding(ctx, 'pr_altar', 60, 0, FOOT)) this.old(ctx, pr, 2, time);
+          drawStanding(ctx, 'pr_altar', 60, 0, FOOT);
           break;
-        default: {
-          if (pr.type === 'crate' && drawStanding(ctx, 'pr_crate', 50, 0, FOOT)) break;
-          const img = sprites.props[pr.type];
-          if (img) ctx.drawImage(img, -img.width / 2, -img.height / 2);
-        }
+        case 'crate':
+          drawStanding(ctx, 'pr_crate', 50, 0, FOOT);
+          break;
       }
     }
     ctx.restore();
-  }
-
-  private old(ctx: CanvasRenderingContext2D, pr: WorldProp, row: number, time: number): void {
-    sprites.drawFrame(ctx, 'propsAnim', row, time * 14 + pr.x * 0.06, 0, -4, 58, 58);
   }
 
   private chest(ctx: CanvasRenderingContext2D, pr: WorldProp, type: ChestType, time: number, keys: number): void {
@@ -167,11 +157,8 @@ export class PropArt {
       const hop = Math.max(0, Math.sin(time * 2.1 + pr.x) - 0.92) * 12;
       ctx.rotate(Math.sin(time * 42) * 0.05 * hop);
     }
-    const shown = drawStanding(ctx, t > 0.3 ? def.open : type, CHEST_SIZE * (t > 0.3 ? 1.1 : 1), 0, 3);
+    drawStanding(ctx, t > 0.3 ? def.open : type, CHEST_SIZE * (t > 0.3 ? 1.1 : 1), 0, 3);
     ctx.restore();
-    if (!shown) {
-      sprites.drawFrame(ctx, 'chests', def.row * 2 + (pr.opened ? 1 : 0), pr.opened ? pr.openAnim || 15 : 0, 0, -5, 66, 62);
-    }
     if (pr.opened) {
       if (burst > 0) {
         ctx.globalCompositeOperation = 'lighter';

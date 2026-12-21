@@ -1,4 +1,4 @@
-import { sprites } from '../rendering/AssetFactory';
+import { SHEET_DENSITY, sprites } from '../rendering/AssetFactory';
 import { SlimeActor } from '../rendering/SlimeActor';
 import { saveStore, SlimeClassId } from '../rpg/Progression';
 import { slimeware } from '../slimeware/SlimewareSystem';
@@ -13,16 +13,18 @@ function cut(key: string, sheet: { canvas: HTMLCanvasElement; fw: number; fh: nu
   if (known !== undefined) return known;
   if (!sheet) return '';
   // Trim to what is drawn, so a small bat and a wide boss fill their frame equally.
+  const fw = sheet.fw * SHEET_DENSITY;
+  const fh = sheet.fh * SHEET_DENSITY;
   const src = document.createElement('canvas');
-  src.width = sheet.fw;
-  src.height = sheet.fh;
+  src.width = fw;
+  src.height = fh;
   const s = src.getContext('2d', { willReadFrequently: true })!;
-  s.drawImage(sheet.canvas, col * sheet.fw, row * sheet.fh, sheet.fw, sheet.fh, 0, 0, sheet.fw, sheet.fh);
-  const px = s.getImageData(0, 0, sheet.fw, sheet.fh).data;
-  let x0 = sheet.fw, y0 = sheet.fh, x1 = 0, y1 = 0;
-  for (let y = 0; y < sheet.fh; y++) {
-    for (let x = 0; x < sheet.fw; x++) {
-      if (px[(y * sheet.fw + x) * 4 + 3] < 24) continue;
+  s.drawImage(sheet.canvas, col * fw, row * fh, fw, fh, 0, 0, fw, fh);
+  const px = s.getImageData(0, 0, fw, fh).data;
+  let x0 = fw, y0 = fh, x1 = 0, y1 = 0;
+  for (let y = 0; y < fh; y++) {
+    for (let x = 0; x < fw; x++) {
+      if (px[(y * fw + x) * 4 + 3] < 24) continue;
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (y < y0) y0 = y;
