@@ -14,6 +14,7 @@ import { FixedLoop } from './core/FixedLoop';
 import { input } from './input/InputManager';
 import { rpg, saveStore } from './rpg/Progression';
 import { GameSimulation } from './game/GameSimulation';
+import { WorldRenderer } from './rendering/WorldRenderer';
 import { UIController } from './ui/UIController';
 
 function bootstrap(): void {
@@ -22,7 +23,8 @@ function bootstrap(): void {
   const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
   input.init(canvas);
 
-  const sim = new GameSimulation(canvas);
+  const sim = new GameSimulation();
+  const world = new WorldRenderer(sim, canvas);
   const ui = new UIController(sim);
   ui.init();
 
@@ -36,12 +38,18 @@ function bootstrap(): void {
     uiUpdate: (rawDt) => {
       ui.update(rawDt);
     },
-    render: (alpha) => {
-      if (!ui.coversGame) sim.render(alpha);
+    render: (alpha, rawDt) => {
+      if (!ui.coversGame) world.render(alpha, rawDt);
     },
   });
 
   loop.start();
+
+  // Phones may never fire anything after "hidden", so write the save there too.
+  addEventListener('pagehide', saveStore.flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveStore.flush();
+  });
 
   // Handle for browser tests and profiling. Removed from production builds.
   if (import.meta.env.DEV) {

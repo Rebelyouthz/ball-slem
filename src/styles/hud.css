@@ -1,4 +1,4 @@
-/* The HUD scales with the game picture: 1em is two percent of its height. */
+/* The HUD scales with the game picture: 1em is two percent of its height, but stays readable on phones. */
 #game-shell {
   container-type: size;
   --zone: var(--plasma);
@@ -7,7 +7,7 @@
 #hud {
   position: absolute;
   inset: 0;
-  font-size: 2cqh;
+  font-size: max(2cqh, min(10.5px, 1.8cqw));
   pointer-events: none;
   opacity: 0;
   visibility: hidden;

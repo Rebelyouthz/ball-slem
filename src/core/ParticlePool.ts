@@ -395,7 +395,7 @@ export class ParticlePool {
       ctx.translate(this.tx[i], this.ty[i]);
       ctx.scale(sc, sc);
       ctx.globalAlpha = Math.min(1, life * 1.55);
-      ctx.font = `950 ${this.tsize[i]}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.font = `900 ${Math.round(this.tsize[i] * 1.3)}px 'Big Shoulders Variable', 'Arial Narrow', sans-serif`;
       ctx.textAlign = 'center';
       ctx.strokeStyle = 'rgba(2, 6, 16, 0.94)';
       ctx.lineWidth = 4.2;

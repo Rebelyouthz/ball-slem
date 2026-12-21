@@ -1,4 +1,4 @@
-import { artUrl } from './artFiles';
+import { artUrl } from '../assets/artFiles';
 
 /**
  * One SVG sprite for every icon in the interface.

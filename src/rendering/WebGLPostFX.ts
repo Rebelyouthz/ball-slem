@@ -1,25 +1,18 @@
 import {
   WebGLRenderer,
-  Container,
-  Sprite,
-  Texture,
   CanvasSource,
-  Filter,
+  Geometry,
   GlProgram,
+  Mesh,
+  Shader,
   UniformGroup,
-  defaultFilterVert,
 } from 'pixi.js';
 import { W, H } from '../core/Constants';
 
 /**
- * ★ AAA PIXI.JS v8 CUSTOM DEFERRED 2D NORMAL-MAP & DYNAMIC POINT-LIGHT COMPOSITOR ★
- * Far superior to standard additive/screen lights:
- *  - Extracts per-pixel 3D tangent-space normals (N = vec3(nx, ny, nz)) from scene relief on the GPU
- *  - Evaluates up to 16 true 3D point lights with Lambertian N·L diffuse + Blinn-Phong metallic/wet specular glints
- *  - Modulates lights by the 2D Platform Shadow Penumbra Occlusion map
- *  - Applies a strict Player Anti-Glow Mask around Vex so Vex NEVER washes out or glows milky white,
- *    while Vex casts crisp directional 3D light onto nearby rock walls, chests, platforms, and enemies!
- *  - Includes Volumetric Cavern God-Rays, Biome Heat-Haze, Radial Shockwave Refraction, & ACES Filmic Tone-Mapping!
+ * Lights the finished scene and puts it on screen in a single pass: surface relief from the
+ * picture itself, up to 16 point lights with highlights, platform shadows, bloom, heat haze,
+ * shockwaves and a filmic curve. Vex is masked so no light washes out the face.
  */
 
 export const MAX_GPU_LIGHTS = 16;
@@ -36,7 +29,17 @@ export interface GpuPointLight {
   isPlayerLight?: boolean;
 }
 
-const CUSTOM_PIXILIGHT_FRAG = `#version 300 es
+/** One quad over the whole screen. Row 0 of the scene canvas is the top of the picture. */
+const VERTEX = `#version 300 es
+in vec2 aPosition;
+out vec2 vTextureCoord;
+void main() {
+  vTextureCoord = aPosition;
+  gl_Position = vec4(aPosition.x * 2.0 - 1.0, 1.0 - aPosition.y * 2.0, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT = `#version 300 es
 in vec2 vTextureCoord;
 out vec4 finalColor;
 
@@ -49,6 +52,7 @@ uniform float uGlitch;
 uniform float uBiome;
 uniform float uFever;
 uniform float uChrono;
+uniform float uBloom;
 uniform vec3 uWave;       // xy = center UV, z = progress (0..1)
 uniform vec3 uPlayerMask; // xy = player UV, z = player UV radius
 uniform float uLightCount;
@@ -201,6 +205,19 @@ void main() {
   float bgMask = (1.0 - smoothstep(0.08, 0.32, luma(albedo))) * playerBodyProtect;
   vec3 col = litScene + rayCol * rays * 0.055 * bgMask;
 
+  // 7b. Bloom: bright things spill into their surroundings. The blur comes free from the mip chain
+  // of the scene, softened with four offset reads per level so no blocks show.
+  if (uBloom > 0.01) {
+    vec2 o3 = vec2(8.0 / 1200.0, 8.0 / 800.0);
+    vec2 o5 = o3 * 3.6;
+    vec3 near = (textureLod(uTexture, uv + o3, 3.0).rgb + textureLod(uTexture, uv - o3, 3.0).rgb
+      + textureLod(uTexture, uv + vec2(o3.x, -o3.y), 3.0).rgb + textureLod(uTexture, uv + vec2(-o3.x, o3.y), 3.0).rgb) * 0.25;
+    vec3 wide = (textureLod(uTexture, uv + o5, 5.0).rgb + textureLod(uTexture, uv - o5, 5.0).rgb
+      + textureLod(uTexture, uv + vec2(o5.x, -o5.y), 5.0).rgb + textureLod(uTexture, uv + vec2(-o5.x, o5.y), 5.0).rgb) * 0.25;
+    vec3 glow = near * near * 0.62 + wide * wide * 0.85;
+    col += glow * uBloom * mix(0.12, 1.0, playerBodyProtect);
+  }
+
   // 8. Sandevistan Bullet-Time & Overdrive Edge Rim (never washes center!)
   if (uChrono > 0.01) {
     vec3 lum = vec3(luma(col));
@@ -224,12 +241,16 @@ void main() {
 
 export class WebGLPostFX {
   private renderer: WebGLRenderer | null = null;
-  private stage: Container | null = null;
+  private quad: Mesh<Geometry, Shader> | null = null;
   private sceneSource: CanvasSource | null = null;
   private shadowSource: CanvasSource | null = null;
   private uniforms: UniformGroup | null = null;
   private lightPosData = new Float32Array(MAX_GPU_LIGHTS * 4);
   private lightColData = new Float32Array(MAX_GPU_LIGHTS * 4);
+
+  /** Strength of the glow around bright things. 0 turns the pass off on slow machines. */
+  public bloom = 0.85;
+  private resolution = 1;
 
   public enabled = false;
   public initializing = false;
@@ -248,7 +269,7 @@ export class WebGLPostFX {
         canvas: displayCanvas,
         width: W,
         height: H,
-        resolution: 1,
+        resolution: this.resolution,
         antialias: false,
         powerPreference: 'high-performance',
         backgroundAlpha: 1,
@@ -258,16 +279,13 @@ export class WebGLPostFX {
         this.sceneSource = new CanvasSource({
           resource: sceneCanvas,
           scaleMode: 'linear',
+          resolution: this.resolution,
+          autoGenerateMipmaps: true,
         });
         this.shadowSource = new CanvasSource({
           resource: shadowCanvas,
           scaleMode: 'linear',
         });
-
-        const sceneTex = new Texture({ source: this.sceneSource });
-        const sceneSprite = new Sprite(sceneTex);
-        sceneSprite.width = W;
-        sceneSprite.height = H;
 
         this.uniforms = new UniformGroup({
           uTime: { value: 0, type: 'f32' },
@@ -276,6 +294,7 @@ export class WebGLPostFX {
           uBiome: { value: 0, type: 'f32' },
           uFever: { value: 0, type: 'f32' },
           uChrono: { value: 0, type: 'f32' },
+          uBloom: { value: 0, type: 'f32' },
           uWave: { value: new Float32Array([0.5, 0.5, 0]), type: 'vec3<f32>' },
           uPlayerMask: { value: new Float32Array([0.5, 0.5, 0.032]), type: 'vec3<f32>' },
           uLightCount: { value: 0, type: 'f32' },
@@ -283,28 +302,23 @@ export class WebGLPostFX {
           uLightCol: { value: this.lightColData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
         });
 
-        const glProgram = GlProgram.from({
-          vertex: defaultFilterVert,
-          fragment: CUSTOM_PIXILIGHT_FRAG,
-          name: 'abyssal-pixi-deferred-normal-lights',
-          preferredFragmentPrecision: 'highp',
-        });
-
-        const deferredLightFilter = new Filter({
-          glProgram,
+        const shader = new Shader({
+          glProgram: GlProgram.from({ vertex: VERTEX, fragment: FRAGMENT, name: 'abyssal-light', preferredFragmentPrecision: 'highp' }),
           resources: {
             lightUniforms: this.uniforms,
+            uTexture: this.sceneSource,
+            uTextureSampler: this.sceneSource.style,
             uShadowTex: this.shadowSource,
             uShadowTexSampler: this.shadowSource.style,
           },
         });
-
-        const stage = new Container();
-        stage.addChild(sceneSprite);
-        stage.filters = [deferredLightFilter];
+        const geometry = new Geometry({
+          attributes: { aPosition: [0, 0, 1, 0, 1, 1, 0, 1] },
+          indexBuffer: [0, 1, 2, 0, 2, 3],
+        });
+        this.quad = new Mesh({ geometry, shader });
 
         this.renderer = renderer;
-        this.stage = stage;
         this.enabled = true;
         this.initializing = false;
       })
@@ -317,8 +331,17 @@ export class WebGLPostFX {
     return true;
   }
 
+  /** The scene canvas was resized to `resolution` pixels per world unit. */
+  resize(resolution: number): void {
+    if (this.resolution === resolution && this.sceneSource?.resolution === resolution) return;
+    this.resolution = resolution;
+    this.sceneSource?.resize(W, H, resolution);
+    this.renderer?.resize(W, H, resolution);
+  }
+
   present(
     lights: readonly GpuPointLight[],
+    count: number,
     playerScreenX: number,
     playerScreenY: number,
     playerRadiusPx: number,
@@ -332,7 +355,7 @@ export class WebGLPostFX {
     waveY = 0.5,
     waveProg = 0
   ): void {
-    if (!this.enabled || !this.renderer || !this.stage || !this.sceneSource || !this.shadowSource || !this.uniforms) {
+    if (!this.enabled || !this.renderer || !this.quad || !this.sceneSource || !this.shadowSource || !this.uniforms) {
       return;
     }
 
@@ -355,8 +378,8 @@ export class WebGLPostFX {
     u.uPlayerMask[1] = playerScreenY / H;
     u.uPlayerMask[2] = (playerRadiusPx / H) * 1.15;
 
-    const count = Math.min(MAX_GPU_LIGHTS, lights.length);
     u.uLightCount = count;
+    u.uBloom = this.bloom;
 
     for (let i = 0; i < count; i++) {
       const L = lights[i];
@@ -374,6 +397,6 @@ export class WebGLPostFX {
     }
 
     this.uniforms.update();
-    this.renderer.render({ container: this.stage });
+    this.renderer.render({ container: this.quad });
   }
 }

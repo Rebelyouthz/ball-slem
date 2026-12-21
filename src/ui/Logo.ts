@@ -1,4 +1,4 @@
-import { artUrl } from './artFiles';
+import { artUrl } from '../assets/artFiles';
 
 /** The painted wordmark. Falls back to set type if the picture is missing. */
 export function logoImg(): string {

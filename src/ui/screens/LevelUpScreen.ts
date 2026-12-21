@@ -2,7 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { input } from '../../input/InputManager';
 import { rpg, SKILL_NODES, SkillNodeDef } from '../../rpg/Progression';
 import { getSkillStatLines } from '../../rpg/StatLines';
-import { artUrl } from '../artFiles';
+import { artUrl } from '../../assets/artFiles';
 import { hints, key, pips, statList } from '../html';
 import { icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';

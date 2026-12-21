@@ -7,7 +7,7 @@ import { storyRewards } from '../rpg/StoryAndRewards';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { BOSS_ROSTER } from '../world/ChunkGenerator';
 import { art } from './Art';
-import { artUrl } from './artFiles';
+import { artUrl } from '../assets/artFiles';
 import { num, weaponMk, weaponName } from './html';
 import { icon } from './Icons';
 import { bossPortrait, vexPortrait } from './Portraits';

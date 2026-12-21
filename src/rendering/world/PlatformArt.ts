@@ -1,0 +1,270 @@
+import { ZONES } from '../../core/Constants';
+import type { Platform, PlatformType } from '../../world/ChunkGenerator';
+import { drawGlow, flicker, rgba } from '../GlowSprites';
+import { rrect } from '../AssetFactory';
+import { BAKE, makeCanvas, worldArt, WorldPicture } from './WorldArt';
+
+interface Look {
+  /** Painted sprite. Plain platforms take the deck of the zone instead. */
+  art: WorldPicture | null;
+  /** Height of the picture. Taller than the solid part: the rest hangs below. */
+  tall: number;
+  /** How much of the picture sticks up above the surface one stands on. */
+  over: number;
+  /** Colour of the lit top edge, so the walkable line reads at a glance. */
+  edge: string;
+  /** Flat colours used until the picture has loaded. */
+  plain: readonly [string, string];
+}
+
+const LOOKS: Record<PlatformType, Look> = {
+  normal: { art: null, tall: 38, over: 1, edge: '#e6f1f4', plain: ['#57534e', '#1c1917'] },
+  moving: { art: 'pl_moving', tall: 34, over: 1, edge: '#7deaff', plain: ['#2563eb', '#1e1b4b'] },
+  crumble: { art: 'pl_crumble', tall: 34, over: 1, edge: '#f0dcb8', plain: ['#a8a29e', '#292524'] },
+  ice: { art: 'pl_ice', tall: 34, over: 1, edge: '#f2feff', plain: ['#67e8f9', '#155e75'] },
+  tipping: { art: 'pl_tipping', tall: 30, over: 1, edge: '#ffc56b', plain: ['#d97706', '#451a03'] },
+  bounce: { art: 'pl_bounce', tall: 32, over: 3, edge: '#ff9dfa', plain: ['#c026d3', '#4a044e'] },
+  rail: { art: 'pl_rail', tall: 28, over: 1, edge: '#7deaff', plain: ['#0284c7', '#0f172a'] },
+  lava: { art: 'pl_lava', tall: 34, over: 3, edge: '#ffe08a', plain: ['#f97316', '#290707'] },
+  poison: { art: 'pl_poison', tall: 34, over: 3, edge: '#e6ff8a', plain: ['#84cc16', '#1a2e05'] },
+  bridge: { art: 'pl_bridge', tall: 34, over: 1, edge: '#8dffd8', plain: ['#0f766e', '#042f2e'] },
+};
+
+const DECKS: readonly WorldPicture[] = ['pl_mine', 'pl_frost', 'pl_acid', 'pl_magma', 'pl_crystal', 'pl_crystal'];
+
+/** Room around the sprite for its shadow. */
+const PAD = 22;
+const CACHE_MAX = 72;
+
+/**
+ * Cuts a painted strip into left end, middle and right end and lays it out at any length. The
+ * middle repeats mirrored, so there is no visible seam and nothing gets stretched.
+ */
+export function layStrip(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, tall: number): void {
+  const k = tall / img.height;
+  const cap = Math.min(img.width * 0.22, img.height * 1.4);
+  const capW = Math.min(cap * k, w / 2);
+  const capSrc = capW / k;
+  g.drawImage(img, 0, 0, capSrc, img.height, x, y, capW, tall);
+  g.drawImage(img, img.width - capSrc, 0, capSrc, img.height, x + w - capW, y, capW, tall);
+  const midSrc = img.width - cap * 2;
+  const midW = midSrc * k;
+  const end = x + w - capW;
+  let at = x + capW;
+  for (let i = 0; at < end - 0.01; i++, at += midW) {
+    const dw = Math.min(midW, end - at);
+    const sw = dw / k;
+    if (i % 2 === 0) {
+      g.drawImage(img, cap, 0, sw, img.height, at - 0.3, y, dw + 0.6, tall);
+    } else {
+      g.save();
+      g.translate(at + dw, y);
+      g.scale(-1, 1);
+      g.drawImage(img, cap + midSrc - sw, 0, sw, img.height, -0.3, 0, dw + 0.6, tall);
+      g.restore();
+    }
+  }
+}
+
+/** Platforms are assembled once, shadow included, and copied from then on. */
+export class PlatformArt {
+  private cache = new Map<string, HTMLCanvasElement>();
+  private revision = -1;
+
+  draw(ctx: CanvasRenderingContext2D, pl: Platform, zone: number, time: number): void {
+    const look = LOOKS[pl.type];
+    const hw = pl.w / 2;
+    const hh = pl.h / 2;
+
+    if (pl.type === 'moving') this.drawTrack(ctx, pl);
+
+    ctx.save();
+    ctx.translate(pl.x + hw, pl.y + hh);
+    if (pl.angle !== 0) ctx.rotate(pl.angle);
+    if (pl.crumbling) ctx.translate((Math.random() - 0.5) * 5, 0);
+    if (pl.bounceSquish > 0) ctx.scale(1 + pl.bounceSquish * 0.16, 1 - pl.bounceSquish * 0.28);
+
+    if (pl.type === 'moving') {
+      // Thrusters keep it up.
+      const f = 0.55 + 0.35 * flicker(time * 1.4, pl.w);
+      drawGlow(ctx, '#38e8ff', -hw * 0.5, hh + 12, 26, f, 15);
+      drawGlow(ctx, '#38e8ff', hw * 0.5, hh + 12, 26, f, 15);
+    }
+
+    const sprite = this.sprite(pl.type, pl.w, zone);
+    ctx.drawImage(sprite, -hw - PAD, -hh - PAD, sprite.width / BAKE, sprite.height / BAKE);
+    this.drawLive(ctx, pl, look, hw, hh, time);
+    this.drawDecals(ctx, pl, hw, hh);
+    ctx.restore();
+  }
+
+  private sprite(type: PlatformType, width: number, zone: number): HTMLCanvasElement {
+    if (this.revision !== worldArt.revision) {
+      this.revision = worldArt.revision;
+      this.cache.clear();
+    }
+    const w = Math.round(width);
+    const key = `${type}${type === 'normal' ? zone : ''}|${w}`;
+    const known = this.cache.get(key);
+    if (known) {
+      // Keep the most recently used last, so the first key is the one to drop.
+      this.cache.delete(key);
+      this.cache.set(key, known);
+      return known;
+    }
+    if (this.cache.size >= CACHE_MAX) this.cache.delete(this.cache.keys().next().value!);
+    const made = this.bake(type, w, zone);
+    this.cache.set(key, made);
+    return made;
+  }
+
+  private bake(type: PlatformType, w: number, zone: number): HTMLCanvasElement {
+    const look = LOOKS[type];
+    const [body, b] = makeCanvas((w + PAD * 2) * BAKE, (look.tall + PAD * 2) * BAKE);
+    b.scale(BAKE, BAKE);
+    b.translate(PAD, PAD);
+    const top = -look.over;
+    const img = worldArt.image(look.art ?? DECKS[zone] ?? 'pl_mine');
+    if (img) {
+      layStrip(b, img, 0, top, w, look.tall);
+    } else {
+      const lg = b.createLinearGradient(0, 0, 0, 24);
+      lg.addColorStop(0, look.plain[0]);
+      lg.addColorStop(1, look.plain[1]);
+      b.fillStyle = lg;
+      rrect(b, 0, 0, w, 24, 6);
+      b.fill();
+    }
+
+    // Light from above, dark towards the bottom, only where there is paint.
+    b.globalCompositeOperation = 'source-atop';
+    const shade = b.createLinearGradient(0, top, 0, top + look.tall);
+    shade.addColorStop(0, 'rgba(255,255,255,0.16)');
+    shade.addColorStop(0.3, 'rgba(255,255,255,0)');
+    shade.addColorStop(0.55, 'rgba(0,0,0,0.08)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.62)');
+    b.fillStyle = shade;
+    b.fillRect(-PAD, -PAD, w + PAD * 2, look.tall + PAD * 2);
+    b.globalCompositeOperation = 'source-over';
+
+    const [out, g] = makeCanvas(body.width, body.height);
+    g.shadowColor = 'rgba(0,0,0,0.72)';
+    g.shadowBlur = 9 * BAKE;
+    g.shadowOffsetY = 6 * BAKE;
+    g.drawImage(body, 0, 0);
+    g.shadowColor = 'transparent';
+
+    // The edge one lands on.
+    g.scale(BAKE, BAKE);
+    g.translate(PAD, PAD);
+    const edgeCol = type === 'normal' ? ZONES[zone].accent : look.edge;
+    const line = g.createLinearGradient(0, 0, w, 0);
+    line.addColorStop(0, rgba(look.edge, 0));
+    line.addColorStop(Math.min(0.2, 10 / w), rgba(look.edge, 0.95));
+    line.addColorStop(1 - Math.min(0.2, 10 / w), rgba(look.edge, 0.95));
+    line.addColorStop(1, rgba(look.edge, 0));
+    g.shadowColor = edgeCol;
+    g.shadowBlur = 5 * BAKE;
+    g.fillStyle = line;
+    g.fillRect(2, -look.over * 0.5 - 0.6, w - 4, 1.8);
+    return out;
+  }
+
+  /** The parts that move. */
+  private drawLive(ctx: CanvasRenderingContext2D, pl: Platform, look: Look, hw: number, hh: number, time: number): void {
+    switch (pl.type) {
+      case 'lava':
+      case 'poison': {
+        const col = pl.type === 'lava' ? '#ff7a1c' : '#b8ff2e';
+        drawGlow(ctx, col, 0, -hh, hw + 26, 0.3 + 0.14 * flicker(time * 0.7, pl.x), 30);
+        // Bubbles that rise and burst along the surface.
+        for (let i = 0; i < 4; i++) {
+          const t = (time * 0.55 + i * 0.27 + pl.w * 0.013) % 1;
+          const x = Math.sin(i * 2.4 + Math.floor(time * 0.55 + i * 0.27 + pl.w * 0.013) * 1.9 + pl.w) * (hw - 22);
+          const r = t < 0.8 ? 1.5 + t * 4.4 : 5 + (t - 0.8) * 34;
+          ctx.globalAlpha = t < 0.8 ? 0.95 : (1 - t) * 4;
+          ctx.fillStyle = t < 0.8 ? look.edge : col;
+          ctx.beginPath();
+          ctx.ellipse(x, -hh - look.over + 1, r, t < 0.8 ? r * 0.8 : r * 0.28, 0, 0, 7);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        break;
+      }
+      case 'bounce': {
+        const beat = 0.5 + 0.5 * Math.sin(time * 5 + pl.w);
+        drawGlow(ctx, '#e25cff', 0, -hh, hw + 16, 0.2 + beat * 0.18 + pl.bounceSquish * 0.5, 20);
+        break;
+      }
+      case 'rail': {
+        ctx.fillStyle = '#fff2a8';
+        const step = 34;
+        for (let x = -hw + 14 + ((time * 110) % step); x < hw - 14; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, -5);
+          ctx.lineTo(x + 6, -1);
+          ctx.lineTo(x, 3);
+          ctx.lineTo(x + 3, -1);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'crumble':
+        if (pl.crumbling) drawGlow(ctx, '#ff8a3c', 0, 0, hw + 12, 0.42, 24);
+        break;
+      case 'ice':
+        ctx.fillStyle = 'rgba(190,245,255,0.8)';
+        ctx.beginPath();
+        for (const ic of pl.icicles) {
+          ctx.moveTo(-hw + ic.rx - 4, hh + 2);
+          ctx.lineTo(-hw + ic.rx, hh + 4 + ic.h);
+          ctx.lineTo(-hw + ic.rx + 4, hh + 2);
+        }
+        ctx.fill();
+        break;
+    }
+
+    if (pl.hasLaserGate) {
+      const hot = Math.sin(pl.laserPhase || 0) > 0.35;
+      for (const s of [-1, 1]) {
+        const x = s < 0 ? -hw + 4 : hw - 12;
+        ctx.fillStyle = '#18232b';
+        ctx.fillRect(x, -hh - 38, 8, 38);
+        ctx.fillStyle = '#5c7482';
+        ctx.fillRect(x, -hh - 38, 1.6, 38);
+        ctx.fillStyle = hot ? '#ff5a6a' : '#6b2230';
+        ctx.fillRect(x + 1, -hh - 30, 6, 7);
+      }
+      if (hot) drawGlow(ctx, '#ff3358', 0, -hh - 26, hw, 0.6, 16);
+      ctx.fillStyle = hot ? '#ffd5da' : 'rgba(255,90,106,0.3)';
+      ctx.fillRect(-hw + 12, -hh - (hot ? 28 : 26.6), pl.w - 24, hot ? 4 : 1.2);
+    }
+  }
+
+  private drawDecals(ctx: CanvasRenderingContext2D, pl: Platform, hw: number, hh: number): void {
+    for (const list of [pl.slimeSpots, pl.bloodSpots]) {
+      for (const s of list) {
+        const x = -hw + s.rx;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.ellipse(x, -hh + 0.8, s.w / 2, 3.4, 0, 0, 7);
+        ctx.fill();
+        rrect(ctx, x - 1.7, -hh, 3.4, s.drip + 1, 1.7);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(x - s.w * 0.28, -hh - 1.2, s.w * 0.3, 1.1);
+      }
+    }
+  }
+
+  private drawTrack(ctx: CanvasRenderingContext2D, pl: Platform): void {
+    const y = pl.y + pl.h / 2;
+    ctx.fillStyle = '#0a1117';
+    ctx.fillRect(pl.railMin, y - 3, pl.railMax - pl.railMin, 6);
+    ctx.fillStyle = 'rgba(150,200,218,0.38)';
+    ctx.fillRect(pl.railMin, y - 3, pl.railMax - pl.railMin, 1.2);
+    ctx.fillStyle = '#38505e';
+    ctx.fillRect(pl.railMin - 4, y - 8, 7, 16);
+    ctx.fillRect(pl.railMax - 3, y - 8, 7, 16);
+  }
+}

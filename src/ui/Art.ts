@@ -1,7 +1,7 @@
 import type { AchievementDef } from '../platform/Achievements';
 import type { DifficultyId, RewardChestTier } from '../rpg/StoryAndRewards';
 import type { SynergyTag } from '../rpg/Progression';
-import { artUrl } from './artFiles';
+import { artUrl } from '../assets/artFiles';
 import { icon, IconName } from './Icons';
 
 export { artUrl };

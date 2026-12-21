@@ -508,7 +508,23 @@ export class SaveManager {
     slimeware.loadPersistentState(this.data);
   }
 
+  private pending: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * For things that happen many times a minute, like picking up a coin. Writing the whole save to
+   * disk blocks the frame, so gather them up. Leaving the page writes whatever is waiting.
+   */
+  saveSoon(): void {
+    this.pending ??= setTimeout(() => this.save(), 1500);
+  }
+
+  flush = (): void => {
+    if (this.pending) this.save();
+  };
+
   save(): void {
+    if (this.pending) clearTimeout(this.pending);
+    this.pending = null;
     const swState = slimeware.exportPersistentState();
     this.data.foundBlueprints = swState.foundBlueprints;
     this.data.unlockedImplants = swState.unlockedImplants;
@@ -567,7 +583,7 @@ export class SaveManager {
 
   addGold(amt: number): void {
     this.data.gold += Math.max(0, Math.round(amt));
-    this.save();
+    this.saveSoon();
   }
 
   getActiveContracts(): ContractDef[] {
@@ -607,7 +623,7 @@ export class SaveManager {
       this.data.maxCombo = combo;
       changed = true;
     }
-    if (changed) this.save();
+    if (changed) this.saveSoon();
   }
 
   recordKill(enemyType: string): void {
@@ -616,7 +632,7 @@ export class SaveManager {
 
   addCoreShards(amt: number): void {
     this.data.coreShards += Math.max(0, Math.round(amt));
-    this.save();
+    this.saveSoon();
   }
 }
 
