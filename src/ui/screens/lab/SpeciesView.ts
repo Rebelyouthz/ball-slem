@@ -1,0 +1,85 @@
+import { SLIME_CLASSES, SlimeClassDef, saveStore } from '../../../rpg/Progression';
+import { getClassStatLines } from '../../../rpg/StatLines';
+import { readSheet, sheetWithSpecies } from '../../../rpg/VexSheet';
+import { offerButton, price, statList, statRow } from '../../html';
+import { icon } from '../../Icons';
+import { Outcome, speciesOffer, useSpecies } from '../../LabEconomy';
+import { speciesPortrait } from '../../Portraits';
+import { CatalogView } from './CatalogView';
+
+/** The sleeping siblings. Each one shows up in the tank before it is woken. */
+export class SpeciesView extends CatalogView<SlimeClassDef> {
+  enter(): void {
+    this.host.doll.setMode('species', '#b98cff');
+  }
+
+  protected items(): readonly SlimeClassDef[] {
+    return SLIME_CLASSES;
+  }
+
+  protected currentId(): string {
+    return saveStore.data.selectedClass;
+  }
+
+  protected listTitle(): string {
+    return `<h2 class="section-title">${icon('slime')}Arter<small>${saveStore.data.unlockedClasses.length}/${SLIME_CLASSES.length} väckta</small></h2>`;
+  }
+
+  protected row(c: SlimeClassDef): string {
+    const offer = speciesOffer(c);
+    const state =
+      offer.action === 'none'
+        ? `<span class="row__state is-worn">${icon('check')}Vald</span>`
+        : offer.action === 'equip'
+          ? '<span class="row__state">Väckt</span>'
+          : offer.action === 'blocked'
+            ? `<span class="row__state">${icon('lock')}</span>`
+            : `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${price(offer.price!)}</span>`;
+    return `<span class="row__art" style="--accent:${c.color}"><img class="art" src="${speciesPortrait(c.id)}" alt=""></span>
+      <span class="row__text"><b>${c.name}</b><span>${c.title}</span></span>${state}`;
+  }
+
+  protected stage(): string {
+    return '<ul class="sheet sheet--row" data-ref="sheet"></ul>';
+  }
+
+  protected detail(c: SlimeClassDef): string {
+    const offer = speciesOffer(c);
+    return `
+      <header class="detail__head" style="--accent:${c.color}">
+        <span class="detail__art"><img class="art" src="${speciesPortrait(c.id)}" alt=""></span>
+        <p>${c.title}</p>
+        <h2>${c.name}</h2>
+      </header>
+      <div class="detail__body scroll"><p class="detail__desc">${c.desc}</p>${statList(getClassStatLines(c))}</div>
+      <footer class="detail__foot">
+        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}Kapseln öppnar vid ${c.minDepth} m och efter ${c.minRuns} dyk.</p>` : ''}
+        ${offerButton(offer, 'use', c.id, 'use')}
+      </footer>`;
+  }
+
+  protected show(c: SlimeClassDef | null): void {
+    const def = c ?? this.item;
+    this.host.doll.previewSpecies(def.id, !saveStore.data.unlockedClasses.includes(def.id));
+    const now = readSheet();
+    const next = sheetWithSpecies(def.id);
+    this.root.querySelector('[data-ref="sheet"]')!.innerHTML = [
+      statRow('heart', 'Hälsa', now.hp, next.hp),
+      statRow('jump', 'Hopphöjd', now.jump, next.jump, '%'),
+      statRow('wind', 'Fart', now.speed, next.speed, '%'),
+      statRow('gun', 'Skada per sekund', now.dps, next.dps),
+    ].join('');
+  }
+
+  protected use(c: SlimeClassDef): Outcome {
+    return useSpecies(c.id);
+  }
+
+  protected colorOf(c: SlimeClassDef): string {
+    return c.color;
+  }
+
+  leave(): void {
+    this.host.doll.previewSpecies(saveStore.data.selectedClass, false);
+  }
+}

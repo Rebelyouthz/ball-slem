@@ -13,14 +13,14 @@ import { rpg, saveStore } from '../rpg/Progression';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import { achievements } from '../platform/Achievements';
 import {
-  getRelicSvg,
-  getRelicStatLines,
-  getImplantSvg,
-  compareImplantStats,
-  getChestSvg,
-  getBlueprintSvg,
-  getGameLogoSvg,
-} from '../rendering/MenuArtwork';
+  announceBossLoot,
+  announceCyberChest,
+  announceGoldChest,
+  announceMythicChest,
+  announceRelic,
+  announceSecretClinic,
+  announceWoodChest,
+} from './RunRewards';
 import { coach } from '../ui/TutorialCoach';
 import type { SimMode } from '../ui/RunFlow';
 import {
@@ -364,10 +364,10 @@ export class GameSimulation {
       W / 2,
       this.bridge.y - 38,
       wasLab
-        ? '⚡ SCHAKT 9 ÖPPNAT — FALLET BÖRJAR! ⚡'
+        ? 'Schakt 9 är öppet'
         : overloadRisk
-        ? '🔥 OVERLOAD RISK AKTIV: 2X SKÄRVOR! 🔥'
-        : 'BRON DRAS UNDAN — DYKER!',
+        ? 'Riskdyk: dubbelt guld'
+        : 'Bron dras undan',
       overloadRisk ? '#ff3358' : '#ffbe3b',
       20
     );
@@ -417,7 +417,7 @@ export class GameSimulation {
       cam.chroma = 1.0;
       input.rumble(0.9, 0.8, 340);
       fx.spawnShockwave(this.player.x, this.player.y, '#fde047', 225);
-      fx.spawnText(this.player.x, this.player.y - 46, '⚡ ABYSSAL OVERDRIVE FEVER! 2X ALLT! ⚡', '#fde047', 22);
+      fx.spawnText(this.player.x, this.player.y - 46, 'Overdrive', '#fde047', 22);
       // Trigger Mitosis Clone automatically on Fever if Mitosis Wetware equipped!
       if (slimeware.computeStats().wetwareKind === 'mitosis') {
         this.spawnMitosisClone();
@@ -437,7 +437,7 @@ export class GameSimulation {
       p.cloneVx = -p.facing * 210;
       p.cloneVy = -260;
       fx.spawnShockwave(p.x, p.y, '#2ef79f', 110);
-      fx.spawnText(p.x, p.y - 38, '🧬 MITOSIS KLON-DELNING!', '#2ef79f', 17);
+      fx.spawnText(p.x, p.y - 38, 'Kloner', '#2ef79f', 17);
       sfx.playSquish(1.35, 0.28, p.x);
     }
   }
@@ -455,7 +455,7 @@ export class GameSimulation {
       cam.triggerShockwave(p.x, p.y);
       fx.spawnShockwave(p.x, p.y, '#38e8ff', 145);
       fx.spawnParticles(p.x, p.y, 24, '#38e8ff', 320, 4.5, 220, false, null, Math.PI * 2, true);
-      fx.spawnText(p.x, p.y - 52, '★ x5 DOPAMIN-GNISTA! +15 💎 & +35 PLASMA ★', '#38e8ff', 19);
+      fx.spawnText(p.x, p.y - 52, 'x5: +15 kristaller', '#38e8ff', 19);
       bus.emit('combat:milestone', { combo: c, label: 'x5', color: '#38e8ff' });
     }
     if (c >= 10 && this.comboMilestoneTier < 2) {
@@ -470,7 +470,7 @@ export class GameSimulation {
       cam.triggerShockwave(p.x, p.y);
       fx.spawnShockwave(p.x, p.y, '#ffbe3b', 180);
       fx.spawnParticles(p.x, p.y, 32, '#ffbe3b', 360, 5, 240, false, null, Math.PI * 2, true);
-      fx.spawnText(p.x, p.y - 54, '★★ x10 BRUTAL! +3 Ω KÄRNSKÄRVOR! ★★', '#ffbe3b', 20);
+      fx.spawnText(p.x, p.y - 54, 'x10: +3 skärvor', '#ffbe3b', 20);
       bus.emit('combat:milestone', { combo: c, label: 'x10', color: '#ffbe3b' });
     }
     if (c >= 18 && this.comboMilestoneTier < 3) {
@@ -484,7 +484,7 @@ export class GameSimulation {
       cam.triggerShockwave(p.x, p.y);
       fx.spawnShockwave(p.x, p.y, '#2ef79f', 210);
       fx.spawnParticles(p.x, p.y, 40, '#2ef79f', 400, 5.4, 240, false, null, Math.PI * 2, true);
-      fx.spawnText(p.x, p.y - 56, '★★★ x18 GUDOMLIG! +30 HP & +1 SP! ★★★', '#2ef79f', 21);
+      fx.spawnText(p.x, p.y - 56, 'x18: +30 HP', '#2ef79f', 21);
       bus.emit('combat:milestone', { combo: c, label: 'x18', color: '#2ef79f' });
     }
     if (c >= 25 && this.comboMilestoneTier < 4) {
@@ -499,7 +499,7 @@ export class GameSimulation {
       cam.triggerShockwave(p.x, p.y);
       fx.spawnShockwave(p.x, p.y, '#f0abfc', 260);
       fx.spawnParticles(p.x, p.y, 55, '#fde047', 460, 6, 260, false, null, Math.PI * 2, true);
-      fx.spawnText(p.x, p.y - 60, '👑 x25 CYBER-LEGEND! +1 EXTRA LIV! 👑', '#fde047', 23);
+      fx.spawnText(p.x, p.y - 60, 'x25: +1 liv', '#fde047', 23);
       bus.emit('combat:milestone', { combo: c, label: 'x25', color: '#f0abfc' });
     }
     bus.emit('hud:dirty', undefined);
@@ -568,7 +568,7 @@ export class GameSimulation {
       slimeware.overheat += (4.5 + sw.overclockPct * 12) * dt;
       if (slimeware.overheat >= 100) {
         slimeware.overheat = 45;
-        fx.spawnText(p.x, p.y - 36, '⚡ CYBER-OVERHEAT KORTSLUTNING! ⚡', '#f0abfc', 17);
+        fx.spawnText(p.x, p.y - 36, 'Kortslutning', '#f0abfc', 17);
         this.damagePlayer(16, -180, true);
       }
     } else {
@@ -597,7 +597,7 @@ export class GameSimulation {
       rpg.lives++;
       rpg.nextExtraLifeScore += 4200;
       sfx.playSkillUnlock();
-      fx.spawnText(p.x, p.y - 46, '+1 EXTRA LIV (POÄNGBONUS)!', '#ff3358', 19);
+      fx.spawnText(p.x, p.y - 46, '+1 liv', '#ff3358', 19);
       bus.emit('hud:dirty', undefined);
     }
 
@@ -621,7 +621,7 @@ export class GameSimulation {
         if (this.zoneIdx !== i) {
           this.zoneIdx = i;
           sfx.zone = i;
-          fx.spawnText(W / 2, 155, `NY SEKTOR: ${ZONES[i].name}`, ZONES[i].accent, 23);
+          fx.spawnText(W / 2, 155, ZONES[i].name, ZONES[i].accent, 23);
           const lore = ZONE_LORE[i];
           if (lore) {
             bus.emit('comms:show', { speaker: lore[0], avatar: lore[1], text: lore[2], dur: 6.2, tone: lore[3] });
@@ -636,7 +636,7 @@ export class GameSimulation {
     if (rpg.hasSkill('v1') && Math.floor(this.depth / 100) > rpg.lastRegenDepth) {
       rpg.lastRegenDepth = Math.floor(this.depth / 100);
       rpg.hp = Math.min(rpg.maxHp, rpg.hp + 18);
-      fx.spawnText(p.x, p.y - 28, '+18 BIO-REGEN HP', '#2ef79f', 14);
+      fx.spawnText(p.x, p.y - 28, '+18 HP', '#2ef79f', 14);
       bus.emit('hud:dirty', undefined);
     }
 
@@ -674,7 +674,7 @@ export class GameSimulation {
       cam.triggerShockwave(p.x, p.y);
       fx.spawnShockwave(p.x, p.y, '#fde047', 190);
       fx.spawnParticles(p.x, p.y, 34, '#fde047', 340, 5, 220, false, null, Math.PI * 2, true);
-      fx.spawnText(p.x, p.y - 48, '🚩 NYTT DJUPREKORD! +25 GULD! 🚩', '#fde047', 21);
+      fx.spawnText(p.x, p.y - 48, 'Nytt djuprekord: +25 guld', '#fde047', 21);
     }
 
     this.evaluateActiveContracts();
@@ -976,7 +976,7 @@ export class GameSimulation {
           rpg.gems += 18;
           sfx.playRipperSurgery();
           fx.spawnShockwave(pr.x, pr.y, '#2ef79f', 120);
-          fx.spawnText(pr.x, pr.y - 34, `🦿 AUTODOC SÄKRAD! +30 HP & +18💎 [${input.glyph('interact')}]`, '#2ef79f', 16);
+          fx.spawnText(pr.x, pr.y - 34, 'Autodoc: +30 HP, +18 kristaller', '#2ef79f', 16);
           bus.emit('hud:dirty', undefined);
         }
         continue;
@@ -988,7 +988,7 @@ export class GameSimulation {
             pr.lit = true;
             pr.fuse = 0.38;
             sfx.playVoiceComms('overseer');
-            fx.spawnText(pr.x, pr.y - 26, 'TNT TÄND!', '#f97316', 15);
+            fx.spawnText(pr.x, pr.y - 26, 'Tänd', '#f97316', 15);
             if (p.vy > 40) {
               p.vy = -460;
               p.flipTimer = 0.44;
@@ -1017,34 +1017,15 @@ export class GameSimulation {
             rpg.hp = Math.min(rpg.maxHp, rpg.hp + 25);
             sfx.playRipperSurgery();
             fx.spawnShockwave(sx, sc.y + 40, '#2ef79f', 150);
-            bus.emit('reward:claim', {
-              category: '🦿 HEMLIG SVARTABÖRS-KLINIK!',
-              title: 'Kaelens Gömda Kirurg-Valv',
-              subtitle: `+${shards} Ω SKÄRVOR • +${bonusGold} 🪙 GULD • +25 HP`,
-              svgHtml: getChestSvg('cyber', 96, true),
-              accentColor: '#2ef79f',
-              tier: 'iconic',
-              stats: [
-                { tone: 'up', text: `+${shards} Ω Kärnskärvor & +${bonusGold} 🪙 Permanent Guld till Labb 9` },
-                { tone: 'up', text: '+18 💎 Run-Kristaller & +25 HP Direktläkning' },
-              ],
-            });
+            announceSecretClinic({ shards, gold: bonusGold, gems: 18, hp: 25 });
           } else {
             const rel = rpg.grantRandomRelic();
             sfx.playSkillUnlock();
             cam.triggerShockwave(sx, sc.y + 40);
             fx.spawnShockwave(sx, sc.y + 40, '#c074ff', 150);
-            fx.spawnText(sx, sc.y, `🔮 HEMLIGT ALTARE: ${rel ? rel.name.toUpperCase() : '+40 💎'}!`, '#c074ff', 18);
+            if (!rel) fx.spawnText(sx, sc.y, '+40 kristaller', '#c074ff', 18);
             if (rel) {
-              bus.emit('reward:claim', {
-                category: '🔮 HEMLIGT ALTARE CLAIMAT',
-                title: rel.name,
-                subtitle: `SYNERGI-RELIK • [${rel.tags[0]} • ${rel.tags[1]}]`,
-                svgHtml: getRelicSvg(rel, 96),
-                accentColor: rel.color,
-                tier: 'epic',
-                stats: getRelicStatLines(rel),
-              });
+              announceRelic(rel, 'Hemligt altare');
             } else {
               rpg.gems += 40;
             }
@@ -1134,7 +1115,7 @@ export class GameSimulation {
         input.rumble(0.95, 0.7, 260);
         fx.spawnShockwave(p.x, p.y, '#ff3358', 210);
         fx.spawnParticles(p.x, p.y, 38, '#ff3358', 360, 5.5, 420);
-        fx.spawnText(p.x, p.y - 40, '💥 PARASITE CHESTBURST! 💥', '#ff3358', 20);
+        fx.spawnText(p.x, p.y - 40, 'Utbrytning', '#ff3358', 20);
         for (const e of this.enemies) {
           if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
             e.hp -= 160;
@@ -1188,7 +1169,7 @@ export class GameSimulation {
         sfx.playExplosion(p.x, false);
         cam.addTrauma(0.5);
         fx.spawnShockwave(p.x, p.y, '#fbbf24', 175);
-        fx.spawnText(p.x, p.y - 34, '⚙ SKROT-KATAMARI SPLITTERSTORM!', '#fbbf24', 18);
+        fx.spawnText(p.x, p.y - 34, 'Splitterstorm', '#fbbf24', 18);
       } else if (rpg.usePlasma(28)) {
         p.chronoFieldTimer = 2.6;
         sfx.playSkillUnlock();
@@ -1212,9 +1193,9 @@ export class GameSimulation {
           achievements.unlock('ach_parry');
           if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
           this.hitstop = 0.055;
-          fx.spawnText(p.x, p.y - 44, `⚡ CHRONO-PARRY! (${parried}X REFLEKT!) ⚡`, '#fde047', 20);
+          fx.spawnText(p.x, p.y - 44, parried > 1 ? `Parerat x${parried}` : 'Parerat', '#fde047', 20);
         } else {
-          fx.spawnText(p.x, p.y - 34, sw.hasSandevistan ? '⚡ SANDEVISTAN WITCH-TIME! ⚡' : '⏱ CHRONO-FÄLT AKTIVT!', '#fde047', 16);
+          fx.spawnText(p.x, p.y - 34, 'Tiden saktar in', '#fde047', 16);
         }
         bus.emit('hud:dirty', undefined);
       }
@@ -1280,7 +1261,7 @@ export class GameSimulation {
         if (p.stompLockNoticeCd <= 0) {
           p.stompLockNoticeCd = 2.0;
           sfx.playArmorClang(p.x);
-          fx.spawnText(p.x, p.y - 24, '🔒 LÅS UPP STOMP-DASH I LABB 9!', '#94a3b8', 14);
+          fx.spawnText(p.x, p.y - 24, 'Lås upp stomp-dash i basen', '#94a3b8', 14);
         }
       } else if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
         p.meteorSlamActive = true;
@@ -1400,7 +1381,7 @@ export class GameSimulation {
           p.vx = p.facing * stats.moveSpeed * 1.9;
           p.waveDashWindow = 0;
           fx.spawnShockwave(p.x, p.y + p.r, '#ffbe3b', 95);
-          fx.spawnText(p.x, p.y - 32, '⚡ WAVE-DASH BOOST! ⚡', '#ffbe3b', 16);
+          fx.spawnText(p.x, p.y - 32, 'Wave-dash', '#ffbe3b', 16);
         } else if (p.platLiftBuffer > 0) {
           p.vx += p.platLiftVx * 0.45;
         }
@@ -1579,11 +1560,11 @@ export class GameSimulation {
                   fx.spawnParticles(p.x, surfY, 24, '#818cf8', 290, 5.5, 540);
                   fx.spawnGibs(p.x, surfY, 8, '#64748b', '#818cf8');
                   fx.spawnShockwave(p.x, surfY, '#818cf8', blastR);
-                  fx.spawnText(p.x, surfY - 14, '☄ STOMP-DASH KROSS!', '#c7d2fe', 16);
+                  fx.spawnText(p.x, surfY - 14, 'Kross', '#c7d2fe', 16);
                   if (stats.stompDashTier >= 3 || rpg.hasSkill('b3')) {
                     rpg.addPlasma(12);
                     rpg.gems += 3;
-                    fx.spawnText(p.x, surfY + 16, '+3 💎', '#38e8ff', 14);
+                    fx.spawnText(p.x, surfY + 16, '+3', '#38e8ff', 14);
                   }
                   continue;
                 } else {
@@ -1598,7 +1579,7 @@ export class GameSimulation {
                   input.rumble(0.55, 0.4, 110);
                   fx.spawnShockwave(p.x, surfY, '#818cf8', blastR);
                   fx.spawnParticles(p.x, surfY, 16, '#818cf8', 220, 4.5, 380);
-                  fx.spawnText(p.x, surfY - 18, '☄ SEISMISK SMÄLL!', '#c7d2fe', 15);
+                  fx.spawnText(p.x, surfY - 18, 'Chockvåg', '#c7d2fe', 15);
                   break;
                 }
               }
@@ -1634,7 +1615,7 @@ export class GameSimulation {
                     if (!e.dead && e.type === 'beetle' && e.plat === pl) {
                       e.flippedTimer = 3.8;
                       e.vy = -180;
-                      fx.spawnText(e.x, e.y - 26, 'SKALBAGGE VÄLT!', '#38e8ff', 14);
+                      fx.spawnText(e.x, e.y - 26, 'Vält', '#38e8ff', 14);
                     }
                   }
                 }
@@ -1685,7 +1666,7 @@ export class GameSimulation {
       this.damagePlayer(ceilDmg, 410);
       fx.spawnParticles(p.x, CEIL_SPIKE_H, 32, '#ff2a55', 330, 5.6, 560);
       fx.spawnParticles(p.x, CEIL_SPIKE_H + 6, 14, '#fde047', 280, 3.8, 320, false, Math.PI * 0.5, 1.3, true);
-      fx.spawnText(p.x, CEIL_SPIKE_H + 34, `⚠ SÅGKROSSEN! -${ceilDmg} HP!`, '#ff3358', 20);
+      fx.spawnText(p.x, CEIL_SPIKE_H + 34, `Sågtaket −${ceilDmg} HP`, '#ff3358', 20);
     }
     if (p.y > H - p.r - 12) p.y = H - p.r - 12;
 
@@ -1807,7 +1788,7 @@ export class GameSimulation {
           achievements.unlock('ach_parasite');
           sfx.playRipperSurgery();
           fx.spawnShockwave(p.x, p.y, '#ff3358', 135);
-          fx.spawnText(p.x, p.y - 36, '🔌 PARASITE KROPPSKAPNING!', '#ff3358', 19);
+          fx.spawnText(p.x, p.y - 36, 'Kapad', '#ff3358', 19);
           return;
         }
       }
@@ -2050,7 +2031,7 @@ export class GameSimulation {
         sfx.playExplosion(wx, false);
         cam.addTrauma(0.5);
         fx.spawnGibs(wx, sc.y + sc.h * 0.5, 12, '#334155', '#38e8ff');
-        fx.spawnText(wx + (side === 'L' ? 90 : -90), sc.y + 20, '💥 HEMLIG VÄGG SPRÄNGD! 💥', '#38e8ff', 18);
+        fx.spawnText(wx + (side === 'L' ? 90 : -90), sc.y + 20, 'Lönnrum', '#38e8ff', 18);
       }
     }
   }
@@ -2089,7 +2070,7 @@ export class GameSimulation {
           rpg.addPlasma(40);
           sfx.playStomp(3, true, e.x);
           fx.spawnSlash(e.x, e.y, '#38e8ff', 130);
-          fx.spawnText(e.x, e.y - 34, `HOLO-TEST: ${Math.round(stats.stompDmg * 1.7)} DMG!`, '#38e8ff', 16);
+          fx.spawnText(e.x, e.y - 34, `${Math.round(stats.stompDmg * 1.7)} skada`, '#38e8ff', 16);
         }
         continue;
       }
@@ -2203,7 +2184,7 @@ export class GameSimulation {
       if (dist < p.r + e.r) {
         if (e.type === 'leech' && !e.latched && p.dashTimer <= 0 && p.vy <= 30) {
           e.latched = true;
-          fx.spawnText(p.x, p.y - 28, 'VOID-IGEL! DASHA FÖR ATT LOSSNA!', '#c074ff', 15);
+          fx.spawnText(p.x, p.y - 28, 'Dasha för att lossna', '#c074ff', 15);
           continue;
         }
 
@@ -2217,7 +2198,7 @@ export class GameSimulation {
           achievements.unlock('ach_parasite');
           sfx.playRipperSurgery();
           fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-          fx.spawnText(p.x, p.y - 36, '🔌 MECH KAPAD INIFRÅN!', '#ff3358', 19);
+          fx.spawnText(p.x, p.y - 36, 'Kapad', '#ff3358', 19);
           continue;
         }
 
@@ -2239,14 +2220,14 @@ export class GameSimulation {
           p.vy = -stats.jumpVel * 0.85;
           sfx.playArmorClang(e.x);
           fx.spawnParticles(e.x, e.y - 14, 10, '#38e8ff', 190, 3.5, 300);
-          fx.spawnText(e.x, e.y - 32, '🛡 PANSRAD! ANVÄND METEOR [B] / VAPEN / VÄLT!', '#38e8ff', 14);
+          fx.spawnText(e.x, e.y - 32, 'Pansar: skjut eller vält den', '#38e8ff', 14);
           continue;
         }
 
         if (!isStomp && e.type === 'mech' && Math.sign(p.x - e.x) === Math.sign(e.vx) && !p.meteorSlamActive) {
           sfx.playArmorClang(e.x);
           p.vx = Math.sign(p.x - e.x) * 320;
-          fx.spawnText(e.x, e.y - 30, '🛡 SKÖLD! HOPPA ÖVER / SKJUT BAKIFRÅN!', '#38e8ff', 14);
+          fx.spawnText(e.x, e.y - 30, 'Sköld: ta den bakifrån', '#38e8ff', 14);
           continue;
         }
 
@@ -2316,13 +2297,13 @@ export class GameSimulation {
           if (e.plat) this.addSurfaceDecal(e.plat, e.x, 'rgba(200,22,42,0.92)', true);
 
           if (droneParry) {
-            fx.spawnText(e.x, e.y - 42, `⚡ SÅG-DRÖNARE PARERAD! x${this.combo}`, '#fde047', 20);
+            fx.spawnText(e.x, e.y - 42, `Parerat x${this.combo}`, '#fde047', 20);
           } else if (timedFlip) {
             fx.spawnShockwave(e.x, footY, '#ffbe3b', 105);
-            fx.spawnText(e.x, e.y - 38, `★ SUPER FLIPSNURR! x${this.combo} ★`, '#ffbe3b', 19);
+            fx.spawnText(e.x, e.y - 38, `Perfekt flip x${this.combo}`, '#ffbe3b', 19);
           } else {
             fx.spawnShockwave(e.x, footY, '#2ef79f', 64);
-            fx.spawnText(e.x, e.y - 28, `MARIO-STOMP! x${this.combo}`, '#2ef79f', 15);
+            fx.spawnText(e.x, e.y - 28, `Studs x${this.combo}`, '#2ef79f', 15);
           }
 
           if (stats.hasShockwave) {
@@ -2364,7 +2345,7 @@ export class GameSimulation {
     const info = BOSS_ROSTER[rosterIdx];
     const diff = storyRewards.getDifficulty();
     const hp = Math.round(info.hp * diff.enemyHpMult * endlessScale);
-    const bossName = isEndless ? `ENDLESS Ω // ${info.name}` : info.name;
+    const bossName = isEndless ? `${info.name}, uppväckt` : info.name;
     this.activeBoss = {
       tier: rosterIdx,
       name: bossName,
@@ -2396,12 +2377,12 @@ export class GameSimulation {
     input.rumble(0.8, 0.6, 320);
     bus.emit('boss:spawn', { name: bossName, hp, maxHp: hp, phase: 1 });
     bus.emit('comms:show', {
-      speaker: rosterIdx === 5 ? 'OVERSEER-9 // PROJEKT OMEGA' : 'OVERSEER-9 // BOSS-VARNING',
+      speaker: 'Overseer-9',
       avatar: 'AI',
       text:
         rosterIdx === 5
-          ? 'JAG ÄR SJÄLVA SCHAKTET, VEX. TAKKROSSEN LOSSNAR — FÖRBERED DIG PÅ TOTAL UTROTNING!'
-          : `${info.name} AKTIVERAD! Skjut med Cyber-Vapen och krossa den lysande reaktorkärnan!`,
+          ? 'Jag är själva schaktet, Vex. Nu släpper jag taket.'
+          : `${info.name} är vaken. Ta sikte på den lysande kärnan om du törs.`,
       dur: 5.8,
       tone: 'overseer',
     });
@@ -2421,7 +2402,7 @@ export class GameSimulation {
       cam.addTrauma(0.65);
       cam.flash('#ff3358', 0.22);
       fx.spawnShockwave(b.x, b.y, '#ff3358', 220);
-      fx.spawnText(b.x, b.y - 54, `⚠ FAS ${b.phase} OVERDRIVE! ⚠`, '#ff3358', 21);
+      fx.spawnText(b.x, b.y - 54, `Fas ${b.phase}`, '#ff3358', 21);
       this.spawnArenaPlatform(makePlatform(this.rng, W / 2 - 110, H + 40, 220, 'bounce', this.depth));
 
       // Dr. Kaelen drops emergency Bio-Heal & TNT support during Final Boss Overseer-9 Omega!
@@ -2478,7 +2459,7 @@ export class GameSimulation {
           web.hp--;
           sfx.playJump(1.4, p.x);
           fx.spawnParticles(p.x, web.y, 12, '#a5f3fc', 180, 3.5, 250);
-          fx.spawnText(p.x, web.y - 22, '❄ ISNÄTS-STUDS!', '#67e8f9', 15);
+          fx.spawnText(p.x, web.y - 22, 'Isstuds', '#67e8f9', 15);
           if (web.hp <= 0) b.cryoWebs.splice(i, 1);
         } else if (web.y < -40) {
           b.cryoWebs.splice(i, 1);
@@ -2512,7 +2493,7 @@ export class GameSimulation {
           rpg.addPlasma(25);
           sfx.playCrystalBreak(cl.x);
           fx.spawnParticles(cl.x, cl.y, 20, '#e879f9', 260, 4.5, 320);
-          fx.spawnText(cl.x, cl.y - 30, '💎 SPEGELKLON KROSSAD!', '#e879f9', 16);
+          fx.spawnText(cl.x, cl.y - 30, 'Klon krossad', '#e879f9', 16);
         }
       });
     }
@@ -2529,7 +2510,7 @@ export class GameSimulation {
       if (b.stateTimer <= 0) {
         b.actionState = 'telegraph';
         b.stateTimer = 0.65;
-        fx.spawnText(b.x, b.y - 58, '⚠ BOSS-ATTACK LADDAS! ⚠', '#fde047', 16);
+        fx.spawnText(b.x, b.y - 58, 'Laddar', '#fde047', 16);
       }
     } else if (b.actionState === 'telegraph') {
       if (b.stateTimer <= 0) {
@@ -2559,7 +2540,7 @@ export class GameSimulation {
           if (tntPlat) {
             this.worldProps.push({ type: 'tnt', x: W / 2, y: tntPlat.y - 22, plat: tntPlat, broken: false, fuse: 0, lit: false });
           }
-          fx.spawnText(W / 2, H - 140, '🧪 SYRAVÅG STIGER — HOPPA UPPÅT! 🧪', '#84cc16', 18);
+          fx.spawnText(W / 2, H - 140, 'Syran stiger, håll dig högt', '#84cc16', 18);
         } else {
           b.actionState = 'laser_sweep';
           b.stateTimer = 0.85;
@@ -2579,7 +2560,7 @@ export class GameSimulation {
         b.stateTimer = 1.45;
         sfx.playExplosion(b.x, false);
         cam.addTrauma(0.55);
-        fx.spawnText(b.x, b.y - 55, '★ FASTKILAD — KROSSA KÄRNAN! ★', '#2ef79f', 18);
+        fx.spawnText(b.x, b.y - 55, 'Fastkilad: slå mot kärnan', '#2ef79f', 18);
       }
     } else if (b.actionState === 'stunned' || b.actionState === 'laser_sweep' || b.actionState === 'acid_surge') {
       if (b.stateTimer <= 0) {
@@ -2642,7 +2623,7 @@ export class GameSimulation {
     if (!b) return;
     b.hp -= dmg;
     b.hurtTimer = 0.28;
-    fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - 45, `-${Math.round(dmg)}`, '#fde047', 16);
+    fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - 45, `${Math.round(dmg)}`, '#ffcb52', 17);
     bus.emit('boss:update', { hp: Math.max(0, b.hp), maxHp: b.maxHp, phase: b.phase });
 
     if (b.hp <= 0) {
@@ -2677,7 +2658,7 @@ export class GameSimulation {
       const bossNameKilled = b.name;
       const bossRel = rpg.grantRandomRelic();
 
-      fx.spawnText(bx, by - 32, `👑 BOSS KROSSAD! +1 LIV, +2 SP, +${shards} Ω! 👑`, '#fde047', 21);
+      fx.spawnText(bx, by - 32, `${bossNameKilled} besegrad`, '#fde047', 21);
       this.activeBoss = null;
       bus.emit('boss:defeated', undefined);
 
@@ -2706,25 +2687,11 @@ export class GameSimulation {
         bus.emit('screen:changed', { top: 'victory' });
       } else {
         rpg.rollRelicDraftChoices(3);
-        if (bossRel) {
-          bus.emit('reward:claim', {
-            category: `👑 ${bossNameKilled} BESEGRAD!`,
-            title: bossRel.name,
-            subtitle: `BOSS-LOOT • +1 LIV • +2 SP • +55 💎 • +${shards} Ω`,
-            svgHtml: getRelicSvg(bossRel, 96),
-            accentColor: '#fde047',
-            tier: 'iconic',
-            stats: [
-              { tone: 'up', text: `+1 Extra Reserv-Liv (❤), +2 DNA Skill Points & +${shards} Ω Kärnskärvor` },
-              ...getRelicStatLines(bossRel),
-              { tone: 'neutral', text: 'Extra 3-vals Relik-Smedja väntar också hos Ripperdoc [E]!' },
-            ],
-          });
-        }
+        if (bossRel) announceBossLoot(bossNameKilled, bossRel, shards, bossBp);
         bus.emit('comms:show', {
-          speaker: 'RIPPER-DOC KAELEN // LABB 9',
+          speaker: 'Dr Kaelen',
           avatar: 'DK',
-          text: `Snyggt krom-arbete Vex! +${shards} Kärnskärvor & en ny Synergi-Relik redo i Relik-Smedjan!`,
+          text: `Snyggt, Vex! Vid nästa utpost väntar en relik till.`,
           dur: 5.5,
           tone: 'kaelen',
         });
@@ -2824,7 +2791,7 @@ export class GameSimulation {
             if (e.type === 'mech' && pj.kind === 'pellet' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
               sfx.playArmorClang(e.x);
               fx.spawnParticles(pj.x, pj.y, 6, '#38e8ff', 165, 2.8, 220);
-              fx.spawnText(e.x, e.y - 26, '🛡 SKÖLD!', '#38e8ff', 12);
+              fx.spawnText(e.x, e.y - 26, 'Sköld', '#38e8ff', 12);
               hit = true;
               break;
             }
@@ -2842,7 +2809,7 @@ export class GameSimulation {
               fx.spawnText(
                 e.x + (Math.random() - 0.5) * 14,
                 e.y - 24,
-                wasHighDmg ? `⚡ -${Math.round(pj.dmg)}!` : `-${Math.round(pj.dmg)}`,
+                `${Math.round(pj.dmg)}`,
                 wasHighDmg ? '#fde047' : '#f8fafc',
                 wasHighDmg ? 14 : 12
               );
@@ -2892,7 +2859,7 @@ export class GameSimulation {
             this.comboTimer = stats.comboDur;
             sfx.playCrystalBreak(pj.x);
             fx.spawnParticles(pj.x, pj.y, 12, '#67e8f9', 200, 4, 300);
-            fx.spawnText(pj.x, pj.y - 24, `IS-STUDS! x${this.combo}`, '#67e8f9', 16);
+            fx.spawnText(pj.x, pj.y - 24, `Isstuds x${this.combo}`, '#67e8f9', 16);
             this.projectiles.splice(i, 1);
           } else {
             this.damagePlayer(pj.dmg, -190);
@@ -2932,7 +2899,7 @@ export class GameSimulation {
           this.gainXP(4);
           sfx.playGem(pk.x);
           fx.spawnParticles(pk.x, pk.y, 6, '#facc15', 135, 3.4, 220);
-          fx.spawnText(pk.x, pk.y - 16, `+${earned} 🪙`, '#fde047', 13);
+          fx.spawnText(pk.x, pk.y - 16, `+${earned}`, '#fde047', 13);
         } else if (pk.kind === 'key') {
           rpg.keys += 1;
           coach.completeIfActive('tut_key_pickup');
@@ -2940,7 +2907,7 @@ export class GameSimulation {
           cam.kickZoom(1.04);
           fx.spawnShockwave(pk.x, pk.y, '#fde047', 95);
           fx.spawnParticles(pk.x, pk.y, 14, '#fde047', 200, 4.0, 180, false, null, Math.PI * 2, true);
-          fx.spawnText(pk.x, pk.y - 22, '+1 🗝 GRUVNYCKEL!', '#fde047', 17);
+          fx.spawnText(pk.x, pk.y - 22, '+1 nyckel', '#fde047', 17);
         } else if (pk.kind === 'gem') {
           const amt = Math.max(1, Math.round(1 * stats.gemMult));
           rpg.gems += amt;
@@ -2963,7 +2930,7 @@ export class GameSimulation {
           saveStore.addCoreShards(amt);
           rpg.gems += 6;
           sfx.playCrystalBreak(pk.x);
-          fx.spawnText(pk.x, pk.y - 18, `+${amt} Ω KÄRNSKÄRVA!`, '#c074ff', 16);
+          fx.spawnText(pk.x, pk.y - 18, amt > 1 ? `+${amt} skärvor` : '+1 skärva', '#c074ff', 16);
         } else if (pk.kind === 'heal') {
           rpg.hp = Math.min(rpg.maxHp, rpg.hp + 28);
           sfx.playSkillUnlock();
@@ -2972,13 +2939,13 @@ export class GameSimulation {
           p.chronoFieldTimer = 3.2;
           rpg.addPlasma(45);
           sfx.playSkillUnlock();
-          fx.spawnText(pk.x, pk.y - 18, '⏱ SANDEVISTAN BOOST!', '#fbbf24', 16);
+          fx.spawnText(pk.x, pk.y - 18, 'Slowmotion', '#fbbf24', 16);
         } else if (pk.kind === 'shield') {
           p.mirrorShieldCd = 0;
           p.invulnTimer = Math.max(p.invulnTimer, 2.5);
           rpg.addPlasma(40);
           sfx.playSkillUnlock();
-          fx.spawnText(pk.x, pk.y - 18, '🛡 BIO-SKÖLD OVERCHARGE!', '#e879f9', 16);
+          fx.spawnText(pk.x, pk.y - 18, 'Sköld laddad', '#e879f9', 16);
         }
         this.pickups.splice(i, 1);
         bus.emit('hud:dirty', undefined);
@@ -2992,7 +2959,7 @@ export class GameSimulation {
     if (e.dead) return;
     if (e.isHoloDummy) {
       e.hp = 9999;
-      fx.spawnText(e.x, e.y - 26, 'HOLO-MÅL TRÄFFAT!', '#38e8ff', 15);
+      fx.spawnText(e.x, e.y - 26, 'Träff', '#38e8ff', 15);
       return;
     }
     e.dead = true;
@@ -3078,7 +3045,7 @@ export class GameSimulation {
     fx.spawnSlash(prop.x, prop.y, '#fde047', 180);
     fx.spawnParticles(prop.x, prop.y, 44, '#f97316', 370, 6.5, 420);
     fx.spawnGibs(prop.x, prop.y, 10, '#dc2626', '#1e293b');
-    fx.spawnText(prop.x, prop.y - 24, '💥 BOOM! TNT KEDJA!', '#ffbe3b', 20);
+    fx.spawnText(prop.x, prop.y - 24, 'Kedjeexplosion', '#ffbe3b', 20);
 
     if (prop.x < SHAFT_L + 160) this.tryCrackSecretWall('L', prop.y);
     if (prop.x > SHAFT_R - 160) this.tryCrackSecretWall('R', prop.y);
@@ -3133,7 +3100,7 @@ export class GameSimulation {
       this.gainXP(7);
       this.addFever(5);
       rpg.addPlasma(10);
-      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎`, '#fde68a', 14);
+      fx.spawnText(pr.x, pr.y - 16, `+${g}`, '#fde68a', 14);
     } else if (pr.type === 'crystal') {
       pr.broken = true;
       sfx.playCrystalBreak(pr.x);
@@ -3147,7 +3114,7 @@ export class GameSimulation {
       this.addFever(8);
       rpg.addPlasma(15);
       slimeware.coolOverheat(16);
-      fx.spawnText(pr.x, pr.y - 16, `+${g} 💎`, '#38e8ff', 14);
+      fx.spawnText(pr.x, pr.y - 16, `+${g}`, '#38e8ff', 14);
     } else if (pr.type === 'chest_wood') {
       // ★ ALWAYS SHOW FULL REWARD SCREEN ON EVERY CHEST (INCLUDING WOODEN CHESTS!) ★
       pr.opened = true;
@@ -3169,26 +3136,14 @@ export class GameSimulation {
       saveStore.save();
       this.spawnGoldCoins(pr.x, pr.y - 14, 2);
       this.gainXP(16);
-      bus.emit('reward:claim', {
-        category: '🧰 GRUVANS TRÄKISTA ÖPPNAD!',
-        title: gotKey ? 'Träkista med Gruvnyckel!' : 'Gruvarbetarens Guldgömma',
-        subtitle: `+${bonusGold} 🪙 GULD • +${bonusGems} 💎 KRISTALLER${gotKey ? ' • +1 🗝 NYCKEL!' : ''}`,
-        svgHtml: getChestSvg('wood', 96, true),
-        accentColor: '#f59e0b',
-        tier: gotKey ? 'epic' : 'standard',
-        stats: [
-          { tone: 'up', text: `+${bonusGold} 🪙 Permanent Guld till Labb 9` },
-          { tone: 'up', text: `+${bonusGems} 💎 Kristaller & +15 HP Läkning` },
-          ...(gotKey ? [{ tone: 'up' as const, text: '+1 🗝 Gruvnyckel hittad för Låsta Kistor!' }] : []),
-        ],
-      });
+      announceWoodChest({ gold: bonusGold, gems: bonusGems, hp: 15, key: gotKey });
     } else if (pr.type === 'chest_gold' || pr.type === 'chest_cyber' || pr.type === 'chest_mythic') {
       const reqKeys = pr.type === 'chest_mythic' ? 2 : 1;
       if (rpg.keys < reqKeys) {
         if (!pr.lockNoticeCd || pr.lockNoticeCd <= 0) {
           pr.lockNoticeCd = 1.25;
           sfx.playArmorClang(pr.x);
-          fx.spawnText(pr.x, pr.y - 28, `🔒 LÅST KISTA — KRÄVER ${reqKeys} 🗝 NYCKEL!`, '#fde047', 15);
+          fx.spawnText(pr.x, pr.y - 28, reqKeys > 1 ? `Låst: kräver ${reqKeys} nycklar` : 'Låst: kräver en nyckel', '#ffcb52', 16);
         }
         return;
       }
@@ -3212,18 +3167,7 @@ export class GameSimulation {
         const bonusGold = this.awardGold(18 + Math.floor(this.depth / 180));
         rpg.hp = Math.min(rpg.maxHp, rpg.hp + 28);
         const rel = rpg.grantRandomRelic();
-        bus.emit('reward:claim', {
-          category: '🗝 KUNGLIG GULDKISTA UPPLÅST!',
-          title: rel ? rel.name : 'Kunglig Guldhög',
-          subtitle: `+${bonusGold} 🪙 GULD • +28 HP${rel ? ' • SYNERGI-RELIK!' : ''}`,
-          svgHtml: getChestSvg('gold', 96, true),
-          accentColor: '#fde047',
-          tier: 'epic',
-          stats: [
-            { tone: 'up', text: `+${bonusGold} 🪙 Permanent Guld till Labb 9 + +28 HP Läkning` },
-            ...(rel ? [{ tone: 'up' as const, text: `Relik hittad: ${rel.name}` }, ...getRelicStatLines(rel)] : []),
-          ],
-        });
+        announceGoldChest({ gold: bonusGold, hp: 28, relic: rel });
       } else if (pr.type === 'chest_mythic') {
         const bp = slimeware.discoverRandomBlueprint();
         const shards = Math.max(8, Math.round(16 * stats.sw.shardRewardMult * diff.shardMult));
@@ -3234,19 +3178,7 @@ export class GameSimulation {
         rpg.lives += 1;
         saveStore.save();
         if (bp) rpg.runBlueprintsFound.push(bp.name);
-        bus.emit('reward:claim', {
-          category: '👑 MYTISK OMEGA-KISTA UPPLÅST!',
-          title: bp ? bp.name : rel ? rel.name : 'Mytisk Avgrundsskatt',
-          subtitle: `+1 ❤ LIV • +${shards} Ω • +${bonusGold} 🪙${bp ? ' • NY RITNING 📜!' : ''}`,
-          svgHtml: getChestSvg('mythic', 96, true),
-          accentColor: '#e879f9',
-          tier: 'iconic',
-          stats: [
-            { tone: 'up', text: `+1 Extra Reserv-Liv (❤), +${shards} Ω Skärvor & +${bonusGold} 🪙 Guld!` },
-            ...(bp ? [{ tone: 'up' as const, text: `Permanent Ripperdoc-Ritning: ${bp.name}` }] : []),
-            ...(rel ? getRelicStatLines(rel) : []),
-          ],
-        });
+        announceMythicChest({ gold: bonusGold, shards, blueprint: bp, relic: rel });
       } else {
         // Cyber-Vault Blueprint Chest
         const bp = slimeware.discoverRandomBlueprint();
@@ -3257,33 +3189,10 @@ export class GameSimulation {
         saveStore.save();
         if (bp) {
           rpg.runBlueprintsFound.push(bp.name);
-          bus.emit('reward:claim', {
-            category: '📜 CYBER-KISTA // NY RITNING HITTAD!',
-            title: bp.name,
-            subtitle: `PERMANENT RITNING TILL LABB 9 • +${shards} Ω • +${bonusGold} 🪙`,
-            svgHtml: getImplantSvg(bp, 96),
-            accentColor: bp.color,
-            tier: 'iconic',
-            stats: [
-              { tone: 'up', text: `Låste upp ritningen permanent hos Ripperdoc Kaelen i Labb 9!` },
-              { tone: 'up', text: `+${shards} Ω Kärnskärvor & +${bonusGold} 🪙 Guld sparade` },
-              ...compareImplantStats(bp),
-            ],
-          });
+          announceCyberChest({ gold: bonusGold, shards, blueprint: bp, relic: null });
         } else {
           const rel = rpg.grantRandomRelic();
-          bus.emit('reward:claim', {
-            category: '💎 CYBER-VALVKISTA UPPLÅST!',
-            title: rel ? rel.name : 'Omega Skärv-Valv',
-            subtitle: `+${shards + 6} Ω SKÄRVOR • +${bonusGold} 🪙 GULD`,
-            svgHtml: getChestSvg('cyber', 96, true),
-            accentColor: '#38e8ff',
-            tier: 'iconic',
-            stats: [
-              { tone: 'up', text: `+${shards + 6} Ω Kärnskärvor & +${bonusGold} 🪙 Guld` },
-              ...(rel ? getRelicStatLines(rel) : []),
-            ],
-          });
+          announceCyberChest({ gold: bonusGold, shards: shards + 6, blueprint: null, relic: rel });
           this.runShardsEarned += 6;
           saveStore.addCoreShards(6);
         }
@@ -3298,23 +3207,9 @@ export class GameSimulation {
       rpg.gems += 15;
       this.gainXP(80);
       this.addFever(25);
-      fx.spawnText(
-        pr.x,
-        pr.y - 26,
-        rel ? `🔮 SYNERGI-RELIK: ${rel.name.toUpperCase()}!` : 'BIO-RELIK! +30 💎',
-        '#fde047',
-        17
-      );
+      if (!rel) fx.spawnText(pr.x, pr.y - 26, '+30 kristaller', '#fde047', 17);
       if (rel) {
-        bus.emit('reward:claim', {
-          category: '🔮 RELIK-KAPSEL CLAIMAD',
-          title: rel.name,
-          subtitle: `SYNERGI-RELIK • [${rel.tags[0]} • ${rel.tags[1]}]`,
-          svgHtml: getRelicSvg(rel, 96),
-          accentColor: rel.color,
-          tier: 'epic',
-          stats: getRelicStatLines(rel),
-        });
+        announceRelic(rel, 'Relikkapsel');
       } else {
         rpg.gems += 15;
       }
@@ -3325,7 +3220,7 @@ export class GameSimulation {
   public awardGold(rawBase: number): number {
     const diff = storyRewards.getDifficulty();
     const goldMult =
-      (1 + saveStore.getMetaLevel('meta_gold') * 0.18) *
+      (1 + saveStore.getMetaLevel('meta_gold') * 0.18 + saveStore.getBuildingBonus('refinery') / 100) *
       (this.riskOverloadActive ? 2.0 : 1.0) *
       diff.goldMult;
     const amt = Math.max(1, Math.round(rawBase * goldMult));
@@ -3373,7 +3268,7 @@ export class GameSimulation {
           fx.spawnText(
             this.player.x,
             this.player.y - 54,
-            `🎯 KONTRAKT KLART: ${done.title.toUpperCase()} (+${done.rewardGold}🪙 +${done.rewardShards}Ω)!`,
+            `Kontrakt klart: ${done.title}`,
             '#2ef79f',
             18
           );
@@ -3385,7 +3280,8 @@ export class GameSimulation {
 
   private gainXP(amt: number): void {
     const diff = storyRewards.getDifficulty();
-    rpg.xp += Math.round(amt * diff.xpMult * (rpg.hasSkill('v4') ? 1.35 : 1) * (rpg.feverTimer > 0 ? 1.25 : 1));
+    const mast = 1 + saveStore.getBuildingBonus('mast') / 100;
+    rpg.xp += Math.round(amt * mast * diff.xpMult * (rpg.hasSkill('v4') ? 1.35 : 1) * (rpg.feverTimer > 0 ? 1.25 : 1));
     while (rpg.xp >= rpg.xpNext) {
       rpg.xp -= rpg.xpNext;
       rpg.level++;
@@ -3395,7 +3291,7 @@ export class GameSimulation {
       sfx.playSkillUnlock();
       cam.kickZoom(1.06);
       fx.spawnShockwave(this.player.x, this.player.y, '#2ef79f', 125);
-      fx.spawnText(this.player.x, this.player.y - 40, `★ LEVEL ${rpg.level}! ★`, '#2ef79f', 19);
+      fx.spawnText(this.player.x, this.player.y - 40, `Nivå ${rpg.level}`, '#2ef79f', 19);
       // One draft per level. The UI queues them and rolls the cards when each one opens.
       bus.emit('levelup:draft', { level: rpg.level });
     }
@@ -3414,11 +3310,11 @@ export class GameSimulation {
     this.clearWorldBelow(deckY - 70);
     this.lastSpawnY = deckY + 130;
     this.enemies = this.enemies.filter((e) => e.y < H * 0.46);
-    fx.spawnText(W / 2, H * 0.46, '🏕 SÄKER UTPOST-BRO FÄLLS UT!', '#2ef79f', 22);
+    fx.spawnText(W / 2, H * 0.46, 'Utpostens bro fälls ut', '#2ef79f', 22);
     bus.emit('comms:show', {
-      speaker: 'DR. KAELEN // UTPOST-STATION',
+      speaker: 'Dr Kaelen',
       avatar: 'DK',
-      text: 'Landa på utpost-bron för att rusta upp med Läkning, Gruvnycklar & Reliker innan du dyker vidare!',
+      text: 'Landa på bron. Där finns läkning, nycklar och reliker.',
       dur: 4.5,
       tone: 'kaelen',
     });
@@ -3455,7 +3351,7 @@ export class GameSimulation {
       p.invulnTimer = 0.9;
       sfx.playArmorClang(p.x);
       fx.spawnShockwave(p.x, p.y, '#fbbf24', 120);
-      fx.spawnText(p.x, p.y - 30, '⚙ SKROTPANSAR ABSORBERADE TRÄFF!', '#fbbf24', 16);
+      fx.spawnText(p.x, p.y - 30, 'Skrotet tog smällen', '#fbbf24', 16);
       return;
     }
 
@@ -3469,7 +3365,7 @@ export class GameSimulation {
       cam.flash('#e879f9', 0.22);
       cam.chroma = 0.7;
       fx.spawnShockwave(p.x, p.y, '#e879f9', 170);
-      fx.spawnText(p.x, p.y - 30, '🛡 SPEGEL-KROM REFLEKTERADE!', '#e879f9', 17);
+      fx.spawnText(p.x, p.y - 30, 'Reflekterat', '#e879f9', 17);
       for (const e of this.enemies) {
         if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 170) {
           e.hp -= 85;
@@ -3498,7 +3394,7 @@ export class GameSimulation {
     this.impulseSquish(1.42, 0.62);
     fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);
     fx.spawnParticles(p.x, p.y, 14, '#2ef79f', 190, 4.2, 480, true);
-    fx.spawnText(p.x, p.y - 26, `-${Math.round(amount)} HP`, '#ff3358', 17);
+    fx.spawnText(p.x, p.y - 26, `−${Math.round(amount)}`, '#ff3358', 17);
     if (knockY !== 0) p.vy = knockY;
 
     if (rpg.hp <= 0) {
@@ -3510,7 +3406,7 @@ export class GameSimulation {
         p.y = Math.max(195, Math.min(H * 0.48, p.y));
         p.vy = -310;
         fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-        fx.spawnText(p.x, p.y - 44, `RESERV-KÄRNA AKTIVERAD! (${rpg.lives} KVAR)`, '#ffbe3b', 20);
+        fx.spawnText(p.x, p.y - 44, rpg.lives === 1 ? 'Reservkärna: 1 liv kvar' : `Reservkärna: ${rpg.lives} liv kvar`, '#ffbe3b', 20);
       } else {
         rpg.hp = 0;
         this.mode = 'gameover';
@@ -3523,6 +3419,15 @@ export class GameSimulation {
       }
     }
     bus.emit('hud:dirty', undefined);
+  }
+
+  /** Leave from the pause menu. A save from the last outpost, if there is one, can still be resumed. */
+  abandonRun(): void {
+    if (!achievements.loadSuspendedRun()) saveStore.data.runsPlayed++;
+    saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
+    saveStore.save();
+    sfx.isPlaying = false;
+    this.mode = 'title';
   }
 
   saveCheckpointSuspend(): void {
@@ -3651,6 +3556,7 @@ export class GameSimulation {
       mirrorShieldReady: p.mirrorShieldCd <= 0,
       nearestEnemyX: bestE ? bestE.x : null,
       nearestEnemyY: bestE ? bestE.y : null,
+      species: saveStore.data.selectedClass,
     };
   }
 
@@ -3762,7 +3668,7 @@ export class GameSimulation {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
         ctx.font = '950 22px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`— ${dm} M —`, W / 2, stencilY);
+        ctx.fillText(`${dm} m`, W / 2, stencilY);
         ctx.restore();
       }
     }
@@ -3816,7 +3722,7 @@ export class GameSimulation {
         ctx.fillStyle = `rgba(199, 210, 254, ${(0.88 * pulse).toFixed(2)})`;
         ctx.font = '950 9.5px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('☄ STOMP-KROSS', pl.x + pl.w * 0.5, pl.y - 6);
+        ctx.fillText('Krossbar', pl.x + pl.w * 0.5, pl.y - 6);
         ctx.restore();
       }
     }
@@ -3859,7 +3765,7 @@ export class GameSimulation {
           ctx.font = '950 10.5px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = hasK ? '#2ef79f' : '#fde047';
-          ctx.fillText(hasK ? '🗝 ÖPPNA!' : `🔒 ${reqK} 🗝`, 0, -30 + Math.sin(this.time * 6) * 2.5);
+          ctx.fillText(hasK ? 'Öppna' : reqK > 1 ? `${reqK} nycklar` : 'Nyckel', 0, -30 + Math.sin(this.time * 6) * 2.5);
         }
       } else if (
         pr.type === 'tnt' ||
@@ -3899,7 +3805,7 @@ export class GameSimulation {
         ctx.fillStyle = '#fde047';
         ctx.font = '950 11px sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`🚩 DITT REKORD: ${this.prevBestDepthAtRunStart} m`, SHAFT_L + 24, recY - 8);
+        ctx.fillText(`Ditt rekord ${this.prevBestDepthAtRunStart} m`, SHAFT_L + 24, recY - 8);
         ctx.restore();
       }
     }
@@ -3988,7 +3894,7 @@ export class GameSimulation {
           ctx.font = '950 9.5px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = armoredSpikes ? '#fda4af' : '#6ee7b7';
-          ctx.fillText(armoredSpikes ? '🛡 PANSAR!' : '★ KROSSA!', e.x, e.y - 38);
+          ctx.fillText(armoredSpikes ? 'Pansar' : 'Krossa', e.x, e.y - 38);
         }
         ctx.restore();
       }
@@ -4572,7 +4478,7 @@ export class GameSimulation {
 
     if (this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro') {
       const gKey = input.glyph('interact');
-      const dKey = input.glyph('retractBridge');
+      const dKey = input.glyph('leave');
       ctx.save();
       if (this.checkpointPhase === 'lab_intro') {
         // Station 1: Left Wing — Holographic Gene-Mirror & Holo-Range Label
@@ -4585,10 +4491,10 @@ export class GameSimulation {
         ctx.fillStyle = '#e9d5ff';
         ctx.font = '950 10.5px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🧬 GEN-ARKIV & TROFÉER', SHAFT_L + 99, by - 56);
+        ctx.fillText('Genarkiv', SHAFT_L + 99, by - 56);
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '800 9.5px sans-serif';
-        ctx.fillText('HOLO-MÅL OVANFÖR ▲', SHAFT_L + 99, by - 36);
+        ctx.fillText('Övningsmål ovanför', SHAFT_L + 99, by - 36);
         ctx.fillStyle = '#ffbe3b';
         ctx.fillText(`HEAT PROTOKOLL: ${saveStore.data.activeHeatLevel}`, SHAFT_L + 99, by - 16);
 
@@ -4606,7 +4512,7 @@ export class GameSimulation {
         // Station 3: Pulsing Shaft 09 Drop Hatch Chevrons!
         ctx.fillStyle = 'rgba(255, 190, 59, 0.85)';
         ctx.font = '950 11px sans-serif';
-        ctx.fillText(`▼ STÖRTLUCKA SCHAKT 09 [${dKey}] ▼`, W / 2, by + 46);
+        ctx.fillText(`Störtlucka ${dKey}`, W / 2, by + 46);
       }
 
       // Dr. Kaelen's Ripperdoc Chair Hologram!
@@ -4619,10 +4525,10 @@ export class GameSimulation {
       ctx.fillStyle = '#2ef79f';
       ctx.font = '950 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`🦿 RIPPERDOC [${gKey}]`, W / 2 + 112, by - 48);
+      ctx.fillText(`Ripperdoc ${gKey}`, W / 2 + 112, by - 48);
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '800 10px sans-serif';
-      ctx.fillText('CYBERWARE • VAPEN • DNA', W / 2 + 112, by - 30);
+      ctx.fillText('Implantat och vapen', W / 2 + 112, by - 30);
       ctx.fillStyle = '#ffbe3b';
       ctx.fillText(`ÖPPNA LUCKAN [${dKey}]`, W / 2 + 112, by - 12);
       ctx.restore();
@@ -4658,12 +4564,12 @@ export class GameSimulation {
       ctx.textAlign = 'center';
       const py = ay - 16;
       ctx.fillStyle = 'rgba(4, 9, 20, 0.94)';
-      const tw = ctx.measureText(`👇 ${label}`).width + 20;
+      const tw = ctx.measureText(label).width + 20;
       rrect(ctx, tx - tw / 2, py - 15, tw, 23, 7);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(`👇 ${label}`, tx, py);
+      ctx.fillText(label, tx, py);
       ctx.restore();
     };
 
@@ -4673,16 +4579,16 @@ export class GameSimulation {
         drawHandAndArrow(
           targetEnemy.x,
           targetEnemy.y,
-          step === 'tut_lab_move_jump' ? `HOPPA PÅ MIG [${input.glyph('jump')}]` : `SKJUT [${input.glyph('fire')}]`,
+          step === 'tut_lab_move_jump' ? `Hoppa på mig: ${input.glyph('jump')}` : `Skjut: ${input.glyph('fire')}`,
           step === 'tut_lab_move_jump' ? '#2ef79f' : '#fb923c'
         );
       }
     } else if (step === 'tut_chest_wood') {
       const ch = this.worldProps.find((p) => !p.broken && p.type === 'chest_wood' && p.y > 40 && p.y < H - 40);
-      if (ch) drawHandAndArrow(ch.x, ch.y, 'ÖPPNA TRÄKISTAN (+GULD 🪙)', '#fde047');
+      if (ch) drawHandAndArrow(ch.x, ch.y, 'Öppna kistan', '#fde047');
     } else if (step === 'tut_key_pickup') {
       const ky = this.pickups.find((k) => k.kind === 'key' && k.y > 40 && k.y < H - 40);
-      if (ky) drawHandAndArrow(ky.x, ky.y, 'TA GRUVNYCKELN 🗝!', '#fde047');
+      if (ky) drawHandAndArrow(ky.x, ky.y, 'Ta nyckeln', '#fde047');
     } else if (step === 'tut_chest_locked') {
       const lch = this.worldProps.find(
         (p) => !p.broken && (p.type === 'chest_gold' || p.type === 'chest_cyber') && p.y > 40 && p.y < H - 40
@@ -4691,18 +4597,18 @@ export class GameSimulation {
         drawHandAndArrow(
           lch.x,
           lch.y,
-          rpg.keys > 0 ? 'ÖPPNA LÅST KISTA NU!' : 'KRÄVER 1 🗝 NYCKEL',
+          rpg.keys > 0 ? 'Öppna kistan' : 'Kräver en nyckel',
           lch.type === 'chest_cyber' ? '#38e8ff' : '#fde047'
         );
       }
     } else if (step === 'tut_shaft_beetle') {
       const bt = this.enemies.find((e) => !e.dead && e.type === 'beetle' && e.y > 60 && e.y < H - 40);
-      if (bt) drawHandAndArrow(bt.x, bt.y, `PANSRAD! VÄLT MED [${input.glyph('slam')}]`, '#ffbe3b');
+      if (bt) drawHandAndArrow(bt.x, bt.y, `Vält den med ${input.glyph('slam')}`, '#ffbe3b');
     } else if (step === 'tut_shaft_secret') {
       const sc = this.secrets.find((s) => !s.crackedOpen && s.y > 60 && s.y < H - 40);
       if (sc) {
         const sx = sc.side === 'L' ? SHAFT_L + 16 : SHAFT_R - 16;
-        drawHandAndArrow(sx, sc.y + sc.h * 0.5, `HEMLIG VÄGG! DASHA [${input.glyph('dash')}]`, '#2ef79f');
+        drawHandAndArrow(sx, sc.y + sc.h * 0.5, `Lönnrum, dasha med ${input.glyph('dash')}`, '#2ef79f');
       }
     }
   }
@@ -4816,7 +4722,7 @@ export class GameSimulation {
         ctx.font = '950 11.5px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(254, 202, 202, ${(0.65 + 0.35 * pulse).toFixed(2)})`;
-        ctx.fillText('⚠ VARNING: SÅGKROSSEN NÄRA — DYK NEDÅT! ⚠', W / 2, CEIL_SPIKE_H + 22);
+        ctx.fillText('Sågtaket är nära, dyk nedåt', W / 2, CEIL_SPIKE_H + 22);
         ctx.restore();
       }
     }

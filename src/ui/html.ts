@@ -1,0 +1,113 @@
+import type { LootKind, LootLine } from '../core/EventBus';
+import { input } from '../input/InputManager';
+import type { FullPlayerStats } from '../rpg/Progression';
+import { saveStore } from '../rpg/Progression';
+import type { StatLine } from '../rpg/StatLines';
+import { slimeware } from '../slimeware/SlimewareSystem';
+import { art } from './Art';
+import { icon, IconName, say } from './Icons';
+import type { Offer, Price } from './LabEconomy';
+
+/** Small pieces of markup shared by the screens. */
+
+export function num(n: number): string {
+  // Narrow no-break space between thousands, as Swedish numbers are written.
+  return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+}
+
+export function price(p: Price): string {
+  return [
+    p.gold ? `${icon('coin')}<span>${num(p.gold)}</span>` : '',
+    p.shards ? `${icon('shard')}<span>${num(p.shards)}</span>` : '',
+  ].join('');
+}
+
+export function pips(on: number, total: number): string {
+  let out = '<span class="pips">';
+  for (let i = 0; i < total; i++) out += `<i${i < on ? ' class="on"' : ''}></i>`;
+  return `${out}</span>`;
+}
+
+export function badge(n: number): string {
+  return n > 0 ? `<span class="badge num">${n}</span>` : '';
+}
+
+export function meter(value: number, cls = ''): string {
+  return `<div class="meter ${cls}" style="--v:${Math.max(0, Math.min(1, value)).toFixed(3)}"><i></i></div>`;
+}
+
+export function loot(gold: number, shards: number, blueprint = false): string {
+  return `<span class="loot num"><span>${icon('coin')}${num(gold)}</span><span>${icon('shard')}${num(shards)}</span>${
+    blueprint ? `<span title="Ritning">${icon('blueprint')}</span>` : ''
+  }</span>`;
+}
+
+const LOOT: Record<LootKind, { art: string; name: string }> = {
+  gold: { art: 'cur_gold', name: 'guld' },
+  shards: { art: 'cur_shards', name: 'skärvor' },
+  gems: { art: 'cur_gems', name: 'kristaller' },
+  keys: { art: 'cur_key', name: 'nyckel' },
+  hp: { art: 'cur_hp', name: 'HP' },
+  lives: { art: 'cur_life', name: 'liv' },
+  blueprint: { art: 'blueprint', name: 'ritning' },
+};
+
+export function lootRow(lines: readonly LootLine[]): string {
+  return `<ul class="lootrow">${lines
+    .map((l, i) => `<li style="--i:${i}">${art(LOOT[l.kind].art)}<b class="num">+${num(l.amount)}</b><span>${LOOT[l.kind].name}</span></li>`)
+    .join('')}</ul>`;
+}
+
+export function statList(lines: readonly StatLine[]): string {
+  const glyph: Record<StatLine['tone'], IconName> = { up: 'up', down: 'down', neutral: 'dot' };
+  return `<ul class="stat-diff-list">${lines
+    .map((l) => `<li class="stat-line is-${l.tone}">${icon(glyph[l.tone])}<span>${say(l.text)}</span></li>`)
+    .join('')}</ul>`;
+}
+
+/** The main button of a detail panel, straight from what the economy offers. */
+export function offerButton(offer: Offer, act: string, arg: string, nav?: string): string {
+  const off = offer.action === 'none' || offer.action === 'blocked' || !offer.affordable;
+  const tone = off ? '' : offer.action === 'equip' ? 'btn--go' : 'btn--gold';
+  return `<button type="button" class="btn ${tone} btn--wide" data-act="${act}" data-arg="${arg}"${nav ? ` data-nav="${nav}"` : ''}${
+    off ? ' aria-disabled="true"' : ''
+  }><span>${offer.label}</span>${offer.price ? `<span class="btn__cost">${price(offer.price)}</span>` : ''}</button>`;
+}
+
+export function wallet(): string {
+  return `<div class="wallet" aria-label="Plånbok">
+    <span class="wallet__item" title="Guld">${icon('coin')}<b>${num(saveStore.data.gold)}</b></span>
+    <span class="wallet__item" title="Kärnskärvor">${icon('shard')}<b>${num(saveStore.data.coreShards)}</b></span>
+  </div>`;
+}
+
+export function weaponName(stats: FullPlayerStats): string {
+  if (stats.sw.weaponKind === 'pistol') {
+    return stats.pistolMk >= 5 ? 'Guldmagnum' : stats.pistolMk >= 3 ? 'Dubbelpistol' : 'Gruvpistol';
+  }
+  return slimeware.getEquipped('weapon').name;
+}
+
+export function weaponMk(stats: FullPlayerStats): number {
+  return stats.sw.weaponKind === 'pistol' ? stats.pistolMk : slimeware.getLevel(slimeware.equipped.weapon);
+}
+
+/** "54 → 63" when a value changes, or just the value. */
+export function statRow(iconName: IconName, label: string, now: number, next = now, unit = '', digits = 0): string {
+  const f = (v: number) => (digits ? v.toFixed(digits).replace('.', ',') : num(Math.round(v))) + (unit ? `\u00a0${unit}` : '');
+  const changed = f(now) !== f(next);
+  return `<li class="${changed ? (next > now ? 'is-better' : 'is-worse') : ''}">${icon(iconName)}<span>${label}</span><b class="num">${
+    changed ? `<s>${f(now)}</s>${icon('next')}${f(next)}` : f(now)
+  }</b></li>`;
+}
+
+export function key(name: string): string {
+  const g = input.glyph(name);
+  return g ? `<kbd>${g}</kbd>` : '';
+}
+
+/** The row at the bottom that says what the buttons do. Hidden on touch, where they are visible. */
+export function hints(...pairs: readonly (readonly [string, string])[]): string {
+  if (input.device === 'touch') return '<footer class="hints"></footer>';
+  return `<footer class="hints">${pairs.map(([k, label]) => `<span>${key(k)}${label}</span>`).join('')}</footer>`;
+}

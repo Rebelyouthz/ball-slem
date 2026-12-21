@@ -1,0 +1,213 @@
+import { sfx } from '../../../audio/AudioEngine';
+import { compareImplantStats } from '../../../rpg/StatLines';
+import { readSheet, sheetWithImplant, VexSheet } from '../../../rpg/VexSheet';
+import {
+  IMPLANT_CATALOG,
+  ImplantDef,
+  RARITY_COLORS,
+  RARITY_LABELS,
+  slimeware,
+  SLOT_LABELS,
+  SlimewareSlot,
+} from '../../../slimeware/SlimewareSystem';
+import { art } from '../../Art';
+import { offerButton, pips, price, statList, statRow } from '../../html';
+import { icon } from '../../Icons';
+import { IMPLANT_MAX_MK, implantOffer, Outcome, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
+import { CatalogView } from './CatalogView';
+
+/** Shared by weapons and body parts: same rules, same rows, same detail panel. */
+abstract class ImplantView extends CatalogView<ImplantDef> {
+  protected abstract slot: SlimewareSlot;
+  protected abstract scope: ScanScope;
+
+  protected items(): readonly ImplantDef[] {
+    // What Vex owns first, then what can be built, then what is still to be found.
+    const rank = (d: ImplantDef) => (slimeware.unlocked.has(d.id) ? 0 : slimeware.hasBlueprint(d.id) ? 1 : 2);
+    return IMPLANT_CATALOG.filter((d) => d.slot === this.slot)
+      .map((d, i) => ({ d, k: rank(d) * 100 + i }))
+      .sort((a, b) => a.k - b.k)
+      .map((x) => x.d);
+  }
+
+  protected currentId(): string {
+    return slimeware.equipped[this.slot];
+  }
+
+  protected row(d: ImplantDef): string {
+    const known = slimeware.hasBlueprint(d.id);
+    const offer = implantOffer(d);
+    const worn = slimeware.equipped[this.slot] === d.id;
+    const state = worn
+      ? `<span class="row__state is-worn">${icon('check')}Används</span>`
+      : slimeware.unlocked.has(d.id)
+        ? '<span class="row__state">Ägd</span>'
+        : known
+          ? `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${offer.price ? price(offer.price) : 'För tung'}</span>`
+          : `<span class="row__state">${icon('blueprint')}Saknas</span>`;
+    return `<span class="row__art${known ? '' : ' is-unknown'}" style="--accent:${d.color}">${art(d.id)}</span>
+      <span class="row__text"><b>${d.name}</b>${
+        slimeware.unlocked.has(d.id) && (d.chromeLoad > 0 || d.id === 'wpn_pistol')
+          ? pips(slimeware.getLevel(d.id), IMPLANT_MAX_MK)
+          : `<span style="color:${RARITY_COLORS[d.rarity]}">${RARITY_LABELS[d.rarity]}</span>`
+      }</span>${state}`;
+  }
+
+  protected detail(d: ImplantDef): string {
+    const offer = implantOffer(d);
+    const known = slimeware.hasBlueprint(d.id);
+    return `
+      <header class="detail__head" style="--accent:${d.color}">
+        <span class="detail__art${known ? '' : ' is-unknown'}">${art(d.id)}</span>
+        <p style="color:${RARITY_COLORS[d.rarity]}">${RARITY_LABELS[d.rarity]}${d.chromeLoad ? ` <span>${d.chromeLoad} MW</span>` : ''}</p>
+        <h2>${d.name}</h2>
+      </header>
+      <div class="detail__body scroll">${statList(compareImplantStats(d))}</div>
+      <footer class="detail__foot">
+        ${known ? '' : '<p class="note">Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.</p>'}
+        ${offerButton(offer, 'use', d.id, 'use')}
+      </footer>`;
+  }
+
+  protected listFoot(): string {
+    const s = scanOffer(this.scope);
+    return `<footer class="catalog__foot">
+      <button type="button" class="btn btn--wide${s.left && s.affordable ? '' : ' is-off'}" data-act="scan" data-nav="scan"${s.left && s.affordable ? '' : ' aria-disabled="true"'}>
+        ${icon('blueprint')}<span>${s.label}</span>${s.left ? `<span class="btn__cost">${price(s.price!)}</span>` : ''}</button></footer>`;
+  }
+
+  protected show(d: ImplantDef | null): void {
+    this.host.doll.preview(d, !d || slimeware.hasBlueprint(d.id));
+    this.numbers(d ? sheetWithImplantSafe(d) : readSheet());
+  }
+
+  protected abstract numbers(next: VexSheet): void;
+
+  protected use(d: ImplantDef): Outcome {
+    return useImplant(d.id);
+  }
+
+  protected colorOf(d: ImplantDef): string {
+    return d.color;
+  }
+
+  act(act: string, arg: string, _el?: HTMLElement): void {
+    if (act !== 'scan') {
+      super.act(act, arg);
+      return;
+    }
+    const res = scanBlueprint(this.scope);
+    if (!res.ok) {
+      this.host.refuse(res.reason);
+      return;
+    }
+    sfx.playSkillUnlock();
+    this.refresh();
+    if (res.ceremony) this.host.celebrate(res.ceremony);
+  }
+}
+
+/** Trimming an implant that is already at the top changes nothing. */
+function sheetWithImplantSafe(d: ImplantDef): VexSheet {
+  const worn = slimeware.equipped[d.slot] === d.id;
+  return worn && implantOffer(d).action !== 'upgrade' ? readSheet() : sheetWithImplant(d);
+}
+
+/** Weapons on a firing range, with the numbers that matter in the shaft. */
+export class ArmoryView extends ImplantView {
+  protected slot: SlimewareSlot = 'weapon';
+  protected scope: ScanScope = 'weapon';
+
+  enter(): void {
+    this.host.doll.setMode('armory', '#ffb04a');
+  }
+
+  protected listTitle(): string {
+    return `<h2 class="section-title">${icon('gun')}Vapen</h2>`;
+  }
+
+  protected stage(): string {
+    return '<ul class="sheet sheet--row" data-ref="sheet"></ul>';
+  }
+
+  protected numbers(next: VexSheet): void {
+    const now = readSheet();
+    this.root.querySelector('[data-ref="sheet"]')!.innerHTML = [
+      statRow('target', 'Skada per sekund', now.dps, next.dps),
+      statRow('burst', 'Skada per salva', now.damage, next.damage),
+      statRow('clock', 'Salvor per sekund', now.shotsPerSecond, next.shotsPerSecond, '', 1),
+      statRow('star', 'Kritisk chans', now.crit, next.crit, '%'),
+      statRow('up', 'Rekyllyft', now.lift, next.lift, '%'),
+    ].join('');
+  }
+}
+
+const LEFT: readonly SlimewareSlot[] = ['optics', 'core', 'thrusters'];
+const RIGHT: readonly SlimewareSlot[] = ['membrane', 'weapon', 'wetware'];
+
+/** The operating table: pick a body part on Vex, then what goes in it. */
+export class RipperView extends ImplantView {
+  protected slot: SlimewareSlot = 'core';
+  protected scope: ScanScope = 'body';
+  protected listId = 'implant-list';
+
+  enter(): void {
+    this.host.doll.setMode('ripper', '#5fd9f5');
+  }
+
+  protected listTitle(): string {
+    const s = SLOT_LABELS[this.slot];
+    return `<h2 class="section-title">${icon(s.icon)}${s.title}<small>${s.role}</small></h2>`;
+  }
+
+  protected stage(): string {
+    const side = (slots: readonly SlimewareSlot[], cls: string) =>
+      `<div class="slots slots--${cls}">${slots.map((s) => this.slotButton(s)).join('')}</div>`;
+    return `${side(LEFT, 'left')}${side(RIGHT, 'right')}<div class="load" data-ref="load"></div>`;
+  }
+
+  private slotButton(slot: SlimewareSlot): string {
+    const worn = slimeware.getEquipped(slot);
+    const more = IMPLANT_CATALOG.some((d) => {
+      if (d.slot !== slot || slot === 'weapon') return false;
+      const o = implantOffer(d);
+      return (o.action === 'upgrade' || o.action === 'unlock') && o.affordable;
+    });
+    return `<button type="button" class="slot${slot === this.slot ? ' is-on' : ''}" style="--accent:${worn.color}" data-act="slot" data-arg="${slot}" data-nav="slot-${slot}">
+      <span class="slot__art">${art(worn.id)}${more ? '<i class="slot__dot"></i>' : ''}</span><span><small>${SLOT_LABELS[slot].title}</small><b>${worn.name}</b></span></button>`;
+  }
+
+  mounted(root: HTMLElement): void {
+    super.mounted(root);
+    const els = [...root.querySelectorAll<HTMLElement>('.slot')].map((el) => ({ slot: el.dataset.arg as SlimewareSlot, el }));
+    this.host.doll.linkSlots(els, this.slot);
+  }
+
+  protected numbers(next: VexSheet): void {
+    const now = readSheet();
+    const max = 150;
+    const over = next.load > next.tolerance;
+    const delta = next.load - now.load;
+    this.root.querySelector('[data-ref="load"]')!.innerHTML = `
+      <p><b>Belastning</b><span class="num${over ? ' is-over' : ''}">${Math.round(next.load)} / ${Math.round(next.tolerance)} MW${
+        delta ? ` <small>${delta > 0 ? '+' : '−'}${Math.abs(delta)}</small>` : ''
+      }</span></p>
+      <div class="load__bar${over ? ' is-over' : ''}" style="--now:${Math.min(1, now.load / max)};--next:${Math.min(1, next.load / max)};--safe:${Math.min(1, next.tolerance / max)}"><i></i><u></u><s></s></div>
+      <p class="load__hint">${over ? 'Över toleransen: mer kraft, men kroppen överhettas i strid.' : 'Under toleransen är kromet helt säkert.'}</p>`;
+  }
+
+  act(act: string, arg: string): void {
+    if (act !== 'slot') {
+      super.act(act, arg);
+      return;
+    }
+    if (arg === 'weapon') {
+      this.host.openLab('armory');
+      return;
+    }
+    sfx.playUiMove();
+    this.slot = arg as SlimewareSlot;
+    this.selected = '';
+    this.refresh();
+  }
+}

@@ -1,12 +1,24 @@
-import { StatLine } from '../rendering/MenuArtwork';
+import type { StatLine } from '../rpg/StatLines';
+import type { RewardChestTier } from '../rpg/StoryAndRewards';
+
+export type LootKind = 'gold' | 'shards' | 'gems' | 'keys' | 'hp' | 'lives' | 'blueprint';
+
+export interface LootLine {
+  kind: LootKind;
+  amount: number;
+}
 
 export interface RewardShowcasePayload {
   category: string;
   title: string;
   subtitle: string;
-  svgHtml: string;
+  /** Id of the picture in `src/assets/art`. */
+  art: string;
+  /** Opens this chest before the content is shown. */
+  chest?: RewardChestTier;
   accentColor: string;
   tier?: 'standard' | 'epic' | 'iconic';
+  loot?: LootLine[];
   stats: StatLine[];
 }
 

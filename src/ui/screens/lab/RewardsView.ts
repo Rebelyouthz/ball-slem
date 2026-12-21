@@ -1,0 +1,79 @@
+import { ACHIEVEMENTS, achievements } from '../../../platform/Achievements';
+import { saveStore } from '../../../rpg/Progression';
+import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES, storyRewards } from '../../../rpg/StoryAndRewards';
+import { art, chestArt } from '../../Art';
+import { CHEST_COLOR, claimEverything, claimLogin, claimMilestone } from '../../Claims';
+import { loot, meter, num } from '../../html';
+import { icon } from '../../Icons';
+import { LabView } from './LabView';
+
+/** Everything that is handed out for showing up, getting deep and earning trophies. */
+export class RewardsView extends LabView {
+  private waiting(): { login: number; depth: number; trophies: number } {
+    return {
+      login: DAILY_LOGIN_REWARDS.filter((d) => storyRewards.canClaimLoginDay(d.day)).length,
+      depth: MILESTONE_CHEST_NODES.filter((m) => storyRewards.canClaimMilestone(m.id)).length,
+      trophies: ACHIEVEMENTS.filter((a) => storyRewards.canClaimAchievementReward(a.id)).length,
+    };
+  }
+
+  startFocus(): string {
+    const w = this.waiting();
+    return w.login + w.depth + w.trophies > 0 ? 'claim-all' : 'trophies';
+  }
+
+  html(): string {
+    const w = this.waiting();
+    const total = w.login + w.depth + w.trophies;
+    const claimedDays = saveStore.data.claimedLoginDays ?? [];
+    const claimedMs = saveStore.data.claimedMilestones ?? [];
+    const best = saveStore.data.bestDepth;
+    return `
+      <div class="rewards scroll" data-keep="rewards">
+        <section class="plate rewards__all${total ? ' is-ready' : ''}">
+          <p>${total ? `<b class="num">${total}</b> ${total === 1 ? 'belöning väntar' : 'belöningar väntar'}` : 'Allt är hämtat. Dyk djupare för nästa kista.'}</p>
+          ${total ? '<button type="button" class="btn btn--gold" data-act="all" data-nav="claim-all"><span>Hämta allt</span></button>' : ''}
+        </section>
+        <section>
+          <h3 class="section-title">${icon('calendar')}Veckans kistor<small>En ny varje dag du spelar</small></h3>
+          <ol class="week">${DAILY_LOGIN_REWARDS.map((d) => {
+            const done = claimedDays.includes(d.day);
+            const ready = storyRewards.canClaimLoginDay(d.day);
+            return `<li><button type="button" class="day${done ? ' is-done' : ''}${ready ? ' is-ready' : ''}" style="--accent:${CHEST_COLOR[d.chestTier]}" data-act="login" data-arg="${d.day}" data-nav="day-${d.day}"${ready ? '' : ' aria-disabled="true"'}>
+              <small>Dag ${d.day}</small>${chestArt(d.chestTier, done)}<b>${done ? 'Hämtad' : d.title}</b>${loot(d.gold, d.shards, d.grantsBlueprint)}</button></li>`;
+          }).join('')}</ol>
+        </section>
+        <section>
+          <h3 class="section-title">${icon('down')}Djupkistor<small>Ditt rekord är ${num(best)} m</small></h3>
+          <ol class="road scroll" data-keep="road">${MILESTONE_CHEST_NODES.map((m, i) => {
+            const done = claimedMs.includes(m.id);
+            const ready = storyRewards.canClaimMilestone(m.id);
+            const from = i ? MILESTONE_CHEST_NODES[i - 1].depthReq : 0;
+            return `<li style="--v:${Math.max(0, Math.min(1, (best - from) / (m.depthReq - from)))}"><button type="button" class="day${done ? ' is-done' : ''}${ready ? ' is-ready' : ''}" style="--accent:${CHEST_COLOR[m.chestTier]}" data-act="milestone" data-arg="${m.id}" data-nav="ms-${m.id}"${ready ? '' : ' aria-disabled="true"'}>
+              ${chestArt(m.chestTier, done)}<b class="num">${m.title}</b>${loot(m.gold, m.shards, m.grantsBlueprint)}</button></li>`;
+          }).join('')}</ol>
+        </section>
+        <section class="plate trophies-line">
+          ${art('medal_gold')}
+          <div><h4>Troféer</h4><p>${achievements.unlocked.size} av ${ACHIEVEMENTS.length} hittade</p>${meter(achievements.unlocked.size / ACHIEVEMENTS.length)}</div>
+          <button type="button" class="btn" data-act="trophies" data-nav="trophies"><span>Öppna arkivet</span>${icon('next')}</button>
+        </section>
+      </div>`;
+  }
+
+  act(act: string, arg: string): void {
+    if (act === 'trophies') {
+      this.host.openCodex('trophies');
+      return;
+    }
+    const payload =
+      act === 'all' ? claimEverything() : act === 'login' ? claimLogin(Number(arg)) : act === 'milestone' ? claimMilestone(arg) : null;
+    if (!payload) {
+      if (act === 'login') this.host.refuse('Kistan öppnar en annan dag');
+      else if (act === 'milestone') this.host.refuse('Nå djupet först');
+      return;
+    }
+    this.refresh();
+    this.host.celebrate(payload);
+  }
+}

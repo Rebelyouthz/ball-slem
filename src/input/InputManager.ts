@@ -21,98 +21,42 @@ export type ActionName =
   | 'menuConfirm'
   | 'menuBack'
   | 'menuTabPrev'
-  | 'menuTabNext';
+  | 'menuTabNext'
+  | 'pick1'
+  | 'pick2'
+  | 'pick3';
 
+/** What each control is called on the device in use. */
 const GLYPHS: Record<InputDevice, Record<string, string>> = {
   kb: {
-    move: 'WASD / PILAR',
-    jump: 'SPACE / W',
-    dash: 'SHIFT',
-    slam: 'CTRL / X',
-    grapple: 'Q / HÖGERMUS',
-    chrono: 'F / C',
-    fire: 'VÄNSTERMUS',
-    interact: 'E',
-    retractBridge: 'ENTER',
-    pause: 'ESC',
-    tabPrev: 'Q',
-    tabNext: 'R',
-    deviceLabel: '⌨ TANGENTBORD + MUS',
+    move: 'A D', jump: 'Space', dash: 'Shift', slam: 'Ctrl', grapple: 'Q', chrono: 'F', fire: 'Vänsterklick', interact: 'E',
+    pause: 'Esc', confirm: 'Enter', back: 'Esc', tabPrev: 'Q', tabNext: 'R', leave: 'Enter', nav: 'Piltangenter',
+    deviceLabel: 'Tangentbord och mus',
   },
   ally: {
-    move: 'VÄNSTERSPAK',
-    jump: 'A',
-    dash: 'X / LT',
-    slam: 'B',
-    grapple: 'LB',
-    chrono: 'RB',
-    fire: 'RT',
-    interact: 'Y',
-    retractBridge: 'MENU / X',
-    pause: 'MENU',
-    tabPrev: 'LB',
-    tabNext: 'RB',
-    deviceLabel: '🎮 ROG ALLY X',
+    move: 'Vänster spak', jump: 'A', dash: 'X', slam: 'B', grapple: 'LB', chrono: 'RB', fire: 'RT', interact: 'Y',
+    pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
+    deviceLabel: 'ROG Ally',
   },
   xbox: {
-    move: 'VÄNSTERSPAK',
-    jump: 'A',
-    dash: 'X / LT',
-    slam: 'B',
-    grapple: 'LB',
-    chrono: 'RB',
-    fire: 'RT',
-    interact: 'Y',
-    retractBridge: 'START / X',
-    pause: 'MENU',
-    tabPrev: 'LB',
-    tabNext: 'RB',
-    deviceLabel: '🎮 XBOX / XINPUT',
+    move: 'Vänster spak', jump: 'A', dash: 'X', slam: 'B', grapple: 'LB', chrono: 'RB', fire: 'RT', interact: 'Y',
+    pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
+    deviceLabel: 'Xbox-kontroll',
   },
   ps: {
-    move: 'VÄNSTERSPAK',
-    jump: '✕',
-    dash: '□ / L2',
-    slam: '○',
-    grapple: 'L1',
-    chrono: 'R1',
-    fire: 'R2',
-    interact: '△',
-    retractBridge: 'OPTIONS / □',
-    pause: 'OPTIONS',
-    tabPrev: 'L1',
-    tabNext: 'R1',
-    deviceLabel: '🎮 PS4 DUALSHOCK',
+    move: 'Vänster spak', jump: '✕', dash: '□', slam: '○', grapple: 'L1', chrono: 'R1', fire: 'R2', interact: '△',
+    pause: 'Options', confirm: '✕', back: '○', tabPrev: 'L1', tabNext: 'R1', leave: '□', nav: 'Styrkors',
+    deviceLabel: 'PlayStation-kontroll',
   },
   ipega: {
-    move: 'VÄNSTERSPAK / D-PAD',
-    jump: 'A',
-    dash: 'X / L2',
-    slam: 'B',
-    grapple: 'L1',
-    chrono: 'R1',
-    fire: 'R2',
-    interact: 'Y',
-    retractBridge: 'START / X',
-    pause: 'START',
-    tabPrev: 'L1',
-    tabNext: 'R1',
-    deviceLabel: '🎮 IPEGA CONTROLLER',
+    move: 'Vänster spak', jump: 'A', dash: 'X', slam: 'B', grapple: 'L1', chrono: 'R1', fire: 'R2', interact: 'Y',
+    pause: 'Start', confirm: 'A', back: 'B', tabPrev: 'L1', tabNext: 'R1', leave: 'X', nav: 'Styrkors',
+    deviceLabel: 'iPega-kontroll',
   },
   touch: {
-    move: '◀ / ▶',
-    jump: 'HOPP ▲',
-    dash: 'DASH',
-    slam: 'DYK ▼',
-    grapple: 'WHIP',
-    chrono: 'KRONO',
-    fire: 'ELD',
-    interact: 'RIPPER',
-    retractBridge: 'FALL!',
-    pause: 'PAUS',
-    tabPrev: '◀',
-    tabNext: '▶',
-    deviceLabel: '📱 TOUCH',
+    move: 'Pilarna', jump: 'Hopp', dash: 'Dash', slam: 'Ner', grapple: 'Lina', chrono: 'Parera', fire: 'Eld', interact: 'Tryck',
+    pause: 'Paus', confirm: 'Tryck', back: 'Tillbaka', tabPrev: '', tabNext: '', leave: '', nav: '',
+    deviceLabel: 'Pekskärm',
   },
 };
 
@@ -120,7 +64,7 @@ export class InputManager {
   public device: InputDevice = 'kb';
   public profileOverride: ControllerProfileOverride = 'auto';
   public hapticsEnabled = true;
-  public detectedGamepadName = 'Ingen handkontroll upptäckt ännu';
+  public detectedGamepadName = '';
 
   // Continuous Axes
   public moveX = 0;
@@ -192,6 +136,9 @@ export class InputManager {
           this.queue('menuBack');
         }
         if (e.code === 'Backspace') this.queue('menuBack');
+        if (e.code === 'Digit1' || e.code === 'Numpad1') this.queue('pick1');
+        if (e.code === 'Digit2' || e.code === 'Numpad2') this.queue('pick2');
+        if (e.code === 'Digit3' || e.code === 'Numpad3') this.queue('pick3');
         if (e.code === 'ArrowUp' || e.code === 'KeyW') this.queue('menuUp');
         if (e.code === 'ArrowDown' || e.code === 'KeyS') this.queue('menuDown');
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.queue('menuLeft');
@@ -309,11 +256,6 @@ export class InputManager {
   }
 
   private setDevice(dev: InputDevice): void {
-    // Automatically hide touch overlay whenever ROG Ally X / PS4 / iPega / KB+Mouse is active!
-    const touchEl = document.getElementById('touch-controls');
-    if (touchEl) {
-      touchEl.classList.toggle('active', dev === 'touch');
-    }
     if (this.device === dev) return;
     if (dev !== 'kb') this.mouseActive = false;
     this.device = dev;

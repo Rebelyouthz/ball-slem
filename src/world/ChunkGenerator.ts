@@ -126,17 +126,17 @@ export type EnemyType =
 export type EliteAffix = 'none' | 'overclocked' | 'vampiric' | 'shielded';
 
 export const ENEMY_INFO: Record<EnemyType, { name: string; role: string; counter: string }> = {
-  spider:  { name: 'Gruvspindel',       role: 'Snabb utfallsjägare',      counter: 'Hurricane Flip eller Hagelrekyl' },
-  bat:     { name: 'Abyssal Fladdermus',role: 'Sonisk luftdykare',        counter: 'Kedja luft-stomps för hög Combo!' },
-  beetle:  { name: 'Kristallskalbagge', role: 'Taggigt ryggpansar',       counter: 'Vält med chockvåg, Meteor [B] eller Railgun!' },
-  crawler: { name: 'Giftig Gruvlarv',   role: 'Exploderar i syra vid död',counter: 'Studsa direkt vidare efter kill!' },
-  drone:   { name: 'Magma Saw-Drone',   role: 'Låser laser & rusar',      counter: 'Tajma Hurricane Flip för att parera!' },
-  turret:  { name: 'Kryo-Turret',       role: 'Skjuter frysande isklot',  counter: 'Du kan studsa ovanpå själva iskloten!' },
-  spore:   { name: 'Spore-Ballong',     role: 'Levande luft-trampolin',   counter: 'Ger +40% superstuds över avgrunder!' },
-  mech:    { name: 'Sköld-Vakt Mech',   role: 'Riktad frontsköld',        counter: 'Dasha bakom eller kapa med Parasite Jack!' },
-  leech:   { name: 'Void-Igel',         role: 'Suger bort Overdrive Fever',counter: 'Skaka loss direkt med en Vector-Dash!' },
-  prism:   { name: 'Prisma-Sniper',     role: 'Avfyrar snabba laserklot', counter: 'Reflektera skotten med Chrono-Parry [RB]!' },
-  mimic:   { name: 'Kristall-Mimic',    role: 'Förklädd skattfälla',      counter: 'Dubbelt kristallbyte när den krossas!' },
+  spider:  { name: 'Gruvspindel',      role: 'Gör snabba utfall',              counter: 'Flippa på den eller skjut med hagel' },
+  bat:     { name: 'Fladdermus',       role: 'Dyker uppifrån',                 counter: 'Studsa på flera i rad för hög combo' },
+  beetle:  { name: 'Kristallskalbagge', role: 'Taggar på ryggen',              counter: 'Vält den med chockvåg eller stomp-dash' },
+  crawler: { name: 'Giftlarv',         role: 'Lämnar syra när den dör',        counter: 'Studsa vidare direkt' },
+  drone:   { name: 'Sågdrönare',       role: 'Siktar och rusar',               counter: 'Flippa precis när den kommer' },
+  turret:  { name: 'Kryotorn',         role: 'Skjuter isklot',                 counter: 'Isklotet går att studsa på' },
+  spore:   { name: 'Sporballong',      role: 'Ofarlig studsmatta',             counter: 'Hoppa på den för ett superhopp' },
+  mech:    { name: 'Sköldvakt',        role: 'Sköld framåt',                   counter: 'Dasha förbi och ta den bakifrån' },
+  leech:   { name: 'Tomrumsigel',      role: 'Suger ut Overdrive',             counter: 'Dasha så släpper den' },
+  prism:   { name: 'Prismaskytt',      role: 'Snabba laserklot',               counter: 'Parera skotten tillbaka' },
+  mimic:   { name: 'Kristallmimik',    role: 'Ser ut som en skatt',            counter: 'Krossa den för dubbla kristaller' },
 };
 
 export interface Enemy {
@@ -195,12 +195,12 @@ export interface BossEntity {
 }
 
 export const BOSS_ROSTER: readonly { depth: number; name: string; hp: number }[] = [
-  { depth: 350,  name: 'BORR-VÄKTAREN MK-IV // SCHAKTBOSS',      hp: 350 },
-  { depth: 800,  name: 'KRYO-MATRIARKEN // ARACHNO-ZERO',        hp: 620 },
-  { depth: 1350, name: 'ALKEMIST-KOLOSSEN // SYRAKOKAREN',       hp: 960 },
-  { depth: 1950, name: 'VULKAN-SMEDEN // VULCAN-CORE',           hp: 1420 },
-  { depth: 2550, name: 'PRISMA-SERAFEN // SPEGELVÄKTAREN',       hp: 1950 },
-  { depth: 3000, name: 'OVERSEER-9 // PROJEKT OMEGA (SLUTBOSS)', hp: 2800 },
+  { depth: 350,  name: 'Borrväktaren',      hp: 350 },
+  { depth: 800,  name: 'Kryomatriarken',        hp: 620 },
+  { depth: 1350, name: 'Alkemistkolossen',       hp: 960 },
+  { depth: 1950, name: 'Vulkansmeden',           hp: 1420 },
+  { depth: 2550, name: 'Prismaserafen',       hp: 1950 },
+  { depth: 3000, name: 'Overseer-9', hp: 2800 },
 ];
 
 export function makePlatform(

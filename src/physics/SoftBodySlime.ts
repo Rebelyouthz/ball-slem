@@ -1,15 +1,42 @@
 import { SHAFT_L, SHAFT_R, CEIL_SPIKE_H } from '../core/Constants';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
+import { rgba } from '../rendering/GlowSprites';
+import {
+  drawCore,
+  drawCrest,
+  drawMembrane,
+  drawMirrorShield,
+  drawOptic,
+  drawSawBlade,
+  drawThrusters,
+  drawWeapon,
+  drawWetware,
+} from '../rendering/SlimeGear';
 
 /**
- * ★ 16-NODE XPBD SOFT-BODY SLIME + SUPER MARIO FLIP-SPIN & 5-STAGE VISUAL EVOLUTION ★
- * - Zero whiteout glow: crisp selective dark outline, rich translucent depth gradient, wet specular highlight!
- * - True full-body Super Mario Bros Somersault & Corkscrew Flip-Spin ("Flipsnurr"): eyes, mouth, core, fins,
- *   and cyber-barrel rotate head-over-heels 360°–1080° with helical spin-ribbons & star-sparks!
- * - Visibly starts humble & weak (Stage 0) and physically grows thruster wing-pods, internal bio-circuits,
- *   subdermal armor plates, and multi-coil weapon shrouds as you upgrade Vex (Stages 1..4)!
+ * Vex: a soft body of sprung contour nodes, painted as translucent gel with whatever cyberware
+ * is equipped. The same painter draws the shaft, the title screen and the paper doll.
  */
 const NODES = 16;
+const COS = Float32Array.from({ length: NODES }, (_, i) => Math.cos((i / NODES) * Math.PI * 2));
+const SIN = Float32Array.from({ length: NODES }, (_, i) => Math.sin((i / NODES) * Math.PI * 2));
+
+interface GelPalette {
+  hi: string;
+  mid: string;
+  deep: string;
+  outline: string;
+  rim: string;
+}
+
+/** Every playable species has its own gel. Missing species fall back to the original green. */
+const SPECIES_GEL: Record<string, GelPalette> = {
+  vex01: { hi: '#34d399', mid: '#059669', deep: '#064e3b', outline: '#021c15', rim: '#6ee7b7' },
+  obsidian: { hi: '#8d93f5', mid: '#454aa8', deep: '#1c1d4c', outline: '#0a0a20', rim: '#c3c8ff' },
+  volt9: { hi: '#5ce6f7', mid: '#0b8fae', deep: '#0b3f55', outline: '#03161f', rim: '#b2f5ff' },
+  myco: { hi: '#b6e34a', mid: '#5c8f10', deep: '#2b470a', outline: '#0f1a03', rim: '#dcf79a' },
+  chronozero: { hi: '#ffd166', mid: '#c27a12', deep: '#5c3208', outline: '#1f0f02', rim: '#ffe9ad' },
+};
 
 export interface SlimeRenderState {
   x: number;
@@ -48,22 +75,34 @@ export interface SlimeRenderState {
   mirrorShieldReady: boolean;
   nearestEnemyX: number | null;
   nearestEnemyY: number | null;
+  species?: string;
 }
 
 export class SoftBodySlimeRenderer {
   private radOffset = new Float32Array(NODES);
   private radVel = new Float32Array(NODES);
+  private px = new Float32Array(NODES);
+  private py = new Float32Array(NODES);
 
   updateMembrane(dt: number, s: SlimeRenderState): void {
     const speed = Math.hypot(s.vx, s.vy);
     const moveAng = Math.atan2(s.vy, s.vx);
+    const wobble = 0.6 + Math.min(1, speed / 400) * 0.9;
+    const phase = performance.now() * 0.006;
     for (let i = 0; i < NODES; i++) {
       const a = (i / NODES) * Math.PI * 2;
+      const cos = COS[i];
+      const sin = SIN[i];
       let target = Math.cos(a - moveAng) * Math.min(5.2, speed * 0.0062);
-      if (s.onGround && Math.sin(a) > 0.55) target -= 4.0;
-      if (s.wallStick === -1 && Math.cos(a) < -0.55) target -= 5.2;
-      if (s.wallStick === 1 && Math.cos(a) > 0.55) target -= 5.2;
-      target += Math.sin(a * 3 + performance.now() * 0.008) * 1.5;
+      if (s.onGround) {
+        // Resting gel: flat underneath, bulging just above the floor, narrower on top.
+        if (sin > 0.8) target += (0.87 / sin - 1) * s.r;
+        else if (sin > 0.2) target += 2.1;
+        else if (sin < -0.5) target -= 0.9;
+      }
+      if (s.wallStick === -1 && cos < -0.55) target -= 5.2;
+      if (s.wallStick === 1 && cos > 0.55) target -= 5.2;
+      target += Math.sin(a * 3 + phase) * wobble;
 
       const force = (target - this.radOffset[i]) * 205 - this.radVel[i] * 14;
       this.radVel[i] += force * dt;
@@ -141,28 +180,7 @@ export class SoftBodySlimeRenderer {
       const bladeCount = isClone ? 2 : 3;
       for (let i = 0; i < bladeCount; i++) {
         const a = time * 6.5 + (i / bladeCount) * Math.PI * 2;
-        const bx = s.x + Math.cos(a) * (s.r + 20);
-        const by = s.y + Math.sin(a) * (s.r + 20);
-        ctx.save();
-        ctx.translate(bx, by);
-        ctx.rotate(time * 18);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.2;
-        for (let t = 0; t < 6; t++) {
-          const ta = (t / 6) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(ta) * 5, Math.sin(ta) * 5);
-          ctx.lineTo(Math.cos(ta + 0.3) * 11, Math.sin(ta + 0.3) * 11);
-          ctx.lineTo(Math.cos(ta + 0.6) * 5, Math.sin(ta + 0.6) * 5);
-          ctx.fill();
-          ctx.stroke();
-        }
-        ctx.fillStyle = '#10b981';
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        drawSawBlade(ctx, s.x + Math.cos(a) * (s.r + 20), s.y + Math.sin(a) * (s.r + 20), 9, time * 18, '#2ef79f');
       }
     }
 
@@ -183,21 +201,11 @@ export class SoftBodySlimeRenderer {
       }
     }
 
-    // 5. Mirror-Chrome Hex Barrier (crisp geometric line, no whiteout blur)
+    // 5. Charged mirror shield
     if (!isClone && sw.hasMirrorShield && s.mirrorShieldReady) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(232, 121, 249, 0.58)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = time * 1.4 + (k / 6) * Math.PI * 2;
-        const px = s.x + Math.cos(a) * (s.r + 13);
-        const py = s.y + Math.sin(a) * (s.r + 13);
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
+      ctx.translate(s.x, s.y);
+      drawMirrorShield(ctx, s.r, '#e879f9', time);
       ctx.restore();
     }
 
@@ -368,98 +376,89 @@ export class SoftBodySlimeRenderer {
     const wpnImp = slimeware.getEquipped('weapon');
 
     // Deep, high-contrast non-glowing translucent gel palette
-    let cHi = '#34d399';
-    let cMid = '#059669';
-    let cDeep = '#064e3b';
-    let cOutline = '#021c15';
-    let cRimIn = '#6ee7b7';
+    const gel = SPECIES_GEL[s.species ?? 'vex01'] ?? SPECIES_GEL.vex01;
+    let cHi = gel.hi;
+    let cMid = gel.mid;
+    let cDeep = gel.deep;
+    let cOutline = gel.outline;
+    let cRimIn = gel.rim;
 
     if (s.hurtAnim > 0) {
       cHi = '#fb7185'; cMid = '#be123c'; cDeep = '#4c0519'; cOutline = '#1f020a'; cRimIn = '#fda4af';
     } else if (s.meteorSlamActive) {
       cHi = '#818cf8'; cMid = '#4338ca'; cDeep = '#1e1b4b'; cOutline = '#0f0d26'; cRimIn = '#c7d2fe';
     } else if (s.feverActive) {
-      cHi = '#fbbf24'; cMid = '#059669'; cDeep = '#064e3b'; cOutline = '#1c1302'; cRimIn = '#fde047';
+      cHi = '#fbbf24'; cOutline = '#1c1302'; cRimIn = '#fde047';
     } else if (sw.overclockPct > 0) {
-      cHi = '#e879f9'; cMid = '#059669'; cDeep = '#2e1065'; cOutline = '#14052b'; cRimIn = '#f0abfc';
+      cHi = '#e879f9'; cDeep = '#2e1065'; cOutline = '#14052b'; cRimIn = '#f0abfc';
     }
 
-    // ★ STAGE 2+ EVOLUTION: EXTERNAL TWIN VECTOR-THRUSTER WING PODS & DORSAL FIN! ★
-    if (evo >= 2) {
-      for (const side of [-1, 1]) {
-        ctx.save();
-        ctx.translate(side * (s.r - 1), 3);
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = evo >= 4 ? '#fde047' : '#38bdf8';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(0, -7);
-        ctx.lineTo(side * (6 + evo * 1.6), -2);
-        ctx.lineTo(side * (5 + evo * 1.4), 8);
-        ctx.lineTo(0, 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        // Tiny thruster pilot flame on Stage 3-4!
-        if (evo >= 3 && !s.onGround) {
-          ctx.fillStyle = '#38e8ff';
-          ctx.beginPath();
-          ctx.moveTo(side * 2, 8);
-          ctx.lineTo(side * 4.5, 13 + Math.sin(time * 40 + side) * 2.5);
-          ctx.lineTo(side * 7, 8);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-      }
+    const thrImp = slimeware.getEquipped('thrusters');
+    const memImp = slimeware.getEquipped('membrane');
+    const optImp = slimeware.getEquipped('optics');
+    if (evo >= 2 || thrImp.id !== 'thr_naked') {
+      const burn = s.dashTimer > 0 || s.meteorSlamActive ? 1 : s.onGround ? 0 : 0.6;
+      drawThrusters(ctx, thrImp, s.r, evo, burn, time);
     }
-    if (evo >= 3) {
-      // Dorsal cyber-crest fin on top of Vex!
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = coreImp.color;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-4, -s.r + 2);
-      ctx.lineTo(0, -s.r - (5 + evo * 1.5));
-      ctx.lineTo(5, -s.r + 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
+    if (evo >= 3) drawCrest(ctx, s.r, evo, coreImp.color);
 
     // Build 16-Point Smooth Quadratic XPBD Jelly Contour
-    const pts: [number, number][] = [];
+    const px = this.px;
+    const py = this.py;
     for (let i = 0; i < NODES; i++) {
-      const a = (i / NODES) * Math.PI * 2;
       const rad = s.r + 1.5 + this.radOffset[i];
-      pts.push([Math.cos(a) * rad, Math.sin(a) * rad]);
+      px[i] = COS[i] * rad;
+      py[i] = SIN[i] * rad;
     }
 
     const traceMembranePath = () => {
       ctx.beginPath();
       for (let i = 0; i < NODES; i++) {
-        const p0 = pts[i];
-        const p1 = pts[(i + 1) % NODES];
-        const mx = (p0[0] + p1[0]) * 0.5;
-        const my = (p0[1] + p1[1]) * 0.5;
+        const n = (i + 1) % NODES;
+        const mx = (px[i] + px[n]) * 0.5;
+        const my = (py[i] + py[n]) * 0.5;
         if (i === 0) ctx.moveTo(mx, my);
-        else ctx.quadraticCurveTo(p0[0], p0[1], mx, my);
+        else ctx.quadraticCurveTo(px[i], py[i], mx, my);
       }
+      // Close through the first corner too, otherwise the right side of the body is cut flat.
+      ctx.quadraticCurveTo(px[0], py[0], (px[0] + px[1]) * 0.5, (py[0] + py[1]) * 0.5);
       ctx.closePath();
     };
 
-    // Translucent Rich Subsurface Jelly Body (zero milky wash!)
+    // Gel, lit from the top left: dark towards the skin, with light gathering at the far side.
+    const r = s.r;
     traceMembranePath();
-    const bg = ctx.createRadialGradient(-s.r * 0.34, -s.r * 0.38, 2, 0, 3, s.r + 5);
-    bg.addColorStop(0, cHi);
-    bg.addColorStop(0.42, cMid);
-    bg.addColorStop(0.86, cDeep);
-    bg.addColorStop(1, cOutline);
+    const base = ctx.createRadialGradient(0, r * 0.1, r * 0.1, 0, 0, r + 4);
+    base.addColorStop(0, cMid);
+    base.addColorStop(0.62, cMid);
+    base.addColorStop(1, cDeep);
     ctx.save();
-    ctx.globalAlpha *= 0.88;
-    ctx.fillStyle = bg;
+    ctx.globalAlpha *= 0.94;
+    ctx.fillStyle = base;
     ctx.fill();
     ctx.restore();
+    const through = ctx.createRadialGradient(r * 0.28, r * 0.72, 0, r * 0.2, r * 0.5, r * 0.95);
+    through.addColorStop(0, rgba(cHi, 0.95));
+    through.addColorStop(0.5, rgba(cHi, 0.34));
+    through.addColorStop(1, rgba(cHi, 0));
+    ctx.fillStyle = through;
+    ctx.fill();
+    const top = ctx.createRadialGradient(-r * 0.4, -r * 0.62, 0, -r * 0.3, -r * 0.45, r * 0.9);
+    top.addColorStop(0, rgba(cRimIn, 0.6));
+    top.addColorStop(1, rgba(cRimIn, 0));
+    ctx.fillStyle = top;
+    ctx.fill();
+
+    // Air bubbles drifting up through the gel.
+    for (let b = 0; b < 4; b++) {
+      const p = (time * (0.11 + b * 0.022) + b * 0.29) % 1;
+      const bx = Math.sin(b * 2.6 + p * 4) * r * 0.58;
+      const by = r * (0.66 - p * 1.3);
+      ctx.fillStyle = rgba(cRimIn, 0.42 * Math.sin(p * Math.PI));
+      ctx.beginPath();
+      ctx.arc(bx, by, 0.8 + (b % 3) * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // ★ STAGE 2+ EVOLUTION: INTERNAL BIOLUMINESCENT NEURAL VEINS ★
     if (evo >= 2) {
@@ -481,128 +480,20 @@ export class SoftBodySlimeRenderer {
       ctx.restore();
     }
 
-    // ★ NUCLEUS: PURE ORGANIC DROPLET WHEN NAKED (Stage 0) -> CYBERPUNK GYRO REACTOR AS YOU UPGRADE! ★
+    if (memImp.id !== 'mem_naked') drawMembrane(ctx, memImp, r, time);
+    if (sw.wetwareKind !== 'none') drawWetware(ctx, sw.wetwareKind, r, time);
+
     ctx.save();
-    ctx.translate(s.nucleusX * 0.5, s.nucleusY * 0.5);
-    if (evo === 0 && coreImp.id === 'core_naked') {
-      // 100% Naked biological slime nucleus — soft translucent organic bubble, zero cybernetic metal!
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
-      ctx.beginPath();
-      ctx.arc(0, 2, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(167, 243, 208, 0.45)';
-      ctx.beginPath();
-      ctx.arc(-1.2, 0.8, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      const coreRad = 5.5 + evo * 1.25;
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.arc(0, 2, coreRad, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = coreImp.color;
-      ctx.lineWidth = 2.0;
-      ctx.stroke();
-
-      ctx.fillStyle = coreImp.color;
-      ctx.beginPath();
-      ctx.arc(0, 2, 2.2 + evo * 0.45, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (evo >= 2) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.ellipse(0, 2, coreRad + 3.5, 4, time * 4, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      if (evo >= 4) {
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.ellipse(0, 2, coreRad + 4.5, 4, -time * 4.5, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
+    ctx.translate(-s.facing * r * 0.42 + s.nucleusX * 0.5, r * 0.44 + s.nucleusY * 0.5);
+    drawCore(ctx, coreImp, evo, time);
     ctx.restore();
 
-    // ★ 360° SIDEARM / CYBER-WEAPON SILHOUETTE (Starts with humble Enkel Gruvpistol -> Heavy Cyber-Cannons!) ★
+    // The weapon turns around a point just below the eyes, and is never upside down.
     ctx.save();
-    const localAim = s.aimAngle - (s.flipTimer > 0 ? s.spinAngle * s.facing : 0);
-    ctx.rotate(localAim);
-    const flipGrip = Math.cos(s.aimAngle) < 0 ? -1 : 1;
-    const recoilBack = -s.weaponRecoil * (4.2 + evo * 0.85);
-
-    if (sw.weaponKind === 'pistol') {
-      const pMk = s.pistolMk || 1;
-      const slideLen = 13 + (pMk - 1) * 1.6;
-      const slideCol = pMk >= 5 ? '#fde047' : pMk >= 3 ? '#38bdf8' : '#94a3b8';
-      // Compact pistol grip tucked at Vex's edge
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#020617';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(7 + recoilBack, 0);
-      ctx.lineTo(5 + recoilBack, flipGrip * 6.5);
-      ctx.lineTo(9.5 + recoilBack, flipGrip * 6.5);
-      ctx.lineTo(11 + recoilBack, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Handgun slide & front sight
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(6 + recoilBack, -2.3, slideLen, 4.6);
-      ctx.strokeStyle = slideCol;
-      ctx.lineWidth = 1.3;
-      ctx.strokeRect(6 + recoilBack, -2.3, slideLen, 4.6);
-      // Tiny iron sight & muzzle tip
-      ctx.fillStyle = slideCol;
-      ctx.fillRect(6 + slideLen - 2.5 + recoilBack, -3.4 * flipGrip, 2, 1.5);
-      if (pMk >= 3) {
-        // Under-barrel tactical laser/compensator on upgraded pistol!
-        ctx.fillStyle = pMk >= 5 ? '#f59e0b' : '#0284c7';
-        ctx.fillRect(10 + recoilBack, flipGrip * 2.2, slideLen * 0.65, 1.8);
-      }
-    } else if (sw.weaponKind === 'shotgun') {
-      // Double-barreled heavy pulse shotgun!
-      const bLen = 18 + evo * 1.8;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(3 + recoilBack, -4.4, bLen, 8.8);
-      ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(3 + recoilBack, -4.4, bLen, 8.8);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(bLen - 1 + recoilBack, -3.6, 3.5, 2.6);
-      ctx.fillRect(bLen - 1 + recoilBack, 1.0, 3.5, 2.6);
-    } else if (sw.weaponKind === 'railgun') {
-      // Open twin-prong electromagnetic railgun!
-      const bLen = 21 + evo * 2.2;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(3 + recoilBack, -5, bLen, 3.2);
-      ctx.fillRect(3 + recoilBack, 1.8, bLen, 3.2);
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.3;
-      ctx.strokeRect(3 + recoilBack, -5, bLen, 3.2);
-      ctx.strokeRect(3 + recoilBack, 1.8, bLen, 3.2);
-      ctx.fillStyle = '#38e8ff';
-      ctx.fillRect(8 + recoilBack, -1.4, bLen - 6, 2.8);
-    } else {
-      const bLen = 16 + evo * 2.2;
-      const bHalfH = 3.0 + evo * 0.5;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(3 + recoilBack, -bHalfH, bLen, bHalfH * 2);
-      ctx.strokeStyle = wpnImp.color;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(3 + recoilBack, -bHalfH, bLen, bHalfH * 2);
-      if (evo >= 2) {
-        ctx.fillStyle = wpnImp.color;
-        ctx.fillRect(6 + recoilBack, -bHalfH - 1.5, bLen * 0.62, 1.4);
-        ctx.fillRect(6 + recoilBack, bHalfH + 0.1, bLen * 0.62, 1.4);
-      }
-      ctx.fillStyle = wpnImp.color;
-      ctx.fillRect(bLen - 1 + recoilBack, -bHalfH * 0.65, 4.5, bHalfH * 1.3);
-    }
+    ctx.translate(0, 3);
+    ctx.rotate(s.aimAngle - (s.flipTimer > 0 ? s.spinAngle * s.facing : 0));
+    if (Math.cos(s.aimAngle) < 0) ctx.scale(1, -1);
+    drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil, time);
     ctx.restore();
 
     // Razor-Gel / Meteor Spikes on Membrane Rim
@@ -619,24 +510,38 @@ export class SoftBodySlimeRenderer {
       }
     }
 
-    // Crisp Pixel-Art-Inspired Dark Selective Outline + Thin Inner Fresnel Rim (ZERO fuzzy glow!)
+    // Skin: a dark selective outline, then a wet rim that is bright towards the light and
+    // where light leaves the body on the other side.
     traceMembranePath();
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3.4;
     ctx.strokeStyle = cOutline;
     ctx.stroke();
-
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = cRimIn;
+    const rim = ctx.createLinearGradient(-r * 0.8, -r * 0.9, r * 0.8, r * 0.9);
+    rim.addColorStop(0, cRimIn);
+    rim.addColorStop(0.42, rgba(cHi, 0.5));
+    rim.addColorStop(0.62, rgba(cHi, 0.4));
+    rim.addColorStop(1, cRimIn);
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = rim;
     ctx.stroke();
 
-    // Crisp Wet Specular Droplet Highlight (top-left)
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    // Wet highlights: a curved window reflection, a droplet and a soft bounce below.
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+    ctx.lineWidth = r * 0.17;
     ctx.beginPath();
-    ctx.ellipse(-s.r * 0.36, -s.r * 0.46, s.r * 0.28, s.r * 0.13, -0.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, 0, r * 0.7, Math.PI * 1.13, Math.PI * 1.38);
+    ctx.stroke();
+    ctx.lineWidth = r * 0.12;
     ctx.beginPath();
-    ctx.arc(-s.r * 0.14, -s.r * 0.58, 1.8, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, 0, r * 0.7, Math.PI * 1.47, Math.PI * 1.49);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(cRimIn, 0.5);
+    ctx.lineWidth = r * 0.07;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.76, Math.PI * 0.1, Math.PI * 0.3);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
 
     // ================= EXPRESSIVE KIROSHI CYBER-EYES & FACE (NOW FLIPS WITH VEX!) =================
     let lookX = s.facing * 3.8 + s.vx * 0.006;
@@ -666,7 +571,7 @@ export class SoftBodySlimeRenderer {
     }
 
     const blink = s.eyeBlink < 0;
-    const eyeSpan = s.r * 0.33;
+    const eyeSpan = s.r * 0.35;
     [-eyeSpan, eyeSpan].forEach((ex, idx) => {
       if (blink || s.mouthState === 'hurt') {
         ctx.strokeStyle = '#021c15';
@@ -683,30 +588,44 @@ export class SoftBodySlimeRenderer {
         }
         ctx.stroke();
       } else {
+        const gx = ex + Math.max(-1.7, Math.min(1.7, lookX * 0.36));
+        const gy = -5 + lookY * 0.24;
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#021c15';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = cOutline;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.ellipse(ex, -5.2, 4.5, 5.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, -5.2, 4.7, 5.7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-
+        // Shade from the brow, then iris, pupil and two catch lights.
+        ctx.fillStyle = 'rgba(40, 74, 82, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(ex, -5.2, 4.1, 5.1, 0, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.fill();
         ctx.fillStyle =
           s.feverActive || s.combo >= 5 || s.flipType === 'hurricane'
             ? '#d97706'
-            : (sw.hasLaserSight || evo >= 2) && idx === 1
-            ? '#0284c7'
-            : '#022c22';
+            : optImp.id !== 'opt_naked' && idx === 1
+            ? optImp.color
+            : cMid;
         ctx.beginPath();
-        ctx.arc(ex + Math.sign(lookX) * 1.1, -4.6 + lookY * 0.16, 2.4, 0, Math.PI * 2);
+        ctx.arc(gx, gy, 3.05, 0, Math.PI * 2);
         ctx.fill();
-
+        ctx.fillStyle = '#04120e';
+        ctx.beginPath();
+        ctx.arc(gx, gy, 2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(ex + 1.1, -6.6, 1.15, 0, Math.PI * 2);
+        ctx.arc(gx + 1, gy - 1.4, 1.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(gx - 1, gy + 1.3, 0.5, 0, Math.PI * 2);
         ctx.fill();
       }
     });
+
+    if (optImp.id !== 'opt_naked' && s.mouthState !== 'hurt') drawOptic(ctx, optImp, eyeSpan, -5.2, time);
 
     ctx.strokeStyle = '#021c15';
     ctx.fillStyle = '#450a0a';
