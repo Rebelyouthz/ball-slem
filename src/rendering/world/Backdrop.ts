@@ -187,7 +187,7 @@ export class Backdrop {
     g.scale(-1, 1);
     g.drawImage(img, 0, -step, FULL_W, ih);
     g.restore();
-    g.drawImage(soft, 0, 0);
+    g.drawImage(soft, 0, 0, FULL_W, BLEND, 0, 0, FULL_W, BLEND);
 
     // Push the painting back: platforms, enemies and Vex have to win over it everywhere.
     g.fillStyle = rgba(ZONES[zone].bgTop, 0.5);

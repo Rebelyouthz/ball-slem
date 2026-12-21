@@ -229,6 +229,7 @@ export class WebGLPostFX {
   /** Strength of the glow around bright things. 0 turns the pass off on slow machines. */
   public bloom = 0.85;
   private resolution = 1;
+  private applied = 0;
 
   public enabled = false;
   public initializing = false;
@@ -309,10 +310,12 @@ export class WebGLPostFX {
 
   /** The scene canvas was resized to `resolution` pixels per world unit. */
   resize(resolution: number): void {
-    if (this.resolution === resolution && this.sceneSource?.resolution === resolution) return;
     this.resolution = resolution;
-    this.sceneSource?.resize(W, H, resolution);
-    this.renderer?.resize(W, H, resolution);
+    // Until the GPU is ready there is nothing to resize. The first frame after that catches up.
+    if (!this.renderer || !this.sceneSource || this.applied === resolution) return;
+    this.applied = resolution;
+    this.sceneSource.resize(W, H, resolution);
+    this.renderer.resize(W, H, resolution);
   }
 
   present(

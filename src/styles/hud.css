@@ -497,12 +497,16 @@
 }
 
 /* ---------------------------------------------------------------- Touch */
+/* Buttons use the full width of the screen, so on wide phones they sit beside the shaft. */
 #touch-controls {
   position: absolute;
-  inset: 0;
+  inset: 0 calc(50% - 50vw + env(safe-area-inset-right, 0px)) 0 calc(50% - 50vw + env(safe-area-inset-left, 0px));
   font-size: 2cqh;
   display: none;
   pointer-events: none;
+}
+.is-touch #game-shell {
+  overflow: visible;
 }
 .is-touch.in-run:not(.menu-open) #touch-controls {
   display: block;
