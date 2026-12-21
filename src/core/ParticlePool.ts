@@ -18,6 +18,8 @@ const MAX_GIBS = 384;
 const MAX_RINGS = 96;
 const MAX_SLASHES = 96;
 const MAX_TEXTS = 96;
+/** Floating texts rise about 60 px, so starting here keeps them below the depth counter. */
+const TEXT_TOP = 210;
 
 export class ParticlePool {
   // Particles SoA
@@ -181,8 +183,11 @@ export class ParticlePool {
   spawnText(x: number, y: number, text: string, color = '#fff', size = 16): void {
     const idx = this.tCursor;
     this.tCursor = (this.tCursor + 1) % MAX_TEXTS;
+    // Keep clear of the bars and counters along the top edge of the screen.
+    y = Math.max(y, TEXT_TOP);
+    const step = size * (y - size * 3 < TEXT_TOP ? 1.15 : -1.15);
     // Several things often happen in one hit. Stack the words instead of printing them on top of
-    // each other: climb until the line is free.
+    // each other: move on until the line is free, downwards when there is no room above.
     this.tlife[idx] = 0;
     const half = text.length * size * 0.3;
     for (let tries = 0; tries < 5; tries++) {
@@ -193,7 +198,7 @@ export class ParticlePool {
         busy = Math.abs(this.tx[i] - x) < reach && Math.abs(this.ty[i] - y) < (this.tsize[i] + size) * 0.56;
       }
       if (!busy) break;
-      y -= size * 1.15;
+      y += step;
     }
     this.tx[idx] = x;
     this.ty[idx] = y;
