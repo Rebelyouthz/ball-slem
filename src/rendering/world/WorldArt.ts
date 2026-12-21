@@ -1,7 +1,10 @@
 import { artUrl } from '../../assets/artFiles';
 
-/** Baked bitmaps hold two pixels per world unit, so they stay sharp on large and dense screens. */
-export const BAKE = 2;
+/**
+ * Pixels per world unit in baked bitmaps. Follows the resolution of the scene, so a frame copies
+ * pixels one to one instead of scaling them.
+ */
+export let BAKE = 1;
 
 /** Condensed display face used for every word that is part of the world. */
 export const WORLD_FONT = "'Big Shoulders Variable', 'Arial Narrow', sans-serif";
@@ -55,6 +58,14 @@ class WorldArt {
         })
         .catch(() => console.warn(`[art] ${id} could not be loaded`));
     }
+  }
+
+  /** The scene changed resolution: everything baked has to be made again at the new size. */
+  setScale(scale: number): void {
+    if (BAKE === scale) return;
+    BAKE = scale;
+    this.stamps.clear();
+    this.revision++;
   }
 
   image(id: WorldPicture): HTMLImageElement | undefined {

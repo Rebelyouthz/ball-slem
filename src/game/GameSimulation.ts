@@ -62,6 +62,26 @@ export interface RailBeam {
   maxLife: number;
 }
 
+/**
+ * Drops what has left the shaft without making a new list. These run every tick, and a fresh
+ * array 120 times a second is garbage the browser has to stop and clean up.
+ */
+function prune<T>(list: T[], stays: (item: T) => boolean): void {
+  let n = 0;
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (stays(item)) list[n++] = item;
+  }
+  list.length = n;
+}
+const platformStays = (o: Platform) => !o.broken && o.y > -120;
+const lanternStays = (o: { ay: number }) => o.ay > -110;
+const propStays = (o: WorldProp) => !o.broken && o.y > -110;
+const secretStays = (o: { y: number; h: number }) => o.y + o.h > -100;
+const decalStays = (o: { y: number }) => o.y > -80;
+const icicleStays = (o: { broken?: boolean; y: number }) => !o.broken && o.y > -80 && o.y < H + 220;
+const enemyStays = (o: Enemy) => (!o.dead || o.deadTimer > 0) && o.y > -130 && o.y < H + 380;
+
 export class GameSimulation {
   public mode: SimMode = 'title';
   public rng = new SeededRNG();
@@ -858,7 +878,7 @@ export class GameSimulation {
         }
       }
     }
-    this.platforms = this.platforms.filter((pl) => !pl.broken && pl.y > -120);
+    prune(this.platforms, platformStays);
 
     for (const lt of this.lanterns) {
       const lx = lt.ax + Math.sin(lt.angle) * lt.len;
@@ -871,7 +891,7 @@ export class GameSimulation {
       lt.angVel *= Math.pow(0.97, dt * 60);
       lt.angle += lt.angVel * dt;
     }
-    this.lanterns = this.lanterns.filter((lt) => lt.ay > -110);
+    prune(this.lanterns, lanternStays);
 
     // World Props (dt-independent steam vents, TNT chains, Street-Autodocs!)
     for (const pr of this.worldProps) {
@@ -944,7 +964,7 @@ export class GameSimulation {
         }
       }
     }
-    this.worldProps = this.worldProps.filter((pr) => !pr.broken && pr.y > -110);
+    prune(this.worldProps, propStays);
 
     // Secret Wall Alcoves!
     for (const sc of this.secrets) {
@@ -978,8 +998,8 @@ export class GameSimulation {
         }
       }
     }
-    this.secrets = this.secrets.filter((sc) => sc.y + sc.h > -100);
-    this.wallDecals = this.wallDecals.filter((wd) => wd.y > -80);
+    prune(this.secrets, secretStays);
+    prune(this.wallDecals, decalStays);
 
     // Falling Frost Icicles!
     for (const ic of this.icicles) {
@@ -1017,7 +1037,7 @@ export class GameSimulation {
         }
       }
     }
-    this.icicles = this.icicles.filter((ic) => !ic.broken && ic.y > -80 && ic.y < H + 220);
+    prune(this.icicles, icicleStays);
   }
 
   private updatePlayerAndCombat(dt: number, _wDt: number, stats: ReturnType<typeof rpg.getStats>): void {
@@ -2277,7 +2297,7 @@ export class GameSimulation {
         }
       }
     }
-    this.enemies = this.enemies.filter((e) => (!e.dead || e.deadTimer > 0) && e.y > -130 && e.y < H + 380);
+    prune(this.enemies, enemyStays);
 
     // ★ 6 MULTI-PHASE BIOME BOSSES ★
     if (this.activeBoss) {

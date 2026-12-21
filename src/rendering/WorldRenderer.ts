@@ -77,6 +77,7 @@ export class WorldRenderer {
     this.canvas.width = Math.round(W * r);
     this.canvas.height = Math.round(H * r);
     this.postFx.resize(r);
+    worldArt.setScale(r);
     if (this.fallback) {
       this.display.width = this.canvas.width;
       this.display.height = this.canvas.height;
@@ -142,8 +143,8 @@ export class WorldRenderer {
       this.props.prop(ctx, pr, t, rpg.keys);
     }
     this.recordLine(ry);
-    if (sim.checkpointPhase !== 'none') this.bridge();
     this.props.pickups(ctx, sim.pickups, t);
+    if (sim.checkpointPhase !== 'none') this.bridge();
 
     for (const e of sim.enemies) this.enemy(e, rx, ry);
     if (sim.activeBoss) this.boss(sim.activeBoss);
@@ -685,12 +686,13 @@ export class WorldRenderer {
     const { ctx, sim } = this;
     const p = sim.player;
     if (p.vy > 560 || p.dashTimer > 0 || rpg.feverTimer > 0) {
-      ctx.fillStyle = rpg.feverTimer > 0 ? 'rgba(253,224,71,0.17)' : 'rgba(200,245,255,0.14)';
-      const run = (sim.time * 1150) % H;
+      // Soft streaks rushing past. Stretched glows, so they have no hard ends.
+      const run = (sim.time * 1150) % (H + 160);
+      const col = rpg.feverTimer > 0 ? YELLOW : '#c8f5ff';
       for (let i = 0; i < 18; i++) {
         const x = SHAFT_L + 20 + ((i * 197) % (SHAFT_W - 40));
         const y = ((i * 173 + run) % (H + 160)) - 80;
-        ctx.fillRect(x, H - y, 1.6, 50 + (i % 4) * 22);
+        drawGlow(ctx, col, x, H - y, 2.2, 0.32, 34 + (i % 4) * 16);
       }
     }
     if (cam.flashAlpha > 0) {

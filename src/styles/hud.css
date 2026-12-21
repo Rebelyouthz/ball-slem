@@ -415,6 +415,10 @@
   opacity: 1;
   visibility: visible;
 }
+/* The boss bar has the bottom edge to itself. */
+.hud-boss.on ~ .hud-comms {
+  bottom: 7.2em;
+}
 .hud-comms[data-tone='AI'] {
   box-shadow: inset 0.22em 0 0 var(--crimson), 0 0.5em 1.6em rgb(0 0 0 / 0.5);
 }

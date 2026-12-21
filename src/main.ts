@@ -28,6 +28,7 @@ function bootstrap(): void {
   const ui = new UIController(sim);
   ui.init();
 
+  let resting = 0;
   const loop = new FixedLoop({
     pollInput: (rawDt) => {
       input.poll(rawDt, sim.player.x, sim.player.y);
@@ -39,7 +40,10 @@ function bootstrap(): void {
       ui.update(rawDt);
     },
     render: (alpha, rawDt) => {
-      if (!ui.coversGame) world.render(alpha, rawDt);
+      if (ui.coversGame) return;
+      // Behind a card or a shop the shaft stands still, so a third of the frames is enough.
+      if (ui.isScreenOpen() && ++resting % 3) return;
+      world.render(alpha, rawDt);
     },
   });
 
@@ -53,7 +57,7 @@ function bootstrap(): void {
 
   // Handle for browser tests and profiling. Removed from production builds.
   if (import.meta.env.DEV) {
-    (window as unknown as Record<string, unknown>).__abyss = { sim, ui, rpg, saveStore, loop, input };
+    (window as unknown as Record<string, unknown>).__abyss = { sim, ui, rpg, saveStore, loop, input, world };
   }
 }
 

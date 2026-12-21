@@ -7,12 +7,19 @@ const cache = new Map<string, HTMLCanvasElement>();
 
 const parsed = new Map<string, readonly [number, number, number]>();
 
+/** Hex or rgb() text to numbers. */
 function parseHex(hex: string): readonly [number, number, number] {
   const known = parsed.get(hex);
   if (known) return known;
-  const h = hex.length === 4 ? hex.replace(/#(.)(.)(.)/, '#$1$1$2$2$3$3') : hex;
-  const n = parseInt(h.slice(1, 7), 16);
-  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const;
+  let rgb: readonly [number, number, number];
+  if (hex.startsWith('rgb')) {
+    const [r = 255, g = 255, b = 255] = (hex.match(/[\d.]+/g) ?? []).map(Number);
+    rgb = [r, g, b];
+  } else {
+    const h = hex.length === 4 ? hex.replace(/#(.)(.)(.)/, '#$1$1$2$2$3$3') : hex;
+    const n = parseInt(h.slice(1, 7), 16);
+    rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
   parsed.set(hex, rgb);
   return rgb;
 }

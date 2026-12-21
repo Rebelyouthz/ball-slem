@@ -33,13 +33,26 @@ export const zonePicture = (idx: number): WorldPicture => `zone-${ZONE_FILE[idx]
 const ZONE_FILE = ['mine', 'frost', 'acid', 'magma', 'crystal', 'core'] as const;
 export const ZONE_PICTURES = ZONE_FILE.map((z) => `zone-${z}`);
 
+/** Width of the steelwork along one wall, from the bleed inwards. */
+const SIDE_W = BLEED + SHAFT_L + 180;
+const STEEL_H = 520;
+const WALK_TOP = 354;
+const WALK_H = 52;
+
+interface Steel {
+  left: HTMLCanvasElement;
+  right: HTMLCanvasElement;
+  walkway: HTMLCanvasElement;
+}
+
 /**
  * Everything behind the play field: a painted cave per zone, a layer of mining steel in front of
  * it and drifting dust. The heavy work happens once per zone; a frame is a handful of copies.
  */
 export class Backdrop {
   private far = new Map<number, HTMLCanvasElement>();
-  private steel = new Map<number, HTMLCanvasElement>();
+  private steel = new Map<number, Steel>();
+  private scale = BAKE;
   private gear: HTMLCanvasElement | null = null;
   private zone = 0;
   private previous = 0;
@@ -94,12 +107,17 @@ export class Backdrop {
       ctx.fillRect(-BLEED, -BLEED, FULL_W, H + BLEED * 2);
     }
 
+    if (this.scale !== BAKE) {
+      this.scale = BAKE;
+      this.steel.clear();
+      this.gear = null;
+    }
     const steel = this.steelTile(zone);
-    const sh = steel.height / BAKE;
-    const off = (depth * MID_SPEED) % sh;
+    const off = (depth * MID_SPEED) % STEEL_H;
     const gear = this.gearSprite();
     const alpha = ctx.globalAlpha;
-    for (let y = -off - sh; y < H + BLEED; y += sh) {
+    for (let y = -off - STEEL_H; y < H + BLEED; y += STEEL_H) {
+      if (y + STEEL_H < -BLEED) continue;
       ctx.globalAlpha = alpha * 0.8;
       for (let i = 0; i < 2; i++) {
         ctx.save();
@@ -109,14 +127,14 @@ export class Backdrop {
         ctx.restore();
       }
       ctx.globalAlpha = alpha;
-      ctx.drawImage(steel, -BLEED, y, FULL_W, sh);
+      ctx.drawImage(steel.left, -BLEED, y, SIDE_W, STEEL_H);
+      ctx.drawImage(steel.right, W + BLEED - SIDE_W, y, SIDE_W, STEEL_H);
+      ctx.drawImage(steel.walkway, SHAFT_L, y + WALK_TOP, SHAFT_R - SHAFT_L, WALK_H);
     }
 
-    // Slow light and haze in the zone's own colour.
+    // Slow light from below in the zone's own colour.
     const col = ZONES[zone].accent;
     drawGlow(ctx, col, W * 0.5 + Math.sin(time * 0.21) * 90, H * 0.98, 640, 0.16, 190);
-    drawGlow(ctx, col, W * 0.3 + Math.cos(time * 0.13) * 160, H * 0.42, 360, 0.07, 260);
-    drawGlow(ctx, col, W * 0.74 + Math.sin(time * 0.17) * 140, H * 0.62, 380, 0.07, 240);
   }
 
   private drawMotes(ctx: CanvasRenderingContext2D, dt: number, scroll: number, color: string): void {
@@ -189,11 +207,11 @@ export class Backdrop {
   }
 
   /** Beams, struts, pipes and cables in near black with a thin rim in the zone's colour. */
-  private steelTile(zone: number): HTMLCanvasElement {
+  private steelTile(zone: number): Steel {
     const known = this.steel.get(zone);
     if (known) return known;
-    const h = 520;
-    const [c, g] = makeCanvas(FULL_W * BAKE, h * BAKE);
+    const h = STEEL_H;
+    const [left, g] = makeCanvas(SIDE_W * BAKE, h * BAKE);
     g.scale(BAKE, BAKE);
     g.translate(BLEED, 0);
     const rim = rgba(ZONES[zone].accent, 0.2);
@@ -206,7 +224,7 @@ export class Backdrop {
       g.fillStyle = lg;
       g.fillRect(x, 0, w, h);
       g.fillStyle = rim;
-      g.fillRect(x < W / 2 ? x + w - 1.5 : x, 0, 1.5, h);
+      g.fillRect(x + w - 1.5, 0, 1.5, h);
       g.fillStyle = 'rgba(0,0,0,0.6)';
       for (let y = 20; y < h; y += 65) {
         g.beginPath();
@@ -230,50 +248,57 @@ export class Backdrop {
       g.stroke();
     };
 
-    for (const s of [1, -1]) {
-      const at = (d: number) => (s > 0 ? SHAFT_L + d : SHAFT_R - d);
-      // Cross-bracing between the wall and the beam.
-      for (let y = 0; y < h; y += 260) {
-        strut(at(0), y + 20, at(80), y + 130, 9);
-        strut(at(80), y + 130, at(0), y + 240, 9);
-      }
-      beam(s > 0 ? at(78) : at(78) - 26, 26);
-      // Two pipes and a slack cable.
-      for (const [d, w] of [[38, 11], [54, 6]] as const) {
-        const x = s > 0 ? at(d) : at(d) - w;
-        const pg = g.createLinearGradient(x, 0, x + w, 0);
-        pg.addColorStop(0, '#06090c');
-        pg.addColorStop(0.4, '#26333d');
-        pg.addColorStop(1, '#05080a');
-        g.fillStyle = pg;
-        g.fillRect(x, 0, w, h);
-        g.fillStyle = '#141d24';
-        for (let y = 40 + d; y < h; y += 170) g.fillRect(x - 2, y, w + 4, 9);
-      }
-      g.strokeStyle = '#070b0f';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(at(104), 0);
-      g.bezierCurveTo(at(190), 150, at(180), 370, at(104), h);
-      g.stroke();
+    // Drawn for the left wall. The right one is its mirror image.
+    const at = (d: number) => SHAFT_L + d;
+    for (let y = 0; y < h; y += 260) {
+      strut(at(0), y + 20, at(80), y + 130, 9);
+      strut(at(80), y + 130, at(0), y + 240, 9);
     }
-    // One walkway crosses the shaft far behind the play field.
-    g.fillStyle = '#080d12';
-    g.fillRect(SHAFT_L, 392, SHAFT_R - SHAFT_L, 9);
-    g.fillStyle = rim;
-    g.fillRect(SHAFT_L, 391, SHAFT_R - SHAFT_L, 1.2);
-    g.strokeStyle = '#080d12';
-    g.lineWidth = 2.4;
+    beam(at(78), 26);
+    for (const [d, w] of [[38, 11], [54, 6]] as const) {
+      const pg = g.createLinearGradient(at(d), 0, at(d) + w, 0);
+      pg.addColorStop(0, '#06090c');
+      pg.addColorStop(0.4, '#26333d');
+      pg.addColorStop(1, '#05080a');
+      g.fillStyle = pg;
+      g.fillRect(at(d), 0, w, h);
+      g.fillStyle = '#141d24';
+      for (let y = 40 + d; y < h; y += 170) g.fillRect(at(d) - 2, y, w + 4, 9);
+    }
+    g.strokeStyle = '#070b0f';
+    g.lineWidth = 3;
     g.beginPath();
-    g.moveTo(SHAFT_L, 358);
-    g.lineTo(SHAFT_R, 358);
-    for (let x = SHAFT_L + 24; x < SHAFT_R; x += 64) {
-      g.moveTo(x, 358);
-      g.lineTo(x, 392);
-    }
+    g.moveTo(at(104), 0);
+    g.bezierCurveTo(at(190), 150, at(180), 370, at(104), h);
     g.stroke();
-    this.steel.set(zone, c);
-    return c;
+
+    const [right, m] = makeCanvas(left.width, left.height);
+    m.translate(left.width, 0);
+    m.scale(-1, 1);
+    m.drawImage(left, 0, 0);
+
+    // One walkway crosses the shaft far behind the play field.
+    const span = SHAFT_R - SHAFT_L;
+    const [walkway, k] = makeCanvas(span * BAKE, WALK_H * BAKE);
+    k.scale(BAKE, BAKE);
+    k.fillStyle = '#080d12';
+    k.fillRect(0, 38, span, 9);
+    k.fillStyle = rim;
+    k.fillRect(0, 37, span, 1.2);
+    k.strokeStyle = '#080d12';
+    k.lineWidth = 2.4;
+    k.beginPath();
+    k.moveTo(0, 4);
+    k.lineTo(span, 4);
+    for (let x = 24; x < span; x += 64) {
+      k.moveTo(x, 4);
+      k.lineTo(x, 38);
+    }
+    k.stroke();
+
+    const made: Steel = { left, right, walkway };
+    this.steel.set(zone, made);
+    return made;
   }
 
   private gearSprite(): HTMLCanvasElement {

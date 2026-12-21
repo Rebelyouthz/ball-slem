@@ -1,6 +1,6 @@
 import { sfx } from '../audio/AudioEngine';
 import type { RewardShowcasePayload } from '../core/EventBus';
-import { glowSprite } from '../rendering/GlowSprites';
+import { glowSprite, rgba } from '../rendering/GlowSprites';
 import { art, chestArt } from './Art';
 import { lootRow, statList } from './html';
 
@@ -164,8 +164,8 @@ export class RewardCeremony {
     // Slow rays of light behind the find.
     const spin = this.calm.matches ? 0 : this.openT * 0.16;
     const rays = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, reach));
-    rays.addColorStop(0, `${color}66`);
-    rays.addColorStop(1, `${color}00`);
+    rays.addColorStop(0, rgba(color, 0.4));
+    rays.addColorStop(1, rgba(color, 0));
     ctx.fillStyle = rays;
     ctx.beginPath();
     for (let i = 0; i < 12; i++) {
