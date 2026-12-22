@@ -16,10 +16,14 @@ export type PlatformType =
   | 'bridge';
 
 export interface DecalSpot {
+  /** From the left edge of the platform. */
   rx: number;
   w: number;
   drip: number;
+  /** 0: no drop hangs from this spot. */
   maxDrip: number;
+  /** How far beside the middle the drop hangs. */
+  lean: number;
   color: string;
 }
 
@@ -46,8 +50,7 @@ export interface Platform extends Moves {
   crumbling: boolean;
   broken: boolean;
   bounceSquish: number;
-  slimeSpots: DecalSpot[];
-  bloodSpots: DecalSpot[];
+  spots: DecalSpot[];
   icicles: { rx: number; h: number }[];
   hasLaserGate?: boolean;
   laserPhase?: number;
@@ -161,7 +164,6 @@ export interface Enemy extends Moves {
   r: number;
   hp: number;
   maxHp: number;
-  anim: number;
   hurtTimer: number;
   attackTimer: number;
   stateTimer: number;
@@ -195,8 +197,9 @@ export interface BossEntity extends Moves {
   phase: number;
   actionState: 'patrol' | 'telegraph' | 'charge' | 'stunned' | 'laser_sweep' | 'acid_surge' | 'prism_split';
   stateTimer: number;
-  anim: number;
   hurtTimer: number;
+  /** Seconds until the wreck blows up. 0 while the boss is alive. */
+  dying: number;
   laserAngle: number;     // Vulcan-Core 4-beam rotating laser cross!
   acidLevel: number;      // Alchemist Colossus rising acid tide!
   trueCloneIdx: number;   // Prism-Seraph real body vs mirror decoys!
@@ -242,8 +245,7 @@ export function makePlatform(
     crumbling: false,
     broken: false,
     bounceSquish: 0,
-    slimeSpots: [],
-    bloodSpots: [],
+    spots: [],
     icicles:
       type === 'ice'
         ? Array.from({ length: Math.floor(w / 20) }, (_, i) => ({
@@ -645,7 +647,6 @@ export class ChunkDirector {
       r: (type === 'mech' ? 25 : 21) * (elite !== 'none' ? 1.15 : 1),
       hp,
       maxHp: hp,
-      anim: rng.range(0, 16),
       hurtTimer: 0,
       attackTimer: rng.range(0.6, 2.0),
       stateTimer: 0,

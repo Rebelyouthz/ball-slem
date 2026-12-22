@@ -9,8 +9,9 @@ import { rpg, saveStore } from '../../rpg/Progression';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { Enemy } from '../../world/ChunkGenerator';
+import { MATTER } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
-import { updateActiveBoss } from './Bosses';
+import { updateActiveBoss, updateWreck } from './Bosses';
 import { damagePlayer } from './Damage';
 import { addSurfaceDecal } from './Decals';
 import { enemyStays, prune } from './Lists';
@@ -32,12 +33,13 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   for (const e of sim.enemies) {
     e.fromX = e.x;
     e.fromY = e.y;
-    e.anim += wDt * 20;
     if (e.hurtTimer > 0) e.hurtTimer -= dt;
     if (e.flippedTimer > 0) e.flippedTimer -= wDt;
     if (e.dead) {
       e.deadTimer -= dt;
-      e.y += 180 * dt;
+      e.vy += 1150 * dt;
+      e.x += e.vx * 0.5 * dt;
+      e.y += e.vy * dt;
       continue;
     }
 
@@ -268,8 +270,10 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         sfx.playStomp(sim.combo, timedFlip, e.x);
 
         const sprayAng = Math.atan2(e.y - p.y, e.x - p.x);
-        fx.spawnParticles(e.x, e.y, timedFlip ? 22 : 12, '#dc2626', 290, 4.8, 540, true, sprayAng, 1.8);
-        if (e.plat) addSurfaceDecal(e.plat, e.x, 'rgba(200,22,42,0.92)', true);
+        const { spill, spray, sparks } = MATTER[e.type];
+        fx.spawnParticles(e.x, e.y, timedFlip ? 18 : 10, spray, 290, 4.8, 540, !!spill, sprayAng, 1.8);
+        if (sparks) fx.spawnParticles(e.x, e.y, timedFlip ? 9 : 5, sparks, 340, 3, 420, false, sprayAng, 2.2, true);
+        if (e.plat && spill) addSurfaceDecal(e.plat, e.x, spill);
 
         if (droneParry) {
           fx.spawnText(e.x, e.y - 42, `Parerat x${sim.combo}`, '#fde047', 20);
@@ -314,6 +318,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   if (sim.activeBoss) {
     updateActiveBoss(sim, dt, wDt, stats);
   }
+  updateWreck(sim, wDt);
 }
 
 export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): void {
@@ -381,9 +386,14 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
     }
   }
 
-  const gc = e.type === 'beetle' ? '#38e8ff' : e.type === 'crawler' ? '#84cc16' : e.type === 'drone' ? '#f97316' : '#7f1d1d';
-  fx.spawnGibs(e.x, e.y, timedFlip ? 11 : 6, gc, '#dc2626');
-  fx.spawnParticles(e.x, e.y, 26, '#dc2626', 310, 5.2, 580, true);
+  // Off the platform in a small hop, turning over.
+  e.vy = -190;
+  const { spill, spray, sparks, gibs } = MATTER[e.type];
+  fx.spawnGibs(e.x, e.y, timedFlip ? 11 : 6, gibs[0], gibs[1]);
+  fx.spawnParticles(e.x, e.y, 20, spray, 310, 5.2, 580, !!spill);
+  if (sparks) fx.spawnParticles(e.x, e.y, 12, sparks, 380, 3.2, 460, false, null, Math.PI * 2, true);
+  fx.spawnShockwave(e.x, e.y, sparks ?? spray, 62, 0.24);
+  sim.freeze(0.028);
   fx.spawnText(e.x, e.y - 12, `+${pts}`, '#fde047', 16);
   bus.emit('hud:dirty', undefined);
 }

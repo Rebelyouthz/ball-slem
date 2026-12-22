@@ -9,6 +9,7 @@ import { rpg, saveStore } from '../../rpg/Progression';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { Platform } from '../../world/ChunkGenerator';
+import { SLIME } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
 import { saveCheckpointSuspend } from './Checkpoints';
 import { damagePlayer } from './Damage';
@@ -36,8 +37,7 @@ const BRIDGE_DECK: Platform = {
   crumbling: false,
   broken: false,
   bounceSquish: 0,
-  slimeSpots: [],
-  bloodSpots: [],
+  spots: [],
   icicles: [],
 };
 
@@ -49,7 +49,7 @@ function hitWall(sim: GameSimulation, side: -1 | 1): void {
   const hard = Math.min(1, (speed - 260) / 420);
   impulseSquish(sim, 0.78 - hard * 0.12, 1.2 + hard * 0.14);
   sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
-  addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, '#2ef79f');
+  addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, SLIME);
   fx.spawnParticles(p.x + side * p.r, p.y, 4 + Math.round(hard * 6), '#2ef79f', 110 + hard * 80, 3.6, 380);
   cam.kickDir(side * (2 + hard * 4), 0);
 }
@@ -78,7 +78,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
         p.wallStick = -1;
         p.lastWallDir = -1;
         p.wallStickBuffer = 0.12;
-        addWallDecal(sim, 'L', p.y, '#34d399');
+        addWallDecal(sim, 'L', p.y, SLIME);
       }
       if (p.dashTimer > 0) tryCrackSecretWall(sim, 'L', p.y);
       p.vx = p.vx < -220 ? p.vx * -0.18 : Math.max(0, p.vx);
@@ -91,7 +91,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
         p.wallStick = 1;
         p.lastWallDir = 1;
         p.wallStickBuffer = 0.12;
-        addWallDecal(sim, 'R', p.y, '#34d399');
+        addWallDecal(sim, 'R', p.y, SLIME);
       }
       if (p.dashTimer > 0) tryCrackSecretWall(sim, 'R', p.y);
       p.vx = p.vx > 220 ? p.vx * -0.18 : Math.min(0, p.vx);
@@ -239,8 +239,8 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               else if (p.vy > 620 && !p.mood) feel(sim, 'strain', 0.24);
               impulseSquish(sim, 1.2 + impact * 0.3, 0.82 - impact * 0.24);
               sfx.playSquish(1.08 - impact * 0.3, 0.1 + impact * 0.16, p.x);
-              addSurfaceDecal(pl, p.x, 'rgba(46,247,159,0.88)', false);
-              fx.spawnParticles(p.x, surfY, 5 + Math.round(impact * 9), 'rgba(46,247,159,0.88)', 95 + impact * 90, 3.8, 360);
+              addSurfaceDecal(pl, p.x, SLIME);
+              fx.spawnParticles(p.x, surfY, 5 + Math.round(impact * 9), SLIME, 95 + impact * 90, 3.8, 360);
               if (impact > 0.45) {
                 cam.kickDir(0, impact * 7);
                 input.rumble(0.12 + impact * 0.2, 0.15, 55);
@@ -281,7 +281,7 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
     p.wallKicked = false;
 
     if (Math.abs(p.vx) > 25 && Math.random() < 34 * dt) {
-      addSurfaceDecal(landedPlat, p.x, 'rgba(46,247,159,0.86)', false);
+      addSurfaceDecal(landedPlat, p.x, SLIME);
     }
     if (landedPlat.type === 'lava' && !stats.setSupernovaLava && p.invulnTimer <= 0) {
       damagePlayer(sim, 26 * (1 - stats.hazardRes), -410);

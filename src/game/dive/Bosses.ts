@@ -9,7 +9,7 @@ import { rpg, saveStore } from '../../rpg/Progression';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { BOSS_ROSTER, makePlatform } from '../../world/ChunkGenerator';
-import type { Platform } from '../../world/ChunkGenerator';
+import type { BossEntity, Platform } from '../../world/ChunkGenerator';
 import { findFreeY } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
 import { announceBossLoot } from '../RunRewards';
@@ -38,8 +38,8 @@ export function spawnBiomeBoss(sim: GameSimulation, rosterIdx: number, endlessSc
     phase: 1,
     actionState: 'patrol',
     stateTimer: 3.0,
-    anim: 0,
     hurtTimer: 0,
+    dying: 0,
     laserAngle: 0,
     acidLevel: 0,
     trueCloneIdx: 1,
@@ -71,7 +71,6 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
   const p = sim.player;
   b.fromX = b.x;
   b.fromY = b.y;
-  b.anim += wDt * 18;
   if (b.hurtTimer > 0) b.hurtTimer -= dt;
 
   const hpRatio = b.hp / b.maxHp;
@@ -302,79 +301,122 @@ export function damageBoss(sim: GameSimulation, dmg: number): void {
   b.hurtTimer = 0.28;
   fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - 45, `${Math.round(dmg)}`, '#ffcb52', 17);
   bus.emit('boss:update', { hp: Math.max(0, b.hp), maxHp: b.maxHp, phase: b.phase });
+  if (b.hp <= 0) beatBoss(sim, b);
+}
 
-  if (b.hp <= 0) {
-    const bossAchIds = ['ach_boss1', 'ach_boss2', 'ach_boss3', 'ach_boss4', 'ach_boss5', 'ach_omega'];
-    if (bossAchIds[b.tier]) achievements.unlock(bossAchIds[b.tier]);
-    const wasFinalOmega = b.tier === 5;
-    const bx = b.x;
-    const by = b.y;
-    sfx.playExplosion(bx, true);
-    cam.addTrauma(1.0);
-    cam.flash('#fde047', 0.36);
-    cam.chroma = 1.0;
-    cam.triggerShockwave(bx, by);
-    input.rumble(1.0, 1.0, 500);
-    sim.slowMoTimer = 0.65;
-    fx.spawnShockwave(bx, by, '#ffbe3b', 280);
-    fx.spawnGibs(bx, by, 26, '#64748b', '#f97316');
-    fx.spawnParticles(bx, by, 70, '#fde047', 430, 6.5, 420);
+const BOSS_ACHIEVEMENTS = ['ach_boss1', 'ach_boss2', 'ach_boss3', 'ach_boss4', 'ach_boss5', 'ach_omega'];
+const BOSS_CONTRACTS = ['c_boss1', 'c_boss2'];
+/** How long a beaten boss burns before it blows up. */
+const WRECK_TIME = 1.25;
 
-    const diff = storyRewards.getDifficulty();
-    const shards = Math.round((12 + b.tier * 8) * rpg.getStats().sw.shardRewardMult * diff.shardMult);
-    sim.runShardsEarned += shards;
-    saveStore.addCoreShards(shards);
-    saveStore.data.highestBossCleared = Math.max(saveStore.data.highestBossCleared || 0, b.tier + 1);
-    saveStore.save();
-    rpg.lives += 1;
-    rpg.sp += 2;
-    rpg.gems += 55;
-    sim.score += 1800 + b.tier * 600;
-    gainXP(sim, 180 + b.tier * 60);
-    addFever(sim, 65);
-    const bossNameKilled = b.name;
-    const bossRel = rpg.grantRandomRelic();
+/** The last hit: the rewards are given at once, while the wreck gets its own moment. */
+function beatBoss(sim: GameSimulation, b: BossEntity): void {
+  sim.activeBoss = null;
+  sim.wreck = b;
+  b.dying = WRECK_TIME;
+  b.stateTimer = 0;
+  b.vx = 0;
+  // Nothing may hurt Vex between the win and the report.
+  sim.player.invulnTimer = Math.max(sim.player.invulnTimer, WRECK_TIME + 0.6);
+  for (const pj of sim.projectiles) if (!pj.fromPlayer) pj.life = 0;
+  sfx.playExplosion(b.x, false);
+  cam.addTrauma(0.7);
+  cam.flash('#fff3cf', 0.3);
+  cam.chroma = 1.0;
+  input.rumble(0.8, 0.8, 260);
+  sim.freeze(0.11);
+  sim.slowMoTimer = 0.5;
+  fx.spawnShockwave(b.x, b.y, '#fff3cf', 190, 0.3);
 
-    fx.spawnText(bx, by - 32, `${bossNameKilled} besegrad`, '#fde047', 21);
-    sim.activeBoss = null;
-    bus.emit('boss:defeated', undefined);
+  if (BOSS_ACHIEVEMENTS[b.tier]) achievements.unlock(BOSS_ACHIEVEMENTS[b.tier]);
+  const contract = BOSS_CONTRACTS[b.tier] && saveStore.tryCompleteContract(BOSS_CONTRACTS[b.tier]);
+  if (contract) rpg.runContractsDone.push(contract);
 
-    // Boss death also drops Gold fountain + unlocks a permanent Ripperdoc Blueprint!
-    spawnGoldCoins(sim, bx, by, 10 + b.tier * 3);
-    const bossBp = slimeware.discoverRandomBlueprint();
-    if (bossBp) {
-      rpg.runBlueprintsFound.push(bossBp.name);
-      saveStore.save();
-    }
-    if (b.tier === 0) {
-      const done = saveStore.tryCompleteContract('c_boss1');
-      if (done) rpg.runContractsDone.push(done);
-    } else if (b.tier === 1) {
-      const done = saveStore.tryCompleteContract('c_boss2');
-      if (done) rpg.runContractsDone.push(done);
-    }
+  const diff = storyRewards.getDifficulty();
+  const shards = Math.round((12 + b.tier * 8) * rpg.getStats().sw.shardRewardMult * diff.shardMult);
+  sim.runShardsEarned += shards;
+  saveStore.addCoreShards(shards);
+  saveStore.data.highestBossCleared = Math.max(saveStore.data.highestBossCleared || 0, b.tier + 1);
+  rpg.lives += 1;
+  rpg.sp += 2;
+  rpg.gems += 55;
+  sim.score += 1800 + b.tier * 600;
+  gainXP(sim, 180 + b.tier * 60);
+  addFever(sim, 65);
+  const relic = rpg.grantRandomRelic();
+  const blueprint = slimeware.discoverRandomBlueprint();
+  if (blueprint) rpg.runBlueprintsFound.push(blueprint.name);
+  saveStore.save();
 
-    if (wasFinalOmega && sim.endlessLoopCount === 0) {
-      saveStore.data.runsPlayed++;
-      saveStore.data.victories++;
-      if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
-      saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
-      saveStore.save();
-      sim.mode = 'victory';
-      bus.emit('screen:changed', { top: 'victory' });
-    } else {
-      rpg.rollRelicDraftChoices(3);
-      if (bossRel) announceBossLoot(bossNameKilled, bossRel, shards, bossBp);
-      bus.emit('comms:show', {
-        speaker: 'Dr Kaelen',
-        avatar: 'DK',
-        text: `Snyggt, Vex! Vid nästa utpost väntar en relik till.`,
-        dur: 5.5,
-        tone: 'kaelen',
-      });
-    }
-    bus.emit('hud:dirty', undefined);
+  fx.spawnText(b.x, b.y - 32, `${b.name} besegrad`, '#fde047', 21);
+  bus.emit('boss:defeated', undefined);
+
+  if (!endsTheStory(sim, b)) {
+    rpg.rollRelicDraftChoices(3);
+    if (relic) announceBossLoot(b.name, relic, shards, blueprint);
+    bus.emit('comms:show', {
+      speaker: 'Dr Kaelen',
+      avatar: 'DK',
+      text: 'Snyggt, Vex! Vid nästa utpost väntar en relik till.',
+      dur: 5.5,
+      tone: 'kaelen',
+    });
   }
+  bus.emit('hud:dirty', undefined);
+}
+
+/** The overseer, the first time. After that the dive goes on for ever. */
+function endsTheStory(sim: GameSimulation, b: BossEntity): boolean {
+  return b.tier === 5 && sim.endlessLoopCount === 0;
+}
+
+/** Small explosions run over the hull while it sinks, then all of it goes. */
+export function updateWreck(sim: GameSimulation, wDt: number): void {
+  const b = sim.wreck;
+  if (!b) return;
+  b.fromX = b.x;
+  b.fromY = b.y;
+  b.dying -= wDt;
+  b.y += (20 + (WRECK_TIME - b.dying) * 60) * wDt;
+  if (b.hurtTimer > 0) b.hurtTimer -= wDt;
+  b.stateTimer -= wDt;
+  if (b.stateTimer <= 0 && b.dying > 0) {
+    // Closer and closer together.
+    b.stateTimer = 0.06 + b.dying * 0.11;
+    const x = b.x + (Math.random() - 0.5) * 120;
+    const y = b.y + (Math.random() - 0.5) * 100;
+    b.hurtTimer = 0.2;
+    fx.spawnShockwave(x, y, '#ffbe3b', 62, 0.22);
+    fx.spawnParticles(x, y, 12, '#ffd27a', 260, 4.2, 260, false, null, Math.PI * 2, true);
+    fx.spawnGibs(x, y, 3, '#64748b', '#f97316');
+    sfx.playExplosion(x, false);
+    cam.addTrauma(0.2);
+  }
+  if (b.dying <= 0) blowUp(sim, b);
+}
+
+function blowUp(sim: GameSimulation, b: BossEntity): void {
+  sim.wreck = null;
+  sfx.playExplosion(b.x, true);
+  cam.addTrauma(1.0);
+  cam.flash('#fde047', 0.36);
+  cam.chroma = 1.0;
+  cam.triggerShockwave(b.x, b.y);
+  input.rumble(1.0, 1.0, 500);
+  fx.spawnShockwave(b.x, b.y, '#ffbe3b', 280);
+  fx.spawnShockwave(b.x, b.y, '#ffffff', 150, 0.24);
+  fx.spawnGibs(b.x, b.y, 34, '#64748b', '#f97316');
+  fx.spawnParticles(b.x, b.y, 80, '#fde047', 460, 6.2, 380, false, null, Math.PI * 2, true);
+  spawnGoldCoins(sim, b.x, b.y, 10 + b.tier * 3);
+
+  if (!endsTheStory(sim, b)) return;
+  saveStore.data.runsPlayed++;
+  saveStore.data.victories++;
+  if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
+  saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
+  saveStore.save();
+  sim.mode = 'victory';
+  bus.emit('screen:changed', { top: 'victory' });
 }
 
 /** Adds a platform mid-fight at the nearest free height. Returns null if there is no room. */

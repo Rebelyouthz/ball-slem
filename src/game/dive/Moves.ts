@@ -12,7 +12,6 @@ import type { GameSimulation } from '../GameSimulation';
 import { SWING_SECONDS, letGo, stepSwing, throwLine } from '../Swing';
 import type { TrickResult, TrickTrigger } from '../Tricks';
 import { killEnemy } from './Enemies';
-import { jump } from './Player';
 import { checkComboMilestones } from './Rewards';
 import type { Stats } from './Types';
 

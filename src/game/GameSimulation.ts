@@ -7,6 +7,7 @@ import { softSlime } from '../physics/SoftBodySlime';
 import type { SlimeRenderState } from '../physics/SoftBodySlime';
 import { achievements } from '../platform/Achievements';
 import { cam } from '../rendering/Camera2D';
+import type { WallSpot } from '../rendering/world/Goo';
 import type { Mood } from '../rendering/vex/Face';
 import { rpg, saveStore } from '../rpg/Progression';
 import { storyRewards } from '../rpg/StoryAndRewards';
@@ -158,8 +159,10 @@ export class GameSimulation {
   secrets: SecretWallRoom[] = [];
   lanterns: Lantern[] = [];
   pickups: Pickup[] = [];
-  wallDecals: { side: 'L' | 'R'; y: number; h: number; color: string }[] = [];
+  wallDecals: WallSpot[] = [];
   activeBoss: BossEntity | null = null;
+  /** A beaten boss that is falling apart. It hurts nobody. */
+  wreck: BossEntity | null = null;
   stormAvatarTimer = 0;
 
   startRun(seed?: string, daily = false): void {
@@ -196,6 +199,7 @@ export class GameSimulation {
     this.checkpointPhase = 'none';
     this.bridge = { y: 460, targetY: 460, openGap: SHAFT_W, triggered: false };
     this.activeBoss = null;
+    this.wreck = null;
     bus.emit('boss:defeated', undefined);
 
     const p = this.player;
@@ -330,7 +334,7 @@ export class GameSimulation {
     this.stepTime = wDt;
 
     sfx.isFever = rpg.feverTimer > 0;
-    sfx.hasBoss = !!this.activeBoss;
+    sfx.hasBoss = this.facingBoss;
     sfx.intensity = Math.min(1, (this.depth / 1800) * 0.62 + (this.combo / 8) * 0.38);
 
     burnAndRecharge(this, dt, sw);
@@ -354,6 +358,11 @@ export class GameSimulation {
     softSlime.updateMembrane(dt, this.slimeStateAt(p.x + p.slipX, p.y + p.slipY));
     saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
     cam.update(dt, p.x, p.vy, this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro', sw.overclockPct);
+  }
+
+  /** True from the moment a boss arrives until its wreck has blown up. */
+  get facingBoss(): boolean {
+    return !!this.activeBoss || !!this.wreck;
   }
 
   /** Stops everything for a moment so a hit is felt. The longest one asked for wins. */

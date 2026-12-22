@@ -1,8 +1,8 @@
 import { ZONES } from '../../core/Constants';
 import type { Platform, PlatformType } from '../../world/ChunkGenerator';
 import { drawGlow, flicker } from '../GlowSprites';
-import { rrect } from '../AssetFactory';
-import { BAKE, makeCanvas, worldArt, WorldPicture } from './WorldArt';
+import { drawSpots } from './Goo';
+import { BAKE, makeCanvas, worldArt, WorldPicture, rrect } from './WorldArt';
 
 interface Look {
   /** Painted sprite. Plain platforms take the deck of the zone instead. */
@@ -119,7 +119,7 @@ export class PlatformArt {
     const sprite = this.sprite(pl.type, pl.w, zone);
     ctx.drawImage(sprite, -hw - PAD, -hh - PAD, sprite.width / BAKE, sprite.height / BAKE);
     this.drawLive(ctx, pl, look, hw, hh, time);
-    this.drawDecals(ctx, pl, hw, hh);
+    drawSpots(ctx, pl.spots, -hw, -hh);
     ctx.restore();
   }
 
@@ -263,22 +263,6 @@ export class PlatformArt {
       if (hot) drawGlow(ctx, '#ff3358', 0, -hh - 26, hw, 0.6, 16);
       ctx.fillStyle = hot ? '#ffd5da' : 'rgba(255,90,106,0.3)';
       ctx.fillRect(-hw + 12, -hh - (hot ? 28 : 26.6), pl.w - 24, hot ? 4 : 1.2);
-    }
-  }
-
-  private drawDecals(ctx: CanvasRenderingContext2D, pl: Platform, hw: number, hh: number): void {
-    for (const list of [pl.slimeSpots, pl.bloodSpots]) {
-      for (const s of list) {
-        const x = -hw + s.rx;
-        ctx.fillStyle = s.color;
-        ctx.beginPath();
-        ctx.ellipse(x, -hh + 0.8, s.w / 2, 3.4, 0, 0, 7);
-        ctx.fill();
-        rrect(ctx, x - 1.7, -hh, 3.4, s.drip + 1, 1.7);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(x - s.w * 0.28, -hh - 1.2, s.w * 0.3, 1.1);
-      }
     }
   }
 

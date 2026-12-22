@@ -1,6 +1,6 @@
 import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/ChunkGenerator';
 import { drawGlow, flicker, glowSprite } from '../GlowSprites';
-import { BAKE, drawStamp, drawStanding, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
+import { BAKE, drawSign, drawStamp, drawStanding, worldArt, WorldPicture } from './WorldArt';
 
 const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: string }> = {
   gem: { art: 'cur_gems', size: 38, glow: '#ff5fd2' },
@@ -171,20 +171,7 @@ export class PropArt {
     } else if (type !== 'chest_wood') {
       const need = type === 'chest_mythic' ? 2 : 1;
       const ok = keys >= need;
-      this.sign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
+      drawSign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
     }
   }
-
-  /** Small word plate floating over something. */
-  sign(ctx: CanvasRenderingContext2D, text: string, color: string, x: number, y: number, size = 17): void {
-    ctx.font = `800 ${size}px ${WORLD_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = 'rgba(4,8,11,0.88)';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
-  }
 }
-

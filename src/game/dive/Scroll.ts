@@ -26,7 +26,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
   } else if (sim.checkpointPhase === 'active_bridge') {
     sfx.safeMode = true;
     sim.scrollSpeed = sim.bridge.y <= sim.bridge.targetY ? 0 : 132;
-  } else if (sim.activeBoss) {
+  } else if (sim.facingBoss) {
     // Lock arena scrolling to a slow tactical drift during Multi-Phase Boss Fights!
     sfx.safeMode = false;
     sim.scrollSpeed += (26 - sim.scrollSpeed) * Math.min(1, dt * 4);
@@ -35,14 +35,14 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     sim.scrollSpeed += (targetBaseSpeed - sim.scrollSpeed) * Math.min(1, dt * 3);
   }
 
-  if (sim.checkpointPhase === 'none' && !sim.activeBoss && sim.depth >= sim.nextCheckpointDepth) {
+  if (sim.checkpointPhase === 'none' && !sim.facingBoss && sim.depth >= sim.nextCheckpointDepth) {
     triggerCheckpointBridge(sim);
   }
 
   const canCatchUp =
     sim.checkpointPhase !== 'active_bridge' &&
     sim.checkpointPhase !== 'lab_intro' &&
-    !sim.activeBoss &&
+    !sim.facingBoss &&
     p.y > DEPTH_LINE;
   const catchUpSpeed = canCatchUp ? (p.y - DEPTH_LINE) * 7.2 : 0;
   const worldStep = (sim.scrollSpeed * worldScale + catchUpSpeed) * dt;
@@ -50,7 +50,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
   sim.scrolled = worldStep;
   sim.travel += worldStep;
 
-  if (worldStep > 0 && !sim.activeBoss) {
+  if (worldStep > 0 && !sim.facingBoss) {
     sim.depth += worldStep / 26;
     sim.score += Math.floor(worldStep * (rpg.feverTimer > 0 ? 0.3 : 0.15));
   }

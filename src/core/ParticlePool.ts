@@ -1,17 +1,16 @@
 import { SHAFT_L, SHAFT_R } from './Constants';
 import { glowSprite } from '../rendering/GlowSprites';
+import type { Platform } from '../world/ChunkGenerator';
 
 /**
  * Zero-GC TypedArray Struct-of-Arrays (SoA) FX Pool!
  * Pre-allocates 6,000 particles, 384 physical gibs, 96 shockwave rings, 96 impact slashes, and 96 floating texts.
  * Zero heap allocations during active 120Hz gameplay.
  */
-export interface PlatformSurfaceLike {
-  x: number;
-  y: number;
-  w: number;
-  broken: boolean;
-}
+export type Surface = Pick<Platform, 'x' | 'y' | 'w' | 'broken' | 'spots'>;
+
+/** Blood and oil do not light up. */
+const MATTE = new Set(['#dc2626', '#c8162a', '#26313b']);
 
 const MAX_PARTICLES = 6000;
 const MAX_GIBS = 384;
@@ -32,7 +31,7 @@ export class ParticlePool {
   public plife = new Float32Array(MAX_PARTICLES);
   public pmax = new Float32Array(MAX_PARTICLES);
   public pgrav = new Float32Array(MAX_PARTICLES);
-  public pflags = new Uint8Array(MAX_PARTICLES); // bit 0: stick, bit 1: blood, bit 2: glow/spark
+  public pflags = new Uint8Array(MAX_PARTICLES); // bit 0: stick, bit 1: matte, bit 2: glow/spark
   public pcolor: string[] = new Array(MAX_PARTICLES).fill('#fff');
   private pCursor = 0;
 
@@ -101,8 +100,7 @@ export class ParticlePool {
     spread = Math.PI * 2,
     glow = false
   ): void {
-    const isBlood = color.includes('dc2626') || color.includes('200,22');
-    const flags = (stick ? 1 : 0) | (isBlood ? 2 : 0) | (glow ? 4 : 0);
+    const flags = (stick ? 1 : 0) | (MATTE.has(color) ? 2 : 0) | (glow ? 4 : 0);
     for (let i = 0; i < count; i++) {
       const idx = this.pCursor;
       this.pCursor = (this.pCursor + 1) % MAX_PARTICLES;
@@ -222,8 +220,8 @@ export class ParticlePool {
 
   update(
     dt: number,
-    platforms: readonly PlatformSurfaceLike[],
-    onSurfaceDecal: (plat: any, wx: number, color: string, isBlood: boolean) => void
+    platforms: readonly Surface[],
+    onSpill: (plat: Surface, wx: number, color: string) => void
   ): void {
     let activeP = 0;
     for (let i = 0; i < MAX_PARTICLES; i++) {
@@ -245,7 +243,7 @@ export class ParticlePool {
         for (let pIdx = 0; pIdx < platforms.length; pIdx++) {
           const p = platforms[pIdx];
           if (!p.broken && x > p.x && x < p.x + p.w && Math.abs(y - p.y) < 8) {
-            onSurfaceDecal(p, x, this.pcolor[i], (flags & 2) !== 0);
+            onSpill(p, x, this.pcolor[i]);
             this.plife[i] = 0;
             break;
           }
@@ -275,8 +273,7 @@ export class ParticlePool {
             this.gvy[i] *= -0.45;
             this.gvx[i] *= 0.72;
             this.gy[i] = p.y - 3;
-            onSurfaceDecal(p, x, 'rgba(185,28,28,0.85)', true);
-            break;
+                        break;
           }
         }
       }

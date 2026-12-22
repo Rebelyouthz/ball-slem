@@ -31,8 +31,8 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
   const p = sim.player;
   for (const pl of sim.platforms) {
     if (pl.bounceSquish > 0) pl.bounceSquish = Math.max(0, pl.bounceSquish - dt * 5);
-    for (const s of pl.slimeSpots) if (s.drip < s.maxDrip) s.drip += dt * 4;
-    for (const b of pl.bloodSpots) if (b.drip < b.maxDrip) b.drip += dt * 5;
+    // Drops run fast at first and slower the longer they get.
+    for (const s of pl.spots) if (s.drip < s.maxDrip) s.drip += (0.6 + (s.maxDrip - s.drip) * 0.9) * dt;
 
     // Laser Gate Hazard pulsing on platforms!
     if (pl.hasLaserGate && !pl.broken) {
