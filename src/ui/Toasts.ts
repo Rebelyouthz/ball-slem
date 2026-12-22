@@ -1,0 +1,68 @@
+import { icon, IconName } from './Icons';
+
+export interface ToastOptions {
+  title: string;
+  body?: string;
+  iconName: IconName;
+  color?: string;
+  /** Extra HTML on the right, for example what was earned. */
+  aside?: string;
+  seconds?: number;
+}
+
+interface LiveToast {
+  el: HTMLElement;
+  left: number;
+}
+
+const MAX_VISIBLE = 3;
+const LEAVE_MS = 260;
+
+/**
+ * Short messages stacked in one corner. They wait while a menu covers the game, so nothing is
+ * shown behind a card and missed. Everything a toast says can also be read in the archive or the
+ * report after the dive.
+ */
+export class Toasts {
+  private queue: ToastOptions[] = [];
+  private live: LiveToast[] = [];
+  private root!: HTMLElement;
+
+  init(): void {
+    this.root = document.getElementById('toasts')!;
+  }
+
+  push(t: ToastOptions): void {
+    this.queue.push(t);
+  }
+
+  update(dt: number, hold: boolean): void {
+    for (let i = this.live.length - 1; i >= 0; i--) {
+      const t = this.live[i];
+      t.left -= dt;
+      if (t.left <= 0) {
+        t.el.classList.remove('show');
+        this.live.splice(i, 1);
+        window.setTimeout(() => t.el.remove(), LEAVE_MS);
+      }
+    }
+    if (hold) return;
+    while (this.queue.length > 0 && this.live.length < MAX_VISIBLE) this.show(this.queue.shift()!);
+  }
+
+  private show(t: ToastOptions): void {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    if (t.color) el.style.setProperty('--accent', t.color);
+    el.innerHTML = `
+      <span class="toast__icon">${icon(t.iconName)}</span>
+      <span class="toast__text"><b>${t.title}</b>${t.body ? `<span>${t.body}</span>` : ''}</span>
+      ${t.aside ? `<span class="toast__aside num">${t.aside}</span>` : ''}`;
+    el.style.setProperty('--life', `${t.seconds ?? 4.2}s`);
+    this.root.append(el);
+    // Force layout so the enter transition starts from the hidden state in every browser.
+    void el.offsetWidth;
+    el.classList.add('show');
+    this.live.push({ el, left: t.seconds ?? 4.2 });
+  }
+}

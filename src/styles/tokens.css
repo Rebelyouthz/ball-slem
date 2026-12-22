@@ -1,0 +1,38 @@
+/* Design tokens. Mine hardware (steel, lamp amber) against bioluminescent slime green. */
+:root {
+  --ink-0: #05080b;
+  --ink-1: #0a1015;
+  --ink-2: #101920;
+  --ink-3: #18242d;
+  --ink-4: #22323d;
+  --line: #2b3b47;
+  --line-hi: #4b6372;
+
+  --text: #eaf2ef;
+  --text-2: #b6c5c6;
+  --muted: #8a9da1;
+
+  --slime: #3df2a0;
+  --slime-deep: #0c7a50;
+  --amber: #ffb04a;
+  --gold: #ffcb52;
+  --plasma: #5fd9f5;
+  --crimson: #ff5a6a;
+  --violet: #b98cff;
+
+  --font-display: 'Big Shoulders Variable', 'Big Shoulders Display', 'Arial Narrow', 'Haettenschweiler', sans-serif;
+  --font-body: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+
+  --r-s: 4px;
+  --r-m: 7px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Accent of the current context (zone, card, building). Components read it, contexts set it. */
+  --accent: var(--slime);
+}
+
+/* Everything in the interface is sized in rem, so one value scales the UI to the window. */
+html {
+  font-size: clamp(11.5px, min(1.25vw, 2vh), 26px);
+}

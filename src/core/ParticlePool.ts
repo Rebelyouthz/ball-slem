@@ -1,4 +1,5 @@
 import { SHAFT_L, SHAFT_R } from './Constants';
+import { glowSprite } from '../rendering/GlowSprites';
 
 /**
  * Zero-GC TypedArray Struct-of-Arrays (SoA) FX Pool!
@@ -17,6 +18,8 @@ const MAX_GIBS = 384;
 const MAX_RINGS = 96;
 const MAX_SLASHES = 96;
 const MAX_TEXTS = 96;
+/** Floating texts rise about 60 px, so starting here keeps them below the depth counter. */
+const TEXT_TOP = 210;
 
 export class ParticlePool {
   // Particles SoA
@@ -180,6 +183,23 @@ export class ParticlePool {
   spawnText(x: number, y: number, text: string, color = '#fff', size = 16): void {
     const idx = this.tCursor;
     this.tCursor = (this.tCursor + 1) % MAX_TEXTS;
+    // Keep clear of the bars and counters along the top edge of the screen.
+    y = Math.max(y, TEXT_TOP);
+    const step = size * (y - size * 3 < TEXT_TOP ? 1.15 : -1.15);
+    // Several things often happen in one hit. Stack the words instead of printing them on top of
+    // each other: move on until the line is free, downwards when there is no room above.
+    this.tlife[idx] = 0;
+    const half = text.length * size * 0.3;
+    for (let tries = 0; tries < 5; tries++) {
+      let busy = false;
+      for (let i = 0; i < MAX_TEXTS && !busy; i++) {
+        if (this.tlife[i] <= 0) continue;
+        const reach = half + this.ttext[i].length * this.tsize[i] * 0.3;
+        busy = Math.abs(this.tx[i] - x) < reach && Math.abs(this.ty[i] - y) < (this.tsize[i] + size) * 0.56;
+      }
+      if (!busy) break;
+      y += step;
+    }
     this.tx[idx] = x;
     this.ty[idx] = y;
     this.tvy[idx] = -76;
@@ -286,8 +306,21 @@ export class ParticlePool {
       ctx.save();
       ctx.translate(this.gx[i], this.gy[i]);
       ctx.rotate(this.grot[i]);
+      // A wet lump: rounded body, dark underside, a glint on top.
+      const hw = this.gw[i] * 0.5;
+      const hh = this.gh[i] * 0.5;
       ctx.fillStyle = this.gcolor[i];
-      ctx.fillRect(-this.gw[i] * 0.5, -this.gh[i] * 0.5, this.gw[i], this.gh[i]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw * 1.12, hh * 1.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, hh * 0.25, hw * 0.9, hh * 0.78, 0, 0, Math.PI);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.ellipse(-hw * 0.3, -hh * 0.42, hw * 0.34, hh * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
@@ -364,15 +397,20 @@ export class ParticlePool {
         ctx.arc(x, y, r * 0.45, 0, Math.PI * 2);
         ctx.fill();
       } else {
+        // Halo and core are copies of one bitmap, cheaper than filling a path per particle.
+        const glow = glowSprite(this.pcolor[i]);
+        if (!(this.pflags[i] & 2)) {
+          ctx.globalAlpha = alpha * 0.5;
+          ctx.drawImage(glow, x - r * 3, y - r * 3, r * 6, r * 6);
+          ctx.globalAlpha = alpha;
+        }
         ctx.fillStyle = this.pcolor[i];
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.arc(x, y, r * 0.86, 0, Math.PI * 2);
         ctx.fill();
-        if (r > 3.6 && !(this.pflags[i] & 2)) {
-          ctx.fillStyle = 'rgba(255,255,255,0.55)';
-          ctx.beginPath();
-          ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.35, 0, Math.PI * 2);
-          ctx.fill();
+        if (r > 2.6 && !(this.pflags[i] & 2)) {
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.fillRect(x - r * 0.4, y - r * 0.45, r * 0.42, r * 0.36);
         }
       }
     }
@@ -395,7 +433,7 @@ export class ParticlePool {
       ctx.translate(this.tx[i], this.ty[i]);
       ctx.scale(sc, sc);
       ctx.globalAlpha = Math.min(1, life * 1.55);
-      ctx.font = `950 ${this.tsize[i]}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.font = `900 ${Math.round(this.tsize[i] * 1.3)}px 'Big Shoulders Variable', 'Arial Narrow', sans-serif`;
       ctx.textAlign = 'center';
       ctx.strokeStyle = 'rgba(2, 6, 16, 0.94)';
       ctx.lineWidth = 4.2;

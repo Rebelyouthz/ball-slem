@@ -1,0 +1,249 @@
+#title-screen.show {
+  grid-template-columns: minmax(0, 30rem) 1fr;
+  grid-template-rows: 1fr auto;
+  padding: max(1.6rem, 3vh) max(2.4rem, 3.4vw);
+  background: linear-gradient(90deg, rgb(4 8 11 / 0.86), rgb(4 8 11 / 0.55) 30rem, transparent 52rem);
+}
+#title-screen.is-leaving > * {
+  opacity: 0;
+}
+
+.title-menu {
+  align-self: center;
+  display: grid;
+  gap: 1.15rem;
+}
+.title-menu .logo {
+  width: 27rem;
+  max-width: 100%;
+  margin: 0 0 0.2rem -1rem;
+  filter: drop-shadow(0 1rem 1.6rem rgb(0 0 0 / 0.6));
+}
+
+.title-go {
+  display: grid;
+  gap: 0.65rem;
+}
+.title-start {
+  min-height: 3.1rem;
+}
+.title-start.btn--go {
+  min-height: 4.1rem;
+  font-size: 1.75rem;
+  gap: 0.8rem;
+}
+
+/* ---------------------------------------------------------------- Difficulty */
+.diff__row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-m);
+  background: rgb(5 9 12 / 0.75);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.diff__opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.9rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--r-s);
+  font-weight: 700;
+  color: var(--muted);
+}
+.diff__opt .art {
+  width: 2.1rem;
+  height: 2.1rem;
+  filter: saturate(0.4) brightness(0.75);
+}
+.diff__opt:hover {
+  color: var(--text);
+}
+.diff__opt.is-on {
+  color: var(--text);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 34%, #18242d), color-mix(in oklab, var(--accent) 14%, #101920));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.diff__opt.is-on .art {
+  filter: none;
+}
+.diff__desc {
+  min-height: 2.6em;
+  margin-top: 0.5rem;
+  font-size: 0.93rem;
+  color: var(--text-2);
+}
+.diff__desc b {
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- Rooms */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.55rem;
+}
+.tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.45rem 0.3rem 0.5rem;
+  border-radius: var(--r-m);
+  background: linear-gradient(180deg, rgb(28 42 51 / 0.86), rgb(12 20 26 / 0.86));
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  font-size: 0.93rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.tile__art {
+  position: relative;
+  width: 3.7rem;
+  height: 3.7rem;
+}
+.tile__art--ico {
+  display: grid;
+  place-items: center;
+  font-size: 2.1rem;
+  color: var(--amber);
+}
+.tile .badge {
+  position: absolute;
+  top: 0;
+  right: -0.5rem;
+}
+.tile:hover,
+.tile.is-focus {
+  color: var(--text);
+  background: linear-gradient(180deg, rgb(48 70 83 / 0.95), rgb(20 32 40 / 0.95));
+}
+.tile.is-locked .art {
+  filter: brightness(0.35) saturate(0.2);
+}
+.tile__lock {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  font-size: 1.4rem;
+  color: var(--text-2);
+}
+
+/* ---------------------------------------------------------------- Corners */
+.title-top {
+  position: absolute;
+  top: max(1.4rem, 2.6vh);
+  right: max(1.6rem, 2.4vw);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.title-top .wallet {
+  margin-right: 0.8rem;
+  padding: 0.45rem 1rem;
+  border-radius: var(--r-m);
+  background: rgb(5 9 12 / 0.66);
+}
+
+.mission {
+  align-self: end;
+  justify-self: end;
+  width: 21rem;
+  padding: 1rem 1.2rem 1.1rem;
+  border-radius: var(--r-m);
+  background: linear-gradient(180deg, rgb(12 20 26 / 0.82), rgb(7 12 16 / 0.92));
+  box-shadow: inset 0 3px 0 var(--accent), 0 1rem 2.4rem rgb(0 0 0 / 0.45);
+}
+.mission__act {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--accent);
+}
+.mission h2 {
+  font: 800 1.55rem/1.08 var(--font-display);
+  margin-bottom: 0.45rem;
+}
+.mission > p {
+  margin-bottom: 0.55rem;
+  color: var(--text-2);
+}
+.mission > .mission__act {
+  margin: 0;
+  color: var(--accent);
+}
+.mission__facts {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.9rem;
+}
+.mission__facts dt {
+  font: 600 0.82rem/1.2 var(--font-body);
+  color: var(--muted);
+}
+.mission__facts dd {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+#title-screen .hints {
+  grid-column: 1 / -1;
+  padding-top: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #title-screen > * {
+    transition: opacity 0.35s ease-out;
+  }
+  #title-screen .title-menu > * {
+    transition: opacity 0.5s ease-out, translate 0.6s var(--ease-out);
+  }
+  @starting-style {
+    #title-screen.show .title-menu > * {
+      opacity: 0;
+      translate: -1.6rem 0;
+    }
+  }
+}
+
+/* Phones on their side: everything has to fit in under 400 px. */
+@media (max-height: 520px) {
+  #title-screen.show {
+    padding: 0.7rem 1.6rem 0.5rem;
+    grid-template-columns: minmax(0, 33rem) 1fr;
+  }
+  .title-menu {
+    gap: 0.55rem;
+  }
+  .title-menu .logo {
+    width: 14rem;
+    margin: 0 0 0 -0.4rem;
+  }
+  .title-go {
+    grid-auto-flow: column;
+  }
+  .title-start.btn--go {
+    min-height: 3rem;
+    font-size: 1.4rem;
+  }
+  .diff__desc {
+    display: none;
+  }
+  .tile__art {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .tiles {
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.35rem;
+  }
+  .tile {
+    font-size: 0.78rem;
+  }
+  .mission {
+    width: 17rem;
+  }
+  #title-screen .hints {
+    display: none;
+  }
+}

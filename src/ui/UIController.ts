@@ -1,0 +1,451 @@
+import { sfx } from '../audio/AudioEngine';
+import { bus, RewardShowcasePayload } from '../core/EventBus';
+import type { GameSimulation } from '../game/GameSimulation';
+import { input } from '../input/InputManager';
+import { achievements } from '../platform/Achievements';
+import { SurfaceScene } from '../rendering/SurfaceScene';
+import { rpg, saveStore } from '../rpg/Progression';
+import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES, storyRewards } from '../rpg/StoryAndRewards';
+import { preload } from './Art';
+import { FocusNav } from './FocusNav';
+import { Hud } from './Hud';
+import { installIcons } from './Icons';
+import { loot } from './html';
+import { Paperdoll } from './Paperdoll';
+import { RewardCeremony } from './RewardCeremony';
+import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
+import type { CodexTab, LabTab, Screen, UiHost } from './Screen';
+import { CodexScreen } from './screens/CodexScreen';
+import { setDollCanvas } from './screens/lab/LabView';
+import { LabScreen } from './screens/LabScreen';
+import { LevelUpScreen } from './screens/LevelUpScreen';
+import { OutpostScreen } from './screens/OutpostScreen';
+import { ReportKind, ReportScreen } from './screens/ReportScreen';
+import { applySettings, SettingsScreen } from './screens/SettingsScreen';
+import { readyQuests, TitleScreen } from './screens/TitleScreen';
+import { Toasts } from './Toasts';
+import { coach } from './TutorialCoach';
+
+/** Seconds a screen that opens in the middle of a fight ignores presses meant for the game. */
+const INPUT_GUARD = 0.35;
+
+/**
+ * Runs the interface: one screen at a time, the reward ceremony on top of it, and the HUD when
+ * nothing is open. The simulation is paused exactly when something blocks the view of it.
+ */
+export class UIController implements UiHost {
+  readonly nav = new FocusNav();
+  readonly toasts = new Toasts();
+  readonly runScreens = new RunScreenQueue();
+  readonly scene: SurfaceScene;
+  readonly doll: Paperdoll;
+
+  private hud: Hud;
+  private ceremony: RewardCeremony;
+  private title: TitleScreen;
+  private lab: LabScreen;
+  private codex: CodexScreen;
+  private settings: SettingsScreen;
+  private levelUp: LevelUpScreen;
+  private outpost: OutpostScreen;
+  private report: ReportScreen;
+
+  private current: Screen | null = null;
+  private returnTo: Screen | null = null;
+  private age = 0;
+  private surfaceOn = false;
+  private diving = false;
+  private surface = document.getElementById('surface') as HTMLCanvasElement;
+
+  constructor(readonly sim: GameSimulation) {
+    installIcons();
+    this.scene = new SurfaceScene(this.surface);
+    const dollCanvas = document.createElement('canvas');
+    dollCanvas.id = 'doll';
+    setDollCanvas(dollCanvas);
+    this.doll = new Paperdoll(dollCanvas);
+    this.hud = new Hud(sim);
+    this.ceremony = new RewardCeremony(() => this.afterCeremony());
+    this.title = new TitleScreen(this, 'title-screen');
+    this.lab = new LabScreen(this);
+    this.codex = new CodexScreen(this);
+    this.settings = new SettingsScreen(this, () => this.closeSettings());
+    this.levelUp = new LevelUpScreen(this);
+    this.outpost = new OutpostScreen(this);
+    this.report = new ReportScreen(this, {
+      resume: () => this.togglePause(),
+      endless: () => this.continueEndlessMode(),
+      home: () => this.openLabFromGameOver(),
+      restart: () => this.startRun(false),
+    });
+  }
+
+  init(): void {
+    storyRewards.syncDailyLoginOnBoot();
+    this.toasts.init();
+    this.nav.init();
+    coach.init();
+    applySettings();
+    const profile = saveStore.data.settings.controllerProfile;
+    if (profile) input.setProfileOverride(profile);
+
+    this.nav.onChange = (el, viaPointer) => {
+      if (viaPointer) sfx.playUiHover();
+      this.current?.focus(el, viaPointer);
+    };
+    document.addEventListener('click', (e) => this.onClick(e));
+    document.addEventListener('pointerdown', () => sfx.init(), { passive: true });
+    input.onDeviceChange(() => {
+      // Key names on buttons follow the device in use.
+      if (this.current && !this.ceremony.isOpen) this.current.repaint();
+    });
+    this.listen();
+    this.openTitle();
+    window.setTimeout(() => {
+      if (this.current === this.title && saveStore.data.runsPlayed === 0) coach.tryTrigger('tut_title_welcome');
+    }, 700);
+    // Pictures the first dive needs, so no chest or card opens on an empty frame.
+    window.setTimeout(() => preload(['chest_wood', 'chest_wood_open', 'cur_gold', 'cur_gems', 'cur_key', 'cur_hp', 'k1', 'e1', 'b1', 'v1']), 1500);
+  }
+
+  private listen(): void {
+    bus.on('hud:dirty', () => this.hud.sync());
+    bus.on('slimeware:updated', () => this.hud.sync());
+    bus.on('comms:show', (p) => {
+      this.hud.comms(p);
+      sfx.playVoiceComms(p.tone ?? 'kaelen');
+    });
+    bus.on('boss:spawn', (p) => this.hud.showBoss(p, this.sim.activeBoss?.tier ?? 0));
+    bus.on('boss:update', (p) => this.hud.updateBoss(p));
+    bus.on('boss:defeated', () => this.hud.hideBoss());
+    bus.on('combat:milestone', (p) => this.hud.milestone(p.color));
+    bus.on('levelup:draft', ({ level }) => {
+      if (this.sim.mode !== 'gameover') this.enqueueRunScreen({ kind: 'levelup', level });
+    });
+    bus.on('outpost:arrived', () => this.enqueueRunScreen({ kind: 'outpost' }));
+    bus.on('screen:changed', ({ top }) => {
+      if (top === 'gameover' || top === 'victory') this.enqueueRunScreen({ kind: 'end', result: top });
+    });
+    bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
+    achievements.onUnlock = (def) => {
+      const sum = storyRewards.getAchievementRewardAmounts(def.id);
+      this.toasts.push({ title: def.title, body: def.desc, iconName: 'trophy', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6 });
+    };
+  }
+
+  // ---------------------------------------------------------------- One screen at a time
+  isScreenOpen(): boolean {
+    return this.current !== null || this.ceremony.isOpen;
+  }
+
+  /** The game is completely hidden, so neither simulating nor drawing it does any good. */
+  get coversGame(): boolean {
+    return !!this.current?.opaque;
+  }
+
+  private open(screen: Screen): void {
+    if (this.current === screen) {
+      screen.repaint();
+      return;
+    }
+    this.close();
+    this.current = screen;
+    this.age = 0;
+    screen.paint();
+    screen.el.classList.add('show');
+    this.nav.enter(screen.el, screen.startFocus());
+    document.documentElement.classList.toggle('menu-open', screen.opaque);
+  }
+
+  private close(): void {
+    coach.leaveMenu();
+    if (!this.current) return;
+    this.current.leave();
+    this.current.el.classList.remove('show');
+    this.current = null;
+    this.nav.enter(null);
+    document.documentElement.classList.remove('menu-open');
+  }
+
+  showSurface(on: boolean): void {
+    this.surfaceOn = on;
+    this.surface.classList.toggle('on', on);
+  }
+
+  openTitle(): void {
+    this.resetRunFlow();
+    this.sim.mode = 'title';
+    this.hud.show(false);
+    this.scene.setView('title');
+    this.scene.setLevels(saveStore.data.settlement);
+    this.scene.vex.sync();
+    this.showSurface(true);
+    this.open(this.title);
+  }
+
+  openLab(tab: LabTab = 'base'): void {
+    if (saveStore.data.runsPlayed === 0) {
+      this.refuse('Basen öppnar efter ditt första dyk');
+      coach.tryTrigger('tut_title_welcome');
+      return;
+    }
+    if (this.current === this.lab) {
+      this.lab.setTab(tab);
+      return;
+    }
+    this.close();
+    this.sim.mode = 'title';
+    this.hud.show(false);
+    this.doll.sync();
+    this.lab.setTab(tab);
+    this.open(this.lab);
+    this.lab.coachFor();
+  }
+
+  openCodex(tab: CodexTab = 'trophies'): void {
+    this.showSurface(false);
+    this.codex.setTab(tab);
+    this.open(this.codex);
+  }
+
+  openSettings(): void {
+    this.returnTo = this.current;
+    this.showSurface(false);
+    this.open(this.settings);
+  }
+
+  private closeSettings(): void {
+    const back = this.returnTo;
+    this.returnTo = null;
+    if (back === this.report) this.open(this.report);
+    else this.openTitle();
+  }
+
+  refuse(reason: string): void {
+    sfx.init();
+    sfx.playHurt();
+    const el = this.nav.focused;
+    if (el) {
+      el.classList.remove('is-refused');
+      void el.offsetWidth;
+      el.classList.add('is-refused');
+    }
+    if (reason) this.toasts.push({ title: reason, iconName: 'info', color: '#ff7a86', seconds: 2 });
+  }
+
+  refreshHud(): void {
+    this.hud.sync();
+  }
+
+  // ---------------------------------------------------------------- Runs
+  startRun(daily: boolean): void {
+    if (this.diving) return;
+    sfx.init();
+    const go = () => {
+      this.diving = false;
+      this.beginRun();
+      this.sim.startRun(undefined, daily);
+      this.hud.sync();
+    };
+    if (this.current === this.title) {
+      this.diving = true;
+      this.title.el.classList.add('is-leaving');
+      sfx.playStomp();
+      this.scene.startDive(go);
+    } else go();
+  }
+
+  resumeRun(): void {
+    if (this.diving) return;
+    sfx.init();
+    this.beginRun();
+    this.sim.resumeSuspendedRun();
+    this.hud.sync();
+  }
+
+  private beginRun(): void {
+    coach.completeCurrent(false);
+    this.resetRunFlow();
+    this.title.el.classList.remove('is-leaving');
+    this.close();
+    this.showSurface(false);
+    this.hud.reset();
+    this.hud.show(true);
+    input.clearPresses();
+  }
+
+  togglePause(): void {
+    if (this.sim.mode === 'playing' && !this.isScreenOpen()) {
+      this.openReport('pause');
+      this.syncRunMode();
+    } else if (this.current === this.report && this.sim.mode === 'paused') {
+      this.closeRunScreen();
+    }
+  }
+
+  continueEndlessMode(): void {
+    this.close();
+    this.sim.mode = 'playing';
+    this.advanceRunFlow();
+    sfx.playSkillUnlock();
+    this.hud.sync();
+  }
+
+  openLabFromGameOver(): void {
+    this.resetRunFlow();
+    // Go straight to the room where something is waiting.
+    const rewards =
+      DAILY_LOGIN_REWARDS.some((x) => storyRewards.canClaimLoginDay(x.day)) ||
+      MILESTONE_CHEST_NODES.some((m) => storyRewards.canClaimMilestone(m.id));
+    this.openLab(rewards ? 'rewards' : readyQuests() > 0 ? 'story' : 'base');
+  }
+
+  private openReport(kind: ReportKind): void {
+    this.report.prepare(kind);
+    this.open(this.report);
+  }
+
+  // ---------------------------------------------------------------- Run flow: what blocks the run
+  /** Every run event that needs the player's attention goes through here. */
+  enqueueRunScreen(screen: RunScreen): void {
+    this.runScreens.push(screen);
+    if (!this.isScreenOpen()) this.advanceRunFlow();
+  }
+
+  /** Opens the next queued screen, or lets the run continue. */
+  private advanceRunFlow(): void {
+    while (!this.isScreenOpen()) {
+      const next = this.runScreens.next();
+      if (!next) break;
+      if (next.kind === 'reward') this.showRewardShowcase(next.payload);
+      else if (next.kind === 'levelup') this.openLevelUp(next.level);
+      else if (next.kind === 'outpost') {
+        this.open(this.outpost);
+        coach.tryTrigger('tut_outpost_station');
+      } else this.openReport(next.result);
+    }
+    this.syncRunMode();
+  }
+
+  private openLevelUp(level: number): void {
+    // Rolled when shown, so two levels in a row never offer something already owned.
+    if (rpg.rollLevelUpSkillChoices(3).length === 0) {
+      this.showRewardShowcase({
+        category: `Nivå ${level}`,
+        title: 'Fullt utvecklad',
+        subtitle: 'Vex har alla mutationer',
+        art: 'cur_xp',
+        accentColor: '#3df2a0',
+        tier: 'epic',
+        stats: [
+          { tone: 'up', text: '+6 max HP' },
+          { tone: 'up', text: '+24 HP läkning' },
+        ],
+      });
+      return;
+    }
+    this.levelUp.prepare(level);
+    this.open(this.levelUp);
+    coach.tryTrigger('tut_levelup_draft');
+  }
+
+  /** A run screen is done. Opens the next one or hands control back to the game. */
+  closeRunScreen(): void {
+    this.close();
+    this.advanceRunFlow();
+    this.hud.sync();
+  }
+
+  /** The mode follows from what is open, so a run can never stay paused behind nothing. */
+  private syncRunMode(): void {
+    const mode = resolveRunMode(this.sim.mode, this.isScreenOpen());
+    if (mode === this.sim.mode) return;
+    this.sim.mode = mode;
+    if (mode === 'playing') {
+      this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.85);
+      this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.28);
+      input.clearPresses();
+    }
+  }
+
+  private resetRunFlow(): void {
+    this.runScreens.clear();
+    this.ceremony.clear();
+  }
+
+  // ---------------------------------------------------------------- Rewards
+  celebrate(payload: RewardShowcasePayload): void {
+    this.showRewardShowcase(payload);
+  }
+
+  showRewardShowcase(payload: RewardShowcasePayload): void {
+    this.ceremony.show(payload);
+  }
+
+  private afterCeremony(): void {
+    input.clearPresses();
+    this.age = 0;
+    if (this.current) this.current.repaint();
+    else this.advanceRunFlow();
+    this.hud.sync();
+  }
+
+  // ---------------------------------------------------------------- Input and frame
+  private onClick(e: MouseEvent): void {
+    const el = (e.target as Element).closest<HTMLElement>('[data-act]');
+    if (this.ceremony.isOpen || this.diving) return;
+    if (!el) {
+      if (this.scene.pokeVex(e.clientX, e.clientY)) sfx.playJump(1.2);
+      return;
+    }
+    if (el.dataset.act === 'pause') {
+      this.togglePause();
+      return;
+    }
+    if (!this.current?.el.contains(el)) return;
+    // A shot fired as the cards appear must not pick one.
+    if (!this.current.opaque && this.age < INPUT_GUARD) return;
+    sfx.init();
+    this.current.act(el.dataset.act!, el.dataset.arg ?? '', el);
+  }
+
+  update(rawDt: number): void {
+    this.syncRunMode();
+    this.age += rawDt;
+    const blocking = this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
+    this.toasts.update(rawDt, blocking);
+    coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen);
+
+    if (this.ceremony.isOpen) {
+      this.ceremony.update(rawDt);
+      if (input.consumePress('menuConfirm') || input.consumePress('menuBack') || input.consumePress('pause') || input.consumePress('jump')) {
+        this.ceremony.press();
+      }
+    } else if (this.current) {
+      if (!this.diving) this.navigate(this.current);
+      this.current?.update(rawDt);
+    } else if (this.sim.mode === 'playing') {
+      if (input.consumePress('pause')) this.togglePause();
+      else this.hud.update(rawDt);
+    }
+
+    if (this.surfaceOn && !(this.ceremony.isOpen && !this.diving)) {
+      this.scene.update(rawDt);
+      this.scene.render();
+    }
+  }
+
+  private navigate(screen: Screen): void {
+    for (const dir of ['up', 'down', 'left', 'right'] as const) {
+      const action = `menu${dir[0].toUpperCase()}${dir.slice(1)}` as 'menuUp' | 'menuDown' | 'menuLeft' | 'menuRight';
+      if (input.consumePress(action) && this.nav.move(dir)) sfx.playUiMove();
+    }
+    if (input.consumePress('menuTabPrev')) screen.tab(-1);
+    else if (input.consumePress('menuTabNext')) screen.tab(1);
+    else if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
+    else if (screen.opaque || this.age > INPUT_GUARD) {
+      screen.keys();
+      if (this.current === screen && input.consumePress('menuConfirm')) this.nav.confirm();
+    }
+  }
+}

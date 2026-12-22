@@ -7,6 +7,9 @@ import { W } from '../core/Constants';
  * - Sample-Accurate WebAudio Lookahead Sequencer (zero setInterval drift during hitstops!)
  * - 6 Biome Scales x 5 Vertical Stems + Pentatonic Gem Ladder + Cyber-Weapon & Ripperdoc Surgery SFX
  */
+/** A minor pentatonic, so any run of them sounds right over the music. */
+const TRICK_NOTES = [440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private limiter: DynamicsCompressorNode | null = null;
@@ -306,6 +309,30 @@ export class AudioEngine {
     o.start(t);
     o.stop(t + 0.14);
     this.playNoise(0.09, 2600, 0.18, 'bandpass', x);
+  }
+
+  /** A whoosh with a small rising run of notes, longer and higher the harder the move. */
+  playTrick(tier: number, perfect: boolean, x = W / 2): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    this.playNoise(0.16 + tier * 0.05, 900 + tier * 420, 0.1 + tier * 0.02, 'bandpass', x);
+    if (tier === 0 && !perfect) return;
+    const t = this.ctx.currentTime;
+    const dest = this.panNode(x, this.sfxBus);
+    const notes = 1 + tier + (perfect ? 1 : 0);
+    for (let i = 0; i < notes; i++) {
+      const at = t + i * 0.052;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(TRICK_NOTES[Math.min(TRICK_NOTES.length - 1, i + tier)], at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.085, at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.17);
+      o.connect(g);
+      g.connect(dest);
+      o.start(at);
+      o.stop(at + 0.18);
+    }
   }
 
   playStompDiveWhistle(x = W / 2): void {

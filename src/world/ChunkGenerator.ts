@@ -1,6 +1,7 @@
 import { SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
 import { SeededRNG } from '../core/SeededRNG';
 import { DIFFICULTY_MODES, DifficultyId } from '../rpg/StoryAndRewards';
+import { settlePlatforms } from './PlatformLayout';
 
 export type PlatformType =
   | 'normal'
@@ -125,17 +126,17 @@ export type EnemyType =
 export type EliteAffix = 'none' | 'overclocked' | 'vampiric' | 'shielded';
 
 export const ENEMY_INFO: Record<EnemyType, { name: string; role: string; counter: string }> = {
-  spider:  { name: 'Gruvspindel',       role: 'Snabb utfallsjägare',      counter: 'Hurricane Flip eller Hagelrekyl' },
-  bat:     { name: 'Abyssal Fladdermus',role: 'Sonisk luftdykare',        counter: 'Kedja luft-stomps för hög Combo!' },
-  beetle:  { name: 'Kristallskalbagge', role: 'Taggigt ryggpansar',       counter: 'Vält med chockvåg, Meteor [B] eller Railgun!' },
-  crawler: { name: 'Giftig Gruvlarv',   role: 'Exploderar i syra vid död',counter: 'Studsa direkt vidare efter kill!' },
-  drone:   { name: 'Magma Saw-Drone',   role: 'Låser laser & rusar',      counter: 'Tajma Hurricane Flip för att parera!' },
-  turret:  { name: 'Kryo-Turret',       role: 'Skjuter frysande isklot',  counter: 'Du kan studsa ovanpå själva iskloten!' },
-  spore:   { name: 'Spore-Ballong',     role: 'Levande luft-trampolin',   counter: 'Ger +40% superstuds över avgrunder!' },
-  mech:    { name: 'Sköld-Vakt Mech',   role: 'Riktad frontsköld',        counter: 'Dasha bakom eller kapa med Parasite Jack!' },
-  leech:   { name: 'Void-Igel',         role: 'Suger bort Overdrive Fever',counter: 'Skaka loss direkt med en Vector-Dash!' },
-  prism:   { name: 'Prisma-Sniper',     role: 'Avfyrar snabba laserklot', counter: 'Reflektera skotten med Chrono-Parry [RB]!' },
-  mimic:   { name: 'Kristall-Mimic',    role: 'Förklädd skattfälla',      counter: 'Dubbelt kristallbyte när den krossas!' },
+  spider:  { name: 'Gruvspindel',      role: 'Gör snabba utfall',              counter: 'Flippa på den eller skjut med hagel' },
+  bat:     { name: 'Fladdermus',       role: 'Dyker uppifrån',                 counter: 'Studsa på flera i rad för hög combo' },
+  beetle:  { name: 'Kristallskalbagge', role: 'Taggar på ryggen',              counter: 'Vält den med chockvåg eller stomp-dash' },
+  crawler: { name: 'Giftlarv',         role: 'Lämnar syra när den dör',        counter: 'Studsa vidare direkt' },
+  drone:   { name: 'Sågdrönare',       role: 'Siktar och rusar',               counter: 'Flippa precis när den kommer' },
+  turret:  { name: 'Kryotorn',         role: 'Skjuter isklot',                 counter: 'Isklotet går att studsa på' },
+  spore:   { name: 'Sporballong',      role: 'Ofarlig studsmatta',             counter: 'Hoppa på den för ett superhopp' },
+  mech:    { name: 'Sköldvakt',        role: 'Sköld framåt',                   counter: 'Dasha förbi och ta den bakifrån' },
+  leech:   { name: 'Tomrumsigel',      role: 'Suger ut Overdrive',             counter: 'Dasha så släpper den' },
+  prism:   { name: 'Prismaskytt',      role: 'Snabba laserklot',               counter: 'Parera skotten tillbaka' },
+  mimic:   { name: 'Kristallmimik',    role: 'Ser ut som en skatt',            counter: 'Krossa den för dubbla kristaller' },
 };
 
 export interface Enemy {
@@ -194,12 +195,12 @@ export interface BossEntity {
 }
 
 export const BOSS_ROSTER: readonly { depth: number; name: string; hp: number }[] = [
-  { depth: 350,  name: 'BORR-VÄKTAREN MK-IV // SCHAKTBOSS',      hp: 350 },
-  { depth: 800,  name: 'KRYO-MATRIARKEN // ARACHNO-ZERO',        hp: 620 },
-  { depth: 1350, name: 'ALKEMIST-KOLOSSEN // SYRAKOKAREN',       hp: 960 },
-  { depth: 1950, name: 'VULKAN-SMEDEN // VULCAN-CORE',           hp: 1420 },
-  { depth: 2550, name: 'PRISMA-SERAFEN // SPEGELVÄKTAREN',       hp: 1950 },
-  { depth: 3000, name: 'OVERSEER-9 // PROJEKT OMEGA (SLUTBOSS)', hp: 2800 },
+  { depth: 350,  name: 'Borrväktaren',      hp: 350 },
+  { depth: 800,  name: 'Kryomatriarken',        hp: 620 },
+  { depth: 1350, name: 'Alkemistkolossen',       hp: 960 },
+  { depth: 1950, name: 'Vulkansmeden',           hp: 1420 },
+  { depth: 2550, name: 'Prismaserafen',       hp: 1950 },
+  { depth: 3000, name: 'Overseer-9', hp: 2800 },
 ];
 
 export function makePlatform(
@@ -221,8 +222,9 @@ export function makePlatform(
     h: 24,
     type,
     vx: type === 'moving' ? rng.sign() * basePlatSpd : 0,
-    railMin: SHAFT_L + 16,
-    railMax: SHAFT_R - 16,
+    // A moving platform gets its own stretch of rail from settlePlatforms().
+    railMin: x,
+    railMax: x + w,
     angle: 0,
     angVel: 0,
     crumbleTimer:
@@ -297,7 +299,29 @@ export class ChunkDirector {
     this.chunkCounter = 0;
   }
 
+  /** Spawns one chunk at startY and returns the y where the next one begins. */
   spawnNextChunk(
+    rng: SeededRNG,
+    startY: number,
+    depth: number,
+    diffId: DifficultyId,
+    platforms: Platform[],
+    props: WorldProp[],
+    lanterns: Lantern[],
+    pickups: Pickup[],
+    enemies: Enemy[],
+    secrets: SecretWallRoom[],
+    icicles: FallingIcicle[]
+  ): number {
+    const firstNew = platforms.length;
+    const nextY = this.buildChunk(
+      rng, startY, depth, diffId, platforms, props, lanterns, pickups, enemies, secrets, icicles
+    );
+    settlePlatforms(platforms, firstNew);
+    return nextY;
+  }
+
+  private buildChunk(
     rng: SeededRNG,
     startY: number,
     depth: number,
@@ -339,7 +363,7 @@ export class ChunkDirector {
       }
       platforms.push(makePlatform(rng, SHAFT_L + 30, startY + 190, 150, 'bounce', depth, diffId));
       platforms.push(makePlatform(rng, SHAFT_R - 180, startY + 350, 150, 'normal', depth, diffId));
-      return startY + 410;
+      return startY + 452;
     }
 
     // SETPIECE 2: Pinball Bounce Reactor + Prism Shard Ring!
@@ -365,7 +389,7 @@ export class ChunkDirector {
     if (depth > 130 && roll < 0.12) {
       lanterns.push({ ax: SHAFT_L + 280, ay: startY - 20, len: 52, angle: 0.22, angVel: 0, color: '#2ef79f' });
       lanterns.push({ ax: SHAFT_R - 280, ay: startY + 75, len: 52, angle: -0.22, angVel: 0, color: '#38e8ff' });
-      pickups.push({ x: SHAFT_L + 280, y: startY + 42, kind: 'key', anim: 0 });
+      pickups.push({ x: SHAFT_L + 280, y: startY + 72, kind: 'key', anim: 0 });
       const catchP = makePlatform(rng, W / 2 - 150, startY + 215, 300, 'normal', depth, diffId);
       platforms.push(catchP);
       const chestType: PropType =
@@ -434,16 +458,18 @@ export class ChunkDirector {
     const skipIdx = rng.int(0, count - 1);
 
     if (rng.chance(0.42)) {
+      // Hangs in the open column between this level and the one above, clear of every platform.
       lanterns.push({
-        ax: SHAFT_L + rng.range(70, SHAFT_W - 70),
-        ay: startY - 52,
-        len: rng.range(36, 56),
+        ax: SHAFT_L + (skipIdx + rng.range(0.35, 0.65)) * segW,
+        ay: startY - 62,
+        len: rng.range(34, 46),
         angle: rng.range(-0.22, 0.22),
         angVel: 0,
         color: depth > 1350 ? '#f97316' : depth > 350 && depth < 800 ? '#67e8f9' : '#fbbf24',
       });
     }
 
+    let lowest = startY;
     for (let i = 0; i < count; i++) {
       // Ensure clear descending gaps (cannot smash solid floors, so every tier MUST have navigable gaps!)
       if (i === skipIdx) continue;
@@ -453,11 +479,15 @@ export class ChunkDirector {
       const pw = rng.range(minW, Math.max(minW + 18, maxW));
       const px = SHAFT_L + i * segW + 12 + rng.range(0, Math.max(4, segW - pw - 24));
       const type = choosePlatformType(rng, depth);
-      const plat = makePlatform(rng, px, startY, pw, type, depth, diffId);
+      const py = startY + rng.range(0, 18);
+      lowest = Math.max(lowest, py);
+      const plat = makePlatform(rng, px, py, pw, type, depth, diffId);
       platforms.push(plat);
+      // Loot goes on one half and pickups on the other, so nothing is drawn on top of each other.
+      const lootSide = rng.chance(0.5) ? 0 : 1;
 
       if (type === 'ice' && rng.chance(0.45)) {
-        icicles.push({ x: px + pw * 0.5, y: startY + 26, vy: 0, state: 'hanging', timer: 0.32, broken: false });
+        icicles.push({ x: px + pw * 0.5, y: py + 26, vy: 0, state: 'hanging', timer: 0.32, broken: false });
       }
 
       if (type !== 'lava' && type !== 'bounce' && pw > 112 && rng.chance(0.32)) {
@@ -473,8 +503,8 @@ export class ChunkDirector {
         else if (depth > 280) ptype = 'relic';
         props.push({
           type: ptype,
-          x: px + rng.range(32, pw - 32),
-          y: startY - (ptype === 'vent' ? 10 : 22),
+          x: px + (lootSide === 0 ? rng.range(30, pw * 0.34) : pw - rng.range(30, pw * 0.34)),
+          y: py - (ptype === 'vent' ? 10 : 22),
           plat,
           broken: false,
           fuse: 0,
@@ -493,8 +523,8 @@ export class ChunkDirector {
         else if (rr < 0.97 && depth > 150) kind = 'chrono';
         else if (depth > 150) kind = 'shield';
         pickups.push({
-          x: px + pw * 0.5 + rng.range(-pw * 0.2, pw * 0.2),
-          y: startY - 28,
+          x: px + pw * (lootSide === 0 ? 0.76 : 0.24),
+          y: py - 28,
           kind,
           anim: rng.range(0, 16),
         });
@@ -517,7 +547,7 @@ export class ChunkDirector {
         this.makeEnemy(
           aType,
           SHAFT_L + rng.range(95, SHAFT_W - 95),
-          startY - 48,
+          startY - 50,
           depth,
           diffId,
           null,
@@ -526,7 +556,7 @@ export class ChunkDirector {
       );
     }
 
-    return startY + rng.range(96, 120);
+    return lowest + rng.range(96, 118);
   }
 
   private spawnEnemyOnPlat(

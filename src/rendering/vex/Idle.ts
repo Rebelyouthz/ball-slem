@@ -1,0 +1,157 @@
+import type { Mood } from './Face';
+
+/** What Vex does when nothing happens. */
+export type IdleAct = 'look' | 'yawn' | 'stretch' | 'hum' | 'twirl' | 'smile' | 'bubble' | 'doze';
+
+const TIME: Record<IdleAct, number> = {
+  look: 2.8,
+  yawn: 2.3,
+  stretch: 1.9,
+  hum: 3.4,
+  twirl: 1.25,
+  smile: 1.7,
+  bubble: 2.7,
+  doze: 9,
+};
+const PICKS: readonly IdleAct[] = ['look', 'yawn', 'stretch', 'hum', 'twirl', 'smile', 'bubble'];
+const FIRST = 2;
+const SLEEPY = 22;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** Rises over the first part, holds, falls over the last. */
+const hold = (t: number, a: number, b: number) =>
+  smooth(Math.max(0, Math.min(1, t < a ? t / a : t > b ? (1 - t) / (1 - b) : 1)));
+
+export class IdleLife {
+  /** Off for people who prefer reduced motion. Blinking and breathing go on. */
+  enabled = true;
+  act: IdleAct | null = null;
+  /** 0..1 through the act. */
+  t = 0;
+
+  // What the act wants from the rest of the body.
+  mood: Mood | null = null;
+  looks = false;
+  gazeX = 0;
+  gazeY = 0;
+  /** Added height. */
+  stretch = 0;
+  /** Leans the top of the body sideways, -1..1. */
+  sway = 0;
+  /** Turns the weapon in the hand, in turns. */
+  twirl = 0;
+  /** Radius of the gel bubble, 0..1. Above 1 it has burst. */
+  bubble = 0;
+
+  private wait = FIRST;
+  private awake = 0;
+  private startled = 0;
+  private last: IdleAct | null = null;
+
+  constructor(private random: () => number = Math.random) {}
+
+  update(dt: number, resting: boolean): void {
+    this.startled = Math.max(0, this.startled - dt);
+    if (!resting || !this.enabled) {
+      if (this.act === 'doze' && this.t > 0.08) this.startled = 0.4;
+      this.stop();
+      this.wait = FIRST;
+      this.awake = 0;
+      this.mood = this.startled > 0 ? 'wow' : null;
+      return;
+    }
+    this.awake += dt;
+    if (!this.act) {
+      this.wait -= dt;
+      if (this.wait > 0) return;
+      this.start(this.awake > SLEEPY ? 'doze' : this.pick());
+    }
+    this.t += dt / TIME[this.act!];
+    if (this.t >= 1) {
+      const slept = this.act === 'doze';
+      this.stop();
+      if (slept) this.awake = 0;
+      this.wait = 1.4 + this.random() * 2.4;
+      return;
+    }
+    this.play(this.act!, this.t);
+  }
+
+  start(act: IdleAct): void {
+    this.stop();
+    this.act = act;
+    this.last = act;
+  }
+
+  private pick(): IdleAct {
+    const options = PICKS.length - (this.last && this.last !== 'doze' ? 1 : 0);
+    let n = Math.floor(this.random() * options) % options;
+    for (const a of PICKS) if (a !== this.last && n-- === 0) return a;
+    return 'look';
+  }
+
+  private stop(): void {
+    this.act = null;
+    this.t = 0;
+    this.mood = null;
+    this.looks = false;
+    this.gazeX = this.gazeY = this.stretch = this.sway = this.twirl = this.bubble = 0;
+  }
+
+  private look(x: number, y: number): void {
+    this.looks = true;
+    this.gazeX = x;
+    this.gazeY = y;
+  }
+
+  private play(act: IdleAct, t: number): void {
+    switch (act) {
+      case 'look':
+        this.mood = 'curious';
+        if (t < 0.3) this.look(-1, 0.1);
+        else if (t < 0.62) this.look(1, -0.1);
+        else if (t < 0.88) this.look(0.3, -1);
+        else this.look(0, 0);
+        this.sway = this.gazeX * 0.45;
+        break;
+      case 'yawn':
+        this.mood = t < 0.12 ? 'sleepy' : t < 0.68 ? 'yawn' : 'sleepy';
+        this.stretch = hold(Math.min(1, t / 0.72), 0.45, 0.8) * 0.13 - (t > 0.72 ? hold((t - 0.72) / 0.28, 0.4, 0.6) * 0.06 : 0);
+        this.look(0, -0.3);
+        break;
+      case 'stretch':
+        this.mood = t < 0.66 ? 'strain' : 'content';
+        this.stretch = hold(Math.min(1, t / 0.7), 0.4, 0.75) * 0.24 + (t < 0.6 ? Math.sin(t * 90) * 0.008 : 0);
+        this.sway = Math.sin(t * Math.PI * 2) * 0.35;
+        break;
+      case 'hum':
+        this.mood = 'whistle';
+        this.sway = Math.sin(t * Math.PI * 8) * 0.8 * hold(t, 0.12, 0.88);
+        this.stretch = Math.abs(Math.sin(t * Math.PI * 8)) * -0.05;
+        break;
+      case 'twirl':
+        this.mood = t < 0.8 ? 'cool' : 'content';
+        this.twirl = smooth(Math.min(1, t / 0.8)) * 3;
+        this.stretch = Math.sin(Math.min(1, t / 0.8) * Math.PI) * 0.05;
+        break;
+      case 'smile':
+        this.mood = 'happy';
+        this.look(0, 0);
+        this.stretch = Math.sin(t * Math.PI * 6) * 0.045 * hold(t, 0.1, 0.8);
+        break;
+      case 'bubble': {
+        const burst = 0.78;
+        this.mood = t < burst ? 'whistle' : 'wow';
+        this.bubble = t < burst ? smooth(t / burst) * (1 + Math.sin(t * 40) * 0.03) * 0.98 : 1 + (t - burst) / (1 - burst);
+        this.stretch = t < burst ? this.bubble * -0.05 : Math.sin(((t - burst) / (1 - burst)) * Math.PI) * 0.07;
+        this.look(0.4, t < burst ? 0.5 : -0.6);
+        break;
+      }
+      case 'doze':
+        this.mood = t < 0.08 ? 'sleepy' : 'doze';
+        this.stretch = -0.07 * hold(t, 0.1, 0.95) + Math.sin(t * Math.PI * 9) * 0.035;
+        this.sway = 0.3 * hold(t, 0.12, 0.95);
+        break;
+    }
+  }
+}

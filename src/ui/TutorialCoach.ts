@@ -1,7 +1,8 @@
-import { input } from '../input/InputManager';
 import { sfx } from '../audio/AudioEngine';
+import { input } from '../input/InputManager';
 import { saveStore } from '../rpg/Progression';
-import { getPointingHandSvg } from '../rendering/MenuArtwork';
+import { art } from './Art';
+import { key } from './html';
 
 export type TutorialStepId =
   | 'tut_title_welcome'
@@ -20,202 +21,146 @@ export type TutorialStepId =
   | 'tut_shaft_beetle'
   | 'tut_shaft_secret';
 
-interface CoachStepDef {
-  id: TutorialStepId;
-  badge: string;
-  accent: string;
-  /** Optional CSS selector to point the animated Cyber-Hand & Spotlight Ring directly at! */
-  targetSelector?: string;
-  minDuration: number;
-  maxDuration: number;
-  svg: (c: string) => string;
-  buildHtml: () => string;
+interface Step {
+  title: string;
+  art: string;
+  /** Element on a menu that the tip points at. Without one the tip sits at the bottom of the shaft. */
+  target?: string;
+  /** Seconds before doing the thing counts as having learned it. */
+  min: number;
+  max: number;
+  text: () => string;
 }
 
-const COACH_STEPS: Record<TutorialStepId, CoachStepDef> = {
+const STEPS: Record<TutorialStepId, Step> = {
   tut_title_welcome: {
-    id: 'tut_title_welcome',
-    badge: '👋 VÄLKOMMEN TILL ABYSSAL SLIME!',
-    accent: '#2ef79f',
-    targetSelector: '#btn-title-start',
-    minDuration: 0.4,
-    maxDuration: 30,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `<b>Så funkar spelet:</b> Dyk nedåt i gruvschaktet innan Takkrossen hinner ikapp, samla <b>Guld 🪙, Nycklar 🗝 & Kistor 🧰</b> — och lås upp <b>Labb 9</b> efter ditt första dyk! Klicka här eller tryck <kbd>${input.glyph('jump')}</kbd> för att starta!`,
+    title: 'Välkommen till schaktet',
+    art: 'npc_kaelen',
+    target: '#btn-title-start',
+    min: 0.4,
+    max: 30,
+    text: () => 'Dyk neråt innan sågtaket hinner ikapp. Guld och skärvor får du behålla även när dyket tar slut.',
   },
   tut_lab_move_jump: {
-    id: 'tut_lab_move_jump',
-    badge: '🎓 STEG 1/3 • SUPER MARIO-FLIPSNURR PÅ FIENDER',
-    accent: '#2ef79f',
-    minDuration: 0.4,
-    maxDuration: 20,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Styr med <kbd>${input.glyph('move')}</kbd> och hoppa i luckorna med <kbd>${input.glyph('jump')}</kbd>!<br/><span style="color:#a7f3d0;">Hoppa rakt på <b>fiendernas huvuden</b> (håll/tryck <kbd>${input.glyph('jump')}</kbd> vid träff för en 720° <b>Super Flipsnurr</b>)!</span>`,
+    title: 'Rulla och studsa',
+    art: 'npc_kaelen',
+    min: 0.4,
+    max: 20,
+    text: () => `Styr med ${key('move')} och hoppa med ${key('jump')}. Landa på fiendernas huvuden för en flip och högre combo.`,
   },
   tut_lab_fire_recoil: {
-    id: 'tut_lab_fire_recoil',
-    badge: '🎓 STEG 2/3 • ENKEL GRUVPISTOL → CYBER-VAPEN',
-    accent: '#fb923c',
-    minDuration: 0.4,
-    maxDuration: 18,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Du startar helt naken med en <b>Enkel Gruvpistol Mk.1</b> på <kbd>${input.glyph('fire')}</kbd>! I Labb 9 trimmar du pistolen eller låser upp <b>Hagelgevär, Smart-Gun & Railgun</b>!`,
+    title: 'Skjut neråt',
+    art: 'wpn_pistol',
+    min: 0.4,
+    max: 18,
+    text: () => `Skjut med ${key('fire')}. Rekylen lyfter dig, så ett skott neråt är nästan ett extra hopp.`,
   },
   tut_lab_dash: {
-    id: 'tut_lab_dash',
-    badge: '🎓 STEG 3/3 • 360° VEKTOR-DASH',
-    accent: '#38e8ff',
-    minDuration: 0.4,
-    maxDuration: 18,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Tryck <kbd>${input.glyph('dash')}</kbd> för att <b>Vector-Dasha</b> genom faror, lådor och kistor!`,
+    title: 'Dasha',
+    art: 'thr_tendons',
+    min: 0.4,
+    max: 18,
+    text: () => `Tryck ${key('dash')} för ett snabbt ryck. Det tar dig genom lådor, kistor och faror.`,
   },
   tut_chest_wood: {
-    id: 'tut_chest_wood',
-    badge: '🧰 TRÄKISTA UPPTÄCKT!',
-    accent: '#fde047',
-    minDuration: 0.5,
-    maxDuration: 11,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Rulla in i, hoppa på eller skjut <b>Träkistan</b> (se pilen i schaktet!) så sprutar det ut <b>Guldmynt 🪙</b> som du behåller permanent även efter Game Over!`,
+    title: 'En träkista',
+    art: 'chest_wood',
+    min: 0.5,
+    max: 11,
+    text: () => 'Rulla in i den, hoppa på den eller skjut den. Guldet är ditt för alltid.',
   },
   tut_key_pickup: {
-    id: 'tut_key_pickup',
-    badge: '🗝 GRUVNYCKEL HITTAD!',
-    accent: '#fde047',
-    minDuration: 0.5,
-    maxDuration: 11,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Plocka upp <b>Gruvnyckeln 🗝</b>! Den behövs för att dyrka upp <b>Låsta Guldkistor</b> och <b>Cyber-Valvkistor</b> längre ner!`,
+    title: 'En gruvnyckel',
+    art: 'cur_key',
+    min: 0.5,
+    max: 11,
+    text: () => 'Ta den. Med en nyckel öppnar du guldkistor och cyberkistor längre ner.',
   },
   tut_chest_locked: {
-    id: 'tut_chest_locked',
-    badge: '🔒 LÅST SKATTKISTA!',
-    accent: '#38e8ff',
-    minDuration: 0.5,
-    maxDuration: 12,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Den här kistan kräver <b>1 🗝 Nyckel</b>! <b>Guldkistor</b> ger Reliker + mycket Guld, och <b>Cyber-Kistor</b> låser upp <b>Permanenta Vapen-Ritningar 📜</b> till Ripperdoc i Labb 9!`,
+    title: 'Den här är låst',
+    art: 'chest_gold',
+    min: 0.5,
+    max: 12,
+    text: () => 'Den kräver en nyckel. Guldkistor ger reliker och cyberkistor ger ritningar till nya vapen och implantat.',
   },
   tut_levelup_draft: {
-    id: 'tut_levelup_draft',
-    badge: '⚡ LEVEL-UP • VÄLJ 1 MUTATION!',
-    accent: '#2ef79f',
-    targetSelector: '#levelup-grid',
-    minDuration: 0.5,
-    maxDuration: 25,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `När din XP fylls får du välja <b>1 av 3 mutationer</b> som gör dig starkare under detta dyk (<b style="color:#34f9a7;">▲ Grön text = Bättre stats</b>). Klicka på ett kort eller tryck <kbd>${input.glyph('jump')}</kbd>!`,
+    title: 'Nivå upp',
+    art: 'cur_xp',
+    target: '#levelup-grid',
+    min: 0.5,
+    max: 25,
+    text: () => 'Välj ett kort. Mutationen gäller resten av dyket, och grönt betyder bättre.',
   },
   tut_outpost_station: {
-    id: 'tut_outpost_station',
-    badge: '🏕 SÄKER UTPOST-BRO!',
-    accent: '#2ef79f',
-    targetSelector: '#outpost-shop-grid',
-    minDuration: 0.5,
-    maxDuration: 25,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Takkrossen stannar vid Utposter! Här kan du använda dina <b>Run-Kristaller 💎</b> för att köpa <b>Läkning, Gruvnycklar 🗝 eller Reliker</b> innan du öppnar luckan och dyker vidare!`,
+    title: 'En trygg plats',
+    art: 'shop_heal',
+    target: '#outpost-shop-grid',
+    min: 0.5,
+    max: 25,
+    text: () => 'Sågtaket väntar här. Kristallerna gäller bara i det här dyket, så handla innan du öppnar luckan.',
   },
   tut_gameover_to_lab: {
-    id: 'tut_gameover_to_lab',
-    badge: '🏥 LABB 9 UPPLÅST! (PERMANENT BAS)',
-    accent: '#2ef79f',
-    targetSelector: '#btn-go-lab',
-    minDuration: 0.5,
-    maxDuration: 30,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Du behåller allt ditt <b>Guld 🪙, Kärnskärvor Ω och Ritningar 📜</b>! Klicka på <b>TILL LABB 9</b> här för att bygga om Vex permanent så du kommer mycket djupare nästa runda!`,
+    title: 'Du behåller bytet',
+    art: 'tab_base',
+    target: '#btn-go-lab',
+    min: 0.5,
+    max: 30,
+    text: () => 'Bygg ut basen och gör Vex starkare innan nästa dyk.',
   },
   tut_lab_meta_gold: {
-    id: 'tut_lab_meta_gold',
-    badge: '🧬 PERMANENT BIO-GENETIK & STOMP-DASH (GULD 🪙)',
-    accent: '#facc15',
-    targetSelector: '#lab-meta-grid',
-    minDuration: 0.5,
-    maxDuration: 25,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Lås upp <b>Stomp-Dash Krossare</b> (så du kan mosa spruckna golv!), <b>Elastiska Fjädersenor</b> för högre hopp, <b>Pistolsmedja</b> och mer HP! Kolla även <b>🦿 Ripperdoc</b> ovanför!`,
+    title: 'Starkare för alltid',
+    art: 'tab_genetics',
+    target: '#lab-meta-grid',
+    min: 0.5,
+    max: 25,
+    text: () => 'Guld köper uppgraderingar som gäller i alla dyk. Peka på en så visar Vex vad den gör.',
   },
   tut_lab_ripper_tab: {
-    id: 'tut_lab_ripper_tab',
-    badge: '🦿 RIPPERDOC KIRURGI & RITNINGAR 📜',
-    accent: '#38e8ff',
-    targetSelector: '#implant-list',
-    minDuration: 0.5,
-    maxDuration: 25,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Här opererar du in <b>permanenta Cyber-Vapen & Thrusters</b> som syns inuti Vex! Nya ritningar 📜 hittar du i <b>Cyber-Kistor</b> och hos <b>Bossar</b> (eller skannar fram för Guld).`,
+    title: 'Kaelens operationssal',
+    art: 'npc_kaelen',
+    target: '#implant-list',
+    min: 0.5,
+    max: 25,
+    text: () => 'Välj en kroppsdel på Vex och sedan vad som ska sitta där. Nya ritningar finns i cyberkistor och hos bossar.',
   },
   tut_shaft_grapple_slam: {
-    id: 'tut_shaft_grapple_slam',
-    badge: '⚡ WHIP, STOMP-DASH & PARRY',
-    accent: '#38e8ff',
-    minDuration: 0.8,
-    maxDuration: 12,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Svinga i taklyktor med <b>Whip</b> <kbd>${input.glyph('grapple')}</kbd>, lås upp <b>Stomp-Dash</b> <kbd>${input.glyph('slam')}</kbd> i Labb 9 för att mosa spröda golv, och reflektera skott med <b>Parry</b> <kbd>${input.glyph('chrono')}</kbd>!`,
+    title: 'Fler rörelser',
+    art: 'thr_microjets',
+    min: 0.8,
+    max: 12,
+    text: () => `${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} krossar golv när du köpt stomp-dash.`,
   },
   tut_shaft_beetle: {
-    id: 'tut_shaft_beetle',
-    badge: '🛡 PANSRAD SKALBAGGE!',
-    accent: '#ffbe3b',
-    minDuration: 0.8,
-    maxDuration: 12,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Hoppa inte rakt på ryggtaggarna! Landa tungt bredvid den eller använd <b>Meteor Slam</b> <kbd>${input.glyph('slam')}</kbd> för att välta den på rygg först!`,
+    title: 'Taggar på ryggen',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => `Landa tungt bredvid skalbaggen, eller använd ${key('slam')}, så välter den. Sedan går den att studsa på.`,
   },
   tut_shaft_secret: {
-    id: 'tut_shaft_secret',
-    badge: '💥 HEMLIG VÄGGSPRICKA!',
-    accent: '#2ef79f',
-    minDuration: 0.8,
-    maxDuration: 12,
-    svg: (c) => getPointingHandSvg(c),
-    buildHtml: () =>
-      `Dasha <kbd>${input.glyph('dash')}</kbd> eller spräng TNT in i den <b>gröna sprickan i väggen</b> för att öppna hemliga skattrum!`,
+    title: 'En spricka i väggen',
+    art: 'chest_cyber',
+    min: 0.8,
+    max: 12,
+    text: () => `Dasha in i den gröna sprickan med ${key('dash')} eller spräng den med dynamit.`,
   },
 };
 
+const GAP = 14;
+
+/** Short tips the first time something new shows up. Never more than one at a time. */
 export class TutorialCoachManager {
   public activeStep: TutorialStepId | null = null;
   private timer = 0;
   private queue: TutorialStepId[] = [];
-  private bubbleEl: HTMLElement | null = null;
-  private iconEl: HTMLElement | null = null;
-  private badgeEl: HTMLElement | null = null;
-  private textEl: HTMLElement | null = null;
-  private handFloatEl: HTMLElement | null = null;
-  private highlightedTarget: HTMLElement | null = null;
+  private el: HTMLElement | null = null;
+  private target: HTMLElement | null = null;
+  private placed = '';
 
   init(): void {
-    this.bubbleEl = document.getElementById('coach-bubble');
-    this.iconEl = document.getElementById('coach-icon');
-    this.badgeEl = document.getElementById('coach-badge');
-    this.textEl = document.getElementById('coach-text');
-    this.handFloatEl = document.getElementById('coach-floating-hand');
-
-    document.getElementById('btn-coach-ok')?.addEventListener('click', () => {
-      this.completeCurrent(true);
-    });
-
-    input.onDeviceChange(() => {
-      if (this.activeStep) this.refreshActiveContent();
-    });
+    this.el = document.getElementById('coach-bubble');
+    this.el?.addEventListener('click', () => this.completeCurrent(true));
+    input.onDeviceChange(() => this.refreshActiveContent());
   }
 
   hasSeen(id: TutorialStepId): boolean {
@@ -225,81 +170,98 @@ export class TutorialCoachManager {
   tryTrigger(id: TutorialStepId): boolean {
     if (saveStore.data.settings.tutorialEnabled === false) return false;
     if (this.hasSeen(id) || this.activeStep === id || this.queue.includes(id)) return false;
-
-    if (this.activeStep) {
-      // UI modal tutorials take immediate priority over lingering background tips
-      if (COACH_STEPS[id].targetSelector) {
-        this.clearTargetHighlight();
-        this.showStep(id);
-        return true;
-      }
-      this.queue.push(id);
-      return true;
-    }
-    this.showStep(id);
+    // A tip about the menu in front of the player goes before one about the shaft.
+    if (this.activeStep && !STEPS[id].target) this.queue.push(id);
+    else this.showStep(id);
     return true;
   }
 
   private showStep(id: TutorialStepId): void {
-    const def = COACH_STEPS[id];
-    if (!def || !this.bubbleEl) return;
+    if (!this.el) return;
+    this.unmark();
     this.activeStep = id;
     this.timer = 0;
-
-    if (!saveStore.data.tutorialsSeen.includes(id)) {
+    if (!this.hasSeen(id)) {
       saveStore.data.tutorialsSeen.push(id);
       saveStore.save();
     }
-
-    this.bubbleEl.style.setProperty('--coach-accent', def.accent);
     this.refreshActiveContent();
-    this.bubbleEl.classList.add('show');
+    this.el.classList.add('show');
     sfx.playUiHover();
   }
 
-  private clearTargetHighlight(): void {
-    if (this.highlightedTarget) {
-      this.highlightedTarget.classList.remove('coach-spotlight-target');
-      this.highlightedTarget = null;
-    }
-    if (this.handFloatEl) {
-      this.handFloatEl.style.display = 'none';
-    }
+  private unmark(): void {
+    this.target?.classList.remove('is-coached');
+    this.target = null;
+    this.placed = '';
   }
 
   refreshActiveContent(): void {
-    if (!this.activeStep || !this.bubbleEl) return;
-    const def = COACH_STEPS[this.activeStep];
-    if (this.iconEl) this.iconEl.innerHTML = def.svg(def.accent);
-    if (this.badgeEl) this.badgeEl.textContent = def.badge;
-    if (this.textEl) this.textEl.innerHTML = def.buildHtml();
-
-    this.clearTargetHighlight();
-    if (def.targetSelector) {
-      this.bubbleEl.classList.add('ui-anchored');
-      const target = document.querySelector(def.targetSelector) as HTMLElement | null;
-      const shell = document.getElementById('game-shell');
-      if (target && shell && this.handFloatEl) {
-        target.classList.add('coach-spotlight-target');
-        this.highlightedTarget = target;
-        const tr = target.getBoundingClientRect();
-        const sr = shell.getBoundingClientRect();
-        if (tr.width > 0 && tr.height > 0) {
-          const hx = Math.max(24, Math.min(sr.width - 64, tr.left - sr.left + tr.width * 0.5 - 22));
-          const hy = Math.max(18, Math.min(sr.height - 64, tr.bottom - sr.top + 4));
-          this.handFloatEl.innerHTML = getPointingHandSvg(def.accent);
-          this.handFloatEl.style.left = `${hx}px`;
-          this.handFloatEl.style.top = `${hy}px`;
-          this.handFloatEl.style.display = 'block';
-        }
-      }
-    } else {
-      this.bubbleEl.classList.remove('ui-anchored');
+    if (!this.activeStep || !this.el) return;
+    const step = STEPS[this.activeStep];
+    this.el.innerHTML = `${art(step.art)}<div><b>${step.title}</b><p>${step.text()}</p></div>`;
+    this.el.classList.toggle('coach--shaft', !step.target);
+    if (step.target && !this.target?.isConnected) {
+      this.target = document.querySelector<HTMLElement>(step.target);
+      this.target?.classList.add('is-coached');
     }
+    if (!step.target) this.el.style.transform = '';
+    this.place();
+  }
+
+  /** Next to the thing it talks about, wherever it hides the least. */
+  private place(): void {
+    if (!this.target || !this.el) return;
+    const t = this.target.getBoundingClientRect();
+    if (t.width < 1) return;
+    const w = this.el.offsetWidth;
+    const h = this.el.offsetHeight;
+    const situation = `${t.x | 0} ${t.y | 0} ${t.width | 0} ${t.height | 0} ${w} ${h} ${innerWidth} ${innerHeight}`;
+    if (situation === this.placed) return;
+    this.placed = situation;
+
+    const midX = t.left + t.width / 2 - w / 2;
+    const midY = t.top + t.height / 2 - h / 2;
+    const right = innerWidth - w - GAP;
+    const bottom = innerHeight - h - GAP;
+    // Best first: an equal amount of cover goes to the earlier spot.
+    const spots = [
+      [t.right + GAP, midY],
+      [midX, t.top - GAP - h],
+      [midX, t.bottom + GAP],
+      [t.left - GAP - w, midY],
+      [midX, bottom],
+      [(innerWidth - w) / 2, bottom],
+      [right, bottom],
+      [GAP, bottom],
+      [midX, GAP],
+      [right, GAP],
+    ];
+    const taken = [...document.querySelectorAll('.show [data-nav], .show button, .show h1, .show h2, .show h3, .show p')]
+      .filter((e) => !this.el!.contains(e))
+      .map((e) => ({ r: e.getBoundingClientRect(), weight: e.tagName === 'P' ? 1 : e.tagName === 'BUTTON' ? 4 : 2 }));
+    let best = Infinity;
+    let at = '';
+    for (const [sx, sy] of spots) {
+      const x = Math.round(Math.max(GAP, Math.min(right, sx)));
+      const y = Math.round(Math.max(GAP, Math.min(bottom, sy)));
+      let hidden = 0;
+      for (const { r, weight } of taken) {
+        const ox = Math.min(x + w, r.right) - Math.max(x, r.left);
+        const oy = Math.min(y + h, r.bottom) - Math.max(y, r.top);
+        if (ox > 0 && oy > 0) hidden += ox * oy * weight;
+      }
+      if (hidden < best) {
+        best = hidden;
+        at = `translate(${x}px,${y}px)`;
+      }
+      if (hidden === 0) break;
+    }
+    this.el.style.transform = at;
   }
 
   completeIfActive(id: TutorialStepId, nextId?: TutorialStepId): void {
-    if (this.activeStep === id && this.timer >= COACH_STEPS[id].minDuration) {
+    if (this.activeStep === id && this.timer >= STEPS[id].min) {
       this.completeCurrent(false);
       if (nextId) this.tryTrigger(nextId);
     } else if (nextId && this.hasSeen(id) && !this.hasSeen(nextId)) {
@@ -310,13 +272,16 @@ export class TutorialCoachManager {
   completeCurrent(playSound = false): void {
     if (!this.activeStep) return;
     this.activeStep = null;
-    this.clearTargetHighlight();
-    this.bubbleEl?.classList.remove('show', 'ui-anchored');
+    this.unmark();
+    this.el?.classList.remove('show');
     if (playSound) sfx.playUiMove();
-    if (this.queue.length > 0) {
-      const next = this.queue.shift()!;
-      this.showStep(next);
-    }
+    const next = this.queue.shift();
+    if (next) this.showStep(next);
+  }
+
+  /** Menu tips end with the menu. Tips about the shaft wait while a menu is open. */
+  leaveMenu(): void {
+    if (this.activeStep && STEPS[this.activeStep].target) this.completeCurrent(false);
   }
 
   resetAllTutorials(): void {
@@ -327,25 +292,20 @@ export class TutorialCoachManager {
     this.completeCurrent(false);
   }
 
-  update(dt: number): void {
-    if (!this.activeStep) return;
-    const def = COACH_STEPS[this.activeStep];
+  /** `ceremony` is true while a reward is shown on top of everything else. */
+  update(dt: number, menuOpen: boolean, ceremony = false): void {
+    if (!this.activeStep || !this.el) return;
+    const step = STEPS[this.activeStep];
+    const waiting = ceremony || (menuOpen && !step.target);
+    this.el.classList.toggle('is-waiting', waiting);
+    if (waiting) return;
     this.timer += dt;
-    if (def.targetSelector && this.highlightedTarget) {
-      // Keep floating hand tracked smoothly if modal animates in!
-      const shell = document.getElementById('game-shell');
-      if (shell && this.handFloatEl) {
-        const tr = this.highlightedTarget.getBoundingClientRect();
-        const sr = shell.getBoundingClientRect();
-        if (tr.width > 0) {
-          this.handFloatEl.style.left = `${Math.max(24, Math.min(sr.width - 64, tr.left - sr.left + tr.width * 0.5 - 22))}px`;
-          this.handFloatEl.style.top = `${Math.max(18, Math.min(sr.height - 64, tr.bottom - sr.top + 4))}px`;
-        }
-      }
+    if (step.target) {
+      // A screen that repainted has a new element with the same id.
+      if (!this.target?.isConnected) this.refreshActiveContent();
+      this.place();
     }
-    if (this.timer >= def.maxDuration) {
-      this.completeCurrent(false);
-    }
+    if (this.timer >= step.max) this.completeCurrent(false);
   }
 }
 
