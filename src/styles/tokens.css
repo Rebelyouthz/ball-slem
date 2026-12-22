@@ -1,10 +1,6 @@
 /* Design tokens. Mine hardware (steel, lamp amber) against bioluminescent slime green. */
 :root {
   --ink-0: #05080b;
-  --ink-1: #0a1015;
-  --ink-2: #101920;
-  --ink-3: #18242d;
-  --ink-4: #22323d;
   --line: #2b3b47;
   --line-hi: #4b6372;
 
@@ -18,7 +14,6 @@
   --gold: #ffcb52;
   --plasma: #5fd9f5;
   --crimson: #ff5a6a;
-  --violet: #b98cff;
 
   --font-display: 'Big Shoulders Variable', 'Big Shoulders Display', 'Arial Narrow', 'Haettenschweiler', sans-serif;
   --font-body: 'Barlow', 'Segoe UI', system-ui, sans-serif;

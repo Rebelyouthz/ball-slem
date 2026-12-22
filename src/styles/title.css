@@ -103,12 +103,6 @@
   width: 3.7rem;
   height: 3.7rem;
 }
-.tile__art--ico {
-  display: grid;
-  place-items: center;
-  font-size: 2.1rem;
-  color: var(--amber);
-}
 .tile .badge {
   position: absolute;
   top: 0;

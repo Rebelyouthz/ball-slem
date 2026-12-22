@@ -4,7 +4,6 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
-import { coach } from '../ui/TutorialCoach';
 import type { BossEntity, Enemy, Moves } from '../world/Entities';
 import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
@@ -27,7 +26,6 @@ const GREEN = '#2ef79f';
 const CYAN = '#38e8ff';
 const YELLOW = '#fde047';
 const RED = '#ff3358';
-const VIOLET = '#c074ff';
 
 /** Steps the picture can be rendered at, in pixels per world unit. */
 const RESOLUTIONS = [1, 1.25, 1.5, 2] as const;
