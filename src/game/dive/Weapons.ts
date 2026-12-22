@@ -1,0 +1,230 @@
+import { sfx } from '../../audio/AudioEngine';
+import { SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { bus } from '../../core/EventBus';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { achievements } from '../../platform/Achievements';
+import { cam } from '../../rendering/Camera2D';
+import { rpg } from '../../rpg/Progression';
+import { storyRewards } from '../../rpg/StoryAndRewards';
+import { coach } from '../../ui/TutorialCoach';
+import type { Enemy } from '../../world/ChunkGenerator';
+import type { GameSimulation } from '../GameSimulation';
+import { damageBoss } from './Bosses';
+import { killEnemy } from './Enemies';
+import { detonateTNT, smashWorldProp, tryCrackSecretWall } from './Props';
+import type { Projectile, Stats } from './Types';
+
+export function updateAimAngle(sim: GameSimulation): void {
+  const p = sim.player;
+  if (input.hasManualAim) {
+    p.aimAngle = Math.atan2(input.aimY, input.aimX);
+    return;
+  }
+  // Kiroshi Smart-Lock: automatically tracks the closest threat below or around Vex!
+  let bestAng = Math.PI / 2; // Default straight down (Gunboots ready!)
+  let bestScore = 440;
+  if (sim.activeBoss) {
+    bestAng = Math.atan2(sim.activeBoss.y - p.y, sim.activeBoss.x - p.x);
+    p.aimAngle = bestAng;
+    return;
+  }
+  for (const e of sim.enemies) {
+    if (e.dead) continue;
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    const belowWeight = e.y >= p.y - 30 ? 0.8 : 1.15;
+    if (d * belowWeight < bestScore) {
+      bestScore = d * belowWeight;
+      bestAng = Math.atan2(e.y - p.y, e.x - p.x);
+    }
+  }
+  p.aimAngle = bestAng;
+}
+
+export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  const sw = stats.sw;
+  const plasmaCost =
+    sw.weaponKind === 'pistol'
+      ? 3.2
+      : sw.weaponKind === 'railgun'
+      ? 14
+      : sw.weaponKind === 'graviton'
+      ? 15
+      : 5.5;
+  if (!rpg.usePlasma(plasmaCost)) return;
+
+  p.fireCdTimer = stats.fireInterval;
+  p.weaponRecoil = 1.0;
+  coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
+  const isCrit = Math.random() < sw.critChance;
+  const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
+  const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0);
+  const ang = p.aimAngle;
+
+  // ★ PHYSICAL GUNBOOTS RECOIL PROPULSION (Gentle nudge on starter pistol -> strong lift on Shotgun/Railgun!) ★
+  if (!p.onGround) {
+    const evoBonus = 0.72 + storyRewards.computeVisualEvolutionTier() * 0.12;
+    const recoilPush = 195 * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
+    p.vx -= Math.cos(ang) * recoilPush * 0.45;
+    if (Math.sin(ang) > 0.3) {
+      p.vy = Math.min(p.vy - Math.sin(ang) * recoilPush, -210 * sw.recoilLiftMult * evoBonus);
+    }
+  }
+
+  const origins: [number, number][] = [[p.x, p.y]];
+  if (p.mitosisTimer > 0) origins.push([p.cloneX, p.cloneY]);
+
+  sfx.playCyberWeapon(sw.weaponKind, p.x);
+  cam.kickDir(-Math.cos(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5), -Math.sin(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5));
+  input.rumble(sw.weaponKind === 'pistol' ? 0.1 : 0.18, sw.weaponKind === 'pistol' ? 0.2 : 0.32, 48);
+  if (isCrit) {
+    fx.spawnParticles(p.x + Math.cos(ang) * 24, p.y + Math.sin(ang) * 24, 6, '#fde047', 280, 3.5, 90, false, ang, 0.5, true);
+  }
+
+  for (const [ox, oy] of origins) {
+    const mx = ox + Math.cos(ang) * 22;
+    const my = oy + Math.sin(ang) * 22;
+
+    if (sw.weaponKind === 'pistol') {
+      const pMk = stats.pistolMk;
+      const bulletCol = pMk >= 5 ? '#fde047' : pMk >= 3 ? '#38e8ff' : '#e2e8f0';
+      const bulletSpd = 670 + (pMk - 1) * 52;
+      fx.spawnParticles(mx, my, 4, bulletCol, 170, 2.8, 120, false, ang, 0.38);
+      fx.spawnGibs(ox, oy, 1, '#94a3b8', '#cbd5e1');
+      if (pMk <= 2) {
+        // Humble single-shot starter 9mm Gruvpistol!
+        fireProjectile(sim, mx, my, ang, dmg, 'pellet', bulletCol, bulletSpd);
+      } else if (pMk <= 4) {
+        // Upgraded Taktisk Dubbel-Pistol!
+        const px = -Math.sin(ang) * 4;
+        const py = Math.cos(ang) * 4;
+        fireProjectile(sim, mx + px, my + py, ang - 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
+        fireProjectile(sim, mx - px, my - py, ang + 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
+      } else {
+        // MK.5 Guld-Magnum Tri-Burst!
+        fireProjectile(sim, mx, my, ang, dmg * 0.95, 'pellet', '#fde047', bulletSpd + 60);
+        fireProjectile(sim, mx, my, ang - 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
+        fireProjectile(sim, mx, my, ang + 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
+      }
+    } else if (sw.weaponKind === 'shotgun') {
+      fx.spawnParticles(mx, my, 8, '#fb923c', 230, 3.6, 180, false, ang, 0.72);
+      // Eject glowing brass shell casing sideways!
+      fx.spawnGibs(ox, oy, 1, '#fbbf24', '#f59e0b');
+      for (let i = -2; i <= 2; i++) {
+        fireProjectile(sim, mx, my, ang + i * 0.11, dmg, 'pellet', '#fb923c', 760);
+      }
+    } else if (sw.weaponKind === 'smart') {
+      const count = rpg.hasRelic('rel_quantum') && Math.random() < 0.35 ? 4 : 3;
+      for (let i = 0; i < count; i++) {
+        fireProjectile(sim, mx, my, ang + (i - 1) * 0.22, dmg, 'smart', '#38e8ff', 640);
+      }
+    } else if (sw.weaponKind === 'railgun') {
+      achievements.unlock('ach_railgun');
+      const endX = ox + Math.cos(ang) * 950;
+      const endY = oy + Math.sin(ang) * 950;
+      sim.beams.push({ x1: mx, y1: my, x2: endX, y2: endY, color: '#fde047', life: 0.24, maxLife: 0.24 });
+      cam.addTrauma(0.38);
+      cam.chroma = 0.65;
+      damageAlongRay(sim, mx, my, endX, endY, dmg);
+    } else if (sw.weaponKind === 'monowire') {
+      fx.spawnSlash(ox + Math.cos(ang) * 48, oy + Math.sin(ang) * 48, '#ff3358', 135, ang + Math.PI / 2);
+      // Slice enemies & erase enemy projectiles in a wide cone!
+      for (const e of sim.enemies) {
+        if (!e.dead && Math.hypot(e.x - ox, e.y - oy) < 145) {
+          e.hp -= dmg * 1.25;
+          e.hurtTimer = 0.2;
+          if (e.hp <= 0) killEnemy(sim, e, true);
+        }
+      }
+      if (sim.activeBoss && Math.hypot(sim.activeBoss.x - ox, sim.activeBoss.y - oy) < 165) {
+        damageBoss(sim, dmg);
+      }
+      sim.projectiles = sim.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > 145);
+    } else if (sw.weaponKind === 'graviton') {
+      achievements.unlock('ach_graviton');
+      fireProjectile(sim, mx, my, ang, dmg, 'graviton', '#c074ff', 440);
+    } else if (sw.weaponKind === 'saw') {
+      fireProjectile(sim, mx, my, ang, dmg, 'saw', '#2ef79f', 620, 2);
+    }
+  }
+  bus.emit('hud:dirty', undefined);
+}
+
+export function fireProjectile(
+  sim: GameSimulation,
+  x: number,
+  y: number,
+  ang: number,
+  dmg: number,
+  kind: Projectile['kind'],
+  color: string,
+  speed: number,
+  bounces = 0,
+  fromPlayer = true
+): void {
+  sim.projectiles.push({
+    x,
+    y,
+    vx: Math.cos(ang) * speed,
+    vy: Math.sin(ang) * speed,
+    r: kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5,
+    dmg,
+    color,
+    life: kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1,
+    fromPlayer,
+    kind,
+    bounces,
+  });
+}
+
+export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number, dmg: number): void {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy || 1;
+  const distToSeg = (px: number, py: number) => {
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  };
+
+  for (const e of sim.enemies) {
+    if (!e.dead && distToSeg(e.x, e.y) < e.r + 16) {
+      e.flippedTimer = 2.0; // Pierces right through Beetle/Mech armor!
+      e.hp -= dmg;
+      e.hurtTimer = 0.24;
+      fx.spawnParticles(e.x, e.y, 10, '#fde047', 220, 4, 300);
+      if (e.hp <= 0) killEnemy(sim, e, true);
+    }
+  }
+  if (sim.activeBoss && distToSeg(sim.activeBoss.x, sim.activeBoss.y) < sim.activeBoss.r + 18) {
+    damageBoss(sim, dmg);
+  }
+  for (const pr of sim.worldProps) {
+    if (!pr.broken && distToSeg(pr.x, pr.y) < 28) {
+      if (pr.type === 'tnt') detonateTNT(sim, pr);
+      else if (pr.type === 'crate' || pr.type === 'crystal') smashWorldProp(sim, pr);
+    }
+  }
+  if (x2 <= SHAFT_L + 40) tryCrackSecretWall(sim, 'L', y1 + dy * 0.5);
+  if (x2 >= SHAFT_R - 40) tryCrackSecretWall(sim, 'R', y1 + dy * 0.5);
+}
+
+export function fireChainLightning(sim: GameSimulation, ox: number, oy: number, dmg: number): void {
+  let best: Enemy | null = null;
+  let bd = 280;
+  for (const e of sim.enemies) {
+    if (!e.dead) {
+      const d = Math.hypot(e.x - ox, e.y - oy);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+  }
+  if (best) {
+    sim.beams.push({ x1: ox, y1: oy, x2: best.x, y2: best.y, color: '#38e8ff', life: 0.18, maxLife: 0.18 });
+    best.hp -= dmg;
+    best.hurtTimer = 0.2;
+    if (best.hp <= 0) killEnemy(sim, best, false);
+  }
+}

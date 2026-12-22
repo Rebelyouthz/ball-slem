@@ -1,0 +1,385 @@
+import { sfx } from '../../audio/AudioEngine';
+import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
+import { bus } from '../../core/EventBus';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { achievements } from '../../platform/Achievements';
+import { cam } from '../../rendering/Camera2D';
+import { rpg, saveStore } from '../../rpg/Progression';
+import { storyRewards } from '../../rpg/StoryAndRewards';
+import { slimeware } from '../../slimeware/SlimewareSystem';
+import { BOSS_ROSTER, makePlatform } from '../../world/ChunkGenerator';
+import type { Platform } from '../../world/ChunkGenerator';
+import { findFreeY } from '../../world/PlatformLayout';
+import type { GameSimulation } from '../GameSimulation';
+import { announceBossLoot } from '../RunRewards';
+import { damagePlayer } from './Damage';
+import { feel, impulseSquish, trick } from './Moves';
+import { addFever, checkComboMilestones, gainXP, spawnGoldCoins } from './Rewards';
+import type { Stats } from './Types';
+import { fireProjectile } from './Weapons';
+
+export function spawnBiomeBoss(sim: GameSimulation, rosterIdx: number, endlessScale = 1.0, isEndless = false): void {
+  const info = BOSS_ROSTER[rosterIdx];
+  const diff = storyRewards.getDifficulty();
+  const hp = Math.round(info.hp * diff.enemyHpMult * endlessScale);
+  const bossName = isEndless ? `${info.name}, uppväckt` : info.name;
+  sim.activeBoss = {
+    tier: rosterIdx,
+    name: bossName,
+    x: W / 2,
+    y: H + 90,
+    targetY: H * 0.52,
+    vx: 155 + rosterIdx * 24,
+    vy: 0,
+    r: rosterIdx === 5 ? 56 : 48,
+    hp,
+    maxHp: hp,
+    phase: 1,
+    actionState: 'patrol',
+    stateTimer: 3.0,
+    anim: 0,
+    hurtTimer: 0,
+    laserAngle: 0,
+    acidLevel: 0,
+    trueCloneIdx: 1,
+    clonePositions: [
+      { x: SHAFT_L + 180, y: H * 0.48, alive: false },
+      { x: W / 2, y: H * 0.48, alive: true },
+      { x: SHAFT_R - 180, y: H * 0.48, alive: false },
+    ],
+    cryoWebs: [],
+  };
+  sfx.playExplosion(W / 2, true);
+  cam.addTrauma(0.6);
+  input.rumble(0.8, 0.6, 320);
+  bus.emit('boss:spawn', { name: bossName, hp, maxHp: hp, phase: 1 });
+  bus.emit('comms:show', {
+    speaker: 'Overseer-9',
+    avatar: 'AI',
+    text:
+      rosterIdx === 5
+        ? 'Jag är själva schaktet, Vex. Nu släpper jag taket.'
+        : `${info.name} är vaken. Ta sikte på den lysande kärnan om du törs.`,
+    dur: 5.8,
+    tone: 'overseer',
+  });
+}
+
+export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
+  const b = sim.activeBoss!;
+  const p = sim.player;
+  b.anim += wDt * 18;
+  if (b.hurtTimer > 0) b.hurtTimer -= dt;
+
+  const hpRatio = b.hp / b.maxHp;
+  const newPhase = hpRatio <= 0.34 ? 3 : hpRatio <= 0.67 ? 2 : 1;
+  if (newPhase !== b.phase) {
+    b.phase = newPhase;
+    sfx.playFeverFanfare();
+    cam.addTrauma(0.65);
+    cam.flash('#ff3358', 0.22);
+    fx.spawnShockwave(b.x, b.y, '#ff3358', 220);
+    fx.spawnText(b.x, b.y - 54, `Fas ${b.phase}`, '#ff3358', 21);
+    spawnArenaPlatform(sim, makePlatform(sim.rng, W / 2 - 110, H + 40, 220, 'bounce', sim.depth));
+
+    // Dr. Kaelen drops emergency Bio-Heal & TNT support during Final Boss Overseer-9 Omega!
+    if (b.tier === 5) {
+      sim.pickups.push({ x: W / 2, y: p.y - 90, kind: 'heal', anim: 0 });
+      rpg.addPlasma(60);
+    }
+    // Prism-Seraph activates 3 Mirror Bodies on Phase 2 & 3!
+    if (b.tier === 4) {
+      b.trueCloneIdx = sim.rng.int(0, 2);
+      b.clonePositions = [
+        { x: SHAFT_L + 195, y: H * 0.45, alive: true },
+        { x: W / 2, y: H * 0.52, alive: true },
+        { x: SHAFT_R - 195, y: H * 0.45, alive: true },
+      ];
+    }
+    bus.emit('boss:update', { hp: b.hp, maxHp: b.maxHp, phase: b.phase });
+  }
+
+  b.stateTimer -= wDt;
+  const speedMult = 1 + (b.phase - 1) * 0.26;
+
+  // ★ BESPOKE BOSS MECHANIC A: VULCAN-CORE & OVERSEER-9 ROTATING 4-BEAM MAGMA LASER CROSS! ★
+  if ((b.tier === 3 && b.phase >= 2) || (b.tier === 5 && b.phase >= 3)) {
+    b.laserAngle += (0.85 + b.phase * 0.18) * wDt;
+    const beamCount = b.tier === 5 ? 2 : 4;
+    for (let i = 0; i < beamCount; i++) {
+      const a = b.laserAngle + (i / beamCount) * Math.PI * 2;
+      const ex = b.x + Math.cos(a) * 520;
+      const ey = b.y + Math.sin(a) * 520;
+      // Player laser collision check (blink/dash invuln dodges right through!)
+      if (p.invulnTimer <= 0 && p.dashTimer <= 0) {
+        const dx = ex - b.x;
+        const dy = ey - b.y;
+        const t = Math.max(0.15, Math.min(1, ((p.x - b.x) * dx + (p.y - b.y) * dy) / (dx * dx + dy * dy)));
+        if (Math.hypot(p.x - (b.x + t * dx), p.y - (b.y + t * dy)) < p.r + 6) {
+          damagePlayer(sim, 20 * (1 - stats.hazardRes), -240);
+        }
+      }
+    }
+  }
+
+  // ★ BESPOKE BOSS MECHANIC B: CRYO-MATRIARCH BOUNCY ELASTIC ICE WEBS! ★
+  if (b.tier === 1) {
+    for (let i = b.cryoWebs.length - 1; i >= 0; i--) {
+      const web = b.cryoWebs[i];
+      web.y -= sim.scrollSpeed * 0.4 * wDt;
+      if (p.vy > 0 && p.x > web.x1 && p.x < web.x2 && Math.abs(p.y + p.r - web.y) < 16) {
+        p.vy = -stats.jumpVel * 1.48;
+        p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+        trick(sim, 'bounce');
+        web.hp--;
+        sfx.playJump(1.4, p.x);
+        fx.spawnParticles(p.x, web.y, 12, '#a5f3fc', 180, 3.5, 250);
+        fx.spawnText(p.x, web.y - 22, 'Isstuds', '#67e8f9', 15);
+        if (web.hp <= 0) b.cryoWebs.splice(i, 1);
+      } else if (web.y < -40) {
+        b.cryoWebs.splice(i, 1);
+      }
+    }
+  }
+
+  // ★ BESPOKE BOSS MECHANIC C: ALCHEMIST COLOSSUS RISING TOXIC ACID TIDE! ★
+  if (b.tier === 2) {
+    const targetAcid = b.actionState === 'acid_surge' ? 115 + b.phase * 22 : 34;
+    b.acidLevel += (targetAcid - b.acidLevel) * Math.min(1, wDt * 2.5);
+    if (p.y + p.r > H - b.acidLevel && p.invulnTimer <= 0 && saveStore.data.selectedClass !== 'myco') {
+      damagePlayer(sim, 18 * (1 - stats.hazardRes), -470);
+    } else if (p.y + p.r > H - b.acidLevel && saveStore.data.selectedClass === 'myco') {
+      p.vy = -440;
+    }
+  }
+
+  // ★ BESPOKE BOSS MECHANIC D: PRISM-SERAPH MIRROR CLONES! ★
+  if (b.tier === 4 && b.phase >= 2) {
+    b.clonePositions.forEach((cl, idx) => {
+      if (!cl.alive) return;
+      cl.y = H * 0.48 + Math.sin(sim.time * 2.4 + idx * 2) * 62;
+      if (idx === b.trueCloneIdx) {
+        b.x += (cl.x - b.x) * Math.min(1, dt * 6);
+        b.y += (cl.y - b.y) * Math.min(1, dt * 6);
+      } else if (Math.hypot(p.x - cl.x, p.y - cl.y) < p.r + 42) {
+        // Shatter mirror decoy for free bounce & plasma!
+        cl.alive = false;
+        p.vy = -stats.jumpVel * 1.2;
+        rpg.addPlasma(25);
+        sfx.playCrystalBreak(cl.x);
+        fx.spawnParticles(cl.x, cl.y, 20, '#e879f9', 260, 4.5, 320);
+        fx.spawnText(cl.x, cl.y - 30, 'Klon krossad', '#e879f9', 16);
+      }
+    });
+  }
+
+  if (b.actionState === 'patrol') {
+    if (!(b.tier === 4 && b.phase >= 2)) {
+      b.targetY = H * 0.5 + Math.sin(sim.time * 2.1) * 78;
+      b.y += (b.targetY - b.y) * Math.min(1, dt * 3.5);
+      b.x += b.vx * speedMult * wDt;
+      if (b.x < SHAFT_L + 80) { b.x = SHAFT_L + 80; b.vx = Math.abs(b.vx); }
+      if (b.x > SHAFT_R - 80) { b.x = SHAFT_R - 80; b.vx = -Math.abs(b.vx); }
+    }
+
+    if (b.stateTimer <= 0) {
+      b.actionState = 'telegraph';
+      b.stateTimer = 0.65;
+      fx.spawnText(b.x, b.y - 58, 'Laddar', '#fde047', 16);
+    }
+  } else if (b.actionState === 'telegraph') {
+    if (b.stateTimer <= 0) {
+      if (b.tier === 0 || b.tier === 3 || b.tier === 5) {
+        b.actionState = 'charge';
+        b.vx = (p.x >= b.x ? 1 : -1) * 540 * speedMult;
+        b.stateTimer = 1.2;
+      } else if (b.tier === 1) {
+        // Cryo-Matriarch spins a new Bouncy Cryo-Web + fires Stompable Cryo-Orbs!
+        b.actionState = 'laser_sweep';
+        b.stateTimer = 0.85;
+        if (b.cryoWebs.length < 2) {
+          b.cryoWebs.push({ y: b.y + 85, x1: SHAFT_L + 70, x2: SHAFT_R - 70, hp: 3 });
+        }
+        for (let i = 0; i < 4 + b.phase; i++) {
+          const a = (i / (4 + b.phase)) * Math.PI * 2 + sim.time;
+          fireProjectile(sim, b.x, b.y, a, 18, 'cryo', '#67e8f9', 235 * speedMult, 0, false);
+        }
+        sfx.playCrystalBreak(b.x);
+      } else if (b.tier === 2) {
+        // Alchemist Colossus triggers Rising Acid Surge + drops floating TNT barrel!
+        b.actionState = 'acid_surge';
+        b.stateTimer = 2.4;
+        const tntPlat = spawnArenaPlatform(sim, 
+          makePlatform(sim.rng, W / 2 - 90, H * 0.62, 180, 'normal', sim.depth)
+        );
+        if (tntPlat) {
+          sim.worldProps.push({ type: 'tnt', x: W / 2, y: tntPlat.y - 22, plat: tntPlat, broken: false, fuse: 0, lit: false });
+        }
+        fx.spawnText(W / 2, H - 140, 'Syran stiger, håll dig högt', '#84cc16', 18);
+      } else {
+        b.actionState = 'laser_sweep';
+        b.stateTimer = 0.85;
+        const shots = 5 + b.phase * 2;
+        for (let i = 0; i < shots; i++) {
+          const a = (i / shots) * Math.PI * 2 + sim.time;
+          fireProjectile(sim, b.x, b.y, a, 20, 'laser_orb', '#e879f9', 270 * speedMult, 0, false);
+        }
+        sfx.playExplosion(b.x, false);
+      }
+    }
+  } else if (b.actionState === 'charge') {
+    b.x += b.vx * wDt;
+    if (b.x <= SHAFT_L + 70 || b.x >= SHAFT_R - 70) {
+      b.x = Math.max(SHAFT_L + 70, Math.min(SHAFT_R - 70, b.x));
+      b.actionState = 'stunned';
+      b.stateTimer = 1.45;
+      sfx.playExplosion(b.x, false);
+      cam.addTrauma(0.55);
+      fx.spawnText(b.x, b.y - 55, 'Fastkilad: slå mot kärnan', '#2ef79f', 18);
+    }
+  } else if (b.actionState === 'stunned' || b.actionState === 'laser_sweep' || b.actionState === 'acid_surge') {
+    if (b.stateTimer <= 0) {
+      b.actionState = 'patrol';
+      b.vx = (Math.random() < 0.5 ? -1 : 1) * (160 + b.tier * 22);
+      b.stateTimer = Math.max(1.5, 2.9 - b.phase * 0.42);
+    }
+  }
+
+  if (sim.platforms.length < 5) {
+    spawnArenaPlatform(sim, 
+      makePlatform(
+        sim.rng,
+        SHAFT_L + sim.rng.range(40, SHAFT_W - 220),
+        H + 30,
+        175,
+        sim.rng.chance(0.45) ? 'bounce' : 'normal',
+        sim.depth
+      )
+    );
+  }
+
+  if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) {
+    if ((p.vy > 25 && p.y < b.y + 4) || p.meteorSlamActive || p.dashTimer > 0) {
+      const resBonus = b.tier === 4 ? 1.35 : 1.0;
+      const stompHit = stats.stompDmg * (rpg.hasSkill('v5') ? 2.1 : 1.45) * (p.meteorSlamActive ? 1.6 : 1.0) * resBonus;
+      p.vy = -stats.jumpVel * 1.26;
+      p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+      p.meteorSlamActive = false;
+      trick(sim, 'perfect', true);
+      feel(sim, 'fierce', 0.5);
+      p.invulnTimer = Math.max(p.invulnTimer, 0.42);
+      impulseSquish(sim, 1.44, 0.6);
+      sim.combo += 2;
+      sim.comboTimer = stats.comboDur;
+      checkComboMilestones(sim);
+      addFever(sim, 24);
+      rpg.addPlasma(35);
+      sim.hitstop = 0.058;
+      cam.addTrauma(0.65);
+      cam.kickZoom(1.1);
+      cam.kickDir(0, 12);
+      cam.flash('#2ef79f', 0.2);
+      cam.chroma = 0.85;
+      input.rumble(0.85, 0.7, 160);
+      sfx.playStomp(sim.combo + 3, true, b.x);
+      fx.spawnSlash(b.x, b.y - 25, '#2ef79f', 170);
+      fx.spawnShockwave(b.x, b.y - 25, '#2ef79f', 135);
+      damageBoss(sim, stompHit);
+    } else {
+      damagePlayer(sim, 26, -250);
+      p.vx = (p.x < b.x ? -1 : 1) * 340;
+    }
+  }
+}
+
+export function damageBoss(sim: GameSimulation, dmg: number): void {
+  const b = sim.activeBoss;
+  if (!b) return;
+  b.hp -= dmg;
+  b.hurtTimer = 0.28;
+  fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - 45, `${Math.round(dmg)}`, '#ffcb52', 17);
+  bus.emit('boss:update', { hp: Math.max(0, b.hp), maxHp: b.maxHp, phase: b.phase });
+
+  if (b.hp <= 0) {
+    const bossAchIds = ['ach_boss1', 'ach_boss2', 'ach_boss3', 'ach_boss4', 'ach_boss5', 'ach_omega'];
+    if (bossAchIds[b.tier]) achievements.unlock(bossAchIds[b.tier]);
+    const wasFinalOmega = b.tier === 5;
+    const bx = b.x;
+    const by = b.y;
+    sfx.playExplosion(bx, true);
+    cam.addTrauma(1.0);
+    cam.flash('#fde047', 0.36);
+    cam.chroma = 1.0;
+    cam.triggerShockwave(bx, by);
+    input.rumble(1.0, 1.0, 500);
+    sim.slowMoTimer = 0.65;
+    fx.spawnShockwave(bx, by, '#ffbe3b', 280);
+    fx.spawnGibs(bx, by, 26, '#64748b', '#f97316');
+    fx.spawnParticles(bx, by, 70, '#fde047', 430, 6.5, 420);
+
+    const diff = storyRewards.getDifficulty();
+    const shards = Math.round((12 + b.tier * 8) * rpg.getStats().sw.shardRewardMult * diff.shardMult);
+    sim.runShardsEarned += shards;
+    saveStore.addCoreShards(shards);
+    saveStore.data.highestBossCleared = Math.max(saveStore.data.highestBossCleared || 0, b.tier + 1);
+    saveStore.save();
+    rpg.lives += 1;
+    rpg.sp += 2;
+    rpg.gems += 55;
+    sim.score += 1800 + b.tier * 600;
+    gainXP(sim, 180 + b.tier * 60);
+    addFever(sim, 65);
+    const bossNameKilled = b.name;
+    const bossRel = rpg.grantRandomRelic();
+
+    fx.spawnText(bx, by - 32, `${bossNameKilled} besegrad`, '#fde047', 21);
+    sim.activeBoss = null;
+    bus.emit('boss:defeated', undefined);
+
+    // Boss death also drops Gold fountain + unlocks a permanent Ripperdoc Blueprint!
+    spawnGoldCoins(sim, bx, by, 10 + b.tier * 3);
+    const bossBp = slimeware.discoverRandomBlueprint();
+    if (bossBp) {
+      rpg.runBlueprintsFound.push(bossBp.name);
+      saveStore.save();
+    }
+    if (b.tier === 0) {
+      const done = saveStore.tryCompleteContract('c_boss1');
+      if (done) rpg.runContractsDone.push(done);
+    } else if (b.tier === 1) {
+      const done = saveStore.tryCompleteContract('c_boss2');
+      if (done) rpg.runContractsDone.push(done);
+    }
+
+    if (wasFinalOmega && sim.endlessLoopCount === 0) {
+      saveStore.data.runsPlayed++;
+      saveStore.data.victories++;
+      if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
+      saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
+      saveStore.save();
+      sim.mode = 'victory';
+      bus.emit('screen:changed', { top: 'victory' });
+    } else {
+      rpg.rollRelicDraftChoices(3);
+      if (bossRel) announceBossLoot(bossNameKilled, bossRel, shards, bossBp);
+      bus.emit('comms:show', {
+        speaker: 'Dr Kaelen',
+        avatar: 'DK',
+        text: `Snyggt, Vex! Vid nästa utpost väntar en relik till.`,
+        dur: 5.5,
+        tone: 'kaelen',
+      });
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+}
+
+/** Adds a platform mid-fight at the nearest free height. Returns null if there is no room. */
+export function spawnArenaPlatform(sim: GameSimulation, pl: Platform): Platform | null {
+  const y = findFreeY(sim.platforms, pl);
+  if (y === null) return null;
+  pl.y = y;
+  sim.platforms.push(pl);
+  return pl;
+}
