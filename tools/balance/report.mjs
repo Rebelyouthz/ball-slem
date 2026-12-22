@@ -1,4 +1,4 @@
-const NAMES = { new: 'Nybörjare', usual: 'Van spelare', skilled: 'Skicklig spelare' };
+const NAMES = { new: 'Nybörjare', usual: 'Van spelare', skilled: 'Skicklig spelare', expert: 'Expert', diver: 'Bara nedåt' };
 const mid = (a) => {
   const s = [...a].sort((x, y) => x - y);
   return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0;

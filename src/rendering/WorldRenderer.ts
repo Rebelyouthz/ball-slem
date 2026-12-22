@@ -21,6 +21,7 @@ import { BossArt } from './world/BossArt';
 import { RoomArt } from './world/RoomArt';
 import { CreatureArt } from './world/CreatureArt';
 import { drawSheet } from './world/Goo';
+import { GearArt } from './world/GearArt';
 import { HazardArt } from './world/HazardArt';
 import { HintArt } from './world/HintArt';
 import { PlatformArt, layStrip } from './world/PlatformArt';
@@ -61,6 +62,7 @@ export class WorldRenderer {
   private arena = new ArenaArt();
   private rooms = new RoomArt();
   private hazards = new HazardArt();
+  private gears = new GearArt();
   private shots = new ShotArt();
   private hints = new HintArt();
 
@@ -171,6 +173,9 @@ export class WorldRenderer {
     ctx.translate(0, lag);
     this.backdrop.renderDepthMarks(ctx, sim.depth);
     this.props.lanterns(ctx, sim.lanterns, t);
+    this.gears.tracks(ctx, sim.gears);
+    const wheel = (wall: boolean) => sim.gears.filter((g) => (g.kind === 'wall') === wall && g.y > -90 && g.y < H + 90);
+    if (sim.gears.length) this.gears.wheels(ctx, wheel(true), t, back);
 
     for (const pl of sim.platforms) {
       if (pl.y < -70 || pl.y > H + 70 || pl.broken) continue;
@@ -217,6 +222,16 @@ export class WorldRenderer {
     this.trails(rx, wy, frame);
     slime.draw(ctx, this.gel, sim.stepTime * back, rx, wy, softSlime.jelly);
     this.vex(rx, wy);
+    if (sim.gears.length) this.gears.wheels(ctx, wheel(false), t, back);
+    for (const pl of sim.platforms) {
+      if (pl.patch?.kind !== 'water' || pl.broken || pl.y < -70 || pl.y > H + 70) continue;
+      const dx = this.behindX(pl);
+      if (dx) ctx.translate(dx, 0);
+      this.platforms.front(ctx, pl, t);
+      if (dx) ctx.translate(-dx, 0);
+    }
+    this.hints.landing(ctx, sim, rx, wy);
+    this.hints.anchor(ctx, sim);
 
     fx.renderWorld(ctx, sim.stepTime * back);
     ctx.restore();

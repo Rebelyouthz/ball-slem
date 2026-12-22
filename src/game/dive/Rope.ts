@@ -1,0 +1,208 @@
+import { sfx } from '../../audio/AudioEngine';
+import { CEIL_SPIKE_H } from '../../core/Constants';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { achievements } from '../../platform/Achievements';
+import { cam } from '../../rendering/Camera2D';
+import { TIER_COLORS } from '../../rendering/vex/shared';
+import type { Platform } from '../../world/Entities';
+import type { GameSimulation } from '../GameSimulation';
+import { anchorCost, letGo, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
+import { killEnemy } from './Enemies';
+import { feel, impulseSquish, trick } from './Moves';
+import { checkComboMilestones } from './Rewards';
+import { dropLine } from './Slime';
+import type { Stats } from './Types';
+
+/** Seconds of flying after a throw: light, fast, and turning. */
+const FLIGHT = { perfect: 1.15, plain: 0.72 } as const;
+const TAU = Math.PI * 2;
+
+/** Where the line would hold right now. One object, filled again every time. */
+export const aimPoint = { x: 0, y: 0, plat: null as Platform | null, found: false };
+
+/** Looks for the best thing to throw at: lanterns before ledges, and rather ahead than behind. */
+export function findAnchor(sim: GameSimulation): boolean {
+  const p = sim.player;
+  const push = input.moveX;
+  const way = Math.abs(push) > 0.2 ? Math.sign(push) : Math.abs(p.vx) > 60 ? Math.sign(p.vx) : p.facing;
+  let best = Infinity;
+  aimPoint.found = false;
+  const offer = (x: number, y: number, plat: Platform | null, bonus: number) => {
+    if (y < CEIL_SPIKE_H + 22) return;
+    // Not straight back to where the line just let go.
+    const again = p.lineRest > 0 && Math.hypot(x - p.grappleX, y - p.grappleY) < 46;
+    const cost = anchorCost(p, { x, y }, way) - bonus + (again ? 260 : 0);
+    if (cost >= best) return;
+    best = cost;
+    aimPoint.x = x;
+    aimPoint.y = y;
+    aimPoint.plat = plat;
+    aimPoint.found = true;
+  };
+  for (const lt of sim.lanterns) offer(lt.ax + Math.sin(lt.angle) * lt.len, lt.ay + Math.cos(lt.angle) * lt.len, null, 90);
+  for (const pl of sim.platforms) {
+    if (pl.broken || pl.slack || pl.y > p.y - 25) continue;
+    const x = Math.max(pl.x + 12, Math.min(pl.x + pl.w - 12, p.x + way * 130));
+    offer(x, pl.y + pl.h, pl, 0);
+  }
+  return aimPoint.found;
+}
+
+/** The rope button: takes over an enemy with the parasite, or throws the line. */
+export function throwRope(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  if (stats.sw.wetwareKind === 'parasite') {
+    for (const e of sim.enemies) {
+      if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
+        p.x = e.x;
+        p.y = e.y;
+        killEnemy(sim, e, true);
+        p.hijackTimer = 3.4;
+        p.hijackFireCd = 0.05;
+        achievements.unlock('ach_parasite');
+        sfx.playRipperSurgery();
+        fx.spawnShockwave(p.x, p.y, '#ff3358', 135);
+        fx.spawnText(p.x, p.y - 36, 'Kapad', '#ff3358', 19);
+        return;
+      }
+    }
+  }
+  if (!findAnchor(sim)) return;
+  p.grappleActive = true;
+  throwLine(p, aimPoint.x, aimPoint.y);
+  p.anchorTo = aimPoint.plat;
+  p.anchorOff = aimPoint.plat ? aimPoint.x - aimPoint.plat.x : 0;
+  p.grappleTimer = SWING_SECONDS;
+  p.swingDir = 0;
+  p.swept = 0;
+  p.flung = 0;
+  p.cling = 0;
+  p.hop = false;
+  p.meteorSlamActive = false;
+  p.dashTimer = 0;
+  sfx.playSquish(1.4, 0.22, p.x);
+  input.rumble(0.2, 0.4, 70);
+}
+
+/** One step on the line, until it is let go. */
+export function swing(sim: GameSimulation, dt: number, stats: Stats, push: number): void {
+  const p = sim.player;
+  p.grappleTimer -= dt;
+  const pl = p.anchorTo;
+  if (pl) {
+    p.grappleX = pl.x + p.anchorOff;
+    p.grappleY = pl.y + pl.h;
+  }
+  const from = Math.atan2(p.x - p.grappleX, p.y - p.grappleY);
+  const along = stepSwing(p, dt, push);
+  // The saws are above the arc, never in it.
+  if (p.y - p.r < CEIL_SPIKE_H + 24 && p.vy < 0) p.vy *= -0.15;
+  const speed = Math.abs(along);
+
+  const way = speed > 40 ? Math.sign(along) : 0;
+  const below = p.y > p.grappleY;
+  const out = Math.abs(p.x - p.grappleX) > Math.abs(p.y - p.grappleY) * 0.5;
+  // Turning around far out on the arc is time for a twirl.
+  if (way && p.swingDir && way !== p.swingDir) {
+    p.swept = 0;
+    if (out && below) trick(sim, 'swing');
+  }
+  if (way) p.swingDir = way;
+  // Once around the anchor and back: that is a giant.
+  p.swept += (speed / Math.max(60, p.lineLength)) * dt;
+  if (p.swept > TAU) {
+    p.swept -= TAU;
+    trick(sim, 'loop');
+    fx.spawnShockwave(p.grappleX, p.grappleY, '#2ef79f', p.lineLength + 30, 0.3);
+  }
+  // Fastest at the bottom of the arc, and that is where it is heard and felt.
+  const at = Math.atan2(p.x + p.vx * dt - p.grappleX, p.y + p.vy * dt - p.grappleY);
+  if (below && Math.sign(from) !== Math.sign(at) && Math.abs(from) < 0.5 && speed > 330) {
+    sfx.playSwoosh(speed / 1000, p.x);
+    cam.kickZoom(1 + speed * 0.00003);
+    input.rumble(0.08 + speed * 0.0002, 0.15, 60);
+  }
+  cam.lean = (along / 1000) * 0.045;
+  if (speed > 430 && Math.random() < speed * 0.05 * dt) {
+    fx.spawnParticles(p.x - p.vx * 0.03, p.y - p.vy * 0.03, 1, '#b9ffe2', 60, 2.2, 0, false, Math.atan2(-p.vy, -p.vx), 0.3, true);
+  }
+
+  const age = SWING_SECONDS - p.grappleTimer;
+  const jump = p.jumpBuffer > 0;
+  const landed = p.onGround && age > 0.3;
+  if (!jump && !landed && !pl?.broken && input.isHeld('grapple') && p.grappleTimer > 0 && p.grappleY > CEIL_SPIKE_H + 14) return;
+  fling(sim, stats, age);
+}
+
+/** Off the line and into the air. */
+function fling(sim: GameSimulation, stats: Stats, age: number): void {
+  const p = sim.player;
+  p.grappleActive = false;
+  p.anchorTo = null;
+  p.lineRest = 0.6;
+  p.jumpBuffer = 0;
+  p.wallKicked = false;
+  p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+  const perfect = letGo(p, stats.jumpVel, stats.moveSpeed);
+  const speed = Math.hypot(p.vx, p.vy);
+  p.flung = perfect ? FLIGHT.perfect : FLIGHT.plain;
+  p.flungMoves = perfect ? 2 : speed > 620 ? 1 : 0;
+  dropLine(sim, perfect);
+  p.onGround = false;
+  p.coyoteTimer = 0;
+  impulseSquish(sim, 0.68, 1.42);
+  sfx.playJump(perfect ? 1.45 : 1.25, p.x);
+  if (speed > 480) sfx.playSwoosh(0.9, p.x);
+  if (Math.abs(p.vx) > 60) p.facing = Math.sign(p.vx);
+  const res = age > 0.16 || perfect ? trick(sim, 'release', perfect) : null;
+  if (!perfect || !res) return;
+  fx.spawnShockwave(p.x, p.y, TIER_COLORS[res.trick.tier], 96);
+  fx.spawnParticles(p.x, p.y, 14, '#b9ffe2', 260, 3, 0, false, Math.atan2(-p.vy, -p.vx), 0.8, true);
+  cam.kickZoom(1.035);
+  feel(sim, 'whee', 0.8);
+  input.rumble(0.3, 0.6, 90);
+  // The same throw over and over does not build a chain.
+  if (sim.combo > 0 && res.variety >= 1) {
+    sim.combo++;
+    checkComboMilestones(sim);
+  }
+}
+
+/** Flying: one move flows into the next, and a wall in the way is something to kick off from. */
+export function fly(sim: GameSimulation, dt: number): void {
+  const p = sim.player;
+  if (p.lineRest > 0) p.lineRest -= dt;
+  if (p.flung <= 0) return;
+  if (p.onGround || p.meteorSlamActive || p.dashTimer > 0) {
+    p.flung = 0;
+    return;
+  }
+  p.flung -= dt;
+  if (p.flungMoves > 0 && !sim.tricks.current && p.flung > 0.2) {
+    p.flungMoves--;
+    trick(sim, 'release');
+  }
+  const speed = Math.abs(p.vx);
+  if (speed > 380 && Math.random() < 30 * dt) {
+    fx.spawnParticles(p.x - Math.sign(p.vx) * p.r, p.y + (Math.random() - 0.5) * p.r * 1.6, 1, '#d8fff0', 40, 2, 0, false, Math.atan2(-p.vy, -p.vx), 0.12, true);
+  }
+}
+
+/** In flight against a wall at speed: both hands on it, and off again the other way. */
+export function kickOff(sim: GameSimulation, side: number): boolean {
+  const p = sim.player;
+  if (p.flung <= 0 || p.vx * side < 340) return false;
+  p.vx *= -0.62;
+  p.vy = Math.min(p.vy, -250);
+  p.facing = -side;
+  p.wallTouch = side;
+  p.wallTouchTimer = 0.2;
+  p.flung = Math.max(p.flung, 0.5);
+  impulseSquish(sim, 0.62, 1.36);
+  trick(sim, 'wall');
+  sfx.playJump(1.2, p.x);
+  input.rumble(0.25, 0.4, 70);
+  fx.spawnParticles(side < 0 ? p.x - p.r : p.x + p.r, p.y, 9, '#94a3b8', 170, 3, 300, false, side < 0 ? 0 : Math.PI, 1.5);
+  return true;
+}

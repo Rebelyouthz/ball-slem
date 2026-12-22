@@ -145,6 +145,7 @@ export function updateArena(sim: GameSimulation, dt: number, wDt: number): void 
     // What stood up there falls down on the floor and can be opened, or blown up, there.
     for (const pr of sim.worldProps) if (!pr.broken) pr.plat = floorOf(a, pr.type === 'vent' || pr.type === 'autodoc');
     sim.icicles = [];
+    sim.gears = [];
     a.stage = 'meet';
     a.timer = 0;
     summonBoss(sim, a);

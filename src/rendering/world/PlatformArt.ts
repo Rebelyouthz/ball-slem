@@ -3,6 +3,7 @@ import type { Platform, PlatformType } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
 import type { GelPalette } from '../vex/gel';
 import { drawSheet, drawSpots } from './Goo';
+import { PatchArt } from './PatchArt';
 import { BAKE, makeCanvas, worldArt, WorldPicture, rrect } from './WorldArt';
 
 interface Look {
@@ -109,6 +110,12 @@ function layStripMask(g: CanvasRenderingContext2D, img: HTMLImageElement, y: num
 export class PlatformArt {
   private cache = new Map<string, HTMLCanvasElement>();
   private revision = -1;
+  private patches = new PatchArt();
+
+  /** What is in front of Vex. */
+  front(ctx: CanvasRenderingContext2D, pl: Platform, time: number): void {
+    this.patches.front(ctx, pl, time);
+  }
 
   draw(ctx: CanvasRenderingContext2D, pl: Platform, zone: number, time: number, gel: GelPalette): void {
     const look = LOOKS[pl.type];
@@ -140,6 +147,7 @@ export class PlatformArt {
     const sprite = this.sprite(pl.type, pl.w, pl.skin ?? zone);
     ctx.drawImage(sprite, -hw - PAD, -hh - PAD, sprite.width / BAKE, sprite.height / BAKE);
     this.drawLive(ctx, pl, look, hw, hh, time);
+    if (pl.patch) this.patches.draw(ctx, pl, hw, hh, time);
     drawSpots(ctx, pl.spots, -hw, -hh);
     if (pl.sheet) {
       ctx.translate(-hw, -hh);

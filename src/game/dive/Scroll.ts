@@ -14,7 +14,8 @@ import { triggerCheckpointBridge } from './Checkpoints';
 
 /** How fast the saws come, in px per second, before the difficulty mode. */
 export function scrollAt(depth: number): number {
-  const pace = 46 + Math.min(290, depth * 0.105 + Math.pow(depth / 950, 1.48) * 13);
+  // Below the overseer they gain more slowly, but they never stop gaining.
+  const pace = 46 + Math.min(290, depth * 0.105 + Math.pow(depth / 950, 1.48) * 13) + Math.max(0, depth - 2300) * 0.036;
   // A wide shaft has more ways down in every row, so there the saws have to hurry more.
   return UPRIGHT ? pace : pace * 1.16;
 }
@@ -76,6 +77,10 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     for (const pr of sim.worldProps) pr.y -= worldStep;
     for (const ic of sim.icicles) ic.y -= worldStep;
     for (const sc of sim.secrets) sc.y -= worldStep;
+    for (const g of sim.gears) {
+      g.y -= worldStep;
+      g.midY -= worldStep;
+    }
     scrollRooms(sim, worldStep);
     for (const lt of sim.lanterns) lt.ay -= worldStep;
     for (const pk of sim.pickups) pk.y -= worldStep;
@@ -130,7 +135,8 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
         sim.pickups,
         sim.enemies,
         sim.secrets,
-        sim.icicles
+        sim.icicles,
+        sim.gears
       );
     }
   }

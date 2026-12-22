@@ -361,6 +361,68 @@ export class AudioEngine {
     this.playNoise(0.12, 1400, 0.2, 'bandpass', x);
   }
 
+  /** Air rushes past, higher and higher: this fall is getting too long. */
+  playFall(x = W / 2): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const dest = this.panNode(x, this.sfxBus);
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(1180, t);
+    o.frequency.exponentialRampToValueAtTime(420, t + 0.42);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.11, t + 0.09);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+    o.connect(g);
+    g.connect(dest);
+    o.start(t);
+    o.stop(t + 0.46);
+    this.playNoise(0.4, 1900, 0.13, 'bandpass', x);
+  }
+
+  /** Air past the ears at the bottom of a swing, 0..1 fast. */
+  playSwoosh(fast: number, x = W / 2): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    this.playNoise(0.22 + fast * 0.12, 620 + fast * 900, 0.08 + fast * 0.15, 'bandpass', x, true);
+  }
+
+  /** The end of a long fall: a roll with two bright notes, or flat against the rock. */
+  playLanding(good: boolean, spotOn: boolean, x = W / 2): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    if (!good) {
+      this.playNoise(0.26, 260, 0.62, 'lowpass', x, true);
+      this.playNoise(0.12, 1500, 0.26, 'bandpass', x);
+      this.playSquish(0.5, 0.34, x);
+      return;
+    }
+    const dest = this.panNode(x, this.sfxBus);
+    this.playNoise(0.14, 520, 0.24, 'bandpass', x);
+    (spotOn ? [523, 784, 1175] : [440, 659]).forEach((hz, i) => {
+      const at = t + i * 0.055;
+      const o = this.ctx!.createOscillator();
+      const g = this.ctx!.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(hz, at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.13, at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.22);
+      o.connect(g);
+      g.connect(dest);
+      o.start(at);
+      o.stop(at + 0.24);
+    });
+  }
+
+  /** Teeth against slime. */
+  playGearBite(x = W / 2): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    this.playNoise(0.3, 3400, 0.3, 'bandpass', x, true);
+    this.playArmorClang(x);
+    this.playSquish(0.7, 0.24, x);
+  }
+
   /** A boss gathers its strength: two rising tones over a growl. */
   playWarning(x = W / 2): void {
     if (!this.ctx || this.muted || !this.sfxBus) return;

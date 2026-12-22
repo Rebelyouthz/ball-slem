@@ -19,6 +19,8 @@ export type TutorialStepId =
   | 'tut_lab_ripper_tab'
   | 'tut_shaft_grapple_slam'
   | 'tut_shaft_beetle'
+  | 'tut_shaft_landing'
+  | 'tut_shaft_gear'
   | 'tut_shaft_secret';
 
 interface Step {
@@ -129,6 +131,20 @@ const STEPS: Record<TutorialStepId, Step> = {
     min: 0.8,
     max: 12,
     text: () => `${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} krossar golv när du köpt stomp-dash.`,
+  },
+  tut_shaft_landing: {
+    title: 'Du faller för långt',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => `Tryck ${key('jump')} precis när du tar mark, så rullar du ut fallet. Missar du kraschar du. Rep, studs och dash åt sidan bryter också fallet.`,
+  },
+  tut_shaft_gear: {
+    title: 'Kugghjul',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => 'De går fram och tillbaka längs skenan. Vänta tills hjulet vänder och släpp dig förbi. Ett bett tar nästan allt du har.',
   },
   tut_shaft_beetle: {
     title: 'Taggar på ryggen',

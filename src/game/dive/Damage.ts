@@ -12,14 +12,26 @@ import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
 import { sprayAround } from './Slime';
+import { FILM, hpAfter } from '../../rpg/Vitality';
 
-export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, bypassMirror = false): void {
+export interface HitKind {
+  /** Comes from inside Vex: neither scrap nor mirror can stop it. */
+  inner?: boolean;
+  /** Whose fault it was, for the report. */
+  by?: string;
+}
+
+/** Seconds nothing hurts after a hit, and after the film broke, when there is only a sliver left. */
+const SAFE = 1.05;
+const SAFE_FILM = 1.5;
+
+export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, kind: HitKind = {}): void {
   const p = sim.player;
   if (p.invulnTimer > 0 || sim.mode !== 'playing') return;
   const stats = rpg.getStats();
 
   // Katamari Scrap-Armor absorbs 1 hit per 3 stacks.
-  if (!bypassMirror && p.katamariStacks >= 3) {
+  if (!kind.inner && p.katamariStacks >= 3) {
     p.katamariStacks -= 3;
     p.invulnTimer = 0.9;
     sfx.playArmorClang(p.x);
@@ -29,7 +41,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   }
 
   // Reactive Mirror-Chrome Implant reflects hit every 12s.
-  if (!bypassMirror && stats.sw.hasMirrorShield && p.mirrorShieldCd <= 0) {
+  if (!kind.inner && stats.sw.hasMirrorShield && p.mirrorShieldCd <= 0) {
     p.mirrorShieldCd = 12.0;
     p.invulnTimer = 1.15;
     if (knockY !== 0) p.vy = knockY;
@@ -48,9 +60,13 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     return;
   }
 
-  const amount = rawAmount * stats.sw.damageTakenMult;
-  rpg.hp -= amount;
-  p.invulnTimer = 1.05;
+  sim.lastHurt = kind.by ?? sim.lastHurt;
+  const before = rpg.hp;
+  const wanted = rawAmount * stats.sw.damageTakenMult;
+  rpg.hp = hpAfter(before, wanted);
+  const amount = before - rpg.hp;
+  const filmBroke = rpg.hp > 0 && wanted > amount;
+  p.invulnTimer = filmBroke ? SAFE_FILM : SAFE;
   // 4x [Krono] TIME-LORD Set-Bonus: Taking damage triggers 1.4s free Witch-Time.
   if (stats.setTimeLord) {
     p.chronoFieldTimer = Math.max(p.chronoFieldTimer, 1.4);
@@ -69,13 +85,14 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   impulseSquish(sim, 1.5, 0.56);
   sprayAround(sim, 18, 300, 3.4);
   fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);
-  fx.spawnText(p.x, p.y - 26, `−${Math.round(amount)}`, '#ff3358', 17);
+  fx.spawnText(p.x, p.y - 26, `−${Math.round(Math.min(amount, before))}`, '#ff3358', 17);
   if (knockY !== 0) p.vy = knockY;
+  if (filmBroke) breakFilm(sim);
 
   if (rpg.hp <= 0) {
     rpg.lives--;
     if (rpg.lives > 0) {
-      rpg.hp = rpg.maxHp;
+      rpg.hp = spareCoreHp();
       slimeware.overheat = 0;
       p.invulnTimer = 2.2;
       // Away from what killed: down when it was the ceiling, which also waits for a moment.
@@ -84,7 +101,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       p.vy = above ? 260 : -310;
       if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-      fx.spawnText(p.x, p.y - 44, rpg.lives === 1 ? 'Reservkärna: 1 liv kvar' : `Reservkärna: ${rpg.lives} liv kvar`, '#ffbe3b', 20);
+      fx.spawnText(p.x, p.y - 44, 'Reservkärnan gick åt', '#ffbe3b', 20);
     } else {
       rpg.hp = 0;
       sim.mode = 'gameover';
@@ -97,6 +114,27 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     }
   }
   bus.emit('hud:dirty', undefined);
+}
+
+/** All that is left is a sliver. The world holds its breath so there is time to see it. */
+function breakFilm(sim: GameSimulation): void {
+  const p = sim.player;
+  sim.freeze(0.13);
+  sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.42);
+  feel(sim, 'scared', 1.5);
+  cam.kickZoom(1.09);
+  cam.triggerShockwave(p.x, p.y);
+  sfx.playCrystalBreak(p.x);
+  input.rumble(1, 1, 320);
+  fx.spawnShockwave(p.x, p.y, '#ff5a78', 150, 0.34);
+  fx.spawnShockwave(p.x, p.y, '#ffffff', 84, 0.2);
+  fx.spawnGibs(p.x, p.y, 9, '#7dffcf', '#1fae78');
+  fx.spawnText(p.x, p.y - 58, 'Hinnan sprack', '#ff8c9c', 21);
+}
+
+/** What a spare core wakes Vex with. A better one brings back all of it. */
+export function spareCoreHp(): number {
+  return saveStore.getMetaLevel('meta_lives') >= 2 ? rpg.maxHp : Math.min(rpg.maxHp, Math.max(FILM.from, rpg.maxHp * 0.5));
 }
 
 /** Leave from the pause menu. A save from the last outpost, if there is one, can still be resumed. */

@@ -11,20 +11,23 @@ export const HP = {
   gene: 10,
   /** Per level gained during a dive. */
   level: 2,
-  levelHeal: 12,
+  levelHeal: 8,
   /** The first body mutation. */
   membrane: 20,
-  membraneHeal: 7,
+  membraneHeal: 5,
   biogel: 30,
   autodoc: 18,
   combo: 18,
-  pickup: 14,
+  /** At least this much. A heart always makes the film whole again. */
+  pickup: 16,
   chest: 16,
   woodChest: 9,
-  kill: 2,
-  flipKill: 5,
-  vamp: 5,
-  vampFever: 9,
+  kill: 1,
+  flipKill: 4,
+  vamp: 4,
+  vampFever: 7,
+  /** For a fast landing that was timed right on the ground. */
+  landing: 2,
 } as const;
 
 /** Health at the start of a dive: the species, the gene and the lab at home. */
@@ -32,24 +35,40 @@ export function startingHp(species: string = saveStore.data.selectedClass, geneL
   return (species === 'obsidian' ? HP.obsidian : HP.base) + geneLevel * HP.gene + saveStore.getBuildingBonus('genelab');
 }
 
-/** Spare lives at once. More than this would make every mistake free. */
-export const MAX_LIVES = 3;
-
-/** Points that give the first spare life, and how much further away each new one is. */
-export const LIFE_SCORE = { first: 40000, grow: 2.5 } as const;
+/** Lives at once: the one Vex has and one spare core. More would make mistakes free. */
+export const MAX_LIVES = 2;
 
 /**
- * What a hit costs. The dive itself gives little health, so what Vex has grown at home decides
- * how many hits there is room for further down.
+ * The last film. With this much health or more no single mistake kills: whatever hits leaves
+ * `sliver` behind. Below it the next one does. So one mistake nearly ends the dive, two do.
  */
+export const FILM = { from: 42, sliver: 9 } as const;
+
+export const hasFilm = (hp: number): boolean => hp >= FILM.from;
+
+/** What a heart gives somebody with `hp` left: enough to survive one more mistake. */
+export const heartHeal = (hp: number): number => Math.max(HP.pickup, Math.ceil(FILM.from - hp));
+
+/** Times what a hit cost before every jump had to count. */
+export const FIVEFOLD = 5;
+
+/** What an enemy, a shot or a gear costs. Never stops growing. */
 export function hitDamage(base: number, depth: number): number {
-  return base + Math.min(84, depth * 0.034);
+  return (base + depth * 0.034) * FIVEFOLD;
 }
 
-/**
- * What the saws and spikes in the ceiling do. More than all but the toughest builds can hold: a touch costs a life
- * unless something takes the hit instead.
- */
+/** Lava, acid, steam and laser gates. They sit where Vex can see them, and burn for as long as Vex stays. */
+export function hazardDamage(base: number, depth: number): number {
+  return base * 2.6 + depth * 0.03;
+}
+
+/** What the saws in the ceiling and the gears do: always all there is. The film holds for one touch. */
 export function ceilingDamage(depth: number): number {
-  return 200 + Math.min(150, Math.floor(depth / 130) * 20);
+  return (200 + Math.min(150, Math.floor(depth / 130) * 20)) * FIVEFOLD;
+}
+
+/** Health left after a hit. */
+export function hpAfter(hp: number, amount: number): number {
+  const left = hp - amount;
+  return left < FILM.sliver && hasFilm(hp) ? FILM.sliver : left;
 }

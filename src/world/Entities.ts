@@ -60,6 +60,26 @@ export interface Platform extends Moves {
   spring?: number;
   /** Whose arena this floor belongs to. */
   skin?: number;
+  /** Lies on a part of it, or on all of it. */
+  patch?: Patch;
+  /** Gives way at the end where somebody stands, like a seesaw. */
+  tilts?: boolean;
+}
+
+export type PatchKind = 'spikes' | 'lava' | 'poison' | 'water';
+
+/** Something on a ledge that one had better not step in. */
+export interface Patch {
+  kind: PatchKind;
+  /** From the left end of the ledge. */
+  rx: number;
+  w: number;
+  /** Seconds spikes stay in the ground between two rounds. 0: they are always out. */
+  rest: number;
+  /** Seconds they stay out. */
+  out: number;
+  /** Seconds it has been going. */
+  t: number;
 }
 
 export type PropType =
@@ -89,6 +109,29 @@ export interface WorldProp {
   lockNoticeCd?: number;
   /** Paid for some other way: it opens without a key. */
   free?: boolean;
+}
+
+/**
+ * A toothed wheel that never stops. `rail` runs back and forth across the hole in a row, `wall` sits
+ * half inside the rock, and `swing` hangs in a chain under a ledge.
+ */
+export interface Gear extends Moves {
+  kind: 'rail' | 'wall' | 'swing';
+  r: number;
+  /** Which way and how fast it turns, radians per second. */
+  spin: number;
+  angle: number;
+  /** Where its run has its middle, and how far it goes to each side: px on a rail, radians in a chain. */
+  midX: number;
+  midY: number;
+  reach: number;
+  /** Radians through the run, and how many of them per second. */
+  phase: number;
+  pace: number;
+  /** Length of the chain. */
+  chain: number;
+  /** Lights up when it has just bitten. */
+  heat: number;
 }
 
 export interface FallingIcicle {

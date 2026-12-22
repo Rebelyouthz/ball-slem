@@ -38,6 +38,8 @@ export function brakeUnderSaws(sim: GameSimulation): void {
 /** Something the shaft does to Vex. It throws high, but never all the way into the saws. */
 export function throwUp(sim: GameSimulation, speed: number): void {
   const p = sim.player;
+  p.hop = false;
+  p.cling = 0;
   p.vy = -throwSpeed(speed, p.y, CEIL_SPIKE_H + p.r + 30, rideNow(sim));
 }
 

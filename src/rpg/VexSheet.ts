@@ -39,7 +39,7 @@ export function readSheet(): VexSheet {
   const shotsPerSecond = 1 / stats.fireInterval;
   return {
     hp: startingHp(),
-    lives: 1 + saveStore.getMetaLevel('meta_lives'),
+    lives: saveStore.getMetaLevel('meta_lives') > 0 ? 2 : 1,
     jump: (stats.jumpVel / HOP_SPEED) ** 2 * 100,
     speed: (stats.moveSpeed / BASE_SPEED) * 100,
     dash: ((stats.dashSpeed * stats.dashDuration) / BASE_DASH) * 100,

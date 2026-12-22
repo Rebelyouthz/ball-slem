@@ -16,13 +16,16 @@ import { storyRewards } from '../rpg/StoryAndRewards';
 import type { SimMode } from '../ui/RunFlow';
 import { coach } from '../ui/TutorialCoach';
 import { chunkDirector, makePlatform } from '../world/ChunkGenerator';
-import type { BossEntity, Enemy, FallingIcicle, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
+import { onPatch } from '../world/Ground';
+import { dropDanger } from './Landing';
+import type { BossEntity, Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
 import { TrickDirector } from './Tricks';
 import { Arena, updateArena } from './boss/Arena';
 import { emptyRooms, updateRooms } from './rooms/Rooms';
 import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
 import { updateEnemiesAndBoss } from './dive/Enemies';
+import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
@@ -32,7 +35,7 @@ import { resetSlime, spill, updateSlime } from './dive/Slime';
 import { scrollWorld } from './dive/Scroll';
 import { showTips } from './dive/Tips';
 import type { Projectile, RailBeam, Stats } from './dive/Types';
-import { burnAndRecharge, callStorm, coolCombo, grantExtraLife, healWithDepth } from './dive/Vitals';
+import { burnAndRecharge, callStorm, coolCombo, healWithDepth } from './dive/Vitals';
 
 export class GameSimulation {
   mode: SimMode = 'title';
@@ -48,6 +51,10 @@ export class GameSimulation {
   combo = 0;
   comboTimer = 0;
   maxCombo = 0;
+  /** What hurt Vex last. */
+  lastHurt = '';
+  /** Long falls this dive that ended in a roll. */
+  landings = 0;
   comboMilestoneTier = 0;
   hitstop = 0;
   /** How far the world moved up in the latest step, and how long that step was for everything but Vex. */
@@ -93,6 +100,15 @@ export class GameSimulation {
     lastWallDir: 0,
     coyoteTimer: 0,
     jumpBuffer: 0,
+    /** What is left of the latest press as a try to land well, and how long ago it was. */
+    brace: 0,
+    sinceJump: 1,
+    /** px Vex has fallen since something last caught the fall. */
+    drop: 0,
+    /** Seconds left flat on the ground after a crash. */
+    stun: 0,
+    /** Standing or swimming in water. */
+    wet: false,
     doubleJumpsLeft: 0,
     dashTimer: 0,
     dashCdTimer: 0,
@@ -109,6 +125,21 @@ export class GameSimulation {
     lineLength: 0,
     lineTarget: 0,
     swingDir: 0,
+    /** The ledge the line holds on to, and where on it. */
+    anchorTo: null as Platform | null,
+    anchorOff: 0,
+    /** Radians swung the same way without turning around. */
+    swept: 0,
+    /** Seconds left before the same place can be thrown at again. */
+    lineRest: 0,
+    /** Seconds left of flying after a throw, and how many moves are left in it. */
+    flung: 0,
+    flungMoves: 0,
+    /** On the way up from an ordinary hop, which a ledge above stops. */
+    hop: false,
+    /** Seconds left hanging by the hands under a ledge, and which one. */
+    cling: 0,
+    clingTo: null as Platform | null,
     aimAngle: Math.PI / 2,
     /** A stick, a mouse or a target points the weapon, so the eyes follow it. */
     aiming: false,
@@ -152,6 +183,7 @@ export class GameSimulation {
   beams: RailBeam[] = [];
   worldProps: WorldProp[] = [];
   icicles: FallingIcicle[] = [];
+  gears: Gear[] = [];
   secrets: SecretWallRoom[] = [];
   lanterns: Lantern[] = [];
   pickups: Pickup[] = [];
@@ -191,6 +223,8 @@ export class GameSimulation {
     this.combo = 0;
     this.comboTimer = 0;
     this.maxCombo = 0;
+    this.landings = 0;
+    this.lastHurt = '';
     this.comboMilestoneTier = 0;
     this.hitstop = 0;
     this.slowMoTimer = 0;
@@ -229,10 +263,21 @@ export class GameSimulation {
     p.wallStick = 0;
     p.coyoteTimer = 0;
     p.jumpBuffer = 0;
+    p.brace = 0;
+    p.sinceJump = 1;
+    p.drop = 0;
+    p.stun = 0;
+    p.wet = false;
     p.invulnTimer = 1.2;
     p.meteorSlamActive = false;
     p.chronoFieldTimer = 0;
     p.grappleActive = false;
+    p.anchorTo = null;
+    p.lineRest = 0;
+    p.flung = 0;
+    p.hop = false;
+    p.cling = 0;
+    p.clingTo = null;
     p.dashTimer = 0;
     p.dashCdTimer = 0;
     p.flipTimer = 0;
@@ -255,6 +300,7 @@ export class GameSimulation {
     this.beams = [];
     this.worldProps = [];
     this.icicles = [];
+    this.gears = [];
     this.secrets = [];
     this.lanterns = [];
     this.pickups = [];
@@ -295,7 +341,8 @@ export class GameSimulation {
         this.pickups,
         this.enemies,
         this.secrets,
-        this.icicles
+        this.icicles,
+        this.gears
       );
     }
     this.lastSpawnY = y;
@@ -348,7 +395,6 @@ export class GameSimulation {
     sfx.intensity = Math.min(1, (this.depth / 1800) * 0.62 + (this.combo / 8) * 0.38);
 
     burnAndRecharge(this, dt, sw);
-    grantExtraLife(this);
     meetBosses(this);
     enterZones(this);
     healWithDepth(this);
@@ -361,6 +407,7 @@ export class GameSimulation {
     scrollWorld(this, dt, worldScale);
     updateWorldObjects(this, dt, wDt);
     updateRooms(this, dt);
+    updateGears(this, wDt);
     updateArena(this, dt, wDt);
     updatePlayer(this, dt, stats);
     updateEnemiesAndBoss(this, dt, wDt, stats);
@@ -487,7 +534,7 @@ export class GameSimulation {
     s.mood = p.mood;
     s.hp = rpg.hp / rpg.maxHp;
     s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
-    s.sick = p.onGround && p.groundPlat?.type === 'poison' && s.species !== 'myco';
+    s.sick = p.onGround && !!p.groundPlat && (p.groundPlat.type === 'poison' || (p.groundPlat.patch?.kind === 'poison' && onPatch(p.groundPlat, p.x))) && s.species !== 'myco';
     s.nucleusX = p.nucleusX;
     s.nucleusY = p.nucleusY;
     s.grappleActive = p.grappleActive;
@@ -500,6 +547,10 @@ export class GameSimulation {
     s.species = saveStore.data.selectedClass;
     s.aiming = p.aiming;
     s.inShaft = true;
+    s.ceiling = p.cling > 0 && p.clingTo ? p.clingTo.y + p.clingTo.h - ry : undefined;
+    s.fear = p.onGround ? 0 : dropDanger(p.drop);
+    s.touching = p.wallTouchTimer > 0 && !p.onGround ? p.wallTouch : 0;
+    s.flying = p.flung > 0;
     const floor = p.onGround ? p.groundPlat : null;
     s.floorL = floor ? floor.x : undefined;
     s.floorR = floor ? floor.x + floor.w : undefined;

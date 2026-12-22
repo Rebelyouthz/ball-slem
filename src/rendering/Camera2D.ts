@@ -12,6 +12,9 @@ export class Camera2D {
   public shakeX = 0;
   public shakeY = 0;
   public rot = 0;
+  /** How much the picture leans with a swing. Set every step it lasts, and straightens up by itself. */
+  public lean = 0;
+  private leaning = 0;
   public flashAlpha = 0;
   public flashColor = '#fff';
   public chroma = 0;
@@ -35,6 +38,11 @@ export class Camera2D {
   kickDir(dx: number, dy: number): void {
     this.kickX += dx;
     this.kickY += dy;
+  }
+
+  /** Keeps the picture trembling at least this much for as long as it is called. */
+  tremble(t: number): void {
+    this.trauma = Math.max(this.trauma, t);
   }
 
   addTrauma(t: number): void {
@@ -83,7 +91,9 @@ export class Camera2D {
     // Coherent Perlin/fbm 1D shake — weighty & physical at 120Hz, zero high-frequency static buzz.
     this.shakeX = fbm1D(this.noiseTime, 11) * sh * 22 + this.kickX;
     this.shakeY = fbm1D(this.noiseTime, 97) * sh * 22 + this.kickY;
-    this.rot = fbm1D(this.noiseTime * 0.8, 173) * sh * 0.026;
+    this.leaning += (this.lean - this.leaning) * Math.min(1, dt * 7);
+    this.lean = 0;
+    this.rot = fbm1D(this.noiseTime * 0.8, 173) * sh * 0.026 + this.leaning * Math.min(1, this.shakeScale);
 
     if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 2.1);
     if (this.chroma > 0) this.chroma = Math.max(0, this.chroma - dt * 4.2);

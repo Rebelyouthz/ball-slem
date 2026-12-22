@@ -91,8 +91,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     costGrowth: 3.6,
     color: '#ff3358',
     iconType: 'life',
-    shortEffect: (lvl) => `Starta varje dyk med ${1 + lvl} liv`,
-    desc: 'Väcker dig på plats när HP tar slut.',
+    shortEffect: (lvl) => (lvl === 1 ? 'Starta varje dyk med en reservkärna som väcker dig med halv hälsa' : 'Reservkärnan väcker dig med full hälsa'),
+    desc: 'Väcker dig på plats när HP tar slut. Du kan bara bära en.',
   },
   {
     id: 'meta_chrome',

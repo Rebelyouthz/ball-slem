@@ -10,6 +10,7 @@ import { HP } from '../../src/rpg/Vitality';
 import { SHOP_ITEMS } from '../../src/rpg/catalog/Shop';
 import type { DifficultyId } from '../../src/rpg/catalog/Difficulty';
 import { slimeware } from '../../src/slimeware/SlimewareSystem';
+import { Diver } from './Diver';
 import { HABITS, Habits, Pilot } from './Pilot';
 import { Income, Purchase, claimAll, owned, spend } from './Shopper';
 
@@ -114,7 +115,7 @@ function visitOutpost(dice: () => number): void {
 
 function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' | 'level' | 'bosses' | 'kills' | 'chests' | 'end' | 'run'> {
   const s = (sim ??= new GameSimulation());
-  const pilot = new Pilot(s, h, dice);
+  const pilot = h === HABITS.diver ? new Diver(s, h, dice) : new Pilot(s, h, dice);
   let levels = 0;
   let docked = 0;
   let bosses = 0;
@@ -152,6 +153,7 @@ function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' 
   }
   if (s.mode === 'playing') s.abandonRun();
   off.forEach((f) => f());
+  if (end === 'träff') end = s.lastHurt;
   return {
     depth: Math.floor(s.depth),
     seconds: Math.round(t),

@@ -6,6 +6,7 @@ import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { saveStore } from '../../rpg/SaveStore';
 import { SHARDS } from '../../rpg/Economy';
+import { hazardDamage } from '../../rpg/Vitality';
 import type { Moves } from '../../world/Entities';
 import { damagePlayer } from '../dive/Damage';
 import { throwUp } from '../dive/HeadBounce';
@@ -308,7 +309,7 @@ export function updateDevices(sim: GameSimulation, a: Arena, dt: number, wDt: nu
       d.x = d.homeX;
       d.vy += 2300 * wDt;
       d.y += d.vy * wDt;
-      if (Math.abs(p.x - d.x) < d.r * 0.7 + p.r * 0.6 && Math.abs(p.y - d.y + 20) < 34 + p.r) damagePlayer(sim, 18, 260);
+      if (Math.abs(p.x - d.x) < d.r * 0.7 + p.r * 0.6 && Math.abs(p.y - d.y + 20) < 34 + p.r) damagePlayer(sim, hazardDamage(18, sim.depth), 260, { by: 'Rasande bråte' });
       if (b && b.sunk < 0.5 && Math.abs(b.x - d.x) < b.r + d.r * 0.6 && d.y > b.y - b.r * 0.7 && d.y < b.y + b.r + 40) {
         shatter(d);
         bite(sim, d);

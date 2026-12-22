@@ -5,7 +5,7 @@
  *
  * Only rules live here. `VexMotion` turns a move into a pose.
  */
-export type TrickTrigger = 'stomp' | 'perfect' | 'bounce' | 'double' | 'wall' | 'swing' | 'release' | 'dash' | 'roll';
+export type TrickTrigger = 'stomp' | 'perfect' | 'bounce' | 'double' | 'wall' | 'swing' | 'release' | 'dash' | 'roll' | 'loop';
 
 /** What the gel does to its outline during the move. */
 export type TrickShape = 'none' | 'ball' | 'star' | 'drill' | 'disc' | 'comet';
@@ -68,13 +68,15 @@ export const TRICKS: readonly TrickDef[] = [
   def('wallflip', 'Väggvolt', 0, ['wall'], 0.48, [-1, 0, 0], 'none', 'hang'),
   def('sling', 'Slängvolt', 0, ['release'], 0.54, [1, 0, 0], 'comet'),
   def('backsling', 'Bakåtkast', 0, ['release'], 0.54, [-1, 0, 0], 'none', 'hang'),
+  def('roll', 'Rullning', 0, ['roll'], 0.42, [1, 0, 0], 'ball', 'steady'),
+  def('giant', 'Jättevarv', 0, ['loop'], 0.5, [1, 0, 0], 'ball'),
   // Warmed up
   def('disc', 'Frisbee', 1, ['double', 'bounce'], 0.58, [0, 3, 0], 'disc', 'steady'),
   def('wallscrew', 'Väggskruv', 1, ['wall'], 0.56, [-1, 1, 0]),
   def('slingscrew', 'Kastskruv', 1, ['release'], 0.64, [1, 2, 0], 'comet'),
   def('linespin', 'Linpiruett', 1, ['swing'], 0.5, [0, 1, 0]),
   def('barrel', 'Tunnrulle', 1, ['dash'], 0.3, [0, 0, 1], 'comet', 'steady'),
-  def('roll', 'Rullning', 1, ['roll'], 0.36, [1, 0, 0], 'ball', 'steady'),
+  def('mill', 'Kvarnhjul', 1, ['loop'], 0.56, [1, 1, 0], 'star'),
   // In the zone
   def('cork', 'Korkskruv', 2, ['bounce'], 0.66, [1, 3, 0], 'drill'),
   def('star', 'Stjärnvolt', 2, ['bounce', 'double'], 0.72, [1, 0, 0], 'star', 'hang'),

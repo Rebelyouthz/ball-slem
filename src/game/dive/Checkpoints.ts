@@ -73,6 +73,7 @@ export function clearWorldBelow(sim: GameSimulation, y: number): void {
   sim.enemies = sim.enemies.filter((o) => o.y < y);
   sim.pickups = sim.pickups.filter((o) => o.y < y);
   sim.icicles = sim.icicles.filter((o) => o.y < y);
+  sim.gears = sim.gears.filter((o) => o.midY + o.chain + o.r < y);
   sim.lanterns = sim.lanterns.filter((o) => o.ay + o.len < y);
   sim.secrets = sim.secrets.filter((o) => o.y + o.h < y);
   clearRoomsBelow(sim, y);
@@ -113,6 +114,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   sim.pickups = [];
   sim.lanterns = [];
   sim.icicles = [];
+  sim.gears = [];
   sim.secrets = [];
   sim.depth = snap.depth;
   sim.travel = snap.depth * 26;

@@ -51,6 +51,12 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
   for (const pr of sim.worldProps) shift(pr);
   for (const pk of sim.pickups) shift(pk);
   for (const ic of sim.icicles) shift(ic);
+  for (const g of sim.gears) {
+    shift(g);
+    g.midX = across(g.midX);
+    g.midY += lower;
+    if (g.kind === 'rail') g.reach *= k;
+  }
   for (const lt of sim.lanterns) {
     lt.ax = across(lt.ax);
     lt.ay += lower;

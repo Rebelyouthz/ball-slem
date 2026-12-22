@@ -234,7 +234,7 @@ export class SlimewareManager {
       weaponDpsMult: wpnDps,
       recoilLiftMult: recoil,
       critChance: Math.min(0.85, crit),
-      damageTakenMult: Math.max(0.35, 1 - armor),
+      damageTakenMult: Math.max(0.6, 1 - armor),
       shardRewardMult: 1 + overclockPct * 2.0,
       thrusterMode: thr.thrusterMode || 'naked',
       weaponKind: wpn.weaponKind || 'pistol',

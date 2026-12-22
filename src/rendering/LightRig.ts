@@ -172,6 +172,11 @@ export class LightRig {
       if (pl.type === 'lava') this.push(x, pl.y, 58, 205, LAVA, 0.95);
       else if (pl.type === 'bounce') this.push(x, pl.y, 55, 160, PINK, 0.72);
       else if (pl.type === 'poison') this.push(x, pl.y, 52, 155, ACID, 0.68);
+      else if (pl.patch && pl.patch.kind !== 'spikes') {
+        const at = pl.x + pl.patch.rx + pl.patch.w / 2;
+        if (pl.patch.kind === 'water') this.push(at, pl.y - 14, 50, 130, LANTERN_BLUE, 0.42);
+        else this.push(at, pl.y, 52, 140, pl.patch.kind === 'lava' ? LAVA : ACID, 0.8);
+      }
     }
   }
 }

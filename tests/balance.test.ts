@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scrollAt } from '../src/game/dive/Scroll';
 import { saveStore } from '../src/rpg/SaveStore';
 import { GOLD, levelPrice, SHARDS } from '../src/rpg/Economy';
-import { hitDamage, HP } from '../src/rpg/Vitality';
+import { ceilingDamage, hasFilm, heartHeal, hitDamage, HP, hpAfter } from '../src/rpg/Vitality';
 import { MILESTONE_CHEST_NODES } from '../src/rpg/catalog/Chests';
 import { CONTRACT_CHAIN } from '../src/rpg/catalog/Contracts';
 import { META_UPGRADES } from '../src/rpg/catalog/MetaUpgrades';
@@ -63,13 +63,21 @@ describe('danger', () => {
   it('grows all the way down', () => {
     const depths = [0, 300, 800, 1350, 1950, 2550, 3000];
     expect(rising(depths.slice(0, 5).map(scrollAt))).toBe(true);
-    // The saws reach their top speed in the last stretch, where the enemies take over.
-    expect(scrollAt(3000)).toBeGreaterThanOrEqual(scrollAt(1950));
-    expect(scrollAt(9000)).toBe(scrollAt(3000));
+    // It never stops: however strong Vex is, sooner or later the saws are faster.
+    expect(rising([1950, 3000, 5000, 9000, 12000].map(scrollAt))).toBe(true);
     expect(rising(depths.slice(0, 5).map((d) => hitDamage(30, d)))).toBe(true);
   });
 
-  it('never lets one ordinary hit near the surface end a dive', () => {
-    expect(hitDamage(38, 350)).toBeLessThan(HP.base);
+  it('lets a whole film take one mistake of any kind, and never two', () => {
+    for (const depth of [0, 350, 3000]) {
+      for (const cost of [hitDamage(12, depth), hitDamage(38, depth), ceilingDamage(depth)]) {
+        const left = hpAfter(HP.base, cost);
+        expect(left).toBeGreaterThan(0);
+        if (cost > HP.base) expect(hpAfter(left, cost)).toBeLessThanOrEqual(0);
+      }
+    }
+    expect(ceilingDamage(0)).toBeGreaterThan(HP.base);
+    // A heart in between makes it whole again.
+    expect(hasFilm(9 + heartHeal(9))).toBe(true);
   });
 });

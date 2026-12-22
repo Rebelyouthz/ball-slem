@@ -1,4 +1,3 @@
-import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { rpg } from '../../rpg/Progression';
@@ -8,7 +7,7 @@ import { damagePlayer } from './Damage';
 import { killEnemy } from './Enemies';
 import type { Implants, Stats } from './Types';
 import { fireChainLightning } from './Weapons';
-import { HP, LIFE_SCORE } from '../../rpg/Vitality';
+import { HP } from '../../rpg/Vitality';
 
 /** Plasma refills, overclocked chrome heats up, and Overdrive burns down. */
 export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): void {
@@ -24,7 +23,7 @@ export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): 
     if (slimeware.overheat >= 100) {
       slimeware.overheat = 45;
       fx.spawnText(p.x, p.y - 36, 'Kortslutning', '#f0abfc', 17);
-      damagePlayer(sim, 16, -180, true);
+      damagePlayer(sim, 16, -180, { inner: true, by: 'En kortslutning' });
     }
   } else {
     slimeware.coolOverheat(18 * dt);
@@ -45,19 +44,6 @@ export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): 
     }
   } else {
     rpg.fever = Math.max(0, rpg.fever - dt * 3.6);
-  }
-}
-
-/** Every so many points give another life. */
-export function grantExtraLife(sim: GameSimulation): void {
-  const p = sim.player;
-  // Score Extra Life
-  if (sim.score >= rpg.nextExtraLifeScore) {
-    const life = rpg.gainLife();
-    rpg.nextExtraLifeScore = Math.round(rpg.nextExtraLifeScore * LIFE_SCORE.grow);
-    sfx.playSkillUnlock();
-    fx.spawnText(p.x, p.y - 46, life ? '+1 liv' : 'Full hälsa', '#ff3358', 19);
-    bus.emit('hud:dirty', undefined);
   }
 }
 

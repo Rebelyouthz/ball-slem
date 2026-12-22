@@ -3,8 +3,10 @@ import type { GameSimulation } from '../../game/GameSimulation';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
+import { aimPoint, findAnchor } from '../../game/dive/Rope';
 import { GRADES, SPOT_ON, timeToHit } from '../../game/Timing';
-import type { BossEntity } from '../../world/Entities';
+import { DROP, dropDanger } from '../../game/Landing';
+import type { BossEntity, Platform } from '../../world/Entities';
 import { drawGlow } from '../GlowSprites';
 import { drawSign, WORLD_FONT, rrect } from './WorldArt';
 
@@ -67,6 +69,87 @@ export class HintArt {
     ctx.stroke();
     ctx.lineCap = 'butt';
     if (hard || shell === 'open') drawSign(ctx, hard ? 'Pansar' : 'Krossa', hard ? '#ffc2cb' : '#a9ffd8', e.x, e.y - 44, 17);
+  }
+
+  /**
+   * The end of a long fall: streaks past Vex while it gets dangerous, and two brackets on the ledge
+   * below that close on the clock. When they turn orange it is time to press.
+   */
+  landing(ctx: CanvasRenderingContext2D, sim: GameSimulation, rx: number, ry: number): void {
+    const p = sim.player;
+    const danger = dropDanger(p.drop);
+    if (sim.mode !== 'playing' || danger <= 0 || p.vy <= 0) return;
+    const hot = danger >= 1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = hot ? 'rgba(255,80,110,0.8)' : 'rgba(255,196,96,0.55)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const run = (sim.time * 5.5 + i * 0.37) % 1;
+      const x = rx + (i - 2.5) * p.r * 0.62;
+      const y = ry - p.r - 12 - run * 46;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - 16 - danger * 16);
+    }
+    ctx.globalAlpha = Math.min(1, danger * 0.8);
+    ctx.stroke();
+    ctx.restore();
+
+    let floor: Platform | null = null;
+    for (const o of sim.platforms) {
+      if (o.broken || o.slack || o.y < ry || rx < o.x - p.r || rx > o.x + o.w + p.r) continue;
+      if (!floor || o.y < floor.y) floor = o;
+    }
+    if (!floor) return;
+    // Will it be far enough by then to need the button?
+    if (p.drop + (floor.y - ry - p.r) < DROP.soft || floor.patch?.kind === 'water') return;
+    const left = timeToHit(floor.y - ry - p.r, p.vy);
+    if (left > 0.5) return;
+    const near = 1 - left / 0.5;
+    const spot = left <= SPOT_ON;
+    const now = left <= sim.stats.timedWindow;
+    const color = spot ? GRADES[3].color : now ? GRADES[2].color : '#ff5a78';
+    const y = floor.y - 2;
+    const gap = p.r * 0.8 + (1 - near) * 78;
+    drawGlow(ctx, color, rx, y, gap + 34, now ? 0.85 : 0.5, now ? 20 : 13);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      ctx.moveTo(rx + s * (gap + 20), y - 15);
+      ctx.lineTo(rx + s * gap, y - 2);
+      ctx.lineTo(rx + s * (gap + 26), y - 2);
+    }
+    ctx.strokeStyle = 'rgba(3,6,9,0.6)';
+    ctx.lineWidth = now ? 9 : 6.5;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = now ? 5.4 : 3.4;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    if (now) drawSign(ctx, 'Nu!', '#fff3cf', rx, y - 44, 24);
+  }
+
+  /** Where the line would hold if it was thrown now. */
+  anchor(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const p = sim.player;
+    if (sim.mode !== 'playing' || p.onGround || p.grappleActive || p.cling > 0 || !findAnchor(sim)) return;
+    const { x, y } = aimPoint;
+    const pulse = 0.5 + 0.5 * Math.sin(sim.time * 7);
+    drawGlow(ctx, GREEN, x, y, 20 + pulse * 5, 0.42);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(169,255,216,0.85)';
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const a = sim.time * 1.8 + (i / 3) * TWO_PI;
+      ctx.moveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+      ctx.arc(x, y, 9, a, a + 1.25);
+    }
+    ctx.stroke();
+    ctx.lineCap = 'butt';
   }
 
   /** Marks the head of a boss that is worn out: now is the time to land on it. */

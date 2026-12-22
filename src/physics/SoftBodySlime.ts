@@ -18,6 +18,7 @@ import {
 } from '../rendering/SlimeGear';
 import { FaceColors, Mood, VexFace } from '../rendering/vex/Face';
 import { IdleLife } from '../rendering/vex/Idle';
+import { FreeHand } from '../rendering/vex/Hands';
 import { VexPose } from '../rendering/vex/Pose';
 import { FEAR_LINE, pickMood } from '../rendering/vex/pickMood';
 import { TAU } from '../rendering/vex/shared';
@@ -84,6 +85,14 @@ export interface SlimeRenderState {
   floorR?: number;
   /** Between the walls of the shaft, so they press on the body. */
   inShaft?: boolean;
+  /** Hanging by the hands: the underside above, seen from the middle of the body. */
+  ceiling?: number;
+  /** 0..2, how dangerous the fall is. */
+  fear?: number;
+  /** A wall right beside Vex in the air. */
+  touching?: number;
+  /** Thrown by the line. */
+  flying?: boolean;
 }
 
 /**
@@ -118,6 +127,7 @@ export class SoftBodySlimeRenderer {
   private aimIdle = 9;
   readonly face = new VexFace();
   readonly pose = new VexPose();
+  readonly free = new FreeHand();
   readonly idle = new IdleLife();
 
   constructor() {
@@ -157,6 +167,7 @@ export class SoftBodySlimeRenderer {
     this.handSpeed += (turn * 620 - this.handSpeed * 30) * dt;
     this.handAngle += this.handSpeed * dt;
     this.reachOut(s);
+    this.free.update(dt, s, this.handX, this.handY, this.reach);
     const out = 0.62 * WEAPON_SCALE * 18;
     this.muzzleX = this.handX + Math.cos(s.aimAngle) * out;
     this.muzzleY = this.handY + Math.sin(s.aimAngle) * out;
@@ -168,6 +179,8 @@ export class SoftBodySlimeRenderer {
   muzzleX = 0;
   muzzleY = 0;
 
+  private reach = (a: number): number => this.jelly.reach(a);
+
   private reachOut(s: SlimeRenderState): void {
     const { jelly, handAngle } = this;
     const far = jelly.reach(handAngle) + 3.4;
@@ -176,6 +189,11 @@ export class SoftBodySlimeRenderer {
     this.handY = jelly.midY + Math.sin(handAngle) * far - Math.sin(s.aimAngle) * kick;
     // On a floor the hand stays above it, however flat the rest of the body is.
     if (s.onGround) this.handY = Math.min(this.handY, s.r - HAND_R - 1.5);
+    // Both hands hold on to the rock overhead, weapon and all.
+    if (s.ceiling !== undefined) {
+      this.handX = -this.free.sideOf() * s.r * 0.8;
+      this.handY = s.ceiling + HAND_R * 0.8;
+    }
   }
 
   /** Where around the body the weapon is held. */
@@ -472,7 +490,7 @@ export class SoftBodySlimeRenderer {
     // so the outline runs around the whole shape and never across a joint.
     const carry = this.handAngle;
     const shoulder = jelly.reach(carry);
-    const { handX, handY } = this;
+    const { handX, handY, free } = this;
     const handR = HAND_R;
     const grown = (extra: number) => {
       ctx.beginPath();
@@ -487,6 +505,12 @@ export class SoftBodySlimeRenderer {
         3.9 + extra
       );
       if (isClone) return;
+      const from = jelly.reach(free.root);
+      const cx = Math.cos(free.root);
+      const cy = Math.sin(free.root);
+      const long = Math.hypot(free.x, free.y) - from;
+      // Stretched far, the arm gets thin in the middle, like gum.
+      limb(ctx, midX + cx * (from - 7), midY + cy * (from - 7), 6.4 + extra, free.x, free.y, HAND_R * 0.8 + extra, Math.max(2.3, 4 - Math.max(0, long) * 0.1) + extra);
       for (let i = 0; i < HANGING; i++) {
         const m = Math.min(1, jelly.dropSize[i]);
         if (m <= 0.05) continue;
@@ -634,6 +658,10 @@ export class SoftBodySlimeRenderer {
     ctx.restore();
     if (!isClone) this.glints(ctx);
 
+    // Holding under the barrel, the free hand is behind the weapon.
+    const steadies = free.gesture === 'steady';
+    if (!isClone && steadies) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
+
     // The weapon points exactly where the shot goes, and is never upside down.
     ctx.save();
     ctx.translate(handX, handY);
@@ -645,6 +673,7 @@ export class SoftBodySlimeRenderer {
     drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time);
     ctx.restore();
     this.hand(ctx, handX, handY, handR, s.aimAngle, cHi, cMid, cOutline);
+    if (!isClone && !steadies) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
 
     // The face travels around the body in a twist or a tumble and is gone while it is behind.
     if (sideways * upright > 0.06) {
@@ -771,8 +800,11 @@ export class SoftBodySlimeRenderer {
 
   /** The gel line: thin where it is stretched, thick where it holds on. */
   private drawLine(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette, time: number): void {
-    const dx = s.grappleX - s.x;
-    const dy = s.grappleY - s.y;
+    // From the hand, not from the belly.
+    const hx = s.x + this.free.x;
+    const hy = s.y + this.free.y;
+    const dx = s.grappleX - hx;
+    const dy = s.grappleY - hy;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
@@ -791,8 +823,8 @@ export class SoftBodySlimeRenderer {
         const ends = (2 * t - 1) * (2 * t - 1);
         const w = (thin + ends * ends * 4.4) * side;
         const off = Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI) + w;
-        const px = s.x + dx * t + nx * off;
-        const py = s.y + dy * t + ny * off;
+        const px = hx + dx * t + nx * off;
+        const py = hy + dy * t + ny * off;
         if (side > 0 && k === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
@@ -806,8 +838,8 @@ export class SoftBodySlimeRenderer {
     ctx.strokeStyle = rgba(gel.rim, 0.9);
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(s.x + nx * 0.6, s.y + ny * 0.6);
-    ctx.lineTo(s.x + dx * reach + nx * 0.6, s.y + dy * reach + ny * 0.6);
+    ctx.moveTo(hx + nx * 0.6, hy + ny * 0.6);
+    ctx.lineTo(hx + dx * reach + nx * 0.6, hy + dy * reach + ny * 0.6);
     if (whip < 1) ctx.stroke();
 
     if (reach >= 1) {
@@ -816,7 +848,7 @@ export class SoftBodySlimeRenderer {
       for (let i = 0; i < 2; i++) {
         const t = 1 - ((time * 1.5 + i * 0.5) % 1) * 0.86;
         ctx.beginPath();
-        ctx.arc(s.x + dx * t, s.y + dy * t, 2.6, 0, TAU);
+        ctx.arc(hx + dx * t, hy + dy * t, 2.6, 0, TAU);
         ctx.fill();
       }
       ctx.fillStyle = gel.outline;
