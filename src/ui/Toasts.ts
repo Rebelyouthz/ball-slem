@@ -17,6 +17,8 @@ interface LiveToast {
 }
 
 const MAX_VISIBLE = 3;
+/** Upright there is one place for them during a dive, between the numbers and Vex. */
+const MAX_UPRIGHT = 1;
 const LEAVE_MS = 260;
 
 /**
@@ -48,7 +50,9 @@ export class Toasts {
       }
     }
     if (hold) return;
-    while (this.queue.length > 0 && this.live.length < MAX_VISIBLE) this.show(this.queue.shift()!);
+    if (this.queue.length === 0) return;
+    const most = document.documentElement.matches('.is-upright.in-run:not(.menu-open)') ? MAX_UPRIGHT : MAX_VISIBLE;
+    while (this.queue.length > 0 && this.live.length < most) this.show(this.queue.shift()!);
   }
 
   private show(t: ToastOptions): void {

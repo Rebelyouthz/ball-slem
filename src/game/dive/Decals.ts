@@ -25,7 +25,7 @@ export function addSurfaceDecal(plat: Pick<Platform, 'x' | 'w' | 'spots'>, wx: n
   });
 }
 
-export function addWallDecal(sim: GameSimulation, side: 'L' | 'R', y: number, color: string): void {
+export function addWallDecal(sim: GameSimulation, side: 'L' | 'R', y: number, color: string, run = 0): void {
   const last = sim.wallDecals[sim.wallDecals.length - 1];
   // Sliding along the wall draws one long smear out of the latest one.
   if (last && last.side === side && last.color === color && Math.abs(last.y - y) < last.h / 2 + 6) {
@@ -34,9 +34,10 @@ export function addWallDecal(sim: GameSimulation, side: 'L' | 'R', y: number, co
     if (bottom - top < 64) {
       last.y = (top + bottom) / 2;
       last.h = bottom - top;
+      last.run = Math.max(last.run, run);
       return;
     }
   }
   if (sim.wallDecals.length > 60) sim.wallDecals.shift();
-  sim.wallDecals.push({ side, y, h: 20 + Math.random() * 16, color });
+  sim.wallDecals.push({ side, y, h: 20 + Math.random() * 16, run: run * (0.5 + Math.random()), color });
 }

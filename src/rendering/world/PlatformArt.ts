@@ -1,7 +1,8 @@
 import { ZONES } from '../../core/Constants';
 import type { Platform, PlatformType } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
-import { drawSpots } from './Goo';
+import type { GelPalette } from '../vex/gel';
+import { drawSheet, drawSpots } from './Goo';
 import { BAKE, makeCanvas, worldArt, WorldPicture, rrect } from './WorldArt';
 
 interface Look {
@@ -106,7 +107,7 @@ export class PlatformArt {
   private cache = new Map<string, HTMLCanvasElement>();
   private revision = -1;
 
-  draw(ctx: CanvasRenderingContext2D, pl: Platform, zone: number, time: number): void {
+  draw(ctx: CanvasRenderingContext2D, pl: Platform, zone: number, time: number, gel: GelPalette): void {
     const look = LOOKS[pl.type];
     const hw = pl.w / 2;
     const hh = pl.h / 2;
@@ -130,6 +131,10 @@ export class PlatformArt {
     ctx.drawImage(sprite, -hw - PAD, -hh - PAD, sprite.width / BAKE, sprite.height / BAKE);
     this.drawLive(ctx, pl, look, hw, hh, time);
     drawSpots(ctx, pl.spots, -hw, -hh);
+    if (pl.sheet) {
+      ctx.translate(-hw, -hh);
+      drawSheet(ctx, pl.sheet, gel);
+    }
     ctx.restore();
   }
 

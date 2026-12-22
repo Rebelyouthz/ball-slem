@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { slime } from '../../core/SlimeDrops';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -74,11 +75,11 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
       bm.y2 -= worldStep;
     }
     for (const wd of sim.wallDecals) wd.y -= worldStep;
-    for (const st of p.gooStrands) st.ay -= worldStep;
     if (p.grappleActive) p.grappleY -= worldStep;
     if (!p.onGround) p.y -= worldStep;
     if (p.mitosisTimer > 0) p.cloneY -= worldStep;
     fx.scrollAll(worldStep);
+    slime.scroll(worldStep);
   }
 
   // Bridge Mechanics

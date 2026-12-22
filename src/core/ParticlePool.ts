@@ -187,7 +187,7 @@ export class ParticlePool {
     this.tidyTexts(text);
     // Keep clear of the bars and counters along the top edge of the screen.
     y = Math.max(y, TEXT_TOP);
-    const step = size * (y - size * 3 < TEXT_TOP ? 1.15 : -1.15);
+    const step = size * (y - size * 3 < TEXT_TOP ? 1.25 : -1.25);
     // Several things often happen in one hit. Stack the words instead of printing them on top of
     // each other: move on until the line is free, downwards when there is no room above.
     this.tlife[idx] = 0;
@@ -197,7 +197,7 @@ export class ParticlePool {
       for (let i = 0; i < MAX_TEXTS && !busy; i++) {
         if (this.tlife[i] <= 0) continue;
         const reach = half + this.ttext[i].length * this.tsize[i] * 0.3;
-        busy = Math.abs(this.tx[i] - x) < reach && Math.abs(this.ty[i] - y) < (this.tsize[i] + size) * 0.56;
+        busy = Math.abs(this.tx[i] - x) < reach && Math.abs(this.ty[i] - y) < (this.tsize[i] + size) * 0.62;
       }
       if (!busy) break;
       y += step;
@@ -216,11 +216,13 @@ export class ParticlePool {
   private tidyTexts(text: string): void {
     const counts = text.lastIndexOf(' x');
     const stem = counts > 0 ? text.slice(0, counts + 2) : '';
+    // The same word again takes the place of the first one. Numbers may well be the same.
+    const word = text.charCodeAt(0) > 57;
     let alive = 0;
     let oldest = -1;
     for (let i = 0; i < MAX_TEXTS; i++) {
       if (this.tlife[i] <= 0) continue;
-      if (stem && this.ttext[i].startsWith(stem)) {
+      if ((stem && this.ttext[i].startsWith(stem)) || (word && this.ttext[i] === text)) {
         this.tlife[i] = 0;
         continue;
       }

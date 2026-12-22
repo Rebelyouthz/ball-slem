@@ -1,5 +1,6 @@
 import { TRICKS } from '../game/Tricks';
 import type { Mood } from './vex/Face';
+import { vexRadius } from './vex/gel';
 import { SoftBodySlimeRenderer, SlimeRenderState } from '../physics/SoftBodySlime';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rpg } from '../rpg/Progression';
@@ -31,7 +32,7 @@ export class SlimeActor {
     y: HOME_Y,
     vx: 0,
     vy: 0,
-    r: 20,
+    r: vexRadius(0),
     facing: 1,
     squishX: 1,
     squishY: 1,
@@ -74,7 +75,7 @@ export class SlimeActor {
     this.state.evolutionTier = storyRewards.computeVisualEvolutionTier();
     this.state.pistolMk = rpg.getStats().pistolMk;
     this.state.species = saveStore.data.selectedClass;
-    this.state.r = 20;
+    this.state.r = vexRadius(0);
   }
 
   get height(): number {
@@ -147,11 +148,11 @@ export class SlimeActor {
     const s = this.state;
     this.time += dt;
 
-    // Damped spring around rest, plus breathing.
-    this.stretchV += (-this.stretch * 210 - this.stretchV * 11) * dt;
+    // Damped spring around rest, plus breathing. Standing, the gel sinks a little under its weight.
+    this.stretchV += (-this.stretch * 150 - this.stretchV * 8) * dt;
     this.stretch += this.stretchV * dt;
-    this.stretch = Math.max(-0.34, Math.min(0.34, this.stretch));
-    const breathe = this.airborne ? 0 : Math.sin(this.time * 2.3) * 0.018;
+    this.stretch = Math.max(-0.46, Math.min(0.42, this.stretch));
+    const breathe = this.airborne ? 0 : Math.sin(this.time * 2.3) * 0.022 - 0.06;
     s.squishY = 1 + this.stretch + breathe;
     s.squishX = 1 / s.squishY;
 
@@ -182,8 +183,7 @@ export class SlimeActor {
   draw(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number): void {
     if (!this.stats) this.sync();
     const s = this.state;
-    // Squash from the ground up instead of around the centre.
-    const centre = s.r * s.squishY + this.hopY;
+    const centre = s.r + this.hopY;
     ctx.save();
     ctx.translate(x, y - centre * scale);
     ctx.scale(scale, scale);

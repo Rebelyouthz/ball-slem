@@ -44,6 +44,7 @@ uniform float uBiome;
 uniform float uFever;
 uniform float uChrono;
 uniform float uBloom;
+uniform vec2 uStage;       // width and height of the stage in world units
 uniform sampler2D uBloomTex;
 uniform vec3 uWave;       // xy = center UV, z = progress (0..1)
 uniform vec3 uPlayerMask; // xy = player UV, z = player UV radius
@@ -73,7 +74,9 @@ vec3 acesFilmic(vec3 x) {
 
 void main() {
   vec2 uv = vTextureCoord;
-  vec2 aspect = vec2(1.5, 1.0); // 1200 / 800
+  vec2 aspect = vec2(uStage.x / uStage.y, 1.0);
+  // Effects are measured on a stage 800 units high.
+  float unit = 800.0 / uStage.y;
 
   // 1. Magma Forge Heat-Haze UV Refraction
   if (abs(uBiome - 3.0) < 0.5) {
@@ -97,11 +100,11 @@ void main() {
   if (uWave.z > 0.001) {
     vec2 wVec = uv - uWave.xy;
     float wDist = length(wVec * aspect);
-    float radius = uWave.z * 0.94;
-    float band = 1.0 - smoothstep(0.0, 0.072, abs(wDist - radius));
+    float radius = uWave.z * 0.94 * unit;
+    float band = 1.0 - smoothstep(0.0, 0.072 * unit, abs(wDist - radius));
     float fade = 1.0 - uWave.z;
     vec2 wDir = wDist > 0.0001 ? normalize(wVec) : vec2(0.0);
-    uv -= wDir * band * fade * 0.025;
+    uv -= wDir * band * fade * 0.025 * unit;
     waveChroma = band * fade * 0.011;
   }
 
@@ -119,7 +122,7 @@ void main() {
   }
 
   // 5. Surface relief: brightness as height. Forward differences need two reads instead of four.
-  vec2 texel = vec2(1.0 / 1200.0, 1.0 / 800.0);
+  vec2 texel = 1.0 / uStage;
   float hC = luma(albedo);
   float dX = (hC - luma(texture(uTexture, uv + vec2(texel.x * 1.5, 0.0)).rgb)) * 1.7;
   float dY = (hC - luma(texture(uTexture, uv + vec2(0.0, texel.y * 1.5)).rgb)) * 1.7;
@@ -230,6 +233,8 @@ export class WebGLPostFX {
   public bloom = 0.85;
   private resolution = 1;
   private applied = 0;
+  private builtW = 0;
+  private builtH = 0;
 
   public enabled = false;
   public initializing = false;
@@ -273,6 +278,7 @@ export class WebGLPostFX {
           uFever: { value: 0, type: 'f32' },
           uChrono: { value: 0, type: 'f32' },
           uBloom: { value: 0, type: 'f32' },
+          uStage: { value: new Float32Array([W, H]), type: 'vec2<f32>' },
           uWave: { value: new Float32Array([0.5, 0.5, 0]), type: 'vec3<f32>' },
           uPlayerMask: { value: new Float32Array([0.5, 0.5, 0.032]), type: 'vec3<f32>' },
           uLightCount: { value: 0, type: 'f32' },
@@ -280,21 +286,7 @@ export class WebGLPostFX {
           uLightCol: { value: this.lightColData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
         });
 
-        this.chain = new BloomChain(this.sceneSource);
-        const shader = new Shader({
-          glProgram: GlProgram.from({ vertex: quadVertex(true), fragment: FRAGMENT, name: 'abyssal-light', preferredFragmentPrecision: 'highp' }),
-          resources: {
-            lightUniforms: this.uniforms,
-            uTexture: this.sceneSource,
-            uTextureSampler: this.sceneSource.style,
-            uBloomTex: this.chain.output.source,
-            uBloomTexSampler: this.chain.output.source.style,
-            uShadowTex: this.shadowSource,
-            uShadowTexSampler: this.shadowSource.style,
-          },
-        });
-        this.quad = new Mesh({ geometry: quadGeometry, shader });
-
+        this.build();
         this.renderer = renderer;
         this.enabled = true;
         this.initializing = false;
@@ -308,14 +300,47 @@ export class WebGLPostFX {
     return true;
   }
 
-  /** The scene canvas was resized to `resolution` pixels per world unit. */
+  /** The passes that are made for one size of the stage. */
+  private build(): void {
+    this.quad?.shader?.destroy();
+    this.quad?.destroy();
+    this.chain?.destroy();
+    const scene = this.sceneSource!;
+    const shadow = this.shadowSource!;
+    this.chain = new BloomChain(scene);
+    const shader = new Shader({
+      glProgram: GlProgram.from({ vertex: quadVertex(true), fragment: FRAGMENT, name: 'abyssal-light', preferredFragmentPrecision: 'highp' }),
+      resources: {
+        lightUniforms: this.uniforms,
+        uTexture: scene,
+        uTextureSampler: scene.style,
+        uBloomTex: this.chain.output.source,
+        uBloomTexSampler: this.chain.output.source.style,
+        uShadowTex: shadow,
+        uShadowTexSampler: shadow.style,
+      },
+    });
+    this.quad = new Mesh({ geometry: quadGeometry, shader });
+    this.builtW = W;
+    this.builtH = H;
+  }
+
+  /** The scene canvas was resized to `resolution` pixels per world unit, or the stage changed shape. */
   resize(resolution: number): void {
     this.resolution = resolution;
     // Until the GPU is ready there is nothing to resize. The first frame after that catches up.
-    if (!this.renderer || !this.sceneSource || this.applied === resolution) return;
+    if (!this.renderer || !this.sceneSource) return;
+    const reshaped = this.builtW !== W || this.builtH !== H;
+    if (this.applied === resolution && !reshaped) return;
     this.applied = resolution;
     this.sceneSource.resize(W, H, resolution);
     this.renderer.resize(W, H, resolution);
+    if (!reshaped) return;
+    this.shadowSource!.resize(W / 2, H / 2, 1);
+    const size = (this.uniforms!.uniforms as { uStage: Float32Array }).uStage;
+    size[0] = W;
+    size[1] = H;
+    this.build();
   }
 
   present(

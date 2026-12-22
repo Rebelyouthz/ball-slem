@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
+import { CLEAR_H, H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
@@ -30,7 +30,7 @@ export function spawnBiomeBoss(sim: GameSimulation, rosterIdx: number, endlessSc
     name: bossName,
     x: W / 2,
     y: H + 90,
-    targetY: H * 0.52,
+    targetY: CLEAR_H * 0.52,
     vx: 155 + rosterIdx * 24,
     vy: 0,
     r: rosterIdx === 5 ? 56 : 48,
@@ -45,9 +45,9 @@ export function spawnBiomeBoss(sim: GameSimulation, rosterIdx: number, endlessSc
     acidLevel: 0,
     trueCloneIdx: 1,
     clonePositions: [
-      { x: SHAFT_L + 180, y: H * 0.48, alive: false },
-      { x: W / 2, y: H * 0.48, alive: true },
-      { x: SHAFT_R - 180, y: H * 0.48, alive: false },
+      { x: SHAFT_L + SHAFT_W * 0.17, y: CLEAR_H * 0.48, alive: false },
+      { x: W / 2, y: CLEAR_H * 0.48, alive: true },
+      { x: SHAFT_R - SHAFT_W * 0.17, y: CLEAR_H * 0.48, alive: false },
     ],
     cryoWebs: [],
   };
@@ -94,9 +94,9 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
     if (b.tier === 4) {
       b.trueCloneIdx = sim.rng.int(0, 2);
       b.clonePositions = [
-        { x: SHAFT_L + 195, y: H * 0.45, alive: true },
-        { x: W / 2, y: H * 0.52, alive: true },
-        { x: SHAFT_R - 195, y: H * 0.45, alive: true },
+        { x: SHAFT_L + SHAFT_W * 0.185, y: CLEAR_H * 0.45, alive: true },
+        { x: W / 2, y: CLEAR_H * 0.52, alive: true },
+        { x: SHAFT_R - SHAFT_W * 0.185, y: CLEAR_H * 0.45, alive: true },
       ];
     }
     bus.emit('boss:update', { hp: b.hp, maxHp: b.maxHp, phase: b.phase });
@@ -147,7 +147,8 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
 
   // Alkemistkolossen: the acid rises.
   if (b.tier === 2) {
-    const targetAcid = b.actionState === 'acid_surge' ? 115 + b.phase * 22 : 34;
+    // Measured from the lower edge, so it rises as far above the thumbs as it does on a lying screen.
+    const targetAcid = (H - CLEAR_H) + (b.actionState === 'acid_surge' ? 115 + b.phase * 22 : 34);
     b.acidLevel += (targetAcid - b.acidLevel) * Math.min(1, wDt * 2.5);
     if (p.y + p.r > H - b.acidLevel && p.invulnTimer <= 0 && saveStore.data.selectedClass !== 'myco') {
       damagePlayer(sim, 18 * (1 - stats.hazardRes), -470);
@@ -160,7 +161,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
   if (b.tier === 4 && b.phase >= 2) {
     b.clonePositions.forEach((cl, idx) => {
       if (!cl.alive) return;
-      cl.y = H * 0.48 + Math.sin(sim.time * 2.4 + idx * 2) * 62;
+      cl.y = CLEAR_H * 0.48 + Math.sin(sim.time * 2.4 + idx * 2) * 62;
       if (idx === b.trueCloneIdx) {
         b.x += (cl.x - b.x) * Math.min(1, dt * 6);
         b.y += (cl.y - b.y) * Math.min(1, dt * 6);
@@ -178,7 +179,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
 
   if (b.actionState === 'patrol') {
     if (!(b.tier === 4 && b.phase >= 2)) {
-      b.targetY = H * 0.5 + Math.sin(sim.time * 2.1) * 78;
+      b.targetY = CLEAR_H * 0.5 + Math.sin(sim.time * 2.1) * 78;
       b.y += (b.targetY - b.y) * Math.min(1, dt * 3.5);
       b.x += b.vx * speedMult * wDt;
       if (b.x < SHAFT_L + 80) { b.x = SHAFT_L + 80; b.vx = Math.abs(b.vx); }
@@ -213,12 +214,12 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
         b.actionState = 'acid_surge';
         b.stateTimer = 2.4;
         const tntPlat = spawnArenaPlatform(sim, 
-          makePlatform(sim.rng, W / 2 - 90, H * 0.62, 180, 'normal', sim.depth)
+          makePlatform(sim.rng, W / 2 - 90, CLEAR_H * 0.62, 180, 'normal', sim.depth)
         );
         if (tntPlat) {
           sim.worldProps.push({ type: 'tnt', x: W / 2, y: tntPlat.y - 22, plat: tntPlat, broken: false, fuse: 0, lit: false });
         }
-        fx.spawnText(W / 2, H - 140, 'Syran stiger, håll dig högt', '#84cc16', 18);
+        fx.spawnText(W / 2, CLEAR_H - 140, 'Syran stiger, håll dig högt', '#84cc16', 18);
       } else {
         b.actionState = 'laser_sweep';
         b.stateTimer = 0.85;
@@ -252,7 +253,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
     spawnArenaPlatform(sim, 
       makePlatform(
         sim.rng,
-        SHAFT_L + sim.rng.range(40, SHAFT_W - 220),
+        SHAFT_L + sim.rng.range(40, SHAFT_W - 215),
         H + 30,
         175,
         sim.rng.chance(0.45) ? 'bounce' : 'normal',
@@ -336,7 +337,7 @@ function beatBoss(sim: GameSimulation, b: BossEntity): void {
   sim.runShardsEarned += shards;
   saveStore.addCoreShards(shards);
   saveStore.data.highestBossCleared = Math.max(saveStore.data.highestBossCleared || 0, b.tier + 1);
-  rpg.lives += 1;
+  const life = rpg.gainLife();
   rpg.sp += 2;
   rpg.gems += 55;
   sim.score += 1800 + b.tier * 600;
@@ -353,7 +354,7 @@ function beatBoss(sim: GameSimulation, b: BossEntity): void {
   b.whenGone = () => {
     if (endsTheStory(sim, b)) return;
     rpg.rollRelicDraftChoices(3);
-    if (relic) announceBossLoot(b.name, relic, shards, blueprint);
+    if (relic) announceBossLoot(b.name, relic, shards, blueprint, life);
     gainXP(sim, 180 + b.tier * 60);
     bus.emit('comms:show', {
       speaker: 'Dr Kaelen',

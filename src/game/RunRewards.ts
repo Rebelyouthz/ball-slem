@@ -99,7 +99,7 @@ export function announceCyberChest(got: { gold: number; shards: number; blueprin
   });
 }
 
-export function announceMythicChest(got: { gold: number; shards: number; blueprint: ImplantDef | null; relic: RelicDef | null }): void {
+export function announceMythicChest(got: { life: boolean; gold: number; shards: number; blueprint: ImplantDef | null; relic: RelicDef | null }): void {
   const { blueprint, relic } = got;
   const stats: StatLine[] = [];
   if (blueprint && relic) stats.push({ tone: 'up', text: `Relik: ${relic.name}` });
@@ -113,7 +113,7 @@ export function announceMythicChest(got: { gold: number; shards: number; bluepri
     accentColor: COLORS.mythic,
     tier: 'iconic',
     loot: loot(
-      { kind: 'lives', amount: 1 },
+      got.life && { kind: 'lives', amount: 1 },
       !!blueprint && { kind: 'blueprint', amount: 1 },
       { kind: 'shards', amount: got.shards },
       { kind: 'gold', amount: got.gold }
@@ -122,7 +122,7 @@ export function announceMythicChest(got: { gold: number; shards: number; bluepri
   });
 }
 
-export function announceBossLoot(bossName: string, rel: RelicDef, shards: number, blueprint: ImplantDef | null): void {
+export function announceBossLoot(bossName: string, rel: RelicDef, shards: number, blueprint: ImplantDef | null, life: boolean): void {
   bus.emit('reward:claim', {
     category: `${bossName} besegrad`,
     title: rel.name,
@@ -131,7 +131,7 @@ export function announceBossLoot(bossName: string, rel: RelicDef, shards: number
     accentColor: COLORS.gold,
     tier: 'iconic',
     loot: loot(
-      { kind: 'lives', amount: 1 },
+      life && { kind: 'lives', amount: 1 },
       !!blueprint && { kind: 'blueprint', amount: 1 },
       { kind: 'shards', amount: shards },
       { kind: 'gems', amount: 55 }

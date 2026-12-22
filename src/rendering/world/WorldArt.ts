@@ -88,6 +88,11 @@ class WorldArt {
     this.revision++;
   }
 
+  /** The stage changed shape: whatever was baked to its width has to be made again. */
+  rebake(): void {
+    this.revision++;
+  }
+
   image(id: WorldPicture): HTMLImageElement | undefined {
     return this.images.get(id);
   }

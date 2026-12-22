@@ -3,7 +3,7 @@ import { ControllerProfileOverride, input } from '../../input/InputManager';
 import { applySettings, fullscreen } from '../../platform/Settings';
 import { saveStore } from '../../rpg/SaveStore';
 import { art } from '../Art';
-import { heading, hints } from '../html';
+import { heading, hints, key } from '../html';
 import { escapeHtml, icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';
 import { coach } from '../TutorialCoach';
@@ -24,10 +24,11 @@ const SHAKE: readonly { v: number; label: string }[] = [
 ];
 
 const CONTROLS: readonly [string, string][] = [
-  ['move', 'Rulla och sikta dash'],
+  ['move', 'Rulla och styr dashen'],
+  ['aim', 'Sikta, vapen och blick följer med'],
+  ['fire', 'Skjut, rekylen lyfter dig'],
   ['jump', 'Hoppa, håll för högre'],
   ['dash', 'Dasha åt valfritt håll'],
-  ['fire', 'Skjut, rekylen lyfter dig'],
   ['slam', 'Stomp-dash rakt ner'],
   ['grapple', 'Lina: svinga, släpp på väg upp'],
   ['chrono', 'Parera skott'],
@@ -94,7 +95,7 @@ export class SettingsScreen extends Screen {
           ${heading(art('set_pad'), 'Styrning', '', 2)}
           ${choice('profile', 'Kontroll', PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, `Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
           ${toggle('haptics', 'Vibration', s.hapticsEnabled)}
-          <ul class="controls">${CONTROLS.map(([k, label]) => `<li><kbd>${input.glyph(k)}</kbd><span>${label}</span></li>`).join('')}</ul>
+          <ul class="controls">${CONTROLS.map(([k, label]) => `<li>${key(k)}<span>${label}</span></li>`).join('')}</ul>
         </section>
       </main>
       ${hints(['nav', 'Välj'], ['confirm', 'Ändra'], ['back', 'Tillbaka'])}`;

@@ -13,7 +13,10 @@ import './styles/codex.css';
 import './styles/settings.css';
 import './styles/run.css';
 import './styles/reward.css';
+import './styles/upright.css';
 import { FixedLoop } from './core/FixedLoop';
+import { watchStage } from './core/StageFit';
+import { reshapeStage } from './game/dive/Reshape';
 import { input } from './input/InputManager';
 import { rpg } from './rpg/Progression';
 import { saveStore } from './rpg/SaveStore';
@@ -31,6 +34,11 @@ function bootstrap(): void {
   const world = new WorldRenderer(sim, canvas);
   const ui = new UIController(sim);
   ui.init();
+  watchStage(document.getElementById('game-shell')!, (shape, turned) => {
+    reshapeStage(sim, shape);
+    world.reshape();
+    if (turned) ui.screenTurned();
+  });
 
   let resting = 0;
   const loop = new FixedLoop({

@@ -11,6 +11,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { spawnMitosisClone } from './Rewards';
+import { sprayAround } from './Slime';
 import type { Stats } from './Types';
 import { fireProjectile, updateAimAngle } from './Weapons';
 
@@ -144,7 +145,10 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     p.vx = Math.cos(p.dashAngle) * stats.dashSpeed;
     p.vy = Math.sin(p.dashAngle) * stats.dashSpeed * 0.88;
     if (Math.sin(p.dashAngle) > 0.35) p.waveDashWindow = 0.24; // Ready for Celeste Wave-Dash on touchdown
-    impulseSquish(sim, 1.46, 0.64);
+    // Long along the way it goes, whichever way that is.
+    const flat = Math.abs(Math.cos(p.dashAngle)) > 0.6;
+    impulseSquish(sim, flat ? 1.62 : 0.62, flat ? 0.6 : 1.58);
+    sprayAround(sim, 8, 170, 2.8);
     trick(sim, 'dash');
     sfx.playDash(p.x, false);
     cam.addTrauma(0.22);
@@ -171,7 +175,8 @@ export function stompDown(sim: GameSimulation, dt: number, stats: Stats): void {
       p.grappleActive = false;
       p.vy = Math.max(p.vy, 980 + stats.stompDashTier * 65);
       p.vx *= 0.32;
-      impulseSquish(sim, 0.58, 1.54);
+      impulseSquish(sim, 0.54, 1.7);
+      sprayAround(sim, 7, 190, 2.8);
       sfx.playStompDiveWhistle(p.x);
       cam.kickDir(0, -4);
       fx.spawnShockwave(p.x, p.y, '#818cf8', 72, 0.22);

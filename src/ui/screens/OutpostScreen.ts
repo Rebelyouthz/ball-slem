@@ -13,6 +13,7 @@ import { icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';
 import { coach } from '../TutorialCoach';
 import { loadoutStrip } from './loadout';
+import { HP } from '../../rpg/Vitality';
 
 const SHOP_ART: Record<string, string> = { heal: 'shop_heal', key: 'cur_key', draft: 'shop_draft' };
 
@@ -92,7 +93,7 @@ export class OutpostScreen extends Screen {
     }
     rpg.gems -= item.cost;
     if (id === 'heal') {
-      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 50);
+      rpg.heal(HP.biogel);
       slimeware.overheat = 0;
     } else if (id === 'key') rpg.keys += 1;
     else rpg.rollRelicDraftChoices(3);

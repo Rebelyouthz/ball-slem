@@ -1,18 +1,23 @@
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Constants';
 import { fx } from '../core/ParticlePool';
+import { slime } from '../core/SlimeDrops';
+import { BRIDGE_DECK } from '../game/dive/Deck';
 import type { GameSimulation } from '../game/GameSimulation';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
 import type { BossEntity, Enemy, Moves } from '../world/Entities';
 import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
 import { LightRig } from './LightRig';
 import { WebGLPostFX } from './WebGLPostFX';
+import { gelOf } from './vex/gel';
 import { TIER_COLORS } from './vex/shared';
 import { VexTrail } from './vex/Trail';
 import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
 import { CreatureArt } from './world/CreatureArt';
+import { drawSheet } from './world/Goo';
 import { HazardArt } from './world/HazardArt';
 import { HintArt } from './world/HintArt';
 import { PlatformArt, layStrip } from './world/PlatformArt';
@@ -28,7 +33,9 @@ const YELLOW = '#fde047';
 const RED = '#ff3358';
 
 /** Steps the picture can be rendered at, in pixels per world unit. */
-const RESOLUTIONS = [1, 1.25, 1.5, 2] as const;
+const RESOLUTIONS = [1, 1.25, 1.5, 1.75, 2] as const;
+/** More pixels than this are not worth their time: the eye cannot tell on a screen that small. */
+const MOST_PIXELS = 3.9e6;
 
 const GHOST_RAINBOW = ['#ff3358', '#ffbe3b', '#2ef79f', '#38e8ff', '#c074ff'];
 
@@ -62,8 +69,6 @@ export class WorldRenderer {
 
   constructor(private sim: GameSimulation, private display: HTMLCanvasElement) {
     worldArt.load(ZONE_PICTURES);
-    this.canvas.width = W;
-    this.canvas.height = H;
     const gl = typeof WebGL2RenderingContext !== 'undefined';
     if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
@@ -76,15 +81,29 @@ export class WorldRenderer {
   private fit = (): void => {
     const css = this.display.clientHeight || innerHeight;
     const wanted = (css * devicePixelRatio) / H;
-    const pick = RESOLUTIONS.find((r) => r >= wanted - 0.08) ?? 2;
-    this.setResolution(Math.min(pick, this.ceiling));
+    let pick: number = RESOLUTIONS[0];
+    for (const r of RESOLUTIONS) {
+      if (r > this.ceiling || W * H * r * r > MOST_PIXELS) break;
+      pick = r;
+      if (r >= wanted - 0.08) break;
+    }
+    this.setResolution(pick);
   };
 
+  /** The stage has a new shape: every canvas and everything baked to its width follows. */
+  reshape(): void {
+    this.rig.resize();
+    worldArt.rebake();
+    this.fit();
+  }
+
   private setResolution(r: number): void {
-    if (r === this.resolution) return;
+    const width = Math.round(W * r);
+    const height = Math.round(H * r);
+    if (this.canvas.width === width && this.canvas.height === height) return;
     this.resolution = r;
-    this.canvas.width = Math.round(W * r);
-    this.canvas.height = Math.round(H * r);
+    this.canvas.width = width;
+    this.canvas.height = height;
     this.postFx.resize(r);
     worldArt.setScale(r);
     if (this.fallback) {
@@ -124,6 +143,7 @@ export class WorldRenderer {
     const seen = (sim.travel - lag) / 26;
     const t = sim.time;
     const fever = rpg.feverTimer > 0;
+    this.gel = gelOf(saveStore.data.selectedClass);
 
     if (this.surroundZone !== sim.zoneIdx && this.surround) {
       const url = blurredZone(sim.zoneIdx);
@@ -150,7 +170,7 @@ export class WorldRenderer {
       if (pl.y < -70 || pl.y > H + 70 || pl.broken) continue;
       const dx = this.behindX(pl);
       if (dx) ctx.translate(dx, 0);
-      this.platforms.draw(ctx, pl, sim.zoneIdx, t);
+      this.platforms.draw(ctx, pl, sim.zoneIdx, t, this.gel);
       if (dx) ctx.translate(-dx, 0);
     }
     this.hints.breakable(ctx, sim, rx, wy);
@@ -186,6 +206,7 @@ export class WorldRenderer {
     this.shots.beams(ctx, sim.beams);
     this.shots.projectiles(ctx, sim.projectiles, t, back);
     this.trails(rx, wy, frame);
+    slime.draw(ctx, this.gel, sim.stepTime * back, rx, wy, softSlime.jelly);
     this.vex(rx, wy);
 
     fx.renderWorld(ctx, sim.stepTime * back);
@@ -196,7 +217,7 @@ export class WorldRenderer {
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals);
     ctx.restore();
-    if (sim.checkpointPhase !== 'lab_intro') this.shaft.renderCrusher(ctx, ry, t);
+    if (sim.checkpointPhase !== 'lab_intro') this.shaft.renderCrusher(ctx, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
     fx.renderTexts(ctx);
@@ -231,6 +252,7 @@ export class WorldRenderer {
     }
   }
 
+  private gel = gelOf(undefined);
   /** How much of a step things are drawn behind where they are, 0..1. */
   private back = 0;
 
@@ -290,18 +312,24 @@ export class WorldRenderer {
     ctx.restore();
 
     if (sim.checkpointPhase === 'retracting') return;
+    if (BRIDGE_DECK.sheet) {
+      ctx.translate(SHAFT_L, y);
+      drawSheet(ctx, BRIDGE_DECK.sheet, this.gel);
+      ctx.translate(-SHAFT_L, -y);
+    }
     const standing = (id: Parameters<typeof drawStanding>[1], size: number, x: number, glow: string) => {
       drawGlow(ctx, glow, x, y - size * 0.45, size * 0.9, 0.34);
       drawGlow(ctx, '#000000', x, y + 1, size * 0.5, 0.9, 8);
       drawStanding(ctx, id, size, x, y + 2);
     };
     const bob = Math.sin(sim.time * 3) * 2;
+    const aside = Math.min(230, SHAFT_W * 0.33);
     if (sim.checkpointPhase === 'lab_intro') {
-      standing('tab_genetics', 128, W / 2 - 230, CYAN);
-      drawSign(ctx, 'Tank 09', '#bdefff', W / 2 - 230, y - 138 + bob, 20);
+      standing('tab_genetics', 128, W / 2 - aside, CYAN);
+      drawSign(ctx, 'Tank 09', '#bdefff', W / 2 - aside, y - 138 + bob, 20);
     }
-    standing('pr_autodoc', 116, W / 2 + 230, GREEN);
-    drawSign(ctx, `Ripperdoc  ${input.glyph('interact')}`, '#a9ffd8', W / 2 + 230, y - 126 + bob, 22);
+    standing('pr_autodoc', 116, W / 2 + aside, GREEN);
+    drawSign(ctx, `Ripperdoc  ${input.glyph('interact')}`, '#a9ffd8', W / 2 + aside, y - 126 + bob, 22);
     drawSign(ctx, `Öppna luckan  ${input.glyph('leave')}`, '#ffdc8a', W / 2, y + 74 + bob, 24);
   }
 
@@ -349,18 +377,6 @@ export class WorldRenderer {
   private trails(rx: number, ry: number, frame: number): void {
     const { ctx, sim, trail } = this;
     const p = this.sim.player;
-    for (const st of p.gooStrands) {
-      const k = st.life / st.maxLife;
-      ctx.globalAlpha = k;
-      ctx.strokeStyle = st.color;
-      ctx.lineWidth = 5.5 * k;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry + 8);
-      ctx.quadraticCurveTo((rx + st.ax) / 2, (ry + st.ay) / 2 + 12, st.ax, st.ay);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
     const move = sim.tricks.current;
     const fever = rpg.feverTimer > 0;
     const chrono = p.chronoFieldTimer > 0;
@@ -439,12 +455,12 @@ export class WorldRenderer {
   private lowHealthEdge(): HTMLCanvasElement {
     if (this.hurtEdge) return this.hurtEdge;
     const [c, g] = makeCanvas(300, 200);
-    g.scale(300 / W, 200 / H);
-    const v = g.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, W * 0.62);
+    // Stretched over the stage, so on an upright one the clear middle is upright too.
+    const v = g.createRadialGradient(150, 100, 72, 150, 100, 186);
     v.addColorStop(0, rgba('#e11d48', 0));
     v.addColorStop(1, rgba('#e11d48', 0.36));
     g.fillStyle = v;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(0, 0, 300, 200);
     this.hurtEdge = c;
     return c;
   }

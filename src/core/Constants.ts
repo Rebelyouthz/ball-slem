@@ -1,12 +1,48 @@
-export const W = 1200;
-export const H = 800;
-export const WALL_W = 72;
-export const SHAFT_L = WALL_W;
-export const SHAFT_R = W - WALL_W;
-export const SHAFT_W = SHAFT_R - SHAFT_L;
-export const CEIL_SPIKE_H = 52;
+/*
+ * The stage: how much of the shaft is on screen, in world units. A lying screen shows 1200 x 800. An
+ * upright one shows a narrower shaft and far more of the way down. These are live bindings, so whoever
+ * imports them always reads the size of the moment; nothing may copy them into a constant of its own.
+ */
+export let W = 1200;
+export let H = 800;
+export let SHAFT_L = 72;
+export let SHAFT_R = W - SHAFT_L;
+export let SHAFT_W = SHAFT_R - SHAFT_L;
+/** The lower edge of what the thumbs leave free. The same as H when nothing covers the picture. */
+export let CLEAR_H = H;
 /** The depth counter reads at this height, about where Vex is held while falling. */
-export const DEPTH_LINE = H * 0.57;
+export let DEPTH_LINE = H * 0.57;
+/** Where the bridge of an outpost stops. */
+export let BRIDGE_LINE = H * 0.67;
+export let UPRIGHT = false;
+
+export const CEIL_SPIKE_H = 52;
+
+export interface StageShape {
+  w: number;
+  h: number;
+  /** Width of each wall. */
+  wall: number;
+  /** Share of the height that lies above the thumbs. */
+  clear: number;
+  upright: boolean;
+}
+
+export const LYING: StageShape = { w: 1200, h: 800, wall: 72, clear: 1, upright: false };
+
+/** Only `reshapeStage()` may call this: things in the shaft have to move along. */
+export function setStage(s: StageShape): void {
+  W = s.w;
+  H = s.h;
+  SHAFT_L = s.wall;
+  SHAFT_R = s.w - s.wall;
+  SHAFT_W = SHAFT_R - SHAFT_L;
+  CLEAR_H = Math.round(s.h * s.clear);
+  UPRIGHT = s.upright;
+  // Upright there is so much below that Vex can hang as close to the saws as on a lying screen.
+  DEPTH_LINE = s.upright ? Math.max(360, Math.min(440, s.h * 0.37)) : s.h * 0.57;
+  BRIDGE_LINE = s.upright ? Math.min(CLEAR_H - 90, s.h * 0.52) : s.h * 0.67;
+}
 
 export interface ZoneDef {
   id: string;

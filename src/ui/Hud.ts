@@ -1,7 +1,7 @@
 import { H, W, ZONES } from '../core/Constants';
 import { GameEvents } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
-import { ActionName, input } from '../input/InputManager';
+import { input } from '../input/InputManager';
 import { cam } from '../rendering/Camera2D';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
@@ -11,13 +11,13 @@ import { BOSS_ROSTER } from '../world/Entities';
 import { art } from './Art';
 import { artUrl } from '../assets/artFiles';
 import { num, weaponMk, weaponName } from './html';
-import { icon } from './Icons';
 import { bossPortrait, vexPortrait } from './Portraits';
+import { HP } from '../rpg/Vitality';
 
 const COMBO_GOALS: readonly { at: number; text: string }[] = [
   { at: 5, text: '+15 kristaller' },
   { at: 10, text: '+3 skärvor' },
-  { at: 18, text: '+30 HP' },
+  { at: 18, text: `+${HP.combo} HP` },
   { at: 25, text: '+1 liv' },
 ];
 
@@ -31,17 +31,6 @@ interface Cover {
   box: DOMRect;
   over: boolean;
 }
-
-const TOUCH: readonly { id: string; label: string; prop: keyof typeof input.touch; action?: ActionName; cls: string }[] = [
-  { id: 't-left', label: icon('back'), prop: 'left', cls: 'l1' },
-  { id: 't-right', label: icon('next'), prop: 'right', cls: 'l2' },
-  { id: 't-whip', label: 'Lina', prop: 'grapple', action: 'grapple', cls: 'l3' },
-  { id: 't-chrono', label: 'Parera', prop: 'chrono', action: 'chrono', cls: 'l4' },
-  { id: 't-jump', label: icon('up'), prop: 'jump', action: 'jump', cls: 'r1' },
-  { id: 't-fire', label: 'Eld', prop: 'fire', action: 'fire', cls: 'r2' },
-  { id: 't-dash', label: 'Dash', prop: 'dash', action: 'dash', cls: 'r3' },
-  { id: 't-down', label: icon('down'), prop: 'down', action: 'slam', cls: 'r4' },
-];
 
 /**
  * Everything on screen during a dive. The markup is built once. After that only values that
@@ -84,10 +73,10 @@ export class Hud {
       </section>
 
       <section class="hud-purse">
-        <span title="Guld">${icon('coin')}<b class="num" data-ref="gold">0</b></span>
-        <span title="Nycklar">${icon('key')}<b class="num" data-ref="keys">0</b></span>
-        <span title="Kristaller">${icon('gem')}<b class="num" data-ref="gems">0</b></span>
-        <button type="button" class="hud-pause" id="btn-pause" data-act="pause" aria-label="Pausa">${icon('pause')}</button>
+        <span title="Guld">${art('cur_gold')}<b class="num" data-ref="gold">0</b></span>
+        <span title="Nycklar">${art('cur_key')}<b class="num" data-ref="keys">0</b></span>
+        <span title="Kristaller">${art('cur_gems')}<b class="num" data-ref="gems">0</b></span>
+        <button type="button" class="hud-pause" id="btn-pause" data-act="pause" aria-label="Pausa">${art('btn_pause')}</button>
       </section>
       <section class="hud-weapon"><span data-ref="weaponArt"></span><p><b data-ref="weaponName"></b><small data-ref="weaponMk"></small></p></section>
       <section class="hud-flow" data-ref="flow">
@@ -106,32 +95,8 @@ export class Hud {
       </section>`;
     this.root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => (this.ref[el.dataset.ref!] = el));
     for (const el of [...this.root.children, document.getElementById('toasts')!]) this.covers.push({ el, box: this.stage, over: false });
-    this.buildTouch();
     input.onDeviceChange(() => this.syncDevice());
     this.syncDevice();
-  }
-
-  private buildTouch(): void {
-    const root = document.getElementById('touch-controls')!;
-    root.innerHTML = TOUCH.map((t) => `<button type="button" class="touch-btn touch-btn--${t.cls}" id="${t.id}" tabindex="-1">${t.label}</button>`).join('');
-    for (const t of TOUCH) {
-      const el = document.getElementById(t.id)!;
-      const release = () => {
-        input.touch[t.prop] = false;
-        el.classList.remove('down');
-      };
-      el.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        el.setPointerCapture(e.pointerId);
-        input.touch[t.prop] = true;
-        el.classList.add('down');
-        if (t.action) input.queue(t.action);
-      });
-      el.addEventListener('pointerup', release);
-      el.addEventListener('pointercancel', release);
-      el.addEventListener('lostpointercapture', release);
-      el.addEventListener('contextmenu', (e) => e.preventDefault());
-    }
   }
 
   private syncDevice(): void {
@@ -200,7 +165,7 @@ export class Hud {
     this.count('levelNum', rpg.level);
     if (this.last.livesN !== rpg.lives) {
       this.last.livesN = rpg.lives;
-      this.ref.lives.innerHTML = rpg.lives > 4 ? `${icon('heart')}<b class="num">${rpg.lives}</b>` : icon('heart').repeat(Math.max(0, rpg.lives));
+      this.ref.lives.innerHTML = rpg.lives > 4 ? `${art('cur_life')}<b class="num">${rpg.lives}</b>` : art('cur_life').repeat(Math.max(0, rpg.lives));
     }
     const zone = ZONES[this.sim.zoneIdx];
     this.text('zone', zone.name);

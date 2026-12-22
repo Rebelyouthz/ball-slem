@@ -307,8 +307,12 @@
 }
 .hud-purse .art,
 .hud-purse .ico--art {
-  width: 1.65em;
-  height: 1.65em;
+  width: 1.9em;
+  height: 1.9em;
+}
+.hud-purse .hud-pause .art {
+  width: 78%;
+  height: 78%;
 }
 .hud-pause {
   display: grid;
@@ -574,13 +578,16 @@
 }
 
 /* ---------------------------------------------------------------- Touch */
-/* Buttons use the full width of the screen, so on wide phones they sit beside the shaft. */
+/* The controls use the full width of the screen, so on wide phones they sit beside the shaft. */
 #touch-controls {
   position: absolute;
-  inset: 0 calc(50% - 50vw + env(safe-area-inset-right, 0px)) 0 calc(50% - 50vw + env(safe-area-inset-left, 0px));
-  font-size: 2cqh;
+  inset: 0 calc(50% - 50vw + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(50% - 50vw + env(safe-area-inset-left, 0px));
+  font-size: min(2cqh, 9.5px);
   display: none;
   pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .is-touch #game-shell {
   overflow: visible;
@@ -588,37 +595,299 @@
 .is-touch.in-run:not(.menu-open) #touch-controls {
   display: block;
 }
+/* Wherever a thumb lands in its half, that is where the stick is. */
+.touch-zone {
+  position: absolute;
+  bottom: 0;
+  width: 42%;
+  height: 80%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch-zone--move { left: 0; }
+.touch-zone--aim { right: 0; }
+.joy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 17em;
+  height: 17em;
+  opacity: 0.72;
+  will-change: transform;
+  transition: opacity 0.35s;
+}
+.joy.is-held {
+  opacity: 1;
+  transition-duration: 0.08s;
+}
+.joy .art {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.5em 0.7em rgb(0 0 0 / 0.55));
+}
+.joy canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 25em;
+  height: 25em;
+  translate: -50% -50%;
+}
 .touch-btn {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 5.8em;
-  height: 5.8em;
+  width: 7em;
+  height: 7em;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 30%, rgb(120 160 175 / 0.34), rgb(10 18 23 / 0.5));
-  box-shadow: inset 0 0 0 0.12em rgb(200 230 240 / 0.34);
-  font-weight: 700;
+  background:
+    radial-gradient(circle at 50% 78%, rgb(52 211 153 / 0.5), transparent 58%),
+    radial-gradient(circle, rgb(6 60 44) 30%, rgb(3 24 20) 68%);
+  background-clip: padding-box;
+  border: 0.7em solid transparent;
   pointer-events: auto;
   touch-action: none;
 }
-.touch-btn .ico {
-  width: 2.2em;
-  height: 2.2em;
+.touch-btn[hidden] {
+  display: none;
 }
-.touch-btn.down {
-  background: radial-gradient(circle at 40% 30%, rgb(61 242 160 / 0.7), rgb(12 122 80 / 0.7));
+.touch-btn__ring {
+  position: absolute;
+  inset: -1.3em;
+  pointer-events: none;
 }
-.touch-btn--l1 { left: 1em; bottom: 1.4em; width: 7em; height: 7em; }
-.touch-btn--l2 { left: 9em; bottom: 1.4em; width: 7em; height: 7em; }
-.touch-btn--l3 { left: 1.6em; bottom: 9.4em; }
-.touch-btn--l4 { left: 8.4em; bottom: 9.4em; }
-.touch-btn--r1 { right: 1em; bottom: 1.4em; width: 7.6em; height: 7.6em; }
-.touch-btn--r2 { right: 9.4em; bottom: 1.4em; }
-.touch-btn--r3 { right: 7.6em; bottom: 8.2em; }
-.touch-btn--r4 { right: 1em; bottom: 9.8em; }
+.touch-btn__ring .art {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.35em 0.4em rgb(0 0 0 / 0.55));
+}
+/* Slime never runs the same way twice, but always downwards. */
+.touch-btn--grapple .touch-btn__ring,
+.touch-btn--chrono .touch-btn__ring {
+  scale: -1 1;
+}
+.touch-btn > .art {
+  position: relative;
+  width: 104%;
+  height: 104%;
+  filter: drop-shadow(0 0.25em 0.25em rgb(0 0 0 / 0.7));
+}
+/* Wet glass over the picture. */
+.touch-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(56% 30% at 38% 12%, rgb(225 255 240 / 0.42), transparent 72%);
+  pointer-events: none;
+}
+.touch-btn.is-down {
+  scale: 1.1 0.86;
+  filter: brightness(1.3);
+}
+.touch-btn.is-wait > .art {
+  opacity: 0.38;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .touch-btn {
+    transition: scale 0.5s linear(0, 0.42 8%, 1.12 20%, 1.2 26%, 0.93 42%, 1.04 60%, 0.99 78%, 1);
+  }
+  .touch-btn.is-down {
+    transition: scale 0.07s ease-out;
+  }
+}
+/* Around the right stick, in reach of the same thumb. */
+.touch-btn--jump { right: 1em; bottom: 20.4em; width: 9em; height: 9em; }
+.touch-btn--grapple { right: 11em; bottom: 19.6em; width: 7.8em; height: 7.8em; }
+.touch-btn--dash { right: 1.8em; bottom: 30.8em; }
+.touch-btn--chrono { left: 1.2em; bottom: 20.4em; }
+.touch-btn--slam { left: 9.4em; bottom: 20em; }
+/* Easy to hit with a thumb, however small the shaft is on the screen. */
+.is-touch .hud-pause {
+  position: relative;
+  width: 3em;
+  height: 3em;
+}
+.is-touch .hud-pause::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  translate: -50% -50%;
+}
 .is-touch .hud-comms {
   bottom: 17em;
 }
+
+/* ---------------------------------------------------------------- Upright */
+/*
+ * On an upright screen the numbers sit in a steel panel on top of the crusher, and the shaft fills
+ * everything below it, all the way down behind the sticks.
+ */
+:root {
+  --u: clamp(8px, 2.58vw, 16px);
+  --pad: min(2.05vw, 1.02dvh, 12px);
+  --head: calc(env(safe-area-inset-top, 0px) + 9.1 * var(--u));
+}
+.is-upright #game-shell {
+  position: fixed;
+  inset: var(--head) 0 auto;
+  width: auto;
+  height: min(100dvh - var(--head), 242vw);
+  overflow: visible;
+  box-shadow: none;
+}
+.is-upright #hud {
+  inset: calc(-1 * var(--head)) 0 0;
+  font-size: var(--u);
+}
+.is-upright #hud::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--head);
+  background:
+    linear-gradient(180deg, transparent calc(100% - 0.5em), rgb(0 0 0 / 0.75)),
+    linear-gradient(180deg, transparent calc(100% - 0.62em), #41525e 0, #2a3942 calc(100% - 0.42em), transparent 0),
+    linear-gradient(180deg, #05090c, #15202a 62%, #0d151b);
+}
+.is-upright {
+  --row1: calc(env(safe-area-inset-top, 0px) + 0.5em);
+  --row2: calc(env(safe-area-inset-top, 0px) + 4.45em);
+  --row3: calc(env(safe-area-inset-top, 0px) + 6.95em);
+}
+.is-upright .hud-vitals {
+  left: 0.7em;
+  top: var(--row1);
+  grid-template-columns: auto 13.4em auto;
+}
+.is-upright .hud-lives {
+  flex-wrap: wrap;
+  max-width: 3.4em;
+}
+.is-upright .hud-depth {
+  display: contents;
+}
+.is-upright .hud-depth > * {
+  position: absolute;
+}
+.is-upright .hud-depth__num {
+  right: calc(5.1 * var(--u));
+  top: calc(env(safe-area-inset-top, 0px) + 0.45 * var(--u));
+  font-size: 2.5em;
+}
+.is-upright .hud-depth__zone {
+  right: calc(5.1 * var(--u));
+  top: calc(env(safe-area-inset-top, 0px) + 2.75 * var(--u));
+  font-size: 0.92em;
+}
+.is-upright .hud-goal {
+  left: 0.7em;
+  right: 0.7em;
+  top: var(--row3);
+  margin: 0;
+  text-align: center;
+}
+.is-upright .hud-overdrive {
+  left: 0;
+  right: 0;
+  top: calc(var(--head) + 6 * var(--u));
+  text-align: center;
+  font-size: 1.7em;
+}
+.is-upright .hud-purse {
+  left: 0;
+  right: 0;
+  top: var(--row2);
+  padding: 0 0.8em;
+  gap: 1.25em;
+  background: none;
+}
+.is-upright .hud-purse .hud-pause {
+  position: absolute;
+  right: 0.7em;
+  top: -3.95em;
+  width: 3.7em;
+  height: 3.7em;
+}
+.is-upright .hud-weapon {
+  right: 0.7em;
+  top: calc(var(--row2) - 0.15em);
+  padding: 0;
+  background: none;
+}
+.is-upright .hud-weapon .art {
+  width: 2.3em;
+  height: 2.3em;
+}
+.is-upright .hud-weapon p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+/* Over the shaft, just below the saws. */
+.is-upright .hud-quest {
+  left: 0.7em;
+  top: calc(var(--head) + 3.5em);
+}
+.is-upright .hud-flow {
+  right: 0.8em;
+  top: calc(var(--head) + 3.6em);
+}
+.is-upright .hud-combo {
+  right: 0.8em;
+  top: calc(var(--head) + 7.7em);
+}
+.is-upright .hud-comms {
+  left: 0.7em;
+  bottom: auto;
+  top: calc(var(--head) + 6.2em);
+  max-width: 25.5em;
+}
+.is-upright .hud-boss {
+  left: 0.7em;
+  right: 0.7em;
+  top: calc(var(--head) + 3.4em);
+  bottom: auto;
+  width: auto;
+  margin: 0;
+  translate: 0 -1.4em;
+}
+.is-upright .hud-boss.on {
+  translate: 0 0;
+}
+.is-upright .hud-quest:has(~ .hud-boss.on) {
+  opacity: 0;
+}
+.is-upright .hud-boss.on ~ .hud-flow { top: calc(var(--head) + 9.4em); }
+.is-upright .hud-boss.on ~ .hud-combo { top: calc(var(--head) + 13.5em); }
+.is-upright .hud-boss.on ~ .hud-comms { top: calc(var(--head) + 9.6em); bottom: auto; }
+
+/* The sticks in the corners and the buttons in an arc around each, in reach of the same thumb. */
+.is-upright #touch-controls {
+  inset: 0 0 env(safe-area-inset-bottom, 0px);
+  font-size: var(--pad);
+}
+.is-upright #touch-controls::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(-1 * env(safe-area-inset-bottom, 0px));
+  height: 34em;
+  background: linear-gradient(180deg, transparent, rgb(3 7 9 / 0.62) 55%, rgb(3 7 9 / 0.78));
+}
+.is-upright .touch-zone {
+  width: 50%;
+  height: 46em;
+}
+.is-upright .touch-btn--jump { right: 1.4em; bottom: 18.9em; }
+.is-upright .touch-btn--grapple { right: 14.6em; bottom: 15.6em; }
+.is-upright .touch-btn--dash { left: 1.7em; right: auto; bottom: 18.8em; width: 7.8em; height: 7.8em; }
+.is-upright .touch-btn--chrono { left: 14.1em; bottom: 16em; }
+.is-upright .touch-btn--slam { left: 50%; bottom: 3.6em; margin-left: -3.5em; }
 
 /* ---------------------------------------------------------------- Toasts */
 #toasts {
@@ -633,6 +902,29 @@
 }
 .in-run:not(.menu-open) #toasts {
   bottom: 22vh;
+}
+/* Upright: above Vex, never over the way down. */
+.is-upright.in-run:not(.menu-open) #toasts {
+  --from: 6.2;
+  top: calc(var(--head) + var(--from) * var(--u));
+  bottom: auto;
+  left: calc(0.7 * var(--u));
+  right: auto;
+  justify-items: start;
+  font-size: var(--u);
+}
+.is-upright.in-run:not(.menu-open):has(.hud-comms.on) #toasts { --from: 12.9; }
+.is-upright.in-run:not(.menu-open):has(.hud-boss.on) #toasts { --from: 9.6; }
+.is-upright.in-run:not(.menu-open):has(.hud-boss.on):has(.hud-comms.on) #toasts { --from: 16.3; }
+.is-upright.in-run:not(.menu-open) .toast {
+  gap: 0.6em;
+  min-width: 0;
+  max-width: 25.5em;
+  padding: 0.4em 0.9em 0.55em 0.5em;
+}
+.is-upright.in-run:not(.menu-open) .toast__icon {
+  width: 3.2em;
+  height: 3.2em;
 }
 /* Menus and reports keep their buttons along the lower edge, so there the messages move up. */
 .menu-open #toasts,
@@ -744,7 +1036,7 @@
   font-size: 0.95rem;
   line-height: 1.35;
 }
-.coach kbd {
+.coach kbd:not(.kbd--art) {
   background: #fff;
   border-color: #a79f86;
   color: #1a2126;
@@ -755,6 +1047,10 @@
   bottom: 4vh;
   max-width: min(30rem, 80vw);
   transform: translateX(-50%);
+}
+.is-upright .coach--shaft {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28 * var(--pad));
+  max-width: 92vw;
 }
 .is-coached {
   outline: 3px solid #f3efe2;

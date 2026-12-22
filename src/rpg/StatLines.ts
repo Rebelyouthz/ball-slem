@@ -5,6 +5,7 @@ import type { RelicDef } from './catalog/Relics';
 import type { ShopItemDef } from './catalog/Shop';
 import type { SkillNodeDef } from './catalog/Skills';
 import type { SlimeClassDef } from './catalog/Species';
+import { HP } from './Vitality';
 
 /** Short lines that say what something does: green for gains, red for costs, grey for facts. */
 export type StatTone = 'up' | 'down' | 'neutral';
@@ -129,9 +130,9 @@ const SKILL_LINES: Record<string, StatLine[]> = {
   b3: [up('+50 % skada med stomp-dash'), fact('Krossade plattformar släpper kristaller')],
   b4: [up('+20 MW bio-tolerans')],
   b5: [up('+10 % kritisk chans'), up('Full läkning vid varje utpost')],
-  v1: [up('+45 max HP'), up('Läker 18 HP var 100:e meter')],
+  v1: [up(`+${HP.membrane} max HP`), up(`Läker ${HP.membraneHeal} HP var 100:e meter`)],
   v2: [up('Tre gånger längre magneträckvidd'), fact('Drar loot genom plattformar')],
-  v3: [up('Läker 5 HP per besegrad fiende'), up('Läker 11 HP vid perfekt flip')],
+  v3: [up(`Läker ${HP.kill} HP per besegrad fiende`), up(`Läker ${HP.flipKill} HP vid perfekt flip`)],
   v4: [up('+50 % kristaller'), up('+35 % XP')],
   v5: [up('+1 extraliv'), up('+45 % stompskada, dubbelt mot bossar')],
 };
@@ -157,7 +158,7 @@ const RELIC_FIELDS: readonly { key: keyof NonNullable<RelicDef['statMod']>; labe
 const RELIC_NOTES: Record<string, string> = {
   rel_static: 'Varje hopp skickar en blixt mot närmaste fiende',
   rel_nitro: 'Stomp-dash genom en plattform ger en explosion',
-  rel_vamp: 'Flippar som dödar läker 8 HP, 14 under Overdrive',
+  rel_vamp: `Flippar som dödar läker ${HP.vamp} HP, ${HP.vampFever} under Overdrive`,
   rel_prism: 'Var tredje kristall skjuter en laser mot en fiende',
   rel_afterburn: 'Dashen lämnar ett brinnande spår',
   rel_chrono_re: 'Parerade skott gör 350 % skada och ger 25 plasma',
@@ -196,7 +197,7 @@ export function getRelicStatLines(r: RelicDef): StatLine[] {
 export function getShopStatLines(item: ShopItemDef): StatLine[] {
   switch (item.id) {
     case 'heal':
-      return [up('Läker 50 HP'), up('Kyler ner all överhettning')];
+      return [up(`Läker ${HP.biogel} HP`), up('Kyler ner all överhettning')];
     case 'key':
       return [up('+1 nyckel direkt'), fact('Öppnar guldkistor och cyberkistor')];
     case 'draft':
@@ -212,7 +213,7 @@ export function getClassStatLines(cls: SlimeClassDef): StatLine[] {
       return [up('+15 % plasmaregen'), fact('Balanserad och lätt att styra')];
     case 'obsidian':
       return [
-        up('+35 max HP från start'),
+        up(`+${HP.obsidian - HP.base} max HP från start`),
         up('Börjar med berserkreaktorn, +45 % skada'),
         down('+16 MW belastning från start'),
         fact('Hårda landningar ger en chockvåg'),

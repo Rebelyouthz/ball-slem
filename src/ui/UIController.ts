@@ -12,6 +12,7 @@ import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../rpg/catalog/Chest
 import { preload } from './Art';
 import { FocusNav } from './FocusNav';
 import { Hud } from './Hud';
+import { TouchPad } from './TouchPad';
 import { installIcons } from './Icons';
 import { loot } from './html';
 import { Paperdoll } from './Paperdoll';
@@ -28,6 +29,7 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { readyQuests, TitleScreen } from './screens/TitleScreen';
 import { Toasts } from './Toasts';
 import { coach } from './TutorialCoach';
+import { HP } from '../rpg/Vitality';
 
 /** Seconds a screen that opens in the middle of a fight ignores presses meant for the game. */
 const INPUT_GUARD = 0.35;
@@ -44,6 +46,7 @@ export class UIController implements UiHost {
   readonly doll: Paperdoll;
 
   private hud: Hud;
+  private pad: TouchPad;
   private ceremony: RewardCeremony;
   private title: TitleScreen;
   private lab: LabScreen;
@@ -68,6 +71,7 @@ export class UIController implements UiHost {
     setDollCanvas(dollCanvas);
     this.doll = new Paperdoll(dollCanvas);
     this.hud = new Hud(sim);
+    this.pad = new TouchPad(sim);
     this.ceremony = new RewardCeremony(() => this.afterCeremony());
     this.title = new TitleScreen(this, 'title-screen');
     this.lab = new LabScreen(this);
@@ -284,6 +288,11 @@ export class UIController implements UiHost {
     }
   }
 
+  /** The phone was turned in the middle of a dive. The thumbs have to find their places first. */
+  screenTurned(): void {
+    if (this.sim.mode === 'playing' && !this.isScreenOpen()) this.togglePause();
+  }
+
   continueEndlessMode(): void {
     this.close();
     this.sim.mode = 'playing';
@@ -339,8 +348,8 @@ export class UIController implements UiHost {
         accentColor: '#3df2a0',
         tier: 'epic',
         stats: [
-          { tone: 'up', text: '+6 max HP' },
-          { tone: 'up', text: '+24 HP läkning' },
+          { tone: 'up', text: `+${HP.level} max HP` },
+          { tone: 'up', text: `+${HP.levelHeal} HP läkning` },
         ],
       });
       return;
@@ -413,6 +422,7 @@ export class UIController implements UiHost {
   update(rawDt: number): void {
     this.syncRunMode();
     this.age += rawDt;
+    this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
     const blocking = this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
     this.toasts.update(rawDt, blocking);
     coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen);

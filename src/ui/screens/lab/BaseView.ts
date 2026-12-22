@@ -14,12 +14,19 @@ export class BaseView extends LabView {
   private signs: { id: BuildingId; el: HTMLElement; half: number; x: number; y: number }[] = [];
   /** Signs stay below the tabs, also for houses that reach the top edge. */
   private signTop = 0;
+  /** Window height at the last measurement. */
+  private seenAt = 0;
   private panel!: HTMLElement;
 
   /** Sizes are only known once the screen is on the page. */
   private measure(): void {
+    this.seenAt = innerHeight;
     for (const s of this.signs) s.half = s.el.offsetWidth / 2 + 8;
-    this.signTop = this.panel.getBoundingClientRect().top + (this.signs[0]?.el.offsetHeight ?? 0);
+    const panel = this.panel.getBoundingClientRect();
+    const upright = panel.width > innerWidth * 0.8;
+    const top = upright ? this.panel.parentElement!.getBoundingClientRect().top : panel.top;
+    this.signTop = top + Math.max(0, ...this.signs.map((s) => s.el.offsetHeight));
+    this.host.scene.setStage(top, upright ? panel.top : innerHeight);
   }
 
   enter(): void {
@@ -63,6 +70,7 @@ export class BaseView extends LabView {
     const lvl = saveStore.getBuildingLevel(b.id);
     const max = lvl >= BUILDING_MAX_LEVEL;
     return `
+      <h3 class="build__name">${b.name}</h3>
       <p class="build__desc">${b.desc}</p>
       <ul class="build__bonus">
         <li>${icon('check')}<span>Nu</span><b>${lvl ? b.bonus(lvl * b.perLevel) : 'Inte byggd än'}</b></li>
@@ -83,7 +91,11 @@ export class BaseView extends LabView {
 
   private mark(id: BuildingId): void {
     this.host.scene.highlight(id);
-    for (const s of this.signs) s.el.classList.toggle('is-on', s.id === id);
+    for (const s of this.signs) {
+      s.el.classList.toggle('is-on', s.id === id);
+      // The chosen one carries its name and may be wider.
+      s.half = 0;
+    }
   }
 
   private select(id: BuildingId): void {
@@ -124,10 +136,10 @@ export class BaseView extends LabView {
   }
 
   update(): void {
-    if (this.signs[0]?.half === 0) this.measure();
+    if (this.signs[0]?.half === 0 || this.seenAt !== innerHeight) this.measure();
     for (const s of this.signs) {
       const p = this.host.scene.anchorOf(s.id);
-      const x = Math.min(innerWidth - s.half, p.x);
+      const x = Math.max(s.half, Math.min(innerWidth - s.half, p.x));
       const y = Math.max(this.signTop, p.y);
       if (Math.abs(x - s.x) < 0.4 && Math.abs(y - s.y) < 0.4) continue;
       s.x = x;

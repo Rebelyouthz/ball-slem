@@ -5,6 +5,7 @@ import type { ContractDef } from './catalog/Contracts';
 import { RELIC_CATALOG, RelicDef, SynergyTag } from './catalog/Relics';
 import { SKILL_NODES, SkillNodeDef } from './catalog/Skills';
 import { SLIME_CLASSES } from './catalog/Species';
+import { HP, MAX_LIVES, startingHp } from './Vitality';
 
 export interface FullPlayerStats {
   moveSpeed: number;
@@ -48,8 +49,8 @@ export class RPGState {
   public gems = 0;
   public keys = 0;
   public lives = 1;
-  public hp = 100;
-  public maxHp = 100;
+  public hp: number = HP.base;
+  public maxHp: number = HP.base;
   public plasma = 100;
   public maxPlasma = 100;
   public fever = 0;
@@ -74,7 +75,6 @@ export class RPGState {
     const cls = saveStore.data.selectedClass;
     slimeware.loadPersistentState(saveStore.data);
 
-    const hpBonus = saveStore.getMetaLevel('meta_hp') * 15 + saveStore.getBuildingBonus('genelab');
     const extraLives = saveStore.getMetaLevel('meta_lives');
     const startKeys = saveStore.getMetaLevel('meta_startkey');
 
@@ -85,7 +85,7 @@ export class RPGState {
     this.gems = saveStore.getBuildingBonus('vault');
     this.keys = startKeys;
     this.lives = 1 + extraLives;
-    this.maxHp = (cls === 'obsidian' ? 135 : 100) + hpBonus;
+    this.maxHp = startingHp();
     this.hp = this.maxHp;
     this.maxPlasma = 100;
     this.plasma = 100;
@@ -153,6 +153,20 @@ export class RPGState {
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     this.pendingRelicChoices = shuffled.slice(0, count);
     return this.pendingRelicChoices;
+  }
+
+  heal(amount: number): void {
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+  }
+
+  /** One more spare life, or full health when Vex cannot carry more. False in the second case. */
+  gainLife(): boolean {
+    if (this.lives < MAX_LIVES) {
+      this.lives++;
+      return true;
+    }
+    this.hp = this.maxHp;
+    return false;
   }
 
   pickRelicFromDraft(id: string): RelicDef | null {

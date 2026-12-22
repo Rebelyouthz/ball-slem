@@ -1,0 +1,86 @@
+import { BRIDGE_LINE, CEIL_SPIKE_H, DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, StageShape, setStage } from '../../core/Constants';
+import { fx } from '../../core/ParticlePool';
+import type { BossEntity, Moves } from '../../world/Entities';
+import type { GameSimulation } from '../GameSimulation';
+import { BRIDGE_DECK } from './Deck';
+import { resetSlime } from './Slime';
+
+/**
+ * The phone was turned: the shaft gets a new width and height in the middle of a dive. Everything in
+ * it keeps its place across the shaft and its distance to Vex, so the dive goes on where it was.
+ */
+export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
+  const left = SHAFT_L;
+  const span = SHAFT_W;
+  const docked = sim.checkpointPhase === 'active_bridge' || sim.checkpointPhase === 'lab_intro';
+  const line = docked ? BRIDGE_LINE : DEPTH_LINE;
+  setStage(shape);
+  const k = SHAFT_W / span;
+  const lower = (docked ? BRIDGE_LINE : DEPTH_LINE) - line;
+  const across = (x: number) => SHAFT_L + (x - left) * k;
+  const shift = (o: Moves) => {
+    o.x = across(o.x);
+    o.y += lower;
+    o.fromX = o.fromY = undefined;
+  };
+
+  BRIDGE_DECK.x = BRIDGE_DECK.railMin = SHAFT_L;
+  BRIDGE_DECK.railMax = SHAFT_R;
+  BRIDGE_DECK.w = SHAFT_W;
+  // Slime in the air and on the ledges belongs to the old measurements.
+  resetSlime();
+  fx.clearAll();
+
+  for (const pl of sim.platforms) {
+    shift(pl);
+    pl.w *= k;
+    pl.vx *= k;
+    pl.railMin = across(pl.railMin);
+    pl.railMax = across(pl.railMax);
+    pl.sheet = undefined;
+    for (const s of pl.spots) s.rx *= k;
+    for (const i of pl.icicles) i.rx *= k;
+  }
+  for (const e of sim.enemies) {
+    shift(e);
+    e.baseY += lower;
+  }
+  for (const pr of sim.worldProps) shift(pr);
+  for (const pk of sim.pickups) shift(pk);
+  for (const ic of sim.icicles) shift(ic);
+  for (const lt of sim.lanterns) {
+    lt.ax = across(lt.ax);
+    lt.ay += lower;
+  }
+  for (const sc of sim.secrets) sc.y += lower;
+  sim.wallDecals = [];
+  sim.projectiles = [];
+  sim.beams = [];
+
+  const boss = (b: BossEntity | null) => {
+    if (!b) return;
+    shift(b);
+    b.targetY += lower;
+    for (const c of b.clonePositions) shift(c);
+    for (const web of b.cryoWebs) {
+      web.x1 = across(web.x1);
+      web.x2 = across(web.x2);
+      web.y += lower;
+    }
+  };
+  boss(sim.activeBoss);
+  boss(sim.wreck);
+
+  sim.bridge.y += lower;
+  sim.bridge.targetY = BRIDGE_LINE;
+  sim.lastSpawnY += lower;
+
+  const p = sim.player;
+  p.x = Math.max(SHAFT_L + p.r, Math.min(SHAFT_R - p.r, across(p.x)));
+  p.y = Math.max(CEIL_SPIKE_H + p.r + 8, Math.min(H - p.r - 14, p.y + lower));
+  p.prevX = p.x;
+  p.prevY = p.y;
+  p.cloneX = across(p.cloneX);
+  p.cloneY += lower;
+  p.grappleActive = false;
+}

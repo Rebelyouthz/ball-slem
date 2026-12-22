@@ -22,6 +22,7 @@ import { smashWorldProp } from './Props';
 import { addFever, awardGold, checkComboMilestones, gainXP, spawnMitosisClone } from './Rewards';
 import type { Stats } from './Types';
 import { fireProjectile } from './Weapons';
+import { HP } from '../../rpg/Vitality';
 
 export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
@@ -371,9 +372,9 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   }
 
   const healAmt =
-    (stats.hasBloodthirst ? (timedFlip ? 11 : 5) : 0) +
-    (rpg.hasRelic('rel_vamp') && timedFlip ? (rpg.feverTimer > 0 ? 14 : 8) : 0);
-  if (healAmt > 0) rpg.hp = Math.min(rpg.maxHp, rpg.hp + healAmt);
+    (stats.hasBloodthirst ? (timedFlip ? HP.flipKill : HP.kill) : 0) +
+    (rpg.hasRelic('rel_vamp') && timedFlip ? (rpg.feverTimer > 0 ? HP.vampFever : HP.vamp) : 0);
+  if (healAmt > 0) rpg.heal(healAmt);
 
   // Acid Crawler / Acid Nova Relic poison explosion.
   if (e.type === 'crawler' || rpg.hasRelic('rel_acid_nova')) {

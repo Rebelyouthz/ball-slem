@@ -27,6 +27,7 @@ import { killEnemy } from './Enemies';
 import { decalStays, icicleStays, lanternStays, platformStays, propStays, prune, secretStays } from './Lists';
 import { feel, trick } from './Moves';
 import { addFever, awardGold, checkComboMilestones, gainXP, spawnGoldCoins } from './Rewards';
+import { HP } from '../../rpg/Vitality';
 
 export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number): void {
   const p = sim.player;
@@ -146,11 +147,11 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       // Street-Autodoc in shaft: press Interact [Y / E] when close or touch it to heal + open Ripperdoc.
       if (!pr.used && Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 28) {
         pr.used = true;
-        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+        rpg.heal(HP.autodoc);
         rpg.gems += 18;
         sfx.playRipperSurgery();
         fx.spawnShockwave(pr.x, pr.y, '#2ef79f', 120);
-        fx.spawnText(pr.x, pr.y - 34, 'Autodoc: +30 HP, +18 kristaller', '#2ef79f', 16);
+        fx.spawnText(pr.x, pr.y - 34, `Autodoc: +${HP.autodoc} HP, +18 kristaller`, '#2ef79f', 16);
         bus.emit('hud:dirty', undefined);
       }
       continue;
@@ -187,10 +188,10 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
           sim.runShardsEarned += shards;
           saveStore.addCoreShards(shards);
           rpg.gems += 18;
-          rpg.hp = Math.min(rpg.maxHp, rpg.hp + 25);
+          rpg.heal(HP.chest);
           sfx.playRipperSurgery();
           fx.spawnShockwave(sx, sc.y + 40, '#2ef79f', 150);
-          announceSecretClinic({ shards, gold: bonusGold, gems: 18, hp: 25 });
+          announceSecretClinic({ shards, gold: bonusGold, gems: 18, hp: HP.chest });
         } else {
           const rel = rpg.grantRandomRelic();
           sfx.playSkillUnlock();
@@ -370,12 +371,12 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     const gotKey = Math.random() < 0.24;
     if (gotKey) rpg.keys += 1;
     rpg.gems += bonusGems;
-    rpg.hp = Math.min(rpg.maxHp, rpg.hp + 15);
+    rpg.heal(HP.woodChest);
     rpg.addPlasma(22);
     saveStore.save();
     spawnGoldCoins(sim, pr.x, pr.y - 14, 2);
     gainXP(sim, 16);
-    announceWoodChest({ gold: bonusGold, gems: bonusGems, hp: 15, key: gotKey });
+    announceWoodChest({ gold: bonusGold, gems: bonusGems, hp: HP.woodChest, key: gotKey });
   } else if (pr.type === 'chest_gold' || pr.type === 'chest_cyber' || pr.type === 'chest_mythic') {
     const reqKeys = pr.type === 'chest_mythic' ? 2 : 1;
     if (rpg.keys < reqKeys) {
@@ -405,9 +406,9 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
 
     if (pr.type === 'chest_gold') {
       const bonusGold = awardGold(sim, 18 + Math.floor(sim.depth / 180));
-      rpg.hp = Math.min(rpg.maxHp, rpg.hp + 28);
+      rpg.heal(HP.chest);
       const rel = rpg.grantRandomRelic();
-      announceGoldChest({ gold: bonusGold, hp: 28, relic: rel });
+      announceGoldChest({ gold: bonusGold, hp: HP.chest, relic: rel });
     } else if (pr.type === 'chest_mythic') {
       const bp = slimeware.discoverRandomBlueprint();
       const shards = Math.max(8, Math.round(16 * stats.sw.shardRewardMult * diff.shardMult));
@@ -415,10 +416,10 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       saveStore.addCoreShards(shards);
       const bonusGold = awardGold(sim, 42);
       const rel = rpg.grantRandomRelic();
-      rpg.lives += 1;
+      const life = rpg.gainLife();
       saveStore.save();
       if (bp) rpg.runBlueprintsFound.push(bp.name);
-      announceMythicChest({ gold: bonusGold, shards, blueprint: bp, relic: rel });
+      announceMythicChest({ life, gold: bonusGold, shards, blueprint: bp, relic: rel });
     } else {
       // Cyber-Vault Blueprint Chest
       const bp = slimeware.discoverRandomBlueprint();

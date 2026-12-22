@@ -1,5 +1,8 @@
 import type { DecalSpot } from '../../world/Entities';
+import type { SlimeSheet } from '../../world/SlimeSheet';
 import { rgbOf } from '../GlowSprites';
+import type { GelPalette } from '../vex/gel';
+import { limb } from '../vex/ooze';
 import { BAKE, makeCanvas } from './WorldArt';
 
 /**
@@ -123,10 +126,136 @@ export function drawSpots(ctx: CanvasRenderingContext2D, spots: readonly DecalSp
   }
 }
 
+// ---------------------------------------------------------------- Flowing slime
+
+/** The finished shape of a sheet that has set, so standing slime is one copied outline. */
+interface SheetShape {
+  revision: number;
+  dark: Path2D;
+  body: Path2D;
+  light: Path2D;
+}
+const shapes = new WeakMap<SlimeSheet, SheetShape>();
+let sheetPaint: { ctx: CanvasRenderingContext2D; hi: string; fill: CanvasGradient } | null = null;
+
+/** Draws a sheet with the top left corner of its platform at (0, 0). */
+export function drawSheet(ctx: CanvasRenderingContext2D, sheet: SlimeSheet, gel: GelPalette): void {
+  let shape = shapes.get(sheet);
+  if (!shape || shape.revision !== sheet.revision) {
+    shape = { revision: sheet.revision, dark: new Path2D(), body: new Path2D(), light: new Path2D() };
+    trace(shape.dark, sheet, 1.4);
+    trace(shape.body, sheet, 0);
+    shine(shape.light, sheet);
+    shapes.set(sheet, shape);
+  }
+  if (!sheetPaint || sheetPaint.ctx !== ctx || sheetPaint.hi !== gel.hi) {
+    const fill = ctx.createLinearGradient(0, -8, 0, 34);
+    fill.addColorStop(0, gel.rim);
+    fill.addColorStop(0.16, gel.hi);
+    fill.addColorStop(0.42, gel.mid);
+    fill.addColorStop(1, gel.hi);
+    sheetPaint = { ctx, hi: gel.hi, fill };
+  }
+  ctx.fillStyle = gel.outline;
+  ctx.fill(shape.dark);
+  ctx.fillStyle = sheetPaint.fill;
+  ctx.fill(shape.body);
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 1.3;
+  ctx.lineCap = 'round';
+  ctx.stroke(shape.light);
+}
+
+const SHOWS = 0.25;
+
+/** The film with its fingers and what hangs over the ends. `e` makes all of it that much wider. */
+function trace(path: Path2D, sheet: SlimeSheet, e: number): void {
+  const { height: h, run, grain, n, width } = sheet;
+  const cell = width / n;
+  for (let i = 0; i < n; ) {
+    if (h[i] < SHOWS) {
+      i++;
+      continue;
+    }
+    let end = i;
+    while (end + 1 < n && h[end + 1] >= SHOWS) end++;
+    // Rounded at both ends, unless it goes all the way out.
+    const x0 = i === 0 ? -1 - e : i * cell - e;
+    const x1 = end === n - 1 ? width + 1 + e : (end + 1) * cell + e;
+    path.moveTo(x0, 1);
+    let px = x0;
+    let py = -h[i] * 0.5 - e;
+    path.quadraticCurveTo(x0, py, x0 + cell * 0.3, py);
+    px = x0 + cell * 0.3;
+    for (let k = i; k <= end; k++) {
+      const cx = (k + 0.5) * cell;
+      const cy = -h[k] - e;
+      path.quadraticCurveTo(px, py, (px + cx) / 2, (py + cy) / 2);
+      px = cx;
+      py = cy;
+    }
+    path.quadraticCurveTo(px, py, x1, py * 0.5);
+    path.quadraticCurveTo(x1, 3 + e, x1 - cell * 0.4, 3 + e + h[end] * 0.3);
+    // The lip over the front sags where there is more.
+    px = x1 - cell * 0.4;
+    py = 3 + e + h[end] * 0.3;
+    for (let k = end; k >= i; k--) {
+      const cx = (k + 0.5) * cell;
+      const cy = 2 + e + Math.min(5, h[k]) * (0.5 + grain[k] * 0.7);
+      path.quadraticCurveTo(px, py, (px + cx) / 2, (py + cy) / 2);
+      px = cx;
+      py = cy;
+    }
+    path.quadraticCurveTo(px, py, x0, 1);
+    path.closePath();
+    i = end + 1;
+  }
+  for (let i = 0; i < n; i++) {
+    if (run[i] < 1.5) continue;
+    const x = (i + 0.5) * cell + (grain[i] - 0.8) * 9;
+    const bulb = 1.7 + Math.min(1, run[i] / 16) * 1.5;
+    limb(path, x, 1, 4.6 + e, x, 3 + run[i], bulb + e, Math.max(1.1, 2.7 - run[i] * 0.05) + e);
+  }
+  for (let end = 0; end < 2; end++) {
+    const long = sheet.endRun[end];
+    if (long < 1) continue;
+    const x = end === 0 ? 0.5 : width - 0.5;
+    const out = end === 0 ? -1.5 : 1.5;
+    limb(path, x, -1, 4.4 + e, x + out, 2 + long, 2.2 + Math.min(1, long / 18) * 2 + e, 2.6 + e, out * 0.6, 0);
+  }
+}
+
+function shine(path: Path2D, sheet: SlimeSheet): void {
+  const { height: h, run, n, width, grain } = sheet;
+  const cell = width / n;
+  let open = false;
+  for (let i = 0; i < n; i++) {
+    // Broken here and there, the way light lies on something wet.
+    if (h[i] < 1.5 || grain[i] > 0.86) {
+      open = false;
+      continue;
+    }
+    const x = (i + 0.5) * cell;
+    const y = -h[i] + 1.4;
+    if (open) path.lineTo(x, y);
+    else path.moveTo(x - 1.5, y);
+    if (!open) path.lineTo(x, y);
+    open = true;
+  }
+  for (let i = 0; i < n; i++) {
+    if (run[i] < 7) continue;
+    const x = (i + 0.5) * cell + (grain[i] - 0.8) * 9 - 1;
+    path.moveTo(x, run[i] + 0.6);
+    path.lineTo(x, run[i] + 2.6);
+  }
+}
+
 export interface WallSpot {
   side: 'L' | 'R';
   y: number;
   h: number;
+  /** How much further down it still has to run. */
+  run: number;
   color: string;
 }
 

@@ -10,6 +10,7 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../GameSimulation';
 import { feel } from './Moves';
+import { HP } from '../../rpg/Vitality';
 
 export function addFever(sim: GameSimulation, amount: number): void {
   if (rpg.feverTimer > 0) return;
@@ -87,7 +88,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
     achievements.unlock('ach_combo18');
     sim.comboMilestoneTier = 3;
     feel(sim, 'triumph', 0.9);
-    rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
+    rpg.heal(HP.combo);
     rpg.sp += 1;
     sfx.playComboMilestone(3);
     cam.kickZoom(1.1);
@@ -95,14 +96,14 @@ export function checkComboMilestones(sim: GameSimulation): void {
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#2ef79f', 210);
     fx.spawnParticles(p.x, p.y, 40, '#2ef79f', 400, 5.4, 240, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 56, 'x18: +30 HP', '#2ef79f', 21);
+    fx.spawnText(p.x, p.y - 56, `x18: +${HP.combo} HP`, '#2ef79f', 21);
     bus.emit('combat:milestone', { combo: c, label: 'x18', color: '#2ef79f' });
   }
   if (c >= 25 && sim.comboMilestoneTier < 4) {
     achievements.unlock('ach_combo25');
     sim.comboMilestoneTier = 4;
     feel(sim, 'triumph', 0.9);
-    rpg.lives += 1;
+    const life = rpg.gainLife();
     sfx.playComboMilestone(4);
     sfx.playFeverFanfare();
     cam.flash('#fde047', 0.32);
@@ -111,7 +112,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#f0abfc', 260);
     fx.spawnParticles(p.x, p.y, 55, '#fde047', 460, 6, 260, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 60, 'x25: +1 liv', '#fde047', 23);
+    fx.spawnText(p.x, p.y - 60, life ? 'x25: +1 liv' : 'x25: full hälsa', '#fde047', 23);
     bus.emit('combat:milestone', { combo: c, label: 'x25', color: '#f0abfc' });
   }
   bus.emit('hud:dirty', undefined);
@@ -186,8 +187,8 @@ export function gainXP(sim: GameSimulation, amt: number): void {
     rpg.xp -= rpg.xpNext;
     rpg.level++;
     rpg.xpNext = Math.round(rpg.xpNext * 1.46);
-    rpg.maxHp += 6;
-    rpg.hp = Math.min(rpg.maxHp, rpg.hp + 24);
+    rpg.maxHp += HP.level;
+    rpg.heal(HP.levelHeal);
     sfx.playSkillUnlock();
     cam.kickZoom(1.06);
     fx.spawnShockwave(sim.player.x, sim.player.y, '#2ef79f', 125);

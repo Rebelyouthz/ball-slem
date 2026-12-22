@@ -2,12 +2,14 @@ import { sfx } from '../audio/AudioEngine';
 import { H, SHAFT_W, W } from '../core/Constants';
 import { bus } from '../core/EventBus';
 import { fx } from '../core/ParticlePool';
+import { slime } from '../core/SlimeDrops';
 import { SeededRNG } from '../core/SeededRNG';
 import { SlimeRenderState, softSlime } from '../physics/SoftBodySlime';
 import { achievements } from '../platform/Achievements';
 import { cam } from '../rendering/Camera2D';
 import type { WallSpot } from '../rendering/world/Goo';
 import type { Mood } from '../rendering/vex/Face';
+import { vexRadius } from '../rendering/vex/gel';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
@@ -18,13 +20,13 @@ import type { BossEntity, Enemy, FallingIcicle, Lantern, Pickup, Platform, Secre
 import { TrickDirector } from './Tricks';
 import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
-import { addSurfaceDecal } from './dive/Decals';
 import { updateEnemiesAndBoss } from './dive/Enemies';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
 import { evaluateActiveContracts } from './dive/Rewards';
+import { resetSlime, spill, updateSlime } from './dive/Slime';
 import { scrollWorld } from './dive/Scroll';
 import { showTips } from './dive/Tips';
 import type { Projectile, RailBeam, Stats } from './dive/Types';
@@ -78,7 +80,7 @@ export class GameSimulation {
     slipY: 0,
     vx: 0,
     vy: 0,
-    r: 23,
+    r: vexRadius(0),
     facing: 1,
     onGround: false,
     groundPlat: null as Platform | null,
@@ -106,6 +108,8 @@ export class GameSimulation {
     lineTarget: 0,
     swingDir: 0,
     aimAngle: Math.PI / 2,
+    /** A stick, a mouse or a target points the weapon, so the eyes follow it. */
+    aiming: false,
     fireCdTimer: 0,
     weaponRecoil: 0,
     flipTimer: 0,
@@ -136,7 +140,6 @@ export class GameSimulation {
     katamariStacks: 0,
     mirrorShieldCd: 0,
     gemLaserCounter: 0,
-    gooStrands: [] as { ax: number; ay: number; color: string; life: number; maxLife: number }[],
   };
 
   readonly tricks = new TrickDirector();
@@ -156,12 +159,21 @@ export class GameSimulation {
   wreck: BossEntity | null = null;
   stormAvatarTimer = 0;
 
+  constructor() {
+    // A drop that hung from Vex lets go and is on its own from there.
+    softSlime.jelly.shed = (x, y, vx, vy, r) => {
+      const p = this.player;
+      if (this.mode === 'playing') slime.spawn(p.x + x, p.y + y, p.vx * 0.5 + vx * 0.4, p.vy * 0.5 + vy * 0.4, r);
+    };
+  }
+
   startRun(seed?: string, daily = false): void {
     this.isDailyRun = daily;
     this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
     rpg.reset();
     fx.clearAll();
+    resetSlime();
 
     this.depth = 0;
     this.travel = 0;
@@ -195,7 +207,7 @@ export class GameSimulation {
 
     const p = this.player;
     const evoTier = storyRewards.computeVisualEvolutionTier();
-    p.r = 20 + evoTier * 0.85;
+    p.r = vexRadius(evoTier);
     p.x = W / 2 - 70;
     p.y = 225;
     p.prevX = p.x;
@@ -228,7 +240,6 @@ export class GameSimulation {
     p.wallTouchTimer = 0;
     p.wallKicked = false;
     this.tricks.reset();
-    p.gooStrands = [];
 
     this.platforms = [];
     this.enemies = [];
@@ -345,8 +356,9 @@ export class GameSimulation {
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);
 
-    fx.update(dt, this.platforms, addSurfaceDecal);
+    fx.update(dt, this.platforms, spill);
     softSlime.updateMembrane(dt, this.slimeStateAt(p.x + p.slipX, p.y + p.slipY));
+    updateSlime(this, dt);
     saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
     cam.update(dt, p.x, p.vy, this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro', sw.overclockPct);
   }
@@ -435,7 +447,8 @@ export class GameSimulation {
     s.vx = p.vx;
     s.vy = p.vy;
     s.r = p.r;
-    s.facing = p.facing;
+    // Shooting one way while running the other, the face goes with the weapon.
+    s.facing = p.aiming && Math.abs(Math.cos(p.aimAngle)) > 0.2 ? Math.sign(Math.cos(p.aimAngle)) : p.facing;
     s.squishX = p.squishX;
     s.squishY = p.squishY;
     s.trick = this.tricks.current;
@@ -475,6 +488,11 @@ export class GameSimulation {
     s.nearestEnemyX = bestE ? bestE.x : null;
     s.nearestEnemyY = bestE ? bestE.y : null;
     s.species = saveStore.data.selectedClass;
+    s.aiming = p.aiming;
+    s.inShaft = true;
+    const floor = p.onGround ? p.groundPlat : null;
+    s.floorL = floor ? floor.x : undefined;
+    s.floorR = floor ? floor.x + floor.w : undefined;
     return s;
   }
 }

@@ -1,4 +1,4 @@
-import { W, H } from '../core/Constants';
+import { W, H, UPRIGHT } from '../core/Constants';
 import { fbm1D } from '../core/Noise1D';
 
 export class Camera2D {
@@ -62,14 +62,15 @@ export class Camera2D {
       if (this.waveProg >= 1.0) this.waveProg = 0;
     }
 
-    const fallZoom = playerVy > 510 ? 0.945 : 1.0;
+    // An upright stage already shows a long way down, and there the saws have to stay in sight.
+    const fallZoom = playerVy > 510 ? (UPRIGHT ? 0.975 : 0.945) : 1.0;
     const desired = onBridge ? 1.04 : fallZoom;
     this.targetZoom += (desired - this.targetZoom) * Math.min(1, dt * 4.5);
     this.zoom += (this.targetZoom - this.zoom) * Math.min(1, dt * 7.5);
 
     // Dynamic Horizontal Framing + Downward Velocity Look-Ahead so hazards below are always readable.
     const tx = -(playerX - W / 2) * 0.052;
-    const lookAheadDown = playerVy > 180 ? -Math.min(72, (playerVy - 180) * 0.095) : 0;
+    const lookAheadDown = playerVy > 180 && !UPRIGHT ? -Math.min(72, (playerVy - 180) * 0.095) : 0;
     this.offX += (tx - this.offX) * Math.min(1, dt * 6);
     this.offY += (lookAheadDown - this.offY) * Math.min(1, dt * 5.5);
 
