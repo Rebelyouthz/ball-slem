@@ -1,5 +1,5 @@
 import { ZONES } from '../../core/Constants';
-import type { BossEntity, Enemy } from '../../world/ChunkGenerator';
+import type { BossEntity, Enemy } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
 import { BAKE, WorldPicture, worldArt } from './WorldArt';
 
@@ -267,7 +267,7 @@ export class CreatureArt {
     const y0 = 1 + crouch;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const [width, color] of [[4.6, '#0b0713'], [2.6, tint ?? '#7b5aa8']] as const) {
+    for (const [width, color] of [[5, '#08060c'], [3.2, tint ?? '#43395c'], [1.1, tint ?? '#a390cf']] as const) {
       ctx.lineWidth = width;
       ctx.strokeStyle = color;
       ctx.beginPath();
@@ -302,7 +302,7 @@ export class CreatureArt {
     if (aims) glow(ctx, '#ff2a55', 0, 0, 22, 0.9);
   }
 
-  /** Drawn in upright slices, each a little behind the last, which makes the body swim. */
+  /** Drawn in slices, each a little behind the last, which makes the body swim. */
   private leech(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
     const size = REST.leech!.size;
     const s = fine ? worldArt.image('en_leech') : worldArt.stamp('en_leech', size, tint);
@@ -310,14 +310,21 @@ export class CreatureArt {
     const k = size / Math.max(s.width, s.height);
     const w = s.width * k;
     const h = s.height * k;
-    const slices = 12;
-    const step = s.width / slices;
+    const slices = 11;
+    const cut = s.width / slices;
+    const wide = w / slices;
+    const speed = time * (e.latched ? 22 : 9);
+    const bend = (i: number) => Math.sin(speed + i * 0.36) * (0.8 + (1 - i / slices) ** 1.4 * 5.4);
     glow(ctx, '#d946ef', 0, 0, 42, e.latched ? 0.7 : 0.32);
     for (let i = 0; i < slices; i++) {
-      const tail = 1 - i / (slices - 1);
-      const y = Math.sin(time * (e.latched ? 22 : 10) + i * 0.62) * (1 + tail * 6);
-      // One pixel of overlap hides the seams.
-      ctx.drawImage(s, i * step, 0, step + 1, s.height, -w / 2 + (i * w) / slices, -h / 2 + y, w / slices + k, h);
+      // Every slice leans to meet the next one, so the back stays a smooth line.
+      const y = bend(i);
+      const lean = (bend(i + 1) - y) / wide;
+      ctx.save();
+      ctx.transform(1, lean, 0, 1, -w / 2 + i * wide, y - h / 2);
+      // Half a pixel of overlap hides the seams.
+      ctx.drawImage(s, i * cut, 0, Math.min(cut + 1, s.width - i * cut), s.height, 0, 0, wide + 0.6, h);
+      ctx.restore();
     }
   }
 

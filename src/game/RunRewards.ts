@@ -1,7 +1,7 @@
 import { bus, LootLine } from '../core/EventBus';
-import type { RelicDef } from '../rpg/Progression';
+import type { RelicDef } from '../rpg/catalog/Relics';
 import { compareImplantStats, getRelicStatLines, StatLine } from '../rpg/StatLines';
-import type { ImplantDef } from '../slimeware/SlimewareSystem';
+import type { ImplantDef } from '../slimeware/Implants';
 
 /**
  * How finds during a dive are presented. The simulation decides what the player gets, this file

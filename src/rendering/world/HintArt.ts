@@ -3,7 +3,7 @@ import type { GameSimulation } from '../../game/GameSimulation';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
-import type { BossEntity, Enemy } from '../../world/ChunkGenerator';
+import type { BossEntity, Enemy } from '../../world/Entities';
 import { drawGlow } from '../GlowSprites';
 import { drawSign, WORLD_FONT, rrect } from './WorldArt';
 

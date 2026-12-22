@@ -4,7 +4,8 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../GameSimulation';
@@ -25,7 +26,7 @@ export function addFever(sim: GameSimulation, amount: number): void {
     input.rumble(0.9, 0.8, 340);
     fx.spawnShockwave(sim.player.x, sim.player.y, '#fde047', 225);
     fx.spawnText(sim.player.x, sim.player.y - 46, 'Overdrive', '#fde047', 22);
-    // Trigger Mitosis Clone automatically on Fever if Mitosis Wetware equipped!
+    // Trigger Mitosis Clone automatically on Fever if Mitosis Wetware equipped.
     if (slimeware.computeStats().wetwareKind === 'mitosis') {
       spawnMitosisClone(sim);
     }

@@ -1,4 +1,4 @@
-import type { Platform } from '../../world/ChunkGenerator';
+import type { Platform } from '../../world/Entities';
 
 /**
  * The rules for how Vex moves, as plain functions without the rest of the game,

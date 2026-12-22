@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveStore, META_UPGRADES } from '../src/rpg/Progression';
+import { saveStore } from '../src/rpg/SaveStore';
+import { META_UPGRADES } from '../src/rpg/catalog/MetaUpgrades';
 import { BUILDINGS, BUILDING_MAX_LEVEL } from '../src/rpg/Settlement';
 import { baseProgress, build, buildingOffer, buyMeta, metaOffer, shortfall, useImplant } from '../src/ui/LabEconomy';
 import { slimeware } from '../src/slimeware/SlimewareSystem';

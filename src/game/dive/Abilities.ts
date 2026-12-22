@@ -31,7 +31,7 @@ export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): voi
     sfx.playCyberWeapon('smart', p.x);
   }
   if (p.hijackTimer <= 0) {
-    // Chestburst slow-mo explosion!
+    // Chestburst slow-mo explosion.
     sfx.playExplosion(p.x, true);
     sim.slowMoTimer = 0.35;
     cam.addTrauma(0.8);
@@ -73,7 +73,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     cam.chroma = 0.65;
     input.rumble(0.4, 0.8, 160);
     fx.spawnShockwave(p.x, p.y, '#fde047', 165);
-    // Chrono-Parry reflects nearby enemy projectiles at 300% damage!
+    // Chrono-Parry reflects nearby enemy projectiles at 300% damage.
     let parried = 0;
     for (const pj of sim.projectiles) {
       if (!pj.fromPlayer && Math.hypot(pj.x - p.x, pj.y - p.y) < 165) {
@@ -118,7 +118,7 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
 
   if (sw.thrusterMode === 'blink') {
     achievements.unlock('ach_blink');
-    // Instant Cyberpunk Phase-Blink Teleport across lasers & hazards!
+    // Blink: straight through lasers and other dangers.
     const dist = stats.dashSpeed * stats.dashDuration * 1.15;
     const oldX = p.x;
     const oldY = p.y;
@@ -132,7 +132,7 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     sfx.playDash(p.x, true);
     cam.chroma = 0.55;
     input.rumble(0.5, 0.7, 110);
-    // EMP damage along blink!
+    // EMP damage along blink.
     for (const e of sim.enemies) {
       if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 105) {
         e.hp -= stats.stompDmg * 1.3;
@@ -143,7 +143,7 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     p.dashTimer = stats.dashDuration;
     p.vx = Math.cos(p.dashAngle) * stats.dashSpeed;
     p.vy = Math.sin(p.dashAngle) * stats.dashSpeed * 0.88;
-    if (Math.sin(p.dashAngle) > 0.35) p.waveDashWindow = 0.24; // Ready for Celeste Wave-Dash on touchdown!
+    if (Math.sin(p.dashAngle) > 0.35) p.waveDashWindow = 0.24; // Ready for Celeste Wave-Dash on touchdown
     impulseSquish(sim, 1.46, 0.64);
     trick(sim, 'dash');
     sfx.playDash(p.x, false);

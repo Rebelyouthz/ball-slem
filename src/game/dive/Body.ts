@@ -6,10 +6,10 @@ import type { GameSimulation } from '../GameSimulation';
 /** The clone from mitosis wetware mirrors Vex across the shaft. */
 export function moveClone(sim: GameSimulation, dt: number): void {
   const p = sim.player;
-  // Update Mitosis Cyber-Slime Clone!
+  // Update Mitosis Cyber-Slime Clone.
   if (p.mitosisTimer > 0) {
     p.mitosisTimer -= dt;
-    const targetCloneX = W - p.x; // Mirrors across shaft or flanks Vex!
+    const targetCloneX = W - p.x; // Mirrors across shaft or flanks Vex
     p.cloneVx += (targetCloneX - p.cloneX) * 9 * dt;
     p.cloneVx *= Math.pow(0.88, dt * 60);
     p.cloneVy += ((p.y - 10) - p.cloneY) * 11 * dt;

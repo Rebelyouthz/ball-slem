@@ -1,8 +1,9 @@
-import { saveStore } from '../../../rpg/Progression';
-import { QuestDef, STORY_ACTS, storyRewards } from '../../../rpg/StoryAndRewards';
+import { saveStore } from '../../../rpg/SaveStore';
+import { storyRewards } from '../../../rpg/StoryAndRewards';
+import { QuestDef, STORY_ACTS } from '../../../rpg/catalog/Quests';
 import { art, artUrl, chestArt } from '../../Art';
 import { claimQuest } from '../../Claims';
-import { loot, meter, num } from '../../html';
+import { heading, loot, meter, num } from '../../html';
 import { icon } from '../../Icons';
 import { LabView } from './LabView';
 
@@ -30,11 +31,11 @@ export class QuestsView extends LabView {
           ${main ? this.quest(main, true) : `<p class="act__done">${icon('crown')}Alla huvuduppdrag är klara.</p>`}
         </section>
         <section>
-          <h3 class="section-title">${icon('flag')}Sidouppdrag</h3>
+          ${heading(art('tab_quests'), 'Sidouppdrag')}
           <div class="cards3">${storyRewards.getActiveSideQuests().map((q) => this.quest(q, false)).join('') || '<p class="note">Alla sidouppdrag är klara.</p>'}</div>
         </section>
         <section>
-          <h3 class="section-title">${icon('target')}Kontrakt<small>Betalas ut direkt i dyket</small></h3>
+          ${heading(art('contract'), 'Kontrakt', 'Betalas ut direkt i dyket')}
           <div class="cards3">${
             saveStore
               .getActiveContracts()

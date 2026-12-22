@@ -1,8 +1,9 @@
 import { SlimeActor } from '../rendering/SlimeActor';
 import { drawPortrait } from '../rendering/world/CreatureArt';
-import { saveStore, SlimeClassId } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
+import type { SlimeClassId } from '../rpg/catalog/Species';
 import { slimeware } from '../slimeware/SlimewareSystem';
-import type { EnemyType } from '../world/ChunkGenerator';
+import type { EnemyType } from '../world/Entities';
 
 /** Pictures of creatures and of Vex for the menus, drawn by the same code as in the shaft. */
 const cache = new Map<string, string>();

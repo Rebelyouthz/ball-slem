@@ -1,5 +1,10 @@
-import { ImplantDef, slimeware } from '../slimeware/SlimewareSystem';
-import { RelicDef, rpg, ShopItemDef, SkillNodeDef, SlimeClassDef } from './Progression';
+import type { ImplantDef } from '../slimeware/Implants';
+import { slimeware } from '../slimeware/SlimewareSystem';
+import { rpg } from './Progression';
+import type { RelicDef } from './catalog/Relics';
+import type { ShopItemDef } from './catalog/Shop';
+import type { SkillNodeDef } from './catalog/Skills';
+import type { SlimeClassDef } from './catalog/Species';
 
 /** Short lines that say what something does: green for gains, red for costs, grey for facts. */
 export type StatTone = 'up' | 'down' | 'neutral';

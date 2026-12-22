@@ -12,13 +12,13 @@ import { fireChainLightning } from './Weapons';
 /** Plasma refills, overclocked chrome heats up, and Overdrive burns down. */
 export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): void {
   const p = sim.player;
-  // Bio-Plasma regeneration + Overclock Heat management!
+  // Bio-Plasma regeneration + Overclock Heat management.
   const airBonus = !p.onGround ? 1.35 : 1.0;
   rpg.addPlasma(14 * sw.plasmaRegenMult * airBonus * dt);
   if (p.mirrorShieldCd > 0) p.mirrorShieldCd = Math.max(0, p.mirrorShieldCd - dt);
 
   if (sw.overclockPct > 0 && sim.checkpointPhase === 'none') {
-    // Edgerunner Overclock heats up slowly unless cooled by kills & crystals!
+    // Edgerunner Overclock heats up slowly unless cooled by kills & crystals.
     slimeware.overheat += (4.5 + sw.overclockPct * 12) * dt;
     if (slimeware.overheat >= 100) {
       slimeware.overheat = 45;
@@ -33,7 +33,7 @@ export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): 
   if (rpg.feverTimer > 0) {
     rpg.feverTimer = Math.max(0, rpg.feverTimer - dt);
     rpg.fever = (rpg.feverTimer / (rpg.hasRelic('rel_quantum') ? 9.2 : 7.4)) * 100;
-    // Berserk burning aura in Fever!
+    // Berserk burning aura in Fever.
     if (sw.hasBerserkBurn) {
       for (const e of sim.enemies) {
         if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 110) {
@@ -90,7 +90,7 @@ export function coolCombo(sim: GameSimulation, dt: number, sw: Implants): void {
 /** Four storm relics: lightning strikes by itself while Vex is in the air. */
 export function callStorm(sim: GameSimulation, dt: number, stats: Stats): void {
   const p = sim.player;
-  // 4x [Blixt] STORM-AVATAR Set-Bonus: Auto sky-lightning while airborne or in Fever!
+  // 4x [Blixt] STORM-AVATAR Set-Bonus: Auto sky-lightning while airborne or in Fever.
   if (stats.setStormAvatar && (!p.onGround || rpg.feverTimer > 0)) {
     sim.stormAvatarTimer -= dt;
     if (sim.stormAvatarTimer <= 0) {

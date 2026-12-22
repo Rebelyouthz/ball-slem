@@ -1,4 +1,4 @@
-import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/ChunkGenerator';
+import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/Entities';
 import { drawGlow, flicker, glowSprite } from '../GlowSprites';
 import { BAKE, drawSign, drawStamp, drawStanding, worldArt, WorldPicture } from './WorldArt';
 

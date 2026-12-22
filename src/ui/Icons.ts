@@ -161,7 +161,7 @@ export function say(text: string): string {
     text
       .replace(/!+(?=\s|$)/g, '.')
       .replace(/\.$/, '')
-      .replace(/(\d)%/g, '$1\u00a0%')
+      .replace(/(\d) ?%/g, '$1\u00a0%')
       .replace(/ & /g, ' och ')
   );
 }

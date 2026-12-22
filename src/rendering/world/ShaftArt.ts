@@ -1,5 +1,5 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../../core/Constants';
-import type { SecretWallRoom } from '../../world/ChunkGenerator';
+import type { SecretWallRoom } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { drawSmears, WallSpot } from './Goo';
 import { layStrip } from './PlatformArt';

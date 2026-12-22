@@ -47,7 +47,7 @@ export class Camera2D {
     this.flashAlpha = Math.max(this.flashAlpha, alpha);
   }
 
-  /** Triggers a real-time WebGL2 radial refraction shockwave across the screen! */
+  /** Triggers a real-time WebGL2 radial refraction shockwave across the screen. */
   triggerShockwave(worldX: number, worldY: number): void {
     this.waveUvX = Math.max(0.05, Math.min(0.95, worldX / W));
     this.waveUvY = Math.max(0.05, Math.min(0.95, worldY / H));
@@ -67,7 +67,7 @@ export class Camera2D {
     this.targetZoom += (desired - this.targetZoom) * Math.min(1, dt * 4.5);
     this.zoom += (this.targetZoom - this.zoom) * Math.min(1, dt * 7.5);
 
-    // Dynamic Horizontal Framing + Downward Velocity Look-Ahead so hazards below are always readable!
+    // Dynamic Horizontal Framing + Downward Velocity Look-Ahead so hazards below are always readable.
     const tx = -(playerX - W / 2) * 0.052;
     const lookAheadDown = playerVy > 180 ? -Math.min(72, (playerVy - 180) * 0.095) : 0;
     this.offX += (tx - this.offX) * Math.min(1, dt * 6);
@@ -79,7 +79,7 @@ export class Camera2D {
     this.trauma = Math.max(0, this.trauma - dt * 2.35);
     const sh = this.trauma * this.trauma * this.shakeScale;
 
-    // Coherent Perlin/fbm 1D shake — weighty & physical at 120Hz, zero high-frequency static buzz!
+    // Coherent Perlin/fbm 1D shake — weighty & physical at 120Hz, zero high-frequency static buzz.
     this.shakeX = fbm1D(this.noiseTime, 11) * sh * 22 + this.kickX;
     this.shakeY = fbm1D(this.noiseTime, 97) * sh * 22 + this.kickY;
     this.rot = fbm1D(this.noiseTime * 0.8, 173) * sh * 0.026;

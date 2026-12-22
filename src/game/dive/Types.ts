@@ -1,5 +1,5 @@
 import { rpg } from '../../rpg/Progression';
-import type { Moves } from '../../world/ChunkGenerator';
+import type { Moves } from '../../world/Entities';
 
 export interface Projectile extends Moves {
   x: number;

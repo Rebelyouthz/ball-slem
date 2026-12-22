@@ -5,11 +5,12 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import { BOSS_ROSTER, makePlatform } from '../../world/ChunkGenerator';
-import type { BossEntity, Platform } from '../../world/ChunkGenerator';
+import { makePlatform } from '../../world/ChunkGenerator';
+import { BOSS_ROSTER, BossEntity, Platform } from '../../world/Entities';
 import { findFreeY } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
 import { announceBossLoot } from '../RunRewards';
@@ -84,12 +85,12 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
     fx.spawnText(b.x, b.y - 54, `Fas ${b.phase}`, '#ff3358', 21);
     spawnArenaPlatform(sim, makePlatform(sim.rng, W / 2 - 110, H + 40, 220, 'bounce', sim.depth));
 
-    // Dr. Kaelen drops emergency Bio-Heal & TNT support during Final Boss Overseer-9 Omega!
+    // Dr. Kaelen drops emergency Bio-Heal & TNT support during Final Boss Overseer-9 Omega.
     if (b.tier === 5) {
       sim.pickups.push({ x: W / 2, y: p.y - 90, kind: 'heal', anim: 0 });
       rpg.addPlasma(60);
     }
-    // Prism-Seraph activates 3 Mirror Bodies on Phase 2 & 3!
+    // Prism-Seraph activates 3 Mirror Bodies on Phase 2 & 3.
     if (b.tier === 4) {
       b.trueCloneIdx = sim.rng.int(0, 2);
       b.clonePositions = [
@@ -104,7 +105,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
   b.stateTimer -= wDt;
   const speedMult = 1 + (b.phase - 1) * 0.26;
 
-  // ★ BESPOKE BOSS MECHANIC A: VULCAN-CORE & OVERSEER-9 ROTATING 4-BEAM MAGMA LASER CROSS! ★
+  // Vulkansmeden and Overseer-9: four turning beams.
   if ((b.tier === 3 && b.phase >= 2) || (b.tier === 5 && b.phase >= 3)) {
     b.laserAngle += (0.85 + b.phase * 0.18) * wDt;
     const beamCount = b.tier === 5 ? 2 : 4;
@@ -124,7 +125,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
     }
   }
 
-  // ★ BESPOKE BOSS MECHANIC B: CRYO-MATRIARCH BOUNCY ELASTIC ICE WEBS! ★
+  // Kryomatriarken: nets of ice that throw Vex back up.
   if (b.tier === 1) {
     for (let i = b.cryoWebs.length - 1; i >= 0; i--) {
       const web = b.cryoWebs[i];
@@ -144,7 +145,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
     }
   }
 
-  // ★ BESPOKE BOSS MECHANIC C: ALCHEMIST COLOSSUS RISING TOXIC ACID TIDE! ★
+  // Alkemistkolossen: the acid rises.
   if (b.tier === 2) {
     const targetAcid = b.actionState === 'acid_surge' ? 115 + b.phase * 22 : 34;
     b.acidLevel += (targetAcid - b.acidLevel) * Math.min(1, wDt * 2.5);
@@ -155,7 +156,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
     }
   }
 
-  // ★ BESPOKE BOSS MECHANIC D: PRISM-SERAPH MIRROR CLONES! ★
+  // Prismaserafen: see-through copies.
   if (b.tier === 4 && b.phase >= 2) {
     b.clonePositions.forEach((cl, idx) => {
       if (!cl.alive) return;
@@ -164,7 +165,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
         b.x += (cl.x - b.x) * Math.min(1, dt * 6);
         b.y += (cl.y - b.y) * Math.min(1, dt * 6);
       } else if (Math.hypot(p.x - cl.x, p.y - cl.y) < p.r + 42) {
-        // Shatter mirror decoy for free bounce & plasma!
+        // Shatter mirror decoy for free bounce & plasma.
         cl.alive = false;
         p.vy = -stats.jumpVel * 1.2;
         rpg.addPlasma(25);
@@ -196,7 +197,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
         b.vx = (p.x >= b.x ? 1 : -1) * 540 * speedMult;
         b.stateTimer = 1.2;
       } else if (b.tier === 1) {
-        // Cryo-Matriarch spins a new Bouncy Cryo-Web + fires Stompable Cryo-Orbs!
+        // Cryo-Matriarch spins a new Bouncy Cryo-Web + fires Stompable Cryo-Orbs.
         b.actionState = 'laser_sweep';
         b.stateTimer = 0.85;
         if (b.cryoWebs.length < 2) {
@@ -208,7 +209,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
         }
         sfx.playCrystalBreak(b.x);
       } else if (b.tier === 2) {
-        // Alchemist Colossus triggers Rising Acid Surge + drops floating TNT barrel!
+        // Alchemist Colossus triggers Rising Acid Surge + drops floating TNT barrel.
         b.actionState = 'acid_surge';
         b.stateTimer = 2.4;
         const tntPlat = spawnArenaPlatform(sim, 
@@ -309,15 +310,13 @@ const BOSS_CONTRACTS = ['c_boss1', 'c_boss2'];
 /** How long a beaten boss burns before it blows up. */
 const WRECK_TIME = 1.25;
 
-/** The last hit: the rewards are given at once, while the wreck gets its own moment. */
+/** The last hit. What was won is saved at once, but no card or chest covers the wreck before it has blown up. */
 function beatBoss(sim: GameSimulation, b: BossEntity): void {
   sim.activeBoss = null;
   sim.wreck = b;
   b.dying = WRECK_TIME;
   b.stateTimer = 0;
   b.vx = 0;
-  // Nothing may hurt Vex between the win and the report.
-  sim.player.invulnTimer = Math.max(sim.player.invulnTimer, WRECK_TIME + 0.6);
   for (const pj of sim.projectiles) if (!pj.fromPlayer) pj.life = 0;
   sfx.playExplosion(b.x, false);
   cam.addTrauma(0.7);
@@ -341,7 +340,6 @@ function beatBoss(sim: GameSimulation, b: BossEntity): void {
   rpg.sp += 2;
   rpg.gems += 55;
   sim.score += 1800 + b.tier * 600;
-  gainXP(sim, 180 + b.tier * 60);
   addFever(sim, 65);
   const relic = rpg.grantRandomRelic();
   const blueprint = slimeware.discoverRandomBlueprint();
@@ -351,9 +349,12 @@ function beatBoss(sim: GameSimulation, b: BossEntity): void {
   fx.spawnText(b.x, b.y - 32, `${b.name} besegrad`, '#fde047', 21);
   bus.emit('boss:defeated', undefined);
 
-  if (!endsTheStory(sim, b)) {
+  bus.emit('hud:dirty', undefined);
+  b.whenGone = () => {
+    if (endsTheStory(sim, b)) return;
     rpg.rollRelicDraftChoices(3);
     if (relic) announceBossLoot(b.name, relic, shards, blueprint);
+    gainXP(sim, 180 + b.tier * 60);
     bus.emit('comms:show', {
       speaker: 'Dr Kaelen',
       avatar: 'DK',
@@ -361,8 +362,7 @@ function beatBoss(sim: GameSimulation, b: BossEntity): void {
       dur: 5.5,
       tone: 'kaelen',
     });
-  }
-  bus.emit('hud:dirty', undefined);
+  };
 }
 
 /** The overseer, the first time. After that the dive goes on for ever. */
@@ -377,6 +377,8 @@ export function updateWreck(sim: GameSimulation, wDt: number): void {
   b.fromX = b.x;
   b.fromY = b.y;
   b.dying -= wDt;
+  // Nothing may hurt Vex between the win and the report.
+  sim.player.invulnTimer = Math.max(sim.player.invulnTimer, 0.8);
   b.y += (20 + (WRECK_TIME - b.dying) * 60) * wDt;
   if (b.hurtTimer > 0) b.hurtTimer -= wDt;
   b.stateTimer -= wDt;
@@ -408,6 +410,7 @@ function blowUp(sim: GameSimulation, b: BossEntity): void {
   fx.spawnGibs(b.x, b.y, 34, '#64748b', '#f97316');
   fx.spawnParticles(b.x, b.y, 80, '#fde047', 460, 6.2, 380, false, null, Math.PI * 2, true);
   spawnGoldCoins(sim, b.x, b.y, 10 + b.tier * 3);
+  b.whenGone?.();
 
   if (!endsTheStory(sim, b)) return;
   saveStore.data.runsPlayed++;

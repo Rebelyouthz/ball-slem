@@ -1,9 +1,12 @@
 import { sfx } from '../../audio/AudioEngine';
 import { input } from '../../input/InputManager';
-import { RELIC_CATALOG, RelicDef, rpg, saveStore, SHOP_ITEMS } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
+import { RELIC_CATALOG, RelicDef } from '../../rpg/catalog/Relics';
+import { SHOP_ITEMS } from '../../rpg/catalog/Shop';
 import { getRelicStatLines, getShopStatLines } from '../../rpg/StatLines';
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import { BOSS_ROSTER } from '../../world/ChunkGenerator';
+import { BOSS_ROSTER } from '../../world/Entities';
 import { art, tagArt } from '../Art';
 import { hints, meter, num, statList } from '../html';
 import { icon } from '../Icons';

@@ -1,5 +1,5 @@
 import { ZONES } from '../../core/Constants';
-import type { Platform, PlatformType } from '../../world/ChunkGenerator';
+import type { Platform, PlatformType } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
 import { drawSpots } from './Goo';
 import { BAKE, makeCanvas, worldArt, WorldPicture, rrect } from './WorldArt';

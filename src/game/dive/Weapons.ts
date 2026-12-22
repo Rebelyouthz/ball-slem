@@ -8,7 +8,7 @@ import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { coach } from '../../ui/TutorialCoach';
-import type { Enemy } from '../../world/ChunkGenerator';
+import type { Enemy } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { damageBoss } from './Bosses';
 import { killEnemy } from './Enemies';
@@ -21,7 +21,7 @@ export function updateAimAngle(sim: GameSimulation): void {
     p.aimAngle = Math.atan2(input.aimY, input.aimX);
     return;
   }
-  // Kiroshi Smart-Lock: automatically tracks the closest threat below or around Vex!
+  // Kiroshi Smart-Lock: automatically tracks the closest threat below or around Vex.
   let bestAng = Math.PI / 2; // Default straight down (Gunboots ready!)
   let bestScore = 440;
   if (sim.activeBoss) {
@@ -62,7 +62,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
   const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0);
   const ang = p.aimAngle;
 
-  // ★ PHYSICAL GUNBOOTS RECOIL PROPULSION (Gentle nudge on starter pistol -> strong lift on Shotgun/Railgun!) ★
+  // The recoil lifts Vex: a nudge from the pistol, a real push from the shotgun and the railgun.
   if (!p.onGround) {
     const evoBonus = 0.72 + storyRewards.computeVisualEvolutionTier() * 0.12;
     const recoilPush = 195 * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
@@ -93,23 +93,23 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
       fx.spawnParticles(mx, my, 4, bulletCol, 170, 2.8, 120, false, ang, 0.38);
       fx.spawnGibs(ox, oy, 1, '#94a3b8', '#cbd5e1');
       if (pMk <= 2) {
-        // Humble single-shot starter 9mm Gruvpistol!
+        // Humble single-shot starter 9mm Gruvpistol.
         fireProjectile(sim, mx, my, ang, dmg, 'pellet', bulletCol, bulletSpd);
       } else if (pMk <= 4) {
-        // Upgraded Taktisk Dubbel-Pistol!
+        // Upgraded Taktisk Dubbel-Pistol.
         const px = -Math.sin(ang) * 4;
         const py = Math.cos(ang) * 4;
         fireProjectile(sim, mx + px, my + py, ang - 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
         fireProjectile(sim, mx - px, my - py, ang + 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
       } else {
-        // MK.5 Guld-Magnum Tri-Burst!
+        // MK.5 Guld-Magnum Tri-Burst.
         fireProjectile(sim, mx, my, ang, dmg * 0.95, 'pellet', '#fde047', bulletSpd + 60);
         fireProjectile(sim, mx, my, ang - 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
         fireProjectile(sim, mx, my, ang + 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
       }
     } else if (sw.weaponKind === 'shotgun') {
       fx.spawnParticles(mx, my, 8, '#fb923c', 230, 3.6, 180, false, ang, 0.72);
-      // Eject glowing brass shell casing sideways!
+      // Eject glowing brass shell casing sideways.
       fx.spawnGibs(ox, oy, 1, '#fbbf24', '#f59e0b');
       for (let i = -2; i <= 2; i++) {
         fireProjectile(sim, mx, my, ang + i * 0.11, dmg, 'pellet', '#fb923c', 760);
@@ -129,7 +129,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
       damageAlongRay(sim, mx, my, endX, endY, dmg);
     } else if (sw.weaponKind === 'monowire') {
       fx.spawnSlash(ox + Math.cos(ang) * 48, oy + Math.sin(ang) * 48, '#ff3358', 135, ang + Math.PI / 2);
-      // Slice enemies & erase enemy projectiles in a wide cone!
+      // Slice enemies & erase enemy projectiles in a wide cone.
       for (const e of sim.enemies) {
         if (!e.dead && Math.hypot(e.x - ox, e.y - oy) < 145) {
           e.hp -= dmg * 1.25;
@@ -189,7 +189,7 @@ export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: 
 
   for (const e of sim.enemies) {
     if (!e.dead && distToSeg(e.x, e.y) < e.r + 16) {
-      e.flippedTimer = 2.0; // Pierces right through Beetle/Mech armor!
+      e.flippedTimer = 2.0; // Pierces right through Beetle/Mech armor
       e.hp -= dmg;
       e.hurtTimer = 0.24;
       fx.spawnParticles(e.x, e.y, 10, '#fde047', 220, 4, 300);

@@ -1,4 +1,4 @@
-import type { DecalSpot } from '../../world/ChunkGenerator';
+import type { DecalSpot } from '../../world/Entities';
 import { rgbOf } from '../GlowSprites';
 import { BAKE, makeCanvas } from './WorldArt';
 

@@ -1,5 +1,5 @@
 import type { StatLine } from '../rpg/StatLines';
-import type { RewardChestTier } from '../rpg/StoryAndRewards';
+import type { RewardChestTier } from '../rpg/catalog/Chests';
 
 export type LootKind = 'gold' | 'shards' | 'gems' | 'keys' | 'hp' | 'lives' | 'blueprint';
 

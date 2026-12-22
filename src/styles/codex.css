@@ -28,7 +28,7 @@
 }
 .trophy {
   display: grid;
-  grid-template-columns: 3.8rem minmax(0, 1fr) auto;
+  grid-template-columns: 4.2rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.8rem;
   padding: 0.55rem 1rem 0.55rem 0.6rem;
@@ -39,8 +39,8 @@
   contain-intrinsic-size: auto 5rem;
 }
 .trophy__medal {
-  width: 3.8rem;
-  height: 3.8rem;
+  width: 4.2rem;
+  height: 4.2rem;
 }
 .trophy__text b {
   display: block;
@@ -51,8 +51,37 @@
   line-height: 1.25;
   color: var(--text-2);
 }
-.trophy:not(.is-got) .trophy__medal {
-  filter: grayscale(1) brightness(0.42);
+/* A minted coin with what the trophy was won with on it. */
+.coin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, var(--coin-hi), var(--coin) 44%, var(--coin-lo) 100%);
+  box-shadow:
+    inset 0 0 0 0.16rem var(--coin-hi),
+    inset 0 0 0 0.34rem var(--coin-lo),
+    inset 0 -0.35rem 0.8rem rgb(0 0 0 / 0.45),
+    0 0.2rem 0.5rem rgb(0 0 0 / 0.55);
+}
+.coin--gold { --coin-hi: #ffe9a6; --coin: #d79a28; --coin-lo: #6f4309; }
+.coin--silver { --coin-hi: #f3f9fc; --coin: #93a5b0; --coin-lo: #3f4d57; }
+.coin--bronze { --coin-hi: #f4c49b; --coin: #a8683a; --coin-lo: #4f2a13; }
+.coin .art {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.14rem 0.16rem rgb(0 0 0 / 0.6));
+}
+.trophy:not(.is-got) .coin {
+  --coin-hi: #41525d;
+  --coin: #26333c;
+  --coin-lo: #131b21;
+}
+.trophy:not(.is-got) .coin .art {
+  filter: grayscale(1) brightness(0.62) contrast(1.1);
 }
 .trophy:not(.is-got) .loot {
   flex-direction: column;

@@ -1,6 +1,6 @@
 import { SHAFT_L, SHAFT_R } from './Constants';
 import { glowSprite } from '../rendering/GlowSprites';
-import type { Platform } from '../world/ChunkGenerator';
+import type { Platform } from '../world/Entities';
 
 /**
  * Zero-GC TypedArray Struct-of-Arrays (SoA) FX Pool!
@@ -383,7 +383,7 @@ export class ParticlePool {
       ctx.globalAlpha = alpha;
 
       if (spdSq > 48000 && !(this.pflags[i] & 2)) {
-        // High-velocity neon spark streak!
+        // High-velocity neon spark streak.
         ctx.strokeStyle = this.pcolor[i];
         ctx.lineWidth = Math.max(1.6, r * 0.85);
         ctx.beginPath();

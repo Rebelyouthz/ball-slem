@@ -5,7 +5,7 @@ import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
 import { coach } from '../ui/TutorialCoach';
-import type { BossEntity, Enemy, Moves } from '../world/ChunkGenerator';
+import type { BossEntity, Enemy, Moves } from '../world/Entities';
 import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
 import { LightRig } from './LightRig';

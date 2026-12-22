@@ -22,8 +22,9 @@ export class AudioEngine {
   private delayGain: GainNode | null = null;
 
   public muted = false;
-  public musicVolDb = 0; // relative offset in dB (-36 .. +6)
-  public sfxVolDb = 0;
+  /** 0 to 1, as the sliders in the settings show it. Kept here because the buses do not exist until the first click. */
+  private musicVolume = 1;
+  private effectsVolume = 1;
 
   // Sequencer state
   private nextStepTime = 0;
@@ -40,8 +41,9 @@ export class AudioEngine {
   private gemStreak = 0;
   private lastGemTime = 0;
 
-  private static dbToLinear(db: number): number {
-    return db <= -48 ? 0 : Math.pow(10, db / 20);
+  /** Ears hear volume in decibels, so halfway on the slider sounds like half and not like almost full. */
+  private static loudness(slider: number): number {
+    return slider <= 0.01 ? 0 : 10 ** ((slider - 1) * 1.6);
   }
 
   init(): void {
@@ -89,6 +91,7 @@ export class AudioEngine {
     this.delay.connect(this.delayGain);
     this.delayGain.connect(this.master);
 
+    this.setVolumes(this.musicVolume, this.effectsVolume);
     this.nextStepTime = this.ctx.currentTime + 0.05;
     this.startLookaheadScheduler();
   }
@@ -100,12 +103,17 @@ export class AudioEngine {
     }
   }
 
-  setBusVolumes(musicSlider01: number, sfxSlider01: number): void {
-    const mLin = musicSlider01 <= 0.01 ? 0 : AudioEngine.dbToLinear((musicSlider01 - 1) * 32);
-    const sLin = sfxSlider01 <= 0.01 ? 0 : AudioEngine.dbToLinear((sfxSlider01 - 1) * 32);
-    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(mLin * 0.72, this.ctx.currentTime, 0.04);
-    if (this.sfxBus && this.ctx) this.sfxBus.gain.setTargetAtTime(sLin * 0.85, this.ctx.currentTime, 0.04);
-    if (this.impactBus && this.ctx) this.impactBus.gain.setTargetAtTime(sLin * 0.95, this.ctx.currentTime, 0.04);
+  setVolumes(music: number, effects: number): void {
+    this.musicVolume = music;
+    this.effectsVolume = effects;
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const m = AudioEngine.loudness(music);
+    const e = AudioEngine.loudness(effects);
+    this.musicBus?.gain.setTargetAtTime(m * 0.72, now, 0.04);
+    this.sfxBus?.gain.setTargetAtTime(e * 0.85, now, 0.04);
+    this.impactBus?.gain.setTargetAtTime(e * 0.95, now, 0.04);
+    this.voiceBus?.gain.setTargetAtTime(e * 0.82, now, 0.04);
   }
 
   /** Sidechain ducking: dips music smoothly under heavy explosions or voice comms */
@@ -729,7 +737,7 @@ export class AudioEngine {
     o.stop(t + 0.022);
   }
 
-  /** Full Cyberpunk Dopamine Reward Fanfare: Sub-Bass Drop + Lydian Synth Arpeggio + Shimmer Bell! */
+  /** Full Cyberpunk Dopamine Reward Fanfare: Sub-Bass Drop + Lydian Synth Arpeggio + Shimmer Bell. */
   playDopamineReward(tier: 'standard' | 'epic' | 'iconic' = 'epic'): void {
     if (!this.ctx || this.muted || !this.sfxBus || !this.impactBus) return;
     this.duckMusic(0.26, 0.75);
@@ -783,7 +791,7 @@ export class AudioEngine {
     });
   }
 
-  /** Escalating Dopamine Chord Stab when hitting x5, x10, x18, x25 Combo Milestones! */
+  /** Escalating Dopamine Chord Stab when hitting x5, x10, x18, x25 Combo Milestones. */
   playComboMilestone(tier: number): void {
     if (!this.ctx || this.muted || !this.sfxBus) return;
     const t = this.ctx.currentTime;

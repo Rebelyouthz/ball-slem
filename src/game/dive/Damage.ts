@@ -5,7 +5,8 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
@@ -16,7 +17,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   if (p.invulnTimer > 0 || sim.mode !== 'playing') return;
   const stats = rpg.getStats();
 
-  // Katamari Scrap-Armor absorbs 1 hit per 3 stacks!
+  // Katamari Scrap-Armor absorbs 1 hit per 3 stacks.
   if (!bypassMirror && p.katamariStacks >= 3) {
     p.katamariStacks -= 3;
     p.invulnTimer = 0.9;
@@ -26,7 +27,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     return;
   }
 
-  // Reactive Mirror-Chrome Implant reflects hit every 12s!
+  // Reactive Mirror-Chrome Implant reflects hit every 12s.
   if (!bypassMirror && stats.sw.hasMirrorShield && p.mirrorShieldCd <= 0) {
     p.mirrorShieldCd = 12.0;
     p.invulnTimer = 1.15;
@@ -49,7 +50,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   const amount = rawAmount * stats.sw.damageTakenMult;
   rpg.hp -= amount;
   p.invulnTimer = 1.05;
-  // 4x [Krono] TIME-LORD Set-Bonus: Taking damage triggers 1.4s free Witch-Time!
+  // 4x [Krono] TIME-LORD Set-Bonus: Taking damage triggers 1.4s free Witch-Time.
   if (stats.setTimeLord) {
     p.chronoFieldTimer = Math.max(p.chronoFieldTimer, 1.4);
   }

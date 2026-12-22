@@ -1,4 +1,5 @@
-import type { ComputedSlimewareStats, CyberWeaponKind, ImplantDef } from '../slimeware/SlimewareSystem';
+import type { CyberWeaponKind, ImplantDef } from '../slimeware/Implants';
+import type { ComputedSlimewareStats } from '../slimeware/SlimewareSystem';
 import { drawGlow, rgba } from './GlowSprites';
 
 /**

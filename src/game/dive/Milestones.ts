@@ -4,7 +4,7 @@ import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { BOSS_ROSTER } from '../../world/ChunkGenerator';
+import { BOSS_ROSTER } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { spawnBiomeBoss } from './Bosses';
 import { feel } from './Moves';
@@ -52,7 +52,7 @@ export function passRecord(sim: GameSimulation): void {
   const p = sim.player;
   if (sim.depth >= 1000) achievements.unlock('ach_depth1000');
 
-  // Check Best-Depth Record Laser Line Crossing!
+  // Check Best-Depth Record Laser Line Crossing.
   if (
     !sim.passedBestRecordThisRun &&
     sim.prevBestDepthAtRunStart >= 25 &&

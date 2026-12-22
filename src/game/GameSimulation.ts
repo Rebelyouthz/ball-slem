@@ -3,27 +3,18 @@ import { H, SHAFT_W, W } from '../core/Constants';
 import { bus } from '../core/EventBus';
 import { fx } from '../core/ParticlePool';
 import { SeededRNG } from '../core/SeededRNG';
-import { softSlime } from '../physics/SoftBodySlime';
-import type { SlimeRenderState } from '../physics/SoftBodySlime';
+import { SlimeRenderState, softSlime } from '../physics/SoftBodySlime';
 import { achievements } from '../platform/Achievements';
 import { cam } from '../rendering/Camera2D';
 import type { WallSpot } from '../rendering/world/Goo';
 import type { Mood } from '../rendering/vex/Face';
-import { rpg, saveStore } from '../rpg/Progression';
+import { rpg } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import type { SimMode } from '../ui/RunFlow';
 import { coach } from '../ui/TutorialCoach';
 import { chunkDirector, makePlatform } from '../world/ChunkGenerator';
-import type {
-  BossEntity,
-  Enemy,
-  FallingIcicle,
-  Lantern,
-  Pickup,
-  Platform,
-  SecretWallRoom,
-  WorldProp,
-} from '../world/ChunkGenerator';
+import type { BossEntity, Enemy, FallingIcicle, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
 import { TrickDirector } from './Tricks';
 import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
@@ -195,7 +186,7 @@ export class GameSimulation {
     this.prevBestDepthAtRunStart = saveStore.data.bestDepth;
     this.passedBestRecordThisRun = false;
 
-    // ★ CLEAN ROGUELITE SHAFT-MOUTH START (Zero Menu Clutter — Dive Right In!) ★
+    // A dive starts at the mouth of the shaft.
     this.checkpointPhase = 'none';
     this.bridge = { y: 460, targetY: 460, openGap: SHAFT_W, triggered: false };
     this.activeBoss = null;
@@ -252,7 +243,7 @@ export class GameSimulation {
     if (daily) achievements.unlock('ach_daily');
 
     const diffId = saveStore.data.difficulty || 'standard';
-    // Clean Shaft Mouth Starter Ledge: Safe start ledge + first Wooden Chest + first bounce Spider below!
+    // Clean Shaft Mouth Starter Ledge: Safe start ledge + first Wooden Chest + first bounce Spider below.
     const startLedge = makePlatform(this.rng, W / 2 - 190, 270, 380, 'normal', 0, diffId);
     const secondLedge = makePlatform(this.rng, W / 2 - 165, 435, 330, 'normal', 0, diffId);
     this.platforms.push(startLedge, secondLedge);

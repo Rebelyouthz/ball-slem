@@ -1,5 +1,5 @@
 import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
-import type { BossEntity, CryoWeb } from '../../world/ChunkGenerator';
+import type { BossEntity, CryoWeb } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
 import { drawStamp } from './WorldArt';
 

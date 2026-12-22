@@ -5,10 +5,11 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import type { Platform } from '../../world/ChunkGenerator';
+import type { Platform } from '../../world/Entities';
 import { SLIME } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
 import { saveCheckpointSuspend } from './Checkpoints';
@@ -142,9 +143,8 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             if (!foot.holds && !p.meteorSlamActive) continue;
             p.x += foot.shift;
 
-            // ★ UNLOCKABLE TACTICAL STOMP-DASH DOWN [X / CTRL / B]:
-            //   Tier 1 shatters 'crumble' & 'ice'; Tier 2+ also shatters 'tipping' hatches + wider shockwave;
-            //   Tier 3 refunds Bio-Plasma & bursts out bonus crystals! Solid steel/rock decks never cheese-delete! ★
+            // Stomp-dash. Level 1 breaks cracked floors and ice, level 2 also hatches, with a wider blast,
+            // level 3 gives plasma back and crystals. Steel and rock always hold.
             if (p.meteorSlamActive && pl.type !== 'bounce') {
               p.meteorSlamActive = false;
               const baseBlast = stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : 130;
@@ -195,7 +195,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                 }
                 continue;
               } else {
-                // Solid platform: seismic shockwave on top of the deck without breaking the floor!
+                // Solid platform: seismic shockwave on top of the deck without breaking the floor.
                 p.y = surfY - p.r;
                 p.vy = 0;
                 landedPlat = pl;
@@ -245,7 +245,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                 cam.kickDir(0, impact * 7);
                 input.rumble(0.12 + impact * 0.2, 0.15, 55);
               }
-              // Hard landing on same platform flips armored Crystal Beetles onto their backs!
+              // Hard landing on same platform flips armored Crystal Beetles onto their backs.
               if (p.vy > 480 || saveStore.data.selectedClass === 'obsidian') {
                 for (const e of sim.enemies) {
                   if (!e.dead && e.type === 'beetle' && e.plat === pl) {

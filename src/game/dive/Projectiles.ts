@@ -5,7 +5,8 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
@@ -30,7 +31,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       continue;
     }
 
-    // Smart-Needle Kiroshi Homing!
+    // Smart-Needle Kiroshi Homing.
     if (pj.fromPlayer && pj.kind === 'smart') {
       let targetX: number | null = null;
       let targetY: number | null = null;
@@ -63,7 +64,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
     }
 
-    // Graviton Black-Hole Vortex Suction!
+    // Graviton Black-Hole Vortex Suction.
     if (pj.fromPlayer && pj.kind === 'graviton') {
       pj.vx *= Math.pow(0.94, dt * 60);
       pj.vy *= Math.pow(0.94, dt * 60);
@@ -90,7 +91,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     pj.x += pj.vx * stepDt;
     pj.y += pj.vy * stepDt;
 
-    // Wall bounce or secret wall crack!
+    // Wall bounce or secret wall crack.
     if (pj.x < SHAFT_L + pj.r || pj.x > SHAFT_R - pj.r) {
       if (pj.fromPlayer) tryCrackSecretWall(sim, pj.x < W / 2 ? 'L' : 'R', pj.y);
       if (pj.bounces > 0) {
@@ -107,7 +108,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       let hit = false;
       for (const e of sim.enemies) {
         if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
-          // Riot Mech blocks front pellets unless Graviton/Saw/flanked!
+          // Riot Mech blocks front pellets unless Graviton/Saw/flanked.
           if (e.type === 'mech' && pj.kind === 'pellet' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
             sfx.playArmorClang(e.x);
             fx.spawnParticles(pj.x, pj.y, 6, '#38e8ff', 165, 2.8, 220);
@@ -166,7 +167,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
       if (hit) sim.projectiles.splice(i, 1);
     } else {
-      // Enemy Projectile vs Player — note: Cryo-Orbs are STOMPABLE from above for aerial combos!
+      // Enemy Projectile vs Player — note: Cryo-Orbs are STOMPABLE from above for aerial combos.
       const d = Math.hypot(p.x - pj.x, p.y - pj.y);
       if (d < p.r + pj.r) {
         if (pj.kind === 'cryo' && p.vy > 20 && p.y < pj.y + 8) {

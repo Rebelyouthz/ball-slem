@@ -1,4 +1,4 @@
-import type { EnemyType } from './ChunkGenerator';
+import type { EnemyType } from './Entities';
 
 /** What a creature is made of, which decides what flies off when it is hit and what it leaves behind. */
 export interface Matter {

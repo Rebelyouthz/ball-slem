@@ -150,8 +150,11 @@ button {
   letter-spacing: 0.02em;
   color: var(--text);
 }
-.section-title .ico {
-  color: var(--accent);
+.section-title > .art {
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  margin: -0.45rem 0;
 }
 .section-title small {
   margin-left: auto;

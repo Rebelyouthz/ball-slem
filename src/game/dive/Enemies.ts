@@ -5,10 +5,11 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import type { Enemy } from '../../world/ChunkGenerator';
+import type { Enemy } from '../../world/Entities';
 import { MATTER } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
 import { updateActiveBoss, updateWreck } from './Bosses';
@@ -27,7 +28,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   const sw = stats.sw;
   const jumpHeld = input.isHeld('jump');
 
-  // Orbital Saw-Drone melee shredding!
+  // Orbital Saw-Drone melee shredding.
   const hasOrbitalSaws = sw.weaponKind === 'saw';
 
   for (const e of sim.enemies) {
@@ -43,7 +44,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       continue;
     }
 
-    // ★ 11 DISTINCT TACTICAL ENEMY STATE MACHINES (+ LAB 9 HOLO-DUMMY) ★
+    // How each kind moves and attacks.
     const dx = p.x - e.x;
     const dy = p.y - e.y;
     const dist = Math.hypot(dx, dy);
@@ -66,7 +67,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       e.x += e.vx * wDt;
       e.y = e.baseY + Math.sin(sim.time * (e.type === 'spore' ? 2.4 : 4.8) + e.x * 0.02) * 20;
       if (e.x < SHAFT_L + 28 || e.x > SHAFT_R - 28) e.vx *= -1;
-      // Bat diagonal sonic swoop when Vex passes underneath!
+      // Bat diagonal sonic swoop when Vex passes underneath.
       if (e.type === 'bat' && dist < 185 && dy > 20 && e.attackTimer <= 0) {
         e.attackTimer = 2.2;
         e.baseY += 65 * wDt;
@@ -74,7 +75,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       }
       e.attackTimer -= wDt;
     } else if (e.type === 'drone') {
-      // Magma Saw-Drone: locks red horizontal laser sight for 0.45s, then charges across shaft!
+      // Magma Saw-Drone: locks red horizontal laser sight for 0.45s, then charges across shaft.
       if (e.telegraphTimer > 0) {
         e.telegraphTimer -= wDt;
         if (e.telegraphTimer <= 0) {
@@ -94,7 +95,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         if (Math.abs(dy) < 42 && dist < 380) e.telegraphTimer = 0.48;
       }
     } else if (e.type === 'leech') {
-      // Void-Leech: homes toward Vex; latches on to drain Fever unless shaken off by Dash!
+      // Void-Leech: homes toward Vex; latches on to drain Fever unless shaken off by Dash.
       if (e.latched) {
         e.x = p.x + Math.sin(sim.time * 18) * 18;
         e.y = p.y + 12;
@@ -110,7 +111,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         e.y += Math.sin(ang) * 135 * wDt;
       }
     } else if (e.type === 'prism') {
-      // Prism-Sniper: floats & fires fast laser orbs!
+      // Prism-Sniper: floats & fires fast laser orbs.
       e.x += e.vx * wDt;
       if (e.x < SHAFT_L + 36 || e.x > SHAFT_R - 36) e.vx *= -1;
       e.attackTimer -= wDt;
@@ -127,17 +128,17 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         if (e.attackTimer <= 0 && dist < 440) {
           e.attackTimer = 2.2;
           const cryoDmg = Math.round((22 + Math.min(16, Math.floor(sim.depth / 260) * 3)) * storyRewards.getDifficulty().enemyDmgMult);
-          // Shoots STOMPABLE Cryo-Orbs!
+          // Shoots STOMPABLE Cryo-Orbs.
           fireProjectile(sim, e.x, e.y - 6, dx >= 0 ? 0 : Math.PI, cryoDmg, 'cryo', '#67e8f9', 215, 0, false);
         }
       } else if (e.type === 'mimic') {
-        // Pretends to be a crystal vein until Vex gets within 130px!
+        // Pretends to be a crystal vein until Vex gets within 130px.
         if (dist < 135) {
           e.attackTimer = 0.5;
           e.x += Math.sign(dx) * 145 * wDt;
         }
       } else if (e.flippedTimer <= 0) {
-        // Spider leap telegraph!
+        // Spider leap telegraph.
         if (e.type === 'spider' && dist < 135 && Math.abs(dy) < 40 && e.attackTimer <= 0) {
           e.attackTimer = 1.6;
           e.vx = Math.sign(dx) * 210;
@@ -157,7 +158,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       e.y += 330 * wDt;
     }
 
-    // Orbital Saw-Drone passive shred!
+    // Orbital Saw-Drone passive shred.
     if (hasOrbitalSaws && dist < p.r + e.r + 24) {
       e.hp -= stats.weaponDmg * 2.4 * dt;
       e.hurtTimer = 0.1;
@@ -167,7 +168,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       }
     }
 
-    // Player <-> Enemy Collision & Tactical Counterplay!
+    // Player <-> Enemy Collision & Tactical Counterplay.
     if (dist < p.r + e.r) {
       if (e.type === 'leech' && !e.latched && p.dashTimer <= 0 && p.vy <= 30) {
         e.latched = true;
@@ -175,7 +176,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         continue;
       }
 
-      //Parasite Auto-Hijack on Dash into Mech or Drone!
+      //Parasite Auto-Hijack on Dash into Mech or Drone.
       if (sw.wetwareKind === 'parasite' && p.dashTimer > 0 && (e.type === 'mech' || e.type === 'drone' || e.type === 'beetle')) {
         p.x = e.x;
         p.y = e.y;
@@ -191,11 +192,11 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 
       const isRazorCut = sw.hasRazorGel && (p.dashTimer > 0 || Math.hypot(p.vx, p.vy) > 540);
       const isDashKill = p.dashTimer > 0 && (stats.hasPhantomDash || isRazorCut);
-      // ★ TRUE SUPER MARIO BROS HEAD-STOMP GEOMETRY (Must land on top hemisphere of enemy's head from above!) ★
+      // A stomp has to land on the upper half, coming from above.
       const isMarioHeadStomp = p.vy > 12 && p.y + p.r * 0.38 <= e.y + 6;
       const isStomp = isMarioHeadStomp || p.meteorSlamActive || isDashKill;
 
-      // ★ TACTICAL COUNTERPLAY: ARMORED CRYSTAL BEETLE & RIOT SHIELD MECH ★
+      // Shells and shields turn some of the hits away.
       if (
         isStomp &&
         (e.type === 'beetle' || e.elite === 'shielded') &&
@@ -220,7 +221,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 
       if (isStomp) {
         const timedFlip = p.jumpBuffer > 0 || (jumpHeld && p.vy > 40);
-        // Perfect parry on charging Saw-Drone!
+        // Perfect parry on charging Saw-Drone.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
         const critMul =
           (timedFlip ? (stats.hasSupernova ? 2.15 : 1.68) : 1.0) *
@@ -260,7 +261,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         cam.kickDir(0, timedFlip ? 9 : 5);
         input.rumble(timedFlip ? 0.65 : 0.3, timedFlip ? 0.8 : 0.4, timedFlip ? 120 : 65);
 
-        // Mario Stomp Star-Burst & Shockwave Ring directly under Vex's feet!
+        // A burst and a ring right under Vex.
         const footY = e.y - e.r * 0.5;
         fx.spawnParticles(e.x, footY, timedFlip ? 18 : 10, '#fde047', 240, 4.2, 180, false, null, Math.PI * 2, true);
         if (timedFlip) {
@@ -314,7 +315,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   }
   prune(sim.enemies, enemyStays);
 
-  // ★ 6 MULTI-PHASE BIOME BOSSES ★
+  // Bosses take hits here too.
   if (sim.activeBoss) {
     updateActiveBoss(sim, dt, wDt, stats);
   }
@@ -341,7 +342,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   slimeware.coolOverheat(20);
 
   const stats = rpg.getStats();
-  // 4x [Magma] SUPERNOVA Set-Bonus: Every 4th kill erupts in a thermal blast!
+  // 4x [Magma] SUPERNOVA Set-Bonus: Every 4th kill erupts in a thermal blast.
   if (stats.setSupernovaLava && sim.kills % 4 === 0) {
     fx.spawnShockwave(e.x, e.y, '#f97316', 145);
     for (const other of sim.enemies) {
@@ -374,7 +375,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
     (rpg.hasRelic('rel_vamp') && timedFlip ? (rpg.feverTimer > 0 ? 14 : 8) : 0);
   if (healAmt > 0) rpg.hp = Math.min(rpg.maxHp, rpg.hp + healAmt);
 
-  // Acid Crawler / Acid Nova Relic poison explosion!
+  // Acid Crawler / Acid Nova Relic poison explosion.
   if (e.type === 'crawler' || rpg.hasRelic('rel_acid_nova')) {
     fx.spawnShockwave(e.x, e.y, '#84cc16', 110);
     if (rpg.hasRelic('rel_acid_nova')) {

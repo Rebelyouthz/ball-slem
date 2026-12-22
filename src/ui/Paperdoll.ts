@@ -1,8 +1,9 @@
 import wallUrl from '../assets/art/zone-mine.webp';
 import { drawGlow, flicker, rgba } from '../rendering/GlowSprites';
 import { SlimeActor } from '../rendering/SlimeActor';
-import { ImplantDef, slimeware, SlimewareSlot } from '../slimeware/SlimewareSystem';
-import type { SlimeClassId } from '../rpg/Progression';
+import type { ImplantDef, SlimewareSlot } from '../slimeware/Implants';
+import { slimeware } from '../slimeware/SlimewareSystem';
+import type { SlimeClassId } from '../rpg/catalog/Species';
 
 export type DollMode = 'genetics' | 'armory' | 'ripper' | 'species';
 
@@ -15,6 +16,12 @@ const SLOT_POINT: Record<SlimewareSlot, readonly [number, number]> = {
   optics: [0.72, -0.3],
   wetware: [0.4, 0.62],
 };
+
+/** How much of the frame the figure fills. The tank needs room around it. */
+const SIZE_OF: Record<DollMode, number> = { genetics: 0.4, armory: 0.25, ripper: 0.24, species: 0.27 };
+/** The tank in body units: half its width and its height. */
+const TANK_R = 37;
+const TANK_H = 84;
 
 const SHOTS = 40;
 const BITS = 90;
@@ -265,11 +272,11 @@ export class Paperdoll {
 
   private scale(): number {
     const fit = Math.min(this.h, this.w * 1.2);
-    return (fit * (this.mode === 'armory' ? 0.25 : this.mode === 'genetics' ? 0.4 : 0.33)) / 40;
+    return (fit * SIZE_OF[this.mode]) / 40;
   }
 
   private floor(): number {
-    return this.h * (this.mode === 'ripper' ? 0.68 : this.mode === 'genetics' ? 0.82 : 0.72);
+    return this.h * (this.mode === 'ripper' ? 0.68 : this.mode === 'genetics' ? 0.82 : this.mode === 'species' ? 0.77 : 0.72);
   }
 
   private vexX(): number {
@@ -339,8 +346,8 @@ export class Paperdoll {
     }
 
     // Pedestal: a machined drum seen slightly from above.
-    const rx = scale * 30;
-    const ry = scale * 7.4;
+    const rx = scale * (this.mode === 'species' ? TANK_R * 1.24 : 30);
+    const ry = rx * 0.247;
     const top = floor + scale * 0.4;
     const drum = scale * (this.mode === 'armory' ? 4 : 11);
     const side = g.createLinearGradient(x - rx, 0, x + rx, 0);
@@ -382,48 +389,126 @@ export class Paperdoll {
     g.fillRect(0, 0, w, h);
   }
 
+  /** A sleeping sibling floats in a lit glass cylinder. Drawn in two halves with the figure between. */
   private drawTank(x: number, floor: number, scale: number, front: boolean): void {
     const { ctx } = this;
-    const rx = scale * 26;
-    const top = floor - scale * 58;
+    const rx = scale * TANK_R;
+    const ry = rx * 0.2;
+    const top = floor - scale * TANK_H;
+    const base = floor + scale * 2.4;
+    const cylinder = (r: number, y0: number, y1: number) => {
+      ctx.beginPath();
+      ctx.ellipse(x, y0, r, r * 0.2, 0, Math.PI, 0);
+      ctx.lineTo(x + r, y1);
+      ctx.ellipse(x, y1, r, r * 0.2, 0, 0, Math.PI);
+      ctx.closePath();
+    };
+
     if (!front) {
       const g = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
-      g.addColorStop(0, rgba(this.accent, 0.34));
-      g.addColorStop(0.5, rgba(this.accent, 0.1));
-      g.addColorStop(1, rgba(this.accent, 0.3));
+      g.addColorStop(0, rgba(this.accent, 0.42));
+      g.addColorStop(0.22, rgba(this.accent, 0.14));
+      g.addColorStop(0.5, rgba(this.accent, 0.08));
+      g.addColorStop(0.78, rgba(this.accent, 0.13));
+      g.addColorStop(1, rgba(this.accent, 0.4));
       ctx.fillStyle = g;
-      ctx.fillRect(x - rx, top, rx * 2, floor - top);
+      cylinder(rx, top, base);
+      ctx.fill();
+      // Light falls in from the lid and fades on the way down.
+      const beam = ctx.createLinearGradient(0, top, 0, base);
+      beam.addColorStop(0, rgba(this.accent, 0.42));
+      beam.addColorStop(0.55, rgba(this.accent, 0.07));
+      beam.addColorStop(1, rgba(this.accent, 0.2));
+      ctx.fillStyle = beam;
+      cylinder(rx * 0.98, top, base);
+      ctx.fill();
+
+      const level = top + scale * 9 + Math.sin(this.time * 1.3) * scale * 0.5;
+      ctx.fillStyle = rgba(this.accent, 0.3);
+      ctx.beginPath();
+      ctx.ellipse(x, level, rx * 0.985, ry * 0.9, Math.sin(this.time * 0.9) * 0.012, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(240,255,250,0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 14; i++) {
-        const p = (this.time * (0.12 + (i % 4) * 0.035) + i * 0.137) % 1;
-        const bx = x + Math.sin(i * 2.4 + p * 5) * rx * 0.8;
-        drawGlow(ctx, '#dffcf0', bx, floor - p * (floor - top), 2.5 + (i % 3) * 1.4, 0.55 * Math.sin(p * Math.PI));
+      for (let i = 0; i < 18; i++) {
+        const p = (this.time * (0.09 + (i % 5) * 0.028) + i * 0.137) % 1;
+        const bx = x + Math.sin(i * 2.4 + p * 5 + this.time * 0.2) * rx * 0.8;
+        const by = base - p * (base - level);
+        const r = scale * (0.7 + (i % 4) * 0.36) * (0.7 + p * 0.5);
+        const a = Math.min(1, p * 6) * Math.min(1, (1 - p) * 9);
+        ctx.strokeStyle = `rgba(226,255,244,${0.5 * a})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        ctx.stroke();
+        drawGlow(ctx, '#dffcf0', bx - r * 0.35, by - r * 0.35, r * 0.9, 0.7 * a);
       }
       ctx.globalCompositeOperation = 'source-over';
       return;
     }
-    // Glass: bright edges, one tall reflection, steel collars.
-    ctx.strokeStyle = 'rgba(214,240,246,0.5)';
-    ctx.lineWidth = 1.6;
+
+    // Glass: bright where it curves away, one tall and one thin reflection.
+    const glass = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
+    glass.addColorStop(0, 'rgba(226,246,250,0.5)');
+    glass.addColorStop(0.05, 'rgba(226,246,250,0.1)');
+    glass.addColorStop(0.1, 'rgba(255,255,255,0.03)');
+    glass.addColorStop(0.13, 'rgba(255,255,255,0.24)');
+    glass.addColorStop(0.22, 'rgba(255,255,255,0.12)');
+    glass.addColorStop(0.24, 'rgba(255,255,255,0)');
+    glass.addColorStop(0.84, 'rgba(255,255,255,0)');
+    glass.addColorStop(0.87, 'rgba(255,255,255,0.13)');
+    glass.addColorStop(0.9, 'rgba(255,255,255,0.02)');
+    glass.addColorStop(1, 'rgba(226,246,250,0.44)');
+    ctx.fillStyle = glass;
+    cylinder(rx, top, base);
+    ctx.fill();
+
+    this.collar(x, base + scale * 1.6, rx * 1.09, scale * 6);
+    this.collar(x, top - scale * 6, rx * 1.09, scale * 8);
+    // Lid
+    const lid = ctx.createRadialGradient(x - rx * 0.3, top - scale * 7.4, 0, x, top - scale * 6, rx * 1.1);
+    lid.addColorStop(0, '#6f8796');
+    lid.addColorStop(1, '#1b2831');
+    ctx.fillStyle = lid;
     ctx.beginPath();
-    ctx.moveTo(x - rx, top);
-    ctx.lineTo(x - rx, floor);
-    ctx.moveTo(x + rx, top);
-    ctx.lineTo(x + rx, floor);
+    ctx.ellipse(x, top - scale * 6, rx * 1.09, rx * 0.218, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(196,222,234,0.55)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.1)';
-    ctx.fillRect(x - rx * 0.82, top + 4, rx * 0.16, floor - top - 8);
-    ctx.fillRect(x - rx * 0.6, top + 4, rx * 0.05, floor - top - 8);
-    const steel = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
-    steel.addColorStop(0, '#111a20');
-    steel.addColorStop(0.3, '#566c7a');
-    steel.addColorStop(0.55, '#26343e');
-    steel.addColorStop(1, '#0b1216');
+  }
+
+  /** A steel ring with bolts and a strip of light, seen slightly from above. */
+  private collar(x: number, y: number, r: number, h: number): void {
+    const { ctx } = this;
+    const steel = ctx.createLinearGradient(x - r, 0, x + r, 0);
+    steel.addColorStop(0, '#0c1418');
+    steel.addColorStop(0.24, '#6c8595');
+    steel.addColorStop(0.42, '#31424d');
+    steel.addColorStop(0.74, '#3d515d');
+    steel.addColorStop(1, '#090f13');
     ctx.fillStyle = steel;
-    ctx.fillRect(x - rx * 1.1, top - scale * 6, rx * 2.2, scale * 7);
-    ctx.fillRect(x - rx * 1.1, floor - scale * 1.5, rx * 2.2, scale * 5);
-    ctx.fillStyle = rgba(this.accent, 0.9);
-    ctx.fillRect(x - rx * 0.8, top - scale * 2, rx * 1.6, 2);
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.2, 0, Math.PI, 0, true);
+    ctx.lineTo(x + r, y + h);
+    ctx.ellipse(x, y + h, r, r * 0.2, 0, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.4, h * 0.13);
+    ctx.strokeStyle = rgba(this.accent, 0.9);
+    ctx.beginPath();
+    ctx.ellipse(x, y + h * 0.78, r, r * 0.2, 0, Math.PI * 0.03, Math.PI * 0.97);
+    ctx.stroke();
+    ctx.fillStyle = '#0a1116';
+    for (let i = 1; i < 8; i++) {
+      const a = (i / 8) * Math.PI;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * r, y + h * 0.36 + Math.sin(a) * r * 0.2, Math.max(1, h * 0.09), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // ---------------------------------------------------------------- Ripperdoc

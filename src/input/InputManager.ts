@@ -117,7 +117,7 @@ export class InputManager {
       if (!was) {
         if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') this.queue('jump');
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.queue('dash');
-        // Separate Meteor Dive (Ctrl / X) from Down/Fast-Fall (S / ArrowDown) so players never accidentally smash floors!
+        // Separate Meteor Dive (Ctrl / X) from Down/Fast-Fall (S / ArrowDown) so players never accidentally smash floors.
         if (e.code === 'KeyX' || e.code === 'ControlLeft' || e.code === 'ControlRight') this.queue('slam');
         if (e.code === 'KeyQ') {
           this.queue('grapple');
@@ -225,6 +225,7 @@ export class InputManager {
   }
 
   setProfileOverride(profile: ControllerProfileOverride): void {
+    if (profile === this.profileOverride) return;
     this.profileOverride = profile;
     if (profile === 'kb') this.setDevice('kb');
     else if (profile === 'ally') this.setDevice('ally');
@@ -274,7 +275,7 @@ export class InputManager {
     this.queuedPress[action] = true;
   }
 
-  /** Radial analog deadzone + fine-control curve: preserves full 360° precision without axis-snapping! */
+  /** Radial analog deadzone + fine-control curve: preserves full 360° precision without axis-snapping. */
   private radialDeadzone(x: number, y: number, deadzone = 0.14): [number, number, number] {
     const mag = Math.hypot(x, y);
     if (mag < deadzone) return [0, 0, 0];
@@ -305,7 +306,7 @@ export class InputManager {
     return dirs[Math.max(0, Math.min(7, step))] || [0, 0];
   }
 
-  /** Called once per animation frame in FixedLoop; normalizes ROG Ally X, PS4 DS4, iPega HID/XInput & KB+Mouse! */
+  /** Called once per animation frame in FixedLoop; normalizes ROG Ally X, PS4 DS4, iPega HID/XInput & KB+Mouse. */
   poll(rawDt: number, playerX: number, playerY: number): void {
     for (const k in this.justPressedFrame) this.justPressedFrame[k as ActionName] = false;
     for (const k in this.queuedPress) {
@@ -358,7 +359,7 @@ export class InputManager {
       // Left Analog Stick (axes 0, 1 on all XInput, PS4, ROG Ally X & iPega models)
       const [lx, ly, lMag] = this.radialDeadzone(gp.axes[0] || 0, gp.axes[1] || 0, 0.17);
 
-      // Right Analog Stick: standard uses axes[2],[3]; raw DS4 / iPega HID Z-Rz often puts RY on axes[5] (or axes[3])!
+      // Right Analog Stick: standard uses axes[2],[3]; raw DS4 / iPega HID Z-Rz often puts RY on axes[5] (or axes[3]).
       const rawRx = gp.axes[2] || 0;
       const rawRy =
         (isRawPS4 || isIpegaHid) && gp.axes.length >= 6 && Math.abs(gp.axes[5] || 0) > Math.abs(gp.axes[3] || 0)
@@ -372,7 +373,7 @@ export class InputManager {
       const bPressed = (idx: number, thresh = 0.42) =>
         !!gp!.buttons[idx] && (gp!.buttons[idx].pressed || gp!.buttons[idx].value > thresh);
 
-      // D-Pad: Standard buttons 12..15 + iPega/DS4 axes[6]/[7] + POV Hat axes[9] fallback!
+      // D-Pad: Standard buttons 12..15 + iPega/DS4 axes[6]/[7] + POV Hat axes[9] fallback.
       let dpadX = (bPressed(15) ? 1 : 0) - (bPressed(14) ? 1 : 0);
       let dpadY = (bPressed(13) ? 1 : 0) - (bPressed(12) ? 1 : 0);
       if (dpadX === 0 && dpadY === 0 && gp.axes.length >= 8 && gp.mapping !== 'standard') {
@@ -393,7 +394,7 @@ export class InputManager {
         this.setDevice(devType);
       }
 
-      // Normalize Face, Shoulder, Trigger & System Buttons across ROG Ally X / Xbox, PS4 (Standard & Raw DInput), and iPega (XInput & Android HID)!
+      // Normalize Face, Shoulder, Trigger & System Buttons across ROG Ally X / Xbox, PS4 (Standard & Raw DInput), and iPega (XInput & Android HID).
       let btnSouth = false; // Jump / Confirm (A / Cross)
       let btnEast = false;  // Meteor Slam / Back (B / Circle)
       let btnWest = false;  // Vector-Dash (X / Square)
@@ -488,7 +489,7 @@ export class InputManager {
       latchEdge('dpL', dpadX < -0.5, 'menuLeft');
       latchEdge('dpR', dpadX > 0.5, 'menuRight');
 
-      // Smooth analog stick menu navigation with repeat timer!
+      // Smooth analog stick menu navigation with repeat timer.
       if (this.menuStickCooldown > 0) this.menuStickCooldown -= rawDt;
       if (this.menuStickCooldown <= 0 && lMag > 0.55) {
         if (Math.abs(lx) > Math.abs(ly)) {
@@ -510,7 +511,7 @@ export class InputManager {
       this.moveY /= mLen;
     }
 
-    // ★ 360° LIVE AIMING: Right Stick (Ally X / PS4 / iPega) -> Live Mouse Cursor (KB+Mouse) -> Kiroshi Auto-Lock! ★
+    // Aim: right stick first, then the mouse, then the nearest target.
     if (rMag > 0.2) {
       const rl = Math.hypot(rAimX, rAimY) || 1;
       this.aimX = rAimX / rl;

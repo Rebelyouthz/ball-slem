@@ -1,5 +1,5 @@
 import { H } from '../../core/Constants';
-import type { Enemy, FallingIcicle, Platform, WorldProp } from '../../world/ChunkGenerator';
+import type { Enemy, FallingIcicle, Platform, WorldProp } from '../../world/Entities';
 
 /**
  * Drops what has left the shaft without making a new list. These run every tick, and a fresh

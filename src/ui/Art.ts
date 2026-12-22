@@ -1,6 +1,6 @@
-import type { AchievementDef } from '../platform/Achievements';
-import type { DifficultyId, RewardChestTier } from '../rpg/StoryAndRewards';
-import type { SynergyTag } from '../rpg/Progression';
+import type { RewardChestTier } from '../rpg/catalog/Chests';
+import type { DifficultyId } from '../rpg/catalog/Difficulty';
+import type { SynergyTag } from '../rpg/catalog/Relics';
 import { artUrl } from '../assets/artFiles';
 import { icon, IconName } from './Icons';
 
@@ -38,13 +38,6 @@ const DIFFICULTY_FILE: Record<DifficultyId, string> = {
 
 export function difficultyArt(id: DifficultyId, cls = ''): string {
   return art(DIFFICULTY_FILE[id], cls);
-}
-
-/** Bosses give gold, the hard feats silver, everything else bronze. */
-export function trophyArt(def: AchievementDef, cls = ''): string {
-  const gold = def.id.startsWith('ach_boss') || ['ach_omega', 'ach_heat1', 'ach_combo25'].includes(def.id);
-  const silver = ['ach_combo10', 'ach_combo18', 'ach_mk5', 'ach_maxchrome', 'ach_set4', 'ach_relics6', 'ach_depth1000', 'ach_class2'];
-  return art(gold ? 'medal_gold' : silver.includes(def.id) ? 'medal_silver' : 'medal_bronze', cls, 'trophy');
 }
 
 /** Fetches pictures ahead of time so a ceremony never opens on an empty frame. */

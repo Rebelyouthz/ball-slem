@@ -7,7 +7,8 @@ import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import type { Mood } from '../../rendering/vex/Face';
 import { TIER_COLORS } from '../../rendering/vex/shared';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import type { GameSimulation } from '../GameSimulation';
 import { SWING_SECONDS, letGo, stepSwing, throwLine } from '../Swing';
 import type { TrickResult, TrickTrigger } from '../Tricks';
@@ -87,7 +88,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
 
 export function tryStickyGrapple(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
-  // 1. If Parasite Hijack Wetware equipped & an enemy/mech is close, HIJACK IT!
+  // 1. If Parasite Hijack Wetware equipped & an enemy/mech is close, HIJACK IT.
   if (stats.sw.wetwareKind === 'parasite') {
     for (const e of sim.enemies) {
       if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
@@ -105,7 +106,7 @@ export function tryStickyGrapple(sim: GameSimulation, stats: Stats): void {
     }
   }
 
-  // 2. Grapple to closest Lantern or upper platform ledge!
+  // 2. Grapple to closest Lantern or upper platform ledge.
   let bestX = 0;
   let bestY = 0;
   let bestD = 290;

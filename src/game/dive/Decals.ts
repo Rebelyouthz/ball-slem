@@ -1,4 +1,4 @@
-import type { Platform } from '../../world/ChunkGenerator';
+import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 
 const MOST_SPOTS = 24;

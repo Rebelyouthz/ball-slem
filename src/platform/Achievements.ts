@@ -5,7 +5,7 @@ export interface AchievementDef {
   icon: string;
 }
 
-/** ★ FULL 35 STEAM-READY ACHIEVEMENTS ROSTER ★ */
+/** Every trophy, with the reward it pays once. */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'ach_chrome',     title: 'Första kromet',          desc: 'Operera in ditt första implantat', icon: '🦿' },
   { id: 'ach_mk5',        title: 'Mästerkirurgi',       desc: 'Trimma ett implantat till MK 5', icon: '🔧' },

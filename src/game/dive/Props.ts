@@ -5,11 +5,12 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { coach } from '../../ui/TutorialCoach';
-import type { WorldProp } from '../../world/ChunkGenerator';
+import type { WorldProp } from '../../world/Entities';
 import { maxTilt, railEase } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
 import {
@@ -34,7 +35,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
     // Drops run fast at first and slower the longer they get.
     for (const s of pl.spots) if (s.drip < s.maxDrip) s.drip += (0.6 + (s.maxDrip - s.drip) * 0.9) * dt;
 
-    // Laser Gate Hazard pulsing on platforms!
+    // Laser Gate Hazard pulsing on platforms.
     if (pl.hasLaserGate && !pl.broken) {
       pl.laserPhase = (pl.laserPhase || 0) + wDt * 2.6;
       const laserHot = Math.sin(pl.laserPhase) > 0.35;
@@ -142,7 +143,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       continue;
     }
     if (pr.type === 'autodoc') {
-      // Street-Autodoc in shaft: press Interact [Y / E] when close or touch it to heal + open Ripperdoc!
+      // Street-Autodoc in shaft: press Interact [Y / E] when close or touch it to heal + open Ripperdoc.
       if (!pr.used && Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 28) {
         pr.used = true;
         rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
@@ -174,7 +175,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
   }
   prune(sim.worldProps, propStays);
 
-  // Secret Wall Alcoves!
+  // Secret Wall Alcoves.
   for (const sc of sim.secrets) {
     if (sc.crackedOpen && !sc.used) {
       const sx = sc.side === 'L' ? SHAFT_L + 18 : SHAFT_R - 18;
@@ -209,7 +210,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
   prune(sim.secrets, secretStays);
   prune(sim.wallDecals, decalStays);
 
-  // Falling Frost Icicles!
+  // Falling Frost Icicles.
   for (const ic of sim.icicles) {
     if (ic.broken) continue;
     if (ic.state === 'hanging') {
@@ -353,7 +354,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     slimeware.coolOverheat(16);
     fx.spawnText(pr.x, pr.y - 16, `+${g}`, '#38e8ff', 14);
   } else if (pr.type === 'chest_wood') {
-    // ★ ALWAYS SHOW FULL REWARD SCREEN ON EVERY CHEST (INCLUDING WOODEN CHESTS!) ★
+    // Every chest gets its own reward screen, the wooden ones too.
     pr.opened = true;
     feel(sim, 'joy', 0.9);
     pr.openAnim = 0;

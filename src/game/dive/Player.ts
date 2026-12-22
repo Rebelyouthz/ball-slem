@@ -66,7 +66,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number, moveY: number, atApex: boolean): void {
   const p = sim.player;
   const { sw } = stats;
-  // Horizontal Acceleration & 360° Curved Mid-Dash Steering!
+  // Horizontal Acceleration & 360° Curved Mid-Dash Steering.
   const onIce = p.onGround && p.groundPlat?.type === 'ice' && !sw.hasIceGrip;
   const onPoison = p.onGround && p.groundPlat?.type === 'poison';
   const onRail = p.onGround && p.groundPlat?.type === 'rail';
@@ -74,7 +74,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
 
   if (p.dashTimer > 0) {
     p.dashTimer -= dt;
-    // Twin-Vector Microjets: Curve the dash trajectory mid-flight in 360°!
+    // Twin-Vector Microjets: Curve the dash trajectory mid-flight in 360°.
     if (sw.thrusterMode === 'curve' && Math.hypot(moveX, moveY) > 0.2) {
       const desiredAng = Math.atan2(moveY, moveX);
       let diff = desiredAng - p.dashAngle;
@@ -87,7 +87,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
     if (rpg.hasRelic('rel_afterburn') && Math.random() < 45 * dt) {
       fx.spawnParticles(p.x, p.y, 2, '#f97316', 90, 5, -40);
     }
-    // Smash crates / ignite TNT / open unlocked wooden chests during dash!
+    // Smash crates / ignite TNT / open unlocked wooden chests during dash.
     for (const pr of sim.worldProps) {
       if (!pr.broken && !pr.opened && Math.hypot(pr.x - p.x, pr.y - p.y) < p.r + 24) {
         if (pr.type === 'tnt' && !pr.lit) {
@@ -108,7 +108,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
       if (Math.abs(p.vx) < 6) p.vx = 0;
     }
 
-    // Rail grind sparks!
+    // Rail grind sparks.
     if (onRail && Math.abs(p.vx) > 90 && Math.random() < 38 * dt) {
       fx.spawnParticles(p.x, p.y + p.r, 2, '#38e8ff', 140, 2.8, 360);
     }
@@ -123,22 +123,22 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
 export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: boolean): void {
   const p = sim.player;
   const { sw } = stats;
-  // ★ WEIGHTY SNAPPY PLATFORMER GRAVITY (1820 px/s² Base + Asymmetric Fall + Crisp Variable Jump Cut!) ★
+  // Gravity: heavier on the way down, and a jump is cut short when the button is let go.
   const jumpHeld = input.isHeld('jump');
   const holdingDown = input.moveY > 0.45;
   let gravMul = atApex ? 0.80 : p.vy > 35 ? 1.48 : 1.0;
 
-  // Crisp Variable Jump Height when releasing Jump early!
+  // Crisp Variable Jump Height when releasing Jump early.
   if (!jumpHeld && p.vy < -85 && p.flipTimer <= 0) {
     gravMul = 2.45;
     p.vy *= Math.pow(0.86, dt * 60);
   }
 
   if (sw.thrusterMode === 'hover' && jumpHeld && p.vy > 35 && !holdingDown) {
-    gravMul = 0.24; // Zero-G Hover glide!
+    gravMul = 0.24; // Zero-G Hover glide
     p.vy = Math.min(p.vy, 145);
   } else if (holdingDown && p.vy > -75) {
-    gravMul *= 1.52; // Fast-fall through shaft gaps!
+    gravMul *= 1.52; // Fast-fall through shaft gaps
   }
 
   const grav = (p.meteorSlamActive ? 2650 : 1820) * gravMul;
@@ -180,7 +180,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     fx.spawnParticles(p.x, p.y + p.r, 10, '#2ef79f', 140, 4, 380);
     coach.completeIfActive('tut_lab_move_jump', 'tut_lab_fire_recoil');
 
-    // Static Gel Capacitor Relic: fires chain lightning on jump!
+    // Static Gel Capacitor Relic: fires chain lightning on jump.
     if (rpg.hasRelic('rel_static')) fireChainLightning(sim, p.x, p.y, stats.weaponDmg * 1.5);
   } else if (
     ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) ||

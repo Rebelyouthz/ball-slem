@@ -6,12 +6,12 @@ import {
   ImplantDef,
   RARITY_COLORS,
   RARITY_LABELS,
-  slimeware,
-  SLOT_LABELS,
   SlimewareSlot,
-} from '../../../slimeware/SlimewareSystem';
+  SLOT_LABELS,
+} from '../../../slimeware/Implants';
+import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { art } from '../../Art';
-import { offerButton, pips, price, statList, statRow } from '../../html';
+import { heading, offerButton, pips, price, statList, statRow } from '../../html';
 import { icon } from '../../Icons';
 import { IMPLANT_MAX_MK, implantOffer, Outcome, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
 import { CatalogView } from './CatalogView';
@@ -123,7 +123,7 @@ export class ArmoryView extends ImplantView {
   }
 
   protected listTitle(): string {
-    return `<h2 class="section-title">${icon('gun')}Vapen</h2>`;
+    return heading(art('bld_forge'), 'Vapen', '', 2);
   }
 
   protected stage(): string {
@@ -133,17 +133,18 @@ export class ArmoryView extends ImplantView {
   protected numbers(next: VexSheet): void {
     const now = readSheet();
     this.root.querySelector('[data-ref="sheet"]')!.innerHTML = [
-      statRow('target', 'Skada per sekund', now.dps, next.dps),
-      statRow('burst', 'Skada per salva', now.damage, next.damage),
-      statRow('clock', 'Salvor per sekund', now.shotsPerSecond, next.shotsPerSecond, '', 1),
-      statRow('star', 'Kritisk chans', now.crit, next.crit, '%'),
-      statRow('up', 'Rekyllyft', now.lift, next.lift, '%'),
+      statRow('dps', now.dps, next.dps),
+      statRow('damage', now.damage, next.damage),
+      statRow('rate', now.shotsPerSecond, next.shotsPerSecond),
+      statRow('crit', now.crit, next.crit),
+      statRow('lift', now.lift, next.lift),
     ].join('');
   }
 }
 
-const LEFT: readonly SlimewareSlot[] = ['optics', 'core', 'thrusters'];
-const RIGHT: readonly SlimewareSlot[] = ['membrane', 'weapon', 'wetware'];
+/** Top to bottom in the order they sit on the body, so the lines to Vex never cross. */
+const LEFT: readonly SlimewareSlot[] = ['membrane', 'thrusters', 'core'];
+const RIGHT: readonly SlimewareSlot[] = ['optics', 'weapon', 'wetware'];
 
 /** The operating table: pick a body part on Vex, then what goes in it. */
 export class RipperView extends ImplantView {
@@ -157,7 +158,7 @@ export class RipperView extends ImplantView {
 
   protected listTitle(): string {
     const s = SLOT_LABELS[this.slot];
-    return `<h2 class="section-title">${icon(s.icon)}${s.title}<small>${s.role}</small></h2>`;
+    return heading(art(slimeware.equipped[this.slot]), s.title, s.role, 2);
   }
 
   protected stage(): string {

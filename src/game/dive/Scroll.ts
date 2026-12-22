@@ -1,7 +1,8 @@
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { chunkDirector } from '../../world/ChunkGenerator';
 import type { GameSimulation } from '../GameSimulation';
@@ -27,7 +28,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     sfx.safeMode = true;
     sim.scrollSpeed = sim.bridge.y <= sim.bridge.targetY ? 0 : 132;
   } else if (sim.facingBoss) {
-    // Lock arena scrolling to a slow tactical drift during Multi-Phase Boss Fights!
+    // Lock arena scrolling to a slow tactical drift during Multi-Phase Boss Fights.
     sfx.safeMode = false;
     sim.scrollSpeed += (26 - sim.scrollSpeed) * Math.min(1, dt * 4);
   } else {
@@ -97,7 +98,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     }
   }
 
-  // Spawn Seeded Chunks seamlessly below viewport!
+  // Spawn Seeded Chunks seamlessly below viewport.
   sim.lastSpawnY -= worldStep;
   if (sim.checkpointPhase === 'none') {
     const diffId = saveStore.data.difficulty || 'standard';

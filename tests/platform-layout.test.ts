@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
 import { SeededRNG } from '../src/core/SeededRNG';
-import { ChunkDirector, Enemy, FallingIcicle, Lantern, Pickup, Platform, SecretWallRoom, WorldProp, makePlatform } from '../src/world/ChunkGenerator';
+import { ChunkDirector, makePlatform } from '../src/world/ChunkGenerator';
+import type { Enemy, FallingIcicle, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../src/world/Entities';
 import { DROP_GAP, findFreeY, platformsConflict, railEase, sweptLeft, sweptRight } from '../src/world/PlatformLayout';
-import type { DifficultyId } from '../src/rpg/StoryAndRewards';
+import type { DifficultyId } from '../src/rpg/catalog/Difficulty';
 
 function generate(seed: string, diff: DifficultyId, chunks: number, depthPerChunk: number) {
   const rng = new SeededRNG(seed);
