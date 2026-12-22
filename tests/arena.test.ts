@@ -1,0 +1,160 @@
+import '../tools/balance/browser';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import * as stage from '../src/core/Constants';
+import { LYING, setStage } from '../src/core/Constants';
+import { uprightShape } from '../src/core/StageFit';
+import { GameSimulation } from '../src/game/GameSimulation';
+import { DEVICES, shootDevice } from '../src/game/boss/Devices';
+import { damageBoss } from '../src/game/boss/Fight';
+import { reshapeStage } from '../src/game/dive/Reshape';
+import { rpg } from '../src/rpg/Progression';
+import { BOSS_ROSTER } from '../src/world/Entities';
+import { HABITS, Pilot } from '../tools/balance/Pilot';
+import { mulberry } from '../tools/balance/Campaign';
+
+const STEP = 1 / 120;
+const UP = uprightShape(390, 844);
+const real = Math.random;
+
+/** A dive that has just reached the depth of a boss. */
+function reach(tier: number, seed = `B${tier}`): GameSimulation {
+  Math.random = mulberry(tier * 77 + 5);
+  const sim = new GameSimulation();
+  sim.startRun(seed);
+  sim.depth = BOSS_ROSTER[tier].depth;
+  sim.nextBossRosterIdx = tier;
+  sim.nextCheckpointDepth = 1e9;
+  sim.passedBestRecordThisRun = true;
+  return sim;
+}
+
+/** Runs on until something is true. Vex cannot die in the meantime unless `mortal`. */
+function until(sim: GameSimulation, done: () => boolean, seconds: number, step?: () => void): void {
+  for (let i = 0; i < seconds * 120; i++) {
+    if (done()) return;
+    rpg.hp = Math.max(rpg.hp, rpg.maxHp * 0.5);
+    rpg.lives = 3;
+    step?.();
+    sim.fixedUpdate(STEP);
+  }
+  throw new Error(`gave up after ${seconds} s in stage ${sim.arena?.stage}`);
+}
+
+describe('boss arenas', () => {
+  afterEach(() => {
+    Math.random = real;
+    setStage(LYING);
+  });
+  afterAll(() => setStage(LYING));
+
+  it('leave no merchant, vault or wall hanging in the air above the floor', () => {
+    for (const shape of [LYING, UP]) {
+      for (const kind of ['stall', 'vault', 'fork'] as const) {
+        setStage(shape);
+        const sim = reach(1, `R${kind}`);
+        sim.nextBossRosterIdx = 99;
+        sim.nextEndlessBossDepth = 1e9;
+        sim.rooms.bag = [kind];
+        sim.rooms.nextAt = 0;
+        const built = () => sim.rooms.stalls[0]?.floor.y ?? sim.rooms.vaults[0]?.floor.y ?? sim.rooms.forks[0]?.y;
+        until(sim, () => built() < stage.CLEAR_H * 0.75, 40);
+        sim.rooms.nextAt = 1e9;
+        sim.nextBossRosterIdx = 1;
+        until(sim, () => sim.arena?.stage === 'fight', 40);
+        const { stalls, vaults, forks, dividers } = sim.rooms;
+        expect([stalls, vaults, forks, dividers].map((l) => l.length)).toEqual([0, 0, 0, 0]);
+      }
+    }
+  }, 60000);
+
+  it('put Vex on a floor that covers the whole shaft, with nothing left from above', () => {
+    for (const shape of [LYING, UP]) {
+      for (let tier = 0; tier < BOSS_ROSTER.length; tier++) {
+        setStage(shape);
+        const sim = reach(tier);
+        until(sim, () => sim.arena?.stage === 'fight', 40);
+        const a = sim.arena!;
+        expect(a.floor.x).toBeLessThanOrEqual(stage.SHAFT_L);
+        expect(a.floor.x + a.floor.w).toBeGreaterThanOrEqual(stage.SHAFT_R);
+        expect(a.floor.y).toBeLessThan(stage.CLEAR_H);
+        const whole = sim.platforms.filter((p) => !p.broken);
+        expect(whole.every((p) => p === a.floor || a.ledges.includes(p))).toBe(true);
+        expect(sim.activeBoss?.tier).toBe(tier);
+        // The shaft stands still during the fight.
+        const y = a.floor.y;
+        for (let i = 0; i < 240 && sim.arena?.stage === 'fight'; i++) {
+          rpg.hp = rpg.maxHp;
+          sim.fixedUpdate(STEP);
+          expect(a.floor.y).toBe(y);
+        }
+      }
+    }
+  });
+
+  it('can all be won by a player who knows the game, and the dive goes on below', () => {
+    for (let tier = 0; tier < BOSS_ROSTER.length; tier++) {
+      const sim = reach(tier);
+      const pilot = new Pilot(sim, HABITS.skilled, mulberry(tier + 1));
+      pilot.rest();
+      until(sim, () => sim.arena?.stage === 'fight', 40, () => pilot.play(STEP));
+      const depth = sim.depth;
+      until(sim, () => !sim.arena || sim.mode === 'victory', 150, () => pilot.play(STEP));
+      expect(sim.activeBoss).toBeNull();
+      // The last one is the end of the story.
+      expect(sim.mode).toBe(tier === BOSS_ROSTER.length - 1 ? 'victory' : 'playing');
+      if (sim.mode === 'victory') continue;
+      until(sim, () => sim.depth > depth + 25, 40, () => pilot.play(STEP));
+      expect(sim.platforms.some((p) => !p.broken && p.y > sim.player.y)).toBe(true);
+    }
+  });
+
+  it('have each their own machinery that bites the boss', () => {
+    const kinds = DEVICES.map((d) => d.kind);
+    expect(new Set(kinds).size).toBe(BOSS_ROSTER.length);
+    const sim = reach(0);
+    until(sim, () => sim.arena?.stage === 'fight', 40);
+    const b = sim.activeBoss!;
+    const [d] = sim.arena!.devices;
+    const hp = b.hp;
+    until(sim, () => b.hp < hp - b.maxHp * 0.1, 5, () => {
+      b.x = d.homeX;
+      if (d.state === 'ready') shootDevice(sim, d.x, d.y - 34, 6);
+    });
+    expect(b.actionState).toBe('stunned');
+  });
+
+  it('survive the phone being turned in the middle of a fight', () => {
+    for (let tier = 0; tier < BOSS_ROSTER.length; tier++) {
+      setStage(LYING);
+      const sim = reach(tier);
+      const pilot = new Pilot(sim, HABITS.usual, mulberry(tier + 40));
+      pilot.rest();
+      until(sim, () => sim.arena?.stage === 'fight' && sim.arena.timer > 3, 40, () => pilot.play(STEP));
+      reshapeStage(sim, UP);
+      const a = sim.arena!;
+      expect(a.floor.w).toBeGreaterThanOrEqual(stage.SHAFT_W);
+      for (let i = 0; i < 360 && sim.arena?.stage === 'fight'; i++) {
+        rpg.hp = rpg.maxHp;
+        pilot.play(STEP);
+        sim.fixedUpdate(STEP);
+        const b = sim.activeBoss;
+        if (!b) break;
+        expect(b.x).toBeGreaterThan(stage.SHAFT_L - 60);
+        expect(b.x).toBeLessThan(stage.SHAFT_R + 60);
+      }
+    }
+  });
+
+  it('pay once, and only once, for a boss', () => {
+    const sim = reach(1);
+    until(sim, () => sim.arena?.stage === 'fight', 40);
+    const lives = rpg.relics.length;
+    const shards = sim.runShardsEarned;
+    damageBoss(sim, 1e6);
+    const paid = sim.runShardsEarned - shards;
+    expect(paid).toBeGreaterThan(0);
+    for (let i = 0; i < 400; i++) sim.fixedUpdate(STEP);
+    expect(sim.runShardsEarned - shards).toBe(paid);
+    expect(rpg.relics.length).toBeLessThanOrEqual(lives + 1);
+  });
+});

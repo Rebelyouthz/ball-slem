@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
@@ -11,7 +11,8 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { coach } from '../../ui/TutorialCoach';
 import type { Enemy } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
-import { damageBoss } from './Bosses';
+import { shootDevicesAlong } from '../boss/Devices';
+import { damageBoss } from '../boss/Fight';
 import { killEnemy } from './Enemies';
 import { detonateTNT, smashWorldProp, tryCrackSecretWall } from './Props';
 import type { Projectile, Stats } from './Types';
@@ -99,7 +100,11 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
     const recoilPush = 195 * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
     p.vx -= Math.cos(ang) * recoilPush * 0.45;
     if (Math.sin(ang) > 0.3) {
-      p.vy = Math.min(p.vy - Math.sin(ang) * recoilPush, -210 * sw.recoilLiftMult * evoBonus);
+      // Right below the saws the gun only slows the fall: it must not hold Vex up there.
+      const room = Math.max(0, Math.min(1, (p.y - p.r - CEIL_SPIKE_H - 40) / 170));
+      const pushed = p.vy - Math.sin(ang) * recoilPush * (0.35 + 0.65 * room);
+      const lift = -210 * sw.recoilLiftMult * evoBonus * room;
+      p.vy = room > 0 ? Math.min(pushed, lift) : Math.max(Math.min(p.vy, 0), pushed);
     }
   }
 
@@ -234,6 +239,7 @@ export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: 
   if (sim.activeBoss && distToSeg(sim.activeBoss.x, sim.activeBoss.y) < sim.activeBoss.r + 18) {
     damageBoss(sim, dmg);
   }
+  shootDevicesAlong(sim, x1, y1, x2, y2);
   for (const pr of sim.worldProps) {
     if (!pr.broken && distToSeg(pr.x, pr.y) < 28) {
       if (pr.type === 'tnt') detonateTNT(sim, pr);

@@ -49,7 +49,9 @@ const WORLD = [
   'wl_mine', 'wl_frost', 'wl_acid', 'wl_magma', 'wl_crystal',
   'saw_blade', 'spike', 'pr_tnt', 'pr_crate', 'pr_crystal', 'pr_vent', 'pr_autodoc', 'pr_altar', 'pr_lantern', 'pk_shield', 'pk_chrono',
   'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler',
-  'bo_0', 'bo_1', 'bo_2', 'bo_3', 'bo_4', 'bo_5', 'hz_icicle',
+  'hz_icicle', 'bx_0', 'bx_1', 'bx_2', 'bx_3', 'bx_3_arm', 'bx_4', 'bx_4_wing', 'bx_5', 'bx_5_arm',
+  'dv_weight', 'dv_icicle', 'dv_barrel', 'dv_vent', 'dv_mirror', 'dv_coil', 'sr_door', 'sr_rune', 'sh_keeper', 'sh_stand',
+  'pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5',
 ] as const;
 
 export type WorldPicture = (typeof WORLD)[number] | (typeof SHARED)[number] | `zone-${string}`;

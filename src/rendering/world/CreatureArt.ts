@@ -1,16 +1,14 @@
-import { ZONES } from '../../core/Constants';
-import type { BossEntity, Enemy } from '../../world/Entities';
-import { drawGlow, flicker } from '../GlowSprites';
-import { BAKE, WorldPicture, worldArt } from './WorldArt';
+import type { Enemy } from '../../world/Entities';
+import { flicker } from '../GlowSprites';
+import { drawBossPortrait } from './BossArt';
+import { Ctx, HURT, asPortrait, glow, isPortrait, part } from './Parts';
+import { WorldPicture, worldArt } from './WorldArt';
 
 /**
- * Enemies and bosses. Each is one or two painted parts, and everything that lives about them is
+ * Enemies. Each is one or two painted parts, and everything that lives about them is
  * movement: wings that beat, legs that step as far as the body travels, a cannon that kicks back.
  */
 
-type Ctx = CanvasRenderingContext2D;
-
-const HURT = 'rgba(255,238,238,0.82)';
 /** A dead creature turns over once and is gone after this long. */
 const DYING = 0.55;
 
@@ -36,24 +34,6 @@ const REST: Partial<Record<Enemy['type'], Rest>> = {
 
 /** Enemies stand with their middle this far above the floor. */
 const FLOOR = 21;
-
-/** Portraits are drawn large, once, straight from the pictures, and without any light around them. */
-let fine = false;
-
-function glow(ctx: Ctx, color: string, x: number, y: number, rx: number, alpha: number, ry = rx): void {
-  if (!fine) drawGlow(ctx, color, x, y, rx, alpha, ry);
-}
-
-/** Copies a part so that (px, py), given in shares of its size, lands on the origin. */
-function part(ctx: Ctx, id: WorldPicture, size: number, px = 0.5, py = 0.5, tint?: string): boolean {
-  const s = fine ? worldArt.image(id) : worldArt.stamp(id, size, tint);
-  if (!s) return false;
-  const k = fine ? size / Math.max(s.width, s.height) : 1 / BAKE;
-  const w = s.width * k;
-  const h = s.height * k;
-  ctx.drawImage(s, -w * px, -h * py, w, h);
-  return true;
-}
 
 const ELITE = { overclocked: '#fde047', vampiric: '#ff3358', shielded: '#c074ff' } as const;
 
@@ -305,7 +285,7 @@ export class CreatureArt {
   /** Drawn in slices, each a little behind the last, which makes the body swim. */
   private leech(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
     const size = REST.leech!.size;
-    const s = fine ? worldArt.image('en_leech') : worldArt.stamp('en_leech', size, tint);
+    const s = isPortrait() ? worldArt.image('en_leech') : worldArt.stamp('en_leech', size, tint);
     if (!s) return;
     const k = size / Math.max(s.width, s.height);
     const w = s.width * k;
@@ -349,76 +329,7 @@ export class CreatureArt {
     if (load > 0) glow(ctx, '#7df9ff', 0, 0, 12 + load * 20, load);
     splinter(true);
   }
-
-  // ---------------------------------------------------------------- Bosses
-
-  boss(ctx: Ctx, b: BossEntity, time: number): void {
-    const look = BOSSES[b.tier] ?? BOSSES[0];
-    const loads = b.actionState === 'telegraph';
-    const stunned = b.actionState === 'stunned';
-    const rage = b.phase >= 3 ? 1 : 0;
-    const accent = ZONES[Math.min(ZONES.length - 1, b.tier)].accent;
-
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    glow(ctx, accent, 0, 0, 158, 0.38 + 0.08 * Math.sin(time * 4));
-    if (loads || b.dying > 0) {
-      const shake = b.dying > 0 ? 9 : 5;
-      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-    }
-    // Leans into the way it goes, sags when it is stuck.
-    ctx.rotate(stunned ? 0.16 + Math.sin(time * 15) * 0.035 : b.vx * 0.00042 + Math.sin(time * 1.6) * 0.03);
-    const breath = Math.sin(time * (2.4 + rage * 2.6)) * (0.014 + rage * 0.01);
-    ctx.scale(1 + breath, 1 - breath);
-    if (b.hurtTimer > 0) {
-      const ring = Math.sin(b.hurtTimer * 44) * b.hurtTimer * 0.34;
-      ctx.scale(1 + ring, 1 - ring);
-    }
-
-    // Jets under the hull hold it up and flicker out when it is stunned.
-    const lift = stunned ? 0.12 + 0.2 * Math.random() : 0.6 + 0.3 * flicker(time * 2.2, b.tier);
-    for (const s of [-1, 1]) glow(ctx, look.jet, s * look.jetX, look.jetY, 26, lift, 40);
-
-    part(ctx, look.art, look.size, 0.5, 0.5, b.hurtTimer > 0.17 ? HURT : undefined);
-    if (rage) glow(ctx, '#ff3b30', 0, 6, 92, 0.22 + 0.16 * Math.sin(time * 9));
-    if (loads) glow(ctx, '#ffd23c', 0, 2, 104, 0.45 + 0.35 * Math.sin(time * 34));
-    ctx.restore();
-  }
-
-  /** A see-through copy of the seraph. */
-  mirage(ctx: Ctx, b: BossEntity, x: number, y: number, time: number): void {
-    const look = BOSSES[b.tier] ?? BOSSES[0];
-    ctx.save();
-    ctx.globalAlpha = 0.42 + 0.1 * Math.sin(time * 7 + x);
-    ctx.translate(x, y);
-    ctx.scale(-1, 1);
-    part(ctx, look.art, look.size, 0.5, 0.5, 'rgba(232,121,249,0.42)');
-    ctx.restore();
-  }
-
-  /** Height of the glowing dome above the middle of a boss. */
-  coreHeight(tier: number): number {
-    return (BOSSES[tier] ?? BOSSES[0]).core;
-  }
 }
-
-interface BossLook {
-  art: WorldPicture;
-  size: number;
-  core: number;
-  jet: string;
-  jetX: number;
-  jetY: number;
-}
-
-const BOSSES: readonly BossLook[] = [
-  { art: 'bo_0', size: 190, core: 62, jet: '#ff9b3d', jetX: 58, jetY: 34 },
-  { art: 'bo_1', size: 196, core: 62, jet: '#9be9ff', jetX: 52, jetY: 40 },
-  { art: 'bo_2', size: 194, core: 62, jet: '#b8ff2e', jetX: 50, jetY: 44 },
-  { art: 'bo_3', size: 200, core: 62, jet: '#ff7a1c', jetX: 54, jetY: 44 },
-  { art: 'bo_4', size: 214, core: 62, jet: '#f0abfc', jetX: 34, jetY: 48 },
-  { art: 'bo_5', size: 226, core: 66, jet: '#ff3b5c', jetX: 48, jetY: 48 },
-];
 
 /** Standing still and in a good mood. */
 const STILL: Omit<Enemy, 'type'> = {
@@ -431,14 +342,8 @@ const creatures = new CreatureArt();
 
 /** Draws one creature by itself around the origin, at whatever scale `ctx` has. False until its picture has loaded. */
 export function drawPortrait(ctx: Ctx, who: Enemy['type'] | number): boolean {
-  const id = typeof who === 'number' ? BOSSES[who]?.art : (`en_${who}` as WorldPicture);
-  if (!id || !worldArt.image(id)) return false;
-  fine = true;
-  try {
-    if (typeof who === 'number') part(ctx, id, BOSSES[who].size);
-    else creatures.enemy(ctx, { ...STILL, type: who }, 0.4, 100);
-  } finally {
-    fine = false;
-  }
+  if (typeof who === 'number') return drawBossPortrait(ctx, who);
+  if (!worldArt.image(`en_${who}` as WorldPicture)) return false;
+  asPortrait(() => creatures.enemy(ctx, { ...STILL, type: who }, 0.4, 100));
   return true;
 }

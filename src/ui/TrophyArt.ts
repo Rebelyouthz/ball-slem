@@ -23,6 +23,7 @@ const MOTIF: Record<string, string> = {
   ach_graviton: 'wpn_graviton',
   ach_parry: 'core_sandevistan',
   ach_meteor: 'rel_meteorite',
+  ach_arena: 'rel_goldtooth',
   ach_icebounce: 'rel_cryocool',
   ach_secret: 'blueprint',
   ach_tntchain: 'rel_napalm',

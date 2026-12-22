@@ -10,6 +10,7 @@ import { slimeware } from '../../slimeware/SlimewareSystem';
 import { coach } from '../../ui/TutorialCoach';
 import { PLATFORM_CLEARANCE } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
+import { clearRoomsBelow } from '../rooms/Rooms';
 
 export function retractBridgeAndDrop(sim: GameSimulation, overloadRisk = false): void {
   if (sim.checkpointPhase !== 'active_bridge' && sim.checkpointPhase !== 'lab_intro') return;
@@ -74,6 +75,7 @@ export function clearWorldBelow(sim: GameSimulation, y: number): void {
   sim.icicles = sim.icicles.filter((o) => o.y < y);
   sim.lanterns = sim.lanterns.filter((o) => o.ay + o.len < y);
   sim.secrets = sim.secrets.filter((o) => o.y + o.h < y);
+  clearRoomsBelow(sim, y);
 }
 
 export function saveCheckpointSuspend(sim: GameSimulation): void {

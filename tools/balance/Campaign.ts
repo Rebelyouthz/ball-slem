@@ -1,0 +1,198 @@
+import { wipeDisk } from './browser';
+import { bus } from '../../src/core/EventBus';
+import { LYING, setStage } from '../../src/core/Constants';
+import { uprightShape } from '../../src/core/StageFit';
+import { GameSimulation } from '../../src/game/GameSimulation';
+import { achievements } from '../../src/platform/Achievements';
+import { rpg } from '../../src/rpg/Progression';
+import { saveStore } from '../../src/rpg/SaveStore';
+import { HP } from '../../src/rpg/Vitality';
+import { SHOP_ITEMS } from '../../src/rpg/catalog/Shop';
+import type { DifficultyId } from '../../src/rpg/catalog/Difficulty';
+import { slimeware } from '../../src/slimeware/SlimewareSystem';
+import { HABITS, Habits, Pilot } from './Pilot';
+import { Income, Purchase, claimAll, owned, spend } from './Shopper';
+
+/** Plays a whole career: dive, go home, take the rewards, spend them, dive again. */
+
+export interface DiveLog {
+  dive: number;
+  depth: number;
+  seconds: number;
+  level: number;
+  bosses: number;
+  kills: number;
+  chests: number;
+  end: string;
+  /** Picked up on the way down, contracts included. */
+  run: Income;
+  /** Claimed at home, per source. */
+  home: Record<string, Income>;
+  bought: Purchase[];
+  left: Income;
+  owned: ReturnType<typeof owned>;
+}
+
+export interface Setup {
+  habits: keyof typeof HABITS;
+  dives: number;
+  seed: number;
+  upright?: boolean;
+  difficulty?: DifficultyId;
+  /** Dives a player does in a day. The weekly chests follow the calendar. */
+  perDay?: number;
+  /** False: nothing is ever bought, to see how far skill alone gets. */
+  shop?: boolean;
+  /** Starts with this share of the genes bought, and what one would have of the rest by then. */
+  gear?: number;
+}
+
+const STEP = 1 / 120;
+/** A dive longer than this is a robot that has got stuck. */
+const LONGEST = 25 * 60;
+
+export function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let sim: GameSimulation | null = null;
+let blank = '';
+
+function freshSave(): void {
+  blank ||= JSON.stringify(saveStore.data);
+  wipeDisk();
+  saveStore.data = JSON.parse(blank);
+  saveStore.data.settings.tutorialEnabled = false;
+  slimeware.levels = {};
+  slimeware.loadPersistentState(saveStore.data);
+  achievements.unlocked.clear();
+}
+
+/** The cards after a new level. Someone who knows the game goes for what keeps Vex alive. */
+function pickSkill(h: Habits, dice: () => number): void {
+  const cards = rpg.rollLevelUpSkillChoices(3);
+  if (!cards.length) return;
+  const like = ['v1', 'v3', 'b1', 'e2', 'e1', 'k1', 'v5'];
+  const wise = dice() < h.alert * 0.7;
+  const card = (wise && cards.find((c) => like.includes(c.id))) || cards[Math.floor(dice() * cards.length)];
+  rpg.unlockedSkills.add(card.id);
+  rpg.pendingSkillChoices = [];
+  if (card.id === 'v1') {
+    rpg.maxHp += HP.membrane;
+    rpg.hp += HP.membrane;
+  }
+  if (card.id === 'v5') rpg.gainLife();
+}
+
+function visitOutpost(dice: () => number): void {
+  const price = (id: string) => SHOP_ITEMS.find((i) => i.id === id)!.cost;
+  const relic = () => {
+    const c = rpg.pendingRelicChoices;
+    if (c.length) rpg.pickRelicFromDraft(c[Math.floor(dice() * c.length)].id);
+  };
+  relic();
+  while (rpg.hp < rpg.maxHp * 0.7 && rpg.gems >= price('heal')) {
+    rpg.gems -= price('heal');
+    rpg.heal(HP.biogel);
+  }
+  while (rpg.gems >= price('draft')) {
+    rpg.gems -= price('draft');
+    rpg.rollRelicDraftChoices(3);
+    relic();
+  }
+  if (rpg.keys < 1 && rpg.gems >= price('key')) {
+    rpg.gems -= price('key');
+    rpg.keys++;
+  }
+}
+
+function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' | 'level' | 'bosses' | 'kills' | 'chests' | 'end' | 'run'> {
+  const s = (sim ??= new GameSimulation());
+  const pilot = new Pilot(s, h, dice);
+  let levels = 0;
+  let docked = 0;
+  let bosses = 0;
+  const off = [
+    bus.on('levelup:draft', () => void levels++),
+    bus.on('outpost:arrived', () => {
+      visitOutpost(dice);
+      docked = 0.6;
+    }),
+  ];
+  const before: Income = { gold: saveStore.data.gold, shards: saveStore.data.coreShards };
+  achievements.clearSuspendedRun();
+  s.startRun(`B${Math.floor(dice() * 1e9)}`);
+  pilot.rest();
+  let t = 0;
+  let end = 'tid';
+  let hp = rpg.hp;
+  let lives = rpg.lives;
+  let next = 0;
+  while (s.mode === 'playing' && t < LONGEST) {
+    while (levels > 0) {
+      levels--;
+      pickSkill(h, dice);
+    }
+    if (docked > 0 && (docked -= STEP) <= 0) s.retractBridgeAndDrop(false);
+    pilot.play(STEP);
+    const top = s.player.y < 130;
+    s.fixedUpdate(STEP);
+    if (rpg.hp < hp - 0.5 || rpg.lives < lives) end = top ? 'sågar' : s.arena ? `boss ${s.nextBossRosterIdx}` : 'träff';
+    hp = rpg.hp;
+    lives = rpg.lives;
+    if (s.nextBossRosterIdx > next) next = s.nextBossRosterIdx;
+    bosses = next - (s.arena && !s.wreck && s.arena.stage !== 'break' && s.arena.stage !== 'won' ? 1 : 0);
+    t += STEP;
+  }
+  if (s.mode === 'playing') s.abandonRun();
+  off.forEach((f) => f());
+  return {
+    depth: Math.floor(s.depth),
+    seconds: Math.round(t),
+    level: rpg.level,
+    bosses: Math.max(0, bosses),
+    kills: s.kills,
+    chests: rpg.runChestsOpened,
+    end,
+    run: { gold: saveStore.data.gold - before.gold, shards: saveStore.data.coreShards - before.shards },
+  };
+}
+
+export function career(c: Setup): DiveLog[] {
+  const dice = mulberry(c.seed * 7919 + 13);
+  const real = Math.random;
+  Math.random = mulberry(c.seed * 104729 + 7);
+  setStage(c.upright ? uprightShape(390, 844) : LYING);
+  freshSave();
+  saveStore.data.difficulty = c.difficulty ?? 'standard';
+  if (c.gear) {
+    for (let guard = 0; owned().genes < c.gear && guard < 500; guard++) {
+      saveStore.data.gold += 150;
+      saveStore.data.coreShards += 40;
+      spend(dice);
+    }
+    saveStore.data.gold = saveStore.data.coreShards = 0;
+  }
+  const log: DiveLog[] = [];
+  for (let n = 1; n <= c.dives; n++) {
+    const d = dive(HABITS[c.habits], dice);
+    if (n % (c.perDay ?? 8) === 0) saveStore.data.unlockedLoginDays = Math.min(7, (saveStore.data.unlockedLoginDays || 1) + 1);
+    const home = claimAll();
+    const bought = c.shop === false ? [] : spend(dice);
+    // A new trophy or quest can come out of a purchase.
+    const more = claimAll();
+    for (const k in more) {
+      home[k].gold += more[k].gold;
+      home[k].shards += more[k].shards;
+    }
+    log.push({ dive: n, ...d, home, bought, left: { gold: saveStore.data.gold, shards: saveStore.data.coreShards }, owned: owned() });
+  }
+  Math.random = real;
+  return log;
+}

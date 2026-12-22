@@ -34,6 +34,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'ach_class2', title: 'Ny genetik', desc: 'Väck en ny art' },
   { id: 'ach_daily', title: 'Dagens dykare', desc: 'Starta dagens dyk' },
   { id: 'ach_depth1000', title: 'Kilometerklubben', desc: 'Nå 1 000 meter i ett enda dyk' },
+  { id: 'ach_arena', title: 'Fälla för fällan', desc: 'Besegra en boss med dess egna maskiner' },
   { id: 'ach_boss1', title: 'Borrkrossaren', desc: 'Besegra Borrväktaren på 350 m' },
   { id: 'ach_boss2', title: 'Nollpunkt', desc: 'Besegra Kryomatriarken på 800 m' },
   { id: 'ach_boss3', title: 'Syrakokaren', desc: 'Besegra Alkemistkolossen på 1 350 m' },

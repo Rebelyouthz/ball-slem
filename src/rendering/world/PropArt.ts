@@ -171,7 +171,7 @@ export class PropArt {
     } else if (type !== 'chest_wood') {
       const need = type === 'chest_mythic' ? 2 : 1;
       const ok = keys >= need;
-      drawSign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
+      if (!pr.free) drawSign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
     }
   }
 }

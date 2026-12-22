@@ -1,3 +1,4 @@
+import { GRAVITY } from './Gravity';
 import { releaseIsPerfect } from './Tricks';
 
 /** Hanging from the gel line: it reels in a little, then Vex swings on it like a pendulum. */
@@ -13,7 +14,7 @@ export interface Swinger {
 }
 
 export const SWING_SECONDS = 1.7;
-const GRAVITY = 1750;
+const PULL = GRAVITY * 0.96;
 const REEL = 560;
 const SHORTEST = 88;
 const TOP_SPEED = 860;
@@ -34,7 +35,7 @@ export function stepSwing(p: Swinger, dt: number, push: number): number {
   const uy = dy / d;
   if (p.lineLength > p.lineTarget) p.lineLength = Math.max(p.lineTarget, p.lineLength - REEL * dt);
 
-  p.vy += GRAVITY * dt;
+  p.vy += PULL * dt;
   p.vx += -uy * push * 1150 * dt;
   p.vy += ux * push * 1150 * dt;
 

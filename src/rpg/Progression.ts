@@ -1,11 +1,12 @@
 import { bus } from '../core/EventBus';
+import { HOP_SPEED } from '../game/Gravity';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { saveStore } from './SaveStore';
 import type { ContractDef } from './catalog/Contracts';
 import { RELIC_CATALOG, RelicDef, SynergyTag } from './catalog/Relics';
 import { SKILL_NODES, SkillNodeDef } from './catalog/Skills';
 import { SLIME_CLASSES } from './catalog/Species';
-import { HP, MAX_LIVES, startingHp } from './Vitality';
+import { HP, LIFE_SCORE, MAX_LIVES, startingHp } from './Vitality';
 
 export interface FullPlayerStats {
   moveSpeed: number;
@@ -69,7 +70,7 @@ export class RPGState {
   public pendingSkillChoices: SkillNodeDef[] = [];
   public bonusSafeLoad = 0;
   public lastRegenDepth = 0;
-  public nextExtraLifeScore = 4800;
+  public nextExtraLifeScore: number = LIFE_SCORE.first;
 
   reset(): void {
     const cls = saveStore.data.selectedClass;
@@ -104,7 +105,7 @@ export class RPGState {
     this.pendingSkillChoices = [];
     this.bonusSafeLoad = 0;
     this.lastRegenDepth = 0;
-    this.nextExtraLifeScore = 4800;
+    this.nextExtraLifeScore = LIFE_SCORE.first;
 
     slimeware.maxSafeLoad = saveStore.baseSafeLoad();
     slimeware.resetForNewRun(true);
@@ -246,13 +247,13 @@ export class RPGState {
     sw.critChance = Math.min(0.92, sw.critChance + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
     sw.plasmaRegenMult *= (1 + rPlasma) * (1 + metaWpn * 0.10) * (this.hasSkill('k4') ? 1.25 : 1);
 
-    // Vex starts slow and low: 505 px/s against a gravity of 1820 gives a hop of about 70 px.
+    // Vex starts slow and low, with the hop that Gravity.ts sets.
     // Every upgrade on the way has to be felt.
     const isNakedThruster = sw.thrusterMode === 'naked';
     let moveSpeed = (288 + metaAir * 19) * sw.moveSpeedMult * (1 + rSpd) * (1 + saveStore.getBuildingBonus('pods') / 100);
     let accel = (2250 + metaAir * 210) * sw.airControlMult;
     let airControl = Math.min(1.85, 0.64 * sw.airControlMult * (1 + metaAir * 0.12));
-    let jumpVel = 505 * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaJump * 0.07 + metaAir * 0.025), 0.56);
+    let jumpVel = HOP_SPEED * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaJump * 0.07 + metaAir * 0.025), 0.56);
     let dashSpeed = (isNakedThruster ? 645 : 755) * Math.pow(sw.dashLengthMult * (1 + rDash + metaAir * 0.04), 0.58);
     let dashDuration = (isNakedThruster ? 0.13 : 0.155) * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
     let dashCd = Math.max(0.55, (isNakedThruster ? 1.55 : 1.32) - metaAir * 0.055);

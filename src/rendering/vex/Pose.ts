@@ -25,6 +25,10 @@ export function easeTrick(ease: TrickEase, t: number): number {
   return c;
 }
 
+/** The same turn, the short way around. */
+const wrap = (a: number) => a - TAU * Math.round(a / TAU);
+const settled = (a: number) => (Math.abs(a) < 0.02 ? 0 : a);
+
 /**
  * Where the body is turned. Rolling turns the outline. Twisting and tumbling turn a round body
  * that looks the same from every side, so there the face travels around it and disappears behind.
@@ -45,6 +49,11 @@ export class VexPose {
   private leanSpeed = 0;
   private trick: TrickDef | null = null;
   private dir = 1;
+  private lastT = 0;
+  /** What was left of a move that the next one cut off. It unwinds quickly instead of jumping. */
+  private restRoll = 0;
+  private restTwist = 0;
+  private restTumble = 0;
 
   get tier(): number {
     return this.trick ? this.trick.tier : 0;
@@ -63,18 +72,31 @@ export class VexPose {
     const shear = s.onGround ? Math.max(-0.17, Math.min(0.17, s.vx * 0.00045)) + sway * 0.16 : 0;
     this.shear += (shear - this.shear) * (1 - Math.exp(-dt * 13));
 
+    const cut = this.trick !== null && this.lastT < 0.97 && (s.trick !== this.trick || s.trickT < this.lastT - 0.05);
+    if (cut) {
+      this.restRoll = wrap(this.angle - this.lean);
+      this.restTwist = wrap(this.twist);
+      this.restTumble = wrap(this.tumble);
+    }
+    const ease = Math.exp(-dt * 17);
+    this.restRoll *= ease;
+    this.restTwist *= ease;
+    this.restTumble *= ease;
     this.trick = s.trick;
+    this.lastT = s.trickT;
     this.dir = s.trickDir;
     if (s.trick) {
       const turn = easeTrick(s.trick.ease, s.trickT) * TAU;
-      this.angle = this.lean + s.trick.roll * turn * s.trickDir;
-      this.twist = s.trick.twist * turn * s.trickDir;
-      this.tumble = s.trick.tumble * turn;
+      this.angle = this.lean + s.trick.roll * turn * s.trickDir + this.restRoll;
+      this.twist = s.trick.twist * turn * s.trickDir + this.restTwist;
+      this.tumble = s.trick.tumble * turn + this.restTumble;
       this.shape = s.trick.shape;
       this.strength = Math.min(1, Math.sin(s.trickT * Math.PI) * 1.7);
     } else {
-      this.angle = this.lean;
-      this.twist = this.tumble = this.strength = 0;
+      this.angle = this.lean + this.restRoll;
+      this.twist = settled(this.restTwist);
+      this.tumble = settled(this.restTumble);
+      this.strength = 0;
       this.shape = 'none';
     }
   }

@@ -99,11 +99,12 @@ export function announceCyberChest(got: { gold: number; shards: number; blueprin
   });
 }
 
-export function announceMythicChest(got: { life: boolean; gold: number; shards: number; blueprint: ImplantDef | null; relic: RelicDef | null }): void {
+export function announceMythicChest(got: { gold: number; shards: number; blueprint: ImplantDef | null; relic: RelicDef | null }): void {
   const { blueprint, relic } = got;
   const stats: StatLine[] = [];
   if (blueprint && relic) stats.push({ tone: 'up', text: `Relik: ${relic.name}` });
   if (relic) stats.push(...getRelicStatLines(relic));
+  stats.push({ tone: 'up', text: 'Full hälsa' });
   bus.emit('reward:claim', {
     category: 'Mytisk kista',
     title: blueprint?.name ?? relic?.name ?? 'Avgrundens skatt',
@@ -113,7 +114,6 @@ export function announceMythicChest(got: { life: boolean; gold: number; shards: 
     accentColor: COLORS.mythic,
     tier: 'iconic',
     loot: loot(
-      got.life && { kind: 'lives', amount: 1 },
       !!blueprint && { kind: 'blueprint', amount: 1 },
       { kind: 'shards', amount: got.shards },
       { kind: 'gold', amount: got.gold }
@@ -138,6 +138,7 @@ export function announceBossLoot(bossName: string, rel: RelicDef, shards: number
     ),
     stats: [
       ...getRelicStatLines(rel),
+      { tone: 'up' as const, text: 'Full hälsa' },
       ...(blueprint ? [{ tone: 'up' as const, text: `Ny ritning: ${blueprint.name}` }] : []),
     ],
   });

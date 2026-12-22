@@ -1,0 +1,123 @@
+import { sfx } from '../../audio/AudioEngine';
+import { CEIL_SPIKE_H, DEPTH_LINE, H } from '../../core/Constants';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { cam } from '../../rendering/Camera2D';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
+import type { GameSimulation } from '../GameSimulation';
+import { GRAVITY, HOP_SPEED, throwSpeed, type Ride } from '../Gravity';
+import { GRADES, Grade, gradeHit } from '../Timing';
+import type { TrickResult } from '../Tricks';
+import { feel, impulseSquish, trick } from './Moves';
+import { addFever, checkComboMilestones } from './Rewards';
+import { burstRing } from './Slime';
+import type { Stats } from './Types';
+
+const ride: Ride = { scroll: 0, line: 0 };
+
+function rideNow(sim: GameSimulation): Ride {
+  ride.scroll = sim.scrollSpeed;
+  ride.line = sim.checkpointPhase === 'none' && !sim.arena ? DEPTH_LINE : H;
+  return ride;
+}
+
+/**
+ * Better legs, a bigger gun or a pad must never make the saws more dangerous than they are for a small
+ * hop. Whatever goes up too fast is slowed down along the arc that turns just below them.
+ */
+export function brakeUnderSaws(sim: GameSimulation): void {
+  const p = sim.player;
+  const least = HOP_SPEED * 0.72;
+  if (p.vy > -least || sim.checkpointPhase === 'lab_intro') return;
+  // Far down there is always room, and nothing to work out.
+  if (p.vy * p.vy < GRAVITY * (p.y - p.r - CEIL_SPIKE_H - 60) * 1.1 && p.y < DEPTH_LINE) return;
+  p.vy = -throwSpeed(-p.vy, p.y, CEIL_SPIKE_H + p.r + 16, rideNow(sim), least);
+}
+
+/** Something the shaft does to Vex. It throws high, but never all the way into the saws. */
+export function throwUp(sim: GameSimulation, speed: number): void {
+  const p = sim.player;
+  p.vy = -throwSpeed(speed, p.y, CEIL_SPIKE_H + p.r + 30, rideNow(sim));
+}
+
+/** What a head has to tell about itself. */
+export interface Head {
+  x: number;
+  y: number;
+  r: number;
+  /** Times the height it throws: a balloon gives more than a rock. */
+  spring: number;
+  /** A boss: everything is heavier. */
+  big?: boolean;
+}
+
+export interface Bounce {
+  grade: Grade;
+  crit: number;
+  move: TrickResult | null;
+}
+
+const result: Bounce = { grade: 0, crit: 1, move: null };
+
+/** Vex lands on a head and goes up again. The better the timing and the longer the row, the bigger it gets. */
+export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounce {
+  const p = sim.player;
+  const grade = gradeHit(p.jumpBuffer, stats.timedWindow, input.isHeld('jump') && p.vy > 40);
+  const g = GRADES[grade];
+  const timed = grade >= 2;
+
+  p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+  p.meteorSlamActive = false;
+  p.wallKicked = false;
+  p.jumpBuffer = 0;
+  p.onGround = false;
+  p.invulnTimer = Math.max(p.invulnTimer, head.big ? 0.42 : 0.25);
+
+  const move = trick(sim, timed ? 'perfect' : 'stomp', timed, g.climb);
+  const row = sim.tricks.climb;
+  // Every head in a row throws a little higher, so there is air for the bigger flips.
+  throwUp(sim, stats.jumpVel * g.up * head.spring * (1 + Math.min(8, row - 1) * 0.025));
+
+  saveStore.data.totalFlips = (saveStore.data.totalFlips || 0) + 1;
+  sim.combo += g.combo;
+  sim.comboTimer = stats.comboDur;
+  if (sim.combo > sim.maxCombo) sim.maxCombo = sim.combo;
+  checkComboMilestones(sim);
+  addFever(sim, g.fever * (head.big ? 1.3 : 1));
+  rpg.addPlasma(g.plasma * (head.big ? 1.5 : 1));
+
+  const heft = head.big ? 1.35 : 1;
+  feel(sim, timed ? 'stars' : 'fierce', timed ? 0.55 : 0.3);
+  impulseSquish(sim, 1.4 + grade * 0.07, 0.6 - grade * 0.05);
+  sim.freeze(g.freeze * (head.big ? 1.15 : 1));
+  if (g.slow > 0) sim.slowMoTimer = Math.max(sim.slowMoTimer, g.slow);
+  cam.addTrauma(g.trauma * heft);
+  cam.kickZoom(1 + (g.zoom - 1) * heft);
+  cam.kickDir(0, (4 + grade * 2.5) * heft);
+  input.rumble(0.3 + grade * 0.18, 0.4 + grade * 0.17, 60 + grade * 35);
+  sfx.playStomp(sim.combo + (head.big ? 3 : 0), timed, head.x);
+  if (grade === 3) sfx.playTrick(3, true, head.x);
+
+  // Right under Vex, where the hit is: sparks, a ring, and slime pressed out to all sides.
+  const top = head.y - head.r * 0.5;
+  fx.spawnParticles(head.x, top, 8 + grade * 5, g.color, 230 + grade * 45, 4.2, 180, false, null, Math.PI * 2, true);
+  fx.spawnShockwave(head.x, top, g.color, 60 + grade * 26);
+  burstRing(p.x, p.y + p.r * 0.7, 4 + grade * 4, 170 + grade * 60);
+  if (timed) {
+    cam.chroma = Math.max(cam.chroma, 0.35 + grade * 0.13);
+    fx.spawnSlash(head.x, head.y, g.color, 120 + grade * 20);
+  }
+  if (grade === 3) {
+    fx.spawnShockwave(head.x, top, '#ffffff', 74, 0.2);
+    cam.triggerShockwave(head.x, top);
+  }
+  const name = move ? move.trick.name : g.name;
+  const said = grade === 3 ? `Klockren ${name}` : name;
+  fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
+
+  result.grade = grade;
+  result.crit = g.crit;
+  result.move = move;
+  return result;
+}

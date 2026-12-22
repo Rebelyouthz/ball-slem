@@ -19,6 +19,8 @@ const MAX_SLASHES = 96;
 const MAX_TEXTS = 96;
 /** Floating texts rise about 60 px, so starting here keeps them below the depth counter. */
 const TEXT_TOP = 210;
+/** A move and how many in a row: "Rodeo x7". */
+const COUNTS = / x\d+$/;
 const TEXTS_AT_ONCE = 5;
 /** Seconds left when a text starts to fade. */
 const TEXT_EXIT = 0.2;
@@ -212,17 +214,16 @@ export class ParticlePool {
     this.tcolor[idx] = color;
   }
 
-  /** "Studs x3" takes the place of "Studs x2", and the oldest words leave when there are too many. */
+  /** "Rodeo x7" takes the place of "Dubbelvolt x6", and the oldest words leave when there are too many. */
   private tidyTexts(text: string): void {
-    const counts = text.lastIndexOf(' x');
-    const stem = counts > 0 ? text.slice(0, counts + 2) : '';
+    const counts = COUNTS.test(text);
     // The same word again takes the place of the first one. Numbers may well be the same.
     const word = text.charCodeAt(0) > 57;
     let alive = 0;
     let oldest = -1;
     for (let i = 0; i < MAX_TEXTS; i++) {
       if (this.tlife[i] <= 0) continue;
-      if ((stem && this.ttext[i].startsWith(stem)) || (word && this.ttext[i] === text)) {
+      if ((counts && COUNTS.test(this.ttext[i])) || (word && this.ttext[i] === text)) {
         this.tlife[i] = 0;
         continue;
       }

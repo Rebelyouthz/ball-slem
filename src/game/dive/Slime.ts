@@ -97,13 +97,15 @@ export function jumpStrands(sim: GameSimulation, plat: Platform | null): void {
 /** Off a wall: strands to the wall, and a smear that starts to run. */
 export function wallStrands(sim: GameSimulation, side: number): void {
   const p = sim.player;
-  const x = side < 0 ? SHAFT_L : SHAFT_R;
+  // The wall of the shaft, or one that stands in the middle of it.
+  const outer = side < 0 ? SHAFT_L : SHAFT_R;
+  const x = Math.abs(p.x - outer) < p.r + 12 ? outer : p.x + side * p.r;
   for (let i = -1; i <= 1; i++) {
     const a = (side < 0 ? PI : 0) + i * 0.5 * -side;
     slime.strand(x, p.y + i * p.r * 0.5, a, 2.4 + random() * 1.8, 54 + random() * 52, null);
   }
   burst(x - side * 3, p.y, side < 0 ? 0 : PI, 2.2, 7, 170, 2.6);
-  addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, gelColor(), 26);
+  if (x === outer) addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, gelColor(), 26);
 }
 
 export function wallSplash(sim: GameSimulation, side: number, hard: number): void {
@@ -117,6 +119,11 @@ export function wallSplash(sim: GameSimulation, side: number, hard: number): voi
 export function sprayAround(sim: GameSimulation, count: number, speed: number, size: number): void {
   const p = sim.player;
   burst(p.x, p.y, -PI / 2, PI * 2, count, speed, size, p.vx * 0.3, p.vy * 0.2 - 40);
+}
+
+/** Pressed out flat to every side, where Vex hits a head. */
+export function burstRing(x: number, y: number, count: number, speed: number): void {
+  for (const side of [-1, 1]) burst(x, y, side < 0 ? PI + 0.35 : -0.35, 0.8, Math.ceil(count / 2), speed, 3.2);
 }
 
 export function sprayDown(sim: GameSimulation, count: number, speed: number): void {

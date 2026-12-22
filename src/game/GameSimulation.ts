@@ -18,6 +18,8 @@ import { coach } from '../ui/TutorialCoach';
 import { chunkDirector, makePlatform } from '../world/ChunkGenerator';
 import type { BossEntity, Enemy, FallingIcicle, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
 import { TrickDirector } from './Tricks';
+import { Arena, updateArena } from './boss/Arena';
+import { emptyRooms, updateRooms } from './rooms/Rooms';
 import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
 import { updateEnemiesAndBoss } from './dive/Enemies';
@@ -157,6 +159,10 @@ export class GameSimulation {
   activeBoss: BossEntity | null = null;
   /** A beaten boss that is falling apart. It hurts nobody. */
   wreck: BossEntity | null = null;
+  /** The floor bosses are fought on, from the moment it is on its way up until it breaks. */
+  arena: Arena | null = null;
+  /** Forks, vaults and merchants on the way down. */
+  rooms = emptyRooms();
   stormAvatarTimer = 0;
 
   constructor() {
@@ -203,6 +209,8 @@ export class GameSimulation {
     this.bridge = { y: 460, targetY: 460, openGap: SHAFT_W, triggered: false };
     this.activeBoss = null;
     this.wreck = null;
+    this.arena = null;
+    this.rooms = emptyRooms();
     bus.emit('boss:defeated', undefined);
 
     const p = this.player;
@@ -336,7 +344,7 @@ export class GameSimulation {
     this.stepTime = wDt;
 
     sfx.isFever = rpg.feverTimer > 0;
-    sfx.hasBoss = this.facingBoss;
+    sfx.hasBoss = !!this.arena && this.arena.stage !== 'break';
     sfx.intensity = Math.min(1, (this.depth / 1800) * 0.62 + (this.combo / 8) * 0.38);
 
     burnAndRecharge(this, dt, sw);
@@ -352,6 +360,8 @@ export class GameSimulation {
 
     scrollWorld(this, dt, worldScale);
     updateWorldObjects(this, dt, wDt);
+    updateRooms(this, dt);
+    updateArena(this, dt, wDt);
     updatePlayer(this, dt, stats);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);

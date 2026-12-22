@@ -1,21 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { FLOW_TIERS, TRICKS, TrickDirector, TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
+import { FLOW_TIERS, LADDER, TRICKS, TrickDirector, TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
 import { saveStore } from '../src/rpg/SaveStore';
 
 const TRIGGERS: TrickTrigger[] = ['stomp', 'perfect', 'bounce', 'double', 'wall', 'release', 'dash', 'roll'];
 
 describe('tricks', () => {
   it('turns whole turns, so Vex always ends upright', () => {
-    for (const t of TRICKS) for (const n of [t.roll, t.twist, t.tumble]) expect(Number.isInteger(n), t.id).toBe(true);
+    // Half a turn in all three directions at once is the same as none at all.
+    for (const t of TRICKS) {
+      const part = [t.roll, t.twist, t.tumble].map((n) => Math.abs(n) % 1);
+      expect(part.every((n) => n === 0) || part.every((n) => n === 0.5), t.id).toBe(true);
+    }
     expect(new Set(TRICKS.map((t) => t.id)).size).toBe(TRICKS.length);
     expect(new Set(TRICKS.map((t) => t.name)).size).toBe(TRICKS.length);
   });
 
   it('starts small and opens bigger moves with flow', () => {
     const d = new TrickDirector(() => 0.5);
-    expect(d.start('stomp', 1)!.trick.tier).toBe(0);
+    expect(d.start('bounce', 1)!.trick.tier).toBe(0);
     d.flow = 100;
-    expect(d.start('perfect', 1)!.trick.tier).toBe(3);
+    expect(d.start('bounce', 1)!.trick.tier).toBe(3);
+  });
+
+  it('climbs one flip per head, from a single one to the biggest', () => {
+    const d = new TrickDirector();
+    d.flow = 100;
+    const seen = LADDER.map(() => d.start('stomp', 1)!.trick.id);
+    expect(seen).toEqual(LADDER.map((t) => t.id));
+    expect(seen[0]).toBe('front');
+    for (let i = 1; i < LADDER.length; i++) expect(LADDER[i].tier).toBeGreaterThanOrEqual(LADDER[i - 1].tier);
+    // At the top it goes on with big ones, and never the same twice in a row.
+    let before = seen[seen.length - 1];
+    for (let i = 0; i < 12; i++) {
+      const t = d.start('perfect', 1, true)!.trick;
+      expect(t.tier).toBeGreaterThanOrEqual(2);
+      expect(t.id).not.toBe(before);
+      before = t.id;
+    }
+  });
+
+  it('skips a step on the spot, but always begins with the simple flip', () => {
+    const d = new TrickDirector();
+    expect(d.start('perfect', 1, true, 2)!.trick.id).toBe('front');
+    expect(d.start('perfect', 1, true, 2)!.trick.id).toBe(LADDER[2].id);
+  });
+
+  it('starts over after a landing or a hit, but not after a touch in passing', () => {
+    const d = new TrickDirector();
+    for (let i = 0; i < 4; i++) d.start('stomp', 1);
+    for (let i = 0; i < 6; i++) d.update(1 / 120, true);
+    d.update(1 / 120, false);
+    expect(d.climb).toBe(4);
+    for (let i = 0; i < 30; i++) d.update(1 / 120, true);
+    expect(d.start('stomp', 1)!.trick.id).toBe('front');
+    d.start('stomp', 1);
+    d.hurt();
+    expect(d.start('stomp', 1)!.trick.id).toBe('front');
   });
 
   it('has a move for every trigger once warm, and none for a cold dash', () => {
@@ -28,7 +68,7 @@ describe('tricks', () => {
   it('does not show the same move twice in a row when there is a choice', () => {
     const d = new TrickDirector();
     for (const flow of [10, 40, 70, 95]) {
-      for (const trigger of ['stomp', 'perfect', 'bounce', 'release'] as TrickTrigger[]) {
+      for (const trigger of ['bounce', 'release'] as TrickTrigger[]) {
         d.reset();
         let before = '';
         for (let i = 0; i < 40; i++) {

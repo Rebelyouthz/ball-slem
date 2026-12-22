@@ -6,8 +6,11 @@ import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
+import { CUT_PULL, DIVE_PULL, DIVE_SPEED, FALL_PULL, FALL_SPEED, GRAVITY, SLAM_GRAVITY, SLAM_SPEED, TOP_PULL, TOP_SPEED } from '../Gravity';
+import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { moveClone, settleBody } from './Body';
+import { brakeUnderSaws } from './HeadBounce';
 import { hitCeiling, moveAndCollide, standOn } from './Collide';
 import { RUN_TOP, accelerate } from './Motion';
 import { impulseSquish, swing, trick, tryStickyGrapple } from './Moves';
@@ -45,9 +48,10 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   stompDown(sim, dt, stats);
   if (input.isHeld('fire') && p.fireCdTimer <= 0) fireEquippedCyberWeapon(sim, stats);
 
-  const atApex = !p.onGround && Math.abs(p.vy) < (rpg.hasSkill('k2') ? 68 : 46);
+  const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
   run(sim, dt, stats, moveX, moveY, atApex);
   fall(sim, dt, stats, atApex);
+  if (p.dashTimer <= 0 && !p.grappleActive) brakeUnderSaws(sim);
   if (p.jumpBuffer > 0) jump(sim, stats);
 
   standOn(sim, dt, stats, moveAndCollide(sim, dt, stats, moveX));
@@ -129,11 +133,11 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   // Gravity: heavier on the way down, and a jump is cut short when the button is let go.
   const jumpHeld = input.isHeld('jump');
   const holdingDown = input.moveY > 0.45;
-  let gravMul = atApex ? 0.80 : p.vy > 35 ? 1.48 : 1.0;
+  let gravMul = atApex ? TOP_PULL : p.vy > 35 ? FALL_PULL : 1;
 
   // Crisp Variable Jump Height when releasing Jump early.
   if (!jumpHeld && p.vy < -85 && p.flipTimer <= 0) {
-    gravMul = 2.45;
+    gravMul = CUT_PULL;
     p.vy *= Math.pow(0.86, dt * 60);
   }
 
@@ -141,10 +145,10 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
     gravMul = 0.24; // Zero-G Hover glide
     p.vy = Math.min(p.vy, 145);
   } else if (holdingDown && p.vy > -75) {
-    gravMul *= 1.52; // Fast-fall through shaft gaps
+    gravMul *= DIVE_PULL;
   }
 
-  const grav = (p.meteorSlamActive ? 2650 : 1820) * gravMul;
+  const grav = (p.meteorSlamActive ? SLAM_GRAVITY : GRAVITY) * gravMul;
   if (p.wallStick !== 0 && sw.hasIceGrip) {
     p.vy = holdingDown ? 265 : jumpHeld ? -215 : 36;
     if (Math.random() < 36 * dt) {
@@ -152,8 +156,18 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
     }
   } else if (p.dashTimer <= 0 && !p.grappleActive) {
     p.vy += grav * dt;
-    p.vy = Math.min(p.vy, p.meteorSlamActive ? 1420 : holdingDown ? 1140 : 980);
+    p.vy = Math.min(p.vy, p.meteorSlamActive ? SLAM_SPEED : holdingDown ? DIVE_SPEED : FALL_SPEED);
   }
+}
+
+/** A head right under Vex: then the press is for the bounce, and a jump in the air would waste it. */
+function headBelow(sim: GameSimulation): boolean {
+  const p = sim.player;
+  const under = (x: number, y: number, r: number) =>
+    Math.abs(x - p.x) < r + p.r && y > p.y && timeToHit(y - r - p.y - p.r, p.vy) <= p.jumpBuffer;
+  const b = sim.activeBoss;
+  if (b && under(b.x, b.y, b.r)) return true;
+  return sim.enemies.some((e) => !e.dead && under(e.x, e.y, e.r));
 }
 
 /** Uses the buffered jump press: from the ground, off a wall or in the air. */
@@ -203,7 +217,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.facing = -wDir;
     trick(sim, 'wall');
     sfx.playJump(1.18, p.x);
-  } else if (stats.hasDoubleJump && p.doubleJumpsLeft > 0) {
+  } else if (stats.hasDoubleJump && p.doubleJumpsLeft > 0 && !headBelow(sim)) {
     p.vy = -stats.jumpVel * 0.95;
     p.doubleJumpsLeft--;
     p.jumpBuffer = 0;

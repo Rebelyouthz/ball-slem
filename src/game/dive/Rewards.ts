@@ -5,6 +5,7 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -73,15 +74,15 @@ export function checkComboMilestones(sim: GameSimulation): void {
     sim.comboMilestoneTier = 2;
     feel(sim, 'triumph', 0.9);
     addFever(sim, 40);
-    sim.runShardsEarned += 3;
-    saveStore.addCoreShards(3);
+    sim.runShardsEarned += SHARDS.combo;
+    saveStore.addCoreShards(SHARDS.combo);
     sfx.playComboMilestone(2);
     cam.kickZoom(1.085);
     cam.chroma = 0.65;
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#ffbe3b', 180);
     fx.spawnParticles(p.x, p.y, 32, '#ffbe3b', 360, 5, 240, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 54, 'x10: +3 skärvor', '#ffbe3b', 20);
+    fx.spawnText(p.x, p.y - 54, `x10: +${SHARDS.combo} skärvor`, '#ffbe3b', 20);
     bus.emit('combat:milestone', { combo: c, label: 'x10', color: '#ffbe3b' });
   }
   if (c >= 18 && sim.comboMilestoneTier < 3) {
@@ -103,7 +104,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
     achievements.unlock('ach_combo25');
     sim.comboMilestoneTier = 4;
     feel(sim, 'triumph', 0.9);
-    const life = rpg.gainLife();
+    rpg.heal(rpg.maxHp);
     sfx.playComboMilestone(4);
     sfx.playFeverFanfare();
     cam.flash('#fde047', 0.32);
@@ -112,7 +113,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#f0abfc', 260);
     fx.spawnParticles(p.x, p.y, 55, '#fde047', 460, 6, 260, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 60, life ? 'x25: +1 liv' : 'x25: full hälsa', '#fde047', 23);
+    fx.spawnText(p.x, p.y - 60, 'x25: full hälsa', '#fde047', 23);
     bus.emit('combat:milestone', { combo: c, label: 'x25', color: '#f0abfc' });
   }
   bus.emit('hud:dirty', undefined);
@@ -121,7 +122,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
 export function awardGold(sim: GameSimulation, rawBase: number): number {
   const diff = storyRewards.getDifficulty();
   const goldMult =
-    (1 + saveStore.getMetaLevel('meta_gold') * 0.18 + saveStore.getBuildingBonus('refinery') / 100) *
+    (1 + saveStore.getMetaLevel('meta_gold') * GOLD.gene + saveStore.getBuildingBonus('refinery') / 100) *
     (sim.riskOverloadActive ? 2.0 : 1.0) *
     diff.goldMult;
   const amt = Math.max(1, Math.round(rawBase * goldMult));

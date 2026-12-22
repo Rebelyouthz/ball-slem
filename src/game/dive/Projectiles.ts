@@ -6,13 +6,16 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
-import { damageBoss } from './Bosses';
+import { shootDevice } from '../boss/Devices';
+import { damageBoss } from '../boss/Fight';
 import { damagePlayer } from './Damage';
 import { killEnemy } from './Enemies';
+import { throwUp } from './HeadBounce';
 import { trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { addFever, awardGold, gainXP } from './Rewards';
@@ -150,6 +153,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         damageBoss(sim, pj.dmg);
         if (pj.kind !== 'graviton') hit = true;
       }
+      if (!hit && shootDevice(sim, pj.x, pj.y, pj.r)) hit = true;
       if (!hit) {
         for (const pr of sim.worldProps) {
           if (!pr.broken && Math.hypot(pr.x - pj.x, pr.y - pj.y) < 24) {
@@ -173,7 +177,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       if (d < p.r + pj.r) {
         if (pj.kind === 'cryo' && p.vy > 20 && p.y < pj.y + 8) {
           achievements.unlock('ach_icebounce');
-          p.vy = -stats.jumpVel * (jumpHeld ? 1.15 : 0.9);
+          throwUp(sim, stats.jumpVel * (jumpHeld ? 1.15 : 0.9));
           trick(sim, 'bounce');
           sim.combo++;
           sim.comboTimer = stats.comboDur;
@@ -220,8 +224,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     if (d < p.r + 22) {
       slimeware.coolOverheat(12);
       if (pk.kind === 'gold') {
-        const baseGold = 1 + Math.floor(sim.depth / 450);
-        const earned = awardGold(sim, baseGold);
+        const earned = awardGold(sim, GOLD.coin(sim.depth));
         sim.score += 25;
         gainXP(sim, 4);
         sfx.playGem(pk.x);
@@ -252,7 +255,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           }
         }
       } else if (pk.kind === 'shard') {
-        const amt = Math.max(1, Math.round(2 * stats.sw.shardRewardMult));
+        const amt = Math.max(1, Math.round(SHARDS.pickup * stats.sw.shardRewardMult));
         sim.runShardsEarned += amt;
         saveStore.addCoreShards(amt);
         rpg.gems += 6;

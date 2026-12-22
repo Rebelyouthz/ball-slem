@@ -2,32 +2,31 @@ import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
-import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
-import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { Enemy } from '../../world/Entities';
 import { MATTER } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
-import { updateActiveBoss, updateWreck } from './Bosses';
+import { updateWreck } from '../boss/Defeat';
+import { updateFight } from '../boss/Fight';
 import { damagePlayer } from './Damage';
 import { addSurfaceDecal } from './Decals';
 import { enemyStays, prune } from './Lists';
+import { headBounce, throwUp } from './HeadBounce';
 import { shiftTo } from './Motion';
-import { feel, impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
-import { addFever, awardGold, checkComboMilestones, gainXP, spawnMitosisClone } from './Rewards';
+import { awardGold, gainXP, spawnMitosisClone } from './Rewards';
 import type { Stats } from './Types';
 import { fireProjectile } from './Weapons';
-import { HP } from '../../rpg/Vitality';
+import { HP, hitDamage } from '../../rpg/Vitality';
 
 export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
   const sw = stats.sw;
-  const jumpHeld = input.isHeld('jump');
 
   // Orbital Saw-Drone melee shredding.
   const hasOrbitalSaws = sw.weaponKind === 'saw';
@@ -54,11 +53,8 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       e.y = e.baseY + Math.sin(sim.time * 3.5) * 8;
       if (e.hp < 9000) e.hp = 9999;
       if (dist < p.r + e.r && p.vy > 20) {
-        p.vy = -stats.jumpVel * 1.12;
-        trick(sim, 'perfect', true);
-        rpg.addPlasma(40);
-        sfx.playStomp(3, true, e.x);
-        fx.spawnSlash(e.x, e.y, '#38e8ff', 130);
+        headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: 1.05 });
+        rpg.addPlasma(30);
         fx.spawnText(e.x, e.y - 34, `${Math.round(stats.stompDmg * 1.7)} skada`, '#38e8ff', 16);
       }
       continue;
@@ -118,7 +114,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       e.attackTimer -= wDt;
       if (e.attackTimer <= 0 && dist < 430) {
         e.attackTimer = 2.05;
-        const orbDmg = Math.round((25 + Math.min(18, Math.floor(sim.depth / 260) * 3)) * storyRewards.getDifficulty().enemyDmgMult);
+        const orbDmg = Math.round(hitDamage(24, sim.depth) * storyRewards.getDifficulty().enemyDmgMult);
         fireProjectile(sim, e.x, e.y, Math.atan2(dy, dx), orbDmg, 'laser_orb', '#e879f9', 365, 0, false);
       }
     } else if (e.plat && !e.plat.broken) {
@@ -128,7 +124,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         e.attackTimer -= wDt;
         if (e.attackTimer <= 0 && dist < 440) {
           e.attackTimer = 2.2;
-          const cryoDmg = Math.round((22 + Math.min(16, Math.floor(sim.depth / 260) * 3)) * storyRewards.getDifficulty().enemyDmgMult);
+          const cryoDmg = Math.round(hitDamage(21, sim.depth) * storyRewards.getDifficulty().enemyDmgMult);
           // Shoots STOMPABLE Cryo-Orbs.
           fireProjectile(sim, e.x, e.y - 6, dx >= 0 ? 0 : Math.PI, cryoDmg, 'cryo', '#67e8f9', 215, 0, false);
         }
@@ -206,7 +202,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         !isDashKill &&
         !stats.setPlagueArmorMelt
       ) {
-        p.vy = -stats.jumpVel * 0.85;
+        throwUp(sim, stats.jumpVel * 0.85);
         sfx.playArmorClang(e.x);
         fx.spawnParticles(e.x, e.y - 14, 10, '#38e8ff', 190, 3.5, 300);
         fx.spawnText(e.x, e.y - 32, 'Pansar: skjut eller vält den', '#38e8ff', 14);
@@ -221,71 +217,26 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       }
 
       if (isStomp) {
-        const timedFlip = p.jumpBuffer > 0 || (jumpHeld && p.vy > 40);
-        // Perfect parry on charging Saw-Drone.
+        const slam = p.meteorSlamActive;
+        shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
+        const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: e.type === 'spore' ? 1.3 : 1 });
+        const timedFlip = hit.grade >= 2;
+        // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
-        const critMul =
-          (timedFlip ? (stats.hasSupernova ? 2.15 : 1.68) : 1.0) *
-          (p.meteorSlamActive ? 1.85 : 1.0) *
-          (droneParry ? 2.5 : 1.0);
-
-        e.hp -= stats.stompDmg * critMul;
+        e.hp -= stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
-
-        saveStore.data.totalFlips = (saveStore.data.totalFlips || 0) + 1;
-        sim.combo += timedFlip ? 2 : 1;
-        sim.comboTimer = stats.comboDur;
-        if (sim.combo > sim.maxCombo) sim.maxCombo = sim.combo;
-        checkComboMilestones(sim);
-        addFever(sim, timedFlip ? 18 : 9);
-        rpg.addPlasma(timedFlip ? 22 : 11);
+        if (droneParry) fx.spawnText(e.x, e.y - 62, 'Parerat', '#fde047', 20);
 
         if (sw.wetwareKind === 'mitosis' && timedFlip) spawnMitosisClone(sim);
         if (timedFlip && (sw.hasSandevistan || saveStore.data.selectedClass === 'chronozero')) {
-          sim.slowMoTimer = 0.34;
+          sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.34);
         }
-
-        shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
-        p.vy = -(stats.jumpVel * (e.type === 'spore' ? 1.32 : timedFlip ? 1.15 : 0.88));
-        p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
-        p.meteorSlamActive = false;
-        p.wallKicked = false;
-        const move = trick(sim, timedFlip ? 'perfect' : 'stomp', timedFlip);
-        feel(sim, timedFlip ? 'stars' : 'fierce', timedFlip ? 0.55 : 0.3);
-        p.jumpBuffer = 0;
-        impulseSquish(sim, 1.44, 0.58);
-        p.invulnTimer = Math.max(p.invulnTimer, 0.25);
-
-        sim.freeze(timedFlip ? 0.065 : 0.03);
-        cam.addTrauma(timedFlip ? 0.48 : 0.22);
-        cam.kickZoom(timedFlip ? 1.07 : 1.03);
-        cam.kickDir(0, timedFlip ? 9 : 5);
-        input.rumble(timedFlip ? 0.65 : 0.3, timedFlip ? 0.8 : 0.4, timedFlip ? 120 : 65);
-
-        // A burst and a ring right under Vex.
-        const footY = e.y - e.r * 0.5;
-        fx.spawnParticles(e.x, footY, timedFlip ? 18 : 10, '#fde047', 240, 4.2, 180, false, null, Math.PI * 2, true);
-        if (timedFlip) {
-          cam.chroma = 0.55;
-          fx.spawnSlash(e.x, e.y, '#fde047', 148);
-        }
-        sfx.playStomp(sim.combo, timedFlip, e.x);
 
         const sprayAng = Math.atan2(e.y - p.y, e.x - p.x);
         const { spill, spray, sparks } = MATTER[e.type];
         fx.spawnParticles(e.x, e.y, timedFlip ? 18 : 10, spray, 290, 4.8, 540, !!spill, sprayAng, 1.8);
         if (sparks) fx.spawnParticles(e.x, e.y, timedFlip ? 9 : 5, sparks, 340, 3, 420, false, sprayAng, 2.2, true);
         if (e.plat && spill) addSurfaceDecal(e.plat, e.x, spill);
-
-        if (droneParry) {
-          fx.spawnText(e.x, e.y - 42, `Parerat x${sim.combo}`, '#fde047', 20);
-        } else if (timedFlip) {
-          fx.spawnShockwave(e.x, footY, '#ffbe3b', 105);
-          fx.spawnText(e.x, e.y - 38, `${move ? move.trick.name : 'Perfekt'} x${sim.combo}`, '#ffbe3b', 19);
-        } else {
-          fx.spawnShockwave(e.x, footY, '#2ef79f', 64);
-          fx.spawnText(e.x, e.y - 28, `${move && move.trick.tier > 0 ? move.trick.name : 'Studs'} x${sim.combo}`, '#2ef79f', 15);
-        }
 
         if (stats.hasShockwave) {
           fx.spawnShockwave(e.x, e.y, '#f97316', 155);
@@ -307,8 +258,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         if (e.elite === 'vampiric') e.hp = Math.min(e.maxHp, e.hp + 25);
         const diff = storyRewards.getDifficulty();
         const heavy = e.type === 'drone' || e.type === 'mech' || e.type === 'beetle' || e.type === 'mimic';
-        const depthDmg = Math.min(24, Math.floor(sim.depth / 220) * 4);
-        const hitDmg = Math.round(((heavy ? 35 : 26) + depthDmg + (e.elite !== 'none' ? 7 : 0)) * diff.enemyDmgMult);
+        const hitDmg = Math.round(hitDamage((heavy ? 38 : 30) + (e.elite !== 'none' ? 7 : 0), sim.depth) * diff.enemyDmgMult);
         damagePlayer(sim, hitDmg, -245);
         p.vx = (p.x < e.x ? -1 : 1) * 295;
       }
@@ -316,10 +266,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   }
   prune(sim.enemies, enemyStays);
 
-  // Bosses take hits here too.
-  if (sim.activeBoss) {
-    updateActiveBoss(sim, dt, wDt, stats);
-  }
+  updateFight(sim, dt, wDt, stats);
   updateWreck(sim, wDt);
 }
 
@@ -336,8 +283,8 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   if (e.type === 'beetle') achievements.unlock('ach_beetleflip');
   if (e.elite !== 'none') {
     achievements.unlock('ach_elite');
-    sim.runShardsEarned += 2;
-    saveStore.addCoreShards(2);
+    sim.runShardsEarned += SHARDS.elite;
+    saveStore.addCoreShards(SHARDS.elite);
   }
   saveStore.recordKill(e.type);
   slimeware.coolOverheat(20);
@@ -356,7 +303,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   const pts = Math.round(75 * mult);
   sim.score += pts;
   rpg.gems += Math.max(1, Math.round((e.type === 'mimic' ? 5 : timedFlip ? 2 : 1) * stats.gemMult));
-  awardGold(sim, e.type === 'mimic' ? 9 : e.elite !== 'none' ? 5 : timedFlip ? 2 : 1);
+  awardGold(sim, e.type === 'mimic' ? GOLD.mimic : e.elite !== 'none' ? GOLD.eliteKill : timedFlip ? GOLD.timedKill : GOLD.kill);
   if (e.type === 'mimic' || (e.elite !== 'none' && Math.random() < 0.42)) {
     sim.pickups.push({ x: e.x, y: e.y - 12, kind: 'key', anim: 0, vx: (Math.random() - 0.5) * 90, vy: -220 });
   }

@@ -15,7 +15,7 @@ import type {
   SecretWallRoom,
   WorldProp,
 } from './Entities';
-import { PLATFORM_GAP, settlePlatforms } from './PlatformLayout';
+import { DROP_GAP, PLATFORM_GAP, settlePlatforms } from './PlatformLayout';
 
 export function makePlatform(
   rng: SeededRNG,
@@ -276,6 +276,8 @@ export class ChunkDirector {
     const count = rng.chance(UPRIGHT ? 0.66 : 0.45) ? 2 : 3;
     const segW = SHAFT_W / count;
     const skipIdx = rng.int(0, count - 1);
+    // Two side by side leave a hole that Vex really fits through, not one that only looks like it.
+    const air = count === 3 ? DROP_GAP + 6 : PLATFORM_GAP;
 
     if (rng.chance(0.42)) {
       // Hangs in the open column between this level and the one above, clear of every platform.
@@ -296,8 +298,8 @@ export class ChunkDirector {
       const widthShrink = diffId === 'very_hard' ? 0.88 : diffId === 'hard' ? 0.94 : 1.0;
       const minW = (depth < 220 ? 156 : depth < 850 ? 128 : depth < 1850 ? 110 : 96) * widthShrink;
       const maxW = Math.min((depth < 350 ? 270 : 244) * widthShrink, segW - 26);
-      const pw = Math.min(rng.range(minW, Math.max(minW + 18, maxW)), segW - PLATFORM_GAP);
-      const px = SHAFT_L + i * segW + PLATFORM_GAP / 2 + rng.range(0, Math.max(0, segW - pw - PLATFORM_GAP));
+      const pw = Math.min(rng.range(minW, Math.max(minW + 18, maxW)), segW - air);
+      const px = SHAFT_L + i * segW + air / 2 + rng.range(0, Math.max(0, segW - pw - air));
       const type = choosePlatformType(rng, depth);
       const py = startY + rng.range(0, 18);
       lowest = Math.max(lowest, py);

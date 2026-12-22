@@ -30,10 +30,13 @@ const LOOKS: Record<PlatformType, Look> = {
   rail: { art: 'pl_rail', tall: 28, over: 1, edge: '#7deaff', plain: ['#0284c7', '#0f172a'] },
   lava: { art: 'pl_lava', tall: 34, over: 3, edge: '#ffe08a', plain: ['#f97316', '#290707'] },
   poison: { art: 'pl_poison', tall: 34, over: 3, edge: '#e6ff8a', plain: ['#84cc16', '#1a2e05'] },
+  arena: { art: null, tall: 72, over: 4, edge: '#ffe9c2', plain: ['#57534e', '#1c1917'] },
   bridge: { art: 'pl_bridge', tall: 34, over: 1, edge: '#8dffd8', plain: ['#0f766e', '#042f2e'] },
 };
 
 const DECKS: readonly WorldPicture[] = ['pl_mine', 'pl_frost', 'pl_acid', 'pl_magma', 'pl_crystal', 'pl_crystal'];
+
+const FLOORS: readonly WorldPicture[] = ['pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5'];
 
 /** Room around the sprite for its shadow. */
 const PAD = 22;
@@ -119,6 +122,13 @@ export class PlatformArt {
     if (pl.angle !== 0) ctx.rotate(pl.angle);
     if (pl.crumbling) ctx.translate((Math.random() - 0.5) * 5, 0);
     if (pl.bounceSquish > 0) ctx.scale(1 + pl.bounceSquish * 0.16, 1 - pl.bounceSquish * 0.28);
+    if (pl.slack) {
+      // Hangs loose and see-through, and fills up again at the end.
+      const loose = Math.min(1, pl.slack * 3.2);
+      ctx.translate(0, loose * (5 + Math.sin(time * 9 + pl.w) * 2));
+      ctx.scale(1 - loose * 0.05, 1 + loose * 0.12);
+      ctx.globalAlpha = 1 - loose * 0.62;
+    }
 
     if (pl.type === 'moving') {
       // Thrusters keep it up.
@@ -127,7 +137,7 @@ export class PlatformArt {
       drawGlow(ctx, '#38e8ff', hw * 0.5, hh + 12, 26, f, 15);
     }
 
-    const sprite = this.sprite(pl.type, pl.w, zone);
+    const sprite = this.sprite(pl.type, pl.w, pl.skin ?? zone);
     ctx.drawImage(sprite, -hw - PAD, -hh - PAD, sprite.width / BAKE, sprite.height / BAKE);
     this.drawLive(ctx, pl, look, hw, hh, time);
     drawSpots(ctx, pl.spots, -hw, -hh);
@@ -144,7 +154,7 @@ export class PlatformArt {
       this.cache.clear();
     }
     const w = Math.round(width);
-    const key = `${type}${type === 'normal' ? zone : ''}|${w}`;
+    const key = `${type}${type === 'normal' || type === 'arena' ? zone : ''}|${w}`;
     const known = this.cache.get(key);
     if (known) {
       // Keep the most recently used last, so the first key is the one to drop.
@@ -164,7 +174,7 @@ export class PlatformArt {
     b.scale(BAKE, BAKE);
     b.translate(PAD, PAD);
     const top = -look.over;
-    const img = worldArt.image(look.art ?? DECKS[zone] ?? 'pl_mine');
+    const img = worldArt.image(type === 'arena' ? FLOORS[zone] : look.art ?? DECKS[zone] ?? 'pl_mine');
     if (img) {
       layStrip(b, img, 0, top, w, look.tall);
     } else {

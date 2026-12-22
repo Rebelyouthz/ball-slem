@@ -3,7 +3,8 @@ import type { GameSimulation } from '../../game/GameSimulation';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
-import type { BossEntity, Enemy } from '../../world/Entities';
+import { GRADES, SPOT_ON, timeToHit } from '../../game/Timing';
+import type { BossEntity } from '../../world/Entities';
 import { drawGlow } from '../GlowSprites';
 import { drawSign, WORLD_FONT, rrect } from './WorldArt';
 
@@ -34,45 +35,53 @@ export class HintArt {
     }
   }
 
-  /** Brackets that close as Vex comes down on an enemy. The colour tells if the stomp works. */
-  stomp(ctx: CanvasRenderingContext2D, sim: GameSimulation, e: Enemy, rx: number, ry: number): void {
-    if (sim.player.vy <= 55 || ry >= e.y || Math.abs(rx - e.x) >= 70 || e.y - ry >= 142) return;
-    const near = 1 - (e.y - ry) / 142;
-    const armored = (e.type === 'beetle' || e.elite === 'shielded') && e.flippedTimer <= 0 && !sim.player.meteorSlamActive;
-    const open = e.type === 'beetle' && e.flippedTimer > 0;
-    const now = near > 0.62;
-    const r = 48 - near * 20;
+  /**
+   * Brackets that close on the clock, not on the distance: when they meet it is time to press. Orange
+   * while a press is perfect, pink in the last moment where it is spot on.
+   */
+  stomp(ctx: CanvasRenderingContext2D, sim: GameSimulation, e: { x: number; y: number; r: number }, rx: number, ry: number, shell: 'none' | 'hard' | 'open' = 'none'): void {
+    const p = sim.player;
+    if (p.vy <= 55 || ry >= e.y || Math.abs(rx - e.x) >= e.r + 48) return;
+    const left = timeToHit(e.y - e.r * 0.4 - ry - p.r, p.vy);
+    if (left > 0.42) return;
+    const near = 1 - left / 0.42;
+    const hard = shell === 'hard' && !p.meteorSlamActive;
+    const spot = left <= SPOT_ON;
+    const now = left <= sim.stats.timedWindow;
+    const r = e.r + 6 + (1 - near) * 30;
     ctx.beginPath();
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TWO_PI + near * 1.6 + 0.4;
+      const reach = 0.5 + near * 0.75;
       ctx.moveTo(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r);
-      ctx.arc(e.x, e.y, r, a, a + 0.55 + near * 0.6);
+      ctx.arc(e.x, e.y, r, a, a + reach);
     }
+    const color = hard ? RED : shell === 'open' ? GREEN : spot ? GRADES[3].color : now ? GRADES[2].color : CYAN;
+    if (now && !hard) drawGlow(ctx, color, e.x, e.y, r + (spot ? 26 : 14), spot ? 0.75 : 0.4);
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(3,6,9,0.55)';
-    ctx.lineWidth = now || armored ? 6 : 4;
+    ctx.lineWidth = now || hard ? 6.5 : 4;
     ctx.stroke();
-    ctx.strokeStyle = armored ? RED : open ? GREEN : now ? '#ffbe3b' : CYAN;
-    ctx.lineWidth = now || armored ? 3.4 : 2;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = spot ? 4.6 : now || hard ? 3.6 : 2;
     ctx.stroke();
     ctx.lineCap = 'butt';
-    if (armored || open) drawSign(ctx, armored ? 'Pansar' : 'Krossa', armored ? '#ffc2cb' : '#a9ffd8', e.x, e.y - 44, 17);
+    if (hard || shell === 'open') drawSign(ctx, hard ? 'Pansar' : 'Krossa', hard ? '#ffc2cb' : '#a9ffd8', e.x, e.y - 44, 17);
   }
 
-  /** Marks the glass dome on top of a boss. Burns yellow while the boss is stuck. */
-  core(ctx: CanvasRenderingContext2D, b: BossEntity, height: number, time: number): void {
-    const open = b.actionState === 'stunned';
-    const col = open ? YELLOW : GREEN;
-    const y = b.y - height;
-    const pulse = 0.5 + 0.5 * Math.sin(time * (open ? 14 : 6));
+  /** Marks the head of a boss that is worn out: now is the time to land on it. */
+  core(ctx: CanvasRenderingContext2D, b: BossEntity, time: number): void {
+    const col = YELLOW;
+    const y = b.y - b.r - 4;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 14);
     drawGlow(ctx, col, b.x, y, 34 + pulse * 10, 0.55 + pulse * 0.25);
     ctx.strokeStyle = col;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = open ? 4 : 3;
+    ctx.lineWidth = 4;
     // Arrows falling towards the dome say what to do with it.
     for (let i = 0; i < 2; i++) {
-      const k = (time * (open ? 2.2 : 1.1) + i * 0.5) % 1;
+      const k = (time * 2.2 + i * 0.5) % 1;
       const ay = y - 50 + k * 22;
       ctx.globalAlpha = Math.sin(k * Math.PI);
       ctx.beginPath();

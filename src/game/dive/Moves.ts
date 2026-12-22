@@ -27,9 +27,9 @@ export function impulseSquish(sim: GameSimulation, sx: number, sy: number): void
 }
 
 /** Something happened that a move fits. Picks one, pays for it and shows its name. */
-export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = false): TrickResult | null {
+export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = false, steps = 1): TrickResult | null {
   const p = sim.player;
-  const res = sim.tricks.start(trigger, Math.abs(p.vx) > 40 ? p.vx : p.facing, perfect);
+  const res = sim.tricks.start(trigger, Math.abs(p.vx) > 40 ? p.vx : p.facing, perfect, steps);
   if (!res) return null;
   const { trick } = res;
   p.flipTimer = trick.time;

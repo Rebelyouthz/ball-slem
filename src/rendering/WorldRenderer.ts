@@ -16,6 +16,9 @@ import { gelOf } from './vex/gel';
 import { TIER_COLORS } from './vex/shared';
 import { VexTrail } from './vex/Trail';
 import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
+import { ArenaArt } from './world/ArenaArt';
+import { BossArt } from './world/BossArt';
+import { RoomArt } from './world/RoomArt';
 import { CreatureArt } from './world/CreatureArt';
 import { drawSheet } from './world/Goo';
 import { HazardArt } from './world/HazardArt';
@@ -54,6 +57,9 @@ export class WorldRenderer {
   private shaft = new ShaftArt();
   private props = new PropArt();
   private creatures = new CreatureArt();
+  private bosses = new BossArt();
+  private arena = new ArenaArt();
+  private rooms = new RoomArt();
   private hazards = new HazardArt();
   private shots = new ShotArt();
   private hints = new HintArt();
@@ -173,6 +179,7 @@ export class WorldRenderer {
       this.platforms.draw(ctx, pl, sim.zoneIdx, t, this.gel);
       if (dx) ctx.translate(-dx, 0);
     }
+    this.rooms.draw(ctx, sim, t);
     this.hints.breakable(ctx, sim, rx, wy);
     this.hazards.icicles(ctx, sim.icicles, t);
 
@@ -196,6 +203,7 @@ export class WorldRenderer {
       ctx.translate(-dx, -dy);
     }
     const boss = sim.activeBoss ?? sim.wreck;
+    if (sim.arena) this.arena.back(ctx, sim);
     if (boss) {
       const dx = this.behindX(boss);
       const dy = this.behindY(boss);
@@ -203,6 +211,7 @@ export class WorldRenderer {
       this.boss(boss);
       ctx.translate(-dx, -dy);
     }
+    if (sim.arena) this.arena.front(ctx, sim);
     this.shots.beams(ctx, sim.beams);
     this.shots.projectiles(ctx, sim.projectiles, t, back);
     this.trails(rx, wy, frame);
@@ -346,27 +355,28 @@ export class WorldRenderer {
     }
     this.creatures.enemy(ctx, e, sim.time, rx);
     if (e.dead) return;
-    this.hints.stomp(ctx, sim, e, rx, ry);
+    const shelled = e.type === 'beetle' || e.elite === 'shielded';
+    this.hints.stomp(ctx, sim, e, rx, ry, !shelled ? 'none' : e.flippedTimer > 0 ? 'open' : 'hard');
     if (e.hp < e.maxHp) this.creatures.health(ctx, e.x, e.y - 38, 42, e.hp / e.maxHp);
   }
 
   private boss(b: BossEntity): void {
     const { ctx, sim } = this;
     const t = sim.time;
+    const floor = sim.arena?.floor.y ?? H;
     const alive = b.dying <= 0;
     if (alive) {
       this.hazards.webs(ctx, b.cryoWebs, t);
-      if ((b.tier === 3 && b.phase >= 2) || (b.tier === 5 && b.phase >= 3)) this.hazards.laserCross(ctx, b, t);
-      if (b.tier === 4 && b.phase >= 2) {
-        b.clonePositions.forEach((cl, i) => {
-          if (cl.alive && i !== b.trueCloneIdx) this.creatures.mirage(ctx, b, cl.x, cl.y, t);
-        });
-      }
+      if (b.beams > 0) this.hazards.laserCross(ctx, b, t);
+      b.clonePositions.forEach((c, i) => {
+        if (c.alive && i !== b.trueCloneIdx) this.bosses.mirage(ctx, b, c.x, c.y, t);
+      });
     }
-    this.props.shadow(ctx, sim.platforms, b.x, b.y, 84);
-    this.creatures.boss(ctx, b, t);
-    if (alive) this.hints.core(ctx, b, this.creatures.coreHeight(b.tier), t);
-    if (b.tier === 2 && b.acidLevel > 5) this.hazards.acidTide(ctx, b.acidLevel, t);
+    if (b.sunk < 0.5) this.props.shadow(ctx, sim.platforms, b.x, b.y, 96);
+    this.bosses.draw(ctx, b, floor, t);
+    if (alive && b.actionState === 'stunned') this.hints.core(ctx, b, t);
+    if (alive) this.hints.stomp(ctx, sim, b, sim.player.x, sim.player.y, 'none');
+    if (b.acidLevel > 5) this.hazards.acidTide(ctx, floor, b.acidLevel, t);
   }
 
   // ---------------------------------------------------------------- Trails and Vex

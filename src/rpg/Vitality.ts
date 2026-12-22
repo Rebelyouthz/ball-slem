@@ -10,19 +10,19 @@ export const HP = {
   /** Per level of the gene. */
   gene: 10,
   /** Per level gained during a dive. */
-  level: 3,
-  levelHeal: 14,
+  level: 2,
+  levelHeal: 12,
   /** The first body mutation. */
   membrane: 20,
-  membraneHeal: 10,
+  membraneHeal: 7,
   biogel: 30,
   autodoc: 18,
   combo: 18,
-  pickup: 16,
+  pickup: 14,
   chest: 16,
   woodChest: 9,
-  kill: 3,
-  flipKill: 6,
+  kill: 2,
+  flipKill: 5,
   vamp: 5,
   vampFever: 9,
 } as const;
@@ -34,6 +34,17 @@ export function startingHp(species: string = saveStore.data.selectedClass, geneL
 
 /** Spare lives at once. More than this would make every mistake free. */
 export const MAX_LIVES = 3;
+
+/** Points that give the first spare life, and how much further away each new one is. */
+export const LIFE_SCORE = { first: 40000, grow: 2.5 } as const;
+
+/**
+ * What a hit costs. The dive itself gives little health, so what Vex has grown at home decides
+ * how many hits there is room for further down.
+ */
+export function hitDamage(base: number, depth: number): number {
+  return base + Math.min(84, depth * 0.034);
+}
 
 /**
  * What the saws and spikes in the ceiling do. More than all but the toughest builds can hold: a touch costs a life

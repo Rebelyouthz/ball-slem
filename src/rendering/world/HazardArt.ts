@@ -1,4 +1,5 @@
-import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
+import { SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
+import { BEAM_LENGTH } from '../../game/boss/Fight';
 import type { BossEntity, CryoWeb } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
 import { drawStamp } from './WorldArt';
@@ -76,8 +77,8 @@ export class HazardArt {
 
   /** The turning beams of the smith and the overseer. */
   laserCross(ctx: CanvasRenderingContext2D, b: BossEntity, time: number): void {
-    const beams = b.tier === 5 ? 2 : 4;
-    const reach = 530;
+    const beams = b.beams;
+    const reach = BEAM_LENGTH;
     const throb = 0.8 + flicker(time * 3, 4) * 0.4;
     ctx.save();
     ctx.translate(b.x, b.y);
@@ -89,14 +90,14 @@ export class HazardArt {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
-        ctx.moveTo(38, 0);
+        ctx.moveTo(b.r + 14, 0);
         ctx.lineTo(reach, 0);
         ctx.stroke();
       }
       drawGlow(ctx, '#ffd9a0', reach, 0, 26 * throb, 0.9);
       // Pulses running outwards show which way it burns.
       for (let k = 0; k < 3; k++) {
-        const x = 60 + ((time * 640 + k * 156) % (reach - 60));
+        const x = 60 + ((time * 640 + k * 330) % (reach - 60));
         drawGlow(ctx, '#fff3cf', x, 0, 24, 0.6, 9);
       }
       ctx.rotate(TWO_PI / beams);
@@ -104,8 +105,9 @@ export class HazardArt {
     ctx.restore();
   }
 
-  acidTide(ctx: CanvasRenderingContext2D, level: number, t: number): void {
-    const top = H - level;
+  /** Acid that stands `level` over the floor. */
+  acidTide(ctx: CanvasRenderingContext2D, floor: number, level: number, t: number): void {
+    const top = floor - level;
     const wave = (x: number, off: number) =>
       top + Math.sin(x * 0.022 + t * 2.6 + off) * 5 + Math.sin(x * 0.051 - t * 3.7 + off * 2) * 3;
     const line = (off: number, lift: number) => {
@@ -116,29 +118,29 @@ export class HazardArt {
     const pool = (off: number, lift: number) => {
       ctx.beginPath();
       line(off, lift);
-      ctx.lineTo(SHAFT_R, H + 40);
-      ctx.lineTo(SHAFT_L, H + 40);
+      ctx.lineTo(SHAFT_R, floor + 2);
+      ctx.lineTo(SHAFT_L, floor + 2);
       ctx.fill();
     };
 
     // A second surface further in gives the pool depth.
     ctx.fillStyle = 'rgba(96,140,24,0.5)';
     pool(2.1, 9);
-    const deep = ctx.createLinearGradient(0, top - 6, 0, H + 20);
-    deep.addColorStop(0, 'rgba(186,240,54,0.94)');
-    deep.addColorStop(0.16, 'rgba(104,162,22,0.92)');
-    deep.addColorStop(1, 'rgba(18,44,8,0.97)');
+    const deep = ctx.createLinearGradient(0, top - 6, 0, floor + 4);
+    deep.addColorStop(0, 'rgba(186,240,54,0.86)');
+    deep.addColorStop(0.3, 'rgba(104,162,22,0.8)');
+    deep.addColorStop(1, 'rgba(40,84,12,0.86)');
     ctx.fillStyle = deep;
     pool(0, 0);
 
     // Bubbles rise from the bottom, swell and pop at the surface.
     ctx.beginPath();
-    const depth = level + 24;
+    const depth = level;
     for (let i = 0; i < 34; i++) {
       const k = (t * (0.22 + (i % 5) * 0.07) + i * 0.37) % 1;
       const x = SHAFT_L + 16 + ((i * 211.7) % (SHAFT_W - 32)) + Math.sin(t * 2.4 + i) * 5;
       const r = (1.6 + (i % 4) * 1.1) * (0.5 + k * 0.7);
-      const y = H + 18 - k * depth;
+      const y = floor - k * depth;
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, TWO_PI);
     }

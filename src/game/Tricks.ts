@@ -28,6 +28,8 @@ export interface TrickDef {
   tumble: number;
   shape: TrickShape;
   ease: TrickEase;
+  /** Which head in a row it takes. Bouncing on heads climbs this ladder one flip at a time. */
+  link?: number;
 }
 
 const def = (
@@ -41,34 +43,48 @@ const def = (
   ease: TrickEase = 'snap'
 ): TrickDef => ({ id, name, tier, on, time, roll, twist, tumble, shape, ease });
 
-export const TRICKS: readonly TrickDef[] = [
-  // Always available
+/**
+ * From head to head without landing: one simple flip first, then backwards, then sideways, and from
+ * there all of it at once. Halves in all three directions together also end upright.
+ */
+export const LADDER: readonly TrickDef[] = [
   def('front', 'Framåtvolt', 0, ['stomp', 'perfect', 'bounce', 'double'], 0.46, [1, 0, 0], 'ball'),
-  def('back', 'Bakåtvolt', 0, ['stomp', 'bounce', 'double'], 0.5, [-1, 0, 0], 'none', 'hang'),
-  def('pirouette', 'Piruett', 0, ['stomp', 'bounce', 'double'], 0.46, [0, 1, 0]),
+  def('back', 'Bakåtvolt', 0, ['stomp', 'perfect', 'bounce', 'double'], 0.5, [-1, 0, 0], 'none', 'hang'),
+  def('pirouette', 'Piruett', 0, ['stomp', 'perfect', 'bounce', 'double'], 0.46, [0, 1, 0]),
+  def('half', 'Volt 180', 1, ['stomp', 'perfect', 'bounce'], 0.52, [0.5, 0.5, 0.5], 'ball'),
+  def('screw', 'Volt 360', 1, ['stomp', 'perfect', 'bounce', 'double'], 0.58, [1, 1, 0]),
+  def('double', 'Dubbelvolt', 1, ['stomp', 'perfect', 'bounce'], 0.62, [2, 0, 0], 'ball'),
+  def('rodeo', 'Rodeo', 2, ['stomp', 'perfect', 'bounce'], 0.68, [-1.5, 1.5, 0.5], 'star', 'hang'),
+  def('mctwist', 'McTwist', 2, ['stomp', 'perfect', 'bounce'], 0.68, [1.5, 1.5, 0.5], 'drill'),
+  def('seven', 'Volt 720', 2, ['stomp', 'perfect'], 0.7, [1, 2, 0], 'disc'),
+  def('triple', 'Trippelskruv', 3, ['stomp', 'perfect', 'bounce', 'double'], 0.78, [2, 3, 0], 'drill'),
+  def('rodeo2', 'Dubbel rodeo', 3, ['stomp', 'perfect'], 0.82, [-2.5, 2.5, 0.5], 'star', 'hang'),
+  def('mctwist2', 'Dubbel McTwist', 3, ['stomp', 'perfect'], 0.8, [2.5, 2.5, 0.5], 'comet'),
+].map((t, i) => ({ ...t, link: i + 1 }));
+
+export const TRICKS: readonly TrickDef[] = [
+  ...LADDER,
+  // Always available
   def('wallflip', 'Väggvolt', 0, ['wall'], 0.48, [-1, 0, 0], 'none', 'hang'),
   def('sling', 'Slängvolt', 0, ['release'], 0.54, [1, 0, 0], 'comet'),
   def('backsling', 'Bakåtkast', 0, ['release'], 0.54, [-1, 0, 0], 'none', 'hang'),
   // Warmed up
-  def('screw', 'Skruvvolt', 1, ['stomp', 'perfect', 'bounce', 'double'], 0.58, [1, 1, 0]),
-  def('double', 'Dubbelvolt', 1, ['perfect', 'bounce'], 0.62, [2, 0, 0], 'ball'),
-  def('disc', 'Frisbee', 1, ['perfect', 'double', 'stomp'], 0.58, [0.0, 3, 0], 'disc', 'steady'),
+  def('disc', 'Frisbee', 1, ['double', 'bounce'], 0.58, [0, 3, 0], 'disc', 'steady'),
   def('wallscrew', 'Väggskruv', 1, ['wall'], 0.56, [-1, 1, 0]),
   def('slingscrew', 'Kastskruv', 1, ['release'], 0.64, [1, 2, 0], 'comet'),
   def('linespin', 'Linpiruett', 1, ['swing'], 0.5, [0, 1, 0]),
   def('barrel', 'Tunnrulle', 1, ['dash'], 0.3, [0, 0, 1], 'comet', 'steady'),
   def('roll', 'Rullning', 1, ['roll'], 0.36, [1, 0, 0], 'ball', 'steady'),
   // In the zone
-  def('cork', 'Korkskruv', 2, ['perfect', 'bounce'], 0.66, [1, 3, 0], 'drill'),
-  def('star', 'Stjärnvolt', 2, ['perfect', 'bounce', 'double', 'stomp'], 0.72, [1, 0, 0], 'star', 'hang'),
-  def('somersault', 'Kullerbytta', 2, ['stomp', 'perfect', 'double'], 0.6, [0, 0, 2], 'ball'),
+  def('cork', 'Korkskruv', 2, ['bounce'], 0.66, [1, 3, 0], 'drill'),
+  def('star', 'Stjärnvolt', 2, ['bounce', 'double'], 0.72, [1, 0, 0], 'star', 'hang'),
+  def('somersault', 'Kullerbytta', 2, ['double'], 0.6, [0, 0, 2], 'ball'),
   def('cat', 'Kattsprång', 2, ['wall'], 0.6, [-1, 0, 1], 'star', 'hang'),
   def('yoyo', 'Jojo', 2, ['swing'], 0.56, [1, 0, 0], 'ball', 'steady'),
   def('cannon', 'Kanonkula', 2, ['release'], 0.68, [3, 0, 0], 'ball'),
   def('spiral', 'Spiraldyk', 2, ['dash'], 0.34, [0, 2, 0], 'drill', 'steady'),
   // Showing off
-  def('triple', 'Trippelskruv', 3, ['perfect', 'bounce', 'double'], 0.78, [2, 3, 0], 'drill'),
-  def('whirl', 'Virvelstorm', 3, ['perfect', 'stomp'], 0.76, [3, 1, 0], 'star'),
+  def('whirl', 'Virvelstorm', 3, ['bounce', 'double'], 0.76, [3, 1, 0], 'star'),
   def('moon', 'Månvarv', 3, ['release', 'bounce'], 0.98, [1, 0, 0], 'star', 'hang'),
   def('meteor', 'Meteorkast', 3, ['release'], 0.8, [2, 1, 0], 'comet'),
   def('wallstorm', 'Väggstorm', 3, ['wall'], 0.68, [-2, 1, 0], 'star'),
@@ -97,6 +113,8 @@ export class TrickDirector {
   dir = 1;
   /** Goes up with every move, so a listener can tell that something new happened. */
   serial = 0;
+  /** Heads in a row without touching ground. */
+  climb = 0;
   readonly last: TrickResult = { trick: TRICKS[0], points: 0, variety: 1, perfect: false };
 
   private rushing = false;
@@ -112,6 +130,7 @@ export class TrickDirector {
 
   reset(): void {
     this.flow = 0;
+    this.climb = 0;
     this.current = null;
     this.progress = 0;
     this.rushing = false;
@@ -120,9 +139,14 @@ export class TrickDirector {
     this.seen.clear();
   }
 
-  /** Starts the best move for what just happened. `dir` is the way Vex is heading. */
-  start(trigger: TrickTrigger, dir: number, perfect = false): TrickResult | null {
-    const pick = this.choose(trigger);
+  /**
+   * Starts the best move for what just happened. `dir` is the way Vex is heading, `steps` how far a
+   * bounce on a head climbs the ladder.
+   */
+  start(trigger: TrickTrigger, dir: number, perfect = false, steps = 1): TrickResult | null {
+    const head = trigger === 'stomp' || trigger === 'perfect';
+    if (head) this.climb += this.climb > 0 ? steps : 1;
+    const pick = head ? this.nextFlip() : this.choose(trigger);
     if (!pick) return null;
     const repeated = this.recent.includes(pick.id);
     const variety = repeated ? 0.5 : this.seen.has(pick.id) ? 1 : 1.5;
@@ -130,7 +154,8 @@ export class TrickDirector {
     res.trick = pick;
     res.variety = variety;
     res.perfect = perfect;
-    res.points = Math.round((POINTS[pick.tier] * variety * (perfect ? 1.5 : 1)) / 5) * 5;
+    const streak = head ? 1 + Math.min(15, this.climb - 1) * 0.1 : 1;
+    res.points = Math.round((POINTS[pick.tier] * variety * streak * (perfect ? 1.5 : 1)) / 5) * 5;
 
     this.flow = Math.min(100, this.flow + GAIN[pick.tier] * variety * (perfect ? 1.6 : 1));
     this.recent.push(pick.id);
@@ -143,6 +168,13 @@ export class TrickDirector {
     this.dir = dir < 0 ? -1 : 1;
     this.serial++;
     return res;
+  }
+
+  /** Step by step up the ladder. At the top the biggest flips take turns. */
+  private nextFlip(): TrickDef {
+    if (this.climb <= LADDER.length) return LADDER[this.climb - 1];
+    for (let i = LADDER.length - 1; i >= 0; i--) if (!this.recent.includes(LADDER[i].id)) return LADDER[i];
+    return LADDER[LADDER.length - 1];
   }
 
   /** The highest tier that is open, but rather something fresh from one tier down than a repeat. */
@@ -175,12 +207,15 @@ export class TrickDirector {
 
   hurt(): void {
     this.flow *= 0.35;
+    this.climb = 0;
     this.current = null;
     this.progress = 0;
   }
 
   update(dt: number, onGround: boolean): void {
     this.grounded = onGround ? this.grounded + dt : 0;
+    // A touch in passing is forgiven.
+    if (this.grounded > 0.12) this.climb = 0;
     const fade = onGround ? (this.grounded > 0.8 ? 15 : 0) : 3.5;
     this.flow = Math.max(0, this.flow - fade * dt);
     if (!this.current) return;
