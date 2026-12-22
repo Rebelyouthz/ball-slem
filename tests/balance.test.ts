@@ -35,8 +35,10 @@ describe('prices', () => {
       }
   });
 
-  it('start low enough for something new after the first dive', () => {
-    expect(Math.min(...genes.map((g) => g[0]))).toBeLessThanOrEqual(40);
+  it('start low enough for something new after the first dive, but not for everything', () => {
+    const first = genes.map((g) => g[0]);
+    expect(Math.min(...first)).toBeLessThanOrEqual(55);
+    expect(sum(first)).toBeGreaterThan(900);
   });
 
   it('leave something to want for a long time', () => {

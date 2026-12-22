@@ -76,15 +76,15 @@ export function buyMeta(id: string): Outcome {
 
 // ---------------------------------------------------------------- Implants and weapons
 function unlockPrice(def: ImplantDef): Price {
-  return { shards: Math.max(18, Math.round(def.costGems * 1.9)) };
+  return { shards: Math.max(28, Math.round(def.costGems * 2.2)) };
 }
 
 function upgradePrice(def: ImplantDef): Price {
   const lvl = slimeware.getLevel(def.id);
-  if (def.id !== 'wpn_pistol') return { shards: 8 + lvl * 16 };
+  if (def.id !== 'wpn_pistol') return { shards: 16 + lvl * 15 };
   // The starter pistol can be trimmed with either currency, shards first.
-  const shards = { shards: 4 + lvl * 8 };
-  const gold = { gold: levelPrice(45, 1.9, lvl - 1) };
+  const shards = { shards: 8 + lvl * 9 };
+  const gold = { gold: levelPrice(70, 1.8, lvl - 1) };
   return !canPay(shards) && canPay(gold) ? gold : shards;
 }
 

@@ -40,7 +40,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 5,
     bonus: (t) => `+${t} MW bio-tolerans`,
     stages: ['Operationssalen får ström', 'Sterilrum och kylaggregat', 'Neonskylt och nattskift'],
-    costs: [110, 550, 1900],
+    costs: [190, 620, 1800],
   },
   {
     id: 'forge',
@@ -53,7 +53,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 4,
     bonus: (t) => `+${t} % vapenskada`,
     stages: ['Ässjan tänds', 'Tung press och svetsbås', 'Dubbla ässjor dygnet runt'],
-    costs: [110, 550, 1900],
+    costs: [190, 620, 1800],
   },
   {
     id: 'genelab',
@@ -66,7 +66,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 4,
     bonus: (t) => `+${t} max HP`,
     stages: ['Odlingstanken värms upp', 'Näringspumpar kopplas in', 'Tanken lyser av levande slem'],
-    costs: [120, 600, 2000],
+    costs: [210, 680, 1900],
   },
   {
     id: 'pods',
@@ -79,7 +79,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 2,
     bonus: (t) => `+${t} % rullfart`,
     stages: ['Kapslarna får nödström', 'Väckningssekvensen lagas', 'Alla kapslar är vakna'],
-    costs: [110, 500, 1800],
+    costs: [190, 580, 1700],
   },
   {
     id: 'mast',
@@ -92,7 +92,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 5,
     bonus: (t) => `+${t} % XP`,
     stages: ['Länken kommer igång', 'Förstärkare i toppen', 'Hela schaktet hör dig'],
-    costs: [90, 450, 1600],
+    costs: [160, 520, 1500],
   },
   {
     id: 'refinery',
@@ -103,7 +103,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 5,
     bonus: (t) => `+${t} % guld`,
     stages: ['Krossen rullar igen', 'Smältugn och renare malm', 'Full produktion'],
-    costs: [150, 650, 2200],
+    costs: [240, 740, 2100],
   },
   {
     id: 'vault',
@@ -116,7 +116,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 4,
     bonus: (t) => `+${t} kristaller vid start`,
     stages: ['Låset lagas', 'Kylda kristallfack', 'Dubbla valvdörrar'],
-    costs: [90, 450, 1600],
+    costs: [160, 520, 1500],
   },
 ];
 
