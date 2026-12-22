@@ -209,33 +209,54 @@ export class TutorialCoachManager {
     this.place();
   }
 
-  /** Beside the thing it talks about, never on top of it. */
+  /** Next to the thing it talks about, wherever it hides the least. */
   private place(): void {
     if (!this.target || !this.el) return;
     const t = this.target.getBoundingClientRect();
     if (t.width < 1) return;
     const w = this.el.offsetWidth;
     const h = this.el.offsetHeight;
-    let x: number;
-    let y: number;
-    if (t.right + GAP + w < innerWidth) {
-      x = t.right + GAP;
-      y = t.top + t.height / 2 - h / 2;
-    } else if (t.top - GAP - h > 4) {
-      x = t.left + t.width / 2 - w / 2;
-      y = t.top - GAP - h;
-    } else if (t.bottom + GAP + h < innerHeight) {
-      x = t.left + t.width / 2 - w / 2;
-      y = t.bottom + GAP;
-    } else {
-      x = innerWidth - w - GAP;
-      y = GAP;
+    const situation = `${t.x | 0} ${t.y | 0} ${t.width | 0} ${t.height | 0} ${w} ${h} ${innerWidth} ${innerHeight}`;
+    if (situation === this.placed) return;
+    this.placed = situation;
+
+    const midX = t.left + t.width / 2 - w / 2;
+    const midY = t.top + t.height / 2 - h / 2;
+    const right = innerWidth - w - GAP;
+    const bottom = innerHeight - h - GAP;
+    // Best first: an equal amount of cover goes to the earlier spot.
+    const spots = [
+      [t.right + GAP, midY],
+      [midX, t.top - GAP - h],
+      [midX, t.bottom + GAP],
+      [t.left - GAP - w, midY],
+      [midX, bottom],
+      [(innerWidth - w) / 2, bottom],
+      [right, bottom],
+      [GAP, bottom],
+      [midX, GAP],
+      [right, GAP],
+    ];
+    const taken = [...document.querySelectorAll('.show [data-nav], .show button, .show h1, .show h2, .show h3, .show p')]
+      .filter((e) => !this.el!.contains(e))
+      .map((e) => ({ r: e.getBoundingClientRect(), weight: e.tagName === 'P' ? 1 : e.tagName === 'BUTTON' ? 4 : 2 }));
+    let best = Infinity;
+    let at = '';
+    for (const [sx, sy] of spots) {
+      const x = Math.round(Math.max(GAP, Math.min(right, sx)));
+      const y = Math.round(Math.max(GAP, Math.min(bottom, sy)));
+      let hidden = 0;
+      for (const { r, weight } of taken) {
+        const ox = Math.min(x + w, r.right) - Math.max(x, r.left);
+        const oy = Math.min(y + h, r.bottom) - Math.max(y, r.top);
+        if (ox > 0 && oy > 0) hidden += ox * oy * weight;
+      }
+      if (hidden < best) {
+        best = hidden;
+        at = `translate(${x}px,${y}px)`;
+      }
+      if (hidden === 0) break;
     }
-    x = Math.round(Math.max(GAP, Math.min(innerWidth - w - GAP, x)));
-    y = Math.round(Math.max(GAP, Math.min(innerHeight - h - GAP, y)));
-    const at = `translate(${x}px,${y}px)`;
-    if (at === this.placed) return;
-    this.placed = at;
     this.el.style.transform = at;
   }
 
