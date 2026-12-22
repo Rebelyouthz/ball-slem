@@ -51,7 +51,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
     }
 
     if (pl.type === 'moving') {
-      const oldX = pl.x;
+      const oldX = (pl.fromX = pl.x);
       const railVx = pl.vx * railEase(pl);
       pl.x += railVx * wDt;
       if (pl.x < pl.railMin) {
@@ -278,7 +278,7 @@ export function detonateTNT(sim: GameSimulation, prop: WorldProp): void {
   cam.chroma = 0.9;
   cam.triggerShockwave(prop.x, prop.y);
   input.rumble(0.95, 0.75, 240);
-  sim.hitstop = 0.052;
+  sim.freeze(0.06);
   fx.spawnShockwave(prop.x, prop.y, '#fb923c', 210);
   fx.spawnShockwave(prop.x, prop.y, '#fef08a', 135);
   fx.spawnSlash(prop.x, prop.y, '#fde047', 180);

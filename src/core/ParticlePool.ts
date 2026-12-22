@@ -299,12 +299,13 @@ export class ParticlePool {
     }
   }
 
-  renderWorld(ctx: CanvasRenderingContext2D): void {
+  /** `back`: seconds before the latest step that the picture shows. */
+  renderWorld(ctx: CanvasRenderingContext2D, back = 0): void {
     // Gibs
     for (let i = 0; i < MAX_GIBS; i++) {
       if (this.glife[i] <= 0) continue;
       ctx.save();
-      ctx.translate(this.gx[i], this.gy[i]);
+      ctx.translate(this.gx[i] - this.gvx[i] * back, this.gy[i] - this.gvy[i] * back);
       ctx.rotate(this.grot[i]);
       // A wet lump: rounded body, dark underside, a glint on top.
       const hw = this.gw[i] * 0.5;
@@ -376,10 +377,10 @@ export class ParticlePool {
       const life = this.plife[i];
       if (life <= 0) continue;
       const alpha = Math.max(0, life / this.pmax[i]);
-      const x = this.px[i];
-      const y = this.py[i];
       const vx = this.pvx[i];
       const vy = this.pvy[i];
+      const x = this.px[i] - vx * back;
+      const y = this.py[i] - vy * back;
       const r = this.pr[i];
       const spdSq = vx * vx + vy * vy;
       ctx.globalAlpha = alpha;

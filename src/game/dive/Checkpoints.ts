@@ -113,6 +113,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   sim.icicles = [];
   sim.secrets = [];
   sim.depth = snap.depth;
+  sim.travel = snap.depth * 26;
   sim.score = snap.score;
   sim.displayedScore = snap.score;
   sim.kills = snap.kills;

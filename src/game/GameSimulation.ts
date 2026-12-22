@@ -54,6 +54,11 @@ export class GameSimulation {
   maxCombo = 0;
   comboMilestoneTier = 0;
   hitstop = 0;
+  /** How far the world moved up in the latest step, and how long that step was for everything but Vex. */
+  scrolled = 0;
+  stepTime = 0;
+  /** Pixels the world has moved up since the shaft mouth. Unlike depth it also counts boss fights. */
+  travel = 0;
   slowMoTimer = 0;
   time = 0;
   zoneIdx = 0;
@@ -76,6 +81,9 @@ export class GameSimulation {
     y: 340,
     prevX: W / 2,
     prevY: 340,
+    // Where Vex is drawn compared to where the rules put Vex. Fades out by itself.
+    slipX: 0,
+    slipY: 0,
     vx: 0,
     vy: 0,
     r: 23,
@@ -162,6 +170,7 @@ export class GameSimulation {
     fx.clearAll();
 
     this.depth = 0;
+    this.travel = 0;
     this.scrollSpeed = 0;
     this.score = 0;
     this.displayedScore = 0;
@@ -196,6 +205,8 @@ export class GameSimulation {
     p.y = 225;
     p.prevX = p.x;
     p.prevY = p.y;
+    p.slipX = 0;
+    p.slipY = 0;
     p.vx = 0;
     p.vy = 0;
     p.onGround = false;
@@ -309,11 +320,14 @@ export class GameSimulation {
 
     if (this.hitstop > 0) {
       this.hitstop -= dt;
+      this.scrolled = 0;
+      this.stepTime = 0;
       cam.update(dt, p.x, p.vy, resting, sw.overclockPct);
       return;
     }
     const worldScale = this.timeScale(dt, sw.hasSandevistan);
     const wDt = dt * worldScale;
+    this.stepTime = wDt;
 
     sfx.isFever = rpg.feverTimer > 0;
     sfx.hasBoss = !!this.activeBoss;
@@ -337,9 +351,14 @@ export class GameSimulation {
     updateProjectilesAndPickups(this, dt, wDt, stats);
 
     fx.update(dt, this.platforms, addSurfaceDecal);
-    softSlime.updateMembrane(dt, this.slimeStateAt(p.x, p.y));
+    softSlime.updateMembrane(dt, this.slimeStateAt(p.x + p.slipX, p.y + p.slipY));
     saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
     cam.update(dt, p.x, p.vy, this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro', sw.overclockPct);
+  }
+
+  /** Stops everything for a moment so a hit is felt. The longest one asked for wins. */
+  freeze(seconds: number): void {
+    this.hitstop = Math.max(this.hitstop, seconds);
   }
 
   /** Slower than 1 while a parry or a big moment stretches time for everything but Vex. */
@@ -359,6 +378,7 @@ export class GameSimulation {
   private idleOnTitle(dt: number): void {
     const p = this.player;
     this.depth += (32 * dt) / 26;
+    this.travel += 32 * dt;
     p.animTime += dt * 16;
     p.x = W / 2 + Math.sin(this.time * 1.25) * 145;
     p.facing = Math.cos(this.time * 1.25) >= 0 ? 1 : -1;

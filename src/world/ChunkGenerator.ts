@@ -23,7 +23,15 @@ export interface DecalSpot {
   color: string;
 }
 
-export interface Platform {
+/** Where something was before the latest step, so it can be drawn between two steps. */
+export interface Moves {
+  x: number;
+  y: number;
+  fromX?: number;
+  fromY?: number;
+}
+
+export interface Platform extends Moves {
   x: number;
   y: number;
   w: number;
@@ -101,13 +109,15 @@ export interface Lantern {
 
 export type PickupKind = 'gem' | 'heal' | 'plasma' | 'chrono' | 'shield' | 'shard' | 'gold' | 'key';
 
-export interface Pickup {
+export interface Pickup extends Moves {
   x: number;
   y: number;
   kind: PickupKind;
   anim: number;
   vx?: number;
   vy?: number;
+  /** Grows while the magnet has hold of it. */
+  pull?: number;
 }
 
 export type EnemyType =
@@ -139,7 +149,7 @@ export const ENEMY_INFO: Record<EnemyType, { name: string; role: string; counter
   mimic:   { name: 'Kristallmimik',    role: 'Ser ut som en skatt',            counter: 'Krossa den för dubbla kristaller' },
 };
 
-export interface Enemy {
+export interface Enemy extends Moves {
   type: EnemyType;
   elite: EliteAffix;
   isHoloDummy?: boolean;
@@ -171,7 +181,7 @@ export interface CryoWeb {
   hp: number;
 }
 
-export interface BossEntity {
+export interface BossEntity extends Moves {
   tier: number; // 0..5 -> 6 Bespoke Biome Bosses!
   name: string;
   x: number;

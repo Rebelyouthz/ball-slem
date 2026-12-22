@@ -88,7 +88,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     if (parried > 0) {
       achievements.unlock('ach_parry');
       if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
-      sim.hitstop = 0.055;
+      sim.freeze(0.07);
       feel(sim, 'cool', 0.9);
       fx.spawnText(p.x, p.y - 44, parried > 1 ? `Parerat x${parried}` : 'Parerat', '#fde047', 20);
     } else {

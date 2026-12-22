@@ -60,7 +60,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   cam.flash('#ff2a55', 0.28);
   cam.chroma = 1.0;
   input.rumble(0.85, 0.6, 210);
-  sim.hitstop = 0.056;
+  sim.freeze(0.075);
   sim.combo = 0;
   sim.comboMilestoneTier = 0;
   sfx.playHurt();

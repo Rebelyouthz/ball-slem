@@ -30,6 +30,10 @@ export function settleBody(sim: GameSimulation, dt: number): void {
   p.squishX = Math.max(0.55, Math.min(1.55, p.squishX + p.squishVx * dt));
   p.squishY = Math.max(0.55, Math.min(1.55, p.squishY + p.squishVy * dt));
 
+  const keep = Math.exp(-dt * 24);
+  p.slipX *= keep;
+  p.slipY *= keep;
+
   for (let i = p.gooStrands.length - 1; i >= 0; i--) {
     p.gooStrands[i].life -= dt;
     if (p.gooStrands[i].life <= 0) p.gooStrands.splice(i, 1);

@@ -1,4 +1,4 @@
-import { H, SHAFT_L, SHAFT_R, W, ZONES } from '../../core/Constants';
+import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, W, ZONES } from '../../core/Constants';
 import { drawGlow, rgba } from '../GlowSprites';
 import { BAKE, makeCanvas, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
 
@@ -338,13 +338,13 @@ export class Backdrop {
   }
 
   /** Depth marks sprayed on the back wall every 50 metres. */
-  renderDepthMarks(ctx: CanvasRenderingContext2D, depth: number, playerY: number): void {
+  renderDepthMarks(ctx: CanvasRenderingContext2D, depth: number): void {
     const base = Math.floor(depth / 50) * 50;
     ctx.textAlign = 'center';
     ctx.font = `900 46px ${WORLD_FONT}`;
     ctx.fillStyle = 'rgba(205, 226, 235, 0.13)';
     for (let m = Math.max(50, base - 50); m <= base + 100; m += 50) {
-      const y = playerY + (m - depth) * 26;
+      const y = DEPTH_LINE + (m - depth) * 26;
       if (y > 60 && y < H + 40) ctx.fillText(`${m} m`, W / 2, y);
     }
   }

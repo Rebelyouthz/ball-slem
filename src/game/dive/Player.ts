@@ -9,6 +9,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { moveClone, settleBody } from './Body';
 import { hitCeiling, moveAndCollide, standOn } from './Collide';
+import { RUN_TOP, accelerate } from './Motion';
 import { impulseSquish, spawnGooStrand, swing, trick, tryStickyGrapple } from './Moves';
 import { smashWorldProp } from './Props';
 import type { Stats } from './Types';
@@ -69,7 +70,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
   const onIce = p.onGround && p.groundPlat?.type === 'ice' && !sw.hasIceGrip;
   const onPoison = p.onGround && p.groundPlat?.type === 'poison';
   const onRail = p.onGround && p.groundPlat?.type === 'rail';
-  const maxSpd = stats.moveSpeed * (onPoison ? 0.75 : 1) * (onRail ? 1.38 : 1) * (atApex ? 1.12 : 1);
+  const top = stats.moveSpeed * RUN_TOP * (onPoison ? 0.75 : 1) * (onRail ? 1.3 : 1) * (atApex ? 1.08 : 1);
 
   if (p.dashTimer > 0) {
     p.dashTimer -= dt;
@@ -100,12 +101,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
   } else if (!p.grappleActive) {
     const aMul = p.onGround ? (onIce ? 0.3 : 1.05) : stats.airControl * (atApex ? 1.24 : 1);
     if (Math.abs(moveX) > 0.08) {
-      // Instant air-braking boost when reversing direction!
-      const reversing = p.vx !== 0 && Math.sign(moveX) !== Math.sign(p.vx);
-      p.vx += moveX * stats.accel * aMul * (reversing ? 1.65 : 1) * dt;
-      if (Math.abs(p.vx) > maxSpd) {
-        p.vx += (Math.sign(moveX) * maxSpd - p.vx) * Math.min(1, dt * 10);
-      }
+      p.vx = accelerate(p.vx, moveX, top, stats.accel * aMul, dt, p.onGround);
     } else {
       const drag = p.onGround ? (onIce ? 0.986 : onRail ? 0.95 : 0.7) : 0.935;
       p.vx *= Math.pow(drag, dt * 60);

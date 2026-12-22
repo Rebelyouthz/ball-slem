@@ -5,6 +5,8 @@ export const SHAFT_L = WALL_W;
 export const SHAFT_R = W - WALL_W;
 export const SHAFT_W = SHAFT_R - SHAFT_L;
 export const CEIL_SPIKE_H = 52;
+/** The depth counter reads at this height, about where Vex is held while falling. */
+export const DEPTH_LINE = H * 0.57;
 
 export interface ZoneDef {
   id: string;

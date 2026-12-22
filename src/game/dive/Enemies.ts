@@ -14,6 +14,7 @@ import { updateActiveBoss } from './Bosses';
 import { damagePlayer } from './Damage';
 import { addSurfaceDecal } from './Decals';
 import { enemyStays, prune } from './Lists';
+import { shiftTo } from './Motion';
 import { feel, impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
 import { addFever, awardGold, checkComboMilestones, gainXP, spawnMitosisClone } from './Rewards';
@@ -29,6 +30,8 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   const hasOrbitalSaws = sw.weaponKind === 'saw';
 
   for (const e of sim.enemies) {
+    e.fromX = e.x;
+    e.fromY = e.y;
     e.anim += wDt * 20;
     if (e.hurtTimer > 0) e.hurtTimer -= dt;
     if (e.flippedTimer > 0) e.flippedTimer -= wDt;
@@ -238,7 +241,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
           sim.slowMoTimer = 0.34;
         }
 
-        p.y = Math.min(p.y, e.y - e.r - p.r * 0.65);
+        shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
         p.vy = -(stats.jumpVel * (e.type === 'spore' ? 1.32 : timedFlip ? 1.15 : 0.88));
         p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
         p.meteorSlamActive = false;
@@ -249,7 +252,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         impulseSquish(sim, 1.44, 0.58);
         p.invulnTimer = Math.max(p.invulnTimer, 0.25);
 
-        sim.hitstop = timedFlip ? 0.05 : 0.025;
+        sim.freeze(timedFlip ? 0.065 : 0.03);
         cam.addTrauma(timedFlip ? 0.48 : 0.22);
         cam.kickZoom(timedFlip ? 1.07 : 1.03);
         cam.kickDir(0, timedFlip ? 9 : 5);

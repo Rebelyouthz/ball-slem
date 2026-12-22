@@ -85,6 +85,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     }
 
     const stepDt = pj.fromPlayer ? dt : wDt;
+    pj.fromX = pj.x;
+    pj.fromY = pj.y;
     pj.x += pj.vx * stepDt;
     pj.y += pj.vy * stepDt;
 
@@ -189,6 +191,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   for (let i = sim.pickups.length - 1; i >= 0; i--) {
     const pk = sim.pickups[i];
     pk.anim += dt * 16;
+    pk.fromX = pk.x;
+    pk.fromY = pk.y;
     if (pk.vx !== undefined && pk.vy !== undefined) {
       pk.vy += 680 * dt;
       pk.x = Math.max(SHAFT_L + 16, Math.min(SHAFT_R - 16, pk.x + pk.vx * dt));
@@ -202,10 +206,15 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     const dx = p.x - pk.x;
     const dy = p.y - pk.y;
     const d = Math.hypot(dx, dy);
-    if (d < stats.magnetRange && d > 1) {
-      pk.x += (dx / d) * 520 * dt;
-      pk.y += (dy / d) * 520 * dt;
-    }
+    // Lets go of the ground slowly, then snaps to Vex however fast the fall is.
+    if (d < stats.magnetRange * (pk.pull ? 1.6 : 1)) {
+      pk.pull = Math.min(1, (pk.pull ?? 0) + dt * 2.6);
+      const pace = Math.min(d, (180 + 1250 * pk.pull * pk.pull) * dt);
+      if (d > 0.01) {
+        pk.x += (dx / d) * pace;
+        pk.y += (dy / d) * pace;
+      }
+    } else pk.pull = 0;
     if (d < p.r + 22) {
       slimeware.coolOverheat(12);
       if (pk.kind === 'gold') {

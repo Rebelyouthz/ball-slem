@@ -1,11 +1,11 @@
-import { H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Constants';
+import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Constants';
 import { fx } from '../core/ParticlePool';
 import type { GameSimulation } from '../game/GameSimulation';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
 import { coach } from '../ui/TutorialCoach';
-import type { BossEntity, Enemy } from '../world/ChunkGenerator';
+import type { BossEntity, Enemy, Moves } from '../world/ChunkGenerator';
 import { rrect, sprites } from './AssetFactory';
 import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
@@ -108,9 +108,15 @@ export class WorldRenderer {
     if (playing) this.watchSpeed(frame);
     this.postFx.resize(this.resolution);
 
-    // Between two ticks of the 120 Hz simulation.
-    const rx = playing ? p.prevX + (p.x - p.prevX) * alpha : p.x;
-    const ry = playing ? p.prevY + (p.y - p.prevY) * alpha : p.y;
+    // The screen refreshes between two steps of the simulation, so everything is drawn part of a
+    // step back. Without this the shaft would jerk by whole steps while Vex glides.
+    const back = (this.back = playing && sim.stepTime > 0 ? 1 - alpha : 0);
+    const lag = sim.scrolled * back;
+    const rx = (playing ? p.x + (p.prevX - p.x) * back : p.x) + p.slipX;
+    const ry = (playing ? p.y + (p.prevY - p.y) * back : p.y) + p.slipY;
+    /** Vex's height among the things that scroll, which are drawn `lag` lower than they are. */
+    const wy = ry - lag;
+    const seen = (sim.travel - lag) / 26;
     const t = sim.time;
     const fever = rpg.feverTimer > 0;
 
@@ -129,46 +135,73 @@ export class WorldRenderer {
     ctx.rotate(cam.rot);
     ctx.translate(-W / 2 + cam.offX, -H / 2 + cam.offY);
 
-    this.backdrop.render(ctx, sim.zoneIdx, sim.depth, t, sim.scrollSpeed, fever);
-    this.backdrop.renderDepthMarks(ctx, sim.depth, ry);
+    this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
+    ctx.save();
+    ctx.translate(0, lag);
+    this.backdrop.renderDepthMarks(ctx, sim.depth);
     this.props.lanterns(ctx, sim.lanterns, t);
 
     for (const pl of sim.platforms) {
       if (pl.y < -70 || pl.y > H + 70 || pl.broken) continue;
+      const dx = this.behindX(pl);
+      if (dx) ctx.translate(dx, 0);
       this.platforms.draw(ctx, pl, sim.zoneIdx, t);
+      if (dx) ctx.translate(-dx, 0);
     }
-    this.breakableHints(rx, ry);
+    this.breakableHints(rx, wy);
     this.icicles();
 
     for (const pr of sim.worldProps) {
       if (pr.y < -80 || pr.y > H + 80) continue;
+      const dx = pr.plat ? this.behindX(pr.plat) : 0;
+      if (dx) ctx.translate(dx, 0);
       this.props.shadow(ctx, sim.platforms, pr.x, pr.y, 30);
       this.props.prop(ctx, pr, t, rpg.keys);
+      if (dx) ctx.translate(-dx, 0);
     }
-    this.recordLine(ry);
-    this.props.pickups(ctx, sim.pickups, t);
+    this.recordLine();
+    this.props.pickups(ctx, sim.pickups, t, back);
     if (sim.checkpointPhase !== 'none') this.bridge();
 
-    for (const e of sim.enemies) this.enemy(e, rx, ry);
-    if (sim.activeBoss) this.boss(sim.activeBoss);
+    for (const e of sim.enemies) {
+      const dx = this.behindX(e);
+      const dy = this.behindY(e);
+      ctx.translate(dx, dy);
+      this.enemy(e, rx - dx, wy - dy);
+      ctx.translate(-dx, -dy);
+    }
+    if (sim.activeBoss) {
+      const dx = this.behindX(sim.activeBoss);
+      const dy = this.behindY(sim.activeBoss);
+      ctx.translate(dx, dy);
+      this.boss(sim.activeBoss);
+      ctx.translate(-dx, -dy);
+    }
     this.beams();
     this.projectiles();
-    this.trails(rx, ry, frame);
-    this.vex(rx, ry);
+    this.trails(rx, wy, frame);
+    this.vex(rx, wy);
 
-    fx.renderWorld(ctx);
-    this.shaft.renderWalls(ctx, sim.zoneIdx, sim.depth);
+    fx.renderWorld(ctx, sim.stepTime * back);
+    ctx.restore();
+    this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
+    ctx.save();
+    ctx.translate(0, lag);
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals);
+    ctx.restore();
     if (sim.checkpointPhase !== 'lab_intro') this.shaft.renderCrusher(ctx, ry, t);
+    ctx.save();
+    ctx.translate(0, lag);
     fx.renderTexts(ctx);
     this.coachMarks();
+    ctx.restore();
     ctx.restore();
 
     this.reticle(rx, ry);
     this.screenEffects();
 
-    this.rig.update(sim, rx, ry);
+    this.rig.update(sim, rx, wy, lag);
     if (this.postFx.enabled) {
       this.postFx.present(
         this.rig.lights,
@@ -191,6 +224,12 @@ export class WorldRenderer {
       this.fallback?.drawImage(this.canvas, 0, 0, this.display.width, this.display.height);
     }
   }
+
+  /** How much of a step things are drawn behind where they are, 0..1. */
+  private back = 0;
+
+  private behindX = (o: Moves): number => (o.fromX === undefined ? 0 : (o.fromX - o.x) * this.back);
+  private behindY = (o: Moves): number => (o.fromY === undefined ? 0 : (o.fromY - o.y) * this.back);
 
   // ---------------------------------------------------------------- World
 
@@ -234,10 +273,10 @@ export class WorldRenderer {
     }
   }
 
-  private recordLine(ry: number): void {
+  private recordLine(): void {
     const { ctx, sim } = this;
     if (sim.prevBestDepthAtRunStart < 25 || sim.passedBestRecordThisRun) return;
-    const y = ry + (sim.prevBestDepthAtRunStart - sim.depth) * 26;
+    const y = DEPTH_LINE + (sim.prevBestDepthAtRunStart - sim.depth) * 26;
     if (y < 40 || y > H + 40) return;
     drawGlow(ctx, YELLOW, W / 2, y, SHAFT_W / 2, 0.28, 16);
     ctx.fillStyle = YELLOW;
@@ -464,7 +503,8 @@ export class WorldRenderer {
   private projectiles(): void {
     const { ctx, sim } = this;
     for (const pj of sim.projectiles) {
-      const { x, y } = pj;
+      const x = pj.x + this.behindX(pj);
+      const y = pj.y + this.behindY(pj);
       if (pj.kind === 'saw') {
         drawGlow(ctx, GREEN, x, y, 24, 0.4);
         sprites.drawFrame(ctx, 'saw', 0, sim.time * 42 + x * 0.1, x, y, 26, 26);
@@ -530,7 +570,7 @@ export class WorldRenderer {
   }
 
   private trail = new VexTrail();
-  private trailDepth = 0;
+  private trailTravel = 0;
 
   private trails(rx: number, ry: number, frame: number): void {
     const { ctx, sim, trail } = this;
@@ -550,8 +590,8 @@ export class WorldRenderer {
     const move = sim.tricks.current;
     const fever = rpg.feverTimer > 0;
     const chrono = p.chronoFieldTimer > 0;
-    const scrolled = (sim.depth - this.trailDepth) * 26;
-    this.trailDepth = sim.depth;
+    const scrolled = sim.travel - this.trailTravel;
+    this.trailTravel = sim.travel;
     if (Math.abs(scrolled) > 200) trail.clear();
     trail.update(sim.mode === 'playing' ? frame : 0, scrolled);
     if ((move && !p.onGround) || p.dashTimer > 0 || p.grappleActive || p.meteorSlamActive) trail.point(rx, ry);

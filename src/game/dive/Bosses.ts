@@ -69,6 +69,8 @@ export function spawnBiomeBoss(sim: GameSimulation, rosterIdx: number, endlessSc
 export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const b = sim.activeBoss!;
   const p = sim.player;
+  b.fromX = b.x;
+  b.fromY = b.y;
   b.anim += wDt * 18;
   if (b.hurtTimer > 0) b.hurtTimer -= dt;
 
@@ -275,7 +277,7 @@ export function updateActiveBoss(sim: GameSimulation, dt: number, wDt: number, s
       checkComboMilestones(sim);
       addFever(sim, 24);
       rpg.addPlasma(35);
-      sim.hitstop = 0.058;
+      sim.freeze(0.07);
       cam.addTrauma(0.65);
       cam.kickZoom(1.1);
       cam.kickDir(0, 12);

@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { H, SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
+import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { rpg, saveStore } from '../../rpg/Progression';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -39,14 +39,16 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     triggerCheckpointBridge(sim);
   }
 
-  const targetCamY = H * 0.57;
   const canCatchUp =
     sim.checkpointPhase !== 'active_bridge' &&
     sim.checkpointPhase !== 'lab_intro' &&
     !sim.activeBoss &&
-    p.y > targetCamY;
-  const catchUpSpeed = canCatchUp ? (p.y - targetCamY) * 7.2 : 0;
+    p.y > DEPTH_LINE;
+  const catchUpSpeed = canCatchUp ? (p.y - DEPTH_LINE) * 7.2 : 0;
   const worldStep = (sim.scrollSpeed * worldScale + catchUpSpeed) * dt;
+
+  sim.scrolled = worldStep;
+  sim.travel += worldStep;
 
   if (worldStep > 0 && !sim.activeBoss) {
     sim.depth += worldStep / 26;
