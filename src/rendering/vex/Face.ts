@@ -130,7 +130,7 @@ export class VexFace {
     const lookX = this.gazeX * 5;
     const lookY = this.gazeY * 4.5;
     ctx.save();
-    ctx.translate(lookX * 0.75, lookY * 0.75);
+    ctx.translate(lookX * 0.86, lookY * 0.86);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -210,8 +210,8 @@ export class VexFace {
     ctx.ellipse(x, EYE_Y - ry * 0.95, rx * 1.1, ry * 0.62, 0, 0, TAU);
     ctx.fill();
 
-    const gx = x + clamp(lookX * 0.4, -2, 2);
-    const gy = EYE_Y + 0.2 + clamp(lookY * 0.36, -1.9, 1.9);
+    const gx = x + clamp(lookX * 0.52, -2.5, 2.5);
+    const gy = EYE_Y + 0.2 + clamp(lookY * 0.62, -2.7, 2.7);
     const dizzy = v[K.dizzy];
     const star = clamp(v[K.star], 0, 1);
     if (dizzy > 0.5) this.spiral(ctx, x, EYE_Y, rx * 0.84, side);

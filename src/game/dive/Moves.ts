@@ -14,14 +14,16 @@ import { SWING_SECONDS, letGo, stepSwing, throwLine } from '../Swing';
 import type { TrickResult, TrickTrigger } from '../Tricks';
 import { killEnemy } from './Enemies';
 import { checkComboMilestones } from './Rewards';
+import { dropLine } from './Slime';
 import type { Stats } from './Types';
 
 export function impulseSquish(sim: GameSimulation, sx: number, sy: number): void {
-  sim.player.squishX = sx;
-  sim.player.squishY = sy;
-  sim.player.squishVx = (sx - 1) * 4.2;
-  sim.player.squishVy = (sy - 1) * 4.2;
-  softSlime.impulseAll((sx - sy) * 35);
+  const p = sim.player;
+  p.squishX = sx;
+  p.squishY = sy;
+  p.squishVx = (sx - 1) * 2.2;
+  p.squishVy = (sy - 1) * 2.2;
+  softSlime.jelly.squash(sx, sy);
 }
 
 /** Something happened that a move fits. Picks one, pays for it and shows its name. */
@@ -70,6 +72,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
   p.wallKicked = false;
   p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
   const perfect = letGo(p, stats.jumpVel, stats.moveSpeed);
+  dropLine(sim, perfect);
   p.onGround = false;
   p.coyoteTimer = 0;
   impulseSquish(sim, 0.7, 1.4);
@@ -143,7 +146,3 @@ export function tryStickyGrapple(sim: GameSimulation, stats: Stats): void {
   }
 }
 
-export function spawnGooStrand(sim: GameSimulation, ax: number, ay: number, color: string): void {
-  if (sim.player.gooStrands.length > 6) sim.player.gooStrands.shift();
-  sim.player.gooStrands.push({ ax, ay, color, life: 0.28, maxLife: 0.28 });
-}

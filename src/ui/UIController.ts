@@ -12,6 +12,7 @@ import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../rpg/catalog/Chest
 import { preload } from './Art';
 import { FocusNav } from './FocusNav';
 import { Hud } from './Hud';
+import { TouchPad } from './TouchPad';
 import { installIcons } from './Icons';
 import { loot } from './html';
 import { Paperdoll } from './Paperdoll';
@@ -44,6 +45,7 @@ export class UIController implements UiHost {
   readonly doll: Paperdoll;
 
   private hud: Hud;
+  private pad: TouchPad;
   private ceremony: RewardCeremony;
   private title: TitleScreen;
   private lab: LabScreen;
@@ -68,6 +70,7 @@ export class UIController implements UiHost {
     setDollCanvas(dollCanvas);
     this.doll = new Paperdoll(dollCanvas);
     this.hud = new Hud(sim);
+    this.pad = new TouchPad(sim);
     this.ceremony = new RewardCeremony(() => this.afterCeremony());
     this.title = new TitleScreen(this, 'title-screen');
     this.lab = new LabScreen(this);
@@ -413,6 +416,7 @@ export class UIController implements UiHost {
   update(rawDt: number): void {
     this.syncRunMode();
     this.age += rawDt;
+    this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
     const blocking = this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
     this.toasts.update(rawDt, blocking);
     coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen);

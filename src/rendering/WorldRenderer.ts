@@ -1,18 +1,23 @@
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Constants';
 import { fx } from '../core/ParticlePool';
+import { slime } from '../core/SlimeDrops';
+import { BRIDGE_DECK } from '../game/dive/Deck';
 import type { GameSimulation } from '../game/GameSimulation';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
 import type { BossEntity, Enemy, Moves } from '../world/Entities';
 import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
 import { LightRig } from './LightRig';
 import { WebGLPostFX } from './WebGLPostFX';
+import { gelOf } from './vex/gel';
 import { TIER_COLORS } from './vex/shared';
 import { VexTrail } from './vex/Trail';
 import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
 import { CreatureArt } from './world/CreatureArt';
+import { drawSheet } from './world/Goo';
 import { HazardArt } from './world/HazardArt';
 import { HintArt } from './world/HintArt';
 import { PlatformArt, layStrip } from './world/PlatformArt';
@@ -124,6 +129,7 @@ export class WorldRenderer {
     const seen = (sim.travel - lag) / 26;
     const t = sim.time;
     const fever = rpg.feverTimer > 0;
+    this.gel = gelOf(saveStore.data.selectedClass);
 
     if (this.surroundZone !== sim.zoneIdx && this.surround) {
       const url = blurredZone(sim.zoneIdx);
@@ -150,7 +156,7 @@ export class WorldRenderer {
       if (pl.y < -70 || pl.y > H + 70 || pl.broken) continue;
       const dx = this.behindX(pl);
       if (dx) ctx.translate(dx, 0);
-      this.platforms.draw(ctx, pl, sim.zoneIdx, t);
+      this.platforms.draw(ctx, pl, sim.zoneIdx, t, this.gel);
       if (dx) ctx.translate(-dx, 0);
     }
     this.hints.breakable(ctx, sim, rx, wy);
@@ -186,6 +192,7 @@ export class WorldRenderer {
     this.shots.beams(ctx, sim.beams);
     this.shots.projectiles(ctx, sim.projectiles, t, back);
     this.trails(rx, wy, frame);
+    slime.draw(ctx, this.gel, sim.stepTime * back, rx, wy, softSlime.jelly);
     this.vex(rx, wy);
 
     fx.renderWorld(ctx, sim.stepTime * back);
@@ -231,6 +238,7 @@ export class WorldRenderer {
     }
   }
 
+  private gel = gelOf(undefined);
   /** How much of a step things are drawn behind where they are, 0..1. */
   private back = 0;
 
@@ -290,6 +298,11 @@ export class WorldRenderer {
     ctx.restore();
 
     if (sim.checkpointPhase === 'retracting') return;
+    if (BRIDGE_DECK.sheet) {
+      ctx.translate(SHAFT_L, y);
+      drawSheet(ctx, BRIDGE_DECK.sheet, this.gel);
+      ctx.translate(-SHAFT_L, -y);
+    }
     const standing = (id: Parameters<typeof drawStanding>[1], size: number, x: number, glow: string) => {
       drawGlow(ctx, glow, x, y - size * 0.45, size * 0.9, 0.34);
       drawGlow(ctx, '#000000', x, y + 1, size * 0.5, 0.9, 8);
@@ -349,18 +362,6 @@ export class WorldRenderer {
   private trails(rx: number, ry: number, frame: number): void {
     const { ctx, sim, trail } = this;
     const p = this.sim.player;
-    for (const st of p.gooStrands) {
-      const k = st.life / st.maxLife;
-      ctx.globalAlpha = k;
-      ctx.strokeStyle = st.color;
-      ctx.lineWidth = 5.5 * k;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry + 8);
-      ctx.quadraticCurveTo((rx + st.ax) / 2, (ry + st.ay) / 2 + 12, st.ax, st.ay);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
     const move = sim.tricks.current;
     const fever = rpg.feverTimer > 0;
     const chrono = p.chronoFieldTimer > 0;

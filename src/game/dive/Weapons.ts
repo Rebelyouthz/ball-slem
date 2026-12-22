@@ -3,6 +3,7 @@ import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
+import { softSlime } from '../../physics/SoftBodySlime';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
@@ -17,12 +18,17 @@ import type { Projectile, Stats } from './Types';
 
 export function updateAimAngle(sim: GameSimulation): void {
   const p = sim.player;
+  p.aiming = true;
   if (input.hasManualAim) {
-    p.aimAngle = Math.atan2(input.aimY, input.aimX);
+    const aim = Math.atan2(input.aimY, input.aimX);
+    p.aimAngle = input.aimFromStick ? aim + aimHelp(sim, aim) : aim;
     return;
   }
   // Kiroshi Smart-Lock: automatically tracks the closest threat below or around Vex.
-  let bestAng = Math.PI / 2; // Default straight down (Gunboots ready!)
+  // With nothing to shoot at the weapon rests: forwards on a floor, down in the air where the
+  // recoil is what it is good for.
+  const rest = p.onGround ? (p.facing < 0 ? Math.PI : 0) : Math.PI / 2;
+  let bestAng = rest;
   let bestScore = 440;
   if (sim.activeBoss) {
     bestAng = Math.atan2(sim.activeBoss.y - p.y, sim.activeBoss.x - p.x);
@@ -38,7 +44,32 @@ export function updateAimAngle(sim: GameSimulation): void {
       bestAng = Math.atan2(e.y - p.y, e.x - p.x);
     }
   }
+  p.aiming = bestScore < 440;
   p.aimAngle = bestAng;
+}
+
+/** Radians around the aim of a stick in which a target pulls at it, and how much at most. */
+const HELP_CONE = 0.24;
+const HELP_PULL = 0.8;
+
+/** How far the aim of a stick bends towards the target that is closest to where it points. */
+function aimHelp(sim: GameSimulation, aim: number): number {
+  const p = sim.player;
+  let off = HELP_CONE;
+  const consider = (x: number, y: number, r: number) => {
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d > 560) return;
+    let diff = Math.atan2(y - p.y, x - p.x) - aim;
+    diff -= Math.round(diff / (Math.PI * 2)) * Math.PI * 2;
+    // Already on the target: leave it to the thumb.
+    if (Math.abs(diff) < Math.asin(Math.min(1, (r * 0.4) / Math.max(1, d)))) diff = 0;
+    if (Math.abs(diff) < Math.abs(off)) off = diff;
+  };
+  for (const e of sim.enemies) if (!e.dead) consider(e.x, e.y, e.r);
+  if (sim.activeBoss) consider(sim.activeBoss.x, sim.activeBoss.y, sim.activeBoss.r);
+  if (off === HELP_CONE) return 0;
+  const near = off / HELP_CONE;
+  return off * HELP_PULL * (1 - near * near);
 }
 
 export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void {
@@ -82,9 +113,13 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
     fx.spawnParticles(p.x + Math.cos(ang) * 24, p.y + Math.sin(ang) * 24, 6, '#fde047', 280, 3.5, 90, false, ang, 0.5, true);
   }
 
+  // Kicked by the shot, the gel ripples away from the barrel.
+  const kick = sw.weaponKind === 'pistol' ? 95 : 190;
+  softSlime.jelly.shove(-Math.cos(ang) * kick, -Math.sin(ang) * kick);
   for (const [ox, oy] of origins) {
-    const mx = ox + Math.cos(ang) * 22;
-    const my = oy + Math.sin(ang) * 22;
+    // Out of the barrel, but never so far out that something close is missed.
+    const mx = ox + softSlime.muzzleX;
+    const my = oy + softSlime.muzzleY;
 
     if (sw.weaponKind === 'pistol') {
       const pMk = stats.pistolMk;

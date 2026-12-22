@@ -10,8 +10,9 @@ import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { moveClone, settleBody } from './Body';
 import { hitCeiling, moveAndCollide, standOn } from './Collide';
 import { RUN_TOP, accelerate } from './Motion';
-import { impulseSquish, spawnGooStrand, swing, trick, tryStickyGrapple } from './Moves';
+import { impulseSquish, swing, trick, tryStickyGrapple } from './Moves';
 import { smashWorldProp } from './Props';
+import { jumpStrands, loseSlime, sprayDown, wallStrands } from './Slime';
 import type { Stats } from './Types';
 import { fireChainLightning, fireEquippedCyberWeapon, updateAimAngle } from './Weapons';
 
@@ -38,7 +39,8 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (input.consumePress('grapple')) tryStickyGrapple(sim, stats);
   if (p.grappleActive) swing(sim, dt, stats, moveX);
-  if (input.consumePress('chrono')) parry(sim, stats);
+  // On the bridge the same button opens the hatch.
+  if (input.consumePress('chrono') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
   if (input.consumePress('dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
   stompDown(sim, dt, stats);
   if (input.isHeld('fire') && p.fireCdTimer <= 0) fireEquippedCyberWeapon(sim, stats);
@@ -52,6 +54,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   hitCeiling(sim);
   moveClone(sim, dt);
   settleBody(sim, dt);
+  loseSlime(sim, dt);
 
   p.animTime += dt * 18;
   p.rollPhase += p.vx * dt * 0.085;
@@ -158,7 +161,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
   const { sw } = stats;
   if (p.coyoteTimer > 0 || p.onGround) {
-    spawnGooStrand(sim, p.x, p.y + p.r, '#2ef79f');
+    jumpStrands(sim, p.onGround ? p.groundPlat : null);
     const isWaveDash = sw.thrusterMode === 'wavedash' && p.waveDashWindow > 0;
     p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0);
     if (isWaveDash) {
@@ -175,9 +178,8 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.coyoteTimer = 0;
     p.jumpBuffer = 0;
     p.meteorSlamActive = false;
-    impulseSquish(sim, 0.68, 1.42);
+    impulseSquish(sim, 0.7, 1.42);
     sfx.playJump(1, p.x);
-    fx.spawnParticles(p.x, p.y + p.r, 10, '#2ef79f', 140, 4, 380);
     coach.completeIfActive('tut_lab_move_jump', 'tut_lab_fire_recoil');
 
     // Static Gel Capacitor Relic: fires chain lightning on jump.
@@ -190,25 +192,25 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     const wDir = p.wallStick !== 0 ? p.wallStick : p.wallTouchTimer > 0 ? p.wallTouch : p.lastWallDir;
     p.wallKicked = true;
     p.wallTouchTimer = 0;
-    spawnGooStrand(sim, p.x + wDir * p.r, p.y, '#34d399');
+    wallStrands(sim, wDir);
     p.vy = -stats.jumpVel * 0.98;
     p.vx = -wDir * stats.moveSpeed * 1.2;
     p.wallStick = 0;
     p.wallStickBuffer = 0;
     p.jumpBuffer = 0;
     p.meteorSlamActive = false;
-    impulseSquish(sim, 0.7, 1.38);
+    impulseSquish(sim, 0.7, 1.4);
     p.facing = -wDir;
     trick(sim, 'wall');
     sfx.playJump(1.18, p.x);
-    fx.spawnParticles(p.x, p.y, 12, '#34d399', 165, 4, 320);
   } else if (stats.hasDoubleJump && p.doubleJumpsLeft > 0) {
     p.vy = -stats.jumpVel * 0.95;
     p.doubleJumpsLeft--;
     p.jumpBuffer = 0;
     p.meteorSlamActive = false;
     trick(sim, 'double');
-    impulseSquish(sim, 0.74, 1.34);
+    impulseSquish(sim, 0.7, 1.44);
+    sprayDown(sim, 9, 260);
     sfx.playJump(1.28, p.x);
     fx.spawnShockwave(p.x, p.y + 10, '#ffbe3b', 56);
   }

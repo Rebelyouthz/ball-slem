@@ -295,6 +295,20 @@ kbd {
   white-space: nowrap;
   color: #e8f2f4;
 }
+/* The picture on a touch button instead of the name of a key. */
+kbd.kbd--art {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.kbd--art .art {
+  display: inline-block;
+  width: 1.9em;
+  height: 1.9em;
+  vertical-align: middle;
+}
 
 /* ---------------------------------------------------------------- Small parts */
 .badge {

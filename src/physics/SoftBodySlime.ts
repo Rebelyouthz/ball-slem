@@ -2,6 +2,9 @@ import { SHAFT_L, SHAFT_R } from '../core/Constants';
 import type { TrickDef } from '../game/Tricks';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rgba } from '../rendering/GlowSprites';
+import { GelPalette, gelOf, SIZE } from '../rendering/vex/gel';
+import { limb } from '../rendering/vex/ooze';
+import { HANGING, JellyBody, JellyDrive, RING, RING_COS, RING_SIN } from './JellyBody';
 import {
   drawCore,
   drawCrest,
@@ -19,30 +22,13 @@ import { VexPose } from '../rendering/vex/Pose';
 import { FEAR_LINE, pickMood } from '../rendering/vex/pickMood';
 import { TAU } from '../rendering/vex/shared';
 
-/**
- * Vex: a soft body of sprung contour nodes, painted as translucent gel with whatever cyberware
- * is equipped. The same painter draws the shaft, the title screen and the paper doll.
- */
-const NODES = 20;
-const COS = Float32Array.from({ length: NODES }, (_, i) => Math.cos((i / NODES) * Math.PI * 2));
-const SIN = Float32Array.from({ length: NODES }, (_, i) => Math.sin((i / NODES) * Math.PI * 2));
-
-interface GelPalette {
-  hi: string;
-  mid: string;
-  deep: string;
-  outline: string;
-  rim: string;
-}
-
-/** Every playable species has its own gel. Missing species fall back to the original green. */
-const SPECIES_GEL: Record<string, GelPalette> = {
-  vex01: { hi: '#34d399', mid: '#059669', deep: '#064e3b', outline: '#021c15', rim: '#6ee7b7' },
-  obsidian: { hi: '#8d93f5', mid: '#454aa8', deep: '#1c1d4c', outline: '#0a0a20', rim: '#c3c8ff' },
-  volt9: { hi: '#5ce6f7', mid: '#0b8fae', deep: '#0b3f55', outline: '#03161f', rim: '#b2f5ff' },
-  myco: { hi: '#b6e34a', mid: '#5c8f10', deep: '#2b470a', outline: '#0f1a03', rim: '#dcf79a' },
-  chronozero: { hi: '#ffd166', mid: '#c27a12', deep: '#5c3208', outline: '#1f0f02', rim: '#ffe9ad' },
-};
+/** Radians. The weapon is carried beside the body and not through the floor. */
+const LOWEST_CARRY = 0.42;
+const WEAPON_SCALE = 1.7;
+const HAND_R = 4.7 * SIZE;
+/** Where the hand closes around a weapon, in the weapon's own drawing. */
+const GRIP_X = 11;
+const GRIP_Y = 2.6;
 
 export interface SlimeRenderState {
   x: number;
@@ -91,13 +77,45 @@ export interface SlimeRenderState {
   nearestEnemyX: number | null;
   nearestEnemyY: number | null;
   species?: string;
+  /** The aim means something right now: a stick, a mouse or a target points it. */
+  aiming?: boolean;
+  /** The ends of the floor Vex stands on, in world x. */
+  floorL?: number;
+  floorR?: number;
+  /** Between the walls of the shaft, so they press on the body. */
+  inShaft?: boolean;
 }
 
+/**
+ * Vex: gel on a ring of soft masses, painted with whatever cyberware is equipped. The same painter
+ * draws the shaft, the title screen and the paper doll.
+ */
+
 export class SoftBodySlimeRenderer {
-  private radOffset = new Float32Array(NODES);
-  private radVel = new Float32Array(NODES);
-  private px = new Float32Array(NODES);
-  private py = new Float32Array(NODES);
+  readonly jelly = new JellyBody();
+  private px = new Float32Array(RING);
+  private py = new Float32Array(RING);
+  private drive: JellyDrive = {
+    vx: 0,
+    vy: 0,
+    r: 20,
+    squishX: 1,
+    squishY: 1,
+    shear: 0,
+    onGround: true,
+    wall: 0,
+    ledgeL: -1e4,
+    ledgeR: 1e4,
+    wallL: -1e4,
+    wallR: 1e4,
+    pullX: 0,
+    pullY: 0,
+  };
+  /** The hand drags behind a quick turn of the aim. The barrel itself never does. */
+  private handAngle = 0;
+  private handSpeed = 0;
+  private lastAim = 0;
+  private aimIdle = 9;
   readonly face = new VexFace();
   readonly pose = new VexPose();
   readonly idle = new IdleLife();
@@ -110,39 +128,75 @@ export class SoftBodySlimeRenderer {
 
   updateMembrane(dt: number, s: SlimeRenderState): void {
     this.live(dt, s);
-    const speed = Math.hypot(s.vx, s.vy);
-    const moveAng = Math.atan2(s.vy, s.vx);
-    const wobble = 0.6 + Math.min(1, speed / 400) * 0.9;
-    const phase = performance.now() * 0.006;
-    const turned = this.pose.angle;
-    for (let i = 0; i < NODES; i++) {
-      const a = (i / NODES) * Math.PI * 2;
-      const cos = COS[i];
-      const sin = SIN[i];
-      let target = Math.cos(a + turned - moveAng) * Math.min(5.2, speed * 0.0062) * (1 - this.pose.strength);
-      target += this.pose.outline(a, s.vx, s.vy);
-      if (s.onGround && !s.trick) {
-        // Resting gel: flat underneath, bulging just above the floor, narrower on top.
-        if (sin > 0.85) target += (0.87 / sin - 1) * s.r;
-        else if (sin > 0.7) target -= 0.2;
-        else if (sin > 0.2) target += 2.1;
-        else if (sin < -0.5) target -= 0.9;
-      }
-      if (s.wallStick === -1 && cos < -0.55) target -= 5.2;
-      if (s.wallStick === 1 && cos > 0.55) target -= 5.2;
-      target += Math.sin(a * 3 + phase) * wobble;
-
-      const force = (target - this.radOffset[i]) * 205 - this.radVel[i] * 14;
-      this.radVel[i] += force * dt;
-      this.radOffset[i] += this.radVel[i] * dt;
+    const d = this.drive;
+    const tall = 1 + this.idle.stretch;
+    d.vx = s.vx;
+    d.vy = s.vy;
+    d.r = s.r;
+    d.squishX = s.squishX / Math.sqrt(tall);
+    d.squishY = s.squishY * tall;
+    d.shear = this.pose.shear;
+    d.onGround = s.onGround;
+    d.wall = s.wallStick;
+    d.ledgeL = s.onGround && s.floorL !== undefined ? s.floorL - s.x : -1e4;
+    d.ledgeR = s.onGround && s.floorR !== undefined ? s.floorR - s.x : 1e4;
+    d.wallL = s.inShaft ? SHAFT_L - s.x + 1 : -1e4;
+    d.wallR = s.inShaft ? SHAFT_R - s.x - 1 : 1e4;
+    d.pullX = d.pullY = 0;
+    if (s.grappleActive) {
+      const dx = s.grappleX - s.x;
+      const dy = s.grappleY - s.y;
+      const len = Math.hypot(dx, dy) || 1;
+      d.pullX = dx / len;
+      d.pullY = dy / len;
     }
+    this.jelly.update(dt, d);
+
+    let turn = this.carryAngle(s) - this.handAngle;
+    turn -= Math.round(turn / TAU) * TAU;
+    this.handSpeed += (turn * 620 - this.handSpeed * 30) * dt;
+    this.handAngle += this.handSpeed * dt;
+    this.reachOut(s);
+    const out = 0.62 * WEAPON_SCALE * 18;
+    this.muzzleX = this.handX + Math.cos(s.aimAngle) * out;
+    this.muzzleY = this.handY + Math.sin(s.aimAngle) * out;
+  }
+
+  /** Where the hand is, and where shots leave the weapon. Both around the middle of the body. */
+  handX = 0;
+  handY = 0;
+  muzzleX = 0;
+  muzzleY = 0;
+
+  private reachOut(s: SlimeRenderState): void {
+    const { jelly, handAngle } = this;
+    const far = jelly.reach(handAngle) + 3.4;
+    const kick = s.weaponRecoil * 3.4;
+    this.handX = jelly.midX + Math.cos(handAngle) * far - Math.cos(s.aimAngle) * kick;
+    this.handY = jelly.midY + Math.sin(handAngle) * far - Math.sin(s.aimAngle) * kick;
+    // On a floor the hand stays above it, however flat the rest of the body is.
+    if (s.onGround) this.handY = Math.min(this.handY, s.r - HAND_R - 1.5);
+  }
+
+  /** Where around the body the weapon is held. */
+  private carryAngle(s: SlimeRenderState): number {
+    if (!s.onGround) return s.aimAngle;
+    const down = Math.sin(s.aimAngle);
+    if (down < Math.sin(LOWEST_CARRY)) return s.aimAngle;
+    const side = Math.abs(Math.cos(s.aimAngle)) > 0.06 ? Math.cos(s.aimAngle) : s.facing;
+    return side >= 0 ? LOWEST_CARRY : Math.PI - LOWEST_CARRY;
   }
 
   /** Feelings, idle habits and the way the body is held. */
   private live(dt: number, s: SlimeRenderState): void {
     const { idle, face, pose } = this;
     const threat = s.nearestEnemyX !== null && s.nearestEnemyY !== null;
+    let moved = Math.abs(s.aimAngle - this.lastAim);
+    if (moved > Math.PI) moved = TAU - moved;
+    this.lastAim = s.aimAngle;
+    this.aimIdle = moved > 0.004 || s.firing ? 0 : this.aimIdle + dt;
     const resting =
+      this.aimIdle > 1.2 &&
       s.onGround &&
       Math.abs(s.vx) < 22 &&
       s.hurtAnim <= 0 &&
@@ -157,7 +211,11 @@ export class SoftBodySlimeRenderer {
 
     let gx = s.facing * 0.72 + s.vx * 0.0011;
     let gy = s.vy * 0.0011;
-    if (s.y < FEAR_LINE) gy = -1;
+    // The eyes are on the target. Only when nothing has happened for a while do they wander.
+    if (s.aiming && !idle.looks) {
+      gx = Math.cos(s.aimAngle);
+      gy = Math.sin(s.aimAngle);
+    } else if (s.y < FEAR_LINE) gy = -1;
     else if (s.grappleActive) {
       gx = (s.grappleX - s.x) * 0.012;
       gy = (s.grappleY - s.y) * 0.012;
@@ -171,12 +229,6 @@ export class SoftBodySlimeRenderer {
     face.update(dt, pickMood(s, idle.mood), gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : 1);
   }
 
-  impulseAll(amount: number): void {
-    for (let i = 0; i < NODES; i++) {
-      this.radVel[i] += (i % 2 === 0 ? 1 : -0.7) * amount;
-    }
-  }
-
   drawSlimeBody(
     ctx: CanvasRenderingContext2D,
     s: SlimeRenderState,
@@ -184,7 +236,7 @@ export class SoftBodySlimeRenderer {
     time: number,
     isClone = false
   ): void {
-    const gel = SPECIES_GEL[s.species ?? 'vex01'] ?? SPECIES_GEL.vex01;
+    const gel = gelOf(s.species);
     if (!isClone && s.grappleActive) this.drawLine(ctx, s, gel, time);
 
     // 2. Laser sight of the smart optics
@@ -357,17 +409,15 @@ export class SoftBodySlimeRenderer {
 
     if (!isClone) pose.bands(ctx, s.r, false);
 
-    ctx.save();
-    // The floor stays put while the top leans, and an idle stretch grows upwards from the floor.
-    const tall = 1 + idle.stretch;
-    if (pose.shear !== 0) ctx.transform(1, 0, -pose.shear, 1, pose.shear * s.r, 0);
-    if (tall !== 1) ctx.translate(0, s.r * (1 - tall) * 0.9);
-    ctx.scale(s.squishX / Math.sqrt(tall), s.squishY * tall);
-    ctx.rotate(pose.angle);
-
+    const { jelly, px, py } = this;
     const evo = Math.max(0, Math.min(4, s.evolutionTier || 0));
     const coreImp = slimeware.getEquipped('core');
     const wpnImp = slimeware.getEquipped('weapon');
+    const thrImp = slimeware.getEquipped('thrusters');
+    const memImp = slimeware.getEquipped('membrane');
+    const optImp = slimeware.getEquipped('optics');
+    const sideways = Math.cos(pose.twist);
+    const upright = Math.cos(pose.tumble);
 
     let cHi = gel.hi;
     let cMid = gel.mid;
@@ -385,105 +435,158 @@ export class SoftBodySlimeRenderer {
       cHi = '#e879f9'; cDeep = '#2e1065'; cOutline = '#14052b'; cRimIn = '#f0abfc';
     }
 
-    const thrImp = slimeware.getEquipped('thrusters');
-    const memImp = slimeware.getEquipped('membrane');
-    const optImp = slimeware.getEquipped('optics');
-    const sideways = Math.cos(pose.twist);
-    const upright = Math.cos(pose.tumble);
-    ctx.save();
-    if (pose.twist !== 0 || pose.tumble !== 0) ctx.scale(keepWide(sideways), keepWide(upright));
-    if (evo >= 2 || thrImp.id !== 'thr_naked') {
-      const burn = s.dashTimer > 0 || s.meteorSlamActive ? 1 : s.onGround ? 0 : 0.6;
-      drawThrusters(ctx, thrImp, s.r, evo, burn, time);
-    }
-    if (evo >= 3) drawCrest(ctx, s.r, evo, coreImp.color);
-    ctx.restore();
+    // The gel is a shape of its own in world axes. What sits on it follows its middle and its
+    // proportions. What floats inside gives way less, so the face can still be read on a pancake.
+    const { midX, midY, wide, tall } = jelly;
+    const r = s.r / SIZE;
+    const lean = -pose.shear;
+    const onSkin = () => {
+      ctx.translate(midX, midY);
+      ctx.transform(1, 0, lean, 1, 0, 0);
+      ctx.scale(wide * SIZE, tall * SIZE);
+      ctx.rotate(pose.angle);
+    };
+    const inside = () => {
+      ctx.translate(midX, midY);
+      ctx.transform(1, 0, lean, 1, 0, 0);
+      ctx.scale(Math.pow(wide, 0.6) * SIZE, Math.pow(tall, 0.68) * SIZE);
+      ctx.rotate(pose.angle);
+    };
 
-    // The outline turns with the body, but it is lit in place: the light does not spin along.
-    const px = this.px;
-    const py = this.py;
-    for (let i = 0; i < NODES; i++) {
-      const rad = s.r + 1.5 + this.radOffset[i];
-      px[i] = COS[i] * rad;
-      py[i] = SIN[i] * rad;
+    for (let i = 0; i < RING; i++) {
+      const out = pose.strength > 0 ? pose.outline((i / RING) * TAU - pose.angle, s.vx, s.vy) * SIZE : 0;
+      px[i] = jelly.x[i] + RING_COS[i] * out;
+      py[i] = jelly.y[i] + RING_SIN[i] * out;
     }
-
-    const traceMembranePath = () => {
+    const tracePath = () => {
       ctx.beginPath();
-      for (let i = 0; i < NODES; i++) {
-        const n = (i + 1) % NODES;
-        const mx = (px[i] + px[n]) * 0.5;
-        const my = (py[i] + py[n]) * 0.5;
-        if (i === 0) ctx.moveTo(mx, my);
-        else ctx.quadraticCurveTo(px[i], py[i], mx, my);
+      ctx.moveTo((px[RING - 1] + px[0]) * 0.5, (py[RING - 1] + py[0]) * 0.5);
+      for (let i = 0; i < RING; i++) {
+        const n = (i + 1) % RING;
+        ctx.quadraticCurveTo(px[i], py[i], (px[i] + px[n]) * 0.5, (py[i] + py[n]) * 0.5);
       }
-      // Close through the first corner too, otherwise the right side of the body is cut flat.
-      ctx.quadraticCurveTo(px[0], py[0], (px[0] + px[1]) * 0.5, (py[0] + py[1]) * 0.5);
       ctx.closePath();
     };
 
-    // Gel, lit from the top left: dark towards the skin, with light gathering at the far side.
-    const r = s.r;
-    traceMembranePath();
+    // Everything that grows out of the body is dark behind it first and in colour on top later,
+    // so the outline runs around the whole shape and never across a joint.
+    const carry = this.handAngle;
+    const shoulder = jelly.reach(carry);
+    const { handX, handY } = this;
+    const handR = HAND_R;
+    const grown = (extra: number) => {
+      ctx.beginPath();
+      limb(
+        ctx,
+        midX + Math.cos(carry) * (shoulder - 7),
+        midY + Math.sin(carry) * (shoulder - 7),
+        6.6 + extra,
+        handX,
+        handY,
+        handR * 0.82 + extra,
+        3.9 + extra
+      );
+      if (isClone) return;
+      for (let i = 0; i < HANGING; i++) {
+        const m = Math.min(1, jelly.dropSize[i]);
+        if (m <= 0.05) continue;
+        const a = jelly.dropRoot[i];
+        // From a little inside the skin, so the joint is hidden.
+        const x0 = jelly.skinX(a) - Math.cos(a) * 4;
+        const y0 = jelly.skinY(a) - Math.sin(a) * 4;
+        const long = Math.hypot(jelly.dropX[i] - x0, jelly.dropY[i] - y0);
+        limb(
+          ctx,
+          x0,
+          y0,
+          2.4 + m * 3.6 + extra,
+          jelly.dropX[i],
+          jelly.dropY[i],
+          1 + m * 2.5 + extra,
+          Math.max(0.7, 2.6 - long * 0.08) + extra
+        );
+      }
+    };
+    grown(1.7);
+    ctx.fillStyle = cOutline;
+    ctx.fill();
+
     ctx.save();
-    ctx.rotate(-pose.angle);
-    const base = ctx.createRadialGradient(0, r * 0.1, r * 0.1, 0, 0, r + 4);
-    base.addColorStop(0, cMid);
-    base.addColorStop(0.62, cMid);
-    base.addColorStop(1, cDeep);
+    onSkin();
+    if (pose.twist !== 0 || pose.tumble !== 0) ctx.scale(keepWide(sideways), keepWide(upright));
+    if (evo >= 2 || thrImp.id !== 'thr_naked') {
+      const burn = s.dashTimer > 0 || s.meteorSlamActive ? 1 : s.onGround ? 0 : 0.6;
+      drawThrusters(ctx, thrImp, r, evo, burn, time);
+    }
+    if (evo >= 3) drawCrest(ctx, r, evo, coreImp.color);
+    ctx.restore();
+
+    // Gel, lit from the top left: dark towards the skin, with light gathering at the far side.
+    const paint = this.mix(ctx, r, cHi, cMid, cDeep, cRimIn);
+    tracePath();
+    ctx.save();
+    ctx.translate(midX, midY);
+    ctx.scale(wide * SIZE, tall * SIZE);
     ctx.save();
     ctx.globalAlpha *= 0.94;
-    ctx.fillStyle = base;
+    ctx.fillStyle = paint.base;
     ctx.fill();
     ctx.restore();
-    const through = ctx.createRadialGradient(r * 0.28, r * 0.72, 0, r * 0.2, r * 0.5, r * 0.95);
-    through.addColorStop(0, rgba(cHi, 0.95));
-    through.addColorStop(0.5, rgba(cHi, 0.34));
-    through.addColorStop(1, rgba(cHi, 0));
-    ctx.fillStyle = through;
+    ctx.fillStyle = paint.through;
     ctx.fill();
-    const top = ctx.createRadialGradient(-r * 0.4, -r * 0.62, 0, -r * 0.3, -r * 0.45, r * 0.9);
-    top.addColorStop(0, rgba(cRimIn, 0.6));
-    top.addColorStop(1, rgba(cRimIn, 0));
-    ctx.fillStyle = top;
+    ctx.fillStyle = paint.top;
     ctx.fill();
 
     // Air bubbles drifting up through the gel.
-    for (let b = 0; b < 4; b++) {
+    for (let b = 0; b < 5; b++) {
       const p = (time * (0.11 + b * 0.022) + b * 0.29) % 1;
       const bx = Math.sin(b * 2.6 + p * 4) * r * 0.58;
       const by = r * (0.66 - p * 1.3);
       ctx.fillStyle = rgba(cRimIn, 0.42 * Math.sin(p * Math.PI));
       ctx.beginPath();
-      ctx.arc(bx, by, 0.8 + (b % 3) * 0.45, 0, Math.PI * 2);
+      ctx.arc(bx, by, 0.8 + (b % 3) * 0.5, 0, TAU);
       ctx.fill();
     }
     ctx.restore();
 
+    ctx.save();
+    onSkin();
     // From the second stage on, glowing veins show through.
     if (evo >= 2) {
-      ctx.save();
       ctx.strokeStyle = evo >= 4 ? 'rgba(253,224,71,0.34)' : 'rgba(56,232,255,0.28)';
       ctx.lineWidth = 1.2;
       for (let v = 0; v < evo + 1; v++) {
-        const va = (v / (evo + 1)) * Math.PI * 2 + time * 0.8;
+        const va = (v / (evo + 1)) * TAU + time * 0.8;
         ctx.beginPath();
         ctx.moveTo(0, 2);
         ctx.quadraticCurveTo(
-          Math.cos(va + 0.4) * s.r * 0.48,
-          Math.sin(va + 0.4) * s.r * 0.48,
-          Math.cos(va) * s.r * 0.78,
-          Math.sin(va) * s.r * 0.78
+          Math.cos(va + 0.4) * r * 0.48,
+          Math.sin(va + 0.4) * r * 0.48,
+          Math.cos(va) * r * 0.78,
+          Math.sin(va) * r * 0.78
         );
         ctx.stroke();
       }
-      ctx.restore();
     }
-
     if (memImp.id !== 'mem_naked') drawMembrane(ctx, memImp, r, time);
     if (sw.wetwareKind !== 'none') drawWetware(ctx, sw.wetwareKind, r, time);
+    // Razor-Gel / Meteor Spikes on Membrane Rim
+    if (sw.hasRazorGel || s.meteorSlamActive) {
+      ctx.fillStyle = s.meteorSlamActive ? '#a5b4fc' : '#fb7185';
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU + time * 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a - 0.15) * r, Math.sin(a - 0.15) * r);
+        ctx.lineTo(Math.cos(a) * (r + 7.5), Math.sin(a) * (r + 7.5));
+        ctx.lineTo(Math.cos(a + 0.15) * r, Math.sin(a + 0.15) * r);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
 
     ctx.save();
+    inside();
     // It floats inside the gel, so it circles the middle when the body turns.
     ctx.translate(
       Math.sin(pose.twist - s.facing * 0.78) * r * 0.6 + s.nucleusX * 0.5,
@@ -492,63 +595,56 @@ export class SoftBodySlimeRenderer {
     drawCore(ctx, coreImp, evo, time);
     ctx.restore();
 
-    // The weapon turns around a point just below the eyes, and is never upside down.
-    ctx.save();
-    ctx.translate(0, 3);
-    ctx.rotate(s.aimAngle - pose.angle);
-    if (Math.cos(s.aimAngle) < 0) ctx.scale(1, -1);
-    if (idle.twirl !== 0) ctx.rotate(-idle.twirl * TAU);
-    drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil, time);
-    ctx.restore();
-
-    // Razor-Gel / Meteor Spikes on Membrane Rim
-    if (sw.hasRazorGel || s.meteorSlamActive) {
-      ctx.fillStyle = s.meteorSlamActive ? '#a5b4fc' : '#fb7185';
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + time * 6;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a - 0.15) * s.r, Math.sin(a - 0.15) * s.r);
-        ctx.lineTo(Math.cos(a) * (s.r + 7.5), Math.sin(a) * (s.r + 7.5));
-        ctx.lineTo(Math.cos(a + 0.15) * s.r, Math.sin(a + 0.15) * s.r);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-
     // Skin: a dark selective outline, then a wet rim that is bright towards the light and
     // where light leaves the body on the other side.
-    traceMembranePath();
-    ctx.save();
-    ctx.rotate(-pose.angle);
+    tracePath();
+    ctx.lineJoin = 'round';
     ctx.lineWidth = 3.4;
     ctx.strokeStyle = cOutline;
     ctx.stroke();
-    const rim = ctx.createLinearGradient(-r * 0.8, -r * 0.9, r * 0.8, r * 0.9);
-    rim.addColorStop(0, cRimIn);
-    rim.addColorStop(0.42, rgba(cHi, 0.5));
-    rim.addColorStop(0.62, rgba(cHi, 0.4));
-    rim.addColorStop(1, cRimIn);
+    grown(0);
+    ctx.fillStyle = cMid;
+    ctx.fill();
+    tracePath();
+    ctx.save();
+    ctx.translate(midX, midY);
+    ctx.scale(wide * SIZE, tall * SIZE);
     ctx.lineWidth = 1.3;
-    ctx.strokeStyle = rim;
+    ctx.strokeStyle = paint.rim;
     ctx.stroke();
 
-    // Wet highlights: a curved window reflection, a droplet and a soft bounce below.
+    // Wet highlights: a curved window reflection, a droplet and a soft bounce below. They slide a
+    // little against the wobble, the way a reflection does.
+    ctx.translate(jelly.midX * -0.12, 0);
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,255,255,0.82)';
-    ctx.lineWidth = r * 0.17;
+    ctx.strokeStyle = 'rgba(255,255,255,0.86)';
+    ctx.lineWidth = r * 0.18;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.7, Math.PI * 1.13, Math.PI * 1.38);
+    ctx.arc(0, 0, r * 0.71, Math.PI * 1.12, Math.PI * 1.38);
     ctx.stroke();
-    ctx.lineWidth = r * 0.12;
+    ctx.lineWidth = r * 0.13;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.7, Math.PI * 1.47, Math.PI * 1.49);
+    ctx.arc(0, 0, r * 0.71, Math.PI * 1.47, Math.PI * 1.49);
     ctx.stroke();
-    ctx.strokeStyle = rgba(cRimIn, 0.5);
-    ctx.lineWidth = r * 0.07;
+    ctx.strokeStyle = rgba(cRimIn, 0.55);
+    ctx.lineWidth = r * 0.08;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.76, Math.PI * 0.1, Math.PI * 0.3);
+    ctx.arc(0, 0, r * 0.78, Math.PI * 0.08, Math.PI * 0.32);
     ctx.stroke();
     ctx.restore();
+    if (!isClone) this.glints(ctx);
+
+    // The weapon points exactly where the shot goes, and is never upside down.
+    ctx.save();
+    ctx.translate(handX, handY);
+    ctx.rotate(s.aimAngle);
+    if (Math.cos(s.aimAngle) < 0) ctx.scale(1, -1);
+    if (idle.twirl !== 0) ctx.rotate(-idle.twirl * TAU);
+    ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
+    ctx.translate(-GRIP_X, -GRIP_Y);
+    drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time);
+    ctx.restore();
+    this.hand(ctx, handX, handY, handR, s.aimAngle, cHi, cMid, cOutline);
 
     // The face travels around the body in a twist or a tumble and is gone while it is behind.
     if (sideways * upright > 0.06) {
@@ -560,6 +656,7 @@ export class SoftBodySlimeRenderer {
       c.irisRight = !wild && optImp.id !== 'opt_naked' ? optImp.color : c.iris;
       c.rim = cRimIn;
       ctx.save();
+      inside();
       ctx.translate(
         Math.sin(pose.twist) * r * 0.74 + s.nucleusX * 0.3,
         Math.sin(pose.tumble) * r * 0.74 + s.nucleusY * 0.3
@@ -569,13 +666,107 @@ export class SoftBodySlimeRenderer {
       if (optImp.id !== 'opt_naked' && face.value('pinch') < 0.45) drawOptic(ctx, optImp, r * 0.35, -5.2, time);
       ctx.restore();
     }
-    ctx.restore(); // lean, squash and turn
 
     if (!isClone) {
       pose.bands(ctx, s.r, true);
-      this.drawIdleThings(ctx, s, gel, tall, time);
+      this.drawIdleThings(ctx, s, gel, time);
     }
     ctx.restore(); // place in the world
+  }
+
+  private paint: {
+    ctx: CanvasRenderingContext2D;
+    key: string;
+    base: CanvasGradient;
+    through: CanvasGradient;
+    top: CanvasGradient;
+    rim: CanvasGradient;
+  } | null = null;
+
+  /** The gradients of the gel. They only change with the colours, so they are kept. */
+  private mix(ctx: CanvasRenderingContext2D, r: number, hi: string, mid: string, deep: string, rimIn: string) {
+    const key = `${r}${hi}${mid}${deep}${rimIn}`;
+    if (this.paint && this.paint.ctx === ctx && this.paint.key === key) return this.paint;
+    const base = ctx.createRadialGradient(0, r * 0.1, r * 0.1, 0, 0, r + 4);
+    base.addColorStop(0, mid);
+    base.addColorStop(0.62, mid);
+    base.addColorStop(1, deep);
+    const through = ctx.createRadialGradient(r * 0.28, r * 0.72, 0, r * 0.2, r * 0.5, r * 0.95);
+    through.addColorStop(0, rgba(hi, 0.95));
+    through.addColorStop(0.5, rgba(hi, 0.34));
+    through.addColorStop(1, rgba(hi, 0));
+    const top = ctx.createRadialGradient(-r * 0.4, -r * 0.62, 0, -r * 0.3, -r * 0.45, r * 0.9);
+    top.addColorStop(0, rgba(rimIn, 0.6));
+    top.addColorStop(1, rgba(rimIn, 0));
+    const rim = ctx.createLinearGradient(-r * 0.8, -r * 0.9, r * 0.8, r * 0.9);
+    rim.addColorStop(0, rimIn);
+    rim.addColorStop(0.42, rgba(hi, 0.5));
+    rim.addColorStop(0.62, rgba(hi, 0.4));
+    rim.addColorStop(1, rimIn);
+    return (this.paint = { ctx, key, base, through, top, rim });
+  }
+
+  /** A point of light on every hanging drop. */
+  private glints(ctx: CanvasRenderingContext2D): void {
+    const { jelly } = this;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    for (let i = 0; i < HANGING; i++) {
+      const m = Math.min(1, jelly.dropSize[i]);
+      if (m < 0.35) continue;
+      const r = 0.5 + m * 0.6;
+      const x = jelly.dropX[i] - m * 1.1;
+      const y = jelly.dropY[i] - m * 1.1;
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  /** A fist of gel around the grip, with three soft fingers on the near side. */
+  private hand(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    r: number,
+    aim: number,
+    hi: string,
+    mid: string,
+    outline: string
+  ): void {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(aim);
+    if (Math.cos(aim) < 0) ctx.scale(1, -1);
+    for (let pass = 0; pass < 2; pass++) {
+      const e = pass === 0 ? 1.5 : 0;
+      ctx.fillStyle = pass === 0 ? outline : mid;
+      ctx.beginPath();
+      ctx.ellipse(-0.6, 1.4, r * 0.92 + e, r + e, 0, 0, TAU);
+      for (let i = 0; i < 3; i++) {
+        const fy = -1.4 + i * 2.7;
+        ctx.moveTo(4 + e, fy);
+        ctx.ellipse(1.7, fy, 2.7 + e, 1.45 + e, 0, 0, TAU);
+      }
+      ctx.fill();
+    }
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (let i = 0; i < 2; i++) {
+      ctx.moveTo(0.6, -0.05 + i * 2.7);
+      ctx.lineTo(4, -0.05 + i * 2.7);
+    }
+    ctx.stroke();
+    ctx.fillStyle = hi;
+    ctx.beginPath();
+    ctx.ellipse(-1.5, 3.1, r * 0.46, r * 0.34, 0.3, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(-2, -1.4, 1.3, 0.9, -0.5, 0, TAU);
+    ctx.fill();
+    ctx.restore();
   }
 
   /** The gel line: thin where it is stretched, thick where it holds on. */
@@ -655,12 +846,11 @@ export class SoftBodySlimeRenderer {
     ctx: CanvasRenderingContext2D,
     s: SlimeRenderState,
     gel: GelPalette,
-    tall: number,
     time: number
   ): void {
     const { idle } = this;
     if (!idle.act) return;
-    const top = -s.r * (2 * tall - 1);
+    const top = this.jelly.skinY(-Math.PI / 2);
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';

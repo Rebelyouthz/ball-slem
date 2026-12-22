@@ -11,6 +11,7 @@ import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
+import { sprayAround } from './Slime';
 
 export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, bypassMirror = false): void {
   const p = sim.player;
@@ -65,9 +66,9 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   sim.combo = 0;
   sim.comboMilestoneTier = 0;
   sfx.playHurt();
-  impulseSquish(sim, 1.42, 0.62);
+  impulseSquish(sim, 1.5, 0.56);
+  sprayAround(sim, 18, 300, 3.4);
   fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);
-  fx.spawnParticles(p.x, p.y, 14, '#2ef79f', 190, 4.2, 480, true);
   fx.spawnText(p.x, p.y - 26, `−${Math.round(amount)}`, '#ff3358', 17);
   if (knockY !== 0) p.vy = knockY;
 

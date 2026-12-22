@@ -307,8 +307,12 @@
 }
 .hud-purse .art,
 .hud-purse .ico--art {
-  width: 1.65em;
-  height: 1.65em;
+  width: 1.9em;
+  height: 1.9em;
+}
+.hud-purse .hud-pause .art {
+  width: 78%;
+  height: 78%;
 }
 .hud-pause {
   display: grid;
@@ -574,13 +578,16 @@
 }
 
 /* ---------------------------------------------------------------- Touch */
-/* Buttons use the full width of the screen, so on wide phones they sit beside the shaft. */
+/* The controls use the full width of the screen, so on wide phones they sit beside the shaft. */
 #touch-controls {
   position: absolute;
-  inset: 0 calc(50% - 50vw + env(safe-area-inset-right, 0px)) 0 calc(50% - 50vw + env(safe-area-inset-left, 0px));
-  font-size: 2cqh;
+  inset: 0 calc(50% - 50vw + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(50% - 50vw + env(safe-area-inset-left, 0px));
+  font-size: min(2cqh, 9.5px);
   display: none;
   pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .is-touch #game-shell {
   overflow: visible;
@@ -588,34 +595,141 @@
 .is-touch.in-run:not(.menu-open) #touch-controls {
   display: block;
 }
+/* Wherever a thumb lands in its half, that is where the stick is. */
+.touch-zone {
+  position: absolute;
+  bottom: 0;
+  width: 42%;
+  height: 80%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch-zone--move { left: 0; }
+.touch-zone--aim { right: 0; }
+.joy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 17em;
+  height: 17em;
+  opacity: 0.72;
+  will-change: transform;
+  transition: opacity 0.35s;
+}
+.joy.is-held {
+  opacity: 1;
+  transition-duration: 0.08s;
+}
+.joy .art {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.5em 0.7em rgb(0 0 0 / 0.55));
+}
+.joy canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 25em;
+  height: 25em;
+  translate: -50% -50%;
+}
 .touch-btn {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 5.8em;
-  height: 5.8em;
+  width: 7em;
+  height: 7em;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 30%, rgb(120 160 175 / 0.34), rgb(10 18 23 / 0.5));
-  box-shadow: inset 0 0 0 0.12em rgb(200 230 240 / 0.34);
-  font-weight: 700;
+  background:
+    radial-gradient(circle at 50% 78%, rgb(52 211 153 / 0.5), transparent 58%),
+    radial-gradient(circle, rgb(6 60 44) 30%, rgb(3 24 20) 68%);
+  background-clip: padding-box;
+  border: 0.7em solid transparent;
   pointer-events: auto;
   touch-action: none;
 }
-.touch-btn .ico {
-  width: 2.2em;
-  height: 2.2em;
+.touch-btn[hidden] {
+  display: none;
 }
-.touch-btn.down {
-  background: radial-gradient(circle at 40% 30%, rgb(61 242 160 / 0.7), rgb(12 122 80 / 0.7));
+.touch-btn__ring {
+  position: absolute;
+  inset: -1.3em;
+  pointer-events: none;
 }
-.touch-btn--l1 { left: 1em; bottom: 1.4em; width: 7em; height: 7em; }
-.touch-btn--l2 { left: 9em; bottom: 1.4em; width: 7em; height: 7em; }
-.touch-btn--l3 { left: 1.6em; bottom: 9.4em; }
-.touch-btn--l4 { left: 8.4em; bottom: 9.4em; }
-.touch-btn--r1 { right: 1em; bottom: 1.4em; width: 7.6em; height: 7.6em; }
-.touch-btn--r2 { right: 9.4em; bottom: 1.4em; }
-.touch-btn--r3 { right: 7.6em; bottom: 8.2em; }
-.touch-btn--r4 { right: 1em; bottom: 9.8em; }
+.touch-btn__ring .art {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.35em 0.4em rgb(0 0 0 / 0.55));
+}
+/* Slime never runs the same way twice, but always downwards. */
+.touch-btn--grapple .touch-btn__ring,
+.touch-btn--chrono .touch-btn__ring {
+  scale: -1 1;
+}
+.touch-btn > .art {
+  position: relative;
+  width: 104%;
+  height: 104%;
+  filter: drop-shadow(0 0.25em 0.25em rgb(0 0 0 / 0.7));
+}
+/* Wet glass over the picture. */
+.touch-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(56% 30% at 38% 12%, rgb(225 255 240 / 0.42), transparent 72%);
+  pointer-events: none;
+}
+.touch-btn.is-down {
+  scale: 1.1 0.86;
+  filter: brightness(1.3);
+}
+.touch-btn.is-wait > .art {
+  opacity: 0.38;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .touch-btn {
+    transition: scale 0.5s linear(0, 0.42 8%, 1.12 20%, 1.2 26%, 0.93 42%, 1.04 60%, 0.99 78%, 1);
+  }
+  .touch-btn.is-down {
+    transition: scale 0.07s ease-out;
+  }
+}
+/* Around the right stick, in reach of the same thumb. */
+.touch-btn--jump { right: 1em; bottom: 20.4em; width: 9em; height: 9em; }
+.touch-btn--grapple { right: 11em; bottom: 19.6em; width: 7.8em; height: 7.8em; }
+.touch-btn--dash { right: 1.8em; bottom: 30.8em; }
+.touch-btn--chrono { left: 1.2em; bottom: 20.4em; }
+.touch-btn--slam { left: 9.4em; bottom: 20em; }
+/* Held upright there is room below the shaft, so everything moves down there. */
+@media (orientation: portrait) {
+  #touch-controls {
+    bottom: calc(50% - 50dvh + env(safe-area-inset-bottom, 0px));
+    font-size: min(2.3vw, 1.1dvh);
+  }
+  .touch-zone {
+    width: 50%;
+    height: 32em;
+  }
+}
+/* Easy to hit with a thumb, however small the shaft is on the screen. */
+.is-touch .hud-pause {
+  position: relative;
+  width: 3em;
+  height: 3em;
+}
+.is-touch .hud-pause::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  translate: -50% -50%;
+}
 .is-touch .hud-comms {
   bottom: 17em;
 }
@@ -744,7 +858,7 @@
   font-size: 0.95rem;
   line-height: 1.35;
 }
-.coach kbd {
+.coach kbd:not(.kbd--art) {
   background: #fff;
   border-color: #a79f86;
   color: #1a2126;

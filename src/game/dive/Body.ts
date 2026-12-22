@@ -1,6 +1,4 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
-import { fx } from '../../core/ParticlePool';
-import { rpg } from '../../rpg/Progression';
 import type { GameSimulation } from '../GameSimulation';
 
 /** The clone from mitosis wetware mirrors Vex across the shaft. */
@@ -19,43 +17,45 @@ export function moveClone(sim: GameSimulation, dt: number): void {
   }
 }
 
-/** Springs, gel and strands: everything soft that follows after the movement. */
+/** Thick gel gives way fast and comes back slowly. */
+const GIVE = 135;
+const RISE = 88;
+const THICK = 11.5;
+
+interface Squashed {
+  squishX: number;
+  squishY: number;
+  squishVx: number;
+  squishVy: number;
+  onGround: boolean;
+}
+
+/**
+ * The shape of the whole body as one swing: 1 is round. What it loses in height it gains in
+ * width. Standing, it sinks a little under its own weight.
+ */
+export function settleSquash(p: Squashed, dt: number): void {
+  const restY = p.onGround ? 0.91 : 1;
+  const flat = p.squishY < restY;
+  p.squishVy += ((restY - p.squishY) * (flat ? RISE : GIVE) - p.squishVy * THICK) * dt;
+  p.squishY = Math.max(0.36, Math.min(1.75, p.squishY + p.squishVy * dt));
+  const wide = Math.pow(p.squishY, -0.86);
+  p.squishVx += ((wide - p.squishX) * GIVE * 1.6 - p.squishVx * THICK * 1.5) * dt;
+  p.squishX = Math.max(0.5, Math.min(1.95, p.squishX + p.squishVx * dt));
+}
+
+/** Springs and gel: everything soft that follows after the movement. */
 export function settleBody(sim: GameSimulation, dt: number): void {
   const p = sim.player;
-  // Harmonic Spring Squash & Stretch Recovery
-  const springK = 215;
-  const damp = 14.2;
-  p.squishVx += ((1 - p.squishX) * springK - p.squishVx * damp) * dt;
-  p.squishVy += ((1 - p.squishY) * springK - p.squishVy * damp) * dt;
-  p.squishX = Math.max(0.55, Math.min(1.55, p.squishX + p.squishVx * dt));
-  p.squishY = Math.max(0.55, Math.min(1.55, p.squishY + p.squishVy * dt));
+  settleSquash(p, dt);
 
   const keep = Math.exp(-dt * 24);
   p.slipX *= keep;
   p.slipY *= keep;
 
-  for (let i = p.gooStrands.length - 1; i >= 0; i--) {
-    p.gooStrands[i].life -= dt;
-    if (p.gooStrands[i].life <= 0) p.gooStrands.splice(i, 1);
-  }
   for (let i = sim.beams.length - 1; i >= 0; i--) {
     sim.beams[i].life -= dt;
     if (sim.beams[i].life <= 0) sim.beams.splice(i, 1);
-  }
-
-  // Dripping Bioluminescent Gel
-  p.dripTimer -= dt;
-  if (p.dripTimer <= 0 && (Math.abs(p.vx) > 45 || !p.onGround)) {
-    p.dripTimer = 0.068 + Math.random() * 0.075;
-    const c = rpg.feverTimer > 0 ? '#fde047' : p.meteorSlamActive ? '#818cf8' : '#2ef79f';
-    fx.spawnSingleDrip(
-      p.x + (Math.random() - 0.5) * 20,
-      p.y + p.r * 0.72,
-      p.vx * 0.16,
-      45 + Math.random() * 45,
-      2.5 + Math.random() * 2.5,
-      c
-    );
   }
 
   p.nucleusX += (-p.vx * 0.015 - p.nucleusX) * Math.min(1, dt * 10);

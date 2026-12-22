@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest';
+import { SlimeDrops, SlimeWorld } from '../src/core/SlimeDrops';
+import { settleSquash } from '../src/game/dive/Body';
+import { JellyBody, JellyDrive, RING } from '../src/physics/JellyBody';
+import { CELL, SlimeSheet } from '../src/world/SlimeSheet';
+
+const DT = 1 / 120;
+const R = 24;
+
+/** The same "random" numbers every time. */
+function dice(seed = 7): () => number {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+const drive = (over: Partial<JellyDrive> = {}): JellyDrive => ({
+  vx: 0,
+  vy: 0,
+  r: R,
+  squishX: 1,
+  squishY: 1,
+  shear: 0,
+  onGround: false,
+  wall: 0,
+  ledgeL: -Infinity,
+  ledgeR: Infinity,
+  wallL: -Infinity,
+  wallR: Infinity,
+  pullX: 0,
+  pullY: 0,
+  ...over,
+});
+
+const settle = (j: JellyBody, d: JellyDrive, seconds: number) => {
+  for (let t = 0; t < seconds; t += DT) j.update(DT, d);
+};
+const area = (j: JellyBody) => {
+  let a = 0;
+  for (let i = 0; i < RING; i++) {
+    const n = (i + 1) % RING;
+    a += j.x[i] * j.y[n] - j.x[n] * j.y[i];
+  }
+  return a / 2;
+};
+const lowest = (j: JellyBody) => Math.max(...j.y);
+
+describe('the body of Vex', () => {
+  it('goes flat and wide when a fall ends, and comes back to rest', () => {
+    const j = new JellyBody(R, dice());
+    settle(j, drive({ vy: 700 }), 0.5);
+    const falling = j.tall;
+    let flattest = 9;
+    let widest = 0;
+    const p = { squishX: 1, squishY: 1, squishVx: 0, squishVy: -9, onGround: true };
+    for (let t = 0; t < 0.4; t += DT) {
+      settleSquash(p, DT);
+      j.update(DT, drive({ onGround: true, squishX: p.squishX, squishY: p.squishY }));
+      flattest = Math.min(flattest, j.tall);
+      widest = Math.max(widest, j.wide);
+    }
+    expect(falling).toBeGreaterThan(1.05);
+    expect(flattest).toBeLessThan(0.78);
+    expect(widest).toBeGreaterThan(1.15);
+    settle(j, drive({ onGround: true, squishY: 0.91, squishX: 1.08 }), 1.5);
+    expect(j.tall).toBeGreaterThan(0.82);
+    expect(j.tall).toBeLessThan(1.02);
+  });
+
+  it('never sinks through the floor it lies on', () => {
+    const j = new JellyBody(R, dice());
+    settle(j, drive({ vy: 900 }), 0.3);
+    for (let t = 0; t < 1; t += DT) {
+      j.update(DT, drive({ onGround: true, squishY: 0.5, squishX: 1.6 }));
+      if (t > 0.1) expect(lowest(j)).toBeLessThanOrEqual(R + 0.5);
+    }
+  });
+
+  it('keeps roughly the same amount of gel whatever happens to it', () => {
+    const j = new JellyBody(R, dice());
+    settle(j, drive(), 0.5);
+    const full = area(j);
+    j.shove(500, -200);
+    for (let t = 0; t < 0.6; t += DT) {
+      j.update(DT, drive());
+      expect(area(j) / full).toBeGreaterThan(0.6);
+      expect(area(j) / full).toBeLessThan(1.6);
+    }
+  });
+
+  it('stays finite through the hardest treatment there is', () => {
+    const j = new JellyBody(R, dice());
+    const roll = dice(3);
+    for (let i = 0; i < 4000; i++) {
+      if (i % 40 === 0) j.shove((roll() - 0.5) * 3000, (roll() - 0.5) * 3000);
+      if (i % 90 === 0) j.squash(0.5 + roll(), 0.5 + roll());
+      j.update(roll() < 0.1 ? 0.05 : DT, drive({ vx: (roll() - 0.5) * 2400, vy: (roll() - 0.5) * 2400, onGround: roll() < 0.4, wallL: -30, wallR: 30 }));
+    }
+    settle(j, drive(), 2);
+    for (let i = 0; i < RING; i++) expect(Math.hypot(j.x[i], j.y[i])).toBeLessThan(R * 1.6);
+    expect(j.tall).toBeCloseTo(1, 0);
+  });
+
+  it('hangs down over a ledge', () => {
+    const j = new JellyBody(R, dice());
+    settle(j, drive({ onGround: true, squishY: 0.91, ledgeR: 6 }), 1);
+    expect(lowest(j)).toBeGreaterThan(R + 2);
+  });
+
+  it('lets drops go in the air, and draws them in on the floor', () => {
+    const j = new JellyBody(R, dice());
+    let shed = 0;
+    j.shed = () => shed++;
+    settle(j, drive({ vy: 500 }), 2);
+    expect(shed).toBeGreaterThan(1);
+    const before = shed;
+    for (let t = 0; t < 1; t += DT) {
+      j.update(DT, drive({ onGround: true }));
+      for (let i = 0; i < j.dropSize.length; i++) if (j.dropSize[i] > 0) expect(j.dropY[i]).toBeLessThanOrEqual(R);
+    }
+    expect(shed).toBe(before);
+    expect(Math.max(...j.dropSize)).toBe(0);
+  });
+});
+
+describe('slime on a platform', () => {
+  const none = () => {};
+  const amount = (s: SlimeSheet) => s.height.slice(0, s.n).reduce((a, b) => a + b, 0) * CELL;
+
+  it('spreads out and gets lower', () => {
+    const s = new SlimeSheet(dice()).lay(400);
+    s.pour(200, 200, 16);
+    const top = Math.max(...s.height);
+    const wet = () => s.height.filter((h) => h > 0.5).length;
+    const before = wet();
+    for (let t = 0; t < 3; t += DT) s.step(DT, 0, none);
+    expect(Math.max(...s.height)).toBeLessThan(top);
+    expect(wet()).toBeGreaterThan(before);
+  });
+
+  it('never makes slime out of nothing', () => {
+    const s = new SlimeSheet(dice()).lay(400);
+    s.pour(200, 200, 40);
+    let last = amount(s);
+    expect(last).toBeLessThanOrEqual(201);
+    for (let t = 0; t < 3; t += DT) {
+      s.step(DT, 0, none);
+      expect(amount(s)).toBeLessThanOrEqual(last + 1e-3);
+      last = amount(s);
+    }
+  });
+
+  it('runs over the end and drips when there is much of it', () => {
+    const s = new SlimeSheet(dice()).lay(160);
+    let off = 0;
+    for (let t = 0; t < 4; t += DT) {
+      if (t < 1.5) s.pour(156, 2.2, 20);
+      s.step(DT, 0, (rx) => {
+        if (rx > 160) off++;
+      });
+    }
+    expect(s.endRun[1]).toBeGreaterThan(10);
+    expect(s.endRun[0]).toBeLessThan(s.endRun[1]);
+    expect(off).toBeGreaterThan(0);
+  });
+
+  it('runs towards the lower side of a platform that tilts', () => {
+    const s = new SlimeSheet(dice()).lay(400);
+    s.pour(200, 260, 30);
+    for (let t = 0; t < 3; t += DT) s.step(DT, 0.35, none);
+    const left = s.height.slice(0, 25).reduce((a, b) => a + b, 0);
+    const right = s.height.slice(25, 50).reduce((a, b) => a + b, 0);
+    expect(right).toBeGreaterThan(left * 1.3);
+  });
+
+  it('sets after a while and then costs nothing', () => {
+    const s = new SlimeSheet(dice()).lay(300);
+    s.pour(150, 100, 20);
+    for (let t = 0; t < 8; t += DT) s.step(DT, 0, none);
+    expect(s.wet).toBe(false);
+    const still = s.revision;
+    s.step(DT, 0, none);
+    expect(s.revision).toBe(still);
+  });
+
+  it('gets no thicker however often Vex runs over it', () => {
+    const s = new SlimeSheet(dice()).lay(300);
+    for (let i = 0; i < 500; i++) s.smear(150, 2.3);
+    expect(Math.max(...s.height)).toBeCloseTo(2.3, 5);
+  });
+});
+
+describe('loose drops', () => {
+  const floor = { x: 100, y: 300, w: 200, broken: false };
+  const world = (hits: number[]): SlimeWorld<typeof floor> => ({
+    platforms: [floor],
+    wallL: 0,
+    wallR: 800,
+    onFloor: (_p, x) => hits.push(x),
+    onWall: () => hits.push(-1),
+  });
+
+  it('land on the platform under them, and nowhere else', () => {
+    const hits: number[] = [];
+    const s = new SlimeDrops(16);
+    s.spawn(200, 200, 0, 0, 2);
+    s.spawn(500, 200, 0, 0, 2);
+    for (let t = 0; t < 0.8; t += DT) s.update(DT, world(hits));
+    expect(hits).toEqual([200]);
+    expect(s.alive).toBe(1);
+  });
+
+  it('stick to a wall', () => {
+    const hits: number[] = [];
+    const s = new SlimeDrops(4);
+    s.spawn(20, 100, -400, 0, 2);
+    for (let t = 0; t < 0.2; t += DT) s.update(DT, world(hits));
+    expect(hits).toEqual([-1]);
+  });
+
+  it('reuse the same places when there are too many', () => {
+    const s = new SlimeDrops(8);
+    for (let i = 0; i < 100; i++) s.spawn(i, 0, 0, 0, 2);
+    s.update(DT, null);
+    expect(s.alive).toBe(8);
+    expect(s.x.length).toBe(8);
+  });
+
+  it('are all gone after a while', () => {
+    const s = new SlimeDrops(8);
+    let last = -1;
+    for (let i = 0; i < 8; i++) last = s.spawn(400, 0, i * 20, 0, 2, last);
+    for (let t = 0; t < 2; t += DT) s.update(DT, null);
+    expect(s.alive).toBe(0);
+  });
+
+  it('leave a strand behind that snaps when Vex gets too far away', () => {
+    const s = new SlimeDrops(16);
+    const j = new JellyBody(R, dice());
+    s.strand(200, 300, Math.PI / 2, 3, 60, floor);
+    s.pull(DT, 200, 280, j);
+    s.update(DT, null);
+    expect(s.alive).toBe(0);
+    s.pull(DT, 200, 180, j);
+    s.update(DT, null);
+    expect(s.alive).toBe(2);
+  });
+});

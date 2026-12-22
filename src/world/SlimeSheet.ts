@@ -1,0 +1,148 @@
+/**
+ * Slime lying on a platform, as a row of heights. Thick slime flows and thin slime sticks, so a
+ * splash sinks, spreads, runs over the front in fingers and over the ends, and drips from there.
+ * What is left behind is a thin wet film.
+ */
+export const CELL = 8;
+const MOST_CELLS = 96;
+/** Thinner than this it does not move any more. */
+const FILM = 0.9;
+const THICKEST = 9;
+/** Cells with more grain than this grow a finger down the front. */
+const FINGER = 0.6;
+
+/** A drop leaves the sheet: distance from the left end, distance below the top edge, radius. */
+export type Drip = (rx: number, down: number, r: number) => void;
+
+export class SlimeSheet {
+  /** Cells in use. */
+  n = 0;
+  width = 0;
+  readonly height = new Float32Array(MOST_CELLS);
+  /** How far the finger of each cell has run down the front. */
+  readonly run = new Float32Array(MOST_CELLS);
+  readonly grain = new Float32Array(MOST_CELLS);
+  /** What hangs over each end: amount and length. */
+  readonly endAmount = new Float32Array(2);
+  readonly endRun = new Float32Array(2);
+  /** Seconds left before it has set. A sheet at rest costs nothing. */
+  awake = 0;
+  /** Counts up whenever the shape changes. */
+  revision = 0;
+
+  constructor(private random: () => number = Math.random) {}
+
+  lay(width: number): this {
+    this.width = width;
+    this.n = Math.max(2, Math.min(MOST_CELLS, Math.round(width / CELL)));
+    this.height.fill(0);
+    this.run.fill(0);
+    this.endAmount.fill(0);
+    this.endRun.fill(0);
+    let last = 0;
+    for (let i = 0; i < this.n; i++) {
+      // Never two fingers side by side, they would only look like one wide one.
+      const g = last > FINGER ? this.random() * FINGER : this.random();
+      this.grain[i] = last = g;
+    }
+    this.awake = 0;
+    this.revision++;
+    return this;
+  }
+
+  get wet(): boolean {
+    return this.awake > 0;
+  }
+
+  /** `amount` is an area in square pixels, laid out as a soft heap `spread` px to each side. */
+  pour(rx: number, amount: number, spread: number): void {
+    if (this.n === 0 || amount <= 0) return;
+    const at = (Math.max(0, Math.min(this.width, rx)) / this.width) * this.n - 0.5;
+    const reach = Math.max(0.6, spread / CELL);
+    const from = Math.max(0, Math.floor(at - reach));
+    const to = Math.min(this.n - 1, Math.ceil(at + reach));
+    let sum = 0;
+    for (let i = from; i <= to; i++) sum += share(i - at, reach);
+    if (sum <= 0) return;
+    for (let i = from; i <= to; i++) {
+      this.height[i] = Math.min(THICKEST, this.height[i] + ((amount / CELL) * share(i - at, reach)) / sum);
+    }
+    // Whatever lands past the last stone hangs over the end at once.
+    if (rx < spread * 0.6) this.endAmount[0] += amount * 0.22;
+    if (this.width - rx < spread * 0.6) this.endAmount[1] += amount * 0.22;
+    this.awake = 7;
+    this.revision++;
+  }
+
+  /** Wets the surface up to a thin film, and no more however often it is passed. */
+  smear(rx: number, thick: number): void {
+    if (this.n === 0) return;
+    const i = Math.max(0, Math.min(this.n - 1, Math.floor((rx / this.width) * this.n)));
+    if (this.height[i] >= thick) return;
+    this.height[i] = Math.min(thick, this.height[i] + 0.9);
+    this.awake = Math.max(this.awake, 1.5);
+    this.revision++;
+  }
+
+  /** `tilt` is the slope of the platform, positive when the right side is lower. */
+  step(dt: number, tilt: number, drip: Drip): void {
+    if (this.awake <= 0) return;
+    this.awake -= dt;
+    this.revision++;
+    const { height: h, run, grain, n } = this;
+
+    for (let i = 0; i < n - 1; i++) {
+      const slope = (h[i] - h[i + 1]) / CELL + tilt * 1.6;
+      const from = slope > 0 ? i : i + 1;
+      const loose = h[from] - FILM;
+      if (loose <= 0) continue;
+      const most = (loose * CELL) / 5;
+      const flow = Math.max(-most, Math.min(most, slope * loose * loose * 15 * dt)) / CELL;
+      h[i] -= flow;
+      h[i + 1] += flow;
+    }
+
+    for (let i = 0; i < n; i++) {
+      if (grain[i] < FINGER) continue;
+      const full = Math.max(0, h[i] - 1.3) * (0.4 + grain[i]) * 7.5;
+      if (full > run[i]) {
+        // Quick at first, then slower the thinner the thread gets.
+        const more = Math.min(30, full) - run[i];
+        const grow = Math.max(0, more) * 1.7 * dt;
+        run[i] += grow;
+        h[i] -= grow * 0.09;
+      }
+      if (run[i] > 19 && h[i] > 2.4) {
+        drip(((i + 0.5) / n) * this.width, run[i] + 5, 2.2 + grain[i] * 1.3);
+        run[i] -= 7;
+        h[i] -= 1.1;
+      }
+    }
+
+    for (let e = 0; e < 2; e++) {
+      const i = e === 0 ? 0 : n - 1;
+      const loose = h[i] - FILM;
+      if (loose > 0) {
+        const out = Math.min(loose * 0.2, loose * loose * (1 + Math.max(0, (e === 0 ? -tilt : tilt) * 8)) * 0.7 * dt);
+        h[i] -= out;
+        this.endAmount[e] += out * CELL;
+      }
+      const full = Math.min(34, this.endAmount[e] * 0.3);
+      if (full > this.endRun[e]) this.endRun[e] += (full - this.endRun[e]) * 1.5 * dt;
+      if (this.endRun[e] > 21 && this.endAmount[e] > 82) {
+        drip(e === 0 ? -1 : this.width + 1, this.endRun[e] + 4, 3.3);
+        this.endAmount[e] -= 38;
+        this.endRun[e] -= 9;
+      }
+    }
+  }
+}
+
+const share = (d: number, reach: number) => Math.max(0, 1 - (d / reach) * (d / reach));
+
+/** Sheets are big enough for any platform, so they are lent out and taken back. */
+const spare: SlimeSheet[] = [];
+export const borrowSheet = (width: number): SlimeSheet => (spare.pop() ?? new SlimeSheet()).lay(width);
+export const returnSheet = (sheet: SlimeSheet): void => {
+  if (spare.length < 32) spare.push(sheet);
+};

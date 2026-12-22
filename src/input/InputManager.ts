@@ -29,36 +29,40 @@ export type ActionName =
 /** What each control is called on the device in use. */
 const GLYPHS: Record<InputDevice, Record<string, string>> = {
   kb: {
-    move: 'A D', jump: 'Space', dash: 'Shift', slam: 'Ctrl', grapple: 'Q', chrono: 'F', fire: 'Vänsterklick', interact: 'E',
+    move: 'A D', aim: 'Mus', jump: 'Space', dash: 'Shift', slam: 'Ctrl', grapple: 'Q', chrono: 'F', fire: 'Vänsterklick', interact: 'E',
     pause: 'Esc', confirm: 'Enter', back: 'Esc', tabPrev: 'Q', tabNext: 'R', leave: 'Enter', nav: 'Piltangenter',
     deviceLabel: 'Tangentbord och mus',
   },
   ally: {
-    move: 'Vänster spak', jump: 'A', dash: 'X', slam: 'B', grapple: 'LB', chrono: 'RB', fire: 'RT', interact: 'Y',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', dash: 'LT', slam: 'B', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
     pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
     deviceLabel: 'ROG Ally',
   },
   xbox: {
-    move: 'Vänster spak', jump: 'A', dash: 'X', slam: 'B', grapple: 'LB', chrono: 'RB', fire: 'RT', interact: 'Y',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', dash: 'LT', slam: 'B', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
     pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
     deviceLabel: 'Xbox-kontroll',
   },
   ps: {
-    move: 'Vänster spak', jump: '✕', dash: '□', slam: '○', grapple: 'L1', chrono: 'R1', fire: 'R2', interact: '△',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', dash: 'L2', slam: '○', grapple: 'L1', chrono: '□', fire: 'R2', interact: '△',
     pause: 'Options', confirm: '✕', back: '○', tabPrev: 'L1', tabNext: 'R1', leave: '□', nav: 'Styrkors',
     deviceLabel: 'PlayStation-kontroll',
   },
   ipega: {
-    move: 'Vänster spak', jump: 'A', dash: 'X', slam: 'B', grapple: 'L1', chrono: 'R1', fire: 'R2', interact: 'Y',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', dash: 'L2', slam: 'B', grapple: 'L1', chrono: 'X', fire: 'R2', interact: 'Y',
     pause: 'Start', confirm: 'A', back: 'B', tabPrev: 'L1', tabNext: 'R1', leave: 'X', nav: 'Styrkors',
     deviceLabel: 'iPega-kontroll',
   },
   touch: {
-    move: 'Pilarna', jump: 'Hopp', dash: 'Dash', slam: 'Ner', grapple: 'Lina', chrono: 'Parera', fire: 'Eld', interact: 'Tryck',
+    move: 'Gröna spaken', aim: 'Orange spaken', jump: 'Hoppknappen', dash: 'Dashknappen', slam: 'Stampknappen', grapple: 'Linknappen',
+    chrono: 'Skölden', fire: 'Orange spaken', interact: 'Tryck',
     pause: 'Paus', confirm: 'Tryck', back: 'Tillbaka', tabPrev: '', tabNext: '', leave: '', nav: '',
     deviceLabel: 'Pekskärm',
   },
 };
+
+/** Seconds the aim stays after the stick is let go. */
+const AIM_HOLD = 0.35;
 
 export class InputManager {
   public device: InputDevice = 'kb';
@@ -89,17 +93,31 @@ export class InputManager {
   private menuStickCooldown = 0;
   private activeGamepad: Gamepad | null = null;
 
-  // Touch state
+  /** True while a stick does the aiming. A thumb is less exact than a mouse, so it gets some help. */
+  public aimFromStick = false;
+  /** Keeps the latest aim for a moment after the stick is let go. */
+  private aimHold = 0;
+
+  /** What the thumbs do on the glass. Written by `TouchPad`. */
   public touch = {
-    left: false,
-    right: false,
-    down: false,
+    moveX: 0,
+    moveY: 0,
+    aimX: 0,
+    aimY: 0,
+    aiming: false,
     jump: false,
     dash: false,
+    slam: false,
     grapple: false,
     chrono: false,
     fire: false,
   };
+
+  releaseTouch(): void {
+    const t = this.touch;
+    t.moveX = t.moveY = t.aimX = t.aimY = 0;
+    t.aiming = t.jump = t.dash = t.slam = t.grapple = t.chrono = t.fire = false;
+  }
 
   private onDeviceChangeListeners: ((dev: InputDevice) => void)[] = [];
 
@@ -155,14 +173,7 @@ export class InputManager {
       for (const k in this.keys) this.keys[k] = false;
       this.mouseDownLeft = false;
       this.mouseDownRight = false;
-      this.touch.left = false;
-      this.touch.right = false;
-      this.touch.down = false;
-      this.touch.jump = false;
-      this.touch.dash = false;
-      this.touch.grapple = false;
-      this.touch.chrono = false;
-      this.touch.fire = false;
+      this.releaseTouch();
     });
 
     canvas.addEventListener('pointermove', (e) => {
@@ -316,12 +327,12 @@ export class InputManager {
       }
     }
 
-    // Keyboard / Touch directional vector
+    // Keyboard directional vector
     const kx =
-      (this.keys['ArrowRight'] || this.keys['KeyD'] || this.touch.right ? 1 : 0) -
-      (this.keys['ArrowLeft'] || this.keys['KeyA'] || this.touch.left ? 1 : 0);
+      (this.keys['ArrowRight'] || this.keys['KeyD'] ? 1 : 0) -
+      (this.keys['ArrowLeft'] || this.keys['KeyA'] ? 1 : 0);
     const ky =
-      (this.keys['ArrowDown'] || this.keys['KeyS'] || this.touch.down ? 1 : 0) -
+      (this.keys['ArrowDown'] || this.keys['KeyS'] ? 1 : 0) -
       (this.keys['ArrowUp'] || this.keys['KeyW'] ? 1 : 0);
 
     let gpx = 0;
@@ -361,8 +372,10 @@ export class InputManager {
 
       // Right Analog Stick: standard uses axes[2],[3]; raw DS4 / iPega HID Z-Rz often puts RY on axes[5] (or axes[3]).
       const rawRx = gp.axes[2] || 0;
+      // On a raw DS4 axis 3 is the left trigger, which rests at -1 and would always aim straight up.
       const rawRy =
-        (isRawPS4 || isIpegaHid) && gp.axes.length >= 6 && Math.abs(gp.axes[5] || 0) > Math.abs(gp.axes[3] || 0)
+        gp.axes.length >= 6 &&
+        (isRawPS4 || (isIpegaHid && Math.abs(gp.axes[5] || 0) > Math.abs(gp.axes[3] || 0)))
           ? gp.axes[5] || 0
           : gp.axes[3] || 0;
       const [rx, ry, rm] = this.radialDeadzone(rawRx, rawRy, 0.2);
@@ -395,14 +408,16 @@ export class InputManager {
       }
 
       // Normalize Face, Shoulder, Trigger & System Buttons across ROG Ally X / Xbox, PS4 (Standard & Raw DInput), and iPega (XInput & Android HID).
-      let btnSouth = false; // Jump / Confirm (A / Cross)
-      let btnEast = false;  // Meteor Slam / Back (B / Circle)
-      let btnWest = false;  // Vector-Dash (X / Square)
-      let btnNorth = false; // Ripperdoc Clinic (Y / Triangle)
-      let btnL1 = false;    // Sticky Grapple-Whip / Tab Prev
-      let btnR1 = false;    // Chrono-Parry / Tab Next
-      let btnL2 = false;    // Alt Vector-Dash Trigger
-      let btnR2 = false;    // Fire Cyber-Weapon Trigger
+      // Both thumbs stay on the sticks, so everything that happens often sits under the index fingers.
+      let btnSouth = false; // Confirm, and a second jump (A / Cross)
+      let btnEast = false;  // Stomp / Back (B / Circle)
+      let btnWest = false;  // Parry (X / Square)
+      let btnNorth = false; // Use (Y / Triangle)
+      let btnL1 = false;    // Rope / Tab Prev
+      let btnR1 = false;    // Jump / Tab Next
+      let btnL2 = false;    // Dash
+      let btnR2 = false;    // Fire
+      let btnR3 = false;    // Parry without letting go of the aim
       let btnSelect = false;
       let btnStart = false;
 
@@ -457,13 +472,14 @@ export class InputManager {
         btnR2 = bPressed(7, 0.26);
         btnSelect = bPressed(8);
         btnStart = bPressed(9);
+        btnR3 = bPressed(11);
       }
 
-      gpJump = btnSouth;
+      gpJump = btnR1 || btnSouth;
       gpSlam = btnEast;
-      gpDash = btnWest || btnL2;
+      gpDash = btnL2;
       gpGrapple = btnL1;
-      gpChrono = btnR1;
+      gpChrono = btnWest || btnR3;
       gpFire = btnR2;
 
       const latchEdge = (id: string, cur: boolean, act: ActionName, secondary?: ActionName) => {
@@ -476,12 +492,13 @@ export class InputManager {
 
       latchEdge('south', btnSouth, 'jump', 'menuConfirm');
       latchEdge('east', btnEast, 'slam', 'menuBack');
-      latchEdge('west', btnWest, 'dash', 'retractBridge');
+      latchEdge('west', btnWest, 'chrono', 'retractBridge');
       latchEdge('north', btnNorth, 'interact');
       latchEdge('l1', btnL1, 'grapple', 'menuTabPrev');
-      latchEdge('r1', btnR1, 'chrono', 'menuTabNext');
+      latchEdge('r1', btnR1, 'jump', 'menuTabNext');
       latchEdge('l2', btnL2, 'dash');
       latchEdge('r2', btnR2, 'fire');
+      latchEdge('r3', btnR3, 'chrono');
       latchEdge('select', btnSelect, 'interact');
       latchEdge('start', btnStart, 'pause', 'retractBridge');
       latchEdge('dpU', dpadY < -0.5, 'menuUp');
@@ -503,20 +520,28 @@ export class InputManager {
       }
     }
 
-    this.moveX = kx !== 0 ? kx : gpx;
-    this.moveY = ky !== 0 ? ky : gpy;
+    this.moveX = kx || this.touch.moveX || gpx;
+    this.moveY = ky || this.touch.moveY || gpy;
     const mLen = Math.hypot(this.moveX, this.moveY);
     if (mLen > 1) {
       this.moveX /= mLen;
       this.moveY /= mLen;
     }
 
-    // Aim: right stick first, then the mouse, then the nearest target.
-    if (rMag > 0.2) {
+    // Aim: a stick first, then the mouse, then the nearest target.
+    if (this.touch.aiming) {
+      rAimX = this.touch.aimX;
+      rAimY = this.touch.aimY;
+    }
+    this.aimHold -= rawDt;
+    if (this.touch.aiming || rMag > 0.2) {
       const rl = Math.hypot(rAimX, rAimY) || 1;
       this.aimX = rAimX / rl;
       this.aimY = rAimY / rl;
-      this.hasManualAim = true;
+      this.hasManualAim = this.aimFromStick = true;
+      this.aimHold = AIM_HOLD;
+    } else if (this.aimFromStick && this.aimHold > 0) {
+      // Let go: the weapon stays where it pointed for a moment instead of jumping to a target.
     } else if (this.device === 'kb' && (this.mouseActive || this.mouseDownLeft)) {
       const dx = this.mouseCanvasX - playerX;
       const dy = this.mouseCanvasY - playerY;
@@ -524,13 +549,14 @@ export class InputManager {
       this.aimX = dx / dl;
       this.aimY = dy / dl;
       this.hasManualAim = true;
+      this.aimFromStick = false;
     } else {
-      this.hasManualAim = false;
+      this.hasManualAim = this.aimFromStick = false;
     }
 
     this.held.jump = !!(this.keys['Space'] || this.keys['KeyW'] || this.keys['ArrowUp'] || gpJump || this.touch.jump);
     this.held.dash = !!(this.keys['ShiftLeft'] || this.keys['ShiftRight'] || gpDash || this.touch.dash);
-    this.held.slam = !!(this.keys['KeyS'] || this.keys['ArrowDown'] || gpSlam || this.touch.down || gpy > 0.58);
+    this.held.slam = !!(this.keys['KeyS'] || this.keys['ArrowDown'] || gpSlam || this.touch.slam || gpy > 0.58);
     this.held.grapple = !!(this.keys['KeyQ'] || this.mouseDownRight || gpGrapple || this.touch.grapple);
     this.held.chrono = !!(this.keys['KeyF'] || this.keys['KeyC'] || gpChrono || this.touch.chrono);
     this.held.fire = !!(this.mouseDownLeft || this.keys['KeyJ'] || gpFire || this.touch.fire);

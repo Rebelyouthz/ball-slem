@@ -1,0 +1,308 @@
+import { sfx } from '../../audio/AudioEngine';
+import { SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { slime, SlimeWorld } from '../../core/SlimeDrops';
+import { softSlime } from '../../physics/SoftBodySlime';
+import { gelOf } from '../../rendering/vex/gel';
+import { saveStore } from '../../rpg/SaveStore';
+import type { Platform } from '../../world/Entities';
+import { SLIME } from '../../world/Foes';
+import { borrowSheet, returnSheet } from '../../world/SlimeSheet';
+import type { GameSimulation } from '../GameSimulation';
+import { addSurfaceDecal, addWallDecal } from './Decals';
+import { BRIDGE_DECK } from './Deck';
+import { platformStays } from './Lists';
+
+/**
+ * When Vex splashes, drips and sticks. Decides how much and where. The drops themselves live in
+ * `SlimeDrops`, what lies on a platform in `SlimeSheet`.
+ */
+const { random, PI } = Math;
+const spread = (n: number) => (random() - 0.5) * 2 * n;
+
+const gelColor = () => gelOf(saveStore.data.selectedClass).hi;
+
+type Wettable = Pick<Platform, 'x' | 'w' | 'sheet'>;
+
+function pour(plat: Wettable, wx: number, amount: number, width: number): void {
+  plat.sheet ??= borrowSheet(plat.w);
+  plat.sheet.pour(wx - plat.x, amount, width);
+}
+
+/** Particles that stick: slime flows, everything else leaves a stain. */
+export function spill(plat: Pick<Platform, 'x' | 'w' | 'spots' | 'sheet'>, wx: number, color: string): void {
+  if (color === SLIME) pour(plat, wx, 9, 8);
+  else addSurfaceDecal(plat, wx, color);
+}
+
+// ---------------------------------------------------------------- Bursts
+
+/**
+ * Drops in a fan around a direction. Some drag a tail behind them, the way thick liquid leaves in
+ * fingers: a heavy drop first, thinner and slower ones after it on the same thread.
+ */
+function burst(x: number, y: number, angle: number, fan: number, count: number, speed: number, size: number, carryX = 0, carryY = 0): void {
+  let head = -1;
+  let tail = 0;
+  let a = 0;
+  let v = 0;
+  let r = 0;
+  for (let i = 0; i < count; i++) {
+    if (head >= 0 && tail < 2 && r > 1.5 && random() < 0.62) {
+      tail++;
+      v *= 0.8;
+      r *= 0.62;
+      a += spread(0.05);
+    } else {
+      head = -1;
+      tail = 0;
+      a = angle + ((i + random()) / count - 0.5) * fan;
+      v = speed * (0.5 + random() * 0.75);
+      const big = random();
+      r = 1.4 + big * big * size;
+    }
+    const out = 6 - tail * 3;
+    head = slime.spawn(x + Math.cos(a) * out, y + Math.sin(a) * out, Math.cos(a) * v + carryX, Math.sin(a) * v + carryY, r, head);
+  }
+}
+
+/** Vex lands: a crown to both sides, a heap underneath and two ridges where the gel was pressed out. */
+export function landSplash(sim: GameSimulation, plat: Wettable, y: number, impact: number): void {
+  const p = sim.player;
+  const out = p.r * (1.1 + impact * 0.5);
+  for (const side of [-1, 1]) {
+    const x = p.x + side * out * 0.8;
+    // Drops only fly where there was a floor to hit.
+    if (x < plat.x - 12 || x > plat.x + plat.w + 12) continue;
+    burst(x, y - 2, side < 0 ? -PI * 0.82 : -PI * 0.18, 0.95, 3 + Math.round(impact * 7), 130 + impact * 235, 2.3 + impact * 2.8, p.vx * 0.3);
+    pour(plat, p.x + side * out, 16 + impact * 46, 11 + impact * 8);
+  }
+  if (impact > 0.4) burst(p.x, y - 4, -PI / 2, 1.5, 2 + Math.round(impact * 4), 190 + impact * 190, 2.6 + impact * 1.6, p.vx * 0.3);
+  pour(plat, p.x, 30 + impact * 95, p.r + impact * 12);
+}
+
+/** Vex takes off and the floor does not want to let go. */
+export function jumpStrands(sim: GameSimulation, plat: Platform | null): void {
+  const p = sim.player;
+  const y = p.y + p.r;
+  for (let i = 0; i < 4; i++) {
+    const at = -0.72 + i * 0.48 + spread(0.08);
+    const x = p.x + at * p.r;
+    if (plat && (x < plat.x || x > plat.x + plat.w)) continue;
+    slime.strand(x, y, PI / 2 - at * 0.95, 2.5 + random() * 2.2, 46 + random() * 58, plat);
+  }
+  burst(p.x, y - 3, -PI / 2, 2.5, 6, 175, 2.4, p.vx * 0.35, -60);
+  if (plat) pour(plat, p.x, 34, p.r * 0.9);
+}
+
+/** Off a wall: strands to the wall, and a smear that starts to run. */
+export function wallStrands(sim: GameSimulation, side: number): void {
+  const p = sim.player;
+  const x = side < 0 ? SHAFT_L : SHAFT_R;
+  for (let i = -1; i <= 1; i++) {
+    const a = (side < 0 ? PI : 0) + i * 0.5 * -side;
+    slime.strand(x, p.y + i * p.r * 0.5, a, 2.4 + random() * 1.8, 54 + random() * 52, null);
+  }
+  burst(x - side * 3, p.y, side < 0 ? 0 : PI, 2.2, 7, 170, 2.6);
+  addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, gelColor(), 26);
+}
+
+export function wallSplash(sim: GameSimulation, side: number, hard: number): void {
+  const p = sim.player;
+  const x = side < 0 ? SHAFT_L + 3 : SHAFT_R - 3;
+  addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, gelColor(), 18 + hard * 30);
+  for (const up of [-1, 1]) burst(x, p.y + up * p.r * 0.7, up * PI * 0.5 + side * -up * 0.35, 0.9, 3 + Math.round(hard * 5), 130 + hard * 190, 2.4 + hard * 1.6);
+}
+
+/** In every direction at once: hurt, or pushing off thin air. */
+export function sprayAround(sim: GameSimulation, count: number, speed: number, size: number): void {
+  const p = sim.player;
+  burst(p.x, p.y, -PI / 2, PI * 2, count, speed, size, p.vx * 0.3, p.vy * 0.2 - 40);
+}
+
+export function sprayDown(sim: GameSimulation, count: number, speed: number): void {
+  const p = sim.player;
+  burst(p.x, p.y + p.r * 0.8, PI / 2, 1.7, count, speed, 2.8, p.vx * 0.3);
+}
+
+/** The line lets go and comes down as what it was made of. */
+export function dropLine(sim: GameSimulation, perfect: boolean): void {
+  const p = sim.player;
+  const dx = p.grappleX - p.x;
+  const dy = p.grappleY - p.y;
+  const parts = Math.max(5, Math.min(12, Math.round(Math.hypot(dx, dy) / 17)));
+  let last = -1;
+  for (let i = 0; i < parts; i++) {
+    const t = (i + 0.7) / parts;
+    // Near Vex the line follows the throw, at the other end it stays where it held.
+    const with_ = (1 - t) * 0.55;
+    last = slime.spawn(p.x + dx * t, p.y + dy * t, p.vx * with_ + spread(34), p.vy * with_ + spread(34), 1.8 + random() * 1.5, last);
+  }
+  const back = Math.atan2(-p.vy, -p.vx);
+  burst(p.x + Math.cos(back) * p.r, p.y + Math.sin(back) * p.r, back, 1.5, perfect ? 12 : 7, 150, 3, p.vx * 0.35, p.vy * 0.35);
+}
+
+// ---------------------------------------------------------------- Every step
+
+let flung = 0;
+let flungLast = -1;
+let wasOn: Platform | null = null;
+let plop = 0;
+
+/** What Vex loses on the way: swinging, dashing, spinning, running and sliding. */
+export function loseSlime(sim: GameSimulation, dt: number): void {
+  const p = sim.player;
+  const speed = Math.hypot(p.vx, p.vy);
+  const move = sim.tricks.current;
+  const spins = move ? Math.abs(move.roll) + Math.abs(move.twist) * 0.6 + Math.abs(move.tumble) * 0.6 : 0;
+
+  const on = p.onGround ? p.groundPlat : null;
+  if (on) {
+    if (Math.abs(p.vx) > 20) {
+      on.sheet ??= borrowSheet(on.w);
+      on.sheet.smear(p.x - on.x - Math.sign(p.vx) * 6, 2.3);
+    }
+  } else if (wasOn && !p.onGround && p.vy >= 0 && !wasOn.broken) {
+    // Rolled off the end instead of jumping: it hangs on to the corner, and some of it stays there.
+    const right = p.x > wasOn.x + wasOn.w / 2;
+    const x = right ? wasOn.x + wasOn.w - 1 : wasOn.x + 1;
+    for (let i = 0; i < 3; i++) slime.strand(x, wasOn.y, PI / 2 + (right ? 1 : -1) * (0.7 + i * 0.35), 2.6 + random() * 1.6, 52 + random() * 50, wasOn);
+    pour(wasOn, x, 60, 14);
+  }
+  wasOn = on;
+
+  let rate = 0;
+  if (p.grappleActive) rate = 4 + speed / 34;
+  else if (p.dashTimer > 0) rate = 62;
+  else if (p.meteorSlamActive) rate = 46;
+  else if (spins > 0 && !p.onGround) rate = 7 + spins * 9;
+  else if (p.onGround && Math.abs(p.vx) > 90) rate = Math.abs(p.vx) / 48;
+  else if (!p.onGround) rate = speed / 210;
+  flung = Math.min(3, flung + rate * dt);
+  if (rate === 0) flungLast = -1;
+  while (flung >= 1) {
+    flung--;
+    const size = 1.2 + random() * random() * 2.8;
+    if (p.onGround && p.dashTimer <= 0) {
+      // Kicked up by the heel.
+      const back = -Math.sign(p.vx);
+      slime.spawn(p.x + back * p.r * 0.9, p.y + p.r - 3, p.vx * 0.25 + back * random() * 60, -50 - random() * 100, size * 0.8, -1, 0.9);
+      continue;
+    }
+    if (spins > 0 && !p.grappleActive && p.dashTimer <= 0) {
+      // Off the rim, the way a wet wheel throws.
+      const a = random() * PI * 2;
+      const way = sim.tricks.dir * (move && move.roll < 0 ? -1 : 1);
+      const v = 90 + spins * 60 + random() * 90;
+      flungLast = slime.spawn(
+        p.x + Math.cos(a) * p.r,
+        p.y + Math.sin(a) * p.r,
+        p.vx * 0.5 - Math.sin(a) * way * v + Math.cos(a) * 60,
+        p.vy * 0.5 + Math.cos(a) * way * v + Math.sin(a) * 60,
+        size
+      );
+      continue;
+    }
+    // Torn off the back of the body. Hanging, the weight of the swing throws it outwards too.
+    const back = Math.atan2(-p.vy, -p.vx) + spread(0.75);
+    let ox = 0;
+    let oy = 0;
+    if (p.grappleActive) {
+      const len = Math.hypot(p.x - p.grappleX, p.y - p.grappleY) || 1;
+      ox = ((p.x - p.grappleX) / len) * (40 + speed * 0.2);
+      oy = ((p.y - p.grappleY) / len) * (40 + speed * 0.2);
+    }
+    const keep = p.dashTimer > 0 || p.meteorSlamActive ? 0.12 : 0.5;
+    flungLast = slime.spawn(
+      p.x + Math.cos(back) * p.r * 0.9 + spread(3),
+      p.y + Math.sin(back) * p.r * 0.9 + spread(3),
+      p.vx * keep + ox + spread(28),
+      p.vy * keep + oy + spread(28),
+      size + (p.dashTimer > 0 ? 1.2 : 0),
+      random() < 0.65 ? flungLast : -1
+    );
+  }
+}
+
+const world: SlimeWorld<Platform> & { sim: GameSimulation | null } = {
+  sim: null,
+  platforms: [],
+  wallL: SHAFT_L,
+  wallR: SHAFT_R,
+  onFloor(plat, x, r, speed) {
+    pour(plat, x, r * r * 1.15, r * 1.6 + 4);
+    if (r > 2.8 && speed > 320 && plop <= 0) {
+      plop = 0.11;
+      sfx.playSquish(1.7 + random() * 0.7, 0.018 + r * 0.006, x);
+    }
+  },
+  onWall(side, y, r) {
+    if (r > 1.7) addWallDecal(this.sim!, side, y, gelColor(), 4 + r * 5);
+  },
+};
+
+/** One step for all the slime that is no longer part of Vex. */
+export function updateSlime(sim: GameSimulation, dt: number): void {
+  const p = sim.player;
+  world.sim = sim;
+  world.platforms = sim.platforms;
+  plop -= dt;
+  slime.update(dt, world);
+  slime.pull(dt, p.x + p.slipX, p.y + p.slipY, softSlime.jelly);
+
+  for (const pl of sim.platforms) {
+    const sheet = pl.sheet;
+    if (!sheet) continue;
+    if (pl.broken && pl.y > 0) {
+      // The floor is gone, so what lay on it falls.
+      for (let i = 0; i < sheet.n; i += 2) {
+        if (sheet.height[i] > 0.8) slime.spawn(pl.x + ((i + 0.5) / sheet.n) * sheet.width, pl.y, spread(50), -random() * 70, 1.4 + sheet.height[i] * 0.4);
+      }
+    }
+    if (!platformStays(pl)) {
+      returnSheet(sheet);
+      pl.sheet = undefined;
+      continue;
+    }
+    if (sheet.wet) {
+      dripFrom = pl;
+      sheet.step(dt, Math.sin(pl.angle), drip);
+    }
+  }
+  if (BRIDGE_DECK.sheet) {
+    BRIDGE_DECK.y = sim.bridge.y;
+    dripFrom = BRIDGE_DECK;
+    BRIDGE_DECK.sheet.step(dt, 0, drip);
+    if (sim.checkpointPhase === 'none' || sim.checkpointPhase === 'retracting') dropDeck();
+  }
+  for (const w of sim.wallDecals) {
+    if (w.run <= 0) continue;
+    const step = Math.min(w.run, (3 + w.run * 0.8) * dt);
+    w.run -= step;
+    w.h += step;
+    w.y += step / 2;
+  }
+}
+
+/** The hatch opens and what lay on it falls. */
+function dropDeck(): void {
+  const sheet = BRIDGE_DECK.sheet!;
+  for (let i = 0; i < sheet.n; i += 2) {
+    if (sheet.height[i] > 0.8) slime.spawn(BRIDGE_DECK.x + ((i + 0.5) / sheet.n) * sheet.width, BRIDGE_DECK.y, spread(50), random() * 60, 1.4 + sheet.height[i] * 0.4);
+  }
+  returnSheet(sheet);
+  BRIDGE_DECK.sheet = undefined;
+}
+
+let dripFrom: Platform | null = null;
+const drip = (rx: number, down: number, r: number): void => {
+  const pl = dripFrom!;
+  slime.spawn(pl.x + rx, pl.y + down, 0, 24, r);
+};
+
+export function resetSlime(): void {
+  slime.clear();
+  BRIDGE_DECK.sheet = undefined;
+  wasOn = null;
+  flung = 0;
+  flungLast = -1;
+}

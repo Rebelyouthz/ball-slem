@@ -1,3 +1,5 @@
+import type { SlimeSheet } from './SlimeSheet';
+
 export type PlatformType =
   | 'normal'
   | 'moving'
@@ -46,6 +48,8 @@ export interface Platform extends Moves {
   broken: boolean;
   bounceSquish: number;
   spots: DecalSpot[];
+  /** Slime that lies on top. Lent out the first time some lands here. */
+  sheet?: SlimeSheet;
   icicles: { rx: number; h: number }[];
   hasLaserGate?: boolean;
   laserPhase?: number;

@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
+import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
@@ -14,33 +14,15 @@ import { SLIME } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
 import { saveCheckpointSuspend } from './Checkpoints';
 import { damagePlayer } from './Damage';
-import { addSurfaceDecal, addWallDecal } from './Decals';
+import { BRIDGE_DECK } from './Deck';
+import { addWallDecal } from './Decals';
 import { killEnemy } from './Enemies';
 import { findFooting, impactOf, shiftTo } from './Motion';
 import { feel, impulseSquish, trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
+import { landSplash, wallSplash } from './Slime';
 import { addFever, awardGold } from './Rewards';
 import type { Stats } from './Types';
-
-/** Stands in for the outpost bridge, which is not in the list of platforms. */
-const BRIDGE_DECK: Platform = {
-  type: 'bridge',
-  x: SHAFT_L,
-  y: 0,
-  w: SHAFT_W,
-  h: 28,
-  vx: 0,
-  railMin: SHAFT_L,
-  railMax: SHAFT_R,
-  angle: 0,
-  angVel: 0,
-  crumbleTimer: 0,
-  crumbling: false,
-  broken: false,
-  bounceSquish: 0,
-  spots: [],
-  icicles: [],
-};
 
 /** Vex slaps against the wall: flat for a moment, with a wet sound and a mark that stays. */
 function hitWall(sim: GameSimulation, side: -1 | 1): void {
@@ -48,11 +30,17 @@ function hitWall(sim: GameSimulation, side: -1 | 1): void {
   const speed = p.vx * side;
   if (speed < 260 || p.wallTouchTimer > 0) return;
   const hard = Math.min(1, (speed - 260) / 420);
-  impulseSquish(sim, 0.78 - hard * 0.12, 1.2 + hard * 0.14);
+  impulseSquish(sim, 0.7 - hard * 0.2, 1.28 + hard * 0.24);
   sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
-  addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, SLIME);
-  fx.spawnParticles(p.x + side * p.r, p.y, 4 + Math.round(hard * 6), '#2ef79f', 110 + hard * 80, 3.6, 380);
+  wallSplash(sim, side, hard);
   cam.kickDir(side * (2 + hard * 4), 0);
+}
+
+/** Flat as a pancake, and slime to all sides. */
+function splat(sim: GameSimulation, pl: Platform, y: number, impact: number): void {
+  impulseSquish(sim, 1.24 + impact * 0.46, 0.76 - impact * 0.3);
+  sfx.playSquish(1.08 - impact * 0.3, 0.1 + impact * 0.16, sim.player.x);
+  landSplash(sim, pl, y, impact);
 }
 
 /** Moves Vex in small steps against walls, bridge and platforms. Returns what Vex stands on. */
@@ -110,8 +98,9 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
         const hg = sim.bridge.openGap / 2;
         if ((p.x < W / 2 - hg || p.x > W / 2 + hg) && footPrev <= sim.bridge.y + 14 && footCurr >= sim.bridge.y) {
           p.y = sim.bridge.y - p.r;
-          p.vy = 0;
           BRIDGE_DECK.y = sim.bridge.y;
+          if (!p.onGround && p.vy > 130) splat(sim, BRIDGE_DECK, sim.bridge.y, impactOf(p.vy));
+          p.vy = 0;
           landedPlat = BRIDGE_DECK;
           if (sim.checkpointPhase === 'active_bridge' && !sim.bridge.triggered) {
             sim.bridge.triggered = true;
@@ -199,7 +188,8 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                 p.y = surfY - p.r;
                 p.vy = 0;
                 landedPlat = pl;
-                impulseSquish(sim, 1.48, 0.56);
+                impulseSquish(sim, 1.75, 0.42);
+                landSplash(sim, pl, surfY, 1.25);
                 sfx.playExplosion(p.x, false);
                 cam.addTrauma(0.45);
                 cam.kickDir(0, 7);
@@ -217,7 +207,8 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
               p.meteorSlamActive = false;
               trick(sim, 'bounce');
-              impulseSquish(sim, 0.64, 1.46);
+              impulseSquish(sim, 0.6, 1.58);
+              landSplash(sim, pl, surfY, 0.75);
               pl.bounceSquish = 1.0;
               sfx.playJump(1.48, p.x);
               cam.kickZoom(1.04);
@@ -237,10 +228,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               const rolls = p.vy > 300 && Math.abs(p.vx) > 200 && trick(sim, 'roll') !== null;
               if (rolls) p.vx *= 1.12;
               else if (p.vy > 620 && !p.mood) feel(sim, 'strain', 0.24);
-              impulseSquish(sim, 1.2 + impact * 0.3, 0.82 - impact * 0.24);
-              sfx.playSquish(1.08 - impact * 0.3, 0.1 + impact * 0.16, p.x);
-              addSurfaceDecal(pl, p.x, SLIME);
-              fx.spawnParticles(p.x, surfY, 5 + Math.round(impact * 9), SLIME, 95 + impact * 90, 3.8, 360);
+              splat(sim, pl, surfY, impact);
               if (impact > 0.45) {
                 cam.kickDir(0, impact * 7);
                 input.rumble(0.12 + impact * 0.2, 0.15, 55);
@@ -280,9 +268,6 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
     p.flipTimer = 0;
     p.wallKicked = false;
 
-    if (Math.abs(p.vx) > 25 && Math.random() < 34 * dt) {
-      addSurfaceDecal(landedPlat, p.x, SLIME);
-    }
     if (landedPlat.type === 'lava' && !stats.setSupernovaLava && p.invulnTimer <= 0) {
       damagePlayer(sim, 26 * (1 - stats.hazardRes), -410);
       fx.spawnParticles(p.x, p.y + p.r, 16, '#f97316', 240, 4.5, 320);
