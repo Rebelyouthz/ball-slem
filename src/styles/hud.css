@@ -761,6 +761,9 @@
   outline-offset: 5px;
   border-radius: 4px;
 }
+.is-coached.scroll {
+  outline-offset: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
   .coach {
     transition: opacity 0.22s ease-out, visibility 0.22s;

@@ -62,7 +62,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
         <p style="color:${RARITY_COLORS[d.rarity]}">${RARITY_LABELS[d.rarity]}${d.chromeLoad ? ` <span>${d.chromeLoad} MW</span>` : ''}</p>
         <h2>${d.name}</h2>
       </header>
-      <div class="detail__body scroll">${statList(compareImplantStats(d))}</div>
+      <div class="detail__body scroll"><p class="detail__desc">${d.desc}</p>${statList(compareImplantStats(d))}</div>
       <footer class="detail__foot">
         ${known ? '' : '<p class="note">Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.</p>'}
         ${offerButton(offer, 'use', d.id, 'use')}

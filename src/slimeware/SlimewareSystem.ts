@@ -147,12 +147,12 @@ export class SlimewareManager {
 
   equipOrBuy(def: ImplantDef, gemsAvailable: number): { ok: boolean; spent: number; reason?: string } {
     if (!this.canEquip(def)) {
-      return { ok: false, spent: 0, reason: 'Överskrider 150 MW Max Bio-Gräns!' };
+      return { ok: false, spent: 0, reason: 'Går över 150 MW belastning' };
     }
     let spent = 0;
     if (!this.unlocked.has(def.id)) {
       if (gemsAvailable < def.costGems) {
-        return { ok: false, spent: 0, reason: `Kräver ${def.costGems} 💎` };
+        return { ok: false, spent: 0, reason: `Kräver ${def.costGems} kristaller` };
       }
       spent = def.costGems;
       this.unlocked.add(def.id);

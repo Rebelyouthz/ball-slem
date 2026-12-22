@@ -137,7 +137,7 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 };
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
-  return SKILL_LINES[node.id] ?? [fact(node.desc)];
+  return SKILL_LINES[node.id] ?? [];
 }
 
 const RELIC_FIELDS: readonly { key: keyof NonNullable<RelicDef['statMod']>; label: string; flat?: boolean }[] = [
@@ -190,7 +190,7 @@ export function getRelicStatLines(r: RelicDef): StatLine[] {
       if (next === 2 || next === 4) lines.push(up(`${tag} ${next}/4, ny setbonus`));
     }
   }
-  return lines.length ? lines : [fact(r.desc)];
+  return lines;
 }
 
 export function getShopStatLines(item: ShopItemDef): StatLine[] {
@@ -202,7 +202,7 @@ export function getShopStatLines(item: ShopItemDef): StatLine[] {
     case 'draft':
       return [up('Välj 1 av 3 reliker'), fact('Samla samma element för setbonus')];
     default:
-      return [fact(item.desc)];
+      return [];
   }
 }
 
