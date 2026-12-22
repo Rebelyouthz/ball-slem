@@ -29,7 +29,7 @@ import { abandonRun } from './dive/Damage';
 import { addSurfaceDecal } from './dive/Decals';
 import { updateEnemiesAndBoss } from './dive/Enemies';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
-import { updatePlayerAndCombat } from './dive/Player';
+import { updatePlayer } from './dive/Player';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
 import { evaluateActiveContracts } from './dive/Rewards';
@@ -332,7 +332,7 @@ export class GameSimulation {
 
     scrollWorld(this, dt, worldScale);
     updateWorldObjects(this, dt, wDt);
-    updatePlayerAndCombat(this, dt, wDt, stats);
+    updatePlayer(this, dt, stats);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);
 

@@ -1,0 +1,182 @@
+import { sfx } from '../../audio/AudioEngine';
+import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { bus } from '../../core/EventBus';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { achievements } from '../../platform/Achievements';
+import { cam } from '../../rendering/Camera2D';
+import { rpg } from '../../rpg/Progression';
+import { coach } from '../../ui/TutorialCoach';
+import type { GameSimulation } from '../GameSimulation';
+import { killEnemy } from './Enemies';
+import { feel, impulseSquish, trick } from './Moves';
+import { spawnMitosisClone } from './Rewards';
+import type { Stats } from './Types';
+import { fireProjectile, updateAimAngle } from './Weapons';
+
+/** Parasite wetware: steers the enemy that was taken over until Vex breaks out. */
+export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): void {
+  const p = sim.player;
+  p.hijackTimer -= dt;
+  p.invulnTimer = 0.4;
+  p.vx = input.moveX * stats.moveSpeed * 1.35;
+  p.vy = input.moveY * 320;
+  p.x = Math.max(SHAFT_L + 30, Math.min(SHAFT_R - 30, p.x + p.vx * dt));
+  p.y = Math.max(CEIL_SPIKE_H + 40, Math.min(H - 50, p.y + p.vy * dt));
+  p.hijackFireCd -= dt;
+  if (p.hijackFireCd <= 0) {
+    p.hijackFireCd = 0.095;
+    updateAimAngle(sim);
+    fireProjectile(sim, p.x, p.y, p.aimAngle, stats.weaponDmg * 1.4, 'pellet', '#ff3358', 820);
+    sfx.playCyberWeapon('smart', p.x);
+  }
+  if (p.hijackTimer <= 0) {
+    // Chestburst slow-mo explosion!
+    sfx.playExplosion(p.x, true);
+    sim.slowMoTimer = 0.35;
+    cam.addTrauma(0.8);
+    cam.chroma = 0.95;
+    input.rumble(0.95, 0.7, 260);
+    fx.spawnShockwave(p.x, p.y, '#ff3358', 210);
+    fx.spawnParticles(p.x, p.y, 38, '#ff3358', 360, 5.5, 420);
+    fx.spawnText(p.x, p.y - 40, 'Utbrytning', '#ff3358', 20);
+    for (const e of sim.enemies) {
+      if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
+        e.hp -= 160;
+        if (e.hp <= 0) killEnemy(sim, e, true);
+      }
+    }
+    p.vy = -stats.jumpVel * 1.1;
+  }
+}
+
+/** Slows time and sends nearby shots back. With scrap armour it throws the scrap instead. */
+export function parry(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  const { sw } = stats;
+  if (sw.wetwareKind === 'katamari' && p.katamariStacks > 0) {
+    achievements.unlock('ach_katamari');
+    const count = p.katamariStacks * 3;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      fireProjectile(sim, p.x, p.y, a, stats.weaponDmg * 1.6, 'saw', '#fbbf24', 680, 2);
+    }
+    p.katamariStacks = 0;
+    sfx.playExplosion(p.x, false);
+    cam.addTrauma(0.5);
+    fx.spawnShockwave(p.x, p.y, '#fbbf24', 175);
+    fx.spawnText(p.x, p.y - 34, 'Splitterstorm', '#fbbf24', 18);
+  } else if (rpg.usePlasma(28)) {
+    p.chronoFieldTimer = 2.6;
+    sfx.playSkillUnlock();
+    cam.kickZoom(1.06);
+    cam.chroma = 0.65;
+    input.rumble(0.4, 0.8, 160);
+    fx.spawnShockwave(p.x, p.y, '#fde047', 165);
+    // Chrono-Parry reflects nearby enemy projectiles at 300% damage!
+    let parried = 0;
+    for (const pj of sim.projectiles) {
+      if (!pj.fromPlayer && Math.hypot(pj.x - p.x, pj.y - p.y) < 165) {
+        pj.fromPlayer = true;
+        pj.vx *= -1.8;
+        pj.vy *= -1.8;
+        pj.dmg = stats.weaponDmg * (rpg.hasRelic('rel_chrono_re') ? 3.5 : 2.2);
+        pj.color = '#fde047';
+        parried++;
+      }
+    }
+    if (parried > 0) {
+      achievements.unlock('ach_parry');
+      if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
+      sim.hitstop = 0.055;
+      feel(sim, 'cool', 0.9);
+      fx.spawnText(p.x, p.y - 44, parried > 1 ? `Parerat x${parried}` : 'Parerat', '#fde047', 20);
+    } else {
+      fx.spawnText(p.x, p.y - 34, 'Tiden saktar in', '#fde047', 16);
+    }
+    bus.emit('hud:dirty', undefined);
+  }
+}
+
+/** A short burst in any direction. Some implants make it a blink or let it curve. */
+export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: number): void {
+  const p = sim.player;
+  const { sw } = stats;
+  let dx = moveX;
+  let dy = moveY;
+  if (Math.hypot(dx, dy) < 0.2) {
+    dx = p.facing;
+    dy = 0;
+  }
+  p.dashAngle = Math.atan2(dy, dx);
+  p.dashCdTimer = stats.dashCd;
+  p.invulnTimer = Math.max(p.invulnTimer, 0.28);
+  p.grappleActive = false;
+
+  if (sw.wetwareKind === 'mitosis') spawnMitosisClone(sim);
+  coach.completeIfActive('tut_lab_dash');
+
+  if (sw.thrusterMode === 'blink') {
+    achievements.unlock('ach_blink');
+    // Instant Cyberpunk Phase-Blink Teleport across lasers & hazards!
+    const dist = stats.dashSpeed * stats.dashDuration * 1.15;
+    const oldX = p.x;
+    const oldY = p.y;
+    p.x = Math.max(SHAFT_L + p.r, Math.min(SHAFT_R - p.r, p.x + Math.cos(p.dashAngle) * dist));
+    p.y = Math.max(CEIL_SPIKE_H + p.r + 6, Math.min(H - p.r - 10, p.y + Math.sin(p.dashAngle) * dist));
+    p.vx = Math.cos(p.dashAngle) * stats.moveSpeed * 1.25;
+    p.vy = Math.sin(p.dashAngle) * 260;
+    sim.beams.push({ x1: oldX, y1: oldY, x2: p.x, y2: p.y, color: '#c074ff', life: 0.22, maxLife: 0.22 });
+    fx.spawnShockwave(p.x, p.y, '#c074ff', 105);
+    fx.spawnParticles(p.x, p.y, 18, '#c074ff', 240, 4.5, 120);
+    sfx.playDash(p.x, true);
+    cam.chroma = 0.55;
+    input.rumble(0.5, 0.7, 110);
+    // EMP damage along blink!
+    for (const e of sim.enemies) {
+      if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 105) {
+        e.hp -= stats.stompDmg * 1.3;
+        if (e.hp <= 0) killEnemy(sim, e, true);
+      }
+    }
+  } else {
+    p.dashTimer = stats.dashDuration;
+    p.vx = Math.cos(p.dashAngle) * stats.dashSpeed;
+    p.vy = Math.sin(p.dashAngle) * stats.dashSpeed * 0.88;
+    if (Math.sin(p.dashAngle) > 0.35) p.waveDashWindow = 0.24; // Ready for Celeste Wave-Dash on touchdown!
+    impulseSquish(sim, 1.46, 0.64);
+    trick(sim, 'dash');
+    sfx.playDash(p.x, false);
+    cam.addTrauma(0.22);
+    cam.kickDir(-Math.cos(p.dashAngle) * 7, -Math.sin(p.dashAngle) * 5);
+    input.rumble(0.35, 0.5, 95);
+    fx.spawnParticles(p.x, p.y, 16, '#38e8ff', 200, 4.8, 90);
+  }
+}
+
+/** Straight down with force enough to break cracked floors. */
+export function stompDown(sim: GameSimulation, dt: number, stats: Stats): void {
+  const p = sim.player;
+  if (p.stompLockNoticeCd > 0) p.stompLockNoticeCd -= dt;
+  if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam')) {
+    if (stats.stompDashTier <= 0) {
+      if (p.stompLockNoticeCd <= 0) {
+        p.stompLockNoticeCd = 2.0;
+        sfx.playArmorClang(p.x);
+        fx.spawnText(p.x, p.y - 24, 'Lås upp stomp-dash i basen', '#94a3b8', 14);
+      }
+    } else if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
+      p.meteorSlamActive = true;
+      p.dashTimer = 0;
+      p.grappleActive = false;
+      p.vy = Math.max(p.vy, 980 + stats.stompDashTier * 65);
+      p.vx *= 0.32;
+      impulseSquish(sim, 0.58, 1.54);
+      sfx.playStompDiveWhistle(p.x);
+      cam.kickDir(0, -4);
+      fx.spawnShockwave(p.x, p.y, '#818cf8', 72, 0.22);
+      fx.spawnParticles(p.x, p.y, 16, '#818cf8', 210, 4.5, 220);
+      bus.emit('hud:dirty', undefined);
+    }
+  }
+}
