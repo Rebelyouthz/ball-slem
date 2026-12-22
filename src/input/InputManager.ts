@@ -122,6 +122,8 @@ export class InputManager {
   private onDeviceChangeListeners: ((dev: InputDevice) => void)[] = [];
 
   init(canvas: HTMLCanvasElement): void {
+    // A phone has no keys to explain, not even before the first touch.
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) this.setDevice('touch');
     window.addEventListener('keydown', (e) => {
       if (this.profileOverride === 'auto' || this.profileOverride === 'kb') {
         this.setDevice('kb');

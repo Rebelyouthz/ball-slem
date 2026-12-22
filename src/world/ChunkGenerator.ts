@@ -1,4 +1,4 @@
-import { SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
+import { SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W } from '../core/Constants';
 import { SeededRNG } from '../core/SeededRNG';
 import { DIFFICULTY_MODES, DifficultyId } from '../rpg/catalog/Difficulty';
 import type {
@@ -15,7 +15,7 @@ import type {
   SecretWallRoom,
   WorldProp,
 } from './Entities';
-import { settlePlatforms } from './PlatformLayout';
+import { PLATFORM_GAP, settlePlatforms } from './PlatformLayout';
 
 export function makePlatform(
   rng: SeededRNG,
@@ -169,7 +169,7 @@ export class ChunkDirector {
       const dir = rng.sign();
       for (let i = 0; i < 5; i++) {
         const y = startY + i * 76;
-        const x = W / 2 + Math.sin(i * 0.85) * 240 * dir;
+        const x = W / 2 + Math.sin(i * 0.85) * SHAFT_W * 0.227 * dir;
         const eType: EnemyType = depth > 800 && depth < 1350 ? 'spore' : 'bat';
         enemies.push(this.makeEnemy(eType, x, y, depth, diffId, null, rng));
         pickups.push({ x, y: y - 34, kind: i === 4 ? 'shard' : 'gem', anim: rng.range(0, 16) });
@@ -181,8 +181,9 @@ export class ChunkDirector {
 
     // SETPIECE 2: Pinball Bounce Reactor + Prism Shard Ring.
     if (depth > 220 && this.chunkCounter % 11 === 0) {
-      const bL = makePlatform(rng, SHAFT_L + 60, startY + 60, 165, 'bounce', depth, diffId);
-      const bR = makePlatform(rng, SHAFT_R - 225, startY + 60, 165, 'bounce', depth, diffId);
+      const inset = Math.min(60, SHAFT_W * 0.057);
+      const bL = makePlatform(rng, SHAFT_L + inset, startY + 60, 165, 'bounce', depth, diffId);
+      const bR = makePlatform(rng, SHAFT_R - inset - 165, startY + 60, 165, 'bounce', depth, diffId);
       const bC = makePlatform(rng, W / 2 - 110, startY + 185, 220, 'bounce', depth, diffId);
       platforms.push(bL, bR, bC);
       for (let k = 0; k < 6; k++) {
@@ -200,9 +201,10 @@ export class ChunkDirector {
 
     // SETPIECE 3: Double Pendulum Grapple Treasure Vault (Key under swing + Locked Gold/Cyber/Mythic Chest!)
     if (depth > 130 && roll < 0.12) {
-      lanterns.push({ ax: SHAFT_L + 280, ay: startY - 20, len: 52, angle: 0.22, angVel: 0, color: '#2ef79f' });
-      lanterns.push({ ax: SHAFT_R - 280, ay: startY + 75, len: 52, angle: -0.22, angVel: 0, color: '#38e8ff' });
-      pickups.push({ x: SHAFT_L + 280, y: startY + 72, kind: 'key', anim: 0 });
+      const apart = SHAFT_W * 0.265;
+      lanterns.push({ ax: SHAFT_L + apart, ay: startY - 20, len: 52, angle: 0.22, angVel: 0, color: '#2ef79f' });
+      lanterns.push({ ax: SHAFT_R - apart, ay: startY + 75, len: 52, angle: -0.22, angVel: 0, color: '#38e8ff' });
+      pickups.push({ x: SHAFT_L + apart, y: startY + 72, kind: 'key', anim: 0 });
       const catchP = makePlatform(rng, W / 2 - 150, startY + 215, 300, 'normal', depth, diffId);
       platforms.push(catchP);
       const chestType: PropType =
@@ -219,8 +221,10 @@ export class ChunkDirector {
     // SETPIECE 4: Frost Falling Icicle Gauntlet (Sector B & E!)
     if (depth >= 330 && depth <= 900 && roll >= 0.11 && roll < 0.24) {
       const pTop = makePlatform(rng, SHAFT_L + 80, startY, SHAFT_W - 160, 'ice', depth, diffId);
-      const pBotL = makePlatform(rng, SHAFT_L + 35, startY + 145, 240, 'ice', depth, diffId);
-      const pBotR = makePlatform(rng, SHAFT_R - 275, startY + 145, 240, 'normal', depth, diffId);
+      const low = Math.min(240, SHAFT_W * 0.36);
+      const edge = Math.min(35, SHAFT_W * 0.033);
+      const pBotL = makePlatform(rng, SHAFT_L + edge, startY + 145, low, 'ice', depth, diffId);
+      const pBotR = makePlatform(rng, SHAFT_R - edge - low, startY + 145, low, 'normal', depth, diffId);
       platforms.push(pTop, pBotL, pBotR);
       for (let k = 0; k < 4; k++) {
         icicles.push({
@@ -238,8 +242,10 @@ export class ChunkDirector {
 
     // SETPIECE 5: TNT Chain-Reaction Funnel.
     if (depth > 130 && roll >= 0.24 && roll < 0.36) {
-      const pLeft = makePlatform(rng, SHAFT_L + 40, startY, 270, 'normal', depth, diffId);
-      const pRight = makePlatform(rng, SHAFT_R - 310, startY, 270, 'normal', depth, diffId);
+      const side = Math.min(270, SHAFT_W * 0.37);
+      const edge = Math.min(40, SHAFT_W * 0.038);
+      const pLeft = makePlatform(rng, SHAFT_L + edge, startY, side, 'normal', depth, diffId);
+      const pRight = makePlatform(rng, SHAFT_R - edge - side, startY, side, 'normal', depth, diffId);
       const pCenter = makePlatform(rng, W / 2 - 140, startY + 108, 280, 'crumble', depth, diffId);
       platforms.push(pLeft, pRight, pCenter);
       props.push({ type: 'tnt', x: pLeft.x + pLeft.w - 40, y: pLeft.y - 22, plat: pLeft, broken: false, fuse: 0, lit: false });
@@ -266,7 +272,8 @@ export class ChunkDirector {
     }
 
     // STANDARD BALANCED TIER
-    const count = rng.chance(0.45) ? 2 : 3;
+    // An upright shaft is narrow: two platforms beside each other are the exception there.
+    const count = rng.chance(UPRIGHT ? 0.66 : 0.45) ? 2 : 3;
     const segW = SHAFT_W / count;
     const skipIdx = rng.int(0, count - 1);
 
@@ -289,8 +296,8 @@ export class ChunkDirector {
       const widthShrink = diffId === 'very_hard' ? 0.88 : diffId === 'hard' ? 0.94 : 1.0;
       const minW = (depth < 220 ? 156 : depth < 850 ? 128 : depth < 1850 ? 110 : 96) * widthShrink;
       const maxW = Math.min((depth < 350 ? 270 : 244) * widthShrink, segW - 26);
-      const pw = rng.range(minW, Math.max(minW + 18, maxW));
-      const px = SHAFT_L + i * segW + 12 + rng.range(0, Math.max(4, segW - pw - 24));
+      const pw = Math.min(rng.range(minW, Math.max(minW + 18, maxW)), segW - PLATFORM_GAP);
+      const px = SHAFT_L + i * segW + PLATFORM_GAP / 2 + rng.range(0, Math.max(0, segW - pw - PLATFORM_GAP));
       const type = choosePlatformType(rng, depth);
       const py = startY + rng.range(0, 18);
       lowest = Math.max(lowest, py);

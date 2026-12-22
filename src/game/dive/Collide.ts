@@ -23,6 +23,7 @@ import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { landSplash, wallSplash } from './Slime';
 import { addFever, awardGold } from './Rewards';
 import type { Stats } from './Types';
+import { ceilingDamage, HP } from '../../rpg/Vitality';
 
 /** Vex slaps against the wall: flat for a moment, with a wet sound and a mark that stays. */
 function hitWall(sim: GameSimulation, side: -1 | 1): void {
@@ -104,7 +105,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
           landedPlat = BRIDGE_DECK;
           if (sim.checkpointPhase === 'active_bridge' && !sim.bridge.triggered) {
             sim.bridge.triggered = true;
-            rpg.hp = rpg.hasSkill('b5') ? rpg.maxHp : Math.min(rpg.maxHp, rpg.hp + 30);
+            rpg.heal(rpg.hasSkill('b5') ? rpg.maxHp : HP.autodoc);
             awardGold(sim, 15);
             slimeware.coolOverheat(100);
             sfx.playSkillUnlock();
@@ -273,7 +274,7 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
       fx.spawnParticles(p.x, p.y + p.r, 16, '#f97316', 240, 4.5, 320);
     } else if (landedPlat.type === 'poison') {
       if (saveStore.data.selectedClass === 'myco') {
-        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 12 * dt);
+        rpg.heal(8 * dt);
       } else if (p.invulnTimer <= 0) {
         damagePlayer(sim, 14 * (1 - stats.hazardRes), 0);
         fx.spawnParticles(p.x, p.y + p.r, 10, '#84cc16', 155, 4, 240);
@@ -285,12 +286,12 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
   }
 }
 
-/** The saws push Vex down and hurt. */
+/** The saws push Vex down and cut deep. */
 export function hitCeiling(sim: GameSimulation): void {
   const p = sim.player;
   if (p.y - p.r <= CEIL_SPIKE_H - 2 && sim.checkpointPhase !== 'lab_intro') {
     const diff = storyRewards.getDifficulty();
-    const ceilDmg = Math.round((48 + Math.min(36, Math.floor(sim.depth / 130) * 5)) * diff.ceilingDmgMult);
+    const ceilDmg = Math.round(ceilingDamage(sim.depth) * diff.ceilingDmgMult);
     shiftTo(p, p.x, CEIL_SPIKE_H + p.r + 10);
     p.vy = Math.max(395, p.vy);
     // Right after a hit Vex is safe for a moment, so do not print damage that never happened.

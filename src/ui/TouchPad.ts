@@ -136,14 +136,17 @@ class GelStick {
     const k = 1 - Math.exp(-dt * (held ? 34 : 9));
     if (Math.abs(toX - this.atX) + Math.abs(toY - this.atY) > 0.2) this.moveBox(this.atX + (toX - this.atX) * k, this.atY + (toY - this.atY) * k);
 
-    this.quiet = held ? 0 : this.quiet + dt;
+    // Counted in the gel's own time: on a slow frame it moves less than the clock, and must not be
+    // left standing half way.
+    const lived = Math.min(dt, 1 / 15);
+    this.quiet = held ? 0 : this.quiet + lived;
     if (this.quiet > SETTLE) return;
 
     // The knob is a heavy lump on a spring: it arrives a little late and swings past.
     const unit = (KNOB_EM * this.em) / KNOB;
     const reach = (TRAVEL_EM * this.em) / unit;
-    const steps = Math.min(4, Math.max(1, Math.round(dt * 120)));
-    const h = Math.min(dt, 1 / 30) / steps;
+    const steps = Math.max(1, Math.round(lived * 120));
+    const h = lived / steps;
     this.time += dt;
     this.blink -= dt;
     if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;

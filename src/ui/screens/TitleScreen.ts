@@ -41,11 +41,14 @@ export function readyQuests(): number {
 export class TitleScreen extends Screen {
   readonly opaque = true;
 
+  private placed = '';
+
   startFocus(): string {
     return achievements.loadSuspendedRun() ? 'resume' : 'start';
   }
 
   paint(): void {
+    this.placed = '';
     const d = saveStore.data;
     const fresh = d.runsPlayed === 0;
     const saved = achievements.loadSuspendedRun();
@@ -57,6 +60,7 @@ export class TitleScreen extends Screen {
     this.el.innerHTML = `
       <div class="title-menu">
         <h1 class="logo">${logoImg()}</h1>
+        <span class="title-stage" data-keep></span>
         <div class="title-go">
           ${
             saved
@@ -84,7 +88,7 @@ export class TitleScreen extends Screen {
             return `<button type="button" class="tile${locked ? ' is-locked' : ''}" data-act="room" data-arg="${t.id}" data-nav="room-${t.id}"${locked ? ' aria-disabled="true"' : ''}>
               <span class="tile__art">${art(t.art || slimeware.equipped.weapon)}${locked ? icon('lock', 'tile__lock') : badge(n)}</span><span>${t.label}</span></button>`;
           }).join('')}
-          <button type="button" class="tile" data-act="daily" data-nav="daily" title="Samma schakt för alla i dag"><span class="tile__art">${art('tab_daily', '', 'calendar')}</span><span>Dagens schakt</span></button>
+          <button type="button" class="tile" data-act="daily" data-nav="daily" title="Samma schakt för alla i dag"><span class="tile__art">${art('tab_daily', '', 'calendar')}</span><span>Dagens<span class="wide"> schakt</span></span></button>
         </nav>
         ${fresh ? `<p class="note">${icon('lock')}Basen öppnar efter ditt första dyk.</p>` : ''}
       </div>
@@ -106,6 +110,19 @@ export class TitleScreen extends Screen {
         </dl>
       </aside>
       ${hints(['nav', 'Välj'], ['confirm', 'Öppna'], ['tabNext', 'Byt svårighet'])}`;
+  }
+
+  /** Upright, Vex stands in the gap between the logo and the mission. */
+  update(): void {
+    const stage = this.el.querySelector('.title-stage');
+    if (!stage) return;
+    // Fonts and pictures that arrive late move the gap, so its place is part of the key.
+    const gap = stage.getBoundingClientRect();
+    const key = `${innerWidth} ${innerHeight} ${gap.top} ${gap.bottom}`;
+    if (key === this.placed) return;
+    this.placed = key;
+    const upright = document.documentElement.classList.contains('is-upright');
+    this.host.scene.setStage(upright ? gap.top : 0, upright ? gap.bottom : innerHeight);
   }
 
   act(act: string, arg: string): void {

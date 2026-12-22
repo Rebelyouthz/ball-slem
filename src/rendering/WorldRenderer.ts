@@ -33,7 +33,9 @@ const YELLOW = '#fde047';
 const RED = '#ff3358';
 
 /** Steps the picture can be rendered at, in pixels per world unit. */
-const RESOLUTIONS = [1, 1.25, 1.5, 2] as const;
+const RESOLUTIONS = [1, 1.25, 1.5, 1.75, 2] as const;
+/** More pixels than this are not worth their time: the eye cannot tell on a screen that small. */
+const MOST_PIXELS = 3.9e6;
 
 const GHOST_RAINBOW = ['#ff3358', '#ffbe3b', '#2ef79f', '#38e8ff', '#c074ff'];
 
@@ -67,8 +69,6 @@ export class WorldRenderer {
 
   constructor(private sim: GameSimulation, private display: HTMLCanvasElement) {
     worldArt.load(ZONE_PICTURES);
-    this.canvas.width = W;
-    this.canvas.height = H;
     const gl = typeof WebGL2RenderingContext !== 'undefined';
     if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
@@ -81,15 +81,29 @@ export class WorldRenderer {
   private fit = (): void => {
     const css = this.display.clientHeight || innerHeight;
     const wanted = (css * devicePixelRatio) / H;
-    const pick = RESOLUTIONS.find((r) => r >= wanted - 0.08) ?? 2;
-    this.setResolution(Math.min(pick, this.ceiling));
+    let pick: number = RESOLUTIONS[0];
+    for (const r of RESOLUTIONS) {
+      if (r > this.ceiling || W * H * r * r > MOST_PIXELS) break;
+      pick = r;
+      if (r >= wanted - 0.08) break;
+    }
+    this.setResolution(pick);
   };
 
+  /** The stage has a new shape: every canvas and everything baked to its width follows. */
+  reshape(): void {
+    this.rig.resize();
+    worldArt.rebake();
+    this.fit();
+  }
+
   private setResolution(r: number): void {
-    if (r === this.resolution) return;
+    const width = Math.round(W * r);
+    const height = Math.round(H * r);
+    if (this.canvas.width === width && this.canvas.height === height) return;
     this.resolution = r;
-    this.canvas.width = Math.round(W * r);
-    this.canvas.height = Math.round(H * r);
+    this.canvas.width = width;
+    this.canvas.height = height;
     this.postFx.resize(r);
     worldArt.setScale(r);
     if (this.fallback) {
@@ -203,7 +217,7 @@ export class WorldRenderer {
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals);
     ctx.restore();
-    if (sim.checkpointPhase !== 'lab_intro') this.shaft.renderCrusher(ctx, ry, t);
+    if (sim.checkpointPhase !== 'lab_intro') this.shaft.renderCrusher(ctx, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
     fx.renderTexts(ctx);
@@ -309,12 +323,13 @@ export class WorldRenderer {
       drawStanding(ctx, id, size, x, y + 2);
     };
     const bob = Math.sin(sim.time * 3) * 2;
+    const aside = Math.min(230, SHAFT_W * 0.33);
     if (sim.checkpointPhase === 'lab_intro') {
-      standing('tab_genetics', 128, W / 2 - 230, CYAN);
-      drawSign(ctx, 'Tank 09', '#bdefff', W / 2 - 230, y - 138 + bob, 20);
+      standing('tab_genetics', 128, W / 2 - aside, CYAN);
+      drawSign(ctx, 'Tank 09', '#bdefff', W / 2 - aside, y - 138 + bob, 20);
     }
-    standing('pr_autodoc', 116, W / 2 + 230, GREEN);
-    drawSign(ctx, `Ripperdoc  ${input.glyph('interact')}`, '#a9ffd8', W / 2 + 230, y - 126 + bob, 22);
+    standing('pr_autodoc', 116, W / 2 + aside, GREEN);
+    drawSign(ctx, `Ripperdoc  ${input.glyph('interact')}`, '#a9ffd8', W / 2 + aside, y - 126 + bob, 22);
     drawSign(ctx, `Öppna luckan  ${input.glyph('leave')}`, '#ffdc8a', W / 2, y + 74 + bob, 24);
   }
 
@@ -440,12 +455,12 @@ export class WorldRenderer {
   private lowHealthEdge(): HTMLCanvasElement {
     if (this.hurtEdge) return this.hurtEdge;
     const [c, g] = makeCanvas(300, 200);
-    g.scale(300 / W, 200 / H);
-    const v = g.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, W * 0.62);
+    // Stretched over the stage, so on an upright one the clear middle is upright too.
+    const v = g.createRadialGradient(150, 100, 72, 150, 100, 186);
     v.addColorStop(0, rgba('#e11d48', 0));
     v.addColorStop(1, rgba('#e11d48', 0.36));
     g.fillStyle = v;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(0, 0, 300, 200);
     this.hurtEdge = c;
     return c;
   }

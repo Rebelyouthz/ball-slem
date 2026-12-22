@@ -1,3 +1,5 @@
+import { HP } from '../Vitality';
+
 /** What gold buys for good in the lab. */
 export interface MetaUpgradeDef {
   id: string;
@@ -75,7 +77,7 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     costStepGold: 20,
     color: '#4ade80',
     iconType: 'hp',
-    shortEffect: (lvl) => `+${lvl * 15} max HP`,
+    shortEffect: (lvl) => `+${lvl * HP.gene} max HP`,
     desc: 'Tjockare membran som tål fler smällar.',
   },
   {

@@ -91,6 +91,17 @@ interface Patch {
 const PUFFS = 34;
 const MOTES = 60;
 
+/** Upright the painting is far wider than the window, so the camera goes close and picks a part. */
+const UPRIGHT_VIEWS: Record<SceneView, View> = {
+  title: { x: 1082, y: PERCH[1] + 6, span: 640 },
+  base: { x: 1455, y: 300, span: 800 },
+};
+/** How far the camera follows to the house that is looked at. */
+const LEAN = 0.6;
+/** A little more than the window, so the picture can sway without showing its edge. */
+const OVERSCAN = 1.025;
+const INK = '#05080b';
+
 export class SurfaceScene {
   private ctx: CanvasRenderingContext2D;
   private art = new Image();
@@ -113,6 +124,11 @@ export class SurfaceScene {
 
   readonly vex = new SlimeActor();
   private scale = 1;
+  /** The part of the window the scene is seen in, in CSS px. The rest is behind panels. */
+  private open = { top: 0, bottom: 0 };
+  /** Width of the floor fade that was made last, one gradient per size. */
+  private floor: CanvasGradient | null = null;
+  private floorAt = -1;
   private originX = 0;
   private originY = 0;
 
@@ -154,7 +170,34 @@ export class SurfaceScene {
   setView(view: SceneView, instant = false): void {
     this.view = view;
     this.dive = null;
-    if (instant || this.calm.matches) this.cam = { ...VIEWS[view] };
+    if (instant || this.calm.matches) this.cam = this.target();
+  }
+
+  /** Tells the scene which part of the window is free of panels. */
+  setStage(top: number, bottom: number): void {
+    this.open.top = top;
+    this.open.bottom = bottom;
+  }
+
+  private get upright(): boolean {
+    return innerWidth / innerHeight < 1 / 1.2;
+  }
+
+  private target(): View {
+    if (!this.upright) {
+      const v = { ...VIEWS[this.view] };
+      // A phone on its side shows less of the height: look a little lower, so Vex is not cut off.
+      const half = innerHeight / 2 / (Math.max(innerWidth / v.span, innerHeight / 1270) * OVERSCAN);
+      if (this.view === 'title') v.y = Math.max(v.y, PERCH[1] + 26 - half);
+      return v;
+    }
+    const v = { ...UPRIGHT_VIEWS[this.view] };
+    if (this.view === 'base' && this.highlighted) {
+      const [x, y] = SITES[this.highlighted].anchor;
+      v.x += (x - v.x) * LEAN;
+      v.y += (y + 60 - v.y) * LEAN;
+    }
+    return v;
   }
 
   setLevels(levels: Partial<Record<BuildingId, number>>): void {
@@ -203,7 +246,7 @@ export class SurfaceScene {
 
   update(dt: number): void {
     this.time += dt;
-    const target = VIEWS[this.view];
+    const target = this.target();
     const ease = 1 - Math.exp(-dt * 4.2);
     this.cam.x += (target.x - this.cam.x) * ease;
     this.cam.y += (target.y - this.cam.y) * ease;
@@ -240,7 +283,7 @@ export class SurfaceScene {
         const done = this.dive.done;
         this.dive = null;
         done();
-        this.cam = { ...VIEWS[this.view] };
+        this.cam = this.target();
       }
     }
   }
@@ -277,18 +320,34 @@ export class SurfaceScene {
       y += (PIT.y - y) * Math.min(1, diveP * 1.4);
       span *= 1 - e * 0.8;
     }
-    const overscan = 1.025;
-    const scale = Math.max(w / span, w / 1920, h / 1270) * overscan;
+    const upright = this.upright;
+    const css = w / innerWidth;
+    const scale = (upright ? w / span : Math.max(w / span, w / 1920, h / 1270)) * OVERSCAN;
     x += (this.pointer.sx * 10 + Math.sin(this.time * 0.17) * 6) * drift;
     y += (this.pointer.sy * 7 + Math.cos(this.time * 0.13) * 4) * drift;
     const halfW = w / 2 / scale;
     const halfH = h / 2 / scale;
     x = Math.max(halfW, Math.min(1920 - halfW, x));
-    y = Math.max(halfH, Math.min(1270 - halfH, y));
     this.scale = scale;
     this.originX = w / 2 - x * scale;
-    this.originY = h / 2 - y * scale;
+    if (upright) {
+      // Vex stands on the lower edge of the free part, the houses in the middle of it. During the
+      // jump the pit moves to the middle of the window.
+      const { top, bottom } = this.open;
+      const at = (this.view === 'title' ? bottom - 10 : (top + bottom) / 2) * css;
+      const lands = at + (h / 2 - at) * Math.min(1, diveP * 1.4);
+      this.originY = Math.min(0, lands - y * scale);
+    } else {
+      y = Math.max(halfH, Math.min(1270 - halfH, y));
+      this.originY = h / 2 - y * scale;
+    }
 
+    const end = this.originY + 1270 * scale;
+    if (end < h) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, 0, w, h);
+    }
     ctx.setTransform(scale / K, 0, 0, scale / K, this.originX, this.originY);
     ctx.drawImage(this.art, 0, 0);
     ctx.setTransform(scale, 0, 0, scale, this.originX, this.originY);
@@ -322,6 +381,21 @@ export class SurfaceScene {
       drawGlow(ctx, '#3d6f86', mx, 620 + i * 130, 330, 0.09, 120);
     }
     ctx.globalCompositeOperation = 'source-over';
+
+    // Below the painting there is only the dark of the shaft.
+    if (end < h) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const fade = 150 * scale;
+      if (!this.floor || Math.abs(this.floorAt - end) > 0.5) {
+        this.floor = ctx.createLinearGradient(0, end - fade, 0, end);
+        this.floor.addColorStop(0, 'rgba(5,8,11,0)');
+        this.floor.addColorStop(1, INK);
+        this.floorAt = end;
+      }
+      ctx.fillStyle = this.floor;
+      ctx.fillRect(0, end - fade, w, h - end + fade);
+      ctx.setTransform(scale, 0, 0, scale, this.originX, this.originY);
+    }
 
     if (this.view === 'title' || this.dive) this.drawVex(ctx, diveP);
     if (this.built) this.drawBuildBurst(ctx, this.built.id, this.built.t);

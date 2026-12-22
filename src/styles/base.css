@@ -443,7 +443,8 @@ kbd.kbd--art {
     animation-timeline: scroll(self block);
     animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
   }
-  .scroll--x {
+  .scroll--x,
+  .is-upright .catalog__list {
     mask:
       linear-gradient(black, black) no-clip subtract,
       linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,

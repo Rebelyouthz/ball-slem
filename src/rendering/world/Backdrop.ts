@@ -20,7 +20,8 @@ export function blurredZone(zone: number): string | undefined {
 
 /** Extra width on each side so camera shake and zoom never show an edge. */
 const BLEED = 60;
-const FULL_W = W + BLEED * 2;
+/** A painting is never drawn narrower than this, or the caves in it would shrink. Upright crops its middle. */
+const PAINTING_W = 1180;
 /** How far two copies of a painting blend into each other. */
 const BLEND = 190;
 
@@ -33,8 +34,8 @@ export const zonePicture = (idx: number): WorldPicture => `zone-${ZONE_FILE[idx]
 const ZONE_FILE = ['mine', 'frost', 'acid', 'magma', 'crystal', 'core'] as const;
 export const ZONE_PICTURES = ZONE_FILE.map((z) => `zone-${z}`);
 
-/** Width of the steelwork along one wall, from the bleed inwards. */
-const SIDE_W = BLEED + SHAFT_L + 180;
+/** How far the steelwork along a wall reaches into the shaft. */
+const STEEL_REACH = 180;
 const STEEL_H = 520;
 const WALK_TOP = 354;
 const WALK_H = 52;
@@ -53,6 +54,7 @@ export class Backdrop {
   private far = new Map<number, HTMLCanvasElement>();
   private steel = new Map<number, Steel>();
   private scale = BAKE;
+  private stage = '';
   private gear: HTMLCanvasElement | null = null;
   private zone = 0;
   private previous = 0;
@@ -98,6 +100,15 @@ export class Backdrop {
   }
 
   private drawZone(ctx: CanvasRenderingContext2D, zone: number, depth: number, time: number): void {
+    const FULL_W = W + BLEED * 2;
+    const SIDE_W = BLEED + SHAFT_L + STEEL_REACH;
+    // Both layers are baked to the width of the shaft.
+    const stage = `${W} ${SHAFT_L}`;
+    if (this.stage !== stage) {
+      this.stage = stage;
+      this.far.clear();
+      this.steel.clear();
+    }
     const far = this.farTile(zone);
     if (far) {
       const h = far.height;
@@ -134,7 +145,7 @@ export class Backdrop {
 
     // Slow light from below in the zone's own colour.
     const col = ZONES[zone].accent;
-    drawGlow(ctx, col, W * 0.5 + Math.sin(time * 0.21) * 90, H * 0.98, 640, 0.16, 190);
+    drawGlow(ctx, col, W * 0.5 + Math.sin(time * 0.21) * 90, H * 0.98, W * 0.53, 0.16, 190);
   }
 
   private drawMotes(ctx: CanvasRenderingContext2D, dt: number, scroll: number, color: string): void {
@@ -157,12 +168,15 @@ export class Backdrop {
     if (known) return known;
     const img = worldArt.image(zonePicture(zone));
     if (!img) return undefined;
-    const ih = Math.round((img.height * FULL_W) / img.width);
+    const FULL_W = W + BLEED * 2;
+    const iw = Math.max(FULL_W, PAINTING_W);
+    const ix = (FULL_W - iw) / 2;
+    const ih = Math.round((img.height * iw) / img.width);
     const step = ih - BLEND;
     const [tile, g] = makeCanvas(FULL_W, step * 2);
 
     const [soft, sg] = makeCanvas(FULL_W, ih);
-    sg.drawImage(img, 0, 0, FULL_W, ih);
+    sg.drawImage(img, ix, 0, iw, ih);
     sg.globalCompositeOperation = 'destination-in';
     const edge = sg.createLinearGradient(0, 0, 0, BLEND);
     for (let i = 0; i <= 6; i++) {
@@ -172,7 +186,7 @@ export class Backdrop {
     sg.fillStyle = edge;
     sg.fillRect(0, 0, FULL_W, ih);
 
-    g.drawImage(img, 0, 0, FULL_W, ih);
+    g.drawImage(img, ix, 0, iw, ih);
     g.save();
     g.translate(FULL_W, 0);
     g.scale(-1, 1);
@@ -185,7 +199,7 @@ export class Backdrop {
     g.clip();
     g.translate(FULL_W, 0);
     g.scale(-1, 1);
-    g.drawImage(img, 0, -step, FULL_W, ih);
+    g.drawImage(img, ix, -step, iw, ih);
     g.restore();
     g.drawImage(soft, 0, 0, FULL_W, BLEND, 0, 0, FULL_W, BLEND);
 
@@ -211,7 +225,7 @@ export class Backdrop {
     const known = this.steel.get(zone);
     if (known) return known;
     const h = STEEL_H;
-    const [left, g] = makeCanvas(SIDE_W * BAKE, h * BAKE);
+    const [left, g] = makeCanvas((BLEED + SHAFT_L + STEEL_REACH) * BAKE, h * BAKE);
     g.scale(BAKE, BAKE);
     g.translate(BLEED, 0);
     const rim = rgba(ZONES[zone].accent, 0.2);

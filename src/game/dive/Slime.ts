@@ -245,6 +245,8 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
   const p = sim.player;
   world.sim = sim;
   world.platforms = sim.platforms;
+  world.wallL = SHAFT_L;
+  world.wallR = SHAFT_R;
   plop -= dt;
   slime.update(dt, world);
   slime.pull(dt, p.x + p.slipX, p.y + p.slipY, softSlime.jelly);

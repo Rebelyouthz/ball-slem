@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { H, W } from '../../core/Constants';
+import { BRIDGE_LINE, H, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
@@ -51,11 +51,11 @@ export function triggerCheckpointBridge(sim: GameSimulation): void {
   let above = H - 60;
   for (const pl of sim.platforms) if (pl.y <= H + 60) above = Math.max(above, pl.y);
   const deckY = above + PLATFORM_CLEARANCE + 24;
-  sim.bridge = { y: deckY, targetY: H * 0.67, openGap: 0, triggered: false };
+  sim.bridge = { y: deckY, targetY: BRIDGE_LINE, openGap: 0, triggered: false };
   clearWorldBelow(sim, deckY - 70);
   sim.lastSpawnY = deckY + 130;
-  sim.enemies = sim.enemies.filter((e) => e.y < H * 0.46);
-  fx.spawnText(W / 2, H * 0.46, 'Utpostens bro fälls ut', '#2ef79f', 22);
+  sim.enemies = sim.enemies.filter((e) => e.y < BRIDGE_LINE * 0.69);
+  fx.spawnText(W / 2, BRIDGE_LINE * 0.69, 'Utpostens bro fälls ut', '#2ef79f', 22);
   bus.emit('comms:show', {
     speaker: 'Dr Kaelen',
     avatar: 'DK',
@@ -121,7 +121,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   sim.nextCheckpointDepth = snap.nextCheckpointDepth;
   sim.nextBossRosterIdx = snap.nextBossRosterIdx;
   sim.checkpointPhase = 'active_bridge';
-  sim.bridge = { y: H * 0.67, targetY: H * 0.67, openGap: 0, triggered: true };
+  sim.bridge = { y: BRIDGE_LINE, targetY: BRIDGE_LINE, openGap: 0, triggered: true };
   sim.lastSpawnY = sim.bridge.y + 130;
   sim.player.x = W / 2;
   sim.player.y = sim.bridge.y - sim.player.r;

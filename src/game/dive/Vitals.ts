@@ -8,6 +8,7 @@ import { damagePlayer } from './Damage';
 import { killEnemy } from './Enemies';
 import type { Implants, Stats } from './Types';
 import { fireChainLightning } from './Weapons';
+import { HP } from '../../rpg/Vitality';
 
 /** Plasma refills, overclocked chrome heats up, and Overdrive burns down. */
 export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): void {
@@ -52,10 +53,10 @@ export function grantExtraLife(sim: GameSimulation): void {
   const p = sim.player;
   // Score Extra Life
   if (sim.score >= rpg.nextExtraLifeScore) {
-    rpg.lives++;
+    const life = rpg.gainLife();
     rpg.nextExtraLifeScore += 4200;
     sfx.playSkillUnlock();
-    fx.spawnText(p.x, p.y - 46, '+1 liv', '#ff3358', 19);
+    fx.spawnText(p.x, p.y - 46, life ? '+1 liv' : 'Full hälsa', '#ff3358', 19);
     bus.emit('hud:dirty', undefined);
   }
 }
@@ -66,8 +67,8 @@ export function healWithDepth(sim: GameSimulation): void {
   // Depth Regen Skill
   if (rpg.hasSkill('v1') && Math.floor(sim.depth / 100) > rpg.lastRegenDepth) {
     rpg.lastRegenDepth = Math.floor(sim.depth / 100);
-    rpg.hp = Math.min(rpg.maxHp, rpg.hp + 18);
-    fx.spawnText(p.x, p.y - 28, '+18 HP', '#2ef79f', 14);
+    rpg.heal(HP.membraneHeal);
+    fx.spawnText(p.x, p.y - 28, `+${HP.membraneHeal} HP`, '#2ef79f', 14);
     bus.emit('hud:dirty', undefined);
   }
 }

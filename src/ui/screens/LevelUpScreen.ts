@@ -8,6 +8,7 @@ import { hints, key, pips, statList } from '../html';
 import { icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';
 import { coach } from '../TutorialCoach';
+import { HP } from '../../rpg/Vitality';
 
 const REROLL_COST = 10;
 const LEAVE_SECONDS = 0.46;
@@ -40,7 +41,7 @@ export class LevelUpScreen extends Screen {
       <div class="draft">
         <header class="draft__head">
           <h2>Nivå <b class="num">${this.level}</b></h2>
-          <p>Välj en mutation för resten av dyket. Du fick också <b>+6 max HP</b> och <b>+24 HP</b>.</p>
+          <p>Välj en mutation för resten av dyket. Du fick också <b>+${HP.level} max HP</b> och <b>+${HP.levelHeal} HP</b>.</p>
         </header>
         <div class="draft__cards${this.rerolled ? ' is-reroll' : ''}" id="levelup-grid">${cards.map((n, i) => this.card(n, i)).join('')}</div>
         <footer class="draft__foot">
@@ -80,10 +81,10 @@ export class LevelUpScreen extends Screen {
     rpg.unlockedSkills.add(n.id);
     rpg.pendingSkillChoices = [];
     if (n.id === 'v1') {
-      rpg.maxHp += 45;
-      rpg.hp += 45;
+      rpg.maxHp += HP.membrane;
+      rpg.hp += HP.membrane;
     }
-    if (n.id === 'v5') rpg.lives += 1;
+    if (n.id === 'v5') rpg.gainLife();
     coach.completeCurrent(false);
     sfx.playDopamineReward('epic');
     this.leaving = LEAVE_SECONDS;

@@ -25,7 +25,7 @@ uniform sampler2D uTex;
 const px = (w: number, h: number) => `const vec2 px = vec2(${(1 / w).toFixed(8)}, ${(1 / h).toFixed(8)});\n`;
 
 /** Averages 4x4 scene pixels and keeps what is bright. */
-const EXTRACT = `${HEAD}${px(W, H)}
+const extract = () => `${HEAD}${px(W, H)}
 void main() {
   vec3 c = texture(uTex, vTextureCoord + px).rgb + texture(uTex, vTextureCoord - px).rgb
     + texture(uTex, vTextureCoord + vec2(px.x, -px.y)).rgb + texture(uTex, vTextureCoord + vec2(-px.x, px.y)).rgb;
@@ -57,7 +57,8 @@ interface Pass {
 
 /**
  * Light spilling over from bright things. Works on small copies of the picture, so the whole
- * chain touches fewer pixels than a single full-size blur tap would.
+ * chain touches fewer pixels than a single full-size blur tap would. Built for one size of the stage;
+ * a new size needs a new chain.
  */
 export class BloomChain {
   readonly output: RenderTexture;
@@ -68,7 +69,7 @@ export class BloomChain {
     const [a, b, c, d] = [rt(4), rt(8), rt(16), rt(32)];
     const c2 = rt(16);
     this.output = rt(8);
-    this.add(EXTRACT, scene, a);
+    this.add(extract(), scene, a);
     this.add(down(W / 4, H / 4), a.source, b);
     this.add(down(W / 8, H / 8), b.source, c);
     this.add(down(W / 16, H / 16), c.source, d);
@@ -86,6 +87,16 @@ export class BloomChain {
       },
     });
     this.passes.push({ mesh: new Mesh({ geometry: quadGeometry, shader }), target });
+  }
+
+  destroy(): void {
+    // Each pass reads the picture of the one before, so no picture goes before the last reader.
+    for (const p of this.passes) {
+      p.mesh.shader?.destroy();
+      p.mesh.destroy();
+    }
+    for (const p of this.passes) p.target.destroy(true);
+    this.passes.length = 0;
   }
 
   render(renderer: WebGLRenderer): void {

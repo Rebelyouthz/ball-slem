@@ -1,4 +1,4 @@
-import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../../core/Constants';
+import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W, ZONES } from '../../core/Constants';
 import type { SecretWallRoom } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { drawSmears, WallSpot } from './Goo';
@@ -9,12 +9,13 @@ const WALLS: readonly WorldPicture[] = ['wl_mine', 'wl_frost', 'wl_acid', 'wl_ma
 
 /** How far the wall reaches outside the canvas, for shake and zoom. */
 const OUT = 34;
-const WALL_W = SHAFT_L + OUT;
 /** Soft shadow the wall throws into the shaft. */
 const CAST = 46;
 const JOIN = 60;
 
 const SAW_STEP = 96;
+/** Pixels of the painting per unit of wall. */
+const WALL_SCALE = 2.36;
 
 /** The two shaft walls, the rooms hidden in them, and the crusher that hunts Vex from above. */
 export class ShaftArt {
@@ -51,9 +52,10 @@ export class ShaftArt {
     const known = this.walls.get(zone);
     if (known) return known;
     const img = worldArt.image(WALLS[zone]);
+    const WALL_W = SHAFT_L + OUT;
     const w = WALL_W + CAST;
     // Crop a column of the painting that keeps its proportions.
-    const srcW = img ? Math.min(img.width, 250) : 0;
+    const srcW = img ? Math.min(img.width, WALL_W * WALL_SCALE) : 0;
     const k = img ? WALL_W / srcW : 1;
     const full = img ? img.height * k : 320;
     const h = Math.round(img ? full - JOIN : full);
@@ -160,17 +162,18 @@ export class ShaftArt {
       ctx.fillStyle = '#05090c';
       rrect(ctx, wx, sc.y, SHAFT_L - 2, sc.h, 6);
       ctx.fill();
-      drawGlow(ctx, col, wx + 35, sc.y + sc.h * 0.6, 44, sc.used ? 0.15 : 0.6, sc.h * 0.6);
+      const mid = wx + SHAFT_L / 2 - 1;
+      drawGlow(ctx, col, mid, sc.y + sc.h * 0.6, 44, sc.used ? 0.15 : 0.6, sc.h * 0.6);
       ctx.strokeStyle = rgba(col, 0.8);
       ctx.lineWidth = 2;
       ctx.stroke();
-      if (!sc.used) drawStanding(ctx, sc.rewardType === 'autodoc' ? 'pr_autodoc' : 'pr_altar', 64, wx + 35, sc.y + sc.h - 6);
+      if (!sc.used) drawStanding(ctx, sc.rewardType === 'autodoc' ? 'pr_autodoc' : 'pr_altar', Math.min(64, SHAFT_L + 8), mid, sc.y + sc.h - 6);
     }
   }
 
   // ---------------------------------------------------------------- Crusher
 
-  renderCrusher(ctx: CanvasRenderingContext2D, playerY: number, time: number): void {
+  renderCrusher(ctx: CanvasRenderingContext2D, playerY: number, time: number, bossBar: boolean): void {
     this.sync();
     const danger = Math.max(0, 1 - (playerY - CEIL_SPIKE_H) / 165);
     ctx.drawImage(this.shade(), SHAFT_L, 0, SHAFT_W, 150);
@@ -180,11 +183,11 @@ export class ShaftArt {
       ctx.drawImage(this.red(), SHAFT_L, -40, SHAFT_W, 250);
       ctx.globalAlpha = 1;
       if (danger > 0.38) {
-        // Below the depth counter, which sits in the middle of the top edge.
+        // On a lying screen the depth counter sits in the middle of the top edge, upright a boss's bar does.
         ctx.font = `800 22px ${WORLD_FONT}`;
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(255,222,226,${(0.65 + 0.35 * pulse).toFixed(2)})`;
-        ctx.fillText('Sågtaket är nära, dyk nedåt', W / 2, 184);
+        ctx.fillText('Sågtaket är nära, dyk nedåt', W / 2, UPRIGHT ? (bossBar ? 205 : 118) : 184);
       }
     }
 

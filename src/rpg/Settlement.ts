@@ -63,7 +63,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     room: 'meta',
     roomLabel: 'Gå till genetik',
     desc: 'Tanken där Vex celler odlas. Ett bättre labb ger mer hälsa från start.',
-    perLevel: 6,
+    perLevel: 4,
     bonus: (t) => `+${t} max HP`,
     stages: ['Odlingstanken värms upp', 'Näringspumpar kopplas in', 'Tanken lyser av levande slem'],
     costs: [70, 170, 350],

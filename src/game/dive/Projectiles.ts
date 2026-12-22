@@ -18,6 +18,7 @@ import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { addFever, awardGold, gainXP } from './Rewards';
 import type { Stats } from './Types';
 import { fireChainLightning } from './Weapons';
+import { HP } from '../../rpg/Vitality';
 
 export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
@@ -258,9 +259,9 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         sfx.playCrystalBreak(pk.x);
         fx.spawnText(pk.x, pk.y - 18, amt > 1 ? `+${amt} skärvor` : '+1 skärva', '#c074ff', 16);
       } else if (pk.kind === 'heal') {
-        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 28);
+        rpg.heal(HP.pickup);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 16, '+28 HP', '#fb7185', 16);
+        fx.spawnText(pk.x, pk.y - 16, `+${HP.pickup} HP`, '#fb7185', 16);
       } else if (pk.kind === 'chrono') {
         p.chronoFieldTimer = 3.2;
         rpg.addPlasma(45);

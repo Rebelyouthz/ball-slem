@@ -148,6 +148,13 @@ const STEPS: Record<TutorialStepId, Step> = {
 
 const GAP = 14;
 
+/** How much it matters that a tip leaves this part of a page free. A locked room can wait. */
+function weightOf(e: Element): number {
+  if (e.classList.contains('is-locked')) return 0.2;
+  if (e.tagName === 'P') return 1;
+  return e.tagName === 'BUTTON' ? 4 : 2;
+}
+
 /** Short tips the first time something new shows up. Never more than one at a time. */
 export class TutorialCoachManager {
   public activeStep: TutorialStepId | null = null;
@@ -223,7 +230,9 @@ export class TutorialCoachManager {
     const midX = t.left + t.width / 2 - w / 2;
     const midY = t.top + t.height / 2 - h / 2;
     const right = innerWidth - w - GAP;
-    const bottom = innerHeight - h - GAP;
+    const inset = (side: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(side)) || 0;
+    const top = GAP + inset('--inset-t');
+    const bottom = innerHeight - h - GAP - inset('--inset-b');
     // Best first: an equal amount of cover goes to the earlier spot.
     const spots = [
       [t.right + GAP, midY],
@@ -234,17 +243,19 @@ export class TutorialCoachManager {
       [(innerWidth - w) / 2, bottom],
       [right, bottom],
       [GAP, bottom],
-      [midX, GAP],
-      [right, GAP],
+      [midX, top],
+      [right, top],
     ];
-    const taken = [...document.querySelectorAll('.show [data-nav], .show button, .show h1, .show h2, .show h3, .show p')]
+    // Upright there is seldom room beside the target: look for a gap all the way down the page.
+    if (innerHeight > innerWidth) for (let k = 1; k < 60; k++) spots.push([(innerWidth - w) / 2, top + ((bottom - top) * k) / 60]);
+    const taken = [...document.querySelectorAll('.show [data-nav], .show button, .show h1, .show h2, .show h3, .show p, .show [data-keep]')]
       .filter((e) => !this.el!.contains(e))
-      .map((e) => ({ r: e.getBoundingClientRect(), weight: e.tagName === 'P' ? 1 : e.tagName === 'BUTTON' ? 4 : 2 }));
+      .map((e) => ({ r: e.getBoundingClientRect(), weight: weightOf(e) }));
     let best = Infinity;
     let at = '';
     for (const [sx, sy] of spots) {
       const x = Math.round(Math.max(GAP, Math.min(right, sx)));
-      const y = Math.round(Math.max(GAP, Math.min(bottom, sy)));
+      const y = Math.round(Math.max(top, Math.min(bottom, sy)));
       let hidden = 0;
       for (const { r, weight } of taken) {
         const ox = Math.min(x + w, r.right) - Math.max(x, r.left);

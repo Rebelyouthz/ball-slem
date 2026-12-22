@@ -704,17 +704,6 @@
 .touch-btn--dash { right: 1.8em; bottom: 30.8em; }
 .touch-btn--chrono { left: 1.2em; bottom: 20.4em; }
 .touch-btn--slam { left: 9.4em; bottom: 20em; }
-/* Held upright there is room below the shaft, so everything moves down there. */
-@media (orientation: portrait) {
-  #touch-controls {
-    bottom: calc(50% - 50dvh + env(safe-area-inset-bottom, 0px));
-    font-size: min(2.3vw, 1.1dvh);
-  }
-  .touch-zone {
-    width: 50%;
-    height: 32em;
-  }
-}
 /* Easy to hit with a thumb, however small the shaft is on the screen. */
 .is-touch .hud-pause {
   position: relative;
@@ -734,6 +723,172 @@
   bottom: 17em;
 }
 
+/* ---------------------------------------------------------------- Upright */
+/*
+ * On an upright screen the numbers sit in a steel panel on top of the crusher, and the shaft fills
+ * everything below it, all the way down behind the sticks.
+ */
+:root {
+  --u: clamp(8px, 2.58vw, 16px);
+  --pad: min(2.05vw, 1.02dvh, 12px);
+  --head: calc(env(safe-area-inset-top, 0px) + 9.1 * var(--u));
+}
+.is-upright #game-shell {
+  position: fixed;
+  inset: var(--head) 0 auto;
+  width: auto;
+  height: min(100dvh - var(--head), 242vw);
+  overflow: visible;
+  box-shadow: none;
+}
+.is-upright #hud {
+  inset: calc(-1 * var(--head)) 0 0;
+  font-size: var(--u);
+}
+.is-upright #hud::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--head);
+  background:
+    linear-gradient(180deg, transparent calc(100% - 0.5em), rgb(0 0 0 / 0.75)),
+    linear-gradient(180deg, transparent calc(100% - 0.62em), #41525e 0, #2a3942 calc(100% - 0.42em), transparent 0),
+    linear-gradient(180deg, #05090c, #15202a 62%, #0d151b);
+}
+.is-upright {
+  --row1: calc(env(safe-area-inset-top, 0px) + 0.5em);
+  --row2: calc(env(safe-area-inset-top, 0px) + 4.45em);
+  --row3: calc(env(safe-area-inset-top, 0px) + 6.95em);
+}
+.is-upright .hud-vitals {
+  left: 0.7em;
+  top: var(--row1);
+  grid-template-columns: auto 13.4em auto;
+}
+.is-upright .hud-lives {
+  flex-wrap: wrap;
+  max-width: 3.4em;
+}
+.is-upright .hud-depth {
+  display: contents;
+}
+.is-upright .hud-depth > * {
+  position: absolute;
+}
+.is-upright .hud-depth__num {
+  right: calc(5.1 * var(--u));
+  top: calc(env(safe-area-inset-top, 0px) + 0.45 * var(--u));
+  font-size: 2.5em;
+}
+.is-upright .hud-depth__zone {
+  right: calc(5.1 * var(--u));
+  top: calc(env(safe-area-inset-top, 0px) + 2.75 * var(--u));
+  font-size: 0.92em;
+}
+.is-upright .hud-goal {
+  left: 0.7em;
+  right: 0.7em;
+  top: var(--row3);
+  margin: 0;
+  text-align: center;
+}
+.is-upright .hud-overdrive {
+  left: 0;
+  right: 0;
+  top: calc(var(--head) + 6 * var(--u));
+  text-align: center;
+  font-size: 1.7em;
+}
+.is-upright .hud-purse {
+  left: 0;
+  right: 0;
+  top: var(--row2);
+  padding: 0 0.8em;
+  gap: 1.25em;
+  background: none;
+}
+.is-upright .hud-purse .hud-pause {
+  position: absolute;
+  right: 0.7em;
+  top: -3.95em;
+  width: 3.7em;
+  height: 3.7em;
+}
+.is-upright .hud-weapon {
+  right: 0.7em;
+  top: calc(var(--row2) - 0.15em);
+  padding: 0;
+  background: none;
+}
+.is-upright .hud-weapon .art {
+  width: 2.3em;
+  height: 2.3em;
+}
+.is-upright .hud-weapon p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+/* Over the shaft, just below the saws. */
+.is-upright .hud-quest {
+  left: 0.7em;
+  top: calc(var(--head) + 3.5em);
+}
+.is-upright .hud-flow {
+  right: 0.8em;
+  top: calc(var(--head) + 3.6em);
+}
+.is-upright .hud-combo {
+  right: 0.8em;
+  top: calc(var(--head) + 7.7em);
+}
+.is-upright .hud-comms {
+  left: 0.7em;
+  bottom: auto;
+  top: calc(var(--head) + 6.2em);
+  max-width: 25.5em;
+}
+.is-upright .hud-boss {
+  left: 0.7em;
+  right: 0.7em;
+  top: calc(var(--head) + 3.4em);
+  bottom: auto;
+  width: auto;
+  margin: 0;
+  translate: 0 -1.4em;
+}
+.is-upright .hud-boss.on {
+  translate: 0 0;
+}
+.is-upright .hud-quest:has(~ .hud-boss.on) {
+  opacity: 0;
+}
+.is-upright .hud-boss.on ~ .hud-flow { top: calc(var(--head) + 9.4em); }
+.is-upright .hud-boss.on ~ .hud-combo { top: calc(var(--head) + 13.5em); }
+.is-upright .hud-boss.on ~ .hud-comms { top: calc(var(--head) + 9.6em); bottom: auto; }
+
+/* The sticks in the corners and the buttons in an arc around each, in reach of the same thumb. */
+.is-upright #touch-controls {
+  inset: 0 0 env(safe-area-inset-bottom, 0px);
+  font-size: var(--pad);
+}
+.is-upright #touch-controls::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(-1 * env(safe-area-inset-bottom, 0px));
+  height: 34em;
+  background: linear-gradient(180deg, transparent, rgb(3 7 9 / 0.62) 55%, rgb(3 7 9 / 0.78));
+}
+.is-upright .touch-zone {
+  width: 50%;
+  height: 46em;
+}
+.is-upright .touch-btn--jump { right: 1.4em; bottom: 18.9em; }
+.is-upright .touch-btn--grapple { right: 14.6em; bottom: 15.6em; }
+.is-upright .touch-btn--dash { left: 1.7em; right: auto; bottom: 18.8em; width: 7.8em; height: 7.8em; }
+.is-upright .touch-btn--chrono { left: 14.1em; bottom: 16em; }
+.is-upright .touch-btn--slam { left: 50%; bottom: 3.6em; margin-left: -3.5em; }
+
 /* ---------------------------------------------------------------- Toasts */
 #toasts {
   position: fixed;
@@ -747,6 +902,29 @@
 }
 .in-run:not(.menu-open) #toasts {
   bottom: 22vh;
+}
+/* Upright: above Vex, never over the way down. */
+.is-upright.in-run:not(.menu-open) #toasts {
+  --from: 6.2;
+  top: calc(var(--head) + var(--from) * var(--u));
+  bottom: auto;
+  left: calc(0.7 * var(--u));
+  right: auto;
+  justify-items: start;
+  font-size: var(--u);
+}
+.is-upright.in-run:not(.menu-open):has(.hud-comms.on) #toasts { --from: 12.9; }
+.is-upright.in-run:not(.menu-open):has(.hud-boss.on) #toasts { --from: 9.6; }
+.is-upright.in-run:not(.menu-open):has(.hud-boss.on):has(.hud-comms.on) #toasts { --from: 16.3; }
+.is-upright.in-run:not(.menu-open) .toast {
+  gap: 0.6em;
+  min-width: 0;
+  max-width: 25.5em;
+  padding: 0.4em 0.9em 0.55em 0.5em;
+}
+.is-upright.in-run:not(.menu-open) .toast__icon {
+  width: 3.2em;
+  height: 3.2em;
 }
 /* Menus and reports keep their buttons along the lower edge, so there the messages move up. */
 .menu-open #toasts,
@@ -869,6 +1047,10 @@
   bottom: 4vh;
   max-width: min(30rem, 80vw);
   transform: translateX(-50%);
+}
+.is-upright .coach--shaft {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28 * var(--pad));
+  max-width: 92vw;
 }
 .is-coached {
   outline: 3px solid #f3efe2;

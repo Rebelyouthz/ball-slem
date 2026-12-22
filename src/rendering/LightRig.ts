@@ -45,9 +45,14 @@ export class LightRig {
   private comboLight: [number, number, number] = [0, 0.95, 0];
 
   constructor() {
+    this.resize();
+    this.ctx = this.canvas.getContext('2d')!;
+  }
+
+  /** One shadow pixel covers two by two units of the stage. */
+  resize(): void {
     this.canvas.width = W / 2;
     this.canvas.height = H / 2;
-    this.ctx = this.canvas.getContext('2d')!;
   }
 
   private lag = 0;

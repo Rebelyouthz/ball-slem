@@ -3,6 +3,7 @@ import { slimeware } from '../slimeware/SlimewareSystem';
 import { FullPlayerStats, rpg } from './Progression';
 import { saveStore } from './SaveStore';
 import type { SlimeClassId } from './catalog/Species';
+import { startingHp } from './Vitality';
 
 /** The numbers a player cares about between dives, worked out by the same code the game uses. */
 export interface VexSheet {
@@ -37,7 +38,7 @@ export function readSheet(): VexSheet {
   const damage = stats.weaponDmg;
   const shotsPerSecond = 1 / stats.fireInterval;
   return {
-    hp: (saveStore.data.selectedClass === 'obsidian' ? 135 : 100) + saveStore.getMetaLevel('meta_hp') * 15 + saveStore.getBuildingBonus('genelab'),
+    hp: startingHp(),
     lives: 1 + saveStore.getMetaLevel('meta_lives'),
     jump: (stats.jumpVel / BASE_JUMP) ** 2 * 100,
     speed: (stats.moveSpeed / BASE_SPEED) * 100,

@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { H } from '../../core/Constants';
+import { CLEAR_H } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
@@ -78,8 +78,11 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       rpg.hp = rpg.maxHp;
       slimeware.overheat = 0;
       p.invulnTimer = 2.2;
-      p.y = Math.max(195, Math.min(H * 0.48, p.y));
-      p.vy = -310;
+      // Away from what killed: down when it was the ceiling, which also waits for a moment.
+      const above = p.y < 195;
+      p.y = Math.max(195, Math.min(CLEAR_H * 0.48, p.y));
+      p.vy = above ? 260 : -310;
+      if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
       fx.spawnText(p.x, p.y - 44, rpg.lives === 1 ? 'Reservkärna: 1 liv kvar' : `Reservkärna: ${rpg.lives} liv kvar`, '#ffbe3b', 20);
     } else {

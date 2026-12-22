@@ -29,6 +29,7 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { readyQuests, TitleScreen } from './screens/TitleScreen';
 import { Toasts } from './Toasts';
 import { coach } from './TutorialCoach';
+import { HP } from '../rpg/Vitality';
 
 /** Seconds a screen that opens in the middle of a fight ignores presses meant for the game. */
 const INPUT_GUARD = 0.35;
@@ -287,6 +288,11 @@ export class UIController implements UiHost {
     }
   }
 
+  /** The phone was turned in the middle of a dive. The thumbs have to find their places first. */
+  screenTurned(): void {
+    if (this.sim.mode === 'playing' && !this.isScreenOpen()) this.togglePause();
+  }
+
   continueEndlessMode(): void {
     this.close();
     this.sim.mode = 'playing';
@@ -342,8 +348,8 @@ export class UIController implements UiHost {
         accentColor: '#3df2a0',
         tier: 'epic',
         stats: [
-          { tone: 'up', text: '+6 max HP' },
-          { tone: 'up', text: '+24 HP läkning' },
+          { tone: 'up', text: `+${HP.level} max HP` },
+          { tone: 'up', text: `+${HP.levelHeal} HP läkning` },
         ],
       });
       return;
