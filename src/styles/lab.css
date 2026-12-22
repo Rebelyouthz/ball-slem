@@ -870,6 +870,70 @@
   color: #241301;
   font-weight: 800;
 }
+.tricks {
+  display: grid;
+  grid-template-columns: minmax(16rem, 23rem) minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+.tricks__side {
+  position: sticky;
+  top: 0;
+  padding: 0.8rem 1rem 1rem;
+}
+.tricks__side p b {
+  font-size: 1.6rem;
+}
+.tricks__stage {
+  aspect-ratio: 11 / 10;
+  max-height: 58vh;
+  margin: 0 auto 0.6rem;
+}
+.tricks__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tricks__tip {
+  margin-top: 0.3rem;
+  color: var(--text-2);
+}
+.tricks section:not(:first-child) .section-title {
+  margin-top: 1.3rem;
+}
+.tricks__list {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+}
+.trick {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.9rem 0.65rem;
+  text-align: left;
+  border-radius: var(--r-m);
+  background: linear-gradient(180deg, #18242d, #10191f);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.trick:hover {
+  background: linear-gradient(180deg, #20303b, #141f26);
+}
+.trick b {
+  font: 700 1.2rem/1.2 var(--font-display);
+}
+.trick span {
+  font-size: 0.92rem;
+  color: var(--text-2);
+}
+.trick small {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.trick.is-done b,
+.trick.is-done small {
+  color: var(--accent);
+}
+
 .beast,
 .set,
 .relic {

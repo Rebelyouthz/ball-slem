@@ -125,6 +125,23 @@ export class SlimeActor {
     s.trickDir = dir;
   }
 
+  /** Back on the floor at once, with whatever was going on called off. */
+  settle(): void {
+    const s = this.state;
+    this.hopY = 0;
+    this.hopV = 0;
+    s.trick = null;
+    s.grappleActive = false;
+    s.dashTimer = 0;
+    s.vx = 0;
+  }
+
+  /** Puts Vex at a height above the floor, optionally moving up at `speed`. */
+  liftTo(height: number, speed = 0): void {
+    this.hopY = Math.max(0.01, height);
+    this.hopV = speed;
+  }
+
   update(dt: number): void {
     const s = this.state;
     this.time += dt;

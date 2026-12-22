@@ -420,6 +420,8 @@ export interface PersistentSaveData {
   unlockedLoginDays: number;
   claimedLoginDays: number[];
   bestiary: Record<string, number>;
+  /** How many times each move has been done, by trick id. */
+  tricks: Record<string, number>;
   /** Built level (0-3) per building at the shaft mouth. */
   settlement: Partial<Record<BuildingId, number>>;
   tutorialsSeen: string[];
@@ -472,6 +474,7 @@ export class SaveManager {
     unlockedLoginDays: 1,
     claimedLoginDays: [],
     bestiary: {},
+    tricks: {},
     settlement: {},
     tutorialsSeen: [],
     settings: {
@@ -624,6 +627,13 @@ export class SaveManager {
       changed = true;
     }
     if (changed) this.saveSoon();
+  }
+
+  /** Returns true the first time a move is ever done. */
+  recordTrick(id: string): boolean {
+    const n = (this.data.tricks[id] = (this.data.tricks[id] || 0) + 1);
+    this.saveSoon();
+    return n === 1;
   }
 
   recordKill(enemyType: string): void {

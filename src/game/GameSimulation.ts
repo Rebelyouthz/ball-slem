@@ -1743,6 +1743,7 @@ export class GameSimulation {
     if (!res) return null;
     const { trick } = res;
     p.flipTimer = trick.time;
+    saveStore.recordTrick(trick.id);
     this.score += res.points * (rpg.feverTimer > 0 ? 2 : 1);
     sfx.playTrick(trick.tier, perfect, p.x);
     // A stomp already says what happened where the enemy was.

@@ -6,7 +6,7 @@ import type { Paperdoll } from './Paperdoll';
 import type { Toasts } from './Toasts';
 
 export type LabTab = 'base' | 'meta' | 'armory' | 'ripper' | 'classes' | 'story' | 'rewards';
-export type CodexTab = 'trophies' | 'bestiary' | 'relics';
+export type CodexTab = 'trophies' | 'tricks' | 'bestiary' | 'relics';
 
 /** What a screen may ask of the interface around it. */
 export interface UiHost {

@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { FLOW_TIERS, TRICKS, TrickTrigger } from '../../game/Tricks';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { RELIC_CATALOG, saveStore, TAG_SET_BONUSES } from '../../rpg/Progression';
 import { getRelicStatLines } from '../../rpg/StatLines';
@@ -10,9 +11,12 @@ import { hints, key, loot, num, statList } from '../html';
 import { icon, IconName } from '../Icons';
 import { bossPortrait, enemyPortrait } from '../Portraits';
 import { CodexTab, Screen, UiHost } from '../Screen';
+import { TIER_COLORS } from '../../rendering/vex/shared';
+import { TrickStage } from '../TrickStage';
 
 const TABS: readonly { id: CodexTab; label: string; icon: IconName }[] = [
   { id: 'trophies', label: 'Troféer', icon: 'trophy' },
+  { id: 'tricks', label: 'Trick', icon: 'sparkle' },
   { id: 'bestiary', label: 'Fiender', icon: 'skull' },
   { id: 'relics', label: 'Reliker', icon: 'relic' },
 ];
@@ -26,10 +30,29 @@ const BOSS_TIPS: readonly string[] = [
   'Allt på en gång. Använd krom, lina, dynamit och Overdrive tillsammans.',
 ];
 
+const HOW: Record<TrickTrigger, string> = {
+  stomp: 'Studsa på en fiende',
+  perfect: 'Håll hopp när du studsar på en fiende',
+  bounce: 'Studsmatta, isnät eller explosion',
+  double: 'Dubbelhopp',
+  wall: 'Hopp från väggen',
+  swing: 'Vänd längst ut på linan',
+  release: 'Släpp linan på väg upp',
+  dash: 'Dash',
+  roll: 'Landa med fart i sidled',
+};
+const TIERS: readonly { name: string; when: string }[] = [
+  { name: 'Alltid', when: 'Från första hoppet' },
+  { name: 'Varm', when: `${FLOW_TIERS[1]} % flyt eller combo x5` },
+  { name: 'Het', when: `${FLOW_TIERS[2]} % flyt eller combo x10` },
+  { name: 'I zonen', when: `${FLOW_TIERS[3]} % flyt eller combo x14` },
+];
+
 /** Everything found so far: trophies to cash in, enemies to learn and relics to look up. */
 export class CodexScreen extends Screen {
   readonly opaque = true;
   private current: CodexTab = 'trophies';
+  private stage = new TrickStage();
 
   constructor(host: UiHost) {
     super(host, 'codex-screen');
@@ -61,9 +84,10 @@ export class CodexScreen extends Screen {
         <h1 class="lab-bar__title">Arkivet</h1>
       </header>
       <main class="codex__body scroll" role="tabpanel">${
-        this.current === 'trophies' ? this.trophies() : this.current === 'bestiary' ? this.bestiary() : this.relics()
+        this.current === 'trophies' ? this.trophies() : this.current === 'tricks' ? this.tricks() : this.current === 'bestiary' ? this.bestiary() : this.relics()
       }</main>
       ${hints(['nav', 'Bläddra'], ['tabNext', 'Nästa flik'], ['back', 'Tillbaka'])}`;
+    if (this.current === 'tricks') this.stage.mount(this.el.querySelector<HTMLElement>('.tricks__stage')!);
     if (same) this.el.querySelector<HTMLElement>('.codex__body')!.scrollTop = at;
   }
 
@@ -84,6 +108,32 @@ export class CodexScreen extends Screen {
             <span class="trophy__medal">${trophyArt(a)}</span><span class="trophy__text"><b>${a.title}</b><span>${a.desc}</span></span>${ready ? '<span class="chip chip--ready">Hämta</span>' : got ? icon('check') : loot(sum.gold, sum.shards)}</button>`;
         })
         .join('')}</div>`;
+  }
+
+  private tricks(): string {
+    const done = saveStore.data.tricks;
+    const found = TRICKS.filter((t) => done[t.id]).length;
+    return `<div class="tricks">
+      <aside class="tricks__side plate"><div class="tricks__stage"></div>
+        <p><b class="num">${found}/${TRICKS.length}</b> trick gjorda</p>
+        <p class="tricks__tip">Variera dig och håll farten uppe. Samma trick igen ger halva poängen, rätt timing ger mer.</p></aside>
+      <div>${TIERS.map(
+        (tier, i) => `<section style="--accent:${TIER_COLORS[i]}"><h3 class="section-title">${tier.name}<small>${tier.when}</small></h3>
+          <div class="tricks__list">${TRICKS.filter((t) => t.tier === i)
+            .map((t) => {
+              const n = done[t.id] ?? 0;
+              return `<button type="button" class="trick${n ? ' is-done' : ''}" data-act="trick" data-arg="${t.id}" data-nav="k-${t.id}"><b>${t.name}</b><span>${HOW[t.on[0]]}</span><small class="num">${n ? `${num(n)} gjorda` : 'Inte gjord än'}</small></button>`;
+            })
+            .join('')}</div></section>`
+      ).join('')}</div></div>`;
+  }
+
+  focus(el: HTMLElement): void {
+    if (el.dataset.act === 'trick') this.stage.show(el.dataset.arg!);
+  }
+
+  update(dt: number): void {
+    if (this.current === 'tricks') this.stage.update(dt);
   }
 
   private bestiary(): string {
@@ -129,6 +179,7 @@ export class CodexScreen extends Screen {
       sfx.playUiMove();
       this.setTab(arg as CodexTab);
     }
+    if (act === 'trick') this.stage.show(arg, true);
     if (act === 'claim') {
       const sum = claimTrophies(arg || undefined);
       if (!sum.count) return;

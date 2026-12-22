@@ -145,7 +145,7 @@ export class VexPose {
     way: number,
     near: boolean | null
   ): void {
-    const parts = 11;
+    const parts = 8;
     const reach = 1.9;
     const upright = ry > rx;
     for (let i = 0; i < parts; i++) {

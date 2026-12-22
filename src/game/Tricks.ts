@@ -48,6 +48,7 @@ export const TRICKS: readonly TrickDef[] = [
   def('pirouette', 'Piruett', 0, ['stomp', 'bounce', 'double'], 0.46, [0, 1, 0]),
   def('wallflip', 'Väggvolt', 0, ['wall'], 0.48, [-1, 0, 0], 'none', 'hang'),
   def('sling', 'Slängvolt', 0, ['release'], 0.54, [1, 0, 0], 'comet'),
+  def('backsling', 'Bakåtkast', 0, ['release'], 0.54, [-1, 0, 0], 'none', 'hang'),
   // Warmed up
   def('screw', 'Skruvvolt', 1, ['stomp', 'perfect', 'bounce', 'double'], 0.58, [1, 1, 0]),
   def('double', 'Dubbelvolt', 1, ['perfect', 'bounce'], 0.62, [2, 0, 0], 'ball'),

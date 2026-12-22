@@ -25,6 +25,7 @@ npm run dev
 | `src/game` | Spelregler. `GameSimulation` räknar, men ritar ingenting |
 | `src/world` | Hur schaktet byggs och hur plattformar läggs utan att krocka |
 | `src/rendering` | `WorldRenderer` ritar ett dyk, `SurfaceScene` ritar basen, `WebGLPostFX` lägger ljus och glöd |
+| `src/rendering/vex` | Vex ansikte, vilorörelser, poser och spår |
 | `src/rendering/world` | Bakgrund, väggar, plattformar och föremål. Allt målas ihop en gång och kopieras sedan |
 | `src/rpg`, `src/slimeware` | Uppgraderingar, hus, uppdrag, vapen och implantat |
 | `src/ui` | Skärmar, HUD, navigering, live-vyn av Vex |
@@ -35,6 +36,10 @@ npm run dev
 ## Lägga till en bild
 
 Lägg en `.webp` i `src/assets/art/items`, `cards` eller `world` och använd filnamnet som id: `art('mitt_id')` i menyer, `drawStamp(ctx, 'mitt_id', 48, x, y)` i schaktet.
+
+## Lägga till ett trick
+
+Lägg en rad i `src/game/Tricks.ts`: id, namn, nivå 0–3, vad som utlöser det, längd, antal hela varv, form och tempo. Det dyker upp i spelet och i trickboken i Arkivet av sig självt. Lägre nivåer kommer alltid, högre kräver flyt eller combo.
 
 ## Prestanda, att hålla fast vid
 
