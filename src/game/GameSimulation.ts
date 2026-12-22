@@ -6,6 +6,10 @@ import { cam } from '../rendering/Camera2D';
 import { sprites, rrect } from '../rendering/AssetFactory';
 import { WebGLPostFX, GpuPointLight, MAX_GPU_LIGHTS } from '../rendering/WebGLPostFX';
 import { softSlime, SlimeRenderState } from '../physics/SoftBodySlime';
+import type { Mood } from '../rendering/vex/Face';
+import { TIER_COLORS } from '../rendering/vex/shared';
+import { letGo, stepSwing, SWING_SECONDS, throwLine } from './Swing';
+import { TrickDirector, TrickResult, TrickTrigger } from './Tricks';
 import { sfx } from '../audio/AudioEngine';
 import { input } from '../input/InputManager';
 import { slimeware } from '../slimeware/SlimewareSystem';
@@ -146,13 +150,13 @@ export class GameSimulation {
     grappleX: 0,
     grappleY: 0,
     grappleTimer: 0,
+    lineLength: 0,
+    lineTarget: 0,
+    swingDir: 0,
     aimAngle: Math.PI / 2,
     fireCdTimer: 0,
     weaponRecoil: 0,
     flipTimer: 0,
-    flipType: 'normal' as 'normal' | 'hurricane',
-    flipSpeed: 0,
-    spinAngle: 0,
     rollPhase: 0,
     animTime: 0,
     hurtAnim: 0,
@@ -161,8 +165,12 @@ export class GameSimulation {
     squishVx: 0,
     squishVy: 0,
     dripTimer: 0,
-    mouthState: 'happy' as 'happy' | 'grin' | 'o' | 'grit' | 'hurt',
-    eyeBlink: 2.0,
+    mood: null as Mood | null,
+    moodTimer: 0,
+    /** Just touched a wall in the air: which side, and for how much longer a kick counts. */
+    wallTouch: 0,
+    wallTouchTimer: 0,
+    wallKicked: false,
     nucleusX: 0,
     nucleusY: 0,
     // Wetware states: Mitosis Clone, Parasite Mech-Hijack, Katamari Scrap Armor, Mirror Shield
@@ -176,9 +184,10 @@ export class GameSimulation {
     katamariStacks: 0,
     mirrorShieldCd: 0,
     gemLaserCounter: 0,
-    afterimages: [] as { x: number; y: number; color: string; alpha: number }[],
     gooStrands: [] as { ax: number; ay: number; color: string; life: number; maxLife: number }[],
   };
+
+  readonly tricks = new TrickDirector();
 
   public platforms: Platform[] = [];
   public enemies: Enemy[] = [];
@@ -257,7 +266,10 @@ export class GameSimulation {
     p.squishY = 1;
     p.squishVx = 0;
     p.squishVy = 0;
-    p.afterimages = [];
+    p.mood = null;
+    p.wallTouchTimer = 0;
+    p.wallKicked = false;
+    this.tricks.reset();
     p.gooStrands = [];
 
     this.platforms = [];
@@ -425,6 +437,7 @@ export class GameSimulation {
     if (c >= 5 && this.comboMilestoneTier < 1) {
       achievements.unlock('ach_combo5');
       this.comboMilestoneTier = 1;
+      this.feel('triumph', 0.9);
       rpg.gems += 15;
       rpg.addPlasma(35);
       sfx.playComboMilestone(1);
@@ -438,6 +451,7 @@ export class GameSimulation {
     if (c >= 10 && this.comboMilestoneTier < 2) {
       achievements.unlock('ach_combo10');
       this.comboMilestoneTier = 2;
+      this.feel('triumph', 0.9);
       this.addFever(40);
       this.runShardsEarned += 3;
       saveStore.addCoreShards(3);
@@ -453,6 +467,7 @@ export class GameSimulation {
     if (c >= 18 && this.comboMilestoneTier < 3) {
       achievements.unlock('ach_combo18');
       this.comboMilestoneTier = 3;
+      this.feel('triumph', 0.9);
       rpg.hp = Math.min(rpg.maxHp, rpg.hp + 30);
       rpg.sp += 1;
       sfx.playComboMilestone(3);
@@ -467,6 +482,7 @@ export class GameSimulation {
     if (c >= 25 && this.comboMilestoneTier < 4) {
       achievements.unlock('ach_combo25');
       this.comboMilestoneTier = 4;
+      this.feel('triumph', 0.9);
       rpg.lives += 1;
       sfx.playComboMilestone(4);
       sfx.playFeverFanfare();
@@ -641,6 +657,7 @@ export class GameSimulation {
       this.depth >= this.prevBestDepthAtRunStart
     ) {
       this.passedBestRecordThisRun = true;
+      this.feel('stars', 1.4);
       this.awardGold(25);
       sfx.playDopamineReward('epic');
       cam.kickZoom(1.06);
@@ -955,8 +972,7 @@ export class GameSimulation {
             fx.spawnText(pr.x, pr.y - 26, 'Tänd', '#f97316', 15);
             if (p.vy > 40) {
               p.vy = -460;
-              p.flipTimer = 0.44;
-              p.flipSpeed = 14;
+              this.trick('bounce');
             }
           }
         } else {
@@ -1105,20 +1121,7 @@ export class GameSimulation {
     if (input.consumePress('grapple')) {
       this.tryStickyGrapple(stats);
     }
-    if (p.grappleActive) {
-      p.grappleTimer -= dt;
-      const dx = p.grappleX - p.x;
-      const dy = p.grappleY - p.y;
-      const d = Math.hypot(dx, dy) || 1;
-      p.vx += (dx / d) * 2900 * dt + moveX * 650 * dt;
-      p.vy += (dy / d) * 2900 * dt;
-      if (!input.isHeld('grapple') || p.grappleTimer <= 0 || d < 38) {
-        p.grappleActive = false;
-        p.vy = Math.min(p.vy, -stats.jumpVel * 0.86);
-        p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
-        sfx.playJump(1.25, p.x);
-      }
-    }
+    if (p.grappleActive) this.swing(dt, stats, moveX);
 
     // ★ ACTIVE FORM-WEAVING 2: CHRONO-PARRY / KATAMARI BURST [RB / F] ★
     if (input.consumePress('chrono')) {
@@ -1157,6 +1160,7 @@ export class GameSimulation {
           achievements.unlock('ach_parry');
           if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
           this.hitstop = 0.055;
+          this.feel('cool', 0.9);
           fx.spawnText(p.x, p.y - 44, parried > 1 ? `Parerat x${parried}` : 'Parerat', '#fde047', 20);
         } else {
           fx.spawnText(p.x, p.y - 34, 'Tiden saktar in', '#fde047', 16);
@@ -1210,6 +1214,7 @@ export class GameSimulation {
         p.vy = Math.sin(p.dashAngle) * stats.dashSpeed * 0.88;
         if (Math.sin(p.dashAngle) > 0.35) p.waveDashWindow = 0.24; // Ready for Celeste Wave-Dash on touchdown!
         this.impulseSquish(1.46, 0.64);
+        this.trick('dash');
         sfx.playDash(p.x, false);
         cam.addTrauma(0.22);
         cam.kickDir(-Math.cos(p.dashAngle) * 7, -Math.sin(p.dashAngle) * 5);
@@ -1361,8 +1366,14 @@ export class GameSimulation {
 
         // Static Gel Capacitor Relic: fires chain lightning on jump!
         if (rpg.hasRelic('rel_static')) this.fireChainLightning(p.x, p.y, stats.weaponDmg * 1.5);
-      } else if ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) {
-        const wDir = p.wallStick !== 0 ? p.wallStick : p.lastWallDir;
+      } else if (
+        ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) ||
+        // In good flow Vex can kick off a wall without the implant, once per time in the air.
+        (this.tricks.tier >= 1 && p.wallTouchTimer > 0 && !p.wallKicked)
+      ) {
+        const wDir = p.wallStick !== 0 ? p.wallStick : p.wallTouchTimer > 0 ? p.wallTouch : p.lastWallDir;
+        p.wallKicked = true;
+        p.wallTouchTimer = 0;
         this.spawnGooStrand(p.x + wDir * p.r, p.y, '#34d399');
         p.vy = -stats.jumpVel * 0.98;
         p.vx = -wDir * stats.moveSpeed * 1.2;
@@ -1371,6 +1382,8 @@ export class GameSimulation {
         p.jumpBuffer = 0;
         p.meteorSlamActive = false;
         this.impulseSquish(0.7, 1.38);
+        p.facing = -wDir;
+        this.trick('wall');
         sfx.playJump(1.18, p.x);
         fx.spawnParticles(p.x, p.y, 12, '#34d399', 165, 4, 320);
       } else if (stats.hasDoubleJump && p.doubleJumpsLeft > 0) {
@@ -1378,9 +1391,7 @@ export class GameSimulation {
         p.doubleJumpsLeft--;
         p.jumpBuffer = 0;
         p.meteorSlamActive = false;
-        p.flipTimer = 0.44;
-        p.flipType = 'normal';
-        p.flipSpeed = 16;
+        this.trick('double');
         this.impulseSquish(0.74, 1.34);
         sfx.playJump(1.28, p.x);
         fx.spawnShockwave(p.x, p.y + 10, '#ffbe3b', 56);
@@ -1400,6 +1411,8 @@ export class GameSimulation {
 
       if (p.x - p.r < SHAFT_L) {
         p.x = SHAFT_L + p.r;
+        p.wallTouch = -1;
+        p.wallTouchTimer = 0.16;
         if (sw.hasIceGrip && moveX < -0.1) {
           p.wallStick = -1;
           p.lastWallDir = -1;
@@ -1410,6 +1423,8 @@ export class GameSimulation {
         p.vx = Math.max(0, p.vx * -0.18);
       } else if (p.x + p.r > SHAFT_R) {
         p.x = SHAFT_R - p.r;
+        p.wallTouch = 1;
+        p.wallTouchTimer = 0.16;
         if (sw.hasIceGrip && moveX > 0.1) {
           p.wallStick = 1;
           p.lastWallDir = 1;
@@ -1553,9 +1568,7 @@ export class GameSimulation {
                 p.vy = -stats.jumpVel * 1.44;
                 p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
                 p.meteorSlamActive = false;
-                p.flipTimer = 0.58;
-                p.flipType = 'normal';
-                p.flipSpeed = 16;
+                this.trick('bounce');
                 this.impulseSquish(0.64, 1.46);
                 pl.bounceSquish = 1.0;
                 sfx.playJump(1.48, p.x);
@@ -1569,6 +1582,11 @@ export class GameSimulation {
 
               p.y = surfY - p.r;
               if (!p.onGround && p.vy > 130) {
+                this.tricks.land();
+                // Coming in fast and sideways, Vex rolls and keeps the speed.
+                const rolls = p.vy > 300 && Math.abs(p.vx) > 200 && this.trick('roll') !== null;
+                if (rolls) p.vx *= 1.12;
+                else if (p.vy > 620 && !p.mood) this.feel('strain', 0.24);
                 this.impulseSquish(1.4, 0.64);
                 sfx.playSquish(0.95, 0.18, p.x);
                 this.addSurfaceDecal(pl, p.x, 'rgba(46,247,159,0.88)', false);
@@ -1601,6 +1619,7 @@ export class GameSimulation {
       p.coyoteTimer = rpg.hasSkill('k2') ? 0.2 : 0.125;
       p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
       p.flipTimer = 0;
+      p.wallKicked = false;
 
       if (Math.abs(p.vx) > 25 && Math.random() < 34 * dt) {
         this.addSurfaceDecal(landedPlat, p.x, 'rgba(46,247,159,0.86)', false);
@@ -1656,21 +1675,6 @@ export class GameSimulation {
     p.squishX = Math.max(0.55, Math.min(1.55, p.squishX + p.squishVx * dt));
     p.squishY = Math.max(0.55, Math.min(1.55, p.squishY + p.squishVy * dt));
 
-    // Sandevistan Rainbow / Overdrive Afterimages
-    if (p.dashTimer > 0 || p.flipType === 'hurricane' || rpg.feverTimer > 0 || p.chronoFieldTimer > 0) {
-      const rainbow = ['#ff3358', '#ffbe3b', '#2ef79f', '#38e8ff', '#c074ff'][Math.floor(this.time * 28) % 5];
-      p.afterimages.push({
-        x: p.x,
-        y: p.y,
-        color: p.chronoFieldTimer > 0 && sw.hasSandevistan ? rainbow : rpg.feverTimer > 0 ? '#fde047' : '#38e8ff',
-        alpha: 0.56,
-      });
-      if (p.afterimages.length > 9) p.afterimages.shift();
-    }
-    for (let i = p.afterimages.length - 1; i >= 0; i--) {
-      p.afterimages[i].alpha -= dt * 2.8;
-      if (p.afterimages[i].alpha <= 0) p.afterimages.splice(i, 1);
-    }
     for (let i = p.gooStrands.length - 1; i >= 0; i--) {
       p.gooStrands[i].life -= dt;
       if (p.gooStrands[i].life <= 0) p.gooStrands.splice(i, 1);
@@ -1699,19 +1703,11 @@ export class GameSimulation {
     p.nucleusY += (-p.vy * 0.012 - p.nucleusY) * Math.min(1, dt * 10);
     p.animTime += dt * 18;
     p.rollPhase += p.vx * dt * 0.085;
-    if (p.flipTimer > 0) {
-      p.flipTimer -= dt;
-      p.spinAngle += p.flipSpeed * dt;
-      if (p.flipTimer <= 0) p.flipType = 'normal';
-    } else p.spinAngle = 0;
-
-    p.eyeBlink -= dt;
-    if (p.eyeBlink < -0.14) p.eyeBlink = 2.2 + Math.random() * 3.0;
-    if (p.hurtAnim > 0) p.mouthState = 'hurt';
-    else if (p.flipTimer > 0 || this.combo >= 3 || rpg.feverTimer > 0) p.mouthState = 'grin';
-    else if (p.vy > 390 || p.y < CEIL_SPIKE_H + 100) p.mouthState = 'o';
-    else if (p.meteorSlamActive || Math.abs(p.vx) > 240) p.mouthState = 'grit';
-    else p.mouthState = 'happy';
+    p.flipTimer = Math.max(0, p.flipTimer - dt);
+    p.wallTouchTimer = Math.max(0, p.wallTouchTimer - dt);
+    if (p.mood && (p.moodTimer -= dt) <= 0) p.mood = null;
+    this.tricks.warm(this.combo);
+    this.tricks.update(dt, p.onGround);
   }
 
   private updateAimAngle(): void {
@@ -1738,6 +1734,67 @@ export class GameSimulation {
       }
     }
     p.aimAngle = bestAng;
+  }
+
+  /** Something happened that a move fits. Picks one, pays for it and shows its name. */
+  private trick(trigger: TrickTrigger, perfect = false): TrickResult | null {
+    const p = this.player;
+    const res = this.tricks.start(trigger, Math.abs(p.vx) > 40 ? p.vx : p.facing, perfect);
+    if (!res) return null;
+    const { trick } = res;
+    p.flipTimer = trick.time;
+    this.score += res.points * (rpg.feverTimer > 0 ? 2 : 1);
+    sfx.playTrick(trick.tier, perfect, p.x);
+    // A stomp already says what happened where the enemy was.
+    if ((trick.tier > 0 || perfect) && trigger !== 'stomp' && trigger !== 'perfect' && trigger !== 'dash') {
+      // Below: Vex is on the way up and would cover it.
+      fx.spawnText(p.x, p.y + 52, perfect ? `Perfekt ${trick.name.toLowerCase()}` : trick.name, TIER_COLORS[trick.tier], 14 + trick.tier * 2);
+    }
+    // Good movement keeps a chain alive, but never starts one.
+    if (this.combo > 0) this.comboTimer = Math.min(this.stats.comboDur, this.comboTimer + 0.5 + trick.tier * 0.25);
+    if (trick.tier === 3) cam.kickZoom(1.03);
+    return res;
+  }
+
+  /** Shows a feeling on Vex's face for a while. */
+  private feel(mood: Mood, seconds: number): void {
+    this.player.mood = mood;
+    this.player.moodTimer = seconds;
+  }
+
+  private swing(dt: number, stats: ReturnType<typeof rpg.getStats>, push: number): void {
+    const p = this.player;
+    p.grappleTimer -= dt;
+    const along = stepSwing(p, dt, push);
+    const out = Math.abs(p.x - p.grappleX) > Math.abs(p.y - p.grappleY) * 0.5;
+    // Turning around far out on the arc is time for a twirl.
+    if (p.swingDir !== 0 && Math.sign(along) !== p.swingDir && out && p.y > p.grappleY) this.trick('swing');
+    if (Math.abs(along) > 40) p.swingDir = Math.sign(along);
+
+    const age = SWING_SECONDS - p.grappleTimer;
+    const jump = p.jumpBuffer > 0;
+    const landed = p.onGround && age > 0.3;
+    if (!jump && !landed && input.isHeld('grapple') && p.grappleTimer > 0 && p.grappleY > CEIL_SPIKE_H + 14) return;
+
+    p.grappleActive = false;
+    p.jumpBuffer = 0;
+    p.wallKicked = false;
+    p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+    const perfect = letGo(p, stats.jumpVel, stats.moveSpeed);
+    p.onGround = false;
+    p.coyoteTimer = 0;
+    this.impulseSquish(0.7, 1.4);
+    sfx.playJump(perfect ? 1.45 : 1.25, p.x);
+    const res = age > 0.16 || perfect ? this.trick('release', perfect) : null;
+    if (!perfect || !res) return;
+    fx.spawnShockwave(p.x, p.y, TIER_COLORS[res.trick.tier], 88);
+    this.feel('stars', 0.5);
+    input.rumble(0.3, 0.6, 90);
+    // The same throw over and over does not build a chain.
+    if (this.combo > 0 && res.variety >= 1) {
+      this.combo++;
+      this.checkComboMilestones();
+    }
   }
 
   private tryStickyGrapple(stats: ReturnType<typeof rpg.getStats>): void {
@@ -1788,9 +1845,9 @@ export class GameSimulation {
     }
     if (bestD < 290) {
       p.grappleActive = true;
-      p.grappleX = bestX;
-      p.grappleY = bestY;
-      p.grappleTimer = 0.55;
+      throwLine(p, bestX, bestY);
+      p.grappleTimer = SWING_SECONDS;
+      p.swingDir = 0;
       p.meteorSlamActive = false;
       sfx.playSquish(1.4, 0.22, p.x);
       input.rumble(0.2, 0.4, 70);
@@ -2030,9 +2087,7 @@ export class GameSimulation {
         if (e.hp < 9000) e.hp = 9999;
         if (dist < p.r + e.r && p.vy > 20) {
           p.vy = -stats.jumpVel * 1.12;
-          p.flipTimer = 0.62;
-          p.flipType = 'hurricane';
-          p.flipSpeed = 26;
+          this.trick('perfect', true);
           rpg.addPlasma(40);
           sfx.playStomp(3, true, e.x);
           fx.spawnSlash(e.x, e.y, '#38e8ff', 130);
@@ -2222,23 +2277,13 @@ export class GameSimulation {
             this.slowMoTimer = 0.34;
           }
 
-          // ★ SUPER MARIO BROS HEAD-BOUNCE + FULL 360°/720° ACROBAT FLIPSNURR! ★
           p.y = Math.min(p.y, e.y - e.r - p.r * 0.65);
           p.vy = -(stats.jumpVel * (e.type === 'spore' ? 1.32 : timedFlip ? 1.15 : 0.88));
           p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
           p.meteorSlamActive = false;
-          p.spinAngle = 0;
-          if (timedFlip) {
-            // Blazing 720° Double-Somersault Corkscrew Flipsnurr!
-            p.flipTimer = 0.64;
-            p.flipType = 'hurricane';
-            p.flipSpeed = (Math.PI * 4) / 0.64;
-          } else {
-            // Crisp 360° Front-Flip Mario Somersault!
-            p.flipTimer = 0.44;
-            p.flipType = 'normal';
-            p.flipSpeed = (Math.PI * 2) / 0.44;
-          }
+          p.wallKicked = false;
+          const move = this.trick(timedFlip ? 'perfect' : 'stomp', timedFlip);
+          this.feel(timedFlip ? 'stars' : 'fierce', timedFlip ? 0.55 : 0.3);
           p.jumpBuffer = 0;
           this.impulseSquish(1.44, 0.58);
           p.invulnTimer = Math.max(p.invulnTimer, 0.25);
@@ -2266,10 +2311,10 @@ export class GameSimulation {
             fx.spawnText(e.x, e.y - 42, `Parerat x${this.combo}`, '#fde047', 20);
           } else if (timedFlip) {
             fx.spawnShockwave(e.x, footY, '#ffbe3b', 105);
-            fx.spawnText(e.x, e.y - 38, `Perfekt flip x${this.combo}`, '#ffbe3b', 19);
+            fx.spawnText(e.x, e.y - 38, `${move ? move.trick.name : 'Perfekt'} x${this.combo}`, '#ffbe3b', 19);
           } else {
             fx.spawnShockwave(e.x, footY, '#2ef79f', 64);
-            fx.spawnText(e.x, e.y - 28, `Studs x${this.combo}`, '#2ef79f', 15);
+            fx.spawnText(e.x, e.y - 28, `${move && move.trick.tier > 0 ? move.trick.name : 'Studs'} x${this.combo}`, '#2ef79f', 15);
           }
 
           if (stats.hasShockwave) {
@@ -2419,9 +2464,7 @@ export class GameSimulation {
         if (p.vy > 0 && p.x > web.x1 && p.x < web.x2 && Math.abs(p.y + p.r - web.y) < 16) {
           p.vy = -stats.jumpVel * 1.48;
           p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
-          p.flipTimer = 0.58;
-          p.flipType = 'hurricane';
-          p.flipSpeed = 24;
+          this.trick('bounce');
           web.hp--;
           sfx.playJump(1.4, p.x);
           fx.spawnParticles(p.x, web.y, 12, '#a5f3fc', 180, 3.5, 250);
@@ -2556,9 +2599,8 @@ export class GameSimulation {
         p.vy = -stats.jumpVel * 1.26;
         p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
         p.meteorSlamActive = false;
-        p.flipTimer = 0.74;
-        p.flipType = 'hurricane';
-        p.flipSpeed = 28;
+        this.trick('perfect', true);
+        this.feel('fierce', 0.5);
         p.invulnTimer = Math.max(p.invulnTimer, 0.42);
         this.impulseSquish(1.44, 0.6);
         this.combo += 2;
@@ -2818,9 +2860,7 @@ export class GameSimulation {
           if (pj.kind === 'cryo' && p.vy > 20 && p.y < pj.y + 8) {
             achievements.unlock('ach_icebounce');
             p.vy = -stats.jumpVel * (jumpHeld ? 1.15 : 0.9);
-            p.flipTimer = 0.52;
-            p.flipType = 'hurricane';
-            p.flipSpeed = 24;
+            this.trick('bounce');
             this.combo++;
             this.comboTimer = stats.comboDur;
             sfx.playCrystalBreak(pj.x);
@@ -3041,9 +3081,7 @@ export class GameSimulation {
     const p = this.player;
     if (Math.hypot(p.x - prop.x, p.y - prop.y) < 175) {
       p.vy = -675;
-      p.flipTimer = 0.68;
-      p.flipType = 'hurricane';
-      p.flipSpeed = 25;
+      this.trick('bounce');
       p.invulnTimer = Math.max(p.invulnTimer, 0.4);
     }
   }
@@ -3084,6 +3122,7 @@ export class GameSimulation {
     } else if (pr.type === 'chest_wood') {
       // ★ ALWAYS SHOW FULL REWARD SCREEN ON EVERY CHEST (INCLUDING WOODEN CHESTS!) ★
       pr.opened = true;
+      this.feel('joy', 0.9);
       pr.openAnim = 0;
       rpg.runChestsOpened++;
       saveStore.data.totalChestsOpened = (saveStore.data.totalChestsOpened || 0) + 1;
@@ -3115,6 +3154,7 @@ export class GameSimulation {
       }
       rpg.keys -= reqKeys;
       pr.opened = true;
+      this.feel('joy', 0.9);
       pr.openAnim = 0;
       rpg.runChestsOpened++;
       rpg.runLockedChestsOpened++;
@@ -3259,6 +3299,7 @@ export class GameSimulation {
       fx.spawnShockwave(this.player.x, this.player.y, '#2ef79f', 125);
       fx.spawnText(this.player.x, this.player.y - 40, `Nivå ${rpg.level}`, '#2ef79f', 19);
       // One draft per level. The UI queues them and rolls the cards when each one opens.
+      this.feel('triumph', 1.1);
       bus.emit('levelup:draft', { level: rpg.level });
     }
     bus.emit('hud:dirty', undefined);
@@ -3349,6 +3390,8 @@ export class GameSimulation {
       p.chronoFieldTimer = Math.max(p.chronoFieldTimer, 1.4);
     }
     p.hurtAnim = 0.48;
+    this.tricks.hurt();
+    this.feel('dizzy', 1.35);
     cam.addTrauma(0.68);
     cam.flash('#ff2a55', 0.28);
     cam.chroma = 1.0;
@@ -3510,9 +3553,10 @@ export class GameSimulation {
     s.facing = p.facing;
     s.squishX = p.squishX;
     s.squishY = p.squishY;
-    s.spinAngle = p.spinAngle;
-    s.flipTimer = p.flipTimer;
-    s.flipType = p.flipType;
+    s.trick = this.tricks.current;
+    s.trickT = this.tricks.progress;
+    s.trickDir = this.tricks.dir;
+    s.flow = this.tricks.flow / 100;
     // The look only changes between dives, so twice a second is plenty.
     if (Math.abs(this.time - this.evolution.at) > 0.5) {
       this.evolution.tier = storyRewards.computeVisualEvolutionTier();
@@ -3532,8 +3576,10 @@ export class GameSimulation {
     s.chronoFieldTimer = p.chronoFieldTimer;
     s.feverActive = rpg.feverTimer > 0;
     s.combo = this.combo;
-    s.eyeBlink = p.eyeBlink;
-    s.mouthState = p.mouthState;
+    s.mood = p.mood;
+    s.hp = rpg.hp / rpg.maxHp;
+    s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
+    s.sick = p.onGround && p.groundPlat?.type === 'poison' && s.species !== 'myco';
     s.nucleusX = p.nucleusX;
     s.nucleusY = p.nucleusY;
     s.grappleActive = p.grappleActive;

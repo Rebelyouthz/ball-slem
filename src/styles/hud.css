@@ -346,10 +346,61 @@
   font-weight: 700;
 }
 
+/* ---------------------------------------------------------------- Flow and tricks */
+.hud-flow {
+  right: 1.1em;
+  top: 10.6em;
+  width: 11em;
+  text-align: right;
+  opacity: 0;
+  --flow: #7df0c0;
+}
+.hud-flow.on {
+  opacity: 1;
+}
+.hud-flow[data-tier='1'] { --flow: #38e8ff; }
+.hud-flow[data-tier='2'] { --flow: #ffbe3b; }
+.hud-flow[data-tier='3'] { --flow: #ff7ad9; }
+.hud-flow__move {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.45em;
+  font-weight: 700;
+  text-shadow: 0 0.1em 0.25em #000;
+  transform-origin: 100% 50%;
+}
+.hud-flow__move b {
+  color: var(--flow);
+}
+.hud-flow__bar {
+  height: 0.5em;
+  margin: 0.25em 0;
+  background: rgb(5 9 12 / 0.8);
+  /* Three gaps, right where a new tier of moves opens. */
+  mask: linear-gradient(90deg, #000 25.5%, #0000 0 26.5%, #000 0 55.5%, #0000 0 56.5%, #000 0 83.5%, #0000 0 84.5%, #000 0);
+  border-radius: 0.25em;
+  overflow: hidden;
+}
+.hud-flow__bar i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--v, 0));
+  background: var(--flow);
+}
+.hud-flow__name {
+  font-size: 0.86em;
+  font-weight: 700;
+  color: var(--flow);
+  text-shadow: 0 0.1em 0.25em #000;
+  transform-origin: 100% 50%;
+}
+
 /* ---------------------------------------------------------------- Combo */
 .hud-combo {
   right: 1.1em;
-  top: 11em;
+  top: 14.8em;
   width: 9.2em;
   text-align: right;
   opacity: 0;
@@ -470,6 +521,7 @@
   }
   .hud-comms,
   .hud-boss,
+  .hud-flow,
   .hud-combo {
     transition: opacity 0.22s ease-out, translate 0.32s var(--ease-out), visibility 0.22s;
   }

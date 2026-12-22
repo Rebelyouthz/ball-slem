@@ -128,7 +128,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     art: 'thr_microjets',
     min: 0.8,
     max: 12,
-    text: () => `${key('grapple')} svingar i lyktor, ${key('chrono')} parerar skott och ${key('slam')} krossar golv när du köpt stomp-dash.`,
+    text: () => `${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} krossar golv när du köpt stomp-dash.`,
   },
   tut_shaft_beetle: {
     title: 'Taggar på ryggen',

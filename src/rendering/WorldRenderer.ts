@@ -11,6 +11,8 @@ import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
 import { LightRig } from './LightRig';
 import { WebGLPostFX } from './WebGLPostFX';
+import { TIER_COLORS } from './vex/shared';
+import { VexTrail } from './vex/Trail';
 import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
 import { PlatformArt, layStrip } from './world/PlatformArt';
 import { PropArt } from './world/PropArt';
@@ -31,6 +33,8 @@ const RESOLUTIONS = [1, 1.25, 1.5, 2] as const;
  * Draws a dive: painted world, creatures, Vex and effects on a 2D canvas, then light and lens on
  * the GPU. Reads the simulation and never changes it.
  */
+const GHOST_RAINBOW = ['#ff3358', '#ffbe3b', '#2ef79f', '#38e8ff', '#c074ff'];
+
 export class WorldRenderer {
   private canvas = document.createElement('canvas');
   private ctx = this.canvas.getContext('2d')!;
@@ -149,7 +153,7 @@ export class WorldRenderer {
     if (sim.activeBoss) this.boss(sim.activeBoss);
     this.beams();
     this.projectiles();
-    this.trails(rx, ry);
+    this.trails(rx, ry, frame);
     this.vex(rx, ry);
 
     fx.renderWorld(ctx);
@@ -525,8 +529,11 @@ export class WorldRenderer {
     }
   }
 
-  private trails(rx: number, ry: number): void {
-    const { ctx } = this;
+  private trail = new VexTrail();
+  private trailDepth = 0;
+
+  private trails(rx: number, ry: number, frame: number): void {
+    const { ctx, sim, trail } = this;
     const p = this.sim.player;
     for (const st of p.gooStrands) {
       const k = st.life / st.maxLife;
@@ -538,14 +545,28 @@ export class WorldRenderer {
       ctx.quadraticCurveTo((rx + st.ax) / 2, (ry + st.ay) / 2 + 12, st.ax, st.ay);
       ctx.stroke();
     }
-    for (const a of p.afterimages) {
-      ctx.globalAlpha = a.alpha * 0.45;
-      ctx.fillStyle = a.color;
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, p.r * 0.92, 0, TWO_PI);
-      ctx.fill();
-    }
     ctx.globalAlpha = 1;
+
+    const move = sim.tricks.current;
+    const fever = rpg.feverTimer > 0;
+    const chrono = p.chronoFieldTimer > 0;
+    const scrolled = (sim.depth - this.trailDepth) * 26;
+    this.trailDepth = sim.depth;
+    if (Math.abs(scrolled) > 200) trail.clear();
+    trail.update(sim.mode === 'playing' ? frame : 0, scrolled);
+    if ((move && !p.onGround) || p.dashTimer > 0 || p.grappleActive || p.meteorSlamActive) trail.point(rx, ry);
+    if (p.dashTimer > 0 || fever || chrono || (move && move.tier >= 1) || p.meteorSlamActive) {
+      const color =
+        chrono && sim.stats.sw.hasSandevistan
+          ? GHOST_RAINBOW[Math.floor(sim.time * 28) % GHOST_RAINBOW.length]
+          : fever
+          ? '#fde047'
+          : p.meteorSlamActive
+          ? '#818cf8'
+          : TIER_COLORS[move ? move.tier : 1];
+      trail.ghost(rx, ry, softSlime.pose.angle, p.squishX * 0.94, p.squishY * 0.94, color);
+    }
+    trail.draw(ctx, rx, ry, p.r, p.meteorSlamActive ? '#818cf8' : TIER_COLORS[move ? move.tier : sim.tricks.tier]);
   }
 
   private vex(rx: number, ry: number): void {

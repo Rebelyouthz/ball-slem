@@ -393,7 +393,11 @@ export class UIController implements UiHost {
   // ---------------------------------------------------------------- Input and frame
   private onClick(e: MouseEvent): void {
     const el = (e.target as Element).closest<HTMLElement>('[data-act]');
-    if (!el || this.ceremony.isOpen || this.diving) return;
+    if (this.ceremony.isOpen || this.diving) return;
+    if (!el) {
+      if (this.scene.pokeVex(e.clientX, e.clientY)) sfx.playJump(1.2);
+      return;
+    }
     if (el.dataset.act === 'pause') {
       this.togglePause();
       return;

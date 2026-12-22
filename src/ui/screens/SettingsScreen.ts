@@ -28,7 +28,7 @@ const CONTROLS: readonly [string, string][] = [
   ['dash', 'Dasha åt valfritt håll'],
   ['fire', 'Skjut, rekylen lyfter dig'],
   ['slam', 'Stomp-dash rakt ner'],
-  ['grapple', 'Lina till lyktor och mechar'],
+  ['grapple', 'Lina: svinga, släpp på väg upp'],
   ['chrono', 'Parera skott'],
   ['interact', 'Öppna och använd'],
   ['pause', 'Paus'],

@@ -19,6 +19,8 @@ const COMBO_GOALS: readonly { at: number; text: string }[] = [
   { at: 25, text: '+1 liv' },
 ];
 
+const FLOW_NAMES = ['Flyt', 'Varm', 'Het', 'I zonen'] as const;
+
 const TOUCH: readonly { id: string; label: string; prop: keyof typeof input.touch; action?: ActionName; cls: string }[] = [
   { id: 't-left', label: icon('back'), prop: 'left', cls: 'l1' },
   { id: 't-right', label: icon('next'), prop: 'right', cls: 'l2' },
@@ -74,6 +76,11 @@ export class Hud {
         <button type="button" class="hud-pause" id="btn-pause" data-act="pause" aria-label="Pausa">${icon('pause')}</button>
       </section>
       <section class="hud-weapon"><span data-ref="weaponArt"></span><p><b data-ref="weaponName"></b><small data-ref="weaponMk"></small></p></section>
+      <section class="hud-flow" data-ref="flow">
+        <p class="hud-flow__move" data-ref="flowMove"><span data-ref="flowTrick"></span><b class="num" data-ref="flowPts"></b></p>
+        <div class="hud-flow__bar"><i data-ref="flowBar"></i></div>
+        <p class="hud-flow__name" data-ref="flowName">Flyt</p>
+      </section>
       <section class="hud-combo" data-ref="combo">
         <p class="hud-combo__num num"><small>x</small><b data-ref="comboNum">0</b></p>
         <div class="hud-combo__bar"><i data-ref="comboBar"></i></div>
@@ -231,6 +238,25 @@ export class Hud {
     this.flag('overdrive', 'on', overdrive);
     this.flag('shell', 'fever', overdrive, this.shell);
 
+    const { tricks } = sim;
+    this.flag('flow', 'on', tricks.flow >= 8);
+    if (tricks.flow >= 8) {
+      this.ratio('flowBar', tricks.flow / 100);
+      if (this.last.flowTier !== tricks.tier) {
+        const up = tricks.tier > Number(this.last.flowTier ?? 0);
+        this.last.flowTier = tricks.tier;
+        this.ref.flow.dataset.tier = String(tricks.tier);
+        this.ref.flowName.textContent = FLOW_NAMES[tricks.tier];
+        if (up) this.pulse(this.ref.flowName);
+      }
+      if (this.last.trick !== tricks.serial && tricks.last.points > 0) {
+        this.last.trick = tricks.serial;
+        this.ref.flowTrick.textContent = tricks.last.trick.name;
+        this.ref.flowPts.textContent = `+${tricks.last.points}`;
+        this.pulse(this.ref.flowMove);
+      }
+    }
+
     const combo = sim.combo;
     this.flag('combo', 'on', combo >= 2);
     if (combo >= 2) {
@@ -309,6 +335,7 @@ export class Hud {
     this.shell.classList.remove('fever', 'milestone');
     this.ref.boss.classList.remove('on');
     this.ref.combo.classList.remove('on');
+    this.ref.flow.classList.remove('on');
     this.ref.hp.classList.remove('hit', 'low');
   }
 }

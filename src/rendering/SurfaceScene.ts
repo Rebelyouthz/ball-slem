@@ -178,8 +178,21 @@ export class SurfaceScene {
       return;
     }
     this.dive = { t: 0, dur: 0.72, done };
-    this.vex.state.flipTimer = 1;
+    this.vex.perform('double');
+    this.vex.feel('whee', 2);
     this.vex.poke(-6);
+  }
+
+  /** Is this page position on Vex? If so Vex shows off. */
+  pokeVex(clientX: number, clientY: number): boolean {
+    if (this.dive || !this.canvas.classList.contains('on')) return false;
+    const css = innerWidth / this.canvas.width;
+    const x = (PERCH[0] * this.scale + this.originX) * css;
+    const y = (PERCH[1] * this.scale + this.originY) * css;
+    const reach = 76 * this.scale * css;
+    if (Math.hypot(clientX - x, clientY - (y - reach * 0.8)) > reach) return false;
+    this.vex.play();
+    return true;
   }
 
   /** Page position (CSS px) of a building's sign. */

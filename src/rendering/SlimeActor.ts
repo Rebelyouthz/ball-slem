@@ -1,7 +1,11 @@
+import { TRICKS } from '../game/Tricks';
+import type { Mood } from './vex/Face';
 import { SoftBodySlimeRenderer, SlimeRenderState } from '../physics/SoftBodySlime';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rpg, saveStore } from '../rpg/Progression';
 import { storyRewards } from '../rpg/StoryAndRewards';
+
+const DELIGHTS: readonly Mood[] = ['joy', 'whee', 'stars', 'triumph', 'happy', 'cool'];
 
 /** Far from both shaft walls, so the renderer never draws its wall-grip tendrils. */
 const HOME_X = 600;
@@ -12,10 +16,10 @@ const HOME_Y = 400;
  * the simulation. Used on the title screen and by the paper doll.
  */
 export class SlimeActor {
-  private body = new SoftBodySlimeRenderer();
+  readonly body = new SoftBodySlimeRenderer();
   private stretch = 0;
   private stretchV = 0;
-  private blinkIn = 2;
+  private feeling = 0;
   private hopY = 0;
   private hopV = 0;
   private time = Math.random() * 10;
@@ -30,9 +34,10 @@ export class SlimeActor {
     facing: 1,
     squishX: 1,
     squishY: 1,
-    spinAngle: 0,
-    flipTimer: 0,
-    flipType: 'normal',
+    trick: null,
+    trickT: 0,
+    trickDir: 1,
+    flow: 0,
     evolutionTier: 0,
     pistolMk: 1,
     skillGlow: 0,
@@ -47,8 +52,10 @@ export class SlimeActor {
     chronoFieldTimer: 0,
     feverActive: false,
     combo: 0,
-    eyeBlink: 1,
-    mouthState: 'happy',
+    mood: null,
+    hp: 1,
+    firing: false,
+    sick: false,
     nucleusX: 0,
     nucleusY: 0,
     grappleActive: false,
@@ -95,6 +102,29 @@ export class SlimeActor {
     this.stretchV += 3;
   }
 
+  /** Shows a feeling for a while. Null goes back to normal. */
+  feel(mood: Mood | null, seconds = 1): void {
+    this.state.mood = mood;
+    this.feeling = seconds;
+  }
+
+  /** Poked by a visitor: hops, does a trick and likes it. */
+  play(): void {
+    if (this.airborne) return;
+    this.hop(235);
+    this.perform();
+    this.feel(DELIGHTS[Math.floor(Math.random() * DELIGHTS.length)], 1.5);
+  }
+
+  /** Does a trick by id, or one it did not just do. */
+  perform(id?: string, dir = 1): void {
+    const s = this.state;
+    const pick = TRICKS.find((t) => t.id === id) ?? TRICKS[Math.floor(Math.random() * TRICKS.length)];
+    s.trick = pick === s.trick ? TRICKS[0] : pick;
+    s.trickT = 0;
+    s.trickDir = dir;
+  }
+
   update(dt: number): void {
     const s = this.state;
     this.time += dt;
@@ -119,17 +149,13 @@ export class SlimeActor {
     s.onGround = !this.airborne;
     s.vy = -this.hopV * 0.6;
 
-    this.blinkIn -= dt;
-    if (this.blinkIn < 0) this.blinkIn = 1.8 + Math.random() * 3.4;
-    s.eyeBlink = this.blinkIn < 0.13 ? -1 : 1;
-
+    if (s.mood && (this.feeling -= dt) <= 0) s.mood = null;
     s.nucleusX = Math.cos(this.time * 1.1) * 1.6;
     s.nucleusY = Math.sin(this.time * 1.7) * 1.3 - this.stretch * 10;
     s.weaponRecoil = Math.max(0, s.weaponRecoil - dt * 5);
-    if (s.flipTimer > 0) {
-      s.flipTimer = Math.max(0, s.flipTimer - dt);
-      s.spinAngle += dt * 15;
-      if (s.flipTimer === 0) s.spinAngle = 0;
+    if (s.trick) {
+      s.trickT += dt / s.trick.time;
+      if (s.trickT >= 1) s.trick = null;
     }
     this.body.updateMembrane(Math.min(dt, 1 / 60), s);
   }

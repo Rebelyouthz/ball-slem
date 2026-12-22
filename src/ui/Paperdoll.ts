@@ -71,6 +71,7 @@ export class Paperdoll {
     this.wall.src = wallUrl;
     this.wall.onload = () => (this.backdropKey = '');
     new ResizeObserver(() => this.resize()).observe(canvas);
+    canvas.addEventListener('click', () => this.vex.play());
   }
 
   private resize(): void {
@@ -93,7 +94,7 @@ export class Paperdoll {
     this.links = [];
     this.activeSlot = null;
     this.shots.fill(0);
-    this.vex.state.mouthState = 'happy';
+    this.vex.feel(null);
     this.sync();
     this.resize();
   }
@@ -144,8 +145,8 @@ export class Paperdoll {
     this.burst = 1;
     this.accent = color;
     this.vex.hop(210);
-    this.vex.state.flipTimer = 0.42;
-    this.vex.state.flipType = 'hurricane';
+    this.vex.perform();
+    this.vex.feel('stars', 1.1);
     const c = this.centre();
     for (let i = 0; i < 46; i++) {
       const a = Math.random() * Math.PI * 2;

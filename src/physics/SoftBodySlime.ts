@@ -1,4 +1,5 @@
-import { SHAFT_L, SHAFT_R, CEIL_SPIKE_H } from '../core/Constants';
+import { SHAFT_L, SHAFT_R } from '../core/Constants';
+import type { TrickDef } from '../game/Tricks';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rgba } from '../rendering/GlowSprites';
 import {
@@ -12,12 +13,17 @@ import {
   drawWeapon,
   drawWetware,
 } from '../rendering/SlimeGear';
+import { FaceColors, Mood, VexFace } from '../rendering/vex/Face';
+import { IdleLife } from '../rendering/vex/Idle';
+import { VexPose } from '../rendering/vex/Pose';
+import { FEAR_LINE, pickMood } from '../rendering/vex/pickMood';
+import { TAU } from '../rendering/vex/shared';
 
 /**
  * Vex: a soft body of sprung contour nodes, painted as translucent gel with whatever cyberware
  * is equipped. The same painter draws the shaft, the title screen and the paper doll.
  */
-const NODES = 16;
+const NODES = 20;
 const COS = Float32Array.from({ length: NODES }, (_, i) => Math.cos((i / NODES) * Math.PI * 2));
 const SIN = Float32Array.from({ length: NODES }, (_, i) => Math.sin((i / NODES) * Math.PI * 2));
 
@@ -47,9 +53,13 @@ export interface SlimeRenderState {
   facing: number;
   squishX: number;
   squishY: number;
-  spinAngle: number;
-  flipTimer: number;
-  flipType: 'normal' | 'hurricane';
+  trick: TrickDef | null;
+  /** 0..1 through the trick. */
+  trickT: number;
+  /** 1 or -1, the way the trick turns. */
+  trickDir: number;
+  /** 0..1, how well the dive is flowing. */
+  flow: number;
   evolutionTier: number; // 0 (naked starter) .. 4 (apex cyber-slime!)
   pistolMk?: number;     // 1..5 starter pistol upgrade visual!
   skillGlow?: number;    // 0 (no glow) .. 1 (blazing combo / fever skill aura!)
@@ -64,8 +74,13 @@ export interface SlimeRenderState {
   chronoFieldTimer: number;
   feverActive: boolean;
   combo: number;
-  eyeBlink: number;
-  mouthState: 'happy' | 'grin' | 'o' | 'grit' | 'hurt';
+  /** A feeling that something just caused. Null when nothing did. */
+  mood: Mood | null;
+  /** 0..1 */
+  hp: number;
+  firing: boolean;
+  /** Standing in something nasty. */
+  sick: boolean;
   nucleusX: number;
   nucleusY: number;
   grappleActive: boolean;
@@ -83,20 +98,33 @@ export class SoftBodySlimeRenderer {
   private radVel = new Float32Array(NODES);
   private px = new Float32Array(NODES);
   private py = new Float32Array(NODES);
+  readonly face = new VexFace();
+  readonly pose = new VexPose();
+  readonly idle = new IdleLife();
+
+  constructor() {
+    if (typeof matchMedia === 'function') this.idle.enabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  private faceColors: FaceColors = { skin: '', outline: '', iris: '', irisRight: '', rim: '' };
 
   updateMembrane(dt: number, s: SlimeRenderState): void {
+    this.live(dt, s);
     const speed = Math.hypot(s.vx, s.vy);
     const moveAng = Math.atan2(s.vy, s.vx);
     const wobble = 0.6 + Math.min(1, speed / 400) * 0.9;
     const phase = performance.now() * 0.006;
+    const turned = this.pose.angle;
     for (let i = 0; i < NODES; i++) {
       const a = (i / NODES) * Math.PI * 2;
       const cos = COS[i];
       const sin = SIN[i];
-      let target = Math.cos(a - moveAng) * Math.min(5.2, speed * 0.0062);
-      if (s.onGround) {
+      let target = Math.cos(a + turned - moveAng) * Math.min(5.2, speed * 0.0062) * (1 - this.pose.strength);
+      target += this.pose.outline(a, s.vx, s.vy);
+      if (s.onGround && !s.trick) {
         // Resting gel: flat underneath, bulging just above the floor, narrower on top.
-        if (sin > 0.8) target += (0.87 / sin - 1) * s.r;
+        if (sin > 0.85) target += (0.87 / sin - 1) * s.r;
+        else if (sin > 0.7) target -= 0.2;
         else if (sin > 0.2) target += 2.1;
         else if (sin < -0.5) target -= 0.9;
       }
@@ -108,6 +136,39 @@ export class SoftBodySlimeRenderer {
       this.radVel[i] += force * dt;
       this.radOffset[i] += this.radVel[i] * dt;
     }
+  }
+
+  /** Feelings, idle habits and the way the body is held. */
+  private live(dt: number, s: SlimeRenderState): void {
+    const { idle, face, pose } = this;
+    const threat = s.nearestEnemyX !== null && s.nearestEnemyY !== null;
+    const resting =
+      s.onGround &&
+      Math.abs(s.vx) < 22 &&
+      s.hurtAnim <= 0 &&
+      !s.mood &&
+      !s.trick &&
+      !s.firing &&
+      !s.sick &&
+      s.y > FEAR_LINE &&
+      (!threat || Math.hypot(s.nearestEnemyX! - s.x, s.nearestEnemyY! - s.y) > 175);
+    idle.update(dt, resting);
+    pose.update(dt, s, idle.sway);
+
+    let gx = s.facing * 0.72 + s.vx * 0.0011;
+    let gy = s.vy * 0.0011;
+    if (s.y < FEAR_LINE) gy = -1;
+    else if (s.grappleActive) {
+      gx = (s.grappleX - s.x) * 0.012;
+      gy = (s.grappleY - s.y) * 0.012;
+    } else if (idle.looks) {
+      gx = idle.gazeX;
+      gy = idle.gazeY;
+    } else if (threat) {
+      gx = (s.nearestEnemyX! - s.x) * 0.0075;
+      gy = (s.nearestEnemyY! - s.y) * 0.0085;
+    }
+    face.update(dt, pickMood(s, idle.mood), gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : 1);
   }
 
   impulseAll(amount: number): void {
@@ -123,28 +184,10 @@ export class SoftBodySlimeRenderer {
     time: number,
     isClone = false
   ): void {
-    // 1. Sticky Grapple-Whip Cyber-Tendril [LB]
-    if (!isClone && s.grappleActive) {
-      ctx.save();
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(s.x, s.y);
-      const mx = (s.x + s.grappleX) * 0.5 + Math.sin(time * 24) * 8;
-      const my = (s.y + s.grappleY) * 0.5 + 10;
-      ctx.quadraticCurveTo(mx, my, s.grappleX, s.grappleY);
-      ctx.stroke();
-      ctx.strokeStyle = '#a7f3d0';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.fillStyle = '#ecfeff';
-      ctx.beginPath();
-      ctx.arc(s.grappleX, s.grappleY, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+    const gel = SPECIES_GEL[s.species ?? 'vex01'] ?? SPECIES_GEL.vex01;
+    if (!isClone && s.grappleActive) this.drawLine(ctx, s, gel, time);
 
-    // 2. Kiroshi Ballistic Laser Sight (crisp tactical line, zero blurry glow)
+    // 2. Laser sight of the smart optics
     if (!isClone && sw.hasLaserSight && s.hurtAnim <= 0) {
       ctx.save();
       ctx.strokeStyle = 'rgba(56, 232, 255, 0.36)';
@@ -285,7 +328,8 @@ export class SoftBodySlimeRenderer {
       ctx.restore();
     }
 
-    // ================= MAIN SOFT-BODY JELLY, EVOLUTION CHASSIS & SUPER MARIO FLIPSNURR =================
+    // ---------------------------------------------------------------- Body
+    const { pose, idle, face } = this;
     ctx.save();
     if (isClone) ctx.globalAlpha = 0.78;
     else if (s.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0 && s.hurtAnim <= 0) ctx.globalAlpha = 0.58;
@@ -293,7 +337,7 @@ export class SoftBodySlimeRenderer {
     ctx.translate(s.x, s.y);
     if (isClone) ctx.scale(0.78, 0.78);
 
-    // Thruster Exhaust Flame when dashing
+    // Thruster exhaust when dashing
     if (s.dashTimer > 0 || s.meteorSlamActive) {
       const plumeAng = s.meteorSlamActive ? -Math.PI / 2 : Math.atan2(-s.vy, -s.vx);
       ctx.save();
@@ -311,72 +355,20 @@ export class SoftBodySlimeRenderer {
       ctx.restore();
     }
 
-    // ★ SUPER MARIO FLIP-SPIN ("FLIPSNURR") HELICAL VORTEX RIBBONS ★
-    if (s.flipTimer > 0) {
-      ctx.save();
-      const isHurr = s.flipType === 'hurricane';
-      const rings = isHurr ? 3 : 2;
-      for (let k = 0; k < rings; k++) {
-        const phase = s.spinAngle * 1.15 + (k / rings) * Math.PI * 2;
-        ctx.save();
-        ctx.rotate(phase * s.facing);
-        // 3D corkscrew foreshortening squeeze!
-        const tilt = 0.42 + 0.25 * Math.sin(time * 22 + k);
-        ctx.scale(1.0, tilt);
-        ctx.strokeStyle = isHurr
-          ? k === 0
-            ? '#fde047'
-            : k === 1
-            ? '#2ef79f'
-            : '#38e8ff'
-          : 'rgba(56, 232, 255, 0.75)';
-        ctx.lineWidth = isHurr ? 4.2 : 2.8;
-        ctx.beginPath();
-        ctx.arc(0, 0, s.r + 10 + k * 3, -0.3, Math.PI * 1.25);
-        ctx.stroke();
-        ctx.restore();
-      }
-      // Orbiting Mario-style acrobat star-sparks during Hurricane Flipsnurr!
-      if (isHurr) {
-        for (let st = 0; st < 4; st++) {
-          const sa = time * 18 + (st / 4) * Math.PI * 2;
-          const sx = Math.cos(sa) * (s.r + 14);
-          const sy = Math.sin(sa) * (s.r + 8);
-          ctx.fillStyle = st % 2 === 0 ? '#fde047' : '#ffffff';
-          ctx.beginPath();
-          ctx.moveTo(sx, sy - 4);
-          ctx.lineTo(sx + 1.5, sy - 1.5);
-          ctx.lineTo(sx + 4, sy);
-          ctx.lineTo(sx + 1.5, sy + 1.5);
-          ctx.lineTo(sx, sy + 4);
-          ctx.lineTo(sx - 1.5, sy + 1.5);
-          ctx.lineTo(sx - 4, sy);
-          ctx.lineTo(sx - 1.5, sy - 1.5);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-    }
+    if (!isClone) pose.bands(ctx, s.r, false);
 
-    // ★ FULL-BODY SQUISH + SUPER MARIO SOMERSAULT ROTATION (Rotates body, cyberware AND face!) ★
     ctx.save();
-    // Subtle 3D corkscrew width pulse during fast Hurricane Flipsnurr!
-    const corkscrewX =
-      s.flipTimer > 0 && s.flipType === 'hurricane'
-        ? 0.86 + 0.14 * Math.abs(Math.cos(s.spinAngle * 0.85))
-        : 1.0;
-    ctx.scale(s.squishX * corkscrewX, s.squishY);
-    if (s.flipTimer > 0) {
-      ctx.rotate(s.spinAngle * s.facing);
-    }
+    // The floor stays put while the top leans, and an idle stretch grows upwards from the floor.
+    const tall = 1 + idle.stretch;
+    if (pose.shear !== 0) ctx.transform(1, 0, -pose.shear, 1, pose.shear * s.r, 0);
+    if (tall !== 1) ctx.translate(0, s.r * (1 - tall) * 0.9);
+    ctx.scale(s.squishX / Math.sqrt(tall), s.squishY * tall);
+    ctx.rotate(pose.angle);
 
     const evo = Math.max(0, Math.min(4, s.evolutionTier || 0));
     const coreImp = slimeware.getEquipped('core');
     const wpnImp = slimeware.getEquipped('weapon');
 
-    // Deep, high-contrast non-glowing translucent gel palette
-    const gel = SPECIES_GEL[s.species ?? 'vex01'] ?? SPECIES_GEL.vex01;
     let cHi = gel.hi;
     let cMid = gel.mid;
     let cDeep = gel.deep;
@@ -396,13 +388,18 @@ export class SoftBodySlimeRenderer {
     const thrImp = slimeware.getEquipped('thrusters');
     const memImp = slimeware.getEquipped('membrane');
     const optImp = slimeware.getEquipped('optics');
+    const sideways = Math.cos(pose.twist);
+    const upright = Math.cos(pose.tumble);
+    ctx.save();
+    if (pose.twist !== 0 || pose.tumble !== 0) ctx.scale(keepWide(sideways), keepWide(upright));
     if (evo >= 2 || thrImp.id !== 'thr_naked') {
       const burn = s.dashTimer > 0 || s.meteorSlamActive ? 1 : s.onGround ? 0 : 0.6;
       drawThrusters(ctx, thrImp, s.r, evo, burn, time);
     }
     if (evo >= 3) drawCrest(ctx, s.r, evo, coreImp.color);
+    ctx.restore();
 
-    // Build 16-Point Smooth Quadratic XPBD Jelly Contour
+    // The outline turns with the body, but it is lit in place: the light does not spin along.
     const px = this.px;
     const py = this.py;
     for (let i = 0; i < NODES; i++) {
@@ -428,6 +425,8 @@ export class SoftBodySlimeRenderer {
     // Gel, lit from the top left: dark towards the skin, with light gathering at the far side.
     const r = s.r;
     traceMembranePath();
+    ctx.save();
+    ctx.rotate(-pose.angle);
     const base = ctx.createRadialGradient(0, r * 0.1, r * 0.1, 0, 0, r + 4);
     base.addColorStop(0, cMid);
     base.addColorStop(0.62, cMid);
@@ -459,6 +458,7 @@ export class SoftBodySlimeRenderer {
       ctx.arc(bx, by, 0.8 + (b % 3) * 0.45, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
 
     // ★ STAGE 2+ EVOLUTION: INTERNAL BIOLUMINESCENT NEURAL VEINS ★
     if (evo >= 2) {
@@ -484,15 +484,20 @@ export class SoftBodySlimeRenderer {
     if (sw.wetwareKind !== 'none') drawWetware(ctx, sw.wetwareKind, r, time);
 
     ctx.save();
-    ctx.translate(-s.facing * r * 0.42 + s.nucleusX * 0.5, r * 0.44 + s.nucleusY * 0.5);
+    // It floats inside the gel, so it circles the middle when the body turns.
+    ctx.translate(
+      Math.sin(pose.twist - s.facing * 0.78) * r * 0.6 + s.nucleusX * 0.5,
+      Math.sin(pose.tumble + 0.82) * r * 0.6 + s.nucleusY * 0.5
+    );
     drawCore(ctx, coreImp, evo, time);
     ctx.restore();
 
     // The weapon turns around a point just below the eyes, and is never upside down.
     ctx.save();
     ctx.translate(0, 3);
-    ctx.rotate(s.aimAngle - (s.flipTimer > 0 ? s.spinAngle * s.facing : 0));
+    ctx.rotate(s.aimAngle - pose.angle);
     if (Math.cos(s.aimAngle) < 0) ctx.scale(1, -1);
+    if (idle.twirl !== 0) ctx.rotate(-idle.twirl * TAU);
     drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil, time);
     ctx.restore();
 
@@ -513,6 +518,8 @@ export class SoftBodySlimeRenderer {
     // Skin: a dark selective outline, then a wet rim that is bright towards the light and
     // where light leaves the body on the other side.
     traceMembranePath();
+    ctx.save();
+    ctx.rotate(-pose.angle);
     ctx.lineWidth = 3.4;
     ctx.strokeStyle = cOutline;
     ctx.stroke();
@@ -541,124 +548,197 @@ export class SoftBodySlimeRenderer {
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.76, Math.PI * 0.1, Math.PI * 0.3);
     ctx.stroke();
-    ctx.lineCap = 'butt';
+    ctx.restore();
 
-    // ================= EXPRESSIVE KIROSHI CYBER-EYES & FACE (NOW FLIPS WITH VEX!) =================
-    let lookX = s.facing * 3.8 + s.vx * 0.006;
-    let lookY = Math.max(-4.5, Math.min(4.5, s.vy * 0.005));
-    const nearSpikes = s.y < CEIL_SPIKE_H + 115;
-    if (nearSpikes && s.flipTimer <= 0) lookY = -5.0;
-    else if (s.nearestEnemyX !== null && s.nearestEnemyY !== null && s.flipTimer <= 0) {
-      lookX = Math.max(-5.5, Math.min(5.5, (s.nearestEnemyX - s.x) * 0.038));
-      lookY = Math.max(-4.5, Math.min(4.5, (s.nearestEnemyY - s.y) * 0.038));
+    // The face travels around the body in a twist or a tumble and is gone while it is behind.
+    if (sideways * upright > 0.06) {
+      const c = this.faceColors;
+      const wild = s.feverActive || s.combo >= 5 || (s.trick !== null && s.trick.tier >= 2);
+      c.skin = cMid;
+      c.outline = cOutline;
+      c.iris = wild ? '#d97706' : cMid;
+      c.irisRight = !wild && optImp.id !== 'opt_naked' ? optImp.color : c.iris;
+      c.rim = cRimIn;
+      ctx.save();
+      ctx.translate(
+        Math.sin(pose.twist) * r * 0.74 + s.nucleusX * 0.3,
+        Math.sin(pose.tumble) * r * 0.74 + s.nucleusY * 0.3
+      );
+      if (pose.twist !== 0 || pose.tumble !== 0) ctx.scale(sideways, upright);
+      face.draw(ctx, r, s.facing, c, evo >= 3 ? coreImp.color : null);
+      if (optImp.id !== 'opt_naked' && face.value('pinch') < 0.45) drawOptic(ctx, optImp, r * 0.35, -5.2, time);
+      ctx.restore();
     }
+    ctx.restore(); // lean, squash and turn
 
+    if (!isClone) {
+      pose.bands(ctx, s.r, true);
+      this.drawIdleThings(ctx, s, gel, tall, time);
+    }
+    ctx.restore(); // place in the world
+  }
+
+  /** The gel line: thin where it is stretched, thick where it holds on. */
+  private drawLine(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette, time: number): void {
+    const dx = s.grappleX - s.x;
+    const dy = s.grappleY - s.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const age = this.pose.lineAge;
+    // It shoots out, whips, and then snaps tight.
+    const reach = Math.min(1, age / 0.07);
+    const whip = Math.exp(-age * 11) * 20;
+    const thin = 1.2 + Math.max(0, 2.2 - len * 0.008);
+    const steps = 12;
     ctx.save();
-    ctx.translate(lookX + s.nucleusX * 0.3, lookY + s.nucleusY * 0.3);
-
-    // Stage 3+ armored cyber-visor brow ridge!
-    if (evo >= 3) {
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(-12, -10.5);
-      ctx.lineTo(0, -8.5);
-      ctx.lineTo(12, -10.5);
-      ctx.stroke();
-      ctx.strokeStyle = coreImp.color;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let side = 1; side >= -1; side -= 2) {
+      for (let k = 0; k <= steps; k++) {
+        const t = ((side > 0 ? k : steps - k) / steps) * reach;
+        const ends = (2 * t - 1) * (2 * t - 1);
+        const w = (thin + ends * ends * 4.4) * side;
+        const off = Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI) + w;
+        const px = s.x + dx * t + nx * off;
+        const py = s.y + dy * t + ny * off;
+        if (side > 0 && k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
     }
+    ctx.closePath();
+    ctx.strokeStyle = gel.outline;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = gel.hi;
+    ctx.fill();
+    ctx.strokeStyle = rgba(gel.rim, 0.9);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(s.x + nx * 0.6, s.y + ny * 0.6);
+    ctx.lineTo(s.x + dx * reach + nx * 0.6, s.y + dy * reach + ny * 0.6);
+    if (whip < 1) ctx.stroke();
 
-    const blink = s.eyeBlink < 0;
-    const eyeSpan = s.r * 0.35;
-    [-eyeSpan, eyeSpan].forEach((ex, idx) => {
-      if (blink || s.mouthState === 'hurt') {
-        ctx.strokeStyle = '#021c15';
-        ctx.lineWidth = 2.5;
+    if (reach >= 1) {
+      // Drops run down the line, and a splat holds it to the anchor.
+      ctx.fillStyle = gel.rim;
+      for (let i = 0; i < 2; i++) {
+        const t = 1 - ((time * 1.5 + i * 0.5) % 1) * 0.86;
         ctx.beginPath();
-        if (s.mouthState === 'hurt') {
-          ctx.moveTo(ex - 3.2, -6.5);
-          ctx.lineTo(ex + 3.2, -2);
-          ctx.moveTo(ex + 3.2, -6.5);
-          ctx.lineTo(ex - 3.2, -2);
-        } else {
-          ctx.moveTo(ex - 3.8, -4.8);
-          ctx.lineTo(ex + 3.8, -4.8);
-        }
-        ctx.stroke();
-      } else {
-        const gx = ex + Math.max(-1.7, Math.min(1.7, lookX * 0.36));
-        const gy = -5 + lookY * 0.24;
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = cOutline;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.ellipse(ex, -5.2, 4.7, 5.7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        // Shade from the brow, then iris, pupil and two catch lights.
-        ctx.fillStyle = 'rgba(40, 74, 82, 0.28)';
-        ctx.beginPath();
-        ctx.ellipse(ex, -5.2, 4.1, 5.1, 0, Math.PI * 1.08, Math.PI * 1.92);
-        ctx.fill();
-        ctx.fillStyle =
-          s.feverActive || s.combo >= 5 || s.flipType === 'hurricane'
-            ? '#d97706'
-            : optImp.id !== 'opt_naked' && idx === 1
-            ? optImp.color
-            : cMid;
-        ctx.beginPath();
-        ctx.arc(gx, gy, 3.05, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#04120e';
-        ctx.beginPath();
-        ctx.arc(gx, gy, 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(gx + 1, gy - 1.4, 1.05, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(gx - 1, gy + 1.3, 0.5, 0, Math.PI * 2);
+        ctx.arc(s.x + dx * t, s.y + dy * t, 2.6, 0, TAU);
         ctx.fill();
       }
-    });
-
-    if (optImp.id !== 'opt_naked' && s.mouthState !== 'hurt') drawOptic(ctx, optImp, eyeSpan, -5.2, time);
-
-    ctx.strokeStyle = '#021c15';
-    ctx.fillStyle = '#450a0a';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    if (s.mouthState === 'o') {
-      ctx.ellipse(0, 7.0, 3.5, 4.4, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else if (s.mouthState === 'grin') {
-      ctx.arc(0, 4.2, 6.6, 0.08, Math.PI - 0.08);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fb7185';
+      ctx.fillStyle = gel.outline;
+      for (let pass = 0; pass < 2; pass++) {
+        const grow = pass === 0 ? 1.4 : 0;
+        ctx.beginPath();
+        ctx.arc(s.grappleX, s.grappleY, 5.6 + grow, 0, TAU);
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.26 + 0.4;
+          const d = 6.4 + (i % 2) * 2.4;
+          ctx.moveTo(s.grappleX + Math.cos(a) * d, s.grappleY + Math.sin(a) * d);
+          ctx.arc(s.grappleX + Math.cos(a) * d, s.grappleY + Math.sin(a) * d, 2.7 - (i % 3) * 0.5 + grow, 0, TAU);
+        }
+        ctx.fill();
+        ctx.fillStyle = gel.hi;
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
-      ctx.ellipse(0, 8.6, 3.2, 1.5, 0, 0, Math.PI * 2);
+      ctx.arc(s.grappleX - 1.8, s.grappleY - 2, 1.5, 0, TAU);
       ctx.fill();
-    } else if (s.mouthState === 'grit') {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(-5.8, 5.0, 11.6, 3.8);
-      ctx.strokeRect(-5.8, 5.0, 11.6, 3.8);
-    } else if (s.mouthState === 'hurt') {
-      ctx.arc(0, 9.5, 4.4, Math.PI + 0.2, -0.2);
-      ctx.stroke();
-    } else {
-      ctx.arc(0, 4.5, 5.0, 0.18, Math.PI - 0.18);
-      ctx.stroke();
     }
-    ctx.restore(); // end face offset
+    ctx.restore();
+  }
 
-    ctx.restore(); // end squish + full-body Super Mario spin transform
-    ctx.restore(); // end translate(s.x, s.y)
+  /** Notes, sleepy z:s and the gel bubble. */
+  private drawIdleThings(
+    ctx: CanvasRenderingContext2D,
+    s: SlimeRenderState,
+    gel: GelPalette,
+    tall: number,
+    time: number
+  ): void {
+    const { idle } = this;
+    if (!idle.act) return;
+    const top = -s.r * (2 * tall - 1);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (idle.act === 'hum' || (idle.act === 'doze' && idle.t > 0.1)) {
+      const note = idle.act === 'hum';
+      for (let i = 0; i < 3; i++) {
+        const t = (time * (note ? 0.62 : 0.4) + i / 3) % 1;
+        const size = note ? 1 : 0.55 + t * 0.75;
+        ctx.save();
+        ctx.globalAlpha *= Math.sin(t * Math.PI);
+        ctx.translate(s.facing * (s.r * 0.6 + t * 17 + Math.sin(t * 7 + i) * 4), top + 8 - t * 30);
+        ctx.rotate(Math.sin(t * 6 + i * 2) * 0.25);
+        ctx.scale(size, size);
+        ctx.beginPath();
+        if (note) {
+          ctx.moveTo(2.4, 4);
+          ctx.lineTo(2.4, -6);
+          ctx.quadraticCurveTo(3, -3, 6.6, -2.6);
+        } else {
+          ctx.moveTo(-4, -4.4);
+          ctx.lineTo(4, -4.4);
+          ctx.lineTo(-4, 4.4);
+          ctx.lineTo(4, 4.4);
+        }
+        ctx.strokeStyle = gel.outline;
+        ctx.lineWidth = 4.6;
+        ctx.stroke();
+        ctx.strokeStyle = gel.rim;
+        ctx.lineWidth = 2.1;
+        ctx.stroke();
+        if (note) {
+          ctx.fillStyle = gel.rim;
+          ctx.beginPath();
+          ctx.ellipse(0, 4.4, 3.1, 2.3, -0.35, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    } else if (idle.bubble > 0) {
+      const b = idle.bubble;
+      const x = s.facing * 3;
+      const y = 9.5;
+      if (b <= 1) {
+        const br = 1 + b * 14;
+        const cx = x + s.facing * br * 0.86;
+        const cy = y - br * 0.2;
+        ctx.fillStyle = rgba(gel.hi, 0.34);
+        ctx.strokeStyle = gel.rim;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, br, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = Math.max(0.8, br * 0.14);
+        ctx.beginPath();
+        ctx.arc(cx, cy, br * 0.68, Math.PI * 1.1, Math.PI * 1.42);
+        ctx.stroke();
+      } else {
+        const t = b - 1;
+        ctx.globalAlpha *= 1 - t;
+        ctx.strokeStyle = gel.rim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          const d = 12 + t * 13;
+          ctx.moveTo(x + s.facing * 12 + Math.cos(a) * d, y - 4 + Math.sin(a) * d);
+          ctx.lineTo(x + s.facing * 12 + Math.cos(a) * (d + 5 * (1 - t)), y - 4 + Math.sin(a) * (d + 5 * (1 - t)));
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 }
+
+/** Gear turned edge-on keeps a little width, so it never flickers out of sight. */
+const keepWide = (c: number) => (c < 0 ? Math.min(-0.16, c) : Math.max(0.16, c));
 
 export const softSlime = new SoftBodySlimeRenderer();
