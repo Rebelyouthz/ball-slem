@@ -634,6 +634,18 @@
 .in-run:not(.menu-open) #toasts {
   bottom: 22vh;
 }
+/* Menus and reports keep their buttons along the lower edge, so there the messages move up. */
+.menu-open #toasts,
+:root:has(.screen--over.show) #toasts {
+  top: max(1.2rem, env(safe-area-inset-top));
+  bottom: auto;
+}
+.menu-open:not(.in-run) #toasts {
+  top: 5.6rem;
+  right: 50%;
+  translate: 50% 0;
+  justify-items: center;
+}
 .toast {
   position: relative;
   display: grid;
