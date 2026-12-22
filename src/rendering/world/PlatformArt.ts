@@ -42,11 +42,10 @@ const CACHE_MAX = 72;
  */
 export function layStrip(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, tall: number): void {
   const k = tall / img.height;
-  const cap = Math.min(img.width * 0.22, img.height * 1.4);
-  const capW = Math.min(cap * k, w / 2);
-  const capSrc = capW / k;
-  g.drawImage(img, 0, 0, capSrc, img.height, x, y, capW, tall);
-  g.drawImage(img, img.width - capSrc, 0, capSrc, img.height, x + w - capW, y, capW, tall);
+  // Never more than a third of the length, so there is always a middle to blend the end into.
+  const cap = Math.min(img.width * 0.22, img.height * 1.4, (w * 0.32) / k);
+  const capW = cap * k;
+  g.drawImage(img, 0, 0, cap, img.height, x, y, capW, tall);
   const midSrc = img.width - cap * 2;
   const midW = midSrc * k;
   const end = x + w - capW;
@@ -64,6 +63,20 @@ export function layStrip(g: CanvasRenderingContext2D, img: HTMLImageElement, x: 
       g.restore();
     }
   }
+  // The middle stops wherever the length says, so its stones rarely meet those of the right end.
+  // Let the end begin a little earlier and fade in over the middle.
+  const blend = Math.min(tall * 0.9, (w - capW * 2) * 0.8);
+  const endW = capW + blend;
+  const [tip, t] = makeCanvas(endW * BAKE, tall * BAKE);
+  t.scale(BAKE, BAKE);
+  t.drawImage(img, img.width - endW / k, 0, endW / k, img.height, 0, 0, endW, tall);
+  t.globalCompositeOperation = 'destination-in';
+  const fade = t.createLinearGradient(0, 0, blend, 0);
+  fade.addColorStop(0, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, '#000');
+  t.fillStyle = fade;
+  t.fillRect(0, 0, endW, tall);
+  g.drawImage(tip, x + w - endW, y, endW, tall);
 }
 
 /** Platforms are assembled once, shadow included, and copied from then on. */
