@@ -8,7 +8,7 @@ const cache = new Map<string, HTMLCanvasElement>();
 const parsed = new Map<string, readonly [number, number, number]>();
 
 /** Hex or rgb() text to numbers. */
-function parseHex(hex: string): readonly [number, number, number] {
+export function rgbOf(hex: string): readonly [number, number, number] {
   const known = parsed.get(hex);
   if (known) return known;
   let rgb: readonly [number, number, number];
@@ -25,7 +25,7 @@ function parseHex(hex: string): readonly [number, number, number] {
 }
 
 export function rgba(hex: string, alpha: number): string {
-  const [r, g, b] = parseHex(hex);
+  const [r, g, b] = rgbOf(hex);
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
@@ -35,7 +35,7 @@ export function glowSprite(hex: string): HTMLCanvasElement {
   c = document.createElement('canvas');
   c.width = c.height = SIZE;
   const g = c.getContext('2d')!;
-  const [r, gr, b] = parseHex(hex);
+  const [r, gr, b] = rgbOf(hex);
   const grad = g.createRadialGradient(SIZE / 2, SIZE / 2, 0, SIZE / 2, SIZE / 2, SIZE / 2);
   // Eased stops: a plain two-stop gradient shows a visible edge and a hard centre.
   for (let i = 0; i <= 8; i++) {

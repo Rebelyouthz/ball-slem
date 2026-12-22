@@ -1,7 +1,9 @@
-import { SLIME_CLASSES, SlimeClassDef, saveStore } from '../../../rpg/Progression';
+import { saveStore } from '../../../rpg/SaveStore';
+import { SLIME_CLASSES, SlimeClassDef } from '../../../rpg/catalog/Species';
 import { getClassStatLines } from '../../../rpg/StatLines';
 import { readSheet, sheetWithSpecies } from '../../../rpg/VexSheet';
-import { offerButton, price, statList, statRow } from '../../html';
+import { art } from '../../Art';
+import { heading, num, offerButton, price, statList, statRow } from '../../html';
 import { icon } from '../../Icons';
 import { Outcome, speciesOffer, useSpecies } from '../../LabEconomy';
 import { speciesPortrait } from '../../Portraits';
@@ -22,7 +24,7 @@ export class SpeciesView extends CatalogView<SlimeClassDef> {
   }
 
   protected listTitle(): string {
-    return `<h2 class="section-title">${icon('slime')}Arter<small>${saveStore.data.unlockedClasses.length}/${SLIME_CLASSES.length} väckta</small></h2>`;
+    return heading(art('bld_pods'), 'Arter', `${saveStore.data.unlockedClasses.length}/${SLIME_CLASSES.length} väckta`, 2);
   }
 
   protected row(c: SlimeClassDef): string {
@@ -33,7 +35,7 @@ export class SpeciesView extends CatalogView<SlimeClassDef> {
         : offer.action === 'equip'
           ? '<span class="row__state">Väckt</span>'
           : offer.action === 'blocked'
-            ? `<span class="row__state">${icon('lock')}</span>`
+            ? `<span class="row__state num">${icon('lock')}${num(c.minDepth)} m</span>`
             : `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${price(offer.price!)}</span>`;
     return `<span class="row__art" style="--accent:${c.color}"><img class="art" src="${speciesPortrait(c.id)}" alt=""></span>
       <span class="row__text"><b>${c.name}</b><span>${c.title}</span></span>${state}`;
@@ -64,10 +66,10 @@ export class SpeciesView extends CatalogView<SlimeClassDef> {
     const now = readSheet();
     const next = sheetWithSpecies(def.id);
     this.root.querySelector('[data-ref="sheet"]')!.innerHTML = [
-      statRow('heart', 'Hälsa', now.hp, next.hp),
-      statRow('jump', 'Hopphöjd', now.jump, next.jump, '%'),
-      statRow('wind', 'Fart', now.speed, next.speed, '%'),
-      statRow('gun', 'Skada per sekund', now.dps, next.dps),
+      statRow('hp', now.hp, next.hp),
+      statRow('jump', now.jump, next.jump),
+      statRow('speed', now.speed, next.speed),
+      statRow('dps', now.dps, next.dps),
     ].join('');
   }
 

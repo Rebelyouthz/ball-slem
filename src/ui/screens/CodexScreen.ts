@@ -1,24 +1,26 @@
 import { sfx } from '../../audio/AudioEngine';
 import { FLOW_TIERS, TRICKS, TrickTrigger } from '../../game/Tricks';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
-import { RELIC_CATALOG, saveStore, TAG_SET_BONUSES } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
+import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
 import { getRelicStatLines } from '../../rpg/StatLines';
 import { storyRewards } from '../../rpg/StoryAndRewards';
-import { BOSS_ROSTER, ENEMY_INFO, EnemyType } from '../../world/ChunkGenerator';
-import { art, tagArt, trophyArt } from '../Art';
+import { BOSS_ROSTER, ENEMY_INFO, EnemyType } from '../../world/Entities';
+import { art, tagArt } from '../Art';
 import { claimTrophies } from '../Claims';
-import { hints, key, loot, num, statList } from '../html';
-import { icon, IconName } from '../Icons';
+import { heading, hints, key, loot, num, statList } from '../html';
+import { icon } from '../Icons';
 import { bossPortrait, enemyPortrait } from '../Portraits';
 import { CodexTab, Screen, UiHost } from '../Screen';
 import { TIER_COLORS } from '../../rendering/vex/shared';
 import { TrickStage } from '../TrickStage';
+import { trophyArt } from '../TrophyArt';
 
-const TABS: readonly { id: CodexTab; label: string; icon: IconName }[] = [
-  { id: 'trophies', label: 'Troféer', icon: 'trophy' },
-  { id: 'tricks', label: 'Trick', icon: 'sparkle' },
-  { id: 'bestiary', label: 'Fiender', icon: 'skull' },
-  { id: 'relics', label: 'Reliker', icon: 'relic' },
+const TABS: readonly { id: CodexTab; label: string; art: string }[] = [
+  { id: 'trophies', label: 'Troféer', art: 'tab_trophies' },
+  { id: 'tricks', label: 'Trick', art: 'tab_tricks' },
+  { id: 'bestiary', label: 'Fiender', art: 'tab_beasts' },
+  { id: 'relics', label: 'Reliker', art: 'tab_relics' },
 ];
 
 const BOSS_TIPS: readonly string[] = [
@@ -78,7 +80,7 @@ export class CodexScreen extends Screen {
         <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="Tillbaka">${icon('back')}</button>
         ${key('tabPrev')}
         <nav class="tabs" role="tablist" aria-label="Arkiv">${TABS.map(
-          (t) => `<button type="button" class="tab tab--text${t.id === this.current ? ' is-on' : ''}" role="tab" aria-selected="${t.id === this.current}" data-act="tab" data-arg="${t.id}" data-nav="tab-${t.id}">${icon(t.icon)}<span class="tab__label">${t.label}</span></button>`
+          (t) => `<button type="button" class="tab${t.id === this.current ? ' is-on' : ''}" role="tab" aria-selected="${t.id === this.current}" data-act="tab" data-arg="${t.id}" data-nav="tab-${t.id}"><span class="tab__art">${art(t.art)}</span><span class="tab__label">${t.label}</span></button>`
         ).join('')}</nav>
         ${key('tabNext')}
         <h1 class="lab-bar__title">Arkivet</h1>
@@ -118,7 +120,7 @@ export class CodexScreen extends Screen {
         <p><b class="num">${found}/${TRICKS.length}</b> trick gjorda</p>
         <p class="tricks__tip">Variera dig och håll farten uppe. Samma trick igen ger halva poängen, rätt timing ger mer.</p></aside>
       <div>${TIERS.map(
-        (tier, i) => `<section style="--accent:${TIER_COLORS[i]}"><h3 class="section-title">${tier.name}<small>${tier.when}</small></h3>
+        (tier, i) => `<section style="--accent:${TIER_COLORS[i]}">${heading('', tier.name, tier.when)}
           <div class="tricks__list">${TRICKS.filter((t) => t.tier === i)
             .map((t) => {
               const n = done[t.id] ?? 0;
@@ -141,7 +143,7 @@ export class CodexScreen extends Screen {
     const kills = (t: string) => d.bestiary[t] ?? 0;
     const enemies = (Object.keys(ENEMY_INFO) as EnemyType[]).sort((a, b) => kills(b) - kills(a));
     return `
-      <h3 class="section-title">${icon('skull')}Bossar</h3>
+      ${heading(art('medal_gold'), 'Bossar')}
       <div class="beasts beasts--boss">${BOSS_ROSTER.map((b, i) => {
         const beaten = d.highestBossCleared > i;
         const seen = beaten || d.bestDepth >= b.depth - 30;
@@ -149,7 +151,7 @@ export class CodexScreen extends Screen {
           <span class="beast__img"><img src="${bossPortrait(i)}" alt=""></span>
           <div><h4>${seen ? b.name : 'Okänd varelse'}</h4><p class="num">${num(b.depth)} m${beaten ? `<span class="chip">${icon('check')}Besegrad</span>` : ''}</p><p>${seen ? BOSS_TIPS[i] : 'Dyk djupare för att lära känna den.'}</p></div></article>`;
       }).join('')}</div>
-      <h3 class="section-title">${icon('bug')}Fiender</h3>
+      ${heading(art('tab_beasts'), 'Fiender')}
       <div class="beasts">${enemies
         .map((t) => {
           const info = ENEMY_INFO[t];
@@ -163,11 +165,11 @@ export class CodexScreen extends Screen {
 
   private relics(): string {
     return `
-      <h3 class="section-title">${icon('link')}Set<small>Samla flera reliker med samma element</small></h3>
+      ${heading(art('tag_kristall'), 'Set', 'Samla flera reliker med samma element')}
       <div class="sets">${TAG_SET_BONUSES.map(
         (t) => `<article class="set plate" style="--accent:${t.color}" tabindex="-1" data-nav="set-${t.tag}">${tagArt(t.tag)}<div><h4>${t.tag}</h4><p><b class="num">2</b>${t.tier2}</p><p><b class="num">4</b>${t.tier4}</p></div></article>`
       ).join('')}</div>
-      <h3 class="section-title">${icon('relic')}Alla reliker<small>${RELIC_CATALOG.length} att hitta</small></h3>
+      ${heading(art('tab_relics'), 'Alla reliker', `${RELIC_CATALOG.length} att hitta`)}
       <div class="relics">${RELIC_CATALOG.map(
         (r) => `<article class="relic plate" style="--accent:${r.color}" tabindex="-1" data-nav="r-${r.id}">${art(r.id)}<div><h4>${r.name}</h4><p class="relic__tags">${[...new Set(r.tags)].map((t) => tagArt(t)).join('')}${[...new Set(r.tags)].join(', ')}</p>${statList(getRelicStatLines(r).filter((l) => !l.text.includes('/4')))}</div></article>`
       ).join('')}</div>`;
@@ -187,7 +189,7 @@ export class CodexScreen extends Screen {
       this.repaint();
       this.host.toasts.push({
         title: sum.count === 1 ? 'Trofébelöning hämtad' : `${sum.count} trofébelöningar hämtade`,
-        iconName: 'trophy',
+        art: 'tab_trophies',
         color: '#ffcb52',
         aside: loot(sum.gold, sum.shards),
       });

@@ -1,7 +1,9 @@
 import { sfx } from '../../audio/AudioEngine';
+import { toggleSound } from '../../platform/Settings';
 import { achievements } from '../../platform/Achievements';
-import { saveStore } from '../../rpg/Progression';
-import { DIFFICULTY_MODES, DifficultyId, storyRewards } from '../../rpg/StoryAndRewards';
+import { saveStore } from '../../rpg/SaveStore';
+import { storyRewards } from '../../rpg/StoryAndRewards';
+import { DIFFICULTY_MODES, DifficultyId } from '../../rpg/catalog/Difficulty';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { art, difficultyArt } from '../Art';
 import { badge, hints, meter, num, wallet } from '../html';
@@ -126,7 +128,7 @@ export class TitleScreen extends Screen {
         else host.openLab(arg as LabTab);
         break;
       case 'mute':
-        sfx.setMuted(!sfx.muted);
+        toggleSound();
         this.repaint();
         break;
       case 'settings':

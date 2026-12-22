@@ -1,0 +1,320 @@
+import { sfx } from '../../audio/AudioEngine';
+import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
+import { bus } from '../../core/EventBus';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { achievements } from '../../platform/Achievements';
+import { cam } from '../../rendering/Camera2D';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
+import { storyRewards } from '../../rpg/StoryAndRewards';
+import { slimeware } from '../../slimeware/SlimewareSystem';
+import type { Platform } from '../../world/Entities';
+import { SLIME } from '../../world/Foes';
+import type { GameSimulation } from '../GameSimulation';
+import { saveCheckpointSuspend } from './Checkpoints';
+import { damagePlayer } from './Damage';
+import { addSurfaceDecal, addWallDecal } from './Decals';
+import { killEnemy } from './Enemies';
+import { findFooting, impactOf, shiftTo } from './Motion';
+import { feel, impulseSquish, trick } from './Moves';
+import { smashWorldProp, tryCrackSecretWall } from './Props';
+import { addFever, awardGold } from './Rewards';
+import type { Stats } from './Types';
+
+/** Stands in for the outpost bridge, which is not in the list of platforms. */
+const BRIDGE_DECK: Platform = {
+  type: 'bridge',
+  x: SHAFT_L,
+  y: 0,
+  w: SHAFT_W,
+  h: 28,
+  vx: 0,
+  railMin: SHAFT_L,
+  railMax: SHAFT_R,
+  angle: 0,
+  angVel: 0,
+  crumbleTimer: 0,
+  crumbling: false,
+  broken: false,
+  bounceSquish: 0,
+  spots: [],
+  icicles: [],
+};
+
+/** Vex slaps against the wall: flat for a moment, with a wet sound and a mark that stays. */
+function hitWall(sim: GameSimulation, side: -1 | 1): void {
+  const p = sim.player;
+  const speed = p.vx * side;
+  if (speed < 260 || p.wallTouchTimer > 0) return;
+  const hard = Math.min(1, (speed - 260) / 420);
+  impulseSquish(sim, 0.78 - hard * 0.12, 1.2 + hard * 0.14);
+  sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
+  addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, SLIME);
+  fx.spawnParticles(p.x + side * p.r, p.y, 4 + Math.round(hard * 6), '#2ef79f', 110 + hard * 80, 3.6, 380);
+  cam.kickDir(side * (2 + hard * 4), 0);
+}
+
+/** Moves Vex in small steps against walls, bridge and platforms. Returns what Vex stands on. */
+export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, moveX: number): Platform | null {
+  const p = sim.player;
+  const { sw } = stats;
+  // 3-Substep Physics + 8px Celeste Ledge-Lip Corner Correction
+  const steps = 3;
+  const subDt = dt / steps;
+  let landedPlat: Platform | null = null;
+  p.wallStick = 0;
+
+  for (let s = 0; s < steps; s++) {
+    const prevY = p.y;
+    p.x += p.vx * subDt;
+    p.y += p.vy * subDt;
+
+    if (p.x - p.r < SHAFT_L) {
+      p.x = SHAFT_L + p.r;
+      hitWall(sim, -1);
+      p.wallTouch = -1;
+      p.wallTouchTimer = 0.16;
+      if (sw.hasIceGrip && moveX < -0.1) {
+        p.wallStick = -1;
+        p.lastWallDir = -1;
+        p.wallStickBuffer = 0.12;
+        addWallDecal(sim, 'L', p.y, SLIME);
+      }
+      if (p.dashTimer > 0) tryCrackSecretWall(sim, 'L', p.y);
+      p.vx = p.vx < -220 ? p.vx * -0.18 : Math.max(0, p.vx);
+    } else if (p.x + p.r > SHAFT_R) {
+      p.x = SHAFT_R - p.r;
+      hitWall(sim, 1);
+      p.wallTouch = 1;
+      p.wallTouchTimer = 0.16;
+      if (sw.hasIceGrip && moveX > 0.1) {
+        p.wallStick = 1;
+        p.lastWallDir = 1;
+        p.wallStickBuffer = 0.12;
+        addWallDecal(sim, 'R', p.y, SLIME);
+      }
+      if (p.dashTimer > 0) tryCrackSecretWall(sim, 'R', p.y);
+      p.vx = p.vx > 220 ? p.vx * -0.18 : Math.min(0, p.vx);
+    }
+
+    if (p.vy >= 0) {
+      const footPrev = prevY + p.r;
+      const footCurr = p.y + p.r;
+
+      if (
+        sim.checkpointPhase === 'lab_intro' ||
+        sim.checkpointPhase === 'active_bridge' ||
+        sim.checkpointPhase === 'retracting'
+      ) {
+        const hg = sim.bridge.openGap / 2;
+        if ((p.x < W / 2 - hg || p.x > W / 2 + hg) && footPrev <= sim.bridge.y + 14 && footCurr >= sim.bridge.y) {
+          p.y = sim.bridge.y - p.r;
+          p.vy = 0;
+          BRIDGE_DECK.y = sim.bridge.y;
+          landedPlat = BRIDGE_DECK;
+          if (sim.checkpointPhase === 'active_bridge' && !sim.bridge.triggered) {
+            sim.bridge.triggered = true;
+            rpg.hp = rpg.hasSkill('b5') ? rpg.maxHp : Math.min(rpg.maxHp, rpg.hp + 30);
+            awardGold(sim, 15);
+            slimeware.coolOverheat(100);
+            sfx.playSkillUnlock();
+            cam.kickZoom(1.05);
+            input.rumble(0.3, 0.5, 160);
+            fx.spawnShockwave(p.x, p.y + 20, '#2ef79f', 165);
+            saveCheckpointSuspend(sim);
+            bus.emit('outpost:arrived', undefined);
+            bus.emit('hud:dirty', undefined);
+          }
+          break;
+        }
+      }
+
+      for (let i = 0; i < sim.platforms.length; i++) {
+        const pl = sim.platforms[i];
+        if (pl.broken) continue;
+        if (p.x + p.r * 0.72 + 8 > pl.x && p.x - p.r * 0.72 - 8 < pl.x + pl.w) {
+          const relX = p.x - (pl.x + pl.w / 2);
+          const surfY = pl.y + (pl.type === 'tipping' ? Math.tan(pl.angle) * relX : 0);
+          if (footPrev <= surfY + 15 && footCurr >= surfY) {
+            const slippery = (pl.type === 'ice' && !sw.hasIceGrip) || pl.type === 'tipping' || p.dashTimer > 0;
+            const foot = findFooting(p, pl, moveX, slippery, subDt);
+            // A stomp goes wherever it is aimed.
+            if (!foot.holds && !p.meteorSlamActive) continue;
+            p.x += foot.shift;
+
+            // Stomp-dash. Level 1 breaks cracked floors and ice, level 2 also hatches, with a wider blast,
+            // level 3 gives plasma back and crystals. Steel and rock always hold.
+            if (p.meteorSlamActive && pl.type !== 'bounce') {
+              p.meteorSlamActive = false;
+              const baseBlast = stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : 130;
+              const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
+              const stompMul = (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : 1.0);
+              for (const e of sim.enemies) {
+                if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {
+                  e.flippedTimer = 3.8;
+                  e.vy = -190;
+                  e.hp -= stats.stompDmg * stompMul;
+                  if (e.hp <= 0) killEnemy(sim, e, true);
+                }
+              }
+              for (const pr of sim.worldProps) {
+                if (!pr.broken && !pr.opened && Math.hypot(pr.x - p.x, pr.y - surfY) < 95) {
+                  if (pr.type === 'crate' || pr.type === 'crystal' || pr.type === 'chest_wood') {
+                    smashWorldProp(sim, pr);
+                  }
+                }
+              }
+
+              const canSmashFloor =
+                pl.type === 'crumble' ||
+                pl.type === 'ice' ||
+                (pl.type === 'tipping' && stats.stompDashTier >= 2);
+
+              if (canSmashFloor) {
+                achievements.unlock('ach_meteor');
+                pl.broken = true;
+                sfx.playExplosion(p.x, rpg.hasRelic('rel_nitro'));
+                cam.addTrauma(0.62);
+                cam.kickZoom(1.07);
+                cam.kickDir(0, 10);
+                cam.triggerShockwave(p.x, surfY);
+                input.rumble(0.75, 0.5, 150);
+                sim.freeze(0.055);
+                sim.score += 110;
+                addFever(sim, 10);
+                fx.spawnSlash(p.x, surfY, '#a5b4fc', 145);
+                fx.spawnParticles(p.x, surfY, 24, '#818cf8', 290, 5.5, 540);
+                fx.spawnGibs(p.x, surfY, 8, '#64748b', '#818cf8');
+                fx.spawnShockwave(p.x, surfY, '#818cf8', blastR);
+                fx.spawnText(p.x, surfY - 14, 'Kross', '#c7d2fe', 16);
+                if (stats.stompDashTier >= 3 || rpg.hasSkill('b3')) {
+                  rpg.addPlasma(12);
+                  rpg.gems += 3;
+                  fx.spawnText(p.x, surfY + 16, '+3', '#38e8ff', 14);
+                }
+                continue;
+              } else {
+                // Solid platform: seismic shockwave on top of the deck without breaking the floor.
+                p.y = surfY - p.r;
+                p.vy = 0;
+                landedPlat = pl;
+                impulseSquish(sim, 1.48, 0.56);
+                sfx.playExplosion(p.x, false);
+                cam.addTrauma(0.45);
+                cam.kickDir(0, 7);
+                input.rumble(0.55, 0.4, 110);
+                fx.spawnShockwave(p.x, surfY, '#818cf8', blastR);
+                fx.spawnParticles(p.x, surfY, 16, '#818cf8', 220, 4.5, 380);
+                fx.spawnText(p.x, surfY - 18, 'Chockvåg', '#c7d2fe', 15);
+                break;
+              }
+            }
+
+            if (pl.type === 'bounce') {
+              p.y = surfY - p.r;
+              p.vy = -stats.jumpVel * 1.44;
+              p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+              p.meteorSlamActive = false;
+              trick(sim, 'bounce');
+              impulseSquish(sim, 0.64, 1.46);
+              pl.bounceSquish = 1.0;
+              sfx.playJump(1.48, p.x);
+              cam.kickZoom(1.04);
+              cam.kickDir(0, -7);
+              input.rumble(0.25, 0.45, 80);
+              fx.spawnShockwave(p.x, surfY, '#e879f9', 88);
+              fx.spawnParticles(p.x, surfY, 16, '#e879f9', 190, 4.5, 300);
+              break;
+            }
+
+            if (!p.onGround && footCurr - surfY > 3) shiftTo(p, p.x, surfY - p.r);
+            else p.y = surfY - p.r;
+            if (!p.onGround && p.vy > 130) {
+              sim.tricks.land();
+              const impact = impactOf(p.vy);
+              // Coming in fast and sideways, Vex rolls and keeps the speed.
+              const rolls = p.vy > 300 && Math.abs(p.vx) > 200 && trick(sim, 'roll') !== null;
+              if (rolls) p.vx *= 1.12;
+              else if (p.vy > 620 && !p.mood) feel(sim, 'strain', 0.24);
+              impulseSquish(sim, 1.2 + impact * 0.3, 0.82 - impact * 0.24);
+              sfx.playSquish(1.08 - impact * 0.3, 0.1 + impact * 0.16, p.x);
+              addSurfaceDecal(pl, p.x, SLIME);
+              fx.spawnParticles(p.x, surfY, 5 + Math.round(impact * 9), SLIME, 95 + impact * 90, 3.8, 360);
+              if (impact > 0.45) {
+                cam.kickDir(0, impact * 7);
+                input.rumble(0.12 + impact * 0.2, 0.15, 55);
+              }
+              // Hard landing on same platform flips armored Crystal Beetles onto their backs.
+              if (p.vy > 480 || saveStore.data.selectedClass === 'obsidian') {
+                for (const e of sim.enemies) {
+                  if (!e.dead && e.type === 'beetle' && e.plat === pl) {
+                    e.flippedTimer = 3.8;
+                    e.vy = -180;
+                    fx.spawnText(e.x, e.y - 26, 'Vält', '#38e8ff', 14);
+                  }
+                }
+              }
+            }
+            p.vy = 0;
+            p.meteorSlamActive = false;
+            landedPlat = pl;
+            if (pl.type === 'crumble') pl.crumbling = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return landedPlat;
+}
+
+/** What the floor does to Vex, and what standing on one gives back. */
+export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPlat: Platform | null): void {
+  const p = sim.player;
+  if (landedPlat) {
+    p.onGround = true;
+    p.groundPlat = landedPlat;
+    p.coyoteTimer = rpg.hasSkill('k2') ? 0.2 : 0.125;
+    p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+    p.flipTimer = 0;
+    p.wallKicked = false;
+
+    if (Math.abs(p.vx) > 25 && Math.random() < 34 * dt) {
+      addSurfaceDecal(landedPlat, p.x, SLIME);
+    }
+    if (landedPlat.type === 'lava' && !stats.setSupernovaLava && p.invulnTimer <= 0) {
+      damagePlayer(sim, 26 * (1 - stats.hazardRes), -410);
+      fx.spawnParticles(p.x, p.y + p.r, 16, '#f97316', 240, 4.5, 320);
+    } else if (landedPlat.type === 'poison') {
+      if (saveStore.data.selectedClass === 'myco') {
+        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 12 * dt);
+      } else if (p.invulnTimer <= 0) {
+        damagePlayer(sim, 14 * (1 - stats.hazardRes), 0);
+        fx.spawnParticles(p.x, p.y + p.r, 10, '#84cc16', 155, 4, 240);
+      }
+    }
+  } else {
+    p.onGround = false;
+    p.groundPlat = null;
+  }
+}
+
+/** The saws push Vex down and hurt. */
+export function hitCeiling(sim: GameSimulation): void {
+  const p = sim.player;
+  if (p.y - p.r <= CEIL_SPIKE_H - 2 && sim.checkpointPhase !== 'lab_intro') {
+    const diff = storyRewards.getDifficulty();
+    const ceilDmg = Math.round((48 + Math.min(36, Math.floor(sim.depth / 130) * 5)) * diff.ceilingDmgMult);
+    shiftTo(p, p.x, CEIL_SPIKE_H + p.r + 10);
+    p.vy = Math.max(395, p.vy);
+    // Right after a hit Vex is safe for a moment, so do not print damage that never happened.
+    const hurts = p.invulnTimer <= 0;
+    if (hurts) sfx.playExplosion(p.x, false);
+    damagePlayer(sim, ceilDmg, 410);
+    fx.spawnParticles(p.x, CEIL_SPIKE_H, 32, '#ff2a55', 330, 5.6, 560);
+    fx.spawnParticles(p.x, CEIL_SPIKE_H + 6, 14, '#fde047', 280, 3.8, 320, false, Math.PI * 0.5, 1.3, true);
+    if (hurts) fx.spawnText(p.x, CEIL_SPIKE_H + 34, 'Sågtaket', '#ff3358', 20);
+  }
+  if (p.y > H - p.r - 12) p.y = H - p.r - 12;
+}

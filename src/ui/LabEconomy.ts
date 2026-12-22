@@ -1,9 +1,12 @@
 import type { RewardShowcasePayload } from '../core/EventBus';
 import { achievements } from '../platform/Achievements';
-import { META_UPGRADES, MetaUpgradeDef, saveStore, SLIME_CLASSES, SlimeClassDef } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
+import { META_UPGRADES, MetaUpgradeDef } from '../rpg/catalog/MetaUpgrades';
+import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
 import { compareImplantStats, getClassStatLines } from '../rpg/StatLines';
 import { BUILDING_MAX_LEVEL, BUILDINGS, BuildingId } from '../rpg/Settlement';
-import { IMPLANT_CATALOG, ImplantDef, RARITY_LABELS, slimeware, SLOT_LABELS } from '../slimeware/SlimewareSystem';
+import { IMPLANT_CATALOG, ImplantDef, RARITY_LABELS, SLOT_LABELS } from '../slimeware/Implants';
+import { slimeware } from '../slimeware/SlimewareSystem';
 
 /**
  * Everything the player can buy between dives: prices, rules and the purchase itself. The

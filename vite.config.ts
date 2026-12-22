@@ -11,5 +11,11 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // The renderer rarely changes, so a new version of the game does not download it again.
+        manualChunks: (id) => (id.includes('node_modules/pixi.js') ? 'pixi' : undefined),
+      },
+    },
   },
 });

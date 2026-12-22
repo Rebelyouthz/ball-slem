@@ -50,7 +50,11 @@ export class LightRig {
     this.ctx = this.canvas.getContext('2d')!;
   }
 
-  update(sim: GameSimulation, rx: number, ry: number): void {
+  private lag = 0;
+
+  /** `lag`: how much lower than their place in the world things are drawn this frame. */
+  update(sim: GameSimulation, rx: number, ry: number, lag: number): void {
+    this.lag = lag;
     this.shadows(sim, rx, ry);
     this.collect(sim, rx, ry);
   }
@@ -62,6 +66,7 @@ export class LightRig {
     g.fillStyle = '#fff';
     g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     g.globalCompositeOperation = 'destination-out';
+    g.setTransform(1, 0, 0, 1, 0, this.lag / 2);
     for (const layer of PENUMBRA) {
       g.fillStyle = `rgba(0,0,0,${layer.dark})`;
       g.beginPath();
@@ -79,13 +84,14 @@ export class LightRig {
       g.fill();
     }
     g.globalCompositeOperation = 'source-over';
+    g.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   private push(x: number, y: number, z: number, radius: number, c: Rgb, intensity: number, player = false): void {
     if (this.count >= MAX_GPU_LIGHTS || y < -radius || y > H + radius) return;
     const l = this.lights[this.count++];
     l.x = x + cam.offX + cam.shakeX;
-    l.y = y + cam.offY + cam.shakeY;
+    l.y = y + this.lag + cam.offY + cam.shakeY;
     l.z = z;
     l.radius = radius;
     l.r = c[0];
@@ -110,8 +116,8 @@ export class LightRig {
 
     if (sim.checkpointPhase !== 'lab_intro') {
       const pulse = 0.5 + 0.5 * Math.sin(sim.time * 5);
-      this.push(SHAFT_L + 160, 34, 65, 230, RED, 0.5 + pulse * 0.5);
-      this.push(SHAFT_R - 160, 34, 65, 230, RED, 1 - pulse * 0.5);
+      this.push(SHAFT_L + 160, 34 - this.lag, 65, 230, RED, 0.5 + pulse * 0.5);
+      this.push(SHAFT_R - 160, 34 - this.lag, 65, 230, RED, 1 - pulse * 0.5);
     }
 
     if (sim.activeBoss) this.push(sim.activeBoss.x, sim.activeBoss.y - 26, 95, 280, BOSS, 1.05);

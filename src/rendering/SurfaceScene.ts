@@ -14,7 +14,6 @@ import { SlimeActor } from './SlimeActor';
 
 /** The painting's size, and the scale of the coordinates below, which were measured at 1920 px. */
 const ART_W = 2188;
-const ART_H = 1448;
 const K = ART_W / 1920;
 
 type Point = readonly [number, number];

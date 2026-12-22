@@ -1,5 +1,5 @@
 import { SHAFT_L, SHAFT_R } from '../core/Constants';
-import type { Platform } from './ChunkGenerator';
+import type { Platform } from './Entities';
 
 /**
  * Keeps platforms apart.

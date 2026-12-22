@@ -48,17 +48,27 @@ export class FocusNav {
   onChange: (el: HTMLElement, viaPointer: boolean) => void = () => {};
 
   init(): void {
-    const leaveKeyMode = () => document.documentElement.classList.remove('nav-active');
-    window.addEventListener('pointermove', leaveKeyMode, { passive: true });
-    window.addEventListener('pointerdown', leaveKeyMode, { passive: true });
-    // Space confirms through the input manager. Without this the browser clicks the button again.
-    window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space') e.preventDefault();
-    });
-    document.addEventListener('pointerover', (e) => {
+    const mode = document.documentElement.classList;
+    const hover = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       const el = (e.target as Element).closest?.<HTMLElement>(SELECTOR);
       if (el && el !== this.current && this.root?.contains(el)) this.set(el, true);
+    };
+    // A page that changes under a resting mouse counts as hovering too. While keys or a gamepad
+    // steer, the mouse has to move for real before it takes over.
+    const takeOver = (e: PointerEvent) => {
+      if (!mode.contains('nav-active') || (e.type === 'pointermove' && e.movementX === 0 && e.movementY === 0)) return;
+      mode.remove('nav-active');
+      hover(e);
+    };
+    window.addEventListener('pointermove', takeOver, { passive: true });
+    window.addEventListener('pointerdown', takeOver, { passive: true });
+    document.addEventListener('pointerover', (e) => {
+      if (!mode.contains('nav-active')) hover(e);
+    });
+    // Space confirms through the input manager. Without this the browser clicks the button again.
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') e.preventDefault();
     });
   }
 

@@ -1,9 +1,9 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../../core/Constants';
-import type { SecretWallRoom } from '../../world/ChunkGenerator';
-import { rrect } from '../AssetFactory';
+import type { SecretWallRoom } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
+import { drawSmears, WallSpot } from './Goo';
 import { layStrip } from './PlatformArt';
-import { BAKE, drawStanding, makeCanvas, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
+import { BAKE, drawStanding, makeCanvas, WORLD_FONT, worldArt, WorldPicture, rrect } from './WorldArt';
 
 const WALLS: readonly WorldPicture[] = ['wl_mine', 'wl_frost', 'wl_acid', 'wl_magma', 'wl_crystal', 'wl_crystal'];
 
@@ -126,12 +126,8 @@ export class ShaftArt {
     return pair;
   }
 
-  renderDecals(ctx: CanvasRenderingContext2D, decals: readonly { side: 'L' | 'R'; y: number; h: number; color: string }[]): void {
-    for (const d of decals) {
-      ctx.fillStyle = d.color;
-      rrect(ctx, d.side === 'L' ? SHAFT_L - 3 : SHAFT_R - 4, d.y, 7, d.h, 3.5);
-      ctx.fill();
-    }
+  renderDecals(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[]): void {
+    drawSmears(ctx, spots, SHAFT_L - 3, SHAFT_R + 3);
   }
 
   renderSecrets(ctx: CanvasRenderingContext2D, secrets: readonly SecretWallRoom[], time: number): void {

@@ -1,9 +1,10 @@
 import { ACHIEVEMENTS, achievements } from '../../../platform/Achievements';
-import { saveStore } from '../../../rpg/Progression';
-import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES, storyRewards } from '../../../rpg/StoryAndRewards';
+import { saveStore } from '../../../rpg/SaveStore';
+import { storyRewards } from '../../../rpg/StoryAndRewards';
+import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../../../rpg/catalog/Chests';
 import { art, chestArt } from '../../Art';
 import { CHEST_COLOR, claimEverything, claimLogin, claimMilestone } from '../../Claims';
-import { loot, meter, num } from '../../html';
+import { heading, loot, meter, num } from '../../html';
 import { icon } from '../../Icons';
 import { LabView } from './LabView';
 
@@ -35,7 +36,7 @@ export class RewardsView extends LabView {
           ${total ? '<button type="button" class="btn btn--gold" data-act="all" data-nav="claim-all"><span>Hämta allt</span></button>' : ''}
         </section>
         <section>
-          <h3 class="section-title">${icon('calendar')}Veckans kistor<small>En ny varje dag du spelar</small></h3>
+          ${heading(art('tab_daily'), 'Veckans kistor', 'En ny varje dag du spelar')}
           <ol class="week">${DAILY_LOGIN_REWARDS.map((d) => {
             const done = claimedDays.includes(d.day);
             const ready = storyRewards.canClaimLoginDay(d.day);
@@ -44,8 +45,8 @@ export class RewardsView extends LabView {
           }).join('')}</ol>
         </section>
         <section>
-          <h3 class="section-title">${icon('down')}Djupkistor<small>Ditt rekord är ${num(best)} m</small></h3>
-          <ol class="road scroll" data-keep="road">${MILESTONE_CHEST_NODES.map((m, i) => {
+          ${heading(art('record'), 'Djupkistor', `Ditt rekord är ${num(best)} m`)}
+          <ol class="road scroll scroll--x" data-keep="road">${MILESTONE_CHEST_NODES.map((m, i) => {
             const done = claimedMs.includes(m.id);
             const ready = storyRewards.canClaimMilestone(m.id);
             const from = i ? MILESTONE_CHEST_NODES[i - 1].depthReq : 0;
@@ -54,7 +55,7 @@ export class RewardsView extends LabView {
           }).join('')}</ol>
         </section>
         <section class="plate trophies-line">
-          ${art('medal_gold')}
+          ${art('tab_trophies')}
           <div><h4>Troféer</h4><p>${achievements.unlocked.size} av ${ACHIEVEMENTS.length} hittade</p>${meter(achievements.unlocked.size / ACHIEVEMENTS.length)}</div>
           <button type="button" class="btn" data-act="trophies" data-nav="trophies"><span>Öppna arkivet</span>${icon('next')}</button>
         </section>

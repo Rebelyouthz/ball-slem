@@ -81,7 +81,7 @@ void main() {
     uv.x += wave * smoothstep(0.15, 0.95, uv.y);
   }
 
-  // 2. Cyberpunk Edgerunner Overclock Glitch-Slices
+  // Slices that jump sideways while Vex runs over the limit.
   float glitchShift = 0.0;
   if (uGlitch > 0.01) {
     float band = floor(uv.y * 38.0 + uTime * 18.0);
@@ -124,7 +124,7 @@ void main() {
   float dX = (hC - luma(texture(uTexture, uv + vec2(texel.x * 1.5, 0.0)).rgb)) * 1.7;
   float dY = (hC - luma(texture(uTexture, uv + vec2(0.0, texel.y * 1.5)).rgb)) * 1.7;
 
-  // Mask normal bump on Vex's interior so Vex's face & eyes stay ultra-clean and readable!
+  // Mask normal bump on Vex's interior so Vex's face & eyes stay ultra-clean and readable.
   float pDist = length((uv - uPlayerMask.xy) * aspect);
   float playerBodyProtect = smoothstep(uPlayerMask.z * 0.85, uPlayerMask.z * 1.55, pDist);
   float bumpScale = mix(0.45, 2.85, playerBodyProtect);
@@ -179,8 +179,8 @@ void main() {
     }
   }
 
-  // Physically shaded color: Albedo * (Ambient + 3D Normal-Mapped Diffuse) + Crisp Bevel Specular!
-  // Notice: Vex (where playerBodyProtect == 0) keeps 100% pure crisp un-washed sprite colors!
+  // Physically shaded color: Albedo * (Ambient + 3D Normal-Mapped Diffuse) + Crisp Bevel Specular.
+  // Notice: Vex (where playerBodyProtect == 0) keeps 100% pure crisp un-washed sprite colors.
   vec3 litScene = albedo * mix(vec3(1.0), ambient + diffuseAccum * 0.88, playerBodyProtect) + specAccum * 0.42;
 
   // 7. Subtle Volumetric Diagonal Cavern Shaft God-Rays (background atmosphere only, masked off Vex!)
@@ -371,7 +371,7 @@ export class WebGLPostFX {
       this.lightColData[base] = L.r;
       this.lightColData[base + 1] = L.g;
       this.lightColData[base + 2] = L.b;
-      // Negative intensity signals player light in GLSL so it never washes out Vex!
+      // Negative intensity signals player light in GLSL so it never washes out Vex.
       this.lightColData[base + 3] = L.isPlayerLight ? -Math.abs(L.intensity) : Math.abs(L.intensity);
     }
 

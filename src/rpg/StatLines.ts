@@ -1,5 +1,10 @@
-import { ImplantDef, slimeware } from '../slimeware/SlimewareSystem';
-import { RelicDef, rpg, ShopItemDef, SkillNodeDef, SlimeClassDef } from './Progression';
+import type { ImplantDef } from '../slimeware/Implants';
+import { slimeware } from '../slimeware/SlimewareSystem';
+import { rpg } from './Progression';
+import type { RelicDef } from './catalog/Relics';
+import type { ShopItemDef } from './catalog/Shop';
+import type { SkillNodeDef } from './catalog/Skills';
+import type { SlimeClassDef } from './catalog/Species';
 
 /** Short lines that say what something does: green for gains, red for costs, grey for facts. */
 export type StatTone = 'up' | 'down' | 'neutral';
@@ -132,7 +137,7 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 };
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
-  return SKILL_LINES[node.id] ?? [fact(node.desc)];
+  return SKILL_LINES[node.id] ?? [];
 }
 
 const RELIC_FIELDS: readonly { key: keyof NonNullable<RelicDef['statMod']>; label: string; flat?: boolean }[] = [
@@ -185,7 +190,7 @@ export function getRelicStatLines(r: RelicDef): StatLine[] {
       if (next === 2 || next === 4) lines.push(up(`${tag} ${next}/4, ny setbonus`));
     }
   }
-  return lines.length ? lines : [fact(r.desc)];
+  return lines;
 }
 
 export function getShopStatLines(item: ShopItemDef): StatLine[] {
@@ -197,7 +202,7 @@ export function getShopStatLines(item: ShopItemDef): StatLine[] {
     case 'draft':
       return [up('Välj 1 av 3 reliker'), fact('Samla samma element för setbonus')];
     default:
-      return [fact(item.desc)];
+      return [];
   }
 }
 

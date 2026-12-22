@@ -1,8 +1,8 @@
 import { ZONES } from '../../core/Constants';
-import type { Platform, PlatformType } from '../../world/ChunkGenerator';
+import type { Platform, PlatformType } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
-import { rrect } from '../AssetFactory';
-import { BAKE, makeCanvas, worldArt, WorldPicture } from './WorldArt';
+import { drawSpots } from './Goo';
+import { BAKE, makeCanvas, worldArt, WorldPicture, rrect } from './WorldArt';
 
 interface Look {
   /** Painted sprite. Plain platforms take the deck of the zone instead. */
@@ -15,12 +15,14 @@ interface Look {
   edge: string;
   /** Flat colours used until the picture has loaded. */
   plain: readonly [string, string];
+  /** Takes a pale picture down to the light of the shaft. */
+  dim?: string;
 }
 
 const LOOKS: Record<PlatformType, Look> = {
   normal: { art: null, tall: 38, over: 1, edge: '#e6f1f4', plain: ['#57534e', '#1c1917'] },
   moving: { art: 'pl_moving', tall: 34, over: 1, edge: '#7deaff', plain: ['#2563eb', '#1e1b4b'] },
-  crumble: { art: 'pl_crumble', tall: 34, over: 1, edge: '#f0dcb8', plain: ['#a8a29e', '#292524'] },
+  crumble: { art: 'pl_crumble', tall: 34, over: 1, edge: '#f0dcb8', plain: ['#a8a29e', '#292524'], dim: '#a08c7c' },
   ice: { art: 'pl_ice', tall: 34, over: 1, edge: '#f2feff', plain: ['#67e8f9', '#155e75'] },
   tipping: { art: 'pl_tipping', tall: 30, over: 1, edge: '#ffc56b', plain: ['#d97706', '#451a03'] },
   bounce: { art: 'pl_bounce', tall: 32, over: 3, edge: '#ff9dfa', plain: ['#c026d3', '#4a044e'] },
@@ -91,6 +93,14 @@ export function layStrip(g: CanvasRenderingContext2D, img: HTMLImageElement, x: 
   g.restore();
 }
 
+/** The same strip as one stamp, for use as a mask: `layStrip` draws in many pieces. */
+function layStripMask(g: CanvasRenderingContext2D, img: HTMLImageElement, y: number, w: number, tall: number): void {
+  const [mask, m] = makeCanvas((w + PAD * 2) * BAKE, (tall + PAD * 2) * BAKE);
+  m.scale(BAKE, BAKE);
+  layStrip(m, img, PAD, PAD, w, tall);
+  g.drawImage(mask, -PAD, y - PAD, w + PAD * 2, tall + PAD * 2);
+}
+
 /** Platforms are assembled once, shadow included, and copied from then on. */
 export class PlatformArt {
   private cache = new Map<string, HTMLCanvasElement>();
@@ -119,7 +129,7 @@ export class PlatformArt {
     const sprite = this.sprite(pl.type, pl.w, zone);
     ctx.drawImage(sprite, -hw - PAD, -hh - PAD, sprite.width / BAKE, sprite.height / BAKE);
     this.drawLive(ctx, pl, look, hw, hh, time);
-    this.drawDecals(ctx, pl, hw, hh);
+    drawSpots(ctx, pl.spots, -hw, -hh);
     ctx.restore();
   }
 
@@ -161,6 +171,14 @@ export class PlatformArt {
       b.fill();
     }
 
+    if (img && look.dim) {
+      // Multiplying fills the empty parts too, so the picture is cut out again afterwards.
+      b.globalCompositeOperation = 'multiply';
+      b.fillStyle = look.dim;
+      b.fillRect(-PAD, -PAD, w + PAD * 2, look.tall + PAD * 2);
+      b.globalCompositeOperation = 'destination-in';
+      layStripMask(b, img, top, w, look.tall);
+    }
     // Light from above, dark towards the bottom, only where there is paint.
     b.globalCompositeOperation = 'source-atop';
     const shade = b.createLinearGradient(0, top, 0, top + look.tall);
@@ -263,22 +281,6 @@ export class PlatformArt {
       if (hot) drawGlow(ctx, '#ff3358', 0, -hh - 26, hw, 0.6, 16);
       ctx.fillStyle = hot ? '#ffd5da' : 'rgba(255,90,106,0.3)';
       ctx.fillRect(-hw + 12, -hh - (hot ? 28 : 26.6), pl.w - 24, hot ? 4 : 1.2);
-    }
-  }
-
-  private drawDecals(ctx: CanvasRenderingContext2D, pl: Platform, hw: number, hh: number): void {
-    for (const list of [pl.slimeSpots, pl.bloodSpots]) {
-      for (const s of list) {
-        const x = -hw + s.rx;
-        ctx.fillStyle = s.color;
-        ctx.beginPath();
-        ctx.ellipse(x, -hh + 0.8, s.w / 2, 3.4, 0, 0, 7);
-        ctx.fill();
-        rrect(ctx, x - 1.7, -hh, 3.4, s.drip + 1, 1.7);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(x - s.w * 0.28, -hh - 1.2, s.w * 0.3, 1.1);
-      }
     }
   }
 

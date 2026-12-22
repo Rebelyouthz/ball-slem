@@ -34,14 +34,16 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: min(19.5rem, 30vw);
-  gap: 1.4rem;
+  /* The cards share these rows: every picture is as tall as the longest text allows. */
+  grid-template-rows: minmax(9rem, 1fr) auto;
+  height: min(35rem, 66vh);
+  gap: 0 1.4rem;
 }
 .draft-card {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(9rem, 41vh) auto;
-  align-content: start;
-  min-height: 33rem;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
   border-radius: 0.8rem;
   overflow: hidden;
   background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 16%, #131e25), #0b1216);
@@ -394,9 +396,10 @@
   align-items: center;
   gap: 0.6rem;
 }
-.report__notes .ico {
-  font-size: 1.15rem;
-  color: var(--slime);
+.report__notes .art {
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -0.2rem 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .outpost,
@@ -421,9 +424,8 @@
   .draft__head h2 {
     font-size: 1.9rem;
   }
-  .draft-card {
-    min-height: 0;
-    grid-template-rows: 5.5rem auto;
+  .draft__cards {
+    grid-template-rows: minmax(5.5rem, 1fr) auto;
   }
   .draft-card__name {
     font-size: 1.4rem;

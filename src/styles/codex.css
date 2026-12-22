@@ -1,0 +1,249 @@
+/* ---------------------------------------------------------------- Archive */
+.codex__body {
+  padding: 3px 0.5rem 1rem 3px;
+}
+.codex__body .section-title {
+  margin: 0.4rem 0 0.7rem;
+}
+.codex__body > :not(:first-child).section-title {
+  margin-top: 1.6rem;
+}
+.codex__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.2rem;
+  margin-bottom: 0.6rem;
+}
+.codex__head b {
+  font-size: 1.6rem;
+}
+.trophies,
+.beasts,
+.sets,
+.relics {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+.trophy {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.55rem 1rem 0.55rem 0.6rem;
+  border-radius: var(--r-m);
+  background: linear-gradient(180deg, #18242d, #10191f);
+  box-shadow: inset 0 0 0 1px var(--line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 5rem;
+}
+.trophy__medal {
+  width: 4.2rem;
+  height: 4.2rem;
+}
+.trophy__text b {
+  display: block;
+  font-weight: 700;
+}
+.trophy__text span {
+  font-size: 0.9rem;
+  line-height: 1.25;
+  color: var(--text-2);
+}
+/* A minted coin with what the trophy was won with on it. */
+.coin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, var(--coin-hi), var(--coin) 44%, var(--coin-lo) 100%);
+  box-shadow:
+    inset 0 0 0 0.16rem var(--coin-hi),
+    inset 0 0 0 0.34rem var(--coin-lo),
+    inset 0 -0.35rem 0.8rem rgb(0 0 0 / 0.45),
+    0 0.2rem 0.5rem rgb(0 0 0 / 0.55);
+}
+.coin--gold { --coin-hi: #ffe9a6; --coin: #d79a28; --coin-lo: #6f4309; }
+.coin--silver { --coin-hi: #f3f9fc; --coin: #93a5b0; --coin-lo: #3f4d57; }
+.coin--bronze { --coin-hi: #f4c49b; --coin: #a8683a; --coin-lo: #4f2a13; }
+.coin .art {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.14rem 0.16rem rgb(0 0 0 / 0.6));
+}
+.trophy:not(.is-got) .coin {
+  --coin-hi: #41525d;
+  --coin: #26333c;
+  --coin-lo: #131b21;
+}
+.trophy:not(.is-got) .coin .art {
+  filter: grayscale(1) brightness(0.62) contrast(1.1);
+}
+.trophy:not(.is-got) .loot {
+  flex-direction: column;
+  align-items: end;
+  gap: 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.trophy > .ico {
+  color: var(--slime);
+}
+.trophy.is-ready {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.trophy.is-ready:hover {
+  background: linear-gradient(180deg, #3b3520, #1b1c16);
+}
+.chip--ready {
+  background: var(--gold);
+  color: #241301;
+  font-weight: 800;
+}
+.tricks {
+  display: grid;
+  grid-template-columns: minmax(16rem, 23rem) minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+.tricks__side {
+  position: sticky;
+  top: 0;
+  padding: 0.8rem 1rem 1rem;
+}
+.tricks__side p b {
+  font-size: 1.6rem;
+}
+.tricks__stage {
+  aspect-ratio: 11 / 10;
+  max-height: 58vh;
+  margin: 0 auto 0.6rem;
+}
+.tricks__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tricks__tip {
+  margin-top: 0.3rem;
+  color: var(--text-2);
+}
+.tricks section:not(:first-child) .section-title {
+  margin-top: 1.3rem;
+}
+.tricks__list {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+}
+.trick {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.9rem 0.65rem;
+  text-align: left;
+  border-radius: var(--r-m);
+  background: linear-gradient(180deg, #18242d, #10191f);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.trick:hover {
+  background: linear-gradient(180deg, #20303b, #141f26);
+}
+.trick b {
+  font: 700 1.2rem/1.2 var(--font-display);
+}
+.trick span {
+  font-size: 0.92rem;
+  color: var(--text-2);
+}
+.trick small {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.trick.is-done b,
+.trick.is-done small {
+  color: var(--accent);
+}
+
+.beast,
+.set,
+.relic {
+  display: grid;
+  grid-template-columns: 5.8rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 1rem 0.7rem 0.7rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 8rem;
+}
+.beasts--boss {
+  grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+}
+.beasts--boss .beast {
+  grid-template-columns: 8.4rem minmax(0, 1fr);
+}
+.beast__img {
+  display: block;
+  border-radius: var(--r-s);
+  background: radial-gradient(circle at 50% 60%, #2a3d48, #0c1318 72%);
+}
+.beast__img img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.beast h4,
+.set h4,
+.relic h4 {
+  font: 800 1.25rem/1.08 var(--font-display);
+}
+.beast p,
+.set p,
+.relic p {
+  font-size: 0.93rem;
+  line-height: 1.32;
+  color: var(--text-2);
+}
+.beast p.num {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+.beast__tip {
+  margin-top: 0.25rem;
+  color: #d5fbe8 !important;
+}
+.beast.is-unseen .beast__img img {
+  filter: brightness(0) invert(0.16);
+}
+.set {
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+}
+.set p {
+  display: grid;
+  grid-template-columns: 1.3rem 1fr;
+}
+.set p b,
+.set h4 {
+  color: var(--accent);
+}
+.relic {
+  align-items: start;
+  grid-template-columns: 4.8rem minmax(0, 1fr);
+}
+.relic__tags {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.3rem;
+}
+.relic__tags .art {
+  width: 1.4rem;
+  height: 1.4rem;
+}

@@ -1,11 +1,12 @@
 import { sfx } from '../../audio/AudioEngine';
 import { achievements } from '../../platform/Achievements';
-import { rpg, saveStore } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { art } from '../Art';
 import { hints, num } from '../html';
 import { icon } from '../Icons';
-import { vexPortrait } from '../Portraits';
+import { enemyPortrait, vexPortrait } from '../Portraits';
 import { Screen, UiHost } from '../Screen';
 import { coach } from '../TutorialCoach';
 import { loadoutStrip } from './loadout';
@@ -51,10 +52,10 @@ export class ReportScreen extends Screen {
             : `Rekordet är ${num(saveStore.data.bestDepth)} m. Allt du hittat följde med hem.`;
 
     const notes: string[] = [];
-    if (kind !== 'pause' && saveStore.data.runsPlayed === 1) notes.push(`${icon('home')}<span><b>Basen är öppen.</b> Bygg hus, köp uppgraderingar och hämta kistor.</span>`);
-    if (kind !== 'pause' && waiting) notes.push(`${icon('chest')}<span><b>${waiting} ${waiting === 1 ? 'belöning' : 'belöningar'}</b> väntar i basen.</span>`);
-    for (const name of rpg.runBlueprintsFound) notes.push(`${icon('blueprint')}<span>Ny ritning: <b>${name}</b></span>`);
-    for (const c of rpg.runContractsDone) notes.push(`${icon('target')}<span>Kontrakt klart: <b>${c.title}</b></span>`);
+    if (kind !== 'pause' && saveStore.data.runsPlayed === 1) notes.push(`${art('tab_base')}<span><b>Basen är öppen.</b> Bygg hus, köp uppgraderingar och hämta kistor.</span>`);
+    if (kind !== 'pause' && waiting) notes.push(`${art('chest_gold')}<span><b>${waiting} ${waiting === 1 ? 'belöning' : 'belöningar'}</b> väntar i basen.</span>`);
+    for (const name of rpg.runBlueprintsFound) notes.push(`${art('blueprint')}<span>Ny ritning: <b>${name}</b></span>`);
+    for (const c of rpg.runContractsDone) notes.push(`${art('contract')}<span>Kontrakt klart: <b>${c.title}</b></span>`);
 
     this.el.innerHTML = `
       <div class="report plate plate--riveted report--${kind}${record ? ' is-record' : ''}">
@@ -64,10 +65,10 @@ export class ReportScreen extends Screen {
           <p class="report__depth num"><b data-count="${depth}">${num(depth)}</b> m</p>
         </header>
         <dl class="report__stats num">
-          ${this.stat('cur_gold', 'Guld', rpg.runGoldEarned, '+')}
-          ${this.stat('cur_shards', 'Kärnskärvor', sim.runShardsEarned, '+')}
-          ${this.stat('chest_wood', 'Kistor', rpg.runChestsOpened)}
-          ${this.stat('contract', 'Besegrade', sim.kills)}
+          ${this.stat(art('cur_gold'), 'Guld', rpg.runGoldEarned, '+')}
+          ${this.stat(art('cur_shards'), 'Kärnskärvor', sim.runShardsEarned, '+')}
+          ${this.stat(art('chest_wood'), 'Kistor', rpg.runChestsOpened)}
+          ${this.stat(`<img class="art" src="${enemyPortrait('bat')}" alt="">`, 'Besegrade', sim.kills)}
         </dl>
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
         ${loadoutStrip()}
@@ -79,8 +80,8 @@ export class ReportScreen extends Screen {
     if (this.countT < 1) this.count(0);
   }
 
-  private stat(id: string, label: string, value: number, sign = ''): string {
-    return `<div>${art(id)}<dt>${label}</dt><dd>${sign}<span data-count="${value}">${num(value)}</span></dd></div>`;
+  private stat(picture: string, label: string, value: number, sign = ''): string {
+    return `<div>${picture}<dt>${label}</dt><dd>${sign}<span data-count="${value}">${num(value)}</span></dd></div>`;
   }
 
   private buttons(): string {
@@ -105,7 +106,7 @@ export class ReportScreen extends Screen {
       this.host.toasts.push({
         title: 'Dyket avslutades',
         body: saved ? `Du kan fortsätta från utposten på ${num(saved.depth)} m.` : 'Guld och skärvor är sparade.',
-        iconName: 'home',
+        art: 'tab_base',
       });
       this.host.openTitle();
     }

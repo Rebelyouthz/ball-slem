@@ -3,9 +3,12 @@ import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
 import { input } from '../input/InputManager';
 import { achievements } from '../platform/Achievements';
+import { applySettings } from '../platform/Settings';
 import { SurfaceScene } from '../rendering/SurfaceScene';
-import { rpg, saveStore } from '../rpg/Progression';
-import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES, storyRewards } from '../rpg/StoryAndRewards';
+import { rpg } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
+import { storyRewards } from '../rpg/StoryAndRewards';
+import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../rpg/catalog/Chests';
 import { preload } from './Art';
 import { FocusNav } from './FocusNav';
 import { Hud } from './Hud';
@@ -21,7 +24,7 @@ import { LabScreen } from './screens/LabScreen';
 import { LevelUpScreen } from './screens/LevelUpScreen';
 import { OutpostScreen } from './screens/OutpostScreen';
 import { ReportKind, ReportScreen } from './screens/ReportScreen';
-import { applySettings, SettingsScreen } from './screens/SettingsScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { readyQuests, TitleScreen } from './screens/TitleScreen';
 import { Toasts } from './Toasts';
 import { coach } from './TutorialCoach';
@@ -86,8 +89,6 @@ export class UIController implements UiHost {
     this.nav.init();
     coach.init();
     applySettings();
-    const profile = saveStore.data.settings.controllerProfile;
-    if (profile) input.setProfileOverride(profile);
 
     this.nav.onChange = (el, viaPointer) => {
       if (viaPointer) sfx.playUiHover();
@@ -129,7 +130,7 @@ export class UIController implements UiHost {
     bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
     achievements.onUnlock = (def) => {
       const sum = storyRewards.getAchievementRewardAmounts(def.id);
-      this.toasts.push({ title: def.title, body: def.desc, iconName: 'trophy', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6 });
+      this.toasts.push({ title: def.title, body: def.desc, art: 'tab_trophies', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6 });
     };
   }
 
@@ -230,7 +231,7 @@ export class UIController implements UiHost {
       void el.offsetWidth;
       el.classList.add('is-refused');
     }
-    if (reason) this.toasts.push({ title: reason, iconName: 'info', color: '#ff7a86', seconds: 2 });
+    if (reason) this.toasts.push({ title: reason, art: 'set_help', color: '#ff7a86', seconds: 2 });
   }
 
   refreshHud(): void {
@@ -438,7 +439,17 @@ export class UIController implements UiHost {
   private navigate(screen: Screen): void {
     for (const dir of ['up', 'down', 'left', 'right'] as const) {
       const action = `menu${dir[0].toUpperCase()}${dir.slice(1)}` as 'menuUp' | 'menuDown' | 'menuLeft' | 'menuRight';
-      if (input.consumePress(action) && this.nav.move(dir)) sfx.playUiMove();
+      if (!input.consumePress(action)) continue;
+      if (dir === 'left' || dir === 'right') {
+        const { focused } = this.nav;
+        if (focused instanceof HTMLInputElement && focused.type === 'range') {
+          if (dir === 'left') focused.stepDown();
+          else focused.stepUp();
+          focused.dispatchEvent(new Event('input', { bubbles: true }));
+          continue;
+        }
+      }
+      if (this.nav.move(dir)) sfx.playUiMove();
     }
     if (input.consumePress('menuTabPrev')) screen.tab(-1);
     else if (input.consumePress('menuTabNext')) screen.tab(1);

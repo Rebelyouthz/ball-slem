@@ -1,8 +1,9 @@
 import { sfx } from '../../audio/AudioEngine';
 import { ControllerProfileOverride, input } from '../../input/InputManager';
-import { cam } from '../../rendering/Camera2D';
-import { saveStore } from '../../rpg/Progression';
-import { hints } from '../html';
+import { applySettings, fullscreen } from '../../platform/Settings';
+import { saveStore } from '../../rpg/SaveStore';
+import { art } from '../Art';
+import { heading, hints } from '../html';
 import { escapeHtml, icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';
 import { coach } from '../TutorialCoach';
@@ -39,6 +40,11 @@ export class SettingsScreen extends Screen {
 
   constructor(host: UiHost, private close: () => void) {
     super(host, 'settings-screen');
+    this.el.addEventListener('input', (e) => this.slide(e.target as HTMLInputElement));
+    // The browser can leave fullscreen on its own, so the switch follows what really happened.
+    document.addEventListener('fullscreenchange', () => {
+      if (this.el.classList.contains('show')) this.repaint();
+    });
   }
 
   startFocus(): string {
@@ -53,6 +59,10 @@ export class SettingsScreen extends Screen {
       `<div class="set-row set-row--wide"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><div class="choice" role="radiogroup" aria-label="${label}">${opts
         .map((o) => `<button type="button" role="radio" aria-checked="${o.v === cur}" class="${o.v === cur ? 'is-on' : ''}" data-act="${act}" data-arg="${o.v}" data-nav="${act}-${o.v}">${o.label}</button>`)
         .join('')}</div></div>`;
+    const slider = (id: 'musicVolume' | 'effectsVolume', label: string) => {
+      const v = Math.round(s[id] * 100);
+      return `<div class="set-row"><label for="set-${id}"><b>${label}</b></label><div class="volume"><input type="range" id="set-${id}" class="range" min="0" max="100" step="10" value="${v}" style="--control-value:${v}" aria-valuetext="${v} procent" data-id="${id}" data-nav="${id}"${s.soundOn ? '' : ' disabled'}><output class="num" for="set-${id}">${v}</output></div></div>`;
+    };
     const pad = input.detectedGamepadName;
 
     this.el.innerHTML = `
@@ -61,25 +71,46 @@ export class SettingsScreen extends Screen {
         <h1 class="lab-bar__title">Inställningar</h1>
       </header>
       <main class="settings scroll">
+        <div class="settings__col">
+          <section class="plate">
+            ${heading(art('set_sound'), 'Ljud', '', 2)}
+            ${toggle('sound', 'Allt ljud', s.soundOn)}
+            ${slider('musicVolume', 'Musik')}
+            ${slider('effectsVolume', 'Effekter')}
+          </section>
+          <section class="plate">
+            ${heading(art('set_screen'), 'Bild', '', 2)}
+            ${fullscreen.available ? toggle('fullscreen', 'Helskärm', fullscreen.on) : ''}
+            ${toggle('flash', 'Blixtar', s.flashEnabled, 'Stäng av om du är känslig för blinkande ljus')}
+            ${choice('shake', 'Skärmskakning', SHAKE, s.shakeScale)}
+          </section>
+          <section class="plate">
+            ${heading(art('set_help'), 'Hjälp', '', 2)}
+            ${toggle('tutorial', 'Tips under spelet', s.tutorialEnabled !== false)}
+            <div class="set-row"><div><b>Visa alla tips igen</b><span>Börjar om guiden från början</span></div><button type="button" class="btn" data-act="reset" data-nav="reset"><span>Visa igen</span></button></div>
+          </section>
+        </div>
         <section class="plate">
-          <h2 class="section-title">${icon('sound')}Ljud och bild</h2>
-          ${toggle('sound', 'Ljud', !sfx.muted)}
-          ${toggle('flash', 'Blixtar', s.flashEnabled, 'Stäng av om du är känslig för blinkande ljus')}
-          ${choice('shake', 'Skärmskakning', SHAKE, s.shakeScale)}
-        </section>
-        <section class="plate">
-          <h2 class="section-title">${icon('gamepad')}Styrning</h2>
+          ${heading(art('set_pad'), 'Styrning', '', 2)}
           ${choice('profile', 'Kontroll', PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, `Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
           ${toggle('haptics', 'Vibration', s.hapticsEnabled)}
           <ul class="controls">${CONTROLS.map(([k, label]) => `<li><kbd>${input.glyph(k)}</kbd><span>${label}</span></li>`).join('')}</ul>
         </section>
-        <section class="plate">
-          <h2 class="section-title">${icon('info')}Hjälp</h2>
-          ${toggle('tutorial', 'Tips under spelet', s.tutorialEnabled !== false)}
-          <div class="set-row"><div><b>Visa alla tips igen</b><span>Börjar om guiden från början</span></div><button type="button" class="btn" data-act="reset" data-nav="reset"><span>Visa igen</span></button></div>
-        </section>
       </main>
       ${hints(['nav', 'Välj'], ['confirm', 'Ändra'], ['back', 'Tillbaka'])}`;
+  }
+
+  /** Follows the thumb without rebuilding the page under it. */
+  private slide(el: HTMLInputElement): void {
+    const id = el.dataset.id;
+    if (id !== 'musicVolume' && id !== 'effectsVolume') return;
+    el.style.setProperty('--control-value', el.value);
+    el.setAttribute('aria-valuetext', `${el.value} procent`);
+    el.nextElementSibling!.textContent = el.value;
+    saveStore.data.settings[id] = Number(el.value) / 100;
+    applySettings();
+    saveStore.saveSoon();
+    if (id === 'effectsVolume') sfx.playUiMove();
   }
 
   act(act: string, arg: string): void {
@@ -89,8 +120,11 @@ export class SettingsScreen extends Screen {
         this.back();
         return;
       case 'sound':
-        sfx.setMuted(!sfx.muted);
+        s.soundOn = !s.soundOn;
         break;
+      case 'fullscreen':
+        void fullscreen.toggle().then((ok) => ok || this.host.refuse('Klicka på knappen med musen eller fingret'));
+        return;
       case 'flash':
         s.flashEnabled = !s.flashEnabled;
         break;
@@ -102,7 +136,6 @@ export class SettingsScreen extends Screen {
         break;
       case 'profile':
         s.controllerProfile = arg as ControllerProfileOverride;
-        input.setProfileOverride(s.controllerProfile);
         break;
       case 'tutorial':
         s.tutorialEnabled = s.tutorialEnabled === false;
@@ -110,7 +143,7 @@ export class SettingsScreen extends Screen {
         break;
       case 'reset':
         coach.resetAllTutorials();
-        this.host.toasts.push({ title: 'Tipsen visas igen', iconName: 'info' });
+        this.host.toasts.push({ title: 'Tipsen visas igen', art: 'set_help' });
         break;
       default:
         return;
@@ -124,12 +157,4 @@ export class SettingsScreen extends Screen {
   back(): void {
     this.close();
   }
-}
-
-/** Hands the saved choices to the parts of the game that use them. */
-export function applySettings(): void {
-  const s = saveStore.data.settings;
-  cam.shakeScale = s.shakeScale;
-  cam.flashEnabled = s.flashEnabled;
-  input.hapticsEnabled = s.hapticsEnabled;
 }

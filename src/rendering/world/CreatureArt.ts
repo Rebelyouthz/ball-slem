@@ -1,0 +1,444 @@
+import { ZONES } from '../../core/Constants';
+import type { BossEntity, Enemy } from '../../world/Entities';
+import { drawGlow, flicker } from '../GlowSprites';
+import { BAKE, WorldPicture, worldArt } from './WorldArt';
+
+/**
+ * Enemies and bosses. Each is one or two painted parts, and everything that lives about them is
+ * movement: wings that beat, legs that step as far as the body travels, a cannon that kicks back.
+ */
+
+type Ctx = CanvasRenderingContext2D;
+
+const HURT = 'rgba(255,238,238,0.82)';
+/** A dead creature turns over once and is gone after this long. */
+const DYING = 0.55;
+
+interface Rest {
+  /** Where the picture sits: its middle, or its feet at the floor. */
+  size: number;
+  feet?: boolean;
+}
+
+const REST: Partial<Record<Enemy['type'], Rest>> = {
+  spore: { size: 58 },
+  drone: { size: 46 },
+  leech: { size: 86 },
+  prism: { size: 64 },
+  turret: { size: 58, feet: true },
+  mimic: { size: 62, feet: true },
+  mech: { size: 66, feet: true },
+  beetle: { size: 60, feet: true },
+  crawler: { size: 60, feet: true },
+  spider: { size: 40 },
+  bat: { size: 38 },
+};
+
+/** Enemies stand with their middle this far above the floor. */
+const FLOOR = 21;
+
+/** Portraits are drawn large, once, straight from the pictures, and without any light around them. */
+let fine = false;
+
+function glow(ctx: Ctx, color: string, x: number, y: number, rx: number, alpha: number, ry = rx): void {
+  if (!fine) drawGlow(ctx, color, x, y, rx, alpha, ry);
+}
+
+/** Copies a part so that (px, py), given in shares of its size, lands on the origin. */
+function part(ctx: Ctx, id: WorldPicture, size: number, px = 0.5, py = 0.5, tint?: string): boolean {
+  const s = fine ? worldArt.image(id) : worldArt.stamp(id, size, tint);
+  if (!s) return false;
+  const k = fine ? size / Math.max(s.width, s.height) : 1 / BAKE;
+  const w = s.width * k;
+  const h = s.height * k;
+  ctx.drawImage(s, -w * px, -h * py, w, h);
+  return true;
+}
+
+const ELITE = { overclocked: '#fde047', vampiric: '#ff3358', shielded: '#c074ff' } as const;
+
+export class CreatureArt {
+  /** Draws the creature around (e.x, e.y). `face` is where Vex is, for those that only look. */
+  enemy(ctx: Ctx, e: Enemy, time: number, vexX: number): void {
+    const rest = REST[e.type];
+    if (!rest) return;
+    const fresh = e.hurtTimer > 0.17;
+    const tint = !e.dead && fresh ? HURT : undefined;
+
+    if (!e.dead) this.aura(ctx, e, time);
+
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    if (e.dead) {
+      const t = 1 - e.deadTimer / DYING;
+      ctx.globalAlpha = Math.max(0, 1 - t * t);
+      ctx.rotate(Math.sign(e.vx || 1) * t * 4.2);
+      // Flat right after the blow, then back into shape on the way down.
+      const flat = Math.max(0, 1 - t * 5);
+      ctx.scale(1 + flat * 0.35 - t * 0.2, 1 - flat * 0.5 - t * 0.2);
+    } else if (e.hurtTimer > 0) {
+      const ring = Math.sin(e.hurtTimer * 46) * e.hurtTimer * 0.7;
+      ctx.scale(1 + ring, 1 - ring);
+    }
+
+    const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret';
+    const looks = e.type === 'mimic' || e.type === 'leech';
+    const dir = looks ? (vexX < e.x ? -1 : 1) : walks ? (e.vx < 0 ? -1 : 1) : 1;
+    const flipped = e.flippedTimer > 0 && !e.dead && e.type !== 'bat' && e.type !== 'spore' && e.type !== 'prism' && e.type !== 'drone';
+
+    if (rest.feet) {
+      ctx.translate(0, FLOOR);
+      if (flipped) {
+        // On its back, rocking to get up. The rocking grows as it is about to succeed.
+        const urge = e.flippedTimer < 0.8 ? 0.22 : 0.09;
+        ctx.translate(0, -rest.size * 0.62);
+        ctx.rotate(Math.PI + Math.sin(time * 13) * urge);
+      }
+    }
+    if (dir < 0) ctx.scale(-1, 1);
+
+    switch (e.type) {
+      case 'bat': this.bat(ctx, e, time, tint); break;
+      case 'spider': this.spider(ctx, e, time, dir, flipped, tint); break;
+      case 'drone': this.drone(ctx, e, time, tint); break;
+      case 'leech': this.leech(ctx, e, time, tint); break;
+      case 'prism': this.prism(ctx, e, time, tint); break;
+      case 'spore': {
+        const breath = Math.sin(time * 3.1 + e.baseY);
+        ctx.rotate(Math.sin(time * 1.3 + e.baseY) * 0.12);
+        ctx.scale(1 + breath * 0.05, 1 - breath * 0.05);
+        glow(ctx, '#a3e635', 0, 0, 44, 0.24 + breath * 0.08);
+        part(ctx, 'en_spore', rest.size, 0.5, 0.46, tint);
+        break;
+      }
+      case 'turret': {
+        // Glows before a shot and kicks back after it.
+        const kick = Math.max(0, e.attackTimer - 1.95) * 34;
+        const load = e.attackTimer < 0.55 ? 1 - Math.max(0, e.attackTimer) / 0.55 : 0;
+        ctx.translate(-kick, 0);
+        ctx.rotate(-kick * 0.012);
+        part(ctx, 'en_turret', rest.size, 0.5, 1, tint);
+        if (load > 0) glow(ctx, '#a5f3fc', rest.size * 0.42, -rest.size * 0.42, 10 + load * 18, load);
+        break;
+      }
+      case 'mimic':
+        if (e.attackTimer <= 0 && !e.dead && e.hurtTimer <= 0) {
+          // Looks exactly like the crystals next to it, apart from a slow breath.
+          const breath = Math.sin(time * 1.7 + e.x) * 0.015;
+          if (dir < 0) ctx.scale(-1, 1);
+          ctx.scale(1 + breath, 1 - breath);
+          glow(ctx, '#38e8ff', 0, -22, 52, 0.42);
+          part(ctx, 'pr_crystal', 54, 0.5, 1);
+        } else {
+          const bite = Math.abs(Math.sin(time * 9));
+          ctx.scale(1 + bite * 0.06, 1 - bite * 0.12);
+          ctx.rotate(Math.sin(time * 18) * 0.05);
+          part(ctx, 'en_mimic', rest.size, 0.5, 1, tint);
+        }
+        break;
+      case 'mech':
+      case 'beetle':
+      case 'crawler': {
+        // Steps follow the ground covered, so feet do not slide when it speeds up.
+        const step = flipped ? time * 3 : e.x * (e.type === 'mech' ? 0.13 : 0.2);
+        const lift = Math.abs(Math.sin(step)) * (e.type === 'mech' ? 3 : 1.6);
+        if (e.type === 'crawler') {
+          const pull = Math.sin(step) * 0.09;
+          ctx.scale(1 + pull, 1 - pull);
+        } else {
+          ctx.translate(0, -lift);
+          ctx.rotate(Math.sin(step) * (e.type === 'mech' ? 0.05 : 0.03));
+        }
+        part(ctx, `en_${e.type}`, rest.size, 0.5, 1, tint);
+        break;
+      }
+    }
+    ctx.restore();
+    if (e.elite === 'shielded' && !e.dead) {
+      ctx.translate(e.x, e.y);
+      this.bubble(ctx, e, time);
+      ctx.translate(-e.x, -e.y);
+    }
+  }
+
+  /** What marks an elite: sparks, rising blood mist or a bubble. Training dummies stand in a beam. */
+  private aura(ctx: Ctx, e: Enemy, time: number): void {
+    if (e.isHoloDummy) {
+      glow(ctx, '#38e8ff', e.x, e.y + FLOOR, 46, 0.8, 9);
+      glow(ctx, '#38e8ff', e.x, e.y - 6, 40, 0.42 + 0.12 * Math.sin(time * 23), 52);
+      return;
+    }
+    if (e.elite === 'none') return;
+    const col = ELITE[e.elite];
+    glow(ctx, col, e.x, e.y, e.r + 38, 0.55 + 0.15 * Math.sin(time * 9));
+    if (e.elite === 'overclocked') {
+      const tick = Math.floor(time * 22);
+      ctx.strokeStyle = '#fff7c2';
+      ctx.lineWidth = 1.7;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        // The same tick always gives the same bolt, so it flickers instead of boiling.
+        let a = flicker(tick * 1.7, i * 5.1) * Math.PI * 4 + i * 2.1;
+        for (let k = 0; k < 5; k++) {
+          const r = e.r + 10 + flicker(tick * 2.3 + k, i) * 13;
+          const x = e.x + Math.cos(a) * r;
+          const y = e.y + Math.sin(a) * r;
+          if (k) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+          a += 0.3;
+        }
+      }
+      ctx.stroke();
+    } else if (e.elite === 'vampiric') {
+      for (let i = 0; i < 6; i++) {
+        const k = (time * 0.9 + i / 6) % 1;
+        const x = e.x + Math.sin(i * 2.4 + time * 2) * (e.r + 4) * (1 - k * 0.5);
+        glow(ctx, '#ff2445', x, e.y + 16 - k * 60, 10 - k * 5, Math.sin(k * Math.PI) * 0.9, 15 - k * 5);
+      }
+    }
+  }
+
+  /** The bubble lies over the creature, so it is drawn last. */
+  private bubble(ctx: Ctx, e: Enemy, time: number): void {
+    const r = e.r + 15 + Math.sin(time * 4) * 1.2;
+    ctx.fillStyle = 'rgba(192,116,255,0.14)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(220,180,255,0.8)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 4, -2.5, -1.7);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+
+  health(ctx: Ctx, x: number, y: number, w: number, v: number): void {
+    const left = x - w / 2;
+    ctx.fillStyle = 'rgba(3,6,9,0.88)';
+    ctx.fillRect(left - 2, y - 2, w + 4, 8);
+    ctx.fillStyle = '#3a0c16';
+    ctx.fillRect(left, y, w, 4);
+    ctx.fillStyle = '#ff3358';
+    ctx.fillRect(left, y, w * Math.max(0, v), 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillRect(left, y, w * Math.max(0, v), 1.3);
+  }
+
+  /** The machine Vex has taken over. */
+  ride(ctx: Ctx, x: number, y: number, facing: number, step: number): void {
+    ctx.save();
+    ctx.translate(x, y + 24 - Math.abs(Math.sin(step)) * 4);
+    ctx.scale(facing < 0 ? -1 : 1, 1);
+    ctx.rotate(Math.sin(step) * 0.05);
+    part(ctx, 'en_mech', 88, 0.5, 1);
+    ctx.restore();
+  }
+
+  private bat(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
+    const dive = e.attackTimer > 1.5;
+    const beat = time * (dive ? 24 : 13) + e.baseY * 0.1;
+    const flap = Math.sin(beat);
+    ctx.rotate(e.vx * 0.0011);
+    ctx.translate(0, -flap * 3);
+    for (const s of [-1, 1]) {
+      ctx.save();
+      ctx.scale(s, 1);
+      ctx.translate(9, -2);
+      ctx.rotate(-0.22 - flap * 0.62);
+      // Foreshortened on the way down, spread on the way up.
+      ctx.scale(1 - Math.max(0, -flap) * 0.16, 1);
+      part(ctx, 'en_bat_wing', 44, 0.05, 0.4, tint);
+      ctx.restore();
+    }
+    part(ctx, 'en_bat', 38, 0.5, 0.52, tint);
+    if (dive) glow(ctx, '#ff5fa8', 0, -4, 26, 0.5);
+  }
+
+  private spider(ctx: Ctx, e: Enemy, time: number, dir: number, flipped: boolean, tint?: string): void {
+    const crouch = e.attackTimer > 1.35 ? 4 : 0;
+    const stride = flipped ? time * 15 : e.x * 0.24 * dir;
+    if (flipped) ctx.scale(1, -1);
+    const y0 = 1 + crouch;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const [width, color] of [[5, '#08060c'], [3.2, tint ?? '#43395c'], [1.1, tint ?? '#a390cf']] as const) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const side = i % 2 ? 1 : -1;
+        const row = i >> 1;
+        const phase = stride + row * 1.7 + (side > 0 ? Math.PI : 0);
+        const reach = 17 + row * 3.4 + Math.cos(phase) * 5;
+        const lift = Math.max(0, Math.sin(phase)) * 7;
+        const foot = side * reach + (row - 1.5) * 1.5;
+        ctx.moveTo(side * 8, y0 + (row - 1.5) * 2.4);
+        ctx.lineTo(side * (reach * 0.72), y0 - 12 - row * 1.6 - lift * 0.4);
+        ctx.lineTo(foot, FLOOR - 1 - lift);
+      }
+      ctx.stroke();
+    }
+    ctx.translate(0, y0 + Math.abs(Math.sin(stride)) * -1.4);
+    part(ctx, 'en_spider', 40, 0.5, 0.56, tint);
+  }
+
+  private drone(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
+    const aims = e.telegraphTimer > 0;
+    const runs = e.stateTimer > 0;
+    if (aims) ctx.translate((Math.random() - 0.5) * 3.4, (Math.random() - 0.5) * 3.4);
+    ctx.rotate(e.vx * (runs ? 0.0006 : 0.0011));
+    glow(ctx, aims || runs ? '#ff5a2c' : '#ff8a3c', 0, 0, aims || runs ? 58 : 44, aims || runs ? 0.75 : 0.26);
+    ctx.save();
+    ctx.rotate(time * (runs ? 30 : aims ? 20 : 7));
+    part(ctx, 'saw_blade', 68, 0.5, 0.5, tint);
+    ctx.restore();
+    part(ctx, 'en_drone', 44, 0.5, 0.5, tint);
+    if (aims) glow(ctx, '#ff2a55', 0, 0, 22, 0.9);
+  }
+
+  /** Drawn in slices, each a little behind the last, which makes the body swim. */
+  private leech(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
+    const size = REST.leech!.size;
+    const s = fine ? worldArt.image('en_leech') : worldArt.stamp('en_leech', size, tint);
+    if (!s) return;
+    const k = size / Math.max(s.width, s.height);
+    const w = s.width * k;
+    const h = s.height * k;
+    const slices = 14;
+    const cut = s.width / slices;
+    const wide = w / slices;
+    const speed = time * (e.latched ? 22 : 9);
+    const bend = (i: number) => Math.sin(speed + i * 0.44) * (0.8 + (1 - i / slices) ** 1.3 * 6.2);
+    glow(ctx, '#d946ef', 0, 0, 42, e.latched ? 0.7 : 0.32);
+    for (let i = 0; i < slices; i++) {
+      // Every slice leans to meet the next one, so the back stays a smooth line.
+      const y = bend(i);
+      const lean = (bend(i + 1) - y) / wide;
+      ctx.save();
+      ctx.transform(1, lean, 0, 1, -w / 2 + i * wide, y - h / 2);
+      // Half a pixel of overlap hides the seams.
+      ctx.drawImage(s, i * cut, 0, Math.min(cut + 1, s.width - i * cut), s.height, 0, 0, wide + 0.6, h);
+      ctx.restore();
+    }
+  }
+
+  private prism(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
+    const load = e.attackTimer < 0.6 ? 1 - Math.max(0, e.attackTimer) / 0.6 : 0;
+    ctx.translate(0, Math.sin(time * 2.3 + e.baseY) * 4);
+    ctx.rotate(Math.sin(time * 1.4 + e.baseY) * 0.13);
+    glow(ctx, '#c084fc', 0, 0, 52, 0.3 + load * 0.4);
+    const splinter = (front: boolean) => {
+      for (let i = 0; i < 3; i++) {
+        const a = time * (1.6 + load * 5) + (i / 3) * Math.PI * 2;
+        if (Math.sin(a) > 0 !== front) continue;
+        ctx.save();
+        ctx.translate(Math.cos(a) * 34, Math.sin(a) * 9 + 3);
+        ctx.scale(0.8 + Math.sin(a) * 0.25, 0.8 + Math.sin(a) * 0.25);
+        part(ctx, 'en_prism', 17);
+        ctx.restore();
+      }
+    };
+    splinter(false);
+    part(ctx, 'en_prism', REST.prism!.size, 0.5, 0.5, tint);
+    if (load > 0) glow(ctx, '#7df9ff', 0, 0, 12 + load * 20, load);
+    splinter(true);
+  }
+
+  // ---------------------------------------------------------------- Bosses
+
+  boss(ctx: Ctx, b: BossEntity, time: number): void {
+    const look = BOSSES[b.tier] ?? BOSSES[0];
+    const loads = b.actionState === 'telegraph';
+    const stunned = b.actionState === 'stunned';
+    const rage = b.phase >= 3 ? 1 : 0;
+    const accent = ZONES[Math.min(ZONES.length - 1, b.tier)].accent;
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    glow(ctx, accent, 0, 0, 158, 0.38 + 0.08 * Math.sin(time * 4));
+    if (loads || b.dying > 0) {
+      const shake = b.dying > 0 ? 9 : 5;
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+    // Leans into the way it goes, sags when it is stuck.
+    ctx.rotate(stunned ? 0.16 + Math.sin(time * 15) * 0.035 : b.vx * 0.00042 + Math.sin(time * 1.6) * 0.03);
+    const breath = Math.sin(time * (2.4 + rage * 2.6)) * (0.014 + rage * 0.01);
+    ctx.scale(1 + breath, 1 - breath);
+    if (b.hurtTimer > 0) {
+      const ring = Math.sin(b.hurtTimer * 44) * b.hurtTimer * 0.34;
+      ctx.scale(1 + ring, 1 - ring);
+    }
+
+    // Jets under the hull hold it up and flicker out when it is stunned.
+    const lift = stunned ? 0.12 + 0.2 * Math.random() : 0.6 + 0.3 * flicker(time * 2.2, b.tier);
+    for (const s of [-1, 1]) glow(ctx, look.jet, s * look.jetX, look.jetY, 26, lift, 40);
+
+    part(ctx, look.art, look.size, 0.5, 0.5, b.hurtTimer > 0.17 ? HURT : undefined);
+    if (rage) glow(ctx, '#ff3b30', 0, 6, 92, 0.22 + 0.16 * Math.sin(time * 9));
+    if (loads) glow(ctx, '#ffd23c', 0, 2, 104, 0.45 + 0.35 * Math.sin(time * 34));
+    ctx.restore();
+  }
+
+  /** A see-through copy of the seraph. */
+  mirage(ctx: Ctx, b: BossEntity, x: number, y: number, time: number): void {
+    const look = BOSSES[b.tier] ?? BOSSES[0];
+    ctx.save();
+    ctx.globalAlpha = 0.42 + 0.1 * Math.sin(time * 7 + x);
+    ctx.translate(x, y);
+    ctx.scale(-1, 1);
+    part(ctx, look.art, look.size, 0.5, 0.5, 'rgba(232,121,249,0.42)');
+    ctx.restore();
+  }
+
+  /** Height of the glowing dome above the middle of a boss. */
+  coreHeight(tier: number): number {
+    return (BOSSES[tier] ?? BOSSES[0]).core;
+  }
+}
+
+interface BossLook {
+  art: WorldPicture;
+  size: number;
+  core: number;
+  jet: string;
+  jetX: number;
+  jetY: number;
+}
+
+const BOSSES: readonly BossLook[] = [
+  { art: 'bo_0', size: 190, core: 62, jet: '#ff9b3d', jetX: 58, jetY: 34 },
+  { art: 'bo_1', size: 196, core: 62, jet: '#9be9ff', jetX: 52, jetY: 40 },
+  { art: 'bo_2', size: 194, core: 62, jet: '#b8ff2e', jetX: 50, jetY: 44 },
+  { art: 'bo_3', size: 200, core: 62, jet: '#ff7a1c', jetX: 54, jetY: 44 },
+  { art: 'bo_4', size: 214, core: 62, jet: '#f0abfc', jetX: 34, jetY: 48 },
+  { art: 'bo_5', size: 226, core: 66, jet: '#ff3b5c', jetX: 48, jetY: 48 },
+];
+
+/** Standing still and in a good mood. */
+const STILL: Omit<Enemy, 'type'> = {
+  x: 0, y: 0, baseY: 0, vx: 0.01, vy: 0, r: 20, hp: 1, maxHp: 1, plat: null, elite: 'none',
+  attackTimer: 1, stateTimer: 0, telegraphTimer: 0, flippedTimer: 0, hurtTimer: 0, deadTimer: 0,
+  latched: false, hijacked: false, dead: false,
+};
+
+const creatures = new CreatureArt();
+
+/** Draws one creature by itself around the origin, at whatever scale `ctx` has. False until its picture has loaded. */
+export function drawPortrait(ctx: Ctx, who: Enemy['type'] | number): boolean {
+  const id = typeof who === 'number' ? BOSSES[who]?.art : (`en_${who}` as WorldPicture);
+  if (!id || !worldArt.image(id)) return false;
+  fine = true;
+  try {
+    if (typeof who === 'number') part(ctx, id, BOSSES[who].size);
+    else creatures.enemy(ctx, { ...STILL, type: who }, 0.4, 100);
+  } finally {
+    fine = false;
+  }
+  return true;
+}

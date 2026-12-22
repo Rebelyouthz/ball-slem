@@ -1,6 +1,6 @@
 import { sfx } from '../audio/AudioEngine';
 import { input } from '../input/InputManager';
-import { saveStore } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
 import { art } from './Art';
 import { key } from './html';
 

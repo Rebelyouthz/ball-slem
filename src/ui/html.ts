@@ -1,7 +1,7 @@
 import type { LootKind, LootLine } from '../core/EventBus';
 import { input } from '../input/InputManager';
 import type { FullPlayerStats } from '../rpg/Progression';
-import { saveStore } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
 import type { StatLine } from '../rpg/StatLines';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { art } from './Art';
@@ -92,13 +92,34 @@ export function weaponMk(stats: FullPlayerStats): number {
   return stats.sw.weaponKind === 'pistol' ? stats.pistolMk : slimeware.getLevel(slimeware.equipped.weapon);
 }
 
+/** Everything the stat sheets can show, with one picture and one name each. */
+const STATS = {
+  hp: { art: 'cur_hp', name: 'Hälsa' },
+  lives: { art: 'cur_life', name: 'Liv' },
+  jump: { art: 'meta_jump', name: 'Hopphöjd', unit: '%' },
+  speed: { art: 'stat_speed', name: 'Fart', unit: '%' },
+  dps: { art: 'wpn_pistol', name: 'Skada per sekund' },
+  tolerance: { art: 'meta_chrome', name: 'Bio-tolerans', unit: 'MW' },
+  damage: { art: 'stat_burst', name: 'Skada per salva' },
+  rate: { art: 'stat_rate', name: 'Salvor per sekund', digits: 1 },
+  crit: { art: 'stat_crit', name: 'Kritisk chans', unit: '%' },
+  lift: { art: 'thr_microjets', name: 'Rekyllyft', unit: '%' },
+} satisfies Record<string, { art: string; name: string; unit?: string; digits?: number }>;
+
 /** "54 → 63" when a value changes, or just the value. */
-export function statRow(iconName: IconName, label: string, now: number, next = now, unit = '', digits = 0): string {
-  const f = (v: number) => (digits ? v.toFixed(digits).replace('.', ',') : num(Math.round(v))) + (unit ? `\u00a0${unit}` : '');
+export function statRow(id: keyof typeof STATS, now: number, next = now): string {
+  const s: { art: string; name: string; unit?: string; digits?: number } = STATS[id];
+  const f = (v: number) =>
+    (s.digits ? v.toFixed(s.digits).replace('.', ',') : num(Math.round(v))) + (s.unit ? `\u00a0${s.unit}` : '');
   const changed = f(now) !== f(next);
-  return `<li class="${changed ? (next > now ? 'is-better' : 'is-worse') : ''}">${icon(iconName)}<span>${label}</span><b class="num">${
+  return `<li class="${changed ? (next > now ? 'is-better' : 'is-worse') : ''}">${art(s.art)}<span>${s.name}</span><b class="num">${
     changed ? `<s>${f(now)}</s>${icon('next')}${f(next)}` : f(now)
   }</b></li>`;
+}
+
+/** Heading of a list or a section: a painted picture, the title and a quiet note to the right. */
+export function heading(picture: string, text: string, note = '', level: 2 | 3 = 3): string {
+  return `<h${level} class="section-title">${picture}<span>${text}</span>${note ? `<small>${note}</small>` : ''}</h${level}>`;
 }
 
 export function key(name: string): string {

@@ -61,7 +61,7 @@ export interface SlimeRenderState {
   /** 0..1, how well the dive is flowing. */
   flow: number;
   evolutionTier: number; // 0 (naked starter) .. 4 (apex cyber-slime!)
-  pistolMk?: number;     // 1..5 starter pistol upgrade visual!
+  pistolMk?: number;     // 1..5 starter pistol upgrade visual
   skillGlow?: number;    // 0 (no glow) .. 1 (blazing combo / fever skill aura!)
   wallStick: number;
   onGround: boolean;
@@ -270,7 +270,7 @@ export class SoftBodySlimeRenderer {
     }
 
     // 7. Dynamic Performance Skill-Glow & Combo Bio-Lightning ("om man kör bra som fan"!)
-    //    0% glow during normal play; gradually ignites an outer power-aura behind Vex's dark outline at high Combos / Fever!
+    //    0% glow during normal play; gradually ignites an outer power-aura behind Vex's dark outline at high Combos / Fever.
     const skillGlow = Math.max(0, Math.min(1, s.skillGlow ?? (s.feverActive ? 1 : s.combo >= 4 ? (s.combo - 3) / 12 : 0)));
     if (!isClone && skillGlow > 0.02) {
       const auraCol =
@@ -291,7 +291,7 @@ export class SoftBodySlimeRenderer {
       ctx.arc(s.x, s.y, outerR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rising plasma sparks outside Vex when popping off!
+      // Rising plasma sparks outside Vex when popping off.
       const sparkCount = Math.floor(2 + skillGlow * 4);
       for (let m = 0; m < sparkCount; m++) {
         const ma = time * 4.2 + (m / sparkCount) * Math.PI * 2;
@@ -460,7 +460,7 @@ export class SoftBodySlimeRenderer {
     }
     ctx.restore();
 
-    // ★ STAGE 2+ EVOLUTION: INTERNAL BIOLUMINESCENT NEURAL VEINS ★
+    // From the second stage on, glowing veins show through.
     if (evo >= 2) {
       ctx.save();
       ctx.strokeStyle = evo >= 4 ? 'rgba(253,224,71,0.34)' : 'rgba(56,232,255,0.28)';

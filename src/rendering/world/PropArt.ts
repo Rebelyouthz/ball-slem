@@ -1,6 +1,6 @@
-import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/ChunkGenerator';
+import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/Entities';
 import { drawGlow, flicker, glowSprite } from '../GlowSprites';
-import { BAKE, drawStamp, drawStanding, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
+import { BAKE, drawSign, drawStamp, drawStanding, worldArt, WorldPicture } from './WorldArt';
 
 const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: string }> = {
   gem: { art: 'cur_gems', size: 38, glow: '#ff5fd2' },
@@ -71,11 +71,12 @@ export class PropArt {
     }
   }
 
-  pickups(ctx: CanvasRenderingContext2D, list: readonly Pickup[], time: number): void {
+  pickups(ctx: CanvasRenderingContext2D, list: readonly Pickup[], time: number, back: number): void {
     for (const pk of list) {
+      const x = pk.x + (pk.fromX === undefined ? 0 : (pk.fromX - pk.x) * back);
       const def = PICKUPS[pk.kind];
-      const y = pk.y + Math.sin(time * 4.5 + pk.x) * 4;
-      drawGlow(ctx, def.glow, pk.x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
+      const y = pk.y + (pk.fromY === undefined ? 0 : (pk.fromY - pk.y) * back) + Math.sin(time * 4.5 + pk.x) * 4;
+      drawGlow(ctx, def.glow, x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
       const s = worldArt.stamp(def.art, def.size);
       if (!s) continue;
       const w = s.width / BAKE;
@@ -84,12 +85,12 @@ export class PropArt {
         // A coin turning on its edge: narrow it, and let a glint pass when it faces us.
         const turn = Math.cos(time * 5.2 + pk.x * 0.21);
         const cw = Math.max(0.16, Math.abs(turn)) * w;
-        ctx.drawImage(s, pk.x - cw / 2, y - h / 2, cw, h);
-        if (Math.abs(turn) > 0.94) drawGlow(ctx, '#ffffff', pk.x - 5, y - 6, 11, (Math.abs(turn) - 0.94) * 14);
+        ctx.drawImage(s, x - cw / 2, y - h / 2, cw, h);
+        if (Math.abs(turn) > 0.94) drawGlow(ctx, '#ffffff', x - 5, y - 6, 11, (Math.abs(turn) - 0.94) * 14);
       } else {
-        ctx.drawImage(s, pk.x - w / 2, y - h / 2, w, h);
+        ctx.drawImage(s, x - w / 2, y - h / 2, w, h);
         const wink = Math.sin(time * 2.3 + pk.x * 0.7);
-        if (wink > 0.9) drawGlow(ctx, '#ffffff', pk.x - w * 0.18, y - h * 0.24, 13, (wink - 0.9) * 9);
+        if (wink > 0.9) drawGlow(ctx, '#ffffff', x - w * 0.18, y - h * 0.24, 13, (wink - 0.9) * 9);
       }
     }
   }
@@ -170,20 +171,7 @@ export class PropArt {
     } else if (type !== 'chest_wood') {
       const need = type === 'chest_mythic' ? 2 : 1;
       const ok = keys >= need;
-      this.sign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
+      drawSign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
     }
   }
-
-  /** Small word plate floating over something. */
-  sign(ctx: CanvasRenderingContext2D, text: string, color: string, x: number, y: number, size = 17): void {
-    ctx.font = `800 ${size}px ${WORLD_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = 'rgba(4,8,11,0.88)';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
-  }
 }
-

@@ -1,5 +1,8 @@
-import { ImplantDef, slimeware } from '../slimeware/SlimewareSystem';
-import { FullPlayerStats, rpg, saveStore, SlimeClassId } from './Progression';
+import type { ImplantDef } from '../slimeware/Implants';
+import { slimeware } from '../slimeware/SlimewareSystem';
+import { FullPlayerStats, rpg } from './Progression';
+import { saveStore } from './SaveStore';
+import type { SlimeClassId } from './catalog/Species';
 
 /** The numbers a player cares about between dives, worked out by the same code the game uses. */
 export interface VexSheet {

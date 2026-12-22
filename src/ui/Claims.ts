@@ -1,7 +1,8 @@
 import type { LootLine, RewardShowcasePayload } from '../core/EventBus';
 import { ACHIEVEMENTS } from '../platform/Achievements';
-import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES, RewardChestTier, storyRewards } from '../rpg/StoryAndRewards';
-import { IMPLANT_CATALOG } from '../slimeware/SlimewareSystem';
+import { storyRewards } from '../rpg/StoryAndRewards';
+import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES, RewardChestTier } from '../rpg/catalog/Chests';
+import { IMPLANT_CATALOG } from '../slimeware/Implants';
 
 /** Hands out quest, login, depth and trophy rewards and describes them for the reward screen. */
 export const CHEST_COLOR: Record<RewardChestTier, string> = {

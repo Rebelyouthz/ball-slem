@@ -1,16 +1,17 @@
 import { sfx } from '../../../audio/AudioEngine';
-import { META_UPGRADES, MetaUpgradeDef, saveStore } from '../../../rpg/Progression';
+import { saveStore } from '../../../rpg/SaveStore';
+import { META_UPGRADES, MetaUpgradeDef } from '../../../rpg/catalog/MetaUpgrades';
 import { readSheet, sheetWithMeta } from '../../../rpg/VexSheet';
 import { art } from '../../Art';
-import { pips, price, statRow } from '../../html';
-import { icon, IconName } from '../../Icons';
+import { heading, pips, price, statRow } from '../../html';
+import { icon, say } from '../../Icons';
 import { buyMeta, metaOffer } from '../../LabEconomy';
 import { LabView, mountDoll } from './LabView';
 
-const COLUMNS: readonly { id: MetaUpgradeDef['category']; title: string; icon: IconName; color: string }[] = [
-  { id: 'mobility', title: 'Rörelse och vapen', icon: 'jump', color: '#5fd9f5' },
-  { id: 'vitality', title: 'Kropp', icon: 'shield', color: '#ff7a86' },
-  { id: 'economy', title: 'Byte', icon: 'magnet', color: '#ffcb52' },
+const COLUMNS: readonly { id: MetaUpgradeDef['category']; title: string; art: string; color: string }[] = [
+  { id: 'mobility', title: 'Rörelse och vapen', art: 'thr_tendons', color: '#5fd9f5' },
+  { id: 'vitality', title: 'Kropp', art: 'cur_life', color: '#ff7a86' },
+  { id: 'economy', title: 'Byte', art: 'cur_gold', color: '#ffcb52' },
 ];
 
 /** Permanent upgrades. Vex acts out the one in focus and the numbers show what it changes. */
@@ -24,9 +25,9 @@ export class GeneticsView extends LabView {
           <div class="stage__canvas"></div>
           <ul class="sheet" data-ref="sheet"></ul>
         </section>
-        <section class="gene" id="lab-meta-grid">
+        <section class="gene scroll" id="lab-meta-grid">
           ${COLUMNS.map(
-            (c) => `<div class="gene__col" style="--accent:${c.color}"><h3 class="section-title">${icon(c.icon)}${c.title}</h3>
+            (c) => `<div class="gene__col" style="--accent:${c.color}">${heading(art(c.art), c.title)}
               ${META_UPGRADES.filter((m) => m.category === c.id).map((m) => this.card(m)).join('')}</div>`
           ).join('')}
         </section>
@@ -39,8 +40,8 @@ export class GeneticsView extends LabView {
     const full = offer.action === 'none';
     return `<button type="button" class="gene-card${full ? ' is-full' : ''}${offer.affordable ? '' : ' is-poor'}" data-act="buy" data-arg="${m.id}" data-nav="${m.id}"${full || !offer.affordable ? ' aria-disabled="true"' : ''}>
       ${art(m.id)}
-      <span class="gene-card__text"><b>${m.name}</b><span>${m.shortEffect(Math.min(m.maxLevel, lvl + 1))}</span>${pips(lvl, m.maxLevel)}</span>
-      <span class="gene-card__price num">${full ? icon('check') : price(offer.price!)}</span>
+      <span class="gene-card__text"><b>${m.name}</b><span>${say(m.shortEffect(Math.min(m.maxLevel, lvl + 1)))}</span></span>
+      <span class="gene-card__foot">${pips(lvl, m.maxLevel)}<span class="gene-card__price num">${full ? icon('check') : price(offer.price!)}</span></span>
     </button>`;
   }
 
@@ -72,12 +73,12 @@ export class GeneticsView extends LabView {
     const def = META_UPGRADES.find((m) => m.id === this.focused);
     const next = def && saveStore.getMetaLevel(def.id) < def.maxLevel ? sheetWithMeta(def.id) : now;
     this.root.querySelector('[data-ref="sheet"]')!.innerHTML = `
-      ${statRow('heart', 'Hälsa', now.hp, next.hp)}
-      ${statRow('slime', 'Liv', now.lives, next.lives)}
-      ${statRow('jump', 'Hopphöjd', now.jump, next.jump, '%')}
-      ${statRow('wind', 'Fart', now.speed, next.speed, '%')}
-      ${statRow('gun', 'Skada per sekund', now.dps, next.dps)}
-      ${statRow('chip', 'Bio-tolerans', now.tolerance, next.tolerance, 'MW')}
+      ${statRow('hp', now.hp, next.hp)}
+      ${statRow('lives', now.lives, next.lives)}
+      ${statRow('jump', now.jump, next.jump)}
+      ${statRow('speed', now.speed, next.speed)}
+      ${statRow('dps', now.dps, next.dps)}
+      ${statRow('tolerance', now.tolerance, next.tolerance)}
       <li class="sheet__note">${def ? def.desc : 'Uppgraderingarna gäller i alla kommande dyk.'}</li>`;
   }
 

@@ -1,8 +1,8 @@
 import { sfx } from '../../../audio/AudioEngine';
-import { saveStore } from '../../../rpg/Progression';
+import { saveStore } from '../../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId, BUILDINGS } from '../../../rpg/Settlement';
 import { art } from '../../Art';
-import { offerButton, pips, price } from '../../html';
+import { heading, offerButton, pips, price } from '../../html';
 import { icon } from '../../Icons';
 import { baseProgress, build, buildingOffer } from '../../LabEconomy';
 import { LabView } from './LabView';
@@ -22,7 +22,6 @@ export class BaseView extends LabView {
     this.signTop = this.panel.getBoundingClientRect().top + (this.signs[0]?.el.offsetHeight ?? 0);
   }
 
-
   enter(): void {
     const next = BUILDINGS.find((b) => buildingOffer(b.id).affordable && buildingOffer(b.id).price);
     if (next) this.selected = next.id;
@@ -39,7 +38,7 @@ export class BaseView extends LabView {
     return `
       <div class="base">
         <section class="build plate">
-          <h2 class="section-title">${icon('crane')}Bygg ut basen<small>${p.built}/${p.total}</small></h2>
+          ${heading(art('tab_base'), 'Bygg ut basen', `${p.built}/${p.total}`, 2)}
           <div class="build__list scroll" data-keep="build">
             ${BUILDINGS.map((b) => {
               const lvl = saveStore.getBuildingLevel(b.id);

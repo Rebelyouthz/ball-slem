@@ -18,6 +18,24 @@ export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRend
   return [c, g];
 }
 
+/** Path of a rounded rectangle. */
+export function rrect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  c.beginPath();
+  c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
+}
+
+/** Small word plate floating over something. */
+export function drawSign(ctx: CanvasRenderingContext2D, text: string, color: string, x: number, y: number, size = 17): void {
+  ctx.font = `800 ${size}px ${WORLD_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(4,8,11,0.88)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
 /** Pictures the shaft needs besides those in the `world` folder. */
 const SHARED = [
   'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics',
@@ -30,6 +48,8 @@ const WORLD = [
   'pl_bounce', 'pl_rail', 'pl_lava', 'pl_poison', 'pl_bridge', 'pl_crusher',
   'wl_mine', 'wl_frost', 'wl_acid', 'wl_magma', 'wl_crystal',
   'saw_blade', 'spike', 'pr_tnt', 'pr_crate', 'pr_crystal', 'pr_vent', 'pr_autodoc', 'pr_altar', 'pr_lantern', 'pk_shield', 'pk_chrono',
+  'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler',
+  'bo_0', 'bo_1', 'bo_2', 'bo_3', 'bo_4', 'bo_5', 'hz_icicle',
 ] as const;
 
 export type WorldPicture = (typeof WORLD)[number] | (typeof SHARED)[number] | `zone-${string}`;
@@ -72,9 +92,9 @@ class WorldArt {
     return this.images.get(id);
   }
 
-  /** The picture fitted inside `size` world units. */
-  stamp(id: WorldPicture, size: number): HTMLCanvasElement | undefined {
-    const key = `${id}@${size}`;
+  /** The picture fitted inside `size` world units, washed over with `tint` if there is one. */
+  stamp(id: WorldPicture, size: number, tint = ''): HTMLCanvasElement | undefined {
+    const key = `${id}@${size}${tint}`;
     const known = this.stamps.get(key);
     if (known) return known;
     const img = this.images.get(id);
@@ -82,6 +102,11 @@ class WorldArt {
     const k = (size * BAKE) / Math.max(img.width, img.height);
     const [c, g] = makeCanvas(img.width * k, img.height * k);
     g.drawImage(img, 0, 0, c.width, c.height);
+    if (tint) {
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = tint;
+      g.fillRect(0, 0, c.width, c.height);
+    }
     this.stamps.set(key, c);
     return c;
   }

@@ -147,7 +147,7 @@
   opacity: 0;
 }
 .hud-quest.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
 }
 .hud-quest p {
   display: flex;
@@ -239,11 +239,15 @@
   grid-template-columns: 4.6em 1fr;
   align-items: center;
   gap: 0.7em;
+  padding: 0.35em 1em 0.55em 0.4em;
+  border-radius: 0.5em;
+  background: linear-gradient(180deg, rgb(20 8 13 / 0.86), rgb(5 9 12 / 0.88));
+  box-shadow: inset 0 0 0 1px rgb(255 120 135 / 0.28), 0 0.5em 1.6em rgb(0 0 0 / 0.5);
   opacity: 0;
   translate: 0 2em;
 }
 .hud-boss.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
   translate: 0 0;
 }
 .hud-boss img {
@@ -356,7 +360,7 @@
   --flow: #7df0c0;
 }
 .hud-flow.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
 }
 .hud-flow[data-tier='1'] { --flow: #38e8ff; }
 .hud-flow[data-tier='2'] { --flow: #ffbe3b; }
@@ -407,7 +411,7 @@
   --combo: #ffffff;
 }
 .hud-combo.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
 }
 .hud-combo[data-rank='1'] { --combo: #7df0c0; }
 .hud-combo[data-rank='2'] { --combo: #ffcb52; }
@@ -463,7 +467,7 @@
   visibility: hidden;
 }
 .hud-comms.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
   visibility: visible;
 }
 /* The boss bar has the bottom edge to itself. */
@@ -509,7 +513,28 @@
   cursor: crosshair;
 }
 
+/* Vex is never hidden by a panel: whatever lies on top turns see-through. */
+.hud-vitals,
+.hud-depth,
+.hud-purse,
+.hud-weapon,
+#toasts {
+  opacity: var(--veil, 1);
+}
+#hud > .is-over-vex,
+#toasts.is-over-vex {
+  --veil: 0.22;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .hud-vitals,
+  .hud-depth,
+  .hud-purse,
+  .hud-weapon,
+  .hud-quest,
+  #toasts {
+    transition: opacity 0.16s ease-out;
+  }
   #hud {
     transition: opacity 0.3s;
   }
@@ -609,6 +634,18 @@
 .in-run:not(.menu-open) #toasts {
   bottom: 22vh;
 }
+/* Menus and reports keep their buttons along the lower edge, so there the messages move up. */
+.menu-open #toasts,
+:root:has(.screen--over.show) #toasts {
+  top: max(1.2rem, env(safe-area-inset-top));
+  bottom: auto;
+}
+.menu-open:not(.in-run) #toasts {
+  top: 5.6rem;
+  right: 50%;
+  translate: 50% 0;
+  justify-items: center;
+}
 .toast {
   position: relative;
   display: grid;
@@ -638,10 +675,8 @@
 .toast__icon {
   display: grid;
   place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  font-size: 1.4rem;
-  color: var(--accent);
+  width: 2.9rem;
+  height: 2.9rem;
 }
 .toast__text b {
   display: block;
@@ -725,6 +760,9 @@
   outline: 3px solid #f3efe2;
   outline-offset: 5px;
   border-radius: 4px;
+}
+.is-coached.scroll {
+  outline-offset: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .coach {

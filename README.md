@@ -22,20 +22,29 @@ npm run dev
 | Mapp | Innehåll |
 |---|---|
 | `src/core` | Spelloop i 120 Hz, händelser, slumptal, partikelpool |
-| `src/game` | Spelregler. `GameSimulation` räknar, men ritar ingenting |
-| `src/world` | Hur schaktet byggs och hur plattformar läggs utan att krocka |
+| `src/game` | Spelregler. `GameSimulation` håller läget och ordningen, men ritar ingenting |
+| `src/game/dive` | Dykets regler, en fil per del: spelaren, rörelse, krockar, fiender, bossar, skott, föremål, belöningar |
+| `src/world` | `Entities` beskriver allt som finns i schaktet, `ChunkGenerator` bygger det, `PlatformLayout` ser till att inget krockar |
 | `src/rendering` | `WorldRenderer` ritar ett dyk, `SurfaceScene` ritar basen, `WebGLPostFX` lägger ljus och glöd |
 | `src/rendering/vex` | Vex ansikte, vilorörelser, poser och spår |
-| `src/rendering/world` | Bakgrund, väggar, plattformar och föremål. Allt målas ihop en gång och kopieras sedan |
-| `src/rpg`, `src/slimeware` | Uppgraderingar, hus, uppdrag, vapen och implantat |
+| `src/rendering/world` | Bakgrund, väggar, plattformar, varelser, bossar, faror, slem och skott. Allt målas ihop en gång och kopieras sedan |
+| `src/rpg` | Sparfilen (`SaveStore`), dykets utveckling (`Progression`), basens hus, uppdrag och belöningar |
+| `src/rpg/catalog` | Ren data: arter, reliker, mutationer, uppgraderingar, uppdrag, kontrakt, kistor, svårighetsgrader |
+| `src/slimeware` | Implantaten (`Implants`) och vad de gör med Vex (`SlimewareSystem`) |
+| `src/platform` | Inställningar, helskärm, troféer |
 | `src/ui` | Skärmar, HUD, navigering, live-vyn av Vex |
 | `src/ui/LabEconomy.ts` | Alla priser och köp på ett ställe |
 | `src/styles` | En stilfil per del av spelet, färger och mått i `tokens.css` |
 | `src/assets/art` | Målade bilder. Filnamnet är bildens id i koden |
+| `tests` | Regler som inte får gå sönder, bland annat att varje bild som koden ber om finns |
 
 ## Lägga till en bild
 
 Lägg en `.webp` i `src/assets/art/items`, `cards` eller `world` och använd filnamnet som id: `art('mitt_id')` i menyer, `drawStamp(ctx, 'mitt_id', 48, x, y)` i schaktet.
+
+## Lägga till en fiende
+
+Lägg typen i `EnemyType` och `ENEMY_INFO` i `src/world/Entities.ts`, en målad bild som `en_<typ>.webp` i `src/assets/art/world`, storleken i `REST` och rörelsen i `src/rendering/world/CreatureArt.ts`, och beteendet i `src/game/dive/Enemies.ts`. Arkivet och porträtten hittar den själva.
 
 ## Lägga till ett trick
 

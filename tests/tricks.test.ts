@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FLOW_TIERS, TRICKS, TrickDirector, TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
-import { saveStore } from '../src/rpg/Progression';
+import { saveStore } from '../src/rpg/SaveStore';
 
 const TRIGGERS: TrickTrigger[] = ['stomp', 'perfect', 'bounce', 'double', 'wall', 'release', 'dash', 'roll'];
 

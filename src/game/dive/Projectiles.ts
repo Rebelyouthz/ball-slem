@@ -1,0 +1,282 @@
+import { sfx } from '../../audio/AudioEngine';
+import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import { bus } from '../../core/EventBus';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { achievements } from '../../platform/Achievements';
+import { cam } from '../../rendering/Camera2D';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
+import { slimeware } from '../../slimeware/SlimewareSystem';
+import { coach } from '../../ui/TutorialCoach';
+import type { GameSimulation } from '../GameSimulation';
+import { damageBoss } from './Bosses';
+import { damagePlayer } from './Damage';
+import { killEnemy } from './Enemies';
+import { trick } from './Moves';
+import { smashWorldProp, tryCrackSecretWall } from './Props';
+import { addFever, awardGold, gainXP } from './Rewards';
+import type { Stats } from './Types';
+import { fireChainLightning } from './Weapons';
+
+export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
+  const p = sim.player;
+  const jumpHeld = input.isHeld('jump');
+
+  for (let i = sim.projectiles.length - 1; i >= 0; i--) {
+    const pj = sim.projectiles[i];
+    pj.life -= pj.fromPlayer ? dt : wDt;
+    if (pj.life <= 0) {
+      sim.projectiles.splice(i, 1);
+      continue;
+    }
+
+    // Smart-Needle Kiroshi Homing.
+    if (pj.fromPlayer && pj.kind === 'smart') {
+      let targetX: number | null = null;
+      let targetY: number | null = null;
+      let bd = 340;
+      if (sim.activeBoss) {
+        targetX = sim.activeBoss.x;
+        targetY = sim.activeBoss.y;
+      } else {
+        for (const e of sim.enemies) {
+          if (!e.dead) {
+            const d = Math.hypot(e.x - pj.x, e.y - pj.y);
+            if (d < bd) {
+              bd = d;
+              targetX = e.x;
+              targetY = e.y;
+            }
+          }
+        }
+      }
+      if (targetX !== null && targetY !== null) {
+        const desired = Math.atan2(targetY - pj.y, targetX - pj.x);
+        const cur = Math.atan2(pj.vy, pj.vx);
+        let diff = desired - cur;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const nextA = cur + Math.max(-11 * dt, Math.min(11 * dt, diff));
+        const sp = Math.hypot(pj.vx, pj.vy);
+        pj.vx = Math.cos(nextA) * sp;
+        pj.vy = Math.sin(nextA) * sp;
+      }
+    }
+
+    // Graviton Black-Hole Vortex Suction.
+    if (pj.fromPlayer && pj.kind === 'graviton') {
+      pj.vx *= Math.pow(0.94, dt * 60);
+      pj.vy *= Math.pow(0.94, dt * 60);
+      for (const e of sim.enemies) {
+        if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < 190) {
+          e.x += (pj.x - e.x) * 4.5 * dt;
+          e.y += (pj.y - e.y) * 4.5 * dt;
+          e.hp -= pj.dmg * 0.8 * dt;
+          if (e.hp <= 0) killEnemy(sim, e, false);
+        }
+      }
+      for (const pr of sim.worldProps) {
+        if (!pr.broken && pr.type === 'tnt' && Math.hypot(pr.x - pj.x, pr.y - pj.y) < 180) {
+          pr.x += (pj.x - pr.x) * 4 * dt;
+          pr.lit = true;
+          pr.fuse = Math.min(pr.fuse || 0.3, 0.3);
+        }
+      }
+    }
+
+    const stepDt = pj.fromPlayer ? dt : wDt;
+    pj.fromX = pj.x;
+    pj.fromY = pj.y;
+    pj.x += pj.vx * stepDt;
+    pj.y += pj.vy * stepDt;
+
+    // Wall bounce or secret wall crack.
+    if (pj.x < SHAFT_L + pj.r || pj.x > SHAFT_R - pj.r) {
+      if (pj.fromPlayer) tryCrackSecretWall(sim, pj.x < W / 2 ? 'L' : 'R', pj.y);
+      if (pj.bounces > 0) {
+        pj.bounces--;
+        pj.vx *= -1;
+        pj.x = Math.max(SHAFT_L + pj.r, Math.min(SHAFT_R - pj.r, pj.x));
+      } else {
+        sim.projectiles.splice(i, 1);
+        continue;
+      }
+    }
+
+    if (pj.fromPlayer) {
+      let hit = false;
+      for (const e of sim.enemies) {
+        if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
+          // Riot Mech blocks front pellets unless Graviton/Saw/flanked.
+          if (e.type === 'mech' && pj.kind === 'pellet' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
+            sfx.playArmorClang(e.x);
+            fx.spawnParticles(pj.x, pj.y, 6, '#38e8ff', 165, 2.8, 220);
+            fx.spawnText(e.x, e.y - 26, 'Sköld', '#38e8ff', 12);
+            hit = true;
+            break;
+          }
+          const wasHighDmg = pj.dmg >= stats.weaponDmg * 1.45;
+          e.hp -= pj.dmg;
+          e.hurtTimer = 0.18;
+          if (e.plat) {
+            e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
+          } else {
+            e.x += Math.sign(pj.vx) * 3.5;
+          }
+          const hitAng = Math.atan2(pj.vy, pj.vx);
+          fx.spawnParticles(pj.x, pj.y, 6, pj.color, 180, 3.1, 250, false, hitAng, 0.9);
+          if (e.hp > 0) {
+            fx.spawnText(
+              e.x + (Math.random() - 0.5) * 14,
+              e.y - 24,
+              `${Math.round(pj.dmg)}`,
+              wasHighDmg ? '#fde047' : '#f8fafc',
+              wasHighDmg ? 14 : 12
+            );
+          }
+          if (e.hp <= 0) killEnemy(sim, e, false);
+          if (pj.kind !== 'graviton' && pj.bounces <= 0) {
+            hit = true;
+            break;
+          } else if (pj.bounces > 0) {
+            pj.bounces--;
+            pj.vy *= -1;
+          }
+        }
+      }
+      if (!hit && sim.activeBoss && Math.hypot(sim.activeBoss.x - pj.x, sim.activeBoss.y - pj.y) < sim.activeBoss.r + pj.r) {
+        damageBoss(sim, pj.dmg);
+        if (pj.kind !== 'graviton') hit = true;
+      }
+      if (!hit) {
+        for (const pr of sim.worldProps) {
+          if (!pr.broken && Math.hypot(pr.x - pj.x, pr.y - pj.y) < 24) {
+            if (pr.type === 'tnt' && !pr.lit) {
+              pr.lit = true;
+              pr.fuse = 0.15;
+              hit = true;
+              break;
+            } else if (pr.type === 'crate' || pr.type === 'crystal' || pr.type === 'chest_wood') {
+              smashWorldProp(sim, pr);
+              hit = true;
+              break;
+            }
+          }
+        }
+      }
+      if (hit) sim.projectiles.splice(i, 1);
+    } else {
+      // Enemy Projectile vs Player — note: Cryo-Orbs are STOMPABLE from above for aerial combos.
+      const d = Math.hypot(p.x - pj.x, p.y - pj.y);
+      if (d < p.r + pj.r) {
+        if (pj.kind === 'cryo' && p.vy > 20 && p.y < pj.y + 8) {
+          achievements.unlock('ach_icebounce');
+          p.vy = -stats.jumpVel * (jumpHeld ? 1.15 : 0.9);
+          trick(sim, 'bounce');
+          sim.combo++;
+          sim.comboTimer = stats.comboDur;
+          sfx.playCrystalBreak(pj.x);
+          fx.spawnParticles(pj.x, pj.y, 12, '#67e8f9', 200, 4, 300);
+          fx.spawnText(pj.x, pj.y - 24, `Isstuds x${sim.combo}`, '#67e8f9', 16);
+          sim.projectiles.splice(i, 1);
+        } else {
+          damagePlayer(sim, pj.dmg, -190);
+          sim.projectiles.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  // Pickups (including physical bouncing Gold Coins 🪙, Mine Keys 🗝 & Prism Laser Relic!)
+  for (let i = sim.pickups.length - 1; i >= 0; i--) {
+    const pk = sim.pickups[i];
+    pk.anim += dt * 16;
+    pk.fromX = pk.x;
+    pk.fromY = pk.y;
+    if (pk.vx !== undefined && pk.vy !== undefined) {
+      pk.vy += 680 * dt;
+      pk.x = Math.max(SHAFT_L + 16, Math.min(SHAFT_R - 16, pk.x + pk.vx * dt));
+      pk.y += pk.vy * dt;
+      pk.vx *= Math.pow(0.92, dt * 60);
+      if (pk.vy > 180) {
+        pk.vx = undefined;
+        pk.vy = undefined;
+      }
+    }
+    const dx = p.x - pk.x;
+    const dy = p.y - pk.y;
+    const d = Math.hypot(dx, dy);
+    // Lets go of the ground slowly, then snaps to Vex however fast the fall is.
+    if (d < stats.magnetRange * (pk.pull ? 1.6 : 1)) {
+      pk.pull = Math.min(1, (pk.pull ?? 0) + dt * 2.6);
+      const pace = Math.min(d, (180 + 1250 * pk.pull * pk.pull) * dt);
+      if (d > 0.01) {
+        pk.x += (dx / d) * pace;
+        pk.y += (dy / d) * pace;
+      }
+    } else pk.pull = 0;
+    if (d < p.r + 22) {
+      slimeware.coolOverheat(12);
+      if (pk.kind === 'gold') {
+        const baseGold = 1 + Math.floor(sim.depth / 450);
+        const earned = awardGold(sim, baseGold);
+        sim.score += 25;
+        gainXP(sim, 4);
+        sfx.playGem(pk.x);
+        fx.spawnParticles(pk.x, pk.y, 6, '#facc15', 135, 3.4, 220);
+        fx.spawnText(pk.x, pk.y - 16, `+${earned}`, '#fde047', 13);
+      } else if (pk.kind === 'key') {
+        rpg.keys += 1;
+        coach.completeIfActive('tut_key_pickup');
+        sfx.playSkillUnlock();
+        cam.kickZoom(1.04);
+        fx.spawnShockwave(pk.x, pk.y, '#fde047', 95);
+        fx.spawnParticles(pk.x, pk.y, 14, '#fde047', 200, 4.0, 180, false, null, Math.PI * 2, true);
+        fx.spawnText(pk.x, pk.y - 22, '+1 nyckel', '#fde047', 17);
+      } else if (pk.kind === 'gem') {
+        const amt = Math.max(1, Math.round(1 * stats.gemMult));
+        rpg.gems += amt;
+        sim.score += 30 * (rpg.feverTimer > 0 ? 2 : 1);
+        gainXP(sim, 5);
+        addFever(sim, 5);
+        rpg.addPlasma(8);
+        sfx.playGem(pk.x);
+        fx.spawnParticles(pk.x, pk.y, 7, '#38e8ff', 140, 3.4, 200);
+        if (rpg.hasRelic('rel_prism') || stats.setPrismOverlord) {
+          p.gemLaserCounter++;
+          if (stats.setPrismOverlord) rpg.addPlasma(8);
+          if (stats.setPrismOverlord || p.gemLaserCounter % 3 === 0) {
+            fireChainLightning(sim, p.x, p.y, stats.weaponDmg * 1.8);
+          }
+        }
+      } else if (pk.kind === 'shard') {
+        const amt = Math.max(1, Math.round(2 * stats.sw.shardRewardMult));
+        sim.runShardsEarned += amt;
+        saveStore.addCoreShards(amt);
+        rpg.gems += 6;
+        sfx.playCrystalBreak(pk.x);
+        fx.spawnText(pk.x, pk.y - 18, amt > 1 ? `+${amt} skärvor` : '+1 skärva', '#c074ff', 16);
+      } else if (pk.kind === 'heal') {
+        rpg.hp = Math.min(rpg.maxHp, rpg.hp + 28);
+        sfx.playSkillUnlock();
+        fx.spawnText(pk.x, pk.y - 16, '+28 HP', '#fb7185', 16);
+      } else if (pk.kind === 'chrono') {
+        p.chronoFieldTimer = 3.2;
+        rpg.addPlasma(45);
+        sfx.playSkillUnlock();
+        fx.spawnText(pk.x, pk.y - 18, 'Slowmotion', '#fbbf24', 16);
+      } else if (pk.kind === 'shield') {
+        p.mirrorShieldCd = 0;
+        p.invulnTimer = Math.max(p.invulnTimer, 2.5);
+        rpg.addPlasma(40);
+        sfx.playSkillUnlock();
+        fx.spawnText(pk.x, pk.y - 18, 'Sköld laddad', '#e879f9', 16);
+      }
+      sim.pickups.splice(i, 1);
+      bus.emit('hud:dirty', undefined);
+    } else if (pk.y < -70) {
+      sim.pickups.splice(i, 1);
+    }
+  }
+}

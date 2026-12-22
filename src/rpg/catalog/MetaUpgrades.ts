@@ -1,0 +1,141 @@
+/** What gold buys for good in the lab. */
+export interface MetaUpgradeDef {
+  id: string;
+  category: 'vitality' | 'mobility' | 'economy';
+  name: string;
+  maxLevel: number;
+  baseCostGold: number;
+  costStepGold: number;
+  color: string;
+  iconType: 'hp' | 'life' | 'gold' | 'key' | 'magnet' | 'air' | 'jump' | 'stomp' | 'weapon' | 'chrome';
+  shortEffect: (nextLvl: number) => string;
+  desc: string;
+}
+
+export const META_UPGRADES: readonly MetaUpgradeDef[] = [
+  {
+    id: 'meta_stompdash',
+    category: 'mobility',
+    name: 'Stomp-dash',
+    maxLevel: 3,
+    baseCostGold: 22,
+    costStepGold: 34,
+    color: '#818cf8',
+    iconType: 'stomp',
+    shortEffect: (lvl) =>
+      lvl === 1
+        ? 'Låser upp stomp-dash: krossa spruckna golv och is'
+        : lvl === 2
+        ? 'Krossar även tippgolv, +35 % stompskada och chockvåg'
+        : '+65 % chockvåg, ingen plasmakostnad och bonuskristaller',
+    desc: 'Störta rakt ner och krossa golv på vägen.',
+  },
+  {
+    id: 'meta_jump',
+    category: 'mobility',
+    name: 'Fjädersenor',
+    maxLevel: 6,
+    baseCostGold: 20,
+    costStepGold: 18,
+    color: '#2ef79f',
+    iconType: 'jump',
+    shortEffect: (lvl) => `+${lvl * 7} % hopphöjd och högre studs`,
+    desc: 'Från litet skutt till riktiga plattformshopp.',
+  },
+  {
+    id: 'meta_air',
+    category: 'mobility',
+    name: 'Aerogel-reflexer',
+    maxLevel: 6,
+    baseCostGold: 24,
+    costStepGold: 22,
+    color: '#38e8ff',
+    iconType: 'air',
+    shortEffect: (lvl) => `+${lvl * 12} % luftstyrning, +${lvl * 6} % fart, längre dash`,
+    desc: 'Skarpare styrning i luften, högre fart och längre dash.',
+  },
+  {
+    id: 'meta_weapon',
+    category: 'mobility',
+    name: 'Vapentrim',
+    maxLevel: 6,
+    baseCostGold: 26,
+    costStepGold: 24,
+    color: '#fb923c',
+    iconType: 'weapon',
+    shortEffect: (lvl) => `+${lvl * 15} % skada, +${lvl * 8} % eldhastighet, +${lvl * 10} % plasma`,
+    desc: 'Alla vapen slår hårdare och skjuter snabbare.',
+  },
+  {
+    id: 'meta_hp',
+    category: 'vitality',
+    name: 'Cellvitalitet',
+    maxLevel: 8,
+    baseCostGold: 22,
+    costStepGold: 20,
+    color: '#4ade80',
+    iconType: 'hp',
+    shortEffect: (lvl) => `+${lvl * 15} max HP`,
+    desc: 'Tjockare membran som tål fler smällar.',
+  },
+  {
+    id: 'meta_lives',
+    category: 'vitality',
+    name: 'Reservkärna',
+    maxLevel: 2,
+    baseCostGold: 110,
+    costStepGold: 165,
+    color: '#ff3358',
+    iconType: 'life',
+    shortEffect: (lvl) => `Starta varje dyk med ${1 + lvl} liv`,
+    desc: 'Väcker dig på plats när HP tar slut.',
+  },
+  {
+    id: 'meta_chrome',
+    category: 'vitality',
+    name: 'Nervisolering',
+    maxLevel: 5,
+    baseCostGold: 44,
+    costStepGold: 36,
+    color: '#e879f9',
+    iconType: 'chrome',
+    shortEffect: (lvl) => `+${lvl * 10} MW bio-tolerans hos ripperdoc`,
+    desc: 'Rum för tyngre implantat utan överhettning.',
+  },
+  {
+    id: 'meta_gold',
+    category: 'economy',
+    name: 'Guldnäsa',
+    maxLevel: 6,
+    baseCostGold: 28,
+    costStepGold: 26,
+    color: '#facc15',
+    iconType: 'gold',
+    shortEffect: (lvl) => `+${lvl * 18} % guld från kistor och fiender`,
+    desc: 'Mer guld ur allt du öppnar och besegrar.',
+  },
+  {
+    id: 'meta_startkey',
+    category: 'economy',
+    name: 'Mästardyrk',
+    maxLevel: 2,
+    baseCostGold: 75,
+    costStepGold: 115,
+    color: '#fde047',
+    iconType: 'key',
+    shortEffect: (lvl) => `Starta varje dyk med ${lvl} ${lvl === 1 ? 'gruvnyckel' : 'gruvnycklar'}`,
+    desc: 'Börja dyket redo för första låsta kistan.',
+  },
+  {
+    id: 'meta_magnet',
+    category: 'economy',
+    name: 'Magnetmembran',
+    maxLevel: 5,
+    baseCostGold: 24,
+    costStepGold: 20,
+    color: '#c074ff',
+    iconType: 'magnet',
+    shortEffect: (lvl) => `+${lvl * 28} % magnetradie för allt byte`,
+    desc: 'Loot dras till dig från längre håll.',
+  },
+];

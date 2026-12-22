@@ -2,7 +2,8 @@ import { TRICKS } from '../game/Tricks';
 import type { Mood } from './vex/Face';
 import { SoftBodySlimeRenderer, SlimeRenderState } from '../physics/SoftBodySlime';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
-import { rpg, saveStore } from '../rpg/Progression';
+import { rpg } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
 
 const DELIGHTS: readonly Mood[] = ['joy', 'whee', 'stars', 'triumph', 'happy', 'cool'];

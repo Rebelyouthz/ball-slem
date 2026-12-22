@@ -1,4 +1,6 @@
-import { RELIC_CATALOG, rpg, SKILL_NODES, TAG_SET_BONUSES } from '../../rpg/Progression';
+import { rpg } from '../../rpg/Progression';
+import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
+import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { art, artUrl, tagArt } from '../Art';
 
 /** What Vex has picked up during this dive, as rows of small pictures. */

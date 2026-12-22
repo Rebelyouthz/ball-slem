@@ -1,17 +1,16 @@
 import { SHAFT_L, SHAFT_R } from './Constants';
 import { glowSprite } from '../rendering/GlowSprites';
+import type { Platform } from '../world/Entities';
 
 /**
  * Zero-GC TypedArray Struct-of-Arrays (SoA) FX Pool!
  * Pre-allocates 6,000 particles, 384 physical gibs, 96 shockwave rings, 96 impact slashes, and 96 floating texts.
  * Zero heap allocations during active 120Hz gameplay.
  */
-export interface PlatformSurfaceLike {
-  x: number;
-  y: number;
-  w: number;
-  broken: boolean;
-}
+export type Surface = Pick<Platform, 'x' | 'y' | 'w' | 'broken' | 'spots'>;
+
+/** Blood and oil do not light up. */
+const MATTE = new Set(['#dc2626', '#c8162a', '#26313b']);
 
 const MAX_PARTICLES = 6000;
 const MAX_GIBS = 384;
@@ -20,6 +19,9 @@ const MAX_SLASHES = 96;
 const MAX_TEXTS = 96;
 /** Floating texts rise about 60 px, so starting here keeps them below the depth counter. */
 const TEXT_TOP = 210;
+const TEXTS_AT_ONCE = 5;
+/** Seconds left when a text starts to fade. */
+const TEXT_EXIT = 0.2;
 
 export class ParticlePool {
   // Particles SoA
@@ -32,7 +34,7 @@ export class ParticlePool {
   public plife = new Float32Array(MAX_PARTICLES);
   public pmax = new Float32Array(MAX_PARTICLES);
   public pgrav = new Float32Array(MAX_PARTICLES);
-  public pflags = new Uint8Array(MAX_PARTICLES); // bit 0: stick, bit 1: blood, bit 2: glow/spark
+  public pflags = new Uint8Array(MAX_PARTICLES); // bit 0: stick, bit 1: matte, bit 2: glow/spark
   public pcolor: string[] = new Array(MAX_PARTICLES).fill('#fff');
   private pCursor = 0;
 
@@ -101,8 +103,7 @@ export class ParticlePool {
     spread = Math.PI * 2,
     glow = false
   ): void {
-    const isBlood = color.includes('dc2626') || color.includes('200,22');
-    const flags = (stick ? 1 : 0) | (isBlood ? 2 : 0) | (glow ? 4 : 0);
+    const flags = (stick ? 1 : 0) | (MATTE.has(color) ? 2 : 0) | (glow ? 4 : 0);
     for (let i = 0; i < count; i++) {
       const idx = this.pCursor;
       this.pCursor = (this.pCursor + 1) % MAX_PARTICLES;
@@ -183,6 +184,7 @@ export class ParticlePool {
   spawnText(x: number, y: number, text: string, color = '#fff', size = 16): void {
     const idx = this.tCursor;
     this.tCursor = (this.tCursor + 1) % MAX_TEXTS;
+    this.tidyTexts(text);
     // Keep clear of the bars and counters along the top edge of the screen.
     y = Math.max(y, TEXT_TOP);
     const step = size * (y - size * 3 < TEXT_TOP ? 1.15 : -1.15);
@@ -190,7 +192,7 @@ export class ParticlePool {
     // each other: move on until the line is free, downwards when there is no room above.
     this.tlife[idx] = 0;
     const half = text.length * size * 0.3;
-    for (let tries = 0; tries < 5; tries++) {
+    for (let tries = 0; tries <= TEXTS_AT_ONCE; tries++) {
       let busy = false;
       for (let i = 0; i < MAX_TEXTS && !busy; i++) {
         if (this.tlife[i] <= 0) continue;
@@ -210,6 +212,25 @@ export class ParticlePool {
     this.tcolor[idx] = color;
   }
 
+  /** "Studs x3" takes the place of "Studs x2", and the oldest words leave when there are too many. */
+  private tidyTexts(text: string): void {
+    const counts = text.lastIndexOf(' x');
+    const stem = counts > 0 ? text.slice(0, counts + 2) : '';
+    let alive = 0;
+    let oldest = -1;
+    for (let i = 0; i < MAX_TEXTS; i++) {
+      if (this.tlife[i] <= 0) continue;
+      if (stem && this.ttext[i].startsWith(stem)) {
+        this.tlife[i] = 0;
+        continue;
+      }
+      if (this.tlife[i] <= TEXT_EXIT) continue;
+      alive++;
+      if (oldest < 0 || this.tlife[i] < this.tlife[oldest]) oldest = i;
+    }
+    if (alive >= TEXTS_AT_ONCE) this.tlife[oldest] = TEXT_EXIT;
+  }
+
   scrollAll(worldStep: number): void {
     if (worldStep === 0) return;
     for (let i = 0; i < MAX_PARTICLES; i++) if (this.plife[i] > 0) this.py[i] -= worldStep;
@@ -222,8 +243,8 @@ export class ParticlePool {
 
   update(
     dt: number,
-    platforms: readonly PlatformSurfaceLike[],
-    onSurfaceDecal: (plat: any, wx: number, color: string, isBlood: boolean) => void
+    platforms: readonly Surface[],
+    onSpill: (plat: Surface, wx: number, color: string) => void
   ): void {
     let activeP = 0;
     for (let i = 0; i < MAX_PARTICLES; i++) {
@@ -245,7 +266,7 @@ export class ParticlePool {
         for (let pIdx = 0; pIdx < platforms.length; pIdx++) {
           const p = platforms[pIdx];
           if (!p.broken && x > p.x && x < p.x + p.w && Math.abs(y - p.y) < 8) {
-            onSurfaceDecal(p, x, this.pcolor[i], (flags & 2) !== 0);
+            onSpill(p, x, this.pcolor[i]);
             this.plife[i] = 0;
             break;
           }
@@ -275,8 +296,7 @@ export class ParticlePool {
             this.gvy[i] *= -0.45;
             this.gvx[i] *= 0.72;
             this.gy[i] = p.y - 3;
-            onSurfaceDecal(p, x, 'rgba(185,28,28,0.85)', true);
-            break;
+                        break;
           }
         }
       }
@@ -299,12 +319,13 @@ export class ParticlePool {
     }
   }
 
-  renderWorld(ctx: CanvasRenderingContext2D): void {
+  /** `back`: seconds before the latest step that the picture shows. */
+  renderWorld(ctx: CanvasRenderingContext2D, back = 0): void {
     // Gibs
     for (let i = 0; i < MAX_GIBS; i++) {
       if (this.glife[i] <= 0) continue;
       ctx.save();
-      ctx.translate(this.gx[i], this.gy[i]);
+      ctx.translate(this.gx[i] - this.gvx[i] * back, this.gy[i] - this.gvy[i] * back);
       ctx.rotate(this.grot[i]);
       // A wet lump: rounded body, dark underside, a glint on top.
       const hw = this.gw[i] * 0.5;
@@ -376,16 +397,16 @@ export class ParticlePool {
       const life = this.plife[i];
       if (life <= 0) continue;
       const alpha = Math.max(0, life / this.pmax[i]);
-      const x = this.px[i];
-      const y = this.py[i];
       const vx = this.pvx[i];
       const vy = this.pvy[i];
+      const x = this.px[i] - vx * back;
+      const y = this.py[i] - vy * back;
       const r = this.pr[i];
       const spdSq = vx * vx + vy * vy;
       ctx.globalAlpha = alpha;
 
       if (spdSq > 48000 && !(this.pflags[i] & 2)) {
-        // High-velocity neon spark streak!
+        // High-velocity neon spark streak.
         ctx.strokeStyle = this.pcolor[i];
         ctx.lineWidth = Math.max(1.6, r * 0.85);
         ctx.beginPath();

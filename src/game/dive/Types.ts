@@ -1,0 +1,30 @@
+import { rpg } from '../../rpg/Progression';
+import type { Moves } from '../../world/Entities';
+
+export interface Projectile extends Moves {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  dmg: number;
+  color: string;
+  life: number;
+  fromPlayer: boolean;
+  kind: 'pellet' | 'smart' | 'graviton' | 'saw' | 'cryo' | 'laser_orb';
+  bounces: number;
+}
+
+export interface RailBeam {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+/** Everything upgrades add up to, and the part of it that comes from implants. */
+export type Stats = ReturnType<typeof rpg.getStats>;
+export type Implants = Stats['sw'];
