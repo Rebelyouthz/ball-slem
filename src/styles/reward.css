@@ -44,18 +44,18 @@
   opacity: 1;
 }
 .reward.has-chest .reward__chest--open {
-  inset: 42% 12% -18%;
+  inset: 34% 10% -14%;
 }
 .reward.has-chest.is-open .reward__item {
   opacity: 1;
-  inset: 0 16% 32%;
+  inset: -4% 21% 46%;
 }
 .reward__title {
   font: 900 3.4rem/0.98 var(--font-display);
   text-wrap: balance;
 }
 .reward.has-chest .reward__title {
-  margin-top: 1.6rem;
+  margin-top: 2.2rem;
 }
 .reward__sub {
   color: var(--text-2);

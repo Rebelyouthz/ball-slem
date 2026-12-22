@@ -414,7 +414,7 @@ export class UIController implements UiHost {
     this.age += rawDt;
     const blocking = this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
     this.toasts.update(rawDt, blocking);
-    coach.update(rawDt, this.isScreenOpen());
+    coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen);
 
     if (this.ceremony.isOpen) {
       this.ceremony.update(rawDt);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FLOW_TIERS, TRICKS, TrickDirector, TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
+import { saveStore } from '../src/rpg/Progression';
 
 const TRIGGERS: TrickTrigger[] = ['stomp', 'perfect', 'bounce', 'double', 'wall', 'release', 'dash', 'roll'];
 
@@ -77,5 +78,14 @@ describe('tricks', () => {
     expect(releaseIsPerfect(90, 60, -380, 250)).toBe(false);
     expect(releaseIsPerfect(0, 100, 500, 0)).toBe(false);
     expect(releaseIsPerfect(90, 60, 90, -90)).toBe(false);
+  });
+});
+
+describe('trick book', () => {
+  it('counts how often a move is done', () => {
+    saveStore.data.tricks = {};
+    expect(saveStore.recordTrick('front')).toBe(true);
+    expect(saveStore.recordTrick('front')).toBe(false);
+    expect(saveStore.data.tricks.front).toBe(2);
   });
 });

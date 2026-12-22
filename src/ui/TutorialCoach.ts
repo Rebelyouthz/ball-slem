@@ -292,10 +292,11 @@ export class TutorialCoachManager {
     this.completeCurrent(false);
   }
 
-  update(dt: number, menuOpen: boolean): void {
+  /** `ceremony` is true while a reward is shown on top of everything else. */
+  update(dt: number, menuOpen: boolean, ceremony = false): void {
     if (!this.activeStep || !this.el) return;
     const step = STEPS[this.activeStep];
-    const waiting = menuOpen && !step.target;
+    const waiting = ceremony || (menuOpen && !step.target);
     this.el.classList.toggle('is-waiting', waiting);
     if (waiting) return;
     this.timer += dt;
