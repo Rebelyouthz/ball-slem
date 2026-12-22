@@ -1,3 +1,4 @@
+import { GOLD } from '../Economy';
 import { HP } from '../Vitality';
 
 /** What gold buys for good in the lab. */
@@ -7,7 +8,8 @@ export interface MetaUpgradeDef {
   name: string;
   maxLevel: number;
   baseCostGold: number;
-  costStepGold: number;
+  /** Times more for each level. */
+  costGrowth: number;
   color: string;
   iconType: 'hp' | 'life' | 'gold' | 'key' | 'magnet' | 'air' | 'jump' | 'stomp' | 'weapon' | 'chrome';
   shortEffect: (nextLvl: number) => string;
@@ -20,8 +22,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'mobility',
     name: 'Stomp-dash',
     maxLevel: 3,
-    baseCostGold: 22,
-    costStepGold: 34,
+    baseCostGold: 60,
+    costGrowth: 3.4,
     color: '#818cf8',
     iconType: 'stomp',
     shortEffect: (lvl) =>
@@ -37,8 +39,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'mobility',
     name: 'Fjädersenor',
     maxLevel: 6,
-    baseCostGold: 20,
-    costStepGold: 18,
+    baseCostGold: 35,
+    costGrowth: 1.95,
     color: '#2ef79f',
     iconType: 'jump',
     shortEffect: (lvl) => `+${lvl * 7} % hopphöjd och högre studs`,
@@ -49,8 +51,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'mobility',
     name: 'Aerogel-reflexer',
     maxLevel: 6,
-    baseCostGold: 24,
-    costStepGold: 22,
+    baseCostGold: 40,
+    costGrowth: 1.95,
     color: '#38e8ff',
     iconType: 'air',
     shortEffect: (lvl) => `+${lvl * 12} % luftstyrning, +${lvl * 6} % fart, längre dash`,
@@ -61,8 +63,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'mobility',
     name: 'Vapentrim',
     maxLevel: 6,
-    baseCostGold: 26,
-    costStepGold: 24,
+    baseCostGold: 45,
+    costGrowth: 1.95,
     color: '#fb923c',
     iconType: 'weapon',
     shortEffect: (lvl) => `+${lvl * 15} % skada, +${lvl * 8} % eldhastighet, +${lvl * 10} % plasma`,
@@ -73,8 +75,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'vitality',
     name: 'Cellvitalitet',
     maxLevel: 8,
-    baseCostGold: 22,
-    costStepGold: 20,
+    baseCostGold: 40,
+    costGrowth: 1.7,
     color: '#4ade80',
     iconType: 'hp',
     shortEffect: (lvl) => `+${lvl * HP.gene} max HP`,
@@ -85,8 +87,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'vitality',
     name: 'Reservkärna',
     maxLevel: 2,
-    baseCostGold: 110,
-    costStepGold: 165,
+    baseCostGold: 260,
+    costGrowth: 4.2,
     color: '#ff3358',
     iconType: 'life',
     shortEffect: (lvl) => `Starta varje dyk med ${1 + lvl} liv`,
@@ -97,8 +99,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'vitality',
     name: 'Nervisolering',
     maxLevel: 5,
-    baseCostGold: 44,
-    costStepGold: 36,
+    baseCostGold: 80,
+    costGrowth: 2.0,
     color: '#e879f9',
     iconType: 'chrome',
     shortEffect: (lvl) => `+${lvl * 10} MW bio-tolerans hos ripperdoc`,
@@ -109,11 +111,11 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'economy',
     name: 'Guldnäsa',
     maxLevel: 6,
-    baseCostGold: 28,
-    costStepGold: 26,
+    baseCostGold: 50,
+    costGrowth: 1.95,
     color: '#facc15',
     iconType: 'gold',
-    shortEffect: (lvl) => `+${lvl * 18} % guld från kistor och fiender`,
+    shortEffect: (lvl) => `+${Math.round(lvl * GOLD.gene * 100)} % guld från allt i schaktet`,
     desc: 'Mer guld ur allt du öppnar och besegrar.',
   },
   {
@@ -121,8 +123,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'economy',
     name: 'Mästardyrk',
     maxLevel: 2,
-    baseCostGold: 75,
-    costStepGold: 115,
+    baseCostGold: 120,
+    costGrowth: 3.4,
     color: '#fde047',
     iconType: 'key',
     shortEffect: (lvl) => `Starta varje dyk med ${lvl} ${lvl === 1 ? 'gruvnyckel' : 'gruvnycklar'}`,
@@ -133,8 +135,8 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     category: 'economy',
     name: 'Magnetmembran',
     maxLevel: 5,
-    baseCostGold: 24,
-    costStepGold: 20,
+    baseCostGold: 35,
+    costGrowth: 1.95,
     color: '#c074ff',
     iconType: 'magnet',
     shortEffect: (lvl) => `+${lvl * 28} % magnetradie för allt byte`,

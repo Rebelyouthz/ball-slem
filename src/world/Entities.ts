@@ -10,7 +10,8 @@ export type PlatformType =
   | 'lava'
   | 'crumble'
   | 'rail'
-  | 'bridge';
+  | 'bridge'
+  | 'arena';
 
 export interface DecalSpot {
   /** From the left edge of the platform. */
@@ -47,12 +48,18 @@ export interface Platform extends Moves {
   crumbling: boolean;
   broken: boolean;
   bounceSquish: number;
+  /** Seconds a pad that has just thrown Vex stays slack. It lets him fall through on the way down. */
+  slack?: number;
   spots: DecalSpot[];
   /** Slime that lies on top. Lent out the first time some lands here. */
   sheet?: SlimeSheet;
   icicles: { rx: number; h: number }[];
   hasLaserGate?: boolean;
   laserPhase?: number;
+  /** Times the throw of an ordinary bounce pad. */
+  spring?: number;
+  /** Whose arena this floor belongs to. */
+  skin?: number;
 }
 
 export type PropType =
@@ -80,6 +87,8 @@ export interface WorldProp {
   lit: boolean;
   used?: boolean;
   lockNoticeCd?: number;
+  /** Paid for some other way: it opens without a key. */
+  free?: boolean;
 }
 
 export interface FallingIcicle {
@@ -180,39 +189,75 @@ export interface CryoWeb {
   x1: number;
   x2: number;
   hp: number;
+  /** Seconds until it melts. */
+  life: number;
 }
 
+export type BossAct = 'enter' | 'idle' | 'telegraph' | 'attack' | 'stunned';
+
+/** Everything the six bosses know. Which one knows what is in `game/boss/Minds.ts`. */
+export type BossMove =
+  | 'rush' | 'dig' | 'quake'
+  | 'orbs' | 'spikes' | 'web' | 'blizzard'
+  | 'slam' | 'spit' | 'flood'
+  | 'hammer' | 'columns' | 'cross' | 'bombs'
+  | 'lance' | 'feathers' | 'mirage' | 'swoop'
+  | 'claw' | 'sweep' | 'drones';
+
 export interface BossEntity extends Moves {
-  tier: number; // 0..5 -> 6 Bespoke Biome Bosses
+  tier: number;
   name: string;
   x: number;
   y: number;
-  targetY: number;
   vx: number;
   vy: number;
   r: number;
   hp: number;
   maxHp: number;
   phase: number;
-  actionState: 'patrol' | 'telegraph' | 'charge' | 'stunned' | 'laser_sweep' | 'acid_surge' | 'prism_split';
+  actionState: BossAct;
+  move: BossMove | null;
+  lastMove: BossMove | null;
+  /** Seconds left in this state, and seconds since it began. */
   stateTimer: number;
+  age: number;
+  /** Counts the parts of a move, or the hops of a toad. */
+  step: number;
+  /** Where the move is aimed. */
+  aimX: number;
+  aimY: number;
+  face: 1 | -1;
+  /** How the body is held, for whoever draws it. */
+  tilt: number;
+  squash: number;
+  /** 0 hangs down, 1 is raised over the head. */
+  arm: number;
+  /** 0..1 how far down in the floor. */
+  sunk: number;
+  /** Seconds it stands still after a hit on the head. */
+  stagger: number;
+  /** Hits on the head since it last did something. */
+  row: number;
   hurtTimer: number;
   /** Seconds until the wreck blows up. 0 while the boss is alive. */
   dying: number;
   /** Hands out what was won, once the wreck is out of the way. */
   whenGone?: () => void;
-  laserAngle: number;     // Vulcan-Core 4-beam rotating laser cross
-  acidLevel: number;      // Alchemist Colossus rising acid tide
-  trueCloneIdx: number;   // Prism-Seraph real body vs mirror decoys
+  /** Turning beams: how many, and where the first one points. */
+  beams: number;
+  laserAngle: number;
+  /** How high acid stands over the floor. */
+  acidLevel: number;
+  trueCloneIdx: number;
   clonePositions: { x: number; y: number; alive: boolean }[];
-  cryoWebs: CryoWeb[];    // Cryo-Matriarch bouncy ice webs
+  cryoWebs: CryoWeb[];
 }
 
 export const BOSS_ROSTER: readonly { depth: number; name: string; hp: number }[] = [
-  { depth: 350,  name: 'Borrväktaren',      hp: 350 },
-  { depth: 800,  name: 'Kryomatriarken',        hp: 620 },
-  { depth: 1350, name: 'Alkemistkolossen',       hp: 960 },
-  { depth: 1950, name: 'Vulkansmeden',           hp: 1420 },
-  { depth: 2550, name: 'Prismaserafen',       hp: 1950 },
-  { depth: 3000, name: 'Overseer-9', hp: 2800 },
+  { depth: 350,  name: 'Borrväktaren',      hp: 1450 },
+  { depth: 800,  name: 'Kryomatriarken',        hp: 1900 },
+  { depth: 1350, name: 'Alkemistkolossen',       hp: 3000 },
+  { depth: 1950, name: 'Vulkansmeden',           hp: 4000 },
+  { depth: 2550, name: 'Prismaserafen',       hp: 3900 },
+  { depth: 3000, name: 'Overseer-9', hp: 7200 },
 ];

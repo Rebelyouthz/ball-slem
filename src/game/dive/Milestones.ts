@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { GOLD } from '../../rpg/Economy';
 import { W, ZONES, ZONE_LORE } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
@@ -6,29 +7,31 @@ import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { BOSS_ROSTER } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
-import { spawnBiomeBoss } from './Bosses';
+import { openArena } from '../boss/Arena';
 import { feel } from './Moves';
 import { awardGold } from './Rewards';
 
 /** Bosses wait at fixed depths. Past the last one they come back stronger, every 600 metres. */
 export function meetBosses(sim: GameSimulation): void {
   // Multi-Phase Biome Boss Trigger (+ Endless Abyss Omega Loop every 600m!)
-  if (!sim.facingBoss && sim.checkpointPhase === 'none') {
+  if (!sim.arena && sim.checkpointPhase === 'none') {
     if (sim.nextBossRosterIdx < BOSS_ROSTER.length && sim.depth >= BOSS_ROSTER[sim.nextBossRosterIdx].depth) {
-      spawnBiomeBoss(sim, sim.nextBossRosterIdx, 1.0);
+      openArena(sim, sim.nextBossRosterIdx);
       sim.nextBossRosterIdx++;
     } else if (sim.nextBossRosterIdx >= BOSS_ROSTER.length && sim.depth >= sim.nextEndlessBossDepth) {
       const loopTier = sim.endlessLoopCount % BOSS_ROSTER.length;
       const endlessScale = 1.45 + sim.endlessLoopCount * 0.25;
       sim.endlessLoopCount++;
       sim.nextEndlessBossDepth += 600;
-      spawnBiomeBoss(sim, loopTier, endlessScale, true);
+      openArena(sim, loopTier, endlessScale, true);
     }
   }
 }
 
 /** Names the zone and lets someone comment on it when Vex reaches a new one. */
 export function enterZones(sim: GameSimulation): void {
+  // The boss guards the way into the next one.
+  if (sim.arena) return;
   // Biome Zone Transitions
   for (let i = ZONES.length - 1; i >= 0; i--) {
     if (sim.depth >= ZONES[i].min) {
@@ -60,7 +63,7 @@ export function passRecord(sim: GameSimulation): void {
   ) {
     sim.passedBestRecordThisRun = true;
     feel(sim, 'stars', 1.4);
-    awardGold(sim, 25);
+    awardGold(sim, GOLD.record);
     sfx.playDopamineReward('epic');
     cam.kickZoom(1.06);
     cam.triggerShockwave(p.x, p.y);

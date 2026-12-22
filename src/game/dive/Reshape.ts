@@ -1,7 +1,10 @@
 import { BRIDGE_LINE, CEIL_SPIKE_H, DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, StageShape, setStage } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import type { BossEntity, Moves } from '../../world/Entities';
+import { floorLine, layOut } from '../boss/Arena';
+import { clearStrikes } from '../boss/Strikes';
 import type { GameSimulation } from '../GameSimulation';
+import { reshapeRooms } from '../rooms/Rooms';
 import { BRIDGE_DECK } from './Deck';
 import { resetSlime } from './Slime';
 
@@ -53,6 +56,7 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
     lt.ay += lower;
   }
   for (const sc of sim.secrets) sc.y += lower;
+  reshapeRooms(sim, across, lower);
   sim.wallDecals = [];
   sim.projectiles = [];
   sim.beams = [];
@@ -60,7 +64,8 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
   const boss = (b: BossEntity | null) => {
     if (!b) return;
     shift(b);
-    b.targetY += lower;
+    b.aimX = across(b.aimX);
+    b.aimY += lower;
     for (const c of b.clonePositions) shift(c);
     for (const web of b.cryoWebs) {
       web.x1 = across(web.x1);
@@ -70,6 +75,10 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
   };
   boss(sim.activeBoss);
   boss(sim.wreck);
+  if (sim.arena) {
+    clearStrikes(sim.arena.strikes);
+    layOut(sim.arena, sim.arena.stage === 'fall' ? sim.arena.floor.y : floorLine());
+  }
 
   sim.bridge.y += lower;
   sim.bridge.targetY = BRIDGE_LINE;

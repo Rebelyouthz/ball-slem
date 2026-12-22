@@ -176,7 +176,7 @@ export class StoryAndRewardsManager {
   // Trophy rewards
   getAchievementRewardAmounts(achId: string): { gold: number; shards: number } {
     const isBoss = achId.startsWith('ach_boss') || achId === 'ach_omega';
-    return { gold: isBoss ? 65 : 22, shards: isBoss ? 14 : 5 };
+    return { gold: isBoss ? 30 : 7, shards: isBoss ? 6 : 1 };
   }
 
   canClaimAchievementReward(achId: string): boolean {

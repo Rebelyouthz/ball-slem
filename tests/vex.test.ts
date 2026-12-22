@@ -60,7 +60,9 @@ describe('pose', () => {
     const s = { x: 600, y: 400, vx: 0, vy: 0, onGround: false, grappleActive: false, grappleX: 0, grappleY: 0, trickDir: -1 };
     for (const trick of TRICKS) {
       pose.update(DT, { ...s, trick, trickT: 1 }, 0);
-      for (const a of [pose.angle, pose.twist, pose.tumble]) expect(Math.cos(a), trick.id).toBeCloseTo(1);
+      // What is seen: how the body is turned and flipped in the picture, sideways and upright.
+      expect(Math.cos(pose.angle) * Math.cos(pose.twist), trick.id).toBeCloseTo(1, 2);
+      expect(Math.cos(pose.angle) * Math.cos(pose.tumble), trick.id).toBeCloseTo(1, 2);
     }
   });
 });

@@ -1,5 +1,6 @@
 import type { RewardShowcasePayload } from '../core/EventBus';
 import { achievements } from '../platform/Achievements';
+import { levelPrice } from '../rpg/Economy';
 import { saveStore } from '../rpg/SaveStore';
 import { META_UPGRADES, MetaUpgradeDef } from '../rpg/catalog/MetaUpgrades';
 import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
@@ -30,7 +31,7 @@ export type Outcome =
   | { ok: true; ceremony?: RewardShowcasePayload };
 
 export const IMPLANT_MAX_MK = 5;
-export const SCAN_COST = { weapon: 80, body: 90 } as const;
+export const SCAN_COST = { weapon: 200, body: 240 } as const;
 export type ScanScope = keyof typeof SCAN_COST;
 
 const fail = (reason: string): Outcome => ({ ok: false, reason });
@@ -75,15 +76,15 @@ export function buyMeta(id: string): Outcome {
 
 // ---------------------------------------------------------------- Implants and weapons
 function unlockPrice(def: ImplantDef): Price {
-  return { shards: Math.max(6, Math.round(def.costGems * 0.5)) };
+  return { shards: Math.max(18, Math.round(def.costGems * 1.9)) };
 }
 
 function upgradePrice(def: ImplantDef): Price {
   const lvl = slimeware.getLevel(def.id);
-  if (def.id !== 'wpn_pistol') return { shards: 8 + lvl * 8 };
+  if (def.id !== 'wpn_pistol') return { shards: 8 + lvl * 16 };
   // The starter pistol can be trimmed with either currency, shards first.
-  const shards = { shards: 5 + lvl * 6 };
-  const gold = { gold: 22 + lvl * 18 };
+  const shards = { shards: 4 + lvl * 8 };
+  const gold = { gold: levelPrice(45, 1.9, lvl - 1) };
   return !canPay(shards) && canPay(gold) ? gold : shards;
 }
 

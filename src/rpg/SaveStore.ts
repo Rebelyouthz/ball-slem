@@ -2,6 +2,7 @@ import type { ControllerProfileOverride } from '../input/InputManager';
 import { NAKED_STARTER_EQUIP, NAKED_STARTER_UNLOCKED, STARTER_KNOWN_BLUEPRINTS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from './Settlement';
+import { levelPrice } from './Economy';
 import { CONTRACT_CHAIN, ContractDef } from './catalog/Contracts';
 import { META_UPGRADES, MetaUpgradeDef } from './catalog/MetaUpgrades';
 import type { SlimeClassId } from './catalog/Species';
@@ -175,8 +176,7 @@ export class SaveManager {
   }
 
   getMetaCost(def: MetaUpgradeDef): number {
-    const lvl = this.getMetaLevel(def.id);
-    return def.baseCostGold + lvl * def.costStepGold;
+    return levelPrice(def.baseCostGold, def.costGrowth, this.getMetaLevel(def.id));
   }
 
   getBuildingLevel(id: BuildingId): number {

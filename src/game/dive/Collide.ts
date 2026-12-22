@@ -6,18 +6,21 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { GOLD } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { Platform } from '../../world/Entities';
 import { SLIME } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
+import { pushOut } from '../rooms/Divider';
 import { saveCheckpointSuspend } from './Checkpoints';
 import { damagePlayer } from './Damage';
 import { BRIDGE_DECK } from './Deck';
 import { addWallDecal } from './Decals';
 import { killEnemy } from './Enemies';
 import { findFooting, impactOf, shiftTo } from './Motion';
+import { throwUp } from './HeadBounce';
 import { feel, impulseSquish, trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { landSplash, wallSplash } from './Slime';
@@ -36,6 +39,34 @@ function hitWall(sim: GameSimulation, side: -1 | 1): void {
   wallSplash(sim, side, hard);
   cam.kickDir(side * (2 + hard * 4), 0);
 }
+
+/** Against a wall that stands in the shaft. Vex slides along it, or slaps against its side. */
+function hitDivider(sim: GameSimulation, nx: number, ny: number): void {
+  const p = sim.player;
+  const into = -(p.vx * nx + p.vy * ny);
+  if (Math.abs(nx) > 0.7) {
+    const side = nx > 0 ? -1 : 1;
+    if (into > 260 && p.wallTouchTimer <= 0) {
+      const hard = Math.min(1, (into - 260) / 420);
+      impulseSquish(sim, 0.7 - hard * 0.2, 1.28 + hard * 0.24);
+      sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
+      cam.kickDir(side * (2 + hard * 4), 0);
+    }
+    p.wallTouch = side;
+    p.wallTouchTimer = 0.16;
+    if (rpg.getStats().sw.hasIceGrip) {
+      p.lastWallDir = side;
+      p.wallStickBuffer = 0.12;
+    }
+  }
+  if (into <= 0) return;
+  const back = into > 220 ? 1.18 : 1;
+  p.vx += nx * into * back;
+  p.vy += ny * into;
+}
+
+/** Long enough for the highest throw and the way back down. */
+const SLACK = 2.2;
 
 /** Flat as a pancake, and slime to all sides. */
 function splat(sim: GameSimulation, pl: Platform, y: number, impact: number): void {
@@ -86,6 +117,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
       if (p.dashTimer > 0) tryCrackSecretWall(sim, 'R', p.y);
       p.vx = p.vx > 220 ? p.vx * -0.18 : Math.min(0, p.vx);
     }
+    if (sim.rooms.dividers.length) pushOut(sim.rooms.dividers, p, (nx, ny) => hitDivider(sim, nx, ny));
 
     if (p.vy >= 0) {
       const footPrev = prevY + p.r;
@@ -106,7 +138,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
           if (sim.checkpointPhase === 'active_bridge' && !sim.bridge.triggered) {
             sim.bridge.triggered = true;
             rpg.heal(rpg.hasSkill('b5') ? rpg.maxHp : HP.autodoc);
-            awardGold(sim, 15);
+            awardGold(sim, GOLD.outpost);
             slimeware.coolOverheat(100);
             sfx.playSkillUnlock();
             cam.kickZoom(1.05);
@@ -122,7 +154,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
 
       for (let i = 0; i < sim.platforms.length; i++) {
         const pl = sim.platforms[i];
-        if (pl.broken) continue;
+        if (pl.broken || pl.slack) continue;
         if (p.x + p.r * 0.72 + 8 > pl.x && p.x - p.r * 0.72 - 8 < pl.x + pl.w) {
           const relX = p.x - (pl.x + pl.w / 2);
           const surfY = pl.y + (pl.type === 'tipping' ? Math.tan(pl.angle) * relX : 0);
@@ -204,13 +236,15 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
 
             if (pl.type === 'bounce') {
               p.y = surfY - p.r;
-              p.vy = -stats.jumpVel * 1.44;
+              throwUp(sim, stats.jumpVel * 1.44 * (pl.spring ?? 1));
               p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
               p.meteorSlamActive = false;
               trick(sim, 'bounce');
               impulseSquish(sim, 0.6, 1.58);
               landSplash(sim, pl, surfY, 0.75);
               pl.bounceSquish = 1.0;
+              // One big throw, and then down past it: a pad never keeps Vex up by the saws.
+              if (!sim.arena) pl.slack = SLACK;
               sfx.playJump(1.48, p.x);
               cam.kickZoom(1.04);
               cam.kickDir(0, -7);

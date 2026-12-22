@@ -1,4 +1,5 @@
 import type { ImplantDef } from '../slimeware/Implants';
+import { HOP_SPEED } from '../game/Gravity';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { FullPlayerStats, rpg } from './Progression';
 import { saveStore } from './SaveStore';
@@ -24,7 +25,6 @@ export interface VexSheet {
   stats: FullPlayerStats;
 }
 
-const BASE_JUMP = 505;
 const BASE_SPEED = 288;
 const BASE_DASH = 645 * 0.13;
 /** Pellets, needles or blades that normally hit per shot. */
@@ -40,7 +40,7 @@ export function readSheet(): VexSheet {
   return {
     hp: startingHp(),
     lives: 1 + saveStore.getMetaLevel('meta_lives'),
-    jump: (stats.jumpVel / BASE_JUMP) ** 2 * 100,
+    jump: (stats.jumpVel / HOP_SPEED) ** 2 * 100,
     speed: (stats.moveSpeed / BASE_SPEED) * 100,
     dash: ((stats.dashSpeed * stats.dashDuration) / BASE_DASH) * 100,
     damage: damage * hits,

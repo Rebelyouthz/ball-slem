@@ -361,6 +361,27 @@ export class AudioEngine {
     this.playNoise(0.12, 1400, 0.2, 'bandpass', x);
   }
 
+  /** A boss gathers its strength: two rising tones over a growl. */
+  playWarning(x = W / 2): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const dest = this.panNode(x, this.sfxBus);
+    for (const [from, to, vol, type] of [[190, 420, 0.07, 'square'], [62, 128, 0.16, 'sawtooth']] as const) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + 0.34);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      o.connect(g);
+      g.connect(dest);
+      o.start(t);
+      o.stop(t + 0.44);
+    }
+  }
+
   playCyberWeapon(kind: 'pistol' | 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw', x = W / 2): void {
     if (!this.ctx || this.muted || !this.impactBus) return;
     const t = this.ctx.currentTime;
@@ -501,6 +522,28 @@ export class AudioEngine {
       o.start(t + idx * 0.028);
       o.stop(t + idx * 0.028 + 0.27);
     });
+  }
+
+  /** One of the three notes of a vault. Soft when the vault plays it, clear when Vex does. */
+  playRune(note: number, x = W / 2, strength = 1): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const dest = this.panNode(x, this.sfxBus);
+    const f = [392, 523.25, 659.25][note] ?? 392;
+    for (const [mul, vol, len] of [[1, 0.2, 0.62], [2.01, 0.09, 0.4], [3.98, 0.04, 0.2]] as const) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f * mul, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol * strength, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+      o.connect(g);
+      g.connect(dest);
+      if (this.delay) g.connect(this.delay);
+      o.start(t);
+      o.stop(t + len + 0.02);
+    }
   }
 
   playGem(x = W / 2): void {

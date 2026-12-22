@@ -8,7 +8,7 @@ import { damagePlayer } from './Damage';
 import { killEnemy } from './Enemies';
 import type { Implants, Stats } from './Types';
 import { fireChainLightning } from './Weapons';
-import { HP } from '../../rpg/Vitality';
+import { HP, LIFE_SCORE } from '../../rpg/Vitality';
 
 /** Plasma refills, overclocked chrome heats up, and Overdrive burns down. */
 export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): void {
@@ -54,7 +54,7 @@ export function grantExtraLife(sim: GameSimulation): void {
   // Score Extra Life
   if (sim.score >= rpg.nextExtraLifeScore) {
     const life = rpg.gainLife();
-    rpg.nextExtraLifeScore += 4200;
+    rpg.nextExtraLifeScore = Math.round(rpg.nextExtraLifeScore * LIFE_SCORE.grow);
     sfx.playSkillUnlock();
     fx.spawnText(p.x, p.y - 46, life ? '+1 liv' : 'Full hälsa', '#ff3358', 19);
     bus.emit('hud:dirty', undefined);

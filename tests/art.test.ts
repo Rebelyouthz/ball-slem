@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEVICES } from '../src/game/boss/Devices';
 import { BUILDINGS } from '../src/rpg/Settlement';
 import { META_UPGRADES } from '../src/rpg/catalog/MetaUpgrades';
 import { RELIC_CATALOG } from '../src/rpg/catalog/Relics';
@@ -28,7 +29,14 @@ describe('painted pictures', () => {
 
   it('exist for every enemy and boss', () => {
     expect(missing(Object.keys(ENEMY_INFO).map((t) => `en_${t}`))).toEqual([]);
-    expect(missing(BOSS_ROSTER.map((_, i) => `bo_${i}`))).toEqual([]);
+    expect(missing(BOSS_ROSTER.map((_, i) => `bx_${i}`))).toEqual([]);
+    expect(missing(['bx_3_arm', 'bx_4_wing', 'bx_5_arm'])).toEqual([]);
+  });
+
+  it('exist for the arenas and the rooms on the way down', () => {
+    expect(missing(BOSS_ROSTER.map((_, i) => `pl_arena${i}`))).toEqual([]);
+    expect(missing(DEVICES.map((d) => `dv_${d.kind}`))).toEqual([]);
+    expect(missing(['sr_door', 'sr_rune', 'sh_keeper', 'sh_stand'])).toEqual([]);
   });
 
   it('exist for every picture the menus ask for by name', () => {

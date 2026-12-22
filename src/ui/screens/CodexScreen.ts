@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { FLOW_TIERS, TRICKS, TrickTrigger } from '../../game/Tricks';
+import { FLOW_TIERS, LADDER, TRICKS, TrickDef, TrickTrigger } from '../../game/Tricks';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { saveStore } from '../../rpg/SaveStore';
 import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
@@ -24,17 +24,17 @@ const TABS: readonly { id: CodexTab; label: string; art: string }[] = [
 ];
 
 const BOSS_TIPS: readonly string[] = [
-  'Håll dig ovanför borren tills den kilar fast i väggen. Krossa sedan reaktorkärnan.',
-  'Hennes isnät går att studsa på. Använd det för flippar och krossa issköldarna.',
-  'Håll dig högt när giftvågen stiger och spräng de flytande tunnorna mot kolossen.',
-  'Dasha genom det roterande magmakorset och skjut reaktorn.',
-  'Krossa spegelklonerna för studs och plasma tills den äkta kärnan blottas.',
-  'Allt på en gång. Använd krom, lina, dynamit och Overdrive tillsammans.',
+  'Lura den att rusa in i väggen, då står den still. Slå sedan loss vikten ovanför den.',
+  'Isen landar i ett mönster med en lucka. Slå loss istappen när hon står under den.',
+  'Stå högt när syran stiger. Putta på en tunna så rullar den rakt mot kolossen.',
+  'Håll dig i glipan mellan strålarna. Kliv på ventilen när smeden står över den.',
+  'Ha en spegel mellan er när hon siktar, så studsar ljuset tillbaka på henne.',
+  'Allt på en gång. Ladda spolarna vid väggarna och kortslut maskinen.',
 ];
 
 const HOW: Record<TrickTrigger, string> = {
-  stomp: 'Studsa på en fiende',
-  perfect: 'Håll hopp när du studsar på en fiende',
+  stomp: 'Studsa på ett huvud',
+  perfect: 'Tryck hopp precis när du landar på ett huvud',
   bounce: 'Studsmatta, isnät eller explosion',
   double: 'Dubbelhopp',
   wall: 'Hopp från väggen',
@@ -114,20 +114,21 @@ export class CodexScreen extends Screen {
 
   private tricks(): string {
     const done = saveStore.data.tricks;
+    const row = (t: TrickDef) => {
+      const n = done[t.id] ?? 0;
+      return `<button type="button" class="trick${n ? ' is-done' : ''}" style="--accent:${TIER_COLORS[t.tier]}" data-act="trick" data-arg="${t.id}" data-nav="k-${t.id}"><b>${t.name}</b><span>${t.link && t.link > 1 ? `Huvud ${t.link} i rad` : HOW[t.on[0]]}</span><small class="num">${n ? `${num(n)} gjorda` : 'Inte gjord än'}</small></button>`;
+    };
     const found = TRICKS.filter((t) => done[t.id]).length;
     return `<div class="tricks">
       <aside class="tricks__side plate"><div class="tricks__stage"></div>
         <p><b class="num">${found}/${TRICKS.length}</b> trick gjorda</p>
-        <p class="tricks__tip">Variera dig och håll farten uppe. Samma trick igen ger halva poängen, rätt timing ger mer.</p></aside>
-      <div>${TIERS.map(
-        (tier, i) => `<section style="--accent:${TIER_COLORS[i]}">${heading('', tier.name, tier.when)}
-          <div class="tricks__list">${TRICKS.filter((t) => t.tier === i)
-            .map((t) => {
-              const n = done[t.id] ?? 0;
-              return `<button type="button" class="trick${n ? ' is-done' : ''}" data-act="trick" data-arg="${t.id}" data-nav="k-${t.id}"><b>${t.name}</b><span>${HOW[t.on[0]]}</span><small class="num">${n ? `${num(n)} gjorda` : 'Inte gjord än'}</small></button>`;
-            })
-            .join('')}</div></section>`
-      ).join('')}</div></div>`;
+        <p class="tricks__tip">Tryck hopp precis när du landar på ett huvud: då blir volten perfekt, och i sista stund klockren. En klockren studs tar två steg i trappan.</p></aside>
+      <div><section style="--accent:${TIER_COLORS[2]}">${heading('', 'Volttrappan', 'Studsa från huvud till huvud utan att landa')}
+          <div class="tricks__list">${LADDER.map(row).join('')}</div></section>
+        ${TIERS.map(
+          (tier, i) => `<section style="--accent:${TIER_COLORS[i]}">${heading('', tier.name, tier.when)}
+          <div class="tricks__list">${TRICKS.filter((t) => t.tier === i && !t.link).map(row).join('')}</div></section>`
+        ).join('')}</div></div>`;
   }
 
   focus(el: HTMLElement): void {

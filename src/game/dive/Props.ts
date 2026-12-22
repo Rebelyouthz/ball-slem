@@ -6,6 +6,7 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -21,10 +22,11 @@ import {
   announceSecretClinic,
   announceWoodChest,
 } from '../RunRewards';
-import { damageBoss } from './Bosses';
+import { damageBoss } from '../boss/Fight';
 import { damagePlayer } from './Damage';
 import { killEnemy } from './Enemies';
 import { decalStays, icicleStays, lanternStays, platformStays, propStays, prune, secretStays } from './Lists';
+import { throwUp } from './HeadBounce';
 import { feel, trick } from './Moves';
 import { addFever, awardGold, checkComboMilestones, gainXP, spawnGoldCoins } from './Rewards';
 import { HP } from '../../rpg/Vitality';
@@ -32,6 +34,7 @@ import { HP } from '../../rpg/Vitality';
 export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number): void {
   const p = sim.player;
   for (const pl of sim.platforms) {
+    if (pl.slack) pl.slack = Math.max(0, pl.slack - dt);
     if (pl.bounceSquish > 0) pl.bounceSquish = Math.max(0, pl.bounceSquish - dt * 5);
     // Drops run fast at first and slower the longer they get.
     for (const s of pl.spots) if (s.drip < s.maxDrip) s.drip += (0.6 + (s.maxDrip - s.drip) * 0.9) * dt;
@@ -165,7 +168,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
           sfx.playVoiceComms('overseer');
           fx.spawnText(pr.x, pr.y - 26, 'Tänd', '#f97316', 15);
           if (p.vy > 40) {
-            p.vy = -460;
+            throwUp(sim, 500);
             trick(sim, 'bounce');
           }
         }
@@ -183,8 +186,8 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       if (Math.hypot(p.x - sx, p.y - (sc.y + sc.h * 0.5)) < 48) {
         sc.used = true;
         if (sc.rewardType === 'autodoc') {
-          const shards = 6;
-          const bonusGold = awardGold(sim, 16);
+          const shards = SHARDS.secret;
+          const bonusGold = awardGold(sim, GOLD.secret);
           sim.runShardsEarned += shards;
           saveStore.addCoreShards(shards);
           rpg.gems += 18;
@@ -315,7 +318,7 @@ export function detonateTNT(sim: GameSimulation, prop: WorldProp): void {
   }
   const p = sim.player;
   if (Math.hypot(p.x - prop.x, p.y - prop.y) < 175) {
-    p.vy = -675;
+    throwUp(sim, 735);
     trick(sim, 'bounce');
     p.invulnTimer = Math.max(p.invulnTimer, 0.4);
   }
@@ -366,7 +369,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     sfx.playGem(pr.x);
     cam.addTrauma(0.22);
     fx.spawnParticles(pr.x, pr.y - 10, 14, '#fde047', 200, 4, 240, false, null, Math.PI * 2, true);
-    const bonusGold = awardGold(sim, 7 + Math.floor(sim.depth / 220));
+    const bonusGold = awardGold(sim, GOLD.woodChest(sim.depth));
     const bonusGems = Math.max(3, Math.round(3 * stats.gemMult));
     const gotKey = Math.random() < 0.24;
     if (gotKey) rpg.keys += 1;
@@ -378,7 +381,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     gainXP(sim, 16);
     announceWoodChest({ gold: bonusGold, gems: bonusGems, hp: HP.woodChest, key: gotKey });
   } else if (pr.type === 'chest_gold' || pr.type === 'chest_cyber' || pr.type === 'chest_mythic') {
-    const reqKeys = pr.type === 'chest_mythic' ? 2 : 1;
+    const reqKeys = pr.free ? 0 : pr.type === 'chest_mythic' ? 2 : 1;
     if (rpg.keys < reqKeys) {
       if (!pr.lockNoticeCd || pr.lockNoticeCd <= 0) {
         pr.lockNoticeCd = 1.25;
@@ -405,37 +408,37 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     addFever(sim, pr.type === 'chest_mythic' ? 35 : 20);
 
     if (pr.type === 'chest_gold') {
-      const bonusGold = awardGold(sim, 18 + Math.floor(sim.depth / 180));
+      const bonusGold = awardGold(sim, GOLD.goldChest(sim.depth));
       rpg.heal(HP.chest);
       const rel = rpg.grantRandomRelic();
       announceGoldChest({ gold: bonusGold, hp: HP.chest, relic: rel });
     } else if (pr.type === 'chest_mythic') {
       const bp = slimeware.discoverRandomBlueprint();
-      const shards = Math.max(8, Math.round(16 * stats.sw.shardRewardMult * diff.shardMult));
+      const shards = Math.max(SHARDS.mythicChest, Math.round(SHARDS.mythicChest * stats.sw.shardRewardMult * diff.shardMult));
       sim.runShardsEarned += shards;
       saveStore.addCoreShards(shards);
-      const bonusGold = awardGold(sim, 42);
+      const bonusGold = awardGold(sim, GOLD.mythicChest);
       const rel = rpg.grantRandomRelic();
-      const life = rpg.gainLife();
+      rpg.heal(rpg.maxHp);
       saveStore.save();
       if (bp) rpg.runBlueprintsFound.push(bp.name);
-      announceMythicChest({ life, gold: bonusGold, shards, blueprint: bp, relic: rel });
+      announceMythicChest({ gold: bonusGold, shards, blueprint: bp, relic: rel });
     } else {
       // Cyber-Vault Blueprint Chest
       const bp = slimeware.discoverRandomBlueprint();
-      const shards = Math.max(5, Math.round(9 * stats.sw.shardRewardMult * diff.shardMult));
+      const shards = Math.max(SHARDS.cyberChest, Math.round(SHARDS.cyberChest * stats.sw.shardRewardMult * diff.shardMult));
       sim.runShardsEarned += shards;
       saveStore.addCoreShards(shards);
-      const bonusGold = awardGold(sim, 22);
+      const bonusGold = awardGold(sim, GOLD.cyberChest);
       saveStore.save();
       if (bp) {
         rpg.runBlueprintsFound.push(bp.name);
         announceCyberChest({ gold: bonusGold, shards, blueprint: bp, relic: null });
       } else {
         const rel = rpg.grantRandomRelic();
-        announceCyberChest({ gold: bonusGold, shards: shards + 6, blueprint: null, relic: rel });
-        sim.runShardsEarned += 6;
-        saveStore.addCoreShards(6);
+        announceCyberChest({ gold: bonusGold, shards: shards + SHARDS.noBlueprint, blueprint: null, relic: rel });
+        sim.runShardsEarned += SHARDS.noBlueprint;
+        saveStore.addCoreShards(SHARDS.noBlueprint);
       }
     }
   } else if (pr.type === 'relic') {

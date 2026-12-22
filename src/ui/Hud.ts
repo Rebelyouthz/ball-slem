@@ -13,12 +13,13 @@ import { artUrl } from '../assets/artFiles';
 import { num, weaponMk, weaponName } from './html';
 import { bossPortrait, vexPortrait } from './Portraits';
 import { HP } from '../rpg/Vitality';
+import { SHARDS } from '../rpg/Economy';
 
 const COMBO_GOALS: readonly { at: number; text: string }[] = [
   { at: 5, text: '+15 kristaller' },
-  { at: 10, text: '+3 skärvor' },
+  { at: 10, text: `+${SHARDS.combo} skärvor` },
   { at: 18, text: `+${HP.combo} HP` },
-  { at: 25, text: '+1 liv' },
+  { at: 25, text: 'Full hälsa' },
 ];
 
 const FLOW_NAMES = ['Flyt', 'Varm', 'Het', 'I zonen'] as const;

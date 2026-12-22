@@ -5,7 +5,7 @@ import { drawSmears, WallSpot } from './Goo';
 import { layStrip } from './PlatformArt';
 import { BAKE, drawStanding, makeCanvas, WORLD_FONT, worldArt, WorldPicture, rrect } from './WorldArt';
 
-const WALLS: readonly WorldPicture[] = ['wl_mine', 'wl_frost', 'wl_acid', 'wl_magma', 'wl_crystal', 'wl_crystal'];
+export const WALL_ART: readonly WorldPicture[] = ['wl_mine', 'wl_frost', 'wl_acid', 'wl_magma', 'wl_crystal', 'wl_crystal'];
 
 /** How far the wall reaches outside the canvas, for shake and zoom. */
 const OUT = 34;
@@ -51,7 +51,7 @@ export class ShaftArt {
   private wall(zone: number): [HTMLCanvasElement, HTMLCanvasElement] {
     const known = this.walls.get(zone);
     if (known) return known;
-    const img = worldArt.image(WALLS[zone]);
+    const img = worldArt.image(WALL_ART[zone]);
     const WALL_W = SHAFT_L + OUT;
     const w = WALL_W + CAST;
     // Crop a column of the painting that keeps its proportions.

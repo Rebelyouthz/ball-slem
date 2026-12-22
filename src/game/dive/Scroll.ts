@@ -1,13 +1,23 @@
 import { sfx } from '../../audio/AudioEngine';
-import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
+import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { slime } from '../../core/SlimeDrops';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { chunkDirector } from '../../world/ChunkGenerator';
+import { approachSpeed, limitToFloor } from '../boss/Arena';
+import { buildRoom, hurryOf, scrollRooms } from '../rooms/Rooms';
 import type { GameSimulation } from '../GameSimulation';
+import { CATCH_UP } from '../Gravity';
 import { triggerCheckpointBridge } from './Checkpoints';
+
+/** How fast the saws come, in px per second, before the difficulty mode. */
+export function scrollAt(depth: number): number {
+  const pace = 46 + Math.min(290, depth * 0.105 + Math.pow(depth / 950, 1.48) * 13);
+  // A wide shaft has more ways down in every row, so there the saws have to hurry more.
+  return UPRIGHT ? pace : pace * 1.16;
+}
 
 /** The shaft moves up past Vex: the saw ceiling sets the pace, and falling fast catches up. */
 export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number): void {
@@ -20,7 +30,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
   const targetBaseSpeed =
     sim.crusherGraceTimer > 0
       ? 0
-      : (44 + Math.min(280, sim.depth * 0.086 + Math.pow(sim.depth / 950, 1.48) * 14)) * overloadMult;
+      : scrollAt(sim.depth) * overloadMult * hurryOf(sim);
 
   if (sim.checkpointPhase === 'lab_intro') {
     sfx.safeMode = true;
@@ -28,31 +38,30 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
   } else if (sim.checkpointPhase === 'active_bridge') {
     sfx.safeMode = true;
     sim.scrollSpeed = sim.bridge.y <= sim.bridge.targetY ? 0 : 132;
-  } else if (sim.facingBoss) {
-    // Lock arena scrolling to a slow tactical drift during Multi-Phase Boss Fights.
+  } else if (sim.arena) {
+    // Down to the floor where the boss is, and then the shaft stands still.
     sfx.safeMode = false;
-    sim.scrollSpeed += (26 - sim.scrollSpeed) * Math.min(1, dt * 4);
+    sim.scrollSpeed += ((sim.arena.stage === 'fall' ? approachSpeed(p.y) : 0) - sim.scrollSpeed) * Math.min(1, dt * 4);
   } else {
     sfx.safeMode = false;
     sim.scrollSpeed += (targetBaseSpeed - sim.scrollSpeed) * Math.min(1, dt * 3);
   }
 
-  if (sim.checkpointPhase === 'none' && !sim.facingBoss && sim.depth >= sim.nextCheckpointDepth) {
+  if (sim.checkpointPhase === 'none' && !sim.arena && sim.depth >= sim.nextCheckpointDepth) {
     triggerCheckpointBridge(sim);
   }
 
   const canCatchUp =
     sim.checkpointPhase !== 'active_bridge' &&
     sim.checkpointPhase !== 'lab_intro' &&
-    !sim.facingBoss &&
     p.y > DEPTH_LINE;
-  const catchUpSpeed = canCatchUp ? (p.y - DEPTH_LINE) * 7.2 : 0;
-  const worldStep = (sim.scrollSpeed * worldScale + catchUpSpeed) * dt;
+  const catchUpSpeed = canCatchUp ? (p.y - DEPTH_LINE) * CATCH_UP : 0;
+  const worldStep = limitToFloor(sim, (sim.scrollSpeed * worldScale + catchUpSpeed) * dt);
 
   sim.scrolled = worldStep;
   sim.travel += worldStep;
 
-  if (worldStep > 0 && !sim.facingBoss) {
+  if (worldStep > 0) {
     sim.depth += worldStep / 26;
     sim.score += Math.floor(worldStep * (rpg.feverTimer > 0 ? 0.3 : 0.15));
   }
@@ -67,6 +76,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     for (const pr of sim.worldProps) pr.y -= worldStep;
     for (const ic of sim.icicles) ic.y -= worldStep;
     for (const sc of sim.secrets) sc.y -= worldStep;
+    scrollRooms(sim, worldStep);
     for (const lt of sim.lanterns) lt.ay -= worldStep;
     for (const pk of sim.pickups) pk.y -= worldStep;
     for (const pj of sim.projectiles) pj.y -= worldStep;
@@ -101,9 +111,14 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
 
   // Spawn Seeded Chunks seamlessly below viewport.
   sim.lastSpawnY -= worldStep;
-  if (sim.checkpointPhase === 'none') {
+  if (sim.checkpointPhase === 'none' && !sim.arena) {
     const diffId = saveStore.data.difficulty || 'standard';
     while (sim.lastSpawnY < H + 340) {
+      const below = buildRoom(sim, sim.lastSpawnY);
+      if (below !== null) {
+        sim.lastSpawnY = below;
+        continue;
+      }
       sim.lastSpawnY = chunkDirector.spawnNextChunk(
         sim.rng,
         sim.lastSpawnY,

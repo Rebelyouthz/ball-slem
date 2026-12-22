@@ -2,6 +2,8 @@ import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
 import type { GameSimulation } from '../game/GameSimulation';
 import { rpg } from '../rpg/Progression';
 import { cam } from './Camera2D';
+import { rgbOf } from './GlowSprites';
+import { BOSS_LIGHT } from './world/BossArt';
 import { GpuPointLight, MAX_GPU_LIGHTS } from './WebGLPostFX';
 
 type Rgb = readonly [number, number, number];
@@ -13,7 +15,7 @@ const RED: Rgb = [1, 0.14, 0.28];
 const FEVER: Rgb = [1, 0.85, 0.25];
 const SLAM: Rgb = [0.55, 0.58, 1];
 const CALM: Rgb = [0.16, 0.9, 0.62];
-const BOSS: Rgb = [0.2, 1, 0.68];
+const BOSS: readonly Rgb[] = BOSS_LIGHT.map((hex) => rgbOf(hex).map((v) => v / 255) as unknown as Rgb);
 const BEAM: Rgb = [1, 0.92, 0.35];
 const MYTHIC: Rgb = [0.92, 0.45, 1];
 const CYAN: Rgb = [0.22, 0.9, 1];
@@ -23,6 +25,10 @@ const CLINIC: Rgb = [0.18, 0.97, 0.62];
 const LAVA: Rgb = [1, 0.42, 0.1];
 const PINK: Rgb = [0.92, 0.45, 0.98];
 const ACID: Rgb = [0.55, 0.9, 0.15];
+
+const STONES: readonly Rgb[] = [CYAN, GOLD, PINK];
+/** Attacks that shine. */
+const HOT = new Set(['column', 'bomb', 'glob', 'pool', 'blast']);
 
 /** Shadow layers: how far each spreads sideways and how much light it takes away. */
 const PENUMBRA = [
@@ -125,7 +131,22 @@ export class LightRig {
       this.push(SHAFT_R - 160, 34 - this.lag, 65, 230, RED, 1 - pulse * 0.5);
     }
 
-    if (sim.activeBoss) this.push(sim.activeBoss.x, sim.activeBoss.y - 26, 95, 280, BOSS, 1.05);
+    const boss = sim.activeBoss ?? sim.wreck;
+    if (boss) this.push(boss.x, boss.y - 26, 95, boss.dying > 0 ? 420 : 300, BOSS[boss.tier % 6], 1.05);
+    if (sim.arena) {
+      for (const s of sim.arena.strikes) {
+        if (s.alive && s.warn <= 0 && HOT.has(s.kind)) this.push(s.x, s.y - 20, 60, 190, s.kind === 'glob' || s.kind === 'pool' ? ACID : LAVA, 0.9);
+      }
+      for (const d of sim.arena.devices) if (d.state !== 'spent') this.push(d.x, d.y, 50, 120, CYAN, 0.45);
+    }
+    for (const s of sim.rooms.stalls) {
+      this.push(s.floor.x + s.floor.w * 0.25, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);
+      this.push(s.floor.x + s.floor.w * 0.75, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);
+    }
+    for (const v of sim.rooms.vaults) {
+      v.stones.forEach((s, i) => s.glow > 0.05 && this.push(s.x, s.y - 40, 55, 190, STONES[i], s.glow));
+      if (v.state === 'open') this.push(v.door.x + v.side * 60, v.floor.y - 40, 60, 200, GOLD, 0.9);
+    }
     for (const b of sim.beams) this.push((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, 65, 240, BEAM, 1.15);
 
     for (const lt of sim.lanterns) {
