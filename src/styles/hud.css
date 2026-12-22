@@ -147,7 +147,7 @@
   opacity: 0;
 }
 .hud-quest.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
 }
 .hud-quest p {
   display: flex;
@@ -247,7 +247,7 @@
   translate: 0 2em;
 }
 .hud-boss.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
   translate: 0 0;
 }
 .hud-boss img {
@@ -360,7 +360,7 @@
   --flow: #7df0c0;
 }
 .hud-flow.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
 }
 .hud-flow[data-tier='1'] { --flow: #38e8ff; }
 .hud-flow[data-tier='2'] { --flow: #ffbe3b; }
@@ -411,7 +411,7 @@
   --combo: #ffffff;
 }
 .hud-combo.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
 }
 .hud-combo[data-rank='1'] { --combo: #7df0c0; }
 .hud-combo[data-rank='2'] { --combo: #ffcb52; }
@@ -467,7 +467,7 @@
   visibility: hidden;
 }
 .hud-comms.on {
-  opacity: 1;
+  opacity: var(--veil, 1);
   visibility: visible;
 }
 /* The boss bar has the bottom edge to itself. */
@@ -513,7 +513,28 @@
   cursor: crosshair;
 }
 
+/* Vex is never hidden by a panel: whatever lies on top turns see-through. */
+.hud-vitals,
+.hud-depth,
+.hud-purse,
+.hud-weapon,
+#toasts {
+  opacity: var(--veil, 1);
+}
+#hud > .is-over-vex,
+#toasts.is-over-vex {
+  --veil: 0.22;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .hud-vitals,
+  .hud-depth,
+  .hud-purse,
+  .hud-weapon,
+  .hud-quest,
+  #toasts {
+    transition: opacity 0.16s ease-out;
+  }
   #hud {
     transition: opacity 0.3s;
   }

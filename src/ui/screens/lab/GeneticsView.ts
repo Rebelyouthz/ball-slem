@@ -25,7 +25,7 @@ export class GeneticsView extends LabView {
           <div class="stage__canvas"></div>
           <ul class="sheet" data-ref="sheet"></ul>
         </section>
-        <section class="gene" id="lab-meta-grid">
+        <section class="gene scroll" id="lab-meta-grid">
           ${COLUMNS.map(
             (c) => `<div class="gene__col" style="--accent:${c.color}">${heading(art(c.art), c.title)}
               ${META_UPGRADES.filter((m) => m.category === c.id).map((m) => this.card(m)).join('')}</div>`

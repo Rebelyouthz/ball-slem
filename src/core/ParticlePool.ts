@@ -19,6 +19,9 @@ const MAX_SLASHES = 96;
 const MAX_TEXTS = 96;
 /** Floating texts rise about 60 px, so starting here keeps them below the depth counter. */
 const TEXT_TOP = 210;
+const TEXTS_AT_ONCE = 5;
+/** Seconds left when a text starts to fade. */
+const TEXT_EXIT = 0.2;
 
 export class ParticlePool {
   // Particles SoA
@@ -181,6 +184,7 @@ export class ParticlePool {
   spawnText(x: number, y: number, text: string, color = '#fff', size = 16): void {
     const idx = this.tCursor;
     this.tCursor = (this.tCursor + 1) % MAX_TEXTS;
+    this.tidyTexts(text);
     // Keep clear of the bars and counters along the top edge of the screen.
     y = Math.max(y, TEXT_TOP);
     const step = size * (y - size * 3 < TEXT_TOP ? 1.15 : -1.15);
@@ -188,7 +192,7 @@ export class ParticlePool {
     // each other: move on until the line is free, downwards when there is no room above.
     this.tlife[idx] = 0;
     const half = text.length * size * 0.3;
-    for (let tries = 0; tries < 5; tries++) {
+    for (let tries = 0; tries <= TEXTS_AT_ONCE; tries++) {
       let busy = false;
       for (let i = 0; i < MAX_TEXTS && !busy; i++) {
         if (this.tlife[i] <= 0) continue;
@@ -206,6 +210,25 @@ export class ParticlePool {
     this.tmax[idx] = 1.18;
     this.ttext[idx] = text;
     this.tcolor[idx] = color;
+  }
+
+  /** "Studs x3" takes the place of "Studs x2", and the oldest words leave when there are too many. */
+  private tidyTexts(text: string): void {
+    const counts = text.lastIndexOf(' x');
+    const stem = counts > 0 ? text.slice(0, counts + 2) : '';
+    let alive = 0;
+    let oldest = -1;
+    for (let i = 0; i < MAX_TEXTS; i++) {
+      if (this.tlife[i] <= 0) continue;
+      if (stem && this.ttext[i].startsWith(stem)) {
+        this.tlife[i] = 0;
+        continue;
+      }
+      if (this.tlife[i] <= TEXT_EXIT) continue;
+      alive++;
+      if (oldest < 0 || this.tlife[i] < this.tlife[oldest]) oldest = i;
+    }
+    if (alive >= TEXTS_AT_ONCE) this.tlife[oldest] = TEXT_EXIT;
   }
 
   scrollAll(worldStep: number): void {

@@ -23,7 +23,7 @@ interface Rest {
 const REST: Partial<Record<Enemy['type'], Rest>> = {
   spore: { size: 58 },
   drone: { size: 46 },
-  leech: { size: 62 },
+  leech: { size: 86 },
   prism: { size: 64 },
   turret: { size: 58, feet: true },
   mimic: { size: 62, feet: true },
@@ -310,11 +310,11 @@ export class CreatureArt {
     const k = size / Math.max(s.width, s.height);
     const w = s.width * k;
     const h = s.height * k;
-    const slices = 11;
+    const slices = 14;
     const cut = s.width / slices;
     const wide = w / slices;
     const speed = time * (e.latched ? 22 : 9);
-    const bend = (i: number) => Math.sin(speed + i * 0.36) * (0.8 + (1 - i / slices) ** 1.4 * 5.4);
+    const bend = (i: number) => Math.sin(speed + i * 0.44) * (0.8 + (1 - i / slices) ** 1.3 * 6.2);
     glow(ctx, '#d946ef', 0, 0, 42, e.latched ? 0.7 : 0.32);
     for (let i = 0; i < slices; i++) {
       // Every slice leans to meet the next one, so the back stays a smooth line.

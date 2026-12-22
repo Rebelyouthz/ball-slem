@@ -46,7 +46,7 @@ export class RewardsView extends LabView {
         </section>
         <section>
           ${heading(art('record'), 'Djupkistor', `Ditt rekord är ${num(best)} m`)}
-          <ol class="road scroll" data-keep="road">${MILESTONE_CHEST_NODES.map((m, i) => {
+          <ol class="road scroll scroll--x" data-keep="road">${MILESTONE_CHEST_NODES.map((m, i) => {
             const done = claimedMs.includes(m.id);
             const ready = storyRewards.canClaimMilestone(m.id);
             const from = i ? MILESTONE_CHEST_NODES[i - 1].depthReq : 0;

@@ -3,6 +3,8 @@
 .rewards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* The page scrolls. No section gives up height for another. */
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 1.3rem;
   padding: 3px 0.5rem 1rem 3px;
@@ -204,6 +206,9 @@
   .act {
     min-height: 0;
     padding: 0.9rem;
+  }
+  .act__synopsis {
+    display: none;
   }
   .act h2 {
     font-size: 1.7rem;

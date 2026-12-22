@@ -1,7 +1,8 @@
-import { ZONES } from '../core/Constants';
+import { H, W, ZONES } from '../core/Constants';
 import { GameEvents } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
 import { ActionName, input } from '../input/InputManager';
+import { cam } from '../rendering/Camera2D';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
@@ -21,6 +22,15 @@ const COMBO_GOALS: readonly { at: number; text: string }[] = [
 ];
 
 const FLOW_NAMES = ['Flyt', 'Varm', 'Het', 'I zonen'] as const;
+
+/** Room around Vex, in scene units, that has to stay clear. */
+const VEX_CLEAR = 34;
+
+interface Cover {
+  el: Element;
+  box: DOMRect;
+  over: boolean;
+}
 
 const TOUCH: readonly { id: string; label: string; prop: keyof typeof input.touch; action?: ActionName; cls: string }[] = [
   { id: 't-left', label: icon('back'), prop: 'left', cls: 'l1' },
@@ -45,6 +55,9 @@ export class Hud {
   private commsLeft = 0;
   private bossTier = 0;
   private comboDur = 3.8;
+  private covers: Cover[] = [];
+  private stage = new DOMRect();
+  private frame = 0;
 
   constructor(private sim: GameSimulation) {
     this.root.innerHTML = `
@@ -92,6 +105,7 @@ export class Hud {
         <img alt="" data-ref="commsImg"><div><b data-ref="commsName"></b><p data-ref="commsText"></p></div>
       </section>`;
     this.root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => (this.ref[el.dataset.ref!] = el));
+    for (const el of [...this.root.children, document.getElementById('toasts')!]) this.covers.push({ el, box: this.stage, over: false });
     this.buildTouch();
     input.onDeviceChange(() => this.syncDevice());
     this.syncDevice();
@@ -222,6 +236,7 @@ export class Hud {
   // ---------------------------------------------------------------- Every frame
   update(dt: number): void {
     const { sim } = this;
+    this.uncover();
     const depth = Math.floor(sim.depth);
     if (this.last.depth !== depth) {
       this.text('depth', num(depth));
@@ -273,6 +288,25 @@ export class Hud {
     }
 
     if (this.commsLeft > 0 && (this.commsLeft -= dt) <= 0) this.hideComms();
+  }
+
+  /** Whatever lies on top of Vex turns see-through. Runs before anything is written, so measuring is free. */
+  private uncover(): void {
+    if (this.frame++ % 12 === 0) {
+      this.stage = document.getElementById('gameCanvas')!.getBoundingClientRect();
+      for (const c of this.covers) c.box = c.el.getBoundingClientRect();
+    }
+    const { player } = this.sim;
+    const scale = this.stage.width / W;
+    const x = this.stage.left + (player.x + cam.offX) * scale;
+    const y = this.stage.top + ((player.y + cam.offY) / H) * this.stage.height;
+    const r = VEX_CLEAR * scale;
+    for (const c of this.covers) {
+      const over = x + r > c.box.left && x - r < c.box.right && y + r > c.box.top && y - r < c.box.bottom;
+      if (over === c.over) continue;
+      c.over = over;
+      c.el.classList.toggle('is-over-vex', over);
+    }
   }
 
   private syncGoal(): void {

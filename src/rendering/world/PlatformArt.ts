@@ -15,12 +15,14 @@ interface Look {
   edge: string;
   /** Flat colours used until the picture has loaded. */
   plain: readonly [string, string];
+  /** Takes a pale picture down to the light of the shaft. */
+  dim?: string;
 }
 
 const LOOKS: Record<PlatformType, Look> = {
   normal: { art: null, tall: 38, over: 1, edge: '#e6f1f4', plain: ['#57534e', '#1c1917'] },
   moving: { art: 'pl_moving', tall: 34, over: 1, edge: '#7deaff', plain: ['#2563eb', '#1e1b4b'] },
-  crumble: { art: 'pl_crumble', tall: 34, over: 1, edge: '#f0dcb8', plain: ['#a8a29e', '#292524'] },
+  crumble: { art: 'pl_crumble', tall: 34, over: 1, edge: '#f0dcb8', plain: ['#a8a29e', '#292524'], dim: '#a08c7c' },
   ice: { art: 'pl_ice', tall: 34, over: 1, edge: '#f2feff', plain: ['#67e8f9', '#155e75'] },
   tipping: { art: 'pl_tipping', tall: 30, over: 1, edge: '#ffc56b', plain: ['#d97706', '#451a03'] },
   bounce: { art: 'pl_bounce', tall: 32, over: 3, edge: '#ff9dfa', plain: ['#c026d3', '#4a044e'] },
@@ -89,6 +91,14 @@ export function layStrip(g: CanvasRenderingContext2D, img: HTMLImageElement, x: 
   g.globalCompositeOperation = 'lighter';
   g.drawImage(tip, from, y, endW, tall);
   g.restore();
+}
+
+/** The same strip as one stamp, for use as a mask: `layStrip` draws in many pieces. */
+function layStripMask(g: CanvasRenderingContext2D, img: HTMLImageElement, y: number, w: number, tall: number): void {
+  const [mask, m] = makeCanvas((w + PAD * 2) * BAKE, (tall + PAD * 2) * BAKE);
+  m.scale(BAKE, BAKE);
+  layStrip(m, img, PAD, PAD, w, tall);
+  g.drawImage(mask, -PAD, y - PAD, w + PAD * 2, tall + PAD * 2);
 }
 
 /** Platforms are assembled once, shadow included, and copied from then on. */
@@ -161,6 +171,14 @@ export class PlatformArt {
       b.fill();
     }
 
+    if (img && look.dim) {
+      // Multiplying fills the empty parts too, so the picture is cut out again afterwards.
+      b.globalCompositeOperation = 'multiply';
+      b.fillStyle = look.dim;
+      b.fillRect(-PAD, -PAD, w + PAD * 2, look.tall + PAD * 2);
+      b.globalCompositeOperation = 'destination-in';
+      layStripMask(b, img, top, w, look.tall);
+    }
     // Light from above, dark towards the bottom, only where there is paint.
     b.globalCompositeOperation = 'source-atop';
     const shade = b.createLinearGradient(0, top, 0, top + look.tall);
