@@ -184,10 +184,11 @@ export class ShaftArt {
       ctx.drawImage(this.red(), SHAFT_L, -40, SHAFT_W, 250);
       ctx.globalAlpha = 1;
       if (danger > 0.38) {
-        ctx.font = `800 19px ${WORLD_FONT}`;
+        // Below the depth counter, which sits in the middle of the top edge.
+        ctx.font = `800 22px ${WORLD_FONT}`;
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(255,222,226,${(0.65 + 0.35 * pulse).toFixed(2)})`;
-        ctx.fillText('Sågtaket är nära, dyk nedåt', W / 2, CEIL_SPIKE_H + 30);
+        ctx.fillText('Sågtaket är nära, dyk nedåt', W / 2, 184);
       }
     }
 

@@ -1626,11 +1626,13 @@ export class GameSimulation {
       const ceilDmg = Math.round((48 + Math.min(36, Math.floor(this.depth / 130) * 5)) * diff.ceilingDmgMult);
       p.y = CEIL_SPIKE_H + p.r + 10;
       p.vy = Math.max(395, p.vy);
-      sfx.playExplosion(p.x, false);
+      // Right after a hit Vex is safe for a moment, so do not print damage that never happened.
+      const hurts = p.invulnTimer <= 0;
+      if (hurts) sfx.playExplosion(p.x, false);
       this.damagePlayer(ceilDmg, 410);
       fx.spawnParticles(p.x, CEIL_SPIKE_H, 32, '#ff2a55', 330, 5.6, 560);
       fx.spawnParticles(p.x, CEIL_SPIKE_H + 6, 14, '#fde047', 280, 3.8, 320, false, Math.PI * 0.5, 1.3, true);
-      fx.spawnText(p.x, CEIL_SPIKE_H + 34, `Sågtaket −${ceilDmg} HP`, '#ff3358', 20);
+      if (hurts) fx.spawnText(p.x, CEIL_SPIKE_H + 34, 'Sågtaket', '#ff3358', 20);
     }
     if (p.y > H - p.r - 12) p.y = H - p.r - 12;
 
