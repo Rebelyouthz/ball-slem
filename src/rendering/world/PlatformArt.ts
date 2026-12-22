@@ -1,6 +1,6 @@
 import { ZONES } from '../../core/Constants';
 import type { Platform, PlatformType } from '../../world/ChunkGenerator';
-import { drawGlow, flicker, rgba } from '../GlowSprites';
+import { drawGlow, flicker } from '../GlowSprites';
 import { rrect } from '../AssetFactory';
 import { BAKE, makeCanvas, worldArt, WorldPicture } from './WorldArt';
 
@@ -67,16 +67,28 @@ export function layStrip(g: CanvasRenderingContext2D, img: HTMLImageElement, x: 
   // Let the end begin a little earlier and fade in over the middle.
   const blend = Math.min(tall * 0.9, (w - capW * 2) * 0.8);
   const endW = capW + blend;
+  const from = x + w - endW;
+  const ramp = (c: CanvasRenderingContext2D, at: number) => {
+    const fade = c.createLinearGradient(at, 0, at + blend, 0);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(1, '#000');
+    return fade;
+  };
   const [tip, t] = makeCanvas(endW * BAKE, tall * BAKE);
   t.scale(BAKE, BAKE);
   t.drawImage(img, img.width - endW / k, 0, endW / k, img.height, 0, 0, endW, tall);
   t.globalCompositeOperation = 'destination-in';
-  const fade = t.createLinearGradient(0, 0, blend, 0);
-  fade.addColorStop(0, 'rgba(0,0,0,0)');
-  fade.addColorStop(1, '#000');
-  t.fillStyle = fade;
+  t.fillStyle = ramp(t, 0);
   t.fillRect(0, 0, endW, tall);
-  g.drawImage(tip, x + w - endW, y, endW, tall);
+  // A true cross-fade: one goes out exactly as much as the other comes in.
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = ramp(g, from);
+  // A little further, so no sliver of the middle is left past the joint.
+  g.fillRect(from, y - 1, blend + 2, tall + 2);
+  g.globalCompositeOperation = 'lighter';
+  g.drawImage(tip, from, y, endW, tall);
+  g.restore();
 }
 
 /** Platforms are assembled once, shadow included, and copied from then on. */
@@ -167,19 +179,19 @@ export class PlatformArt {
     g.drawImage(body, 0, 0);
     g.shadowColor = 'transparent';
 
-    // The edge one lands on.
-    g.scale(BAKE, BAKE);
-    g.translate(PAD, PAD);
-    const edgeCol = type === 'normal' ? ZONES[zone].accent : look.edge;
-    const line = g.createLinearGradient(0, 0, w, 0);
-    line.addColorStop(0, rgba(look.edge, 0));
-    line.addColorStop(Math.min(0.2, 10 / w), rgba(look.edge, 0.95));
-    line.addColorStop(1 - Math.min(0.2, 10 / w), rgba(look.edge, 0.95));
-    line.addColorStop(1, rgba(look.edge, 0));
-    g.shadowColor = edgeCol;
+    // The edge one lands on: whatever is left of the shape once it is moved down a little. That
+    // follows snow, moss and rounded ends exactly.
+    const [rim, r] = makeCanvas(body.width, body.height);
+    r.drawImage(body, 0, 0);
+    r.globalCompositeOperation = 'destination-out';
+    r.drawImage(body, 0, 1.9 * BAKE);
+    r.globalCompositeOperation = 'source-in';
+    r.fillStyle = look.edge;
+    r.fillRect(0, 0, rim.width, rim.height);
+    g.shadowColor = type === 'normal' ? ZONES[zone].accent : look.edge;
     g.shadowBlur = 5 * BAKE;
-    g.fillStyle = line;
-    g.fillRect(2, -look.over * 0.5 - 0.6, w - 4, 1.8);
+    g.shadowOffsetY = 0;
+    g.drawImage(rim, 0, 0);
     return out;
   }
 
@@ -198,7 +210,7 @@ export class PlatformArt {
           ctx.globalAlpha = t < 0.8 ? 0.95 : (1 - t) * 4;
           ctx.fillStyle = t < 0.8 ? look.edge : col;
           ctx.beginPath();
-          ctx.ellipse(x, -hh - look.over + 1, r, t < 0.8 ? r * 0.8 : r * 0.28, 0, 0, 7);
+          ctx.ellipse(x, -hh + 4, r, t < 0.8 ? r * 0.8 : r * 0.28, 0, 0, 7);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
