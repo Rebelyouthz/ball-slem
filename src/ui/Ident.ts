@@ -1,60 +1,42 @@
-import dropSound from '../assets/brand/drop-1.mp3';
-import splatSound from '../assets/brand/drop-2.mp3';
 import identSound from '../assets/brand/ident.mp3';
+import reliefUrl from '../assets/brand/ttgames-relief.avif';
 import { saveStore } from '../rpg/SaveStore';
+import { CUE, Show } from './ident/Show';
+import { Stage } from './ident/Stage';
 
-/** Where paint gathers under the letters, in shares of the logo, and whether it is gold or blood. */
-const DRIPS = [
-  [0.13, 0.794, 1], [0.24, 0.821, 0], [0.35, 0.823, 1], [0.68, 0.811, 0], [0.79, 0.957, 1], [0.9, 0.769, 0],
-] as const;
-const PAINT = [
-  { deep: '#7d0f0b', body: '#c5231c', shine: '#ff8f7c' },
-  { deep: '#8a5a12', body: '#dba538', shine: '#fff0b8' },
-] as const;
+/** More pixels than this cost more than they show. */
+const MOST_PIXELS = 3.4e6;
+/** Milliseconds for a picture, on average, before the resolution goes down a step. */
+const TOO_SLOW = 23;
+/** The still version for whoever wants less motion: how long it stays, and the moment it shows. */
+const STILL = { stays: 1.7, at: 3.3 } as const;
+const FADE = 0.45;
 
-/** Seconds from the start. The logo lands with the first hit of the music. */
-const LAND = 1.1;
-const DROP_SOUNDS = [2.1, 2.83, 3.56] as const;
-const WIPE = 4.5;
-const WIPE_TIME = 1.15;
-const GRAVITY = 2300;
-
-interface Drop {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  r: number;
-  paint: number;
-  /** Splashes do not splash again. */
-  small: boolean;
-}
+const soon = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
+  Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
 /**
- * TTGames before the game. The logo falls in and drips gold and blood, and then green slime runs down
- * over it and takes it along, so the start screen is what is left.
+ * TTGames before the game. The logo is drawn in fire, comes in like a hammer and cools from white hot to
+ * gold, and then green slime runs down over it and takes it along, so the start screen is what is left.
  */
 export class Ident {
   private root = document.getElementById('ident')!;
   private logo = this.root.querySelector<HTMLElement>('.ident__logo')!;
   private canvas = this.root.querySelector('canvas')!;
-  private ctx = this.canvas.getContext('2d')!;
-  private sounds = [identSound, dropSound, splatSound].map((url) => new Audio(url));
-  private drops: Drop[] = [];
-  /** Seconds each drip has gathered since the last one let go. */
-  private hang = DRIPS.map((_, i) => -0.5 * ((i * 5) % 6) * 0.45);
-  private box = { x: 0, y: 0, w: 0, h: 0 };
-  private w = 0;
-  private h = 0;
-  private t = 0;
-  private wipe = -1;
-  private landed = false;
-  private heard = 0;
-  private covered = false;
+  private sound = new Audio(identSound);
+  private show = new Show();
+  private stage: Stage | null = null;
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private density = 1;
+  private t = 0;
+  /** 0 to 1 while the slime runs down. Below 0 before that. */
+  private slime = -1;
+  private opened = false;
+  private over = false;
   private held = true;
+  private slow = { frames: 0, ms: 0 };
 
-  /** `ready` is called while the slime covers everything, `done` when the last of it is gone. */
+  /** `ready` is called while nothing of the page can be seen, `done` when the last of the intro is gone. */
   constructor(private ready: () => void, private done: () => void) {}
 
   /** Tests and a page that only changed language go straight to the game. */
@@ -74,29 +56,39 @@ export class Ident {
     // The first in line, so a press that skips the logo does not press something in the game as well.
     addEventListener('keydown', this.onKey, true);
     this.root.addEventListener('pointerdown', this.skip);
-    const picture = this.logo.querySelector('img')!;
-    await Promise.race([picture.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
-    if (this.wipe >= 0) return;
-    this.root.classList.add('is-on');
+    this.sound.preload = 'auto';
+    const painting = this.logo.querySelector('img')!;
+    const relief = new Image();
+    relief.src = reliefUrl;
+    const [seen, shaped] = await Promise.all([soon(painting.decode().then(() => true), 3500), soon(relief.decode().then(() => true), 3500)]);
+    if (this.over) return;
+    if (seen) this.stage = Stage.make(this.canvas, painting, shaped ? relief : null);
+    this.root.classList.add(this.stage ? 'is-lit' : 'is-flat');
+    if (this.calm) this.rewind(STILL.at);
     this.resize();
     addEventListener('resize', this.resize);
-    this.sound(0, 0.49);
+    this.hear();
+    if (import.meta.env.DEV && location.search.includes('ident=film')) {
+      Object.assign(window, { __ident: { to: (t: number) => this.film(t) } });
+      return;
+    }
     let last = performance.now();
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const ms = now - last;
       last = now;
-      if (this.step(dt)) requestAnimationFrame(frame);
+      if (!this.step(Math.min(0.05, ms / 1000))) return;
+      this.keepUp(ms);
+      requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }
 
-  private sound(i: number, volume: number): void {
+  private hear(): void {
+    if (this.calm) return;
     const { musicVolume, effectsVolume } = saveStore.data.settings;
-    const el = this.sounds[i];
-    el.volume = volume * (i ? effectsVolume : Math.max(musicVolume, effectsVolume));
-    el.currentTime = 0;
+    this.sound.volume = 0.8 * Math.max(musicVolume, effectsVolume);
     // Browsers keep quiet until somebody has touched the page. The picture does not need the sound.
-    el.play().catch(() => {});
+    this.sound.play().catch(() => {});
   }
 
   private onKey = (e: KeyboardEvent): void => {
@@ -107,45 +99,75 @@ export class Ident {
   };
 
   private skip = (): void => {
-    if (this.wipe >= 0) return;
-    this.t = Math.max(this.t, WIPE);
+    this.t = Math.max(this.t, CUE.slime);
   };
 
   private resize = (): void => {
-    const k = Math.min(2, devicePixelRatio || 1);
-    this.w = innerWidth;
-    this.h = innerHeight;
-    this.canvas.width = Math.round(this.w * k);
-    this.canvas.height = Math.round(this.h * k);
-    this.ctx.setTransform(k, 0, 0, k, 0, 0);
-    // Where it ends up, whatever the fall is doing right now.
-    this.box = { x: this.logo.offsetLeft, y: this.logo.offsetTop, w: this.logo.offsetWidth, h: this.logo.offsetHeight };
+    const w = innerWidth;
+    const h = innerHeight;
+    const { offsetLeft: x, offsetTop: y, offsetWidth, offsetHeight } = this.logo;
+    this.show.resize(w, h, { x, y, w: offsetWidth, h: offsetHeight });
+    this.density = Math.min(devicePixelRatio || 1, 3, Math.sqrt(MOST_PIXELS / (w * h)));
+    this.stage?.resize(w, h, this.density);
+    if (this.calm) this.draw();
   };
 
+  /** A phone that cannot keep up gets fewer pixels, not fewer pictures. */
+  private keepUp(ms: number): void {
+    const { slow } = this;
+    // The first pictures wait for the shaders, and a page in the background waits for everything.
+    if (++slow.frames <= 6 || ms > 400) return;
+    slow.ms += ms;
+    if (slow.frames < 26) return;
+    if (slow.ms / 20 > TOO_SLOW && this.density > 0.8) {
+      this.density *= 0.74;
+      this.stage?.resize(innerWidth, innerHeight, this.density);
+    }
+    slow.frames = 6;
+    slow.ms = 0;
+  }
+
   private step(dt: number): boolean {
-    this.t += dt;
-    const { t, ctx } = this;
     this.pad();
-    if (!this.landed && t >= LAND && this.wipe < 0) this.land();
-    while (this.heard < DROP_SOUNDS.length && t >= DROP_SOUNDS[this.heard] && this.wipe < 0) {
-      this.sound(1 + (this.heard % 2), this.heard % 2 ? 0.41 : 0.72);
-      this.heard++;
-    }
-    ctx.clearRect(0, 0, this.w, this.h);
-    if (!this.covered) {
-      if (this.landed && !this.calm) this.gather(dt);
-      this.fall(dt);
-    }
-    if (this.wipe < 0 && t >= (this.calm ? 1.6 : WIPE)) this.wipe = 0;
-    if (this.wipe >= 0) {
-      this.wipe += dt / WIPE_TIME;
-      this.pour();
-      if (this.wipe >= 1) {
-        this.end();
-        return false;
-      }
-    }
-    return true;
+    this.t += dt;
+    // The eye forgives a skipped picture, but not a blow that is heard at the wrong time.
+    const late = this.sound.currentTime - this.t;
+    if (!this.sound.paused && this.t < CUE.slime && Math.abs(late) < 0.4) this.t += late * 0.12;
+    if (this.calm || !this.stage) return this.fade();
+    if (this.t >= CUE.slime) this.slime = (this.t - CUE.slime) / (CUE.end - CUE.slime);
+    const more = this.show.step(Math.max(0, this.t - this.show.t), this.slime);
+    this.draw();
+    if (this.slime >= 0.52) this.open();
+    if (!more) this.end();
+    return more;
+  }
+
+  private draw(): void {
+    const { show } = this;
+    this.stage?.draw(show.look, show.specks, show.count);
+  }
+
+  /** Without slime: it stands there, and then it lets the start screen through. */
+  private fade(): boolean {
+    const stays = this.calm ? STILL.stays : 2.6;
+    if (this.t < Math.min(stays, CUE.slime)) return true;
+    if (this.t < CUE.slime) this.t = CUE.slime;
+    this.open();
+    this.root.style.opacity = `${Math.max(0, 1 - (this.t - CUE.slime) / FADE)}`;
+    if (this.t < CUE.slime + FADE) return true;
+    this.end();
+    return false;
+  }
+
+  /** Straight to a moment, in steps small enough for everything that falls. */
+  private rewind(to: number): void {
+    while (this.show.t < to) this.show.step(Math.min(1 / 90, to - this.show.t + 1e-4), to > CUE.slime ? (this.show.t - CUE.slime) / (CUE.end - CUE.slime) : -1);
+  }
+
+  private film(t: number): void {
+    this.rewind(t);
+    this.draw();
+    if (t >= CUE.slime + 0.55 * (CUE.end - CUE.slime)) this.open();
   }
 
   /** Any button on a pad skips too, once the ones held from before have been let go. */
@@ -155,150 +177,20 @@ export class Ident {
     this.held = down;
   }
 
-  private land(): void {
-    this.landed = true;
-    if (this.calm) return;
-    const { box } = this;
-    const size = box.w / 1000;
-    for (let i = 0; i < 46; i++) {
-      const x = Math.random();
-      this.drops.push({
-        x: box.x + box.w * (0.08 + x * 0.84), y: box.y + box.h * (0.7 + Math.random() * 0.2),
-        vx: (x - 0.5) * 1500 * size + (Math.random() - 0.5) * 320, vy: -(260 + Math.random() * 760) * Math.sqrt(size),
-        r: (4 + Math.random() ** 2 * 15) * size, paint: i % 2, small: true,
-      });
-    }
-  }
-
-  /** Paint swells under a letter until it is too heavy to hold on. */
-  private gather(dt: number): void {
-    const { box, ctx } = this;
-    const size = box.w / 1000;
-    DRIPS.forEach(([dx, dy, paint], i) => {
-      const k = (this.hang[i] += dt / 1.15);
-      if (k <= 0) return;
-      const x = box.x + dx * box.w;
-      const y = box.y + dy * box.h;
-      const r = (5 + (i % 3) * 2.4) * size;
-      const sag = r * (0.4 + 3.6 * Math.min(1, k) ** 3);
-      const c = PAINT[paint];
-      ctx.fillStyle = c.body;
-      ctx.beginPath();
-      ctx.moveTo(x - r * 0.9, y - r);
-      ctx.bezierCurveTo(x - r * 0.5, y + sag * 0.4, x - r * k, y + sag - r, x - r * k * 0.92, y + sag);
-      ctx.arc(x, y + sag, r * Math.min(1, k) * 0.92, Math.PI, 0, true);
-      ctx.bezierCurveTo(x + r * k, y + sag - r, x + r * 0.5, y + sag * 0.4, x + r * 0.9, y - r);
-      ctx.fill();
-      this.gleam(x, y + sag, r * k, c.shine);
-      if (k < 1) return;
-      this.hang[i] = -0.25 - Math.random() * 0.9;
-      this.drops.push({ x, y: y + sag, vx: 0, vy: 40, r, paint, small: false });
-    });
-  }
-
-  private gleam(x: number, y: number, r: number, color: string): void {
-    const { ctx } = this;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x - r * 0.3, y - r * 0.32, r * 0.2, r * 0.34, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  private fall(dt: number): void {
-    const { ctx, drops } = this;
-    for (let i = drops.length - 1; i >= 0; i--) {
-      const d = drops[i];
-      d.vy += GRAVITY * dt;
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      if (d.y > this.h - 3) {
-        drops[i] = drops[drops.length - 1];
-        drops.pop();
-        if (d.small) continue;
-        for (let n = 0; n < 7; n++) {
-          drops.push({ x: d.x, y: this.h - 6, vx: (n - 3) * 62 + (Math.random() - 0.5) * 60, vy: -190 - Math.random() * 280, r: d.r * (0.2 + Math.random() * 0.28), paint: d.paint, small: true });
-        }
-        continue;
-      }
-      // Falling drops are drawn out along the way they go.
-      const speed = Math.hypot(d.vx, d.vy);
-      const long = 1 + Math.min(1.5, speed / 900);
-      const c = PAINT[d.paint];
-      ctx.save();
-      ctx.translate(d.x, d.y);
-      ctx.rotate(Math.atan2(d.vy, d.vx) - Math.PI / 2);
-      ctx.fillStyle = c.deep;
-      ctx.beginPath();
-      ctx.moveTo(0, -d.r * (1 + long));
-      ctx.quadraticCurveTo(d.r * 0.9, -d.r * 0.5, d.r, 0);
-      ctx.arc(0, 0, d.r, 0, Math.PI);
-      ctx.quadraticCurveTo(-d.r * 0.9, -d.r * 0.5, 0, -d.r * (1 + long));
-      ctx.fill();
-      ctx.fillStyle = c.body;
-      ctx.beginPath();
-      ctx.arc(0, 0, d.r * 0.82, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      if (d.r > 3) this.gleam(d.x, d.y, d.r, c.shine);
-    }
-  }
-
-  /** An edge of slime: a slow swell with fingers that run ahead of it. */
-  private edge(x: number, y: number, seed: number, long: number): number {
-    const u = x / this.w;
-    const n = Math.max(5, Math.round(this.w / 130));
-    const finger = Math.sin(u * n * Math.PI + seed) ** 2 * (0.45 + 0.55 * Math.sin(u * 5.3 + seed * 3));
-    return y + Math.sin(u * 4.1 + seed) * 26 + Math.max(0, finger) * long;
-  }
-
-  private pour(): void {
-    const { ctx, w, h } = this;
-    const k = this.wipe;
-    const long = h * 0.24;
-    // The front reaches the bottom halfway, and the back lets go right after.
-    const front = -long + (h + long * 1.7) * Math.min(1, k / 0.52) ** 1.35;
-    const back = -long * 1.4 + (h + long * 2.6) * Math.max(0, (k - 0.5) / 0.5) ** 1.5;
-    if (!this.covered && k >= 0.52) {
-      this.covered = true;
-      this.root.classList.add('is-gone');
-      this.ready();
-    }
-    const body = ctx.createLinearGradient(0, back, 0, Math.max(back + 1, front));
-    body.addColorStop(0, '#0c6b45');
-    body.addColorStop(0.5, '#1fcf82');
-    body.addColorStop(1, '#7dffc6');
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 8) ctx.lineTo(x, this.edge(x, back, 1.3, long * 0.8));
-    for (let x = w; x >= -8; x -= 8) ctx.lineTo(x, this.edge(x, front, 0.4, long));
-    ctx.closePath();
-    ctx.fillStyle = body;
-    ctx.fill();
-    // Light along the wet edge, and bubbles that come along.
-    ctx.lineWidth = Math.max(3, w * 0.004);
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(232,255,244,0.85)';
-    ctx.beginPath();
-    for (let x = 0; x <= w + 8; x += 8) ctx.lineTo(x, this.edge(x, front, 0.4, long) - ctx.lineWidth * 1.6);
-    ctx.stroke();
-    for (let i = 0; i < 26; i++) {
-      const x = ((i * 0.618) % 1) * w;
-      const y = back + long + ((i * 0.377 + k * 0.5) % 1) * Math.max(0, front - back - long);
-      const r = (4 + (i % 5) * 4) * Math.min(1.4, w / 900 + 0.4);
-      ctx.fillStyle = 'rgba(224,255,240,0.16)';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      this.gleam(x, y, r, 'rgba(255,255,255,0.7)');
-    }
+  private open(): void {
+    if (this.opened) return;
+    this.opened = true;
+    this.root.classList.add('is-gone');
+    this.ready();
   }
 
   private end(): void {
+    this.over = true;
     removeEventListener('keydown', this.onKey, true);
     removeEventListener('resize', this.resize);
-    for (const s of this.sounds) {
-      s.pause();
-      s.removeAttribute('src');
-    }
+    this.sound.pause();
+    this.sound.removeAttribute('src');
+    this.stage?.dispose();
     this.root.remove();
     this.done();
   }

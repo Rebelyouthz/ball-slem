@@ -11,7 +11,12 @@
   </head>
   <body>
     <div id="ident" role="img" aria-label="TimmieTooth Games">
-      <div class="ident__logo"><img src="/src/assets/brand/ttgames.webp" width="1296" height="864" alt="" fetchpriority="high" /></div>
+      <div class="ident__logo">
+        <picture>
+          <source type="image/avif" srcset="/src/assets/brand/ttgames-1536.avif 1536w, /src/assets/brand/ttgames-3072.avif 3072w" sizes="min(94vw, 106vh, 1500px)" />
+          <img src="/src/assets/brand/ttgames.webp" width="1536" height="1024" alt="" fetchpriority="high" />
+        </picture>
+      </div>
       <canvas></canvas>
       <button type="button">Hoppa över</button>
     </div>
