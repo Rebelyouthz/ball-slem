@@ -542,7 +542,7 @@ export class TunnelArt {
 
   // ---------------------------------------------------------------- The door in the shaft
 
-  doors(ctx: Ctx, list: readonly Door[], time: number): void {
+  doors(ctx: Ctx, list: readonly Door[], near: Door | null, time: number): void {
     for (const d of list) {
       const y = d.floor.y;
       if (y < -40 || y > H + 220) continue;
@@ -576,6 +576,10 @@ export class TunnelArt {
         drawGlow(ctx, col, x, y - 44, 16 + k * 40, (1 - k) * 0.42, 24 + k * 46);
       }
       const bob = sin(time * 3) * 2;
+      this.wayIn(ctx, d, x, col, time);
+      if (gold) drawStamp(ctx, d.item as WorldPicture, 42, x, y - 60 + bob * 1.6);
+      // The button on the screen says the same thing.
+      if (d === near) continue;
       ctx.font = `800 21px ${WORLD_FONT}`;
       const half = ctx.measureText(d.name).width / 2 + 8;
       const tx = max(SHAFT_L + half + 6, min(SHAFT_R - half - 6, x));
@@ -586,8 +590,29 @@ export class TunnelArt {
       ctx.strokeText(d.name, tx, y - DOOR * 0.86 - 10 + bob);
       ctx.fillStyle = gold ? '#ffe7ad' : '#ffd9a8';
       ctx.fillText(d.name, tx, y - DOOR * 0.86 - 10 + bob);
-      if (gold) drawStamp(ctx, d.item as WorldPicture, 42, x, y - 60 + bob * 1.6);
     }
+  }
+
+  /** Light runs along the ledge towards the opening. */
+  private wayIn(ctx: Ctx, d: Door, x: number, col: string, time: number): void {
+    const from = d.side < 0 ? d.floor.x + d.floor.w - 26 : d.floor.x + 26;
+    const n = Math.floor((abs(x - from) - 60) / 34);
+    ctx.save();
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.strokeStyle = col;
+    for (let i = 0; i < n; i++) {
+      const on = max(0, sin(time * 5.4 - i * 0.75));
+      ctx.globalAlpha = 0.16 + 0.84 * on ** 3;
+      const cx = from + d.side * i * 34;
+      const cy = d.floor.y - 13;
+      ctx.beginPath();
+      ctx.moveTo(cx - d.side * 5, cy - 8);
+      ctx.lineTo(cx + d.side * 4, cy);
+      ctx.lineTo(cx - d.side * 5, cy + 8);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // ---------------------------------------------------------------- From one place to the other

@@ -1,3 +1,4 @@
+import { grown } from './Growth';
 import { saveStore } from './SaveStore';
 
 /**
@@ -30,9 +31,9 @@ export const HP = {
   landing: 2,
 } as const;
 
-/** Health at the start of a dive: the species, the gene and the lab at home. */
+/** Health at the start of a dive: the species, the gene, the lab at home and what the tank has added. */
 export function startingHp(species: string = saveStore.data.selectedClass, geneLevel = saveStore.getMetaLevel('meta_hp')): number {
-  return (species === 'obsidian' ? HP.obsidian : HP.base) + geneLevel * HP.gene + saveStore.getBuildingBonus('genelab');
+  return (species === 'obsidian' ? HP.obsidian : HP.base) + geneLevel * HP.gene + saveStore.getBuildingBonus('genelab') + grown('hide');
 }
 
 /** Lives at once: the one Vex has and one spare core. More would make mistakes free. */

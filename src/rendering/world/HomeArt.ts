@@ -1,7 +1,8 @@
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, CAGE, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
+import { BOARD_X, CAGE, CRATE_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
+import { packable, packedNow, packRoom, PACKS } from '../../rpg/Pack';
 import { saveStore } from '../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from '../../rpg/Settlement';
 import { PEOPLE, Speaker } from '../../rpg/catalog/Story';
@@ -11,7 +12,7 @@ import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { SlimeActor } from '../SlimeActor';
 import { WALL_ART } from './ShaftArt';
 import type { TunnelArt } from './TunnelArt';
-import { BAKE, drawSign, drawStamp, makeCanvas, rrect, worldArt, type WorldPicture } from './WorldArt';
+import { BAKE, drawSign, drawStamp, drawStanding, makeCanvas, rrect, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 const { sin, cos, min, max, PI, exp, abs } = Math;
@@ -54,6 +55,7 @@ export class HomeArt {
     this.tower(ctx, h, time);
     for (const o of HOUSES) if (abs(h.left + o.x - W / 2) < W / 2 + o.size * 0.6) this.house(ctx, h, o, time);
     this.board(ctx, h, time);
+    this.crate(ctx, h, time);
     this.hole(ctx, h, time);
     if (h.lift) this.lift(ctx, h, h.lift, time);
     this.tunnel.ground(ctx, { floor: h.floor, gone: -h.left, pits: [{ x: h.left + PIT.x, w: PIT.w }] }, 0);
@@ -359,6 +361,29 @@ export class HomeArt {
       ctx.restore();
     }
     if (!near) drawSign(ctx, 'Anslag', '#ffd59a', x, y - 138, UPRIGHT ? 22 : 16);
+  }
+
+  /** What goes along on the next dive sticks up out of the crate. */
+  private crate(ctx: Ctx, h: Home, time: number): void {
+    const x = h.left + CRATE_X;
+    if (x < -90 || x > W + 90 || !h.spots.some((s) => s.kind === 'crate')) return;
+    const y = h.floor + 3;
+    const near = h.near?.kind === 'crate';
+    const packed = packedNow();
+    drawGlow(ctx, '#000000', x, y, 46, 0.7, 8);
+    drawGlow(ctx, '#7dffc6', x, y - 40, 74, near ? 0.42 : 0.2);
+    packed.forEach((id, i) => {
+      const at = (i - (packed.length - 1) / 2) * 25;
+      ctx.save();
+      ctx.translate(x + at, y - 58 + sin(time * 2.2 + i * 1.7) * 2.5);
+      ctx.rotate(at * 0.012);
+      drawStamp(ctx, PACKS[id].art as WorldPicture, 40, 0, 0);
+      ctx.restore();
+    });
+    drawStanding(ctx, 'pr_crate', 62, x, y);
+    if (near) return;
+    const room = packed.length < Math.min(packRoom(), packable().length);
+    drawSign(ctx, room ? 'Packa' : 'Packat', room ? '#b9ffe2' : '#8fb3a6', x, y - (packed.length ? 92 : 74), UPRIGHT ? 22 : 16);
   }
 
   /** The mouth of the shaft: green light from far below, and saws that can be heard. */

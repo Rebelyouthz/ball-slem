@@ -14,6 +14,7 @@ import { BOSS_ROSTER } from '../../world/Entities';
 import { PLATFORM_CLEARANCE } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
 import { clearRoomsBelow, storyDepth } from '../rooms/Rooms';
+import { lumpAhead } from './Lump';
 import { levelUp } from './Rewards';
 
 export function retractBridgeAndDrop(sim: GameSimulation, overloadRisk = false): void {
@@ -133,6 +134,8 @@ function dockAt(sim: GameSimulation, depth: number): void {
   sim.secrets = [];
   sim.depth = depth;
   sim.travel = depth * 26;
+  sim.startDepth = depth;
+  sim.lump = lumpAhead(depth);
   sim.storyAt = storyDepth(depth);
   sim.rooms.nextAt = Math.max(sim.rooms.nextAt, depth + 60);
   rpg.lastRegenDepth = Math.floor(depth / 100);

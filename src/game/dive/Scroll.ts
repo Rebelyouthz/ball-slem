@@ -8,6 +8,7 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { chunkDirector } from '../../world/ChunkGenerator';
 import { approachSpeed, limitToFloor } from '../boss/Arena';
 import { buildRoom, hurryOf, scrollRooms } from '../rooms/Rooms';
+import { placeLump } from './Lump';
 import type { GameSimulation } from '../GameSimulation';
 import { scrollTunnel } from '../side/Run';
 import { CATCH_UP } from '../Gravity';
@@ -142,5 +143,6 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
         sim.gears
       );
     }
+    placeLump(sim);
   }
 }

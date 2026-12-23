@@ -34,6 +34,8 @@ import { updatePlayer } from './dive/Player';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
 import { evaluateActiveContracts } from './dive/Rewards';
+import { Ending, LumpHere, lumpAhead } from './dive/Lump';
+import { bringNova } from './dive/Rewards';
 import { resetSlime, spill, updateSlime } from './dive/Slime';
 import { scrollWorld } from './dive/Scroll';
 import { showTips } from './dive/Tips';
@@ -46,6 +48,12 @@ export class GameSimulation {
   isDailyRun = false;
 
   depth = 0;
+  /** Where this dive began: the top, or a stop of the lift. */
+  startDepth = 0;
+  /** The lump from an earlier dive, as long as it can still be reached. */
+  lump: LumpHere | null = null;
+  /** How the dive ended, once it has. */
+  ending: Ending | null = null;
   scrollSpeed = 0;
   score = 0;
   displayedScore = 0;
@@ -179,6 +187,8 @@ export class GameSimulation {
     nucleusY: 0,
     // Wetware states: Mitosis Clone, Parasite Mech-Hijack, Katamari Scrap Armor, Mirror Shield
     mitosisTimer: 0,
+    /** It is Nova who shoots along, and not a copy of Vex. */
+    nova: false,
     cloneX: W / 2,
     cloneY: 340,
     cloneVx: 0,
@@ -232,11 +242,14 @@ export class GameSimulation {
     this.isDailyRun = daily;
     this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
-    rpg.reset();
+    rpg.reset(daily);
     fx.clearAll();
     resetSlime();
 
     this.depth = 0;
+    this.startDepth = 0;
+    this.lump = daily ? null : lumpAhead(0);
+    this.ending = null;
     this.travel = 0;
     this.scrollSpeed = 0;
     this.score = 0;
@@ -309,6 +322,7 @@ export class GameSimulation {
     p.dashCdTimer = 0;
     p.flipTimer = 0;
     p.mitosisTimer = 0;
+    p.nova = false;
     p.hijackTimer = 0;
     p.katamariStacks = 0;
     p.mirrorShieldCd = 0;
@@ -373,6 +387,8 @@ export class GameSimulation {
     this.lastSpawnY = y;
 
     this.mode = 'playing';
+    if (rpg.brings('pods')) bringNova(this);
+    if (rpg.brings('genelab')) bus.emit('levelup:draft', { level: 0 });
     sfx.init();
     sfx.isPlaying = true;
     sfx.zone = 0;

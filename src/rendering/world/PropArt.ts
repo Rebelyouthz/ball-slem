@@ -123,6 +123,22 @@ export class PropArt {
           drawGlow(ctx, '#ffc247', 1, -FOOT - 8, pr.lit ? 20 : 11, 0.5 + 0.5 * flicker(time * 3, pr.x));
           break;
         }
+        case 'remains': {
+          // It still breathes, a little.
+          const b = 1 + 0.045 * Math.sin(time * 2.4);
+          drawGlow(ctx, '#2ef79f', 0, 0, 76, 0.4 + 0.12 * Math.sin(time * 2.4));
+          drawGlow(ctx, '#ffcb52', 0, -14, 34, 0.35 + 0.15 * Math.sin(time * 5));
+          ctx.save();
+          ctx.translate(0, FOOT);
+          ctx.scale(2 - b, b);
+          drawStanding(ctx, 'st_remains', 74, 0, 0);
+          ctx.restore();
+          for (let i = 0; i < 3; i++) {
+            const wink = Math.sin(time * 3.1 + i * 2.1);
+            if (wink > 0.8) drawGlow(ctx, '#fff3c4', (i - 1) * 15, -8 - (i % 2) * 7, 12, (wink - 0.8) * 4.5);
+          }
+          break;
+        }
         case 'crystal':
           drawGlow(ctx, '#38e8ff', 0, 0, 52, 0.42 + 0.14 * Math.sin(time * 3 + pr.x));
           drawStanding(ctx, 'pr_crystal', 54, 0, FOOT);

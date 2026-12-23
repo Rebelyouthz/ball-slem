@@ -5,12 +5,17 @@ import { input } from '../input/InputManager';
 import { cam } from '../rendering/Camera2D';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
-import { storyGoal, talkWaiting } from '../rpg/Story';
+import { storyGoal, storyHouse, talkWaiting } from '../rpg/Story';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import { slimeware } from '../slimeware/SlimewareSystem';
-import { BOSS_ROSTER } from '../world/Entities';
+import { nextTarget, TargetKind } from '../game/dive/Targets';
+import { doorHere, doorX } from '../game/rooms/Door';
+import { wayOut } from '../game/side/Run';
+import { buildingDef } from '../rpg/Settlement';
 import { art } from './Art';
 import { artUrl } from '../assets/artFiles';
+import type { DeedButton } from './DeedButton';
+import { buildingOffer } from './LabEconomy';
 import { num, weaponMk, weaponName } from './html';
 import { bossPortrait, vexPortrait } from './Portraits';
 import { FILM, hasFilm, HP } from '../rpg/Vitality';
@@ -22,6 +27,11 @@ const COMBO_GOALS: readonly { at: number; text: string }[] = [
   { at: 18, text: `+${HP.combo} HP` },
   { at: 25, text: 'Full hälsa' },
 ];
+
+/** The door of a story has a line of its own, and a boss is shown by its face. */
+export const TARGET_ART: Record<Exclude<TargetKind, 'boss'>, string> = { lump: 'st_remains', record: 'record', outpost: 'shop_heal', story: 'sd_door' };
+/** From the ledge to the sign over a door. */
+const DOOR_UP = 152;
 
 const FLOW_NAMES = ['Flyt', 'Varm', 'Het', 'I zonen'] as const;
 
@@ -50,7 +60,7 @@ export class Hud {
   private stage = new DOMRect();
   private frame = 0;
 
-  constructor(private sim: GameSimulation) {
+  constructor(private sim: GameSimulation, private deed: DeedButton) {
     this.root.innerHTML = `
       <section class="hud-vitals">
         <div class="hud-level" data-ref="level" title="Nivå"><b class="num" data-ref="levelNum">1</b></div>
@@ -66,7 +76,7 @@ export class Hud {
       <section class="hud-depth">
         <p class="hud-depth__num num"><b data-ref="depth">0</b><span>m</span></p>
         <p class="hud-depth__zone" data-ref="zone"></p>
-        <div class="hud-goal" data-ref="goal"><i></i><span data-ref="goalText"></span></div>
+        <div class="hud-goal" data-ref="goal"><i></i><span><img alt="" data-ref="goalPic"><b data-ref="goalText"></b></span></div>
         <p class="hud-overdrive" data-ref="overdrive">Overdrive</p>
       </section>
       <section class="hud-boss" data-ref="boss">
@@ -109,6 +119,7 @@ export class Hud {
   show(on: boolean): void {
     document.documentElement.classList.toggle('in-run', on);
     if (!on) this.hideComms();
+    this.deed.hide();
   }
 
   // ---------------------------------------------------------------- Writers that skip unchanged values
@@ -208,6 +219,17 @@ export class Hud {
       this.ratio('quest', sim.depth / step.depth);
       return;
     }
+    const house = storyHouse();
+    if (house) {
+      const cost = buildingOffer(house).price?.gold ?? 0;
+      const gold = Math.floor(saveStore.data.gold);
+      this.flag('quest', 'on', true);
+      this.flag('quest', 'done', gold >= cost);
+      this.text('questTitle', `Bygg ${buildingDef(house).name}`);
+      this.text('questProg', gold >= cost ? 'Guldet räcker' : `${num(gold)}/${num(cost)} guld`);
+      this.ratio('quest', gold / Math.max(1, cost));
+      return;
+    }
     const news = talkWaiting();
     if (news && news.id !== 'intro') {
       this.flag('quest', 'on', true);
@@ -248,6 +270,8 @@ export class Hud {
     this.flag('fever', 'on', overdrive);
     this.flag('overdrive', 'on', overdrive);
     this.flag('shell', 'fever', overdrive, this.shell);
+
+    this.way();
 
     const { tricks } = sim;
     this.flag('flow', 'on', tricks.flow >= 8);
@@ -306,14 +330,26 @@ export class Hud {
 
   private syncGoal(): void {
     const { sim } = this;
-    const boss = BOSS_ROSTER[sim.nextBossRosterIdx];
-    const outpost = sim.nextCheckpointDepth;
-    const isBoss = !!boss && boss.depth < outpost + 80;
-    const at = isBoss ? boss.depth : outpost;
-    const from = Math.max(0, at - 280);
-    this.ratio('goal', (sim.depth - from) / Math.max(1, at - from));
-    this.text('goalText', isBoss ? `${boss.name} ${num(at)} m` : `Utpost ${num(at)} m`);
-    this.flag('goal', 'is-boss', isBoss);
+    const t = nextTarget(sim);
+    if (!t) return;
+    const from = Math.max(0, t.at - 280);
+    const left = Math.max(0, Math.ceil(t.at - sim.depth));
+    this.ratio('goal', (sim.depth - from) / Math.max(1, t.at - from));
+    this.text('goalText', left ? `${t.name} om ${num(left)} m` : t.name);
+    if (this.last.goalKind === t.kind) return;
+    this.last.goalKind = t.kind;
+    this.ref.goal.dataset.kind = t.kind;
+    (this.ref.goalPic as HTMLImageElement).src = t.kind === 'boss' ? bossPortrait(t.tier) : artUrl(TARGET_ART[t.kind]);
+  }
+
+  /** The button by a door, and by the way out of what is behind it. */
+  private way(): void {
+    const { sim, deed } = this;
+    const d = doorHere(sim);
+    const up = input.device === 'kb' ? 'Eller rulla rakt in' : `Eller ${input.device === 'touch' ? 'gröna' : 'vänster'} spaken rakt upp`;
+    if (d) deed.show('door', { verb: 'Gå in', tap: 'gå in', name: d.name, icon: 'next', color: d.item ? '#ffcb52' : '#ffb35c', also: up }, doorX(d) + cam.offX, d.floor.y - DOOR_UP + cam.offY);
+    else if (wayOut(sim)) deed.show('out', { verb: 'Gå ut', tap: 'gå ut', name: 'Ut i schaktet', icon: 'next', color: '#7dffc6', also: up }, sim.side!.exitX + cam.offX, sim.side!.floor - DOOR_UP - 24 + cam.offY);
+    else deed.hide();
   }
 
   // ---------------------------------------------------------------- Boss, radio, milestones

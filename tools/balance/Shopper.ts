@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS } from '../../src/platform/Achievements';
 import { saveStore } from '../../src/rpg/SaveStore';
 import { BUILDINGS } from '../../src/rpg/Settlement';
+import { storyHouse } from '../../src/rpg/Story';
 import { storyRewards } from '../../src/rpg/StoryAndRewards';
 import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../../src/rpg/catalog/Chests';
 import { META_UPGRADES } from '../../src/rpg/catalog/MetaUpgrades';
@@ -58,7 +59,7 @@ const HOUSE_WANT: Record<string, number> = { clinic: 1.4, forge: 2.6, genelab: 2
 function wares(): Ware[] {
   const out: Ware[] = [];
   if (roomOpen('meta')) for (const m of META_UPGRADES) out.push({ label: m.id, want: GENE_WANT[m.id] ?? 1, offer: metaOffer(m), buy: () => buyMeta(m.id) });
-  for (const b of BUILDINGS) out.push({ label: b.id, want: HOUSE_WANT[b.id] * (saveStore.getBuildingLevel(b.id) ? 1 : 2.5), offer: buildingOffer(b.id), buy: () => build(b.id) });
+  for (const b of BUILDINGS) out.push({ label: b.id, want: HOUSE_WANT[b.id] * (storyHouse() === b.id ? 9 : saveStore.getBuildingLevel(b.id) ? 1 : 2.5), offer: buildingOffer(b.id), buy: () => build(b.id) });
   for (const i of IMPLANT_CATALOG) {
     if (!roomOpen(i.slot === 'weapon' ? 'armory' : 'ripper')) continue;
     // Too much load short-circuits Vex, so a careful player stays under the limit.
@@ -88,6 +89,12 @@ export interface Purchase {
 /** Spends until nothing on the shelves is affordable. */
 export function spend(dice: () => number): Purchase[] {
   const bought: Purchase[] = [];
+  // The story waits for this house, and so does nearly everybody who plays: gold is saved for it.
+  const wait = storyHouse();
+  if (wait && !buildingOffer(wait).affordable && dice() < 0.65) {
+    layGold(wait);
+    return bought;
+  }
   for (let guard = 0; guard < 300; guard++) {
     let best: Ware | null = null;
     let top = 0;

@@ -40,8 +40,8 @@ export class LevelUpScreen extends Screen {
     this.el.innerHTML = `
       <div class="draft">
         <header class="draft__head">
-          <h2>Nivå <b class="num">${this.level}</b></h2>
-          <p>Välj en mutation för resten av dyket. Du fick också <b>+${HP.level} max HP</b> och <b>+${HP.levelHeal} HP</b>.</p>
+          <h2>${this.level ? `Nivå <b class="num">${this.level}</b>` : 'Kaelens provrör'}</h2>
+          <p>Välj en mutation för resten av dyket.${this.level ? ` Du fick också <b>+${HP.level} max HP</b> och <b>+${HP.levelHeal} HP</b>.` : ' Skaka väl, svälj fort.'}</p>
         </header>
         <div class="draft__cards${this.rerolled ? ' is-reroll' : ''}" id="levelup-grid">${cards.map((n, i) => this.card(n, i)).join('')}</div>
         <footer class="draft__foot">

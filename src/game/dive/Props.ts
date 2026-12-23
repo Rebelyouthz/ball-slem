@@ -33,6 +33,7 @@ import { throwUp } from './HeadBounce';
 import { feel, trick } from './Moves';
 import { addFever, awardGold, checkComboMilestones, gainXP, spawnGoldCoins } from './Rewards';
 import { HP, hazardDamage } from '../../rpg/Vitality';
+import { takeLump } from './Lump';
 
 export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number): void {
   const p = sim.player;
@@ -163,6 +164,10 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         fx.spawnText(pr.x, pr.y - 34, `Autodoc: +${HP.autodoc} HP, +18 kristaller`, '#2ef79f', 16);
         bus.emit('hud:dirty', undefined);
       }
+      continue;
+    }
+    if (pr.type === 'remains') {
+      if (Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 30) takeLump(sim, pr);
       continue;
     }
     if (pr.lockNoticeCd && pr.lockNoticeCd > 0) pr.lockNoticeCd -= dt;
@@ -331,7 +336,7 @@ export function detonateTNT(sim: GameSimulation, prop: WorldProp): void {
 }
 
 export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
-  if (pr.broken || pr.opened) return;
+  if (pr.broken || pr.opened || pr.type === 'remains') return;
   const stats = rpg.getStats();
   const diff = storyRewards.getDifficulty();
   if (stats.sw.wetwareKind === 'katamari') {

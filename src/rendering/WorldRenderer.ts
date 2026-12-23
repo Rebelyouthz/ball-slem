@@ -2,6 +2,7 @@ import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Cons
 import { fx } from '../core/ParticlePool';
 import { slime } from '../core/SlimeDrops';
 import { BRIDGE_DECK } from '../game/dive/Deck';
+import { doorHere } from '../game/rooms/Door';
 import type { GameSimulation } from '../game/GameSimulation';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
@@ -209,7 +210,7 @@ export class WorldRenderer {
       if (dx) ctx.translate(-dx, 0);
     }
     this.tunnel.prepare(sim);
-    this.tunnel.doors(ctx, sim.rooms.doors, t);
+    this.tunnel.doors(ctx, sim.rooms.doors, doorHere(sim), t);
     this.rooms.draw(ctx, sim, t);
     this.hints.breakable(ctx, sim, wx, wy);
     this.hazards.icicles(ctx, sim.icicles, t);
@@ -473,7 +474,10 @@ export class WorldRenderer {
     if (p.mitosisTimer > 0) {
       state.x = p.cloneX;
       state.y = p.cloneY;
+      const own = state.species;
+      if (p.nova) state.species = 'nova';
       softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, true);
+      state.species = own;
       state.x = rx;
       state.y = ry;
     }

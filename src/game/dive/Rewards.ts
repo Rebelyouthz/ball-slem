@@ -5,6 +5,8 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { grownShare } from '../../rpg/Growth';
+import { PACK } from '../../rpg/Pack';
 import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -36,10 +38,21 @@ export function addFever(sim: GameSimulation, amount: number): void {
   }
 }
 
+/** Nova jumps in too, and stays close for as long as somebody who is five days old can. */
+export function bringNova(sim: GameSimulation): void {
+  const p = sim.player;
+  p.mitosisTimer = PACK.nova;
+  p.cloneX = p.x - 54;
+  p.cloneY = p.y - 40;
+  p.cloneVx = p.cloneVy = 0;
+  p.nova = true;
+}
+
 export function spawnMitosisClone(sim: GameSimulation): void {
   const p = sim.player;
   const hadClone = p.mitosisTimer > 0;
-  p.mitosisTimer = 5.2;
+  if (!hadClone) p.nova = false;
+  p.mitosisTimer = Math.max(p.mitosisTimer, 5.2);
   if (!hadClone) {
     achievements.unlock('ach_mitosis');
     p.cloneX = p.x + (p.facing > 0 ? -42 : 42);
@@ -122,7 +135,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
 export function awardGold(sim: GameSimulation, rawBase: number): number {
   const diff = storyRewards.getDifficulty();
   const goldMult =
-    (1 + saveStore.getMetaLevel('meta_gold') * GOLD.gene + saveStore.getBuildingBonus('refinery') / 100) *
+    (1 + saveStore.getMetaLevel('meta_gold') * GOLD.gene + saveStore.getBuildingBonus('refinery') / 100 + grownShare('nose') + (rpg.brings('refinery') ? PACK.gold : 0)) *
     (sim.riskOverloadActive ? 2.0 : 1.0) *
     diff.goldMult;
   const amt = Math.max(1, Math.round(rawBase * goldMult));
@@ -182,7 +195,7 @@ export function evaluateActiveContracts(sim: GameSimulation): void {
 
 export function gainXP(sim: GameSimulation, amt: number): void {
   const diff = storyRewards.getDifficulty();
-  const mast = 1 + saveStore.getBuildingBonus('mast') / 100;
+  const mast = 1 + saveStore.getBuildingBonus('mast') / 100 + grownShare('brain') + (rpg.brings('mast') ? PACK.xp : 0);
   rpg.xp += Math.round(amt * mast * diff.xpMult * (rpg.hasSkill('v4') ? 1.35 : 1) * (rpg.feverTimer > 0 ? 1.25 : 1));
   while (rpg.xp >= rpg.xpNext) {
     rpg.xp -= rpg.xpNext;

@@ -8,6 +8,7 @@ import { liftStop, payLift } from '../../src/rpg/Lift';
 import { rpg } from '../../src/rpg/Progression';
 import { saveStore } from '../../src/rpg/SaveStore';
 import { HP } from '../../src/rpg/Vitality';
+import { grow, growthOffer, timesGrown, TraitId } from '../../src/rpg/Growth';
 import { stepsDone, talkHeld, talkWaiting } from '../../src/rpg/Story';
 import { STORY } from '../../src/rpg/catalog/Story';
 import { SHOP_ITEMS } from '../../src/rpg/catalog/Shop';
@@ -38,6 +39,8 @@ export interface DiveLog {
   owned: ReturnType<typeof owned>;
   /** Steps of the story done. */
   story: number;
+  /** Times something has grown in the tank. */
+  grown: number;
 }
 
 export interface Setup {
@@ -102,6 +105,18 @@ function pickSkill(h: Habits, dice: () => number): void {
   }
   if (card.id === 'v5') rpg.gainLife();
 }
+
+/** What to keep out of the tank. Whoever thinks about it wants to live longer and jump further. */
+function pickTrait(dice: () => number): void {
+  const offer = growthOffer();
+  if (!offer) return;
+  const like: TraitId[] = ['hide', 'spring', 'bite', 'nose'];
+  grow(like.find((t) => offer.includes(t) && dice() < 0.6) ?? offer[Math.floor(dice() * offer.length)]);
+}
+
+const tellAll = (): void => {
+  for (let t = talkWaiting(); t; t = talkWaiting()) talkHeld(t.id);
+};
 
 function visitOutpost(dice: () => number): void {
   const price = (id: string) => SHOP_ITEMS.find((i) => i.id === id)!.cost;
@@ -200,20 +215,25 @@ export function career(c: Setup): DiveLog[] {
   }
   const log: DiveLog[] = [];
   for (let n = 1; n <= c.dives; n++) {
-    if (c.step) saveStore.data.story = { step: c.step, told: ['intro', ...STORY.slice(0, c.step).map((s) => s.id)], chats: {} };
+    if (c.step) {
+      const done = STORY.slice(0, c.step);
+      saveStore.data.story = { step: c.step, told: ['intro', ...done.flatMap((s) => [s.id, `${s.id}+`])], chats: {} };
+    }
     if (c.purse) saveStore.data.gold = Math.max(saveStore.data.gold, c.purse);
     const d = dive(HABITS[c.habits], dice, c.lift);
     if (n % (c.perDay ?? 8) === 0) saveStore.data.unlockedLoginDays = Math.min(7, (saveStore.data.unlockedLoginDays || 1) + 1);
-    for (let t = talkWaiting(); t; t = talkWaiting()) talkHeld(t.id);
+    pickTrait(dice);
+    tellAll();
     const home = claimAll();
     const bought = c.shop === false ? [] : spend(dice);
-    // A new trophy or quest can come out of a purchase.
+    // Whoever moved in has something to say, and a new trophy or quest can come out of a purchase.
+    tellAll();
     const more = claimAll();
     for (const k in more) {
       home[k].gold += more[k].gold;
       home[k].shards += more[k].shards;
     }
-    log.push({ dive: n, ...d, home, bought, left: { gold: saveStore.data.gold, shards: saveStore.data.coreShards }, owned: owned(), story: stepsDone() });
+    log.push({ dive: n, ...d, home, bought, left: { gold: saveStore.data.gold, shards: saveStore.data.coreShards }, owned: owned(), story: stepsDone(), grown: timesGrown() });
   }
   Math.random = real;
   return log;

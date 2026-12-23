@@ -1,6 +1,8 @@
 import type { ControllerProfileOverride } from '../input/InputManager';
 import { NAKED_STARTER_EQUIP, NAKED_STARTER_UNLOCKED, STARTER_KNOWN_BLUEPRINTS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
+import { GrowthSave, newGrowth } from './Growth';
+import type { Lump } from './Remains';
 import { newStory, StorySave } from './Story';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from './Settlement';
 import { levelPrice } from './Economy';
@@ -51,6 +53,12 @@ export interface PersistentSaveData {
   laid: Partial<Record<BuildingId, number>>;
   /** Who has been brought home, and what has been said. */
   story: StorySave;
+  /** What the tank has added, dive by dive. */
+  growth: GrowthSave;
+  /** What lies in the shaft from the last time, with gold in it. */
+  remains: Lump | null;
+  /** What Vex takes along from the crate by the shaft. */
+  pack: BuildingId[];
   tutorialsSeen: string[];
   settings: {
     soundOn: boolean;
@@ -113,6 +121,9 @@ export const newSave = (): PersistentSaveData => ({
     settlement: {},
     laid: {},
     story: newStory(),
+    growth: newGrowth(),
+    remains: null,
+    pack: [],
     tutorialsSeen: [],
     settings: {
       soundOn: true,
@@ -139,6 +150,7 @@ export class SaveManager {
           ...this.data,
           ...parsed,
           story: { ...newStory(), ...(parsed.story || {}) },
+          growth: { ...newGrowth(), ...(parsed.growth || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
         if (!parsed.story) this.keepRooms();

@@ -5,6 +5,7 @@ import '@fontsource/barlow/800.css';
 import '@fontsource-variable/big-shoulders/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/ident.css';
 import './styles/hud.css';
 import './styles/home.css';
 import './styles/title.css';
@@ -23,10 +24,17 @@ import { rpg } from './rpg/Progression';
 import { saveStore } from './rpg/SaveStore';
 import { GameSimulation } from './game/GameSimulation';
 import { WorldRenderer } from './rendering/WorldRenderer';
+import { Ident } from './ui/Ident';
 import { UIController } from './ui/UIController';
 
 function bootstrap(): void {
   saveStore.load();
+
+  // Before the input is there, so a press that skips the logo never reaches the game.
+  let start = () => {};
+  if (Ident.wanted()) void new Ident(() => start(), () => input.clearPresses()).play();
+  else Ident.remove();
+  const waits = !!document.getElementById('ident');
 
   const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
   input.init(canvas);
@@ -60,7 +68,9 @@ function bootstrap(): void {
     },
   });
 
-  loop.start();
+  // Nothing moves behind the logo.
+  start = () => loop.start();
+  if (!waits) start();
 
   // Phones may never fire anything after "hidden", so write the save there too.
   addEventListener('pagehide', saveStore.flush);

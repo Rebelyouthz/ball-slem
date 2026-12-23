@@ -2,9 +2,10 @@ import { sfx } from '../audio/AudioEngine';
 import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
 import { H, W } from '../core/Constants';
+import { callDoor, doorHere } from '../game/rooms/Door';
+import { arrive, callOut, wayOut } from '../game/side/Run';
 import { sendTo, spotAt } from '../game/home/Guide';
 import { callLift, refreshHome, sayAt } from '../game/home/Home';
-import { arrive } from '../game/side/Run';
 import { input } from '../input/InputManager';
 import { achievements } from '../platform/Achievements';
 import { applySettings } from '../platform/Settings';
@@ -12,13 +13,16 @@ import { SurfaceScene } from '../rendering/SurfaceScene';
 import { liftStop, payLift } from '../rpg/Lift';
 import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
-import { chatWith, foundLines, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { chatWith, foundLines, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { growthOffer } from '../rpg/Growth';
+import { PACKS } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
 import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import { preload } from './Art';
 import { FocusNav } from './FocusNav';
 import { Hud } from './Hud';
+import { DeedButton } from './DeedButton';
 import { HomeHud } from './HomeHud';
 import { readyQuests } from './Claims';
 import { roomOpen } from './LabEconomy';
@@ -32,9 +36,11 @@ import type { CodexTab, LabTab, Screen, UiHost } from './Screen';
 import { CodexScreen } from './screens/CodexScreen';
 import { setDollCanvas } from './screens/lab/LabView';
 import { LabScreen } from './screens/LabScreen';
+import { GrowthScreen } from './screens/GrowthScreen';
 import { HouseScreen } from './screens/HouseScreen';
 import { LevelUpScreen } from './screens/LevelUpScreen';
 import { OutpostScreen } from './screens/OutpostScreen';
+import { PackScreen } from './screens/PackScreen';
 import { ReportKind, ReportScreen } from './screens/ReportScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TalkPlan, TalkScreen } from './screens/TalkScreen';
@@ -47,6 +53,8 @@ import { HP } from '../rpg/Vitality';
 const INPUT_GUARD = 0.35;
 /** Seconds at home before the very first talk begins by itself. */
 const HELLO = 1.1;
+/** Seconds out of the tank before Kaelen asks what should grow. */
+const WAKE = 0.9;
 /** A save from before the story that got further than this may want to begin again. */
 const OLD_HAND = 250;
 
@@ -74,6 +82,11 @@ export class UIController implements UiHost {
   private report: ReportScreen;
   private talk: TalkScreen;
   private house: HouseScreen;
+  private growth: GrowthScreen;
+  private packing: PackScreen;
+  private deed: DeedButton;
+  /** What Kaelen says about the way Vex died, kept for the talk by the tank. */
+  private wake = '';
 
   private current: Screen | null = null;
   private returnTo: Screen | null = null;
@@ -89,8 +102,9 @@ export class UIController implements UiHost {
     dollCanvas.id = 'doll';
     setDollCanvas(dollCanvas);
     this.doll = new Paperdoll(dollCanvas);
-    this.hud = new Hud(sim);
-    this.homeHud = new HomeHud(sim);
+    this.deed = new DeedButton();
+    this.hud = new Hud(sim, this.deed);
+    this.homeHud = new HomeHud(sim, this.deed);
     this.pad = new TouchPad(sim);
     this.ceremony = new RewardCeremony(() => this.afterCeremony());
     this.title = new TitleScreen(this, 'title-screen');
@@ -103,10 +117,12 @@ export class UIController implements UiHost {
       resume: () => this.togglePause(),
       endless: () => this.continueEndlessMode(),
       home: () => this.openHome(),
-      restart: () => this.startRun(false),
+      restart: () => this.diveAgain(),
     });
     this.talk = new TalkScreen(this);
     this.house = new HouseScreen(this, () => this.closeRunScreen());
+    this.growth = new GrowthScreen(this);
+    this.packing = new PackScreen(this, () => this.closeRunScreen());
   }
 
   init(): void {
@@ -240,7 +256,8 @@ export class UIController implements UiHost {
     input.clearPresses();
     sim.goHome();
     arrive(sim);
-    if (cause !== null && !talkWaiting()) sayAt(sim, 'kaelen', wakeLine(cause, saveStore.data.runsPlayed));
+    this.wake = cause === null ? '' : wakeLine(cause, saveStore.data.runsPlayed);
+    if (this.wake && !talkWaiting() && !growthOffer()) sayAt(sim, 'kaelen', this.wake);
   }
 
   openLab(tab: LabTab): void {
@@ -313,6 +330,22 @@ export class UIController implements UiHost {
     } else go();
   }
 
+  /** Straight down again from the report. What grew is chosen on the way. */
+  private diveAgain(): void {
+    if (this.sim.mode === 'paused') this.sim.abandonRun();
+    else if (growthOffer()) {
+      this.wake = wakeLine(this.sim.lastHurt, saveStore.data.runsPlayed);
+      return this.openGrowth(() => this.startRun(false));
+    }
+    this.startRun(false);
+  }
+
+  private openGrowth(done: () => void): void {
+    this.growth.prepare(this.wake || 'Det var lite kvar av dig i syltburken. Lite räcker.', done);
+    this.open(this.growth);
+    this.syncRunMode();
+  }
+
   resumeRun(): void {
     if (this.diving) return;
     sfx.init();
@@ -374,9 +407,10 @@ export class UIController implements UiHost {
     sendTo(h, spot);
   }
 
-  /** The one button at home: talk, build, walk in or read, whatever is closest. */
+  /** The one button: talk, build, walk in or read, whatever is closest. In the shaft it is a door. */
   private useSpot(): void {
-    const near = this.sim.home?.near;
+    if (!this.sim.home) return this.useDoor();
+    const { near } = this.sim.home;
     if (!near || this.sim.passage) return;
     sfx.init();
     input.clearPresses();
@@ -402,9 +436,20 @@ export class UIController implements UiHost {
       this.openLab(!quests && storyRewards.countTotalUnclaimedRewards() ? 'rewards' : 'story');
       return;
     }
-    this.house.prepare(near.id);
-    this.open(this.house);
+    if (near.kind === 'crate') this.open(this.packing);
+    else {
+      this.house.prepare(near.id);
+      this.open(this.house);
+    }
     this.syncRunMode();
+  }
+
+  private useDoor(): void {
+    const { sim } = this;
+    if (sim.mode !== 'playing') return;
+    const door = doorHere(sim);
+    if (door) callDoor(sim, door);
+    else if (wayOut(sim)) callOut(sim);
   }
 
   private openTalk(plan: TalkPlan): void {
@@ -413,12 +458,18 @@ export class UIController implements UiHost {
     this.syncRunMode();
   }
 
-  private holdTalk(talk: { id: string; lines: TalkPlan['lines'] }): void {
+  private holdTalk(talk: Talk): void {
     const d = saveStore.data;
     const done = () => {
-      talkHeld(talk.id);
+      const gift = talkHeld(talk.id);
       this.closeRunScreen();
       refreshHome(this.sim);
+      if (talk.from?.house) {
+        const pack = PACKS[talk.from.house];
+        sfx.playDopamineReward('standard');
+        this.toasts.push({ title: `Nytt i packlådan: ${pack.name}`, body: `${pack.text} i varje dyk du tar med det.`, art: pack.art, color: '#7dffc6', aside: loot(0, gift), seconds: 5.4 });
+        return;
+      }
       if (talk.id === 'intro') {
         coach.tryTrigger('tut_lab_move_jump');
         coach.tryTrigger('tut_home_pit');
@@ -577,6 +628,7 @@ export class UIController implements UiHost {
 
   update(rawDt: number): void {
     this.syncRunMode();
+    if (this.isScreenOpen() || this.sim.mode !== 'playing') this.deed.hide();
     this.age += rawDt;
     this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
     const blocking = this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
@@ -594,7 +646,10 @@ export class UIController implements UiHost {
     } else if (this.sim.mode === 'playing') {
       if (input.consumePress('pause')) this.togglePause();
       else if (this.sim.home) this.atHome();
-      else this.hud.update(rawDt);
+      else {
+        if (input.consumePress('interact')) this.useDoor();
+        this.hud.update(rawDt);
+      }
     }
 
     if (this.surfaceOn && !(this.ceremony.isOpen && !this.diving)) {
@@ -607,6 +662,7 @@ export class UIController implements UiHost {
     this.homeHud.update();
     const talk = this.sim.home!.awake > HELLO && !this.sim.passage ? talkWaiting() : null;
     if (talk?.id === 'intro') this.holdTalk(talk);
+    else if (growthOffer() && this.sim.home!.awake > WAKE && !this.sim.passage) this.openGrowth(() => this.closeRunScreen());
     else if (input.consumePress('interact')) this.useSpot();
     else if (this.sim.home!.arrived) {
       this.sim.home!.arrived = null;

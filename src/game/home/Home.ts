@@ -7,6 +7,7 @@ import { SeededRNG } from '../../core/SeededRNG';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { cam } from '../../rendering/Camera2D';
 import { liftStop, Stop } from '../../rpg/Lift';
+import { packable } from '../../rpg/Pack';
 import { rpg } from '../../rpg/Progression';
 import { BuildingId } from '../../rpg/Settlement';
 import type { Speaker } from '../../rpg/catalog/Story';
@@ -24,10 +25,10 @@ import { emptyRooms } from '../rooms/Rooms';
 import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
 import { floorLevel } from '../side/Tunnel';
 import { guide } from './Guide';
-import { BOARD_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
+import { BOARD_X, CRATE_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
 
 /** Something Vex can do where Vex stands. */
-export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' } | { kind: 'lift' });
+export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' } | { kind: 'crate' } | { kind: 'lift' });
 
 /** Randen, between two dives. The same Vex, the same rope and the same jumps, and nothing that hurts. */
 export interface Home {
@@ -108,6 +109,7 @@ export function refreshHome(sim: GameSimulation): void {
     ...PEOPLE_AT.filter((o) => isHome(o.who)).map((o): Spot => ({ kind: 'person', who: o.who, x: o.x })),
     { kind: 'board', x: BOARD_X },
   ];
+  if (packable().length) h.spots.push({ kind: 'crate', x: CRATE_X });
   if (h.lift) h.spots.push({ kind: 'lift', x: LIFT_X });
 }
 
@@ -299,6 +301,8 @@ export function celebrateHouse(sim: GameSimulation, id: BuildingId, from = 0): v
   for (let i = -2; i <= 2; i++) fx.spawnParticles(x + (i / 2) * w, h.floor - 8, 12, '#b9a58a', 210, 5, -40, false, -Math.PI / 2, 2.2);
   fx.spawnParticles(x, h.floor - 130, 46, '#ffe9ae', 390, 4, 260, false, null, Math.PI * 2, true);
   feel(sim, 'triumph', 1.6);
+  // Whoever lives there has something to say about it, and something for the crate.
+  refreshHome(sim);
 }
 
 export function sayAt(sim: GameSimulation, who: Speaker, text: string): void {

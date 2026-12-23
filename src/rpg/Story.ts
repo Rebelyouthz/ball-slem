@@ -20,11 +20,30 @@ const save = (): StorySave => saveStore.data.story;
 /** What Vex is doing now, or nothing when it is all told. */
 export const storyStep = (): StoryStep | null => STORY[save().step] ?? null;
 
-/** What Vex knows to look for in the shaft. Where the next one is gets told at home, so a dive finds one at most. */
+/** The talk that is held in a house once it stands again. */
+const inHouse = (s: StoryStep): string => `${s.id}+`;
+
+/**
+ * What Vex knows to look for in the shaft. Where the next one is gets told at home: by whoever came up
+ * last, and not before that one has a house to tell it in. So a dive finds one at most, and every find
+ * asks for something to be built.
+ */
 export function storyGoal(): StoryStep | null {
   const { step, told } = save();
-  return step > 0 && !told.includes(STORY[step - 1]?.id) ? null : storyStep();
+  const last = STORY[step - 1];
+  if (last && (!told.includes(last.id) || (last.built && !told.includes(inHouse(last))))) return null;
+  return storyStep();
 }
+
+/** The house the story is waiting for, once its owner has asked for it. */
+export function storyHouse(): BuildingId | null {
+  const { step, told } = save();
+  const last = STORY[step - 1];
+  return last?.house && last.built && told.includes(last.id) && saveStore.getBuildingLevel(last.house) < 1 ? last.house : null;
+}
+
+/** Shards for a house that stands again. */
+export const houseGift = (s: StoryStep): number => 8 + 2 * STORY.indexOf(s);
 export const stepsDone = (): number => Math.min(STORY.length, save().step);
 
 /**
@@ -58,6 +77,8 @@ export function finishStep(id: string): StoryStep | null {
 export interface Talk {
   id: string;
   lines: readonly Line[];
+  /** The chapter whose house it is held in. */
+  from?: StoryStep;
 }
 
 /** Whatever happened since the last time Vex was home, in order. */
@@ -65,13 +86,21 @@ export function talkWaiting(): Talk | null {
   const { told, step } = save();
   if (!told.includes('intro')) return { id: 'intro', lines: INTRO };
   for (let i = 0; i < Math.min(step, STORY.length); i++) if (!told.includes(STORY[i].id)) return { id: STORY[i].id, lines: STORY[i].home };
+  // Only the latest house has news in it. The ones before have said theirs long ago.
+  const last = STORY[Math.min(step, STORY.length) - 1];
+  if (last?.built && last.house && !told.includes(inHouse(last)) && saveStore.getBuildingLevel(last.house) > 0) return { id: inHouse(last), lines: last.built, from: last };
   return null;
 }
 
-export function talkHeld(id: string): void {
-  if (save().told.includes(id)) return;
+/** Remembers that it has been said. In a new house there is a gift too: returns the shards. */
+export function talkHeld(id: string): number {
+  if (save().told.includes(id)) return 0;
   save().told.push(id);
+  const step = STORY.find((s) => inHouse(s) === id);
+  const gift = step ? houseGift(step) : 0;
+  saveStore.data.coreShards += gift;
   saveStore.save();
+  return gift;
 }
 
 /** Something small from one of the people at home. */

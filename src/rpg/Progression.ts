@@ -1,7 +1,10 @@
 import { bus } from '../core/EventBus';
 import { HOP_SPEED } from '../game/Gravity';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
+import { grown, grownShare } from './Growth';
+import { PACK, packedNow } from './Pack';
 import { saveStore } from './SaveStore';
+import type { BuildingId } from './Settlement';
 import type { ContractDef } from './catalog/Contracts';
 import { RELIC_CATALOG, RelicDef, SynergyTag } from './catalog/Relics';
 import { SKILL_NODES, SkillNodeDef } from './catalog/Skills';
@@ -70,24 +73,32 @@ export class RPGState {
   public pendingSkillChoices: SkillNodeDef[] = [];
   public bonusSafeLoad = 0;
   public lastRegenDepth = 0;
+  /** What came along from the crate at home. */
+  private packed = new Set<BuildingId>();
 
-  reset(): void {
+  brings(id: BuildingId): boolean {
+    return this.packed.has(id);
+  }
+
+  /** Everything as it is when a dive begins. Nothing may be packed for the shaft of the day: it is the same for everybody. */
+  reset(bare = false): void {
     const cls = saveStore.data.selectedClass;
     slimeware.loadPersistentState(saveStore.data);
 
     const startKeys = saveStore.getMetaLevel('meta_startkey');
+    this.packed = new Set(bare ? [] : packedNow());
 
     this.level = 1;
     this.xp = 0;
     this.xpNext = 135;
     this.sp = 0;
-    this.gems = saveStore.getBuildingBonus('vault');
+    this.gems = saveStore.getBuildingBonus('vault') + (this.brings('vault') ? PACK.gems : 0);
     this.keys = startKeys;
     this.lives = saveStore.getMetaLevel('meta_lives') > 0 ? MAX_LIVES : 1;
-    this.maxHp = startingHp();
+    this.maxHp = startingHp() + (this.brings('clinic') ? PACK.hp : 0);
     this.hp = this.maxHp;
-    this.maxPlasma = 100;
-    this.plasma = 100;
+    this.maxPlasma = 100 + grown('core');
+    this.plasma = this.maxPlasma;
     this.fever = 0;
     this.feverTimer = 0;
 
@@ -247,10 +258,10 @@ export class RPGState {
     // Vex starts slow and low, with the hop that Gravity.ts sets.
     // Every upgrade on the way has to be felt.
     const isNakedThruster = sw.thrusterMode === 'naked';
-    let moveSpeed = (288 + metaAir * 19) * sw.moveSpeedMult * (1 + rSpd) * (1 + saveStore.getBuildingBonus('pods') / 100);
+    let moveSpeed = (288 + metaAir * 19) * sw.moveSpeedMult * (1 + rSpd) * (1 + saveStore.getBuildingBonus('pods') / 100) * (1 + grownShare('legs'));
     let accel = (2250 + metaAir * 210) * sw.airControlMult;
     let airControl = Math.min(1.85, 0.64 * sw.airControlMult * (1 + metaAir * 0.12));
-    let jumpVel = HOP_SPEED * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaJump * 0.07 + metaAir * 0.025), 0.56);
+    let jumpVel = HOP_SPEED * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaJump * 0.07 + metaAir * 0.025), 0.56) * (1 + grownShare('spring'));
     let dashSpeed = (isNakedThruster ? 645 : 755) * Math.pow(sw.dashLengthMult * (1 + rDash + metaAir * 0.04), 0.58);
     let dashDuration = (isNakedThruster ? 0.13 : 0.155) * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
     let dashCd = Math.max(0.55, (isNakedThruster ? 1.55 : 1.32) - metaAir * 0.055);
@@ -258,10 +269,10 @@ export class RPGState {
     const stompDashTier = Math.min(3, metaStomp + (this.hasSkill('b3') ? 1 : 0));
     const pistolMk = Math.min(5, Math.max(1, slimeware.getLevel('wpn_pistol') + Math.floor(metaWpn / 2)));
 
-    let stompDmg = (26 + stompDashTier * 5) * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15);
-    let weaponDmg = 15 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + saveStore.getBuildingBonus('forge') / 100);
+    let stompDmg = (26 + stompDashTier * 5) * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + grownShare('heavy'));
+    let weaponDmg = 15 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + saveStore.getBuildingBonus('forge') / 100 + grownShare('bite') + (this.brings('forge') ? PACK.weapon : 0));
     let fireInterval = 0.34 / (1 + rFire + metaWpn * 0.08);
-    let magnetRange = (fever ? 310 : 78) * (1 + metaMagnet * 0.28) * (cKristall >= 2 ? 1.4 : 1);
+    let magnetRange = (fever ? 310 : 78) * (1 + metaMagnet * 0.28 + grownShare('pull')) * (cKristall >= 2 ? 1.4 : 1);
     let comboDur = 3.8 * (cKrono >= 2 ? 1.3 : 1);
     let hazardRes = sw.hasIceGrip ? 0.5 : 0;
 
@@ -271,7 +282,7 @@ export class RPGState {
     if (this.hasSkill('k4')) { moveSpeed *= 1.18; dashCd *= 0.82; }
     if (this.hasSkill('e1')) { jumpVel *= 1.12; }
     if (this.hasSkill('e3')) { comboDur *= 1.65; }
-    if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130; }
+    if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130 + grown('core'); }
     if (this.hasSkill('b2')) { hazardRes = Math.max(hazardRes, 0.68); }
     if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 250); }
     if (this.hasRelic('rel_greed')) { magnetRange *= 1.75; }

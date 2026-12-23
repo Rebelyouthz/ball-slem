@@ -1,6 +1,7 @@
 import type { RewardShowcasePayload } from '../core/EventBus';
 import { achievements } from '../platform/Achievements';
 import { levelPrice } from '../rpg/Economy';
+import { pack, packedNow, packRoom } from '../rpg/Pack';
 import { saveStore } from '../rpg/SaveStore';
 import { META_UPGRADES, MetaUpgradeDef } from '../rpg/catalog/MetaUpgrades';
 import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
@@ -265,6 +266,7 @@ export function build(id: BuildingId): Outcome {
   if (offer.action === 'none') return fail(offer.label);
   if (!offer.affordable) return fail(shortfall(offer.price!));
   if (!saveStore.upgradeBuilding(id)) return fail('');
+  if (saveStore.getBuildingLevel(id) === 1 && packedNow().length < packRoom()) pack(id);
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   return { ok: true };
 }

@@ -13,7 +13,6 @@ export type TutorialStepId =
   | 'tut_chest_locked'
   | 'tut_levelup_draft'
   | 'tut_outpost_station'
-  | 'tut_gameover_to_lab'
   | 'tut_lab_meta_gold'
   | 'tut_lab_ripper_tab'
   | 'tut_shaft_grapple_slam'
@@ -96,14 +95,6 @@ const STEPS: Record<TutorialStepId, Step> = {
     max: 25,
     text: () => 'Sågtaket väntar här. Kristallerna gäller bara i det här dyket, så handla innan du öppnar luckan.',
   },
-  tut_gameover_to_lab: {
-    title: 'Du behåller bytet',
-    art: 'tab_base',
-    target: '#btn-go-lab',
-    min: 0.5,
-    max: 30,
-    text: () => 'Allt guld och alla skärvor följer med hem. Bygg eller köp något, så kommer du längre nästa gång.',
-  },
   tut_lab_meta_gold: {
     title: 'Starkare för alltid',
     art: 'tab_genetics',
@@ -170,11 +161,11 @@ const STEPS: Record<TutorialStepId, Step> = {
     text: () => 'Hoppa ner i det gröna hålet när du är redo. Husen och folket finns kvar när du kommer hem.',
   },
   tut_shaft_door: {
-    title: 'En dörr med gyllene skylt',
+    title: 'En dörr in i berget',
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => 'Gå in i öppningen i väggen. Där inne finns det du letar efter, och sågarna följer efter.',
+    text: () => `${input.device === 'kb' ? `Tryck ${key('interact')} vid dörren eller rulla rakt in` : 'Tryck på knappen över dörren, eller håll vänster spak rakt upp'}. Där inne finns bytet, men sågarna följer efter.`,
   },
   tut_shaft_secret: {
     title: 'En spricka i väggen',

@@ -1,0 +1,100 @@
+/* TTGames, before anything else. */
+#ident {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 70%, #1d0e08, #030305 61%);
+  touch-action: none;
+}
+/* The slime has it, and only the slime is left to run off. */
+#ident.is-gone {
+  background: none;
+  pointer-events: none;
+}
+#ident.is-gone > :not(canvas) {
+  visibility: hidden;
+}
+#ident canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ident__logo {
+  position: relative;
+  width: min(92vw, 118vh, 1400px);
+  aspect-ratio: 3 / 2;
+  visibility: hidden;
+}
+.is-on .ident__logo {
+  visibility: visible;
+}
+.ident__logo img {
+  width: 100%;
+  height: 100%;
+}
+/* A light that sweeps over the letters and nowhere else. */
+.ident__logo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 44%, rgb(255 243 204 / 0.68) 50%, transparent 56%) 130% 0 / 250% 100% no-repeat;
+  mask: url('../assets/brand/ttgames.webp') center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+}
+#ident button {
+  position: absolute;
+  right: calc(1.2rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 99px;
+  font: 700 1rem/1 var(--font-body);
+  color: rgb(255 255 255 / 0.72);
+  background: rgb(255 255 255 / 0.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-on .ident__logo {
+    animation: ident-drop 1.65s cubic-bezier(0.4, 0, 0.7, 0.3) both;
+  }
+  .is-on .ident__logo::after {
+    animation: ident-shine 1.4s 1.6s ease-in-out both;
+  }
+  .is-on button {
+    animation: ident-late 0.4s 1.4s both;
+  }
+  @keyframes ident-drop {
+    0% {
+      transform: translateY(-100vh);
+    }
+    67% {
+      transform: scale(1.03, 0.94);
+      animation-timing-function: ease-out;
+    }
+    80% {
+      transform: translateY(-1.4%) scale(0.985, 1.025);
+      animation-timing-function: ease-in-out;
+    }
+    91% {
+      transform: scale(1.008, 0.99);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ident-shine {
+    to {
+      background-position: -60% 0;
+    }
+  }
+  @keyframes ident-late {
+    from {
+      opacity: 0;
+    }
+  }
+}

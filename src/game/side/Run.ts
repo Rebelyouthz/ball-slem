@@ -17,7 +17,7 @@ import { feel, impulseSquish, trick } from '../dive/Moves';
 import { awardGold } from '../dive/Rewards';
 import { resetSlime, sprayAround } from '../dive/Slime';
 import type { GameSimulation } from '../GameSimulation';
-import { Door, doorX } from '../rooms/Door';
+import { Door, doorX, pushesUp } from '../rooms/Door';
 import { emptyRooms, storyDepth } from '../rooms/Rooms';
 import { buildTunnel, pickBeats } from './Beats';
 import { END_WALL, floorLevel, lead, Passage, Pit, SAW_LINE, Shelf, SPAN, Tunnel } from './Tunnel';
@@ -80,7 +80,7 @@ export function settle(sim: GameSimulation, x: number, y: number, facing: number
   const p = sim.player;
   Object.assign(p, {
     x, y, prevX: x, prevY: y, vx: facing * 210, vy: 0, slipX: 0, slipY: 0, onGround: false, groundPlat: null, grappleActive: false, anchorTo: null, cling: 0, clingTo: null,
-    flung: 0, drop: 0, wallStick: 0, wallTouchTimer: 0, dashTimer: 0, meteorSlamActive: false, mitosisTimer: 0, facing, wet: false,
+    led: 0, flung: 0, drop: 0, wallStick: 0, wallTouchTimer: 0, dashTimer: 0, meteorSlamActive: false, mitosisTimer: 0, facing, wet: false,
   });
   p.invulnTimer = Math.max(p.invulnTimer, 0.9);
   resetSlime();
@@ -99,7 +99,7 @@ function enter(sim: GameSimulation, door: Door): void {
   roofRock.hasLaserGate = false;
   sim.platforms.push(roofRock);
   const t: Tunnel = {
-    door, shelf, floor, roof, roofRock, pits: [], edge: -160, gone: 0, length: 1, saw: -160, grace: 1.5, prize: { x: 0, id: null, taken: false, t: 0 }, exitX: 0, calm: false, slid: 0,
+    door, shelf, floor, roof, roofRock, pits: [], edge: -160, gone: 0, length: 1, saw: -160, grace: 1.5, prize: { x: 0, id: null, taken: false, t: 0 }, exitX: 0, leaving: false, calm: false, slid: 0,
   };
   sim.side = t;
   buildTunnel(sim, t, door.beats ?? pickBeats(sim.rng, sim.depth), sim.depth, diff);
@@ -240,7 +240,29 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
   // Nobody runs out in the middle of being thanked.
   const z = t.prize;
   const free = !z.id || (z.taken && (!z.step || z.t > SENT));
-  if (!sim.passage && p.onGround && p.x > t.exitX - 14 && free) startPassage(sim, t.door, 'out');
+  if (sim.passage || !free) return;
+  const off = t.exitX - p.x;
+  if (!t.leaving && wayOut(sim) && off < 130 && pushesUp()) callOut(sim);
+  if (t.leaving && input.moveX < -0.4) t.leaving = false;
+  p.led = t.leaving && off > -8 ? 1 : 0;
+  if (p.onGround && (off < 14 || (t.leaving && off < 30))) {
+    p.led = 0;
+    startPassage(sim, t.door, 'out');
+  }
+}
+
+/** Vex can go back out to the shaft from here. */
+export function wayOut(sim: GameSimulation): boolean {
+  const t = sim.side;
+  if (!t || sim.passage) return false;
+  const z = t.prize;
+  return (!z.id || (z.taken && (!z.step || z.t > SENT))) && t.exitX - sim.player.x < 240;
+}
+
+export function callOut(sim: GameSimulation): void {
+  if (!sim.side) return;
+  sim.side.leaving = true;
+  input.consumePress('jump');
 }
 
 function inPit(sim: GameSimulation, t: Tunnel, pit: Pit): void {

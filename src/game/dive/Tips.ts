@@ -1,5 +1,6 @@
 import { H } from '../../core/Constants';
 import { coach } from '../../ui/TutorialCoach';
+import { doorHere } from '../rooms/Door';
 import type { GameSimulation } from '../GameSimulation';
 
 /** Shows a short tip the first time something new is close, and slows time while it is read. */
@@ -42,7 +43,7 @@ export function showTips(sim: GameSimulation): void {
         }
       }
     }
-    if (!coach.hasSeen('tut_shaft_door') && sim.rooms.doors.some((d) => d.step && !d.used && Math.abs(d.floor.y - p.y) < 420) && coach.tryTrigger('tut_shaft_door')) {
+    if (!coach.hasSeen('tut_shaft_door') && doorHere(sim) && coach.tryTrigger('tut_shaft_door')) {
       sim.slowMoTimer = Math.max(sim.slowMoTimer, 1.2);
     }
     if (!coach.hasSeen('tut_shaft_secret')) {

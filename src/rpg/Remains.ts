@@ -1,0 +1,45 @@
+import { saveStore } from './SaveStore';
+
+/**
+ * What is left of Vex where the last dive ended: a sad lump with some of the gold in it. It lies there
+ * until somebody comes for it.
+ */
+export interface Lump {
+  /** Metres down. */
+  depth: number;
+  gold: number;
+}
+
+/** How much of what a dive has gathered stays with the lump. */
+export const SHARE = 0.3;
+/** Less than this is not worth leaving behind, nor going back for. */
+const LEAST = 4;
+/** Right at the top there is no time to stop for it. */
+const TOP = 25;
+
+export const lump = (): Lump | null => saveStore.data.remains;
+
+/**
+ * Vex went to pieces at `depth` with `gathered` gold. Returns what stayed there. A smaller lump never
+ * takes the place of a bigger one: then everything comes home, and the old one waits.
+ */
+export function leaveLump(depth: number, gathered: number): number {
+  const d = saveStore.data;
+  const gold = Math.min(Math.floor(d.gold), Math.round(gathered * SHARE));
+  if (gold < LEAST || (d.remains && d.remains.gold > gold)) return 0;
+  d.gold -= gold;
+  d.remains = { depth: Math.max(TOP, Math.floor(depth)), gold };
+  saveStore.save();
+  return gold;
+}
+
+/** Back where it belongs. Returns the gold. */
+export function fetchLump(): number {
+  const d = saveStore.data;
+  if (!d.remains) return 0;
+  const { gold } = d.remains;
+  d.gold += gold;
+  d.remains = null;
+  saveStore.save();
+  return gold;
+}

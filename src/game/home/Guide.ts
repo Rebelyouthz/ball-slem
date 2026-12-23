@@ -21,6 +21,7 @@ export function signUp(s: Spot, caller: Speaker | null): number {
     case 'house': return HOUSES.find((o) => o.id === s.id)!.size * 0.9 - 16;
     case 'person': return tallOf(s.who) + (s.who === caller ? 58 : 8);
     case 'board': return 134;
+    case 'crate': return 88;
     case 'lift': return CAGE;
   }
 }
@@ -28,7 +29,7 @@ export function signUp(s: Spot, caller: Speaker | null): number {
 /** What a finger at (`x`, `y`) on the stage points at. People stand in front of the houses. */
 export function spotAt(h: Home, x: number, y: number): Spot | null {
   const up = h.floor - y;
-  const order = { person: 0, board: 1, lift: 2, house: 3 };
+  const order = { person: 0, crate: 1, board: 2, lift: 3, house: 4 };
   let best: Spot | null = null;
   for (const s of h.spots) {
     const wide = s.kind === 'house' ? HOUSES.find((o) => o.id === s.id)!.size * 0.4 : s.kind === 'person' ? 34 : 52;

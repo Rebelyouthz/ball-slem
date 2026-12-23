@@ -14,7 +14,7 @@ import { liftStop, payLift, Stop } from '../src/rpg/Lift';
 import { rpg } from '../src/rpg/Progression';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 import { BUILDINGS } from '../src/rpg/Settlement';
-import { chatWith, finishStep, houseOpen, isHome, newStory, stepsDone, storyGoal, storyStep, talkHeld, talkWaiting, wakeLine } from '../src/rpg/Story';
+import { chatWith, finishStep, houseOpen, isHome, newStory, stepsDone, storyGoal, storyHouse, storyStep, talkHeld, talkWaiting, wakeLine } from '../src/rpg/Story';
 import { CHATS, INTRO, NOT_YET, PEOPLE, STORY } from '../src/rpg/catalog/Story';
 import { BOSS_ROSTER } from '../src/world/Entities';
 
@@ -274,7 +274,20 @@ describe('a dive', () => {
     const sim = new GameSimulation();
     sim.startRun('NEWS');
     expect(sim.storyAt).toBe(Infinity);
-    talkHeld('key');
+    expect(talkWaiting()?.id).toBe('key');
+    expect(talkHeld('key')).toBe(0);
+    // Skarv is home. Now there has to be a clinic to tell the next thing in.
+    expect(storyGoal()).toBeNull();
+    expect(storyHouse()).toBe('clinic');
+    expect(talkWaiting()).toBeNull();
+    saveStore.data.settlement.clinic = 1;
+    expect(storyHouse()).toBeNull();
+    expect(talkWaiting()?.id).toBe('key+');
+    const shards = saveStore.data.coreShards;
+    const gift = talkHeld('key+');
+    expect(gift).toBeGreaterThan(0);
+    expect(saveStore.data.coreShards).toBe(shards + gift);
+    expect(talkHeld('key+')).toBe(0);
     sim.startRun('NEWS');
     expect(storyGoal()?.id).toBe('smith');
     expect(sim.storyAt).toBe(300);
@@ -283,7 +296,11 @@ describe('a dive', () => {
 
 describe('the lift', () => {
   /** That far into the story, with everything told at home. */
-  const at = (step: number) => (saveStore.data.story = { step, told: ['intro', ...STORY.slice(0, step).map((s) => s.id)], chats: {} });
+  const at = (step: number) => {
+    const done = STORY.slice(0, step);
+    for (const s of done) if (s.house) saveStore.data.settlement[s.house] = 1;
+    return (saveStore.data.story = { step, told: ['intro', ...done.flatMap((s) => [s.id, `${s.id}+`])], chats: {} });
+  };
 
   it('goes to the deepest place somebody was found, once the radio works', () => {
     const stops = STORY.map((_, i) => (at(i), liftStop()?.depth ?? 0));

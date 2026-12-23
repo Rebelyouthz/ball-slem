@@ -45,8 +45,10 @@ export interface StoryStep {
   shards: number;
   /** Said on the spot. */
   found: readonly Line[];
-  /** Said at home, the next time Vex is there. */
+  /** Said at home, the next time Vex is there: who is back, and what has to be built. */
   home: readonly Line[];
+  /** Said once the house stands: what is new in the crate, and where the next one is. */
+  built?: readonly Line[];
 }
 
 export const INTRO: readonly Line[] = [
@@ -74,7 +76,11 @@ export const STORY: readonly StoryStep[] = [
     ],
     home: [
       ['ripper', 'Du hittade den. Och tappade en arm på vägen, ser jag. Har du haft armar?'],
-      ['ripper', 'Bygg upp kliniken, så opererar jag in saker som inget slem har burit förut.'],
+      ['ripper', 'Kliniken har stått mörk länge. Bygg upp den, så får du veta vad jag hörde genom väggen.'],
+    ],
+    built: [
+      ['ripper', 'Ljus! Nu opererar jag in saker som inget slem har burit förut. Hitta en ritning i en cyberkista, så syr jag.'],
+      ['ripper', 'Mina stygn ligger i lådan vid schaktet. Ta med dem, så håller du ihop lite längre.'],
       ['ripper', 'Smeden Rost borde stå här bredvid. Sist jag hörde hammaren kom ljudet från Hammarorten, kring 300 meter.'],
     ],
   },
@@ -94,7 +100,12 @@ export const STORY: readonly StoryStep[] = [
       ['smith', 'Ha! Jag har slagit på den här väggen i elva dagar. Ta hammaren, så tar jag rörposten efter.'],
     ],
     home: [
-      ['smith', 'Luft! Och ässjan står kvar. Ge mig guld till kol, så får du vapen som känns i golvet.'],
+      ['smith', 'Luft! Och ässjan står kvar, kall som en tumme.'],
+      ['smith', 'Bygg upp smedjan, så får du vapen som känns i golvet. Och så ska jag berätta om radion.'],
+    ],
+    built: [
+      ['smith', 'Hör du? Så låter en by som lever.'],
+      ['smith', 'Slipstenen i lådan är till dig. Ta med den ner, så biter skotten bättre.'],
       ['smith', 'Radion är död, hörde jag. Sprak satt i masten när den föll. Leta i isen vid Frostantennen, 620 meter.'],
     ],
   },
@@ -114,9 +125,14 @@ export const STORY: readonly StoryStep[] = [
       ['radio', 'Ta kristallen! Med den i masten hör jag hela schaktet. Även honom.'],
     ],
     home: [
+      ['radio', 'Riktig luft. Den smakar grus. Jag älskar det.'],
+      ['radio', 'Masten ligger på sidan. Res den, så sätter jag i kristallen och lyssnar efter de andra.'],
+      ['smith', 'Du slipper börja från toppen. Hissen vid schaktet går igen, ner till där du sist hittade någon. Den eldar med guld.'],
+    ],
+    built: [
       ['radio', 'Masten lever! Lyssna … Overseer-9 räknar ner, Vex. Sågarna når Randen om tolv dagar.'],
       ['radio', 'Och jag fick in en röst till. Någon nynnar i Syraverket, vid 1 000 meter. Det är Lut. Lut nynnar jämt.'],
-      ['smith', 'Du slipper börja från toppen. Hissen vid schaktet går igen, ner till där du sist hittade någon. Den eldar med guld.'],
+      ['radio', 'Min gamla hörlur ligger i lådan. Med den hör du vad fienden tänker göra. Nästan.'],
     ],
   },
   {
@@ -134,7 +150,13 @@ export const STORY: readonly StoryStep[] = [
       ['engineer', 'Jag har hållit emot ventilen i tre dygn, så att syran inte skulle nå byn. Nu tar du ratten. Jag behöver sitta ner.'],
     ],
     home: [
-      ['engineer', 'Raffinaderiet kan gå igen. Varje gram du tar med dig upp blir mer värt hos mig.'],
+      ['engineer', 'Randen. Jag trodde att jag hade drömt den.'],
+      ['engineer', 'Bygg upp raffinaderiet, så håller jag syran nere. Sen måste jag berätta vad jag såg.'],
+      ['vex', 'Vad såg du?'],
+      ['engineer', 'Bygg först. Man ska sitta ner när man hör det.'],
+    ],
+    built: [
+      ['engineer', 'Det går igen. Varje gram du tar med dig upp blir mer värt, och vaskpannan i lådan är din.'],
       ['engineer', 'Jag såg en kapsel där nere. Lila. Något litet sov i den. De förde den till Klonkammaren, 1 500 meter.'],
       ['engineer', 'Den såg ut som du.'],
       ['vex', '… Som jag?'],
@@ -157,7 +179,12 @@ export const STORY: readonly StoryStep[] = [
       ['kaelen', 'De sa att det bara fanns en kapsel. Vex … det är din syster. Ta med henne hem.'],
     ],
     home: [
-      ['nova', 'Det är så ljust här uppe! Får jag den största kapseln?'],
+      ['nova', 'Det är så ljust här uppe! Får jag bo här?'],
+      ['kaelen', 'Hon behöver en kapsel att växa i, och Klonkapslarna är krossade. Bygg upp dem, Vex.'],
+    ],
+    built: [
+      ['nova', 'Jag fick den största! Och jag kan följa med dig ner nu. En liten bit. Säg ja.'],
+      ['vex', 'Ja.'],
       ['nova', 'Jag minns saker om honom. Overseer. Han är rädd för sigillet i Kristallkryptan, 2 050 meter. Han låste in det själv.'],
     ],
   },
@@ -176,8 +203,13 @@ export const STORY: readonly StoryStep[] = [
       ['overseer', 'Ni bygger hus på kanten av ett hål. Jag sparar er besväret att falla.'],
     ],
     home: [
-      ['kaelen', 'Sigillet! Det öppnar valvet. Och Kärnarkivet, där han gömmer sin egen kod.'],
-      ['kaelen', '2 650 meter. Med koden kan du stänga av honom. Utan den bygger han bara en ny kropp.'],
+      ['kaelen', 'Sigillet! Det passar i valvets dörr. Men dörren är allt som står kvar av valvet.'],
+      ['kaelen', 'Bygg upp det runt dörren. Det han låste in ligger under tre meter sten.'],
+    ],
+    built: [
+      ['kaelen', 'En karta. Till Kärnarkivet, 2 650 meter ner, där han gömmer sin egen kod.'],
+      ['kaelen', 'Kristallerna som låg bredvid är dina. Jag har fyllt en pung i lådan.'],
+      ['kaelen', 'Med koden kan du stänga av honom. Utan den bygger han bara en ny kropp.'],
     ],
   },
   {

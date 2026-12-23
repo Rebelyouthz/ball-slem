@@ -4,6 +4,7 @@ import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
+import { earnGrowth } from '../../rpg/Growth';
 import { rpg } from '../../rpg/Progression';
 import { STORY } from '../../rpg/catalog/Story';
 import { finishStep, stepsDone } from '../../rpg/Story';
@@ -146,5 +147,6 @@ function blowUp(sim: GameSimulation, b: BossEntity): void {
   // Without the code he only builds himself another body.
   if (step) bus.emit('story:found', { id: step.id });
   else if (stepsDone() < STORY.length) bus.emit('story:found', { id: 'not-yet' });
+  sim.ending = { left: 0, grew: earnGrowth(sim.depth - sim.startDepth), short: 0 };
   bus.emit('screen:changed', { top: 'victory' });
 }

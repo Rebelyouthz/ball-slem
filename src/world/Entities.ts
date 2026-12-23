@@ -95,7 +95,8 @@ export type PropType =
   | 'chest_wood'
   | 'chest_gold'
   | 'chest_cyber'
-  | 'chest_mythic';
+  | 'chest_mythic'
+  | 'remains';
 
 export interface WorldProp {
   type: PropType;

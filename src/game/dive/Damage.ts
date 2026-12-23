@@ -12,6 +12,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
 import { sprayAround } from './Slime';
+import { endDive } from './Lump';
 import { bite, FILM, hasFilm, hpAfter } from '../../rpg/Vitality';
 
 export interface HitKind {
@@ -113,6 +114,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       achievements.clearSuspendedRun();
       saveStore.data.runsPlayed++;
       saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
+      endDive(sim, true);
       saveStore.save();
       bus.emit('screen:changed', { top: 'gameover' });
     }
@@ -143,7 +145,11 @@ export function spareCoreHp(): number {
 
 /** Leave from the pause menu. A save from the last outpost, if there is one, can still be resumed. */
 export function abandonRun(sim: GameSimulation): void {
-  if (!achievements.loadSuspendedRun()) saveStore.data.runsPlayed++;
+  // With a save from an outpost the dive is not over, so nothing stays behind either.
+  if (!achievements.loadSuspendedRun()) {
+    saveStore.data.runsPlayed++;
+    endDive(sim, false);
+  }
   saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
   saveStore.save();
   sfx.isPlaying = false;
