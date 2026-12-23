@@ -10,6 +10,7 @@ import { GRAVITY, HOP_SPEED, throwSpeed, type Ride } from '../Gravity';
 import { roofOf } from '../side/Tunnel';
 import { GRADES, Grade, gradeHit } from '../Timing';
 import type { TrickResult } from '../Tricks';
+import { payTricks } from './AirTricks';
 import { feel, impulseSquish, trick } from './Moves';
 import { addFever, checkComboMilestones } from './Rewards';
 import { burstRing } from './Slime';
@@ -77,6 +78,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   p.onGround = false;
   p.invulnTimer = Math.max(p.invulnTimer, head.big ? 0.42 : 0.25);
 
+  payTricks(sim);
   const move = trick(sim, timed ? 'perfect' : 'stomp', timed, g.climb);
   const row = sim.tricks.climb;
   // Every head in a row throws a little higher, so there is air for the bigger flips.

@@ -1,6 +1,7 @@
 import { W, H } from '../core/Constants';
 import { TwinPull } from './TwinPull';
 import { VirtualStick } from './VirtualStick';
+import { Whirl } from './Whirl';
 
 export type InputDevice = 'kb' | 'ally' | 'xbox' | 'ps' | 'ipega' | 'touch';
 export type ControllerProfileOverride = 'auto' | 'ally' | 'ps' | 'ipega_std' | 'ipega_hid' | 'kb';
@@ -10,6 +11,7 @@ export type ActionName =
   | 'dash'
   | 'slam'
   | 'catch'
+  | 'whirl'
   | 'grapple'
   | 'chrono'
   | 'fire'
@@ -32,32 +34,32 @@ export type ActionName =
 /** What each control is called on the device in use. */
 const GLYPHS: Record<InputDevice, Record<string, string>> = {
   kb: {
-    move: 'A D', aim: 'Mus', jump: 'Space', land: 'Space', dash: 'Shift', slam: 'Ctrl', grapple: 'Q', chrono: 'F', fire: 'Vänsterklick', interact: 'E',
+    move: 'A D', aim: 'Mus', jump: 'Space', land: 'Space', dash: 'Shift', slam: 'Ctrl', whirl: 'R', grapple: 'Q', chrono: 'F', fire: 'Vänsterklick', interact: 'E',
     pause: 'Esc', confirm: 'Enter', back: 'Esc', tabPrev: 'Q', tabNext: 'R', leave: 'Enter', nav: 'Piltangenter',
     deviceLabel: 'Tangentbord och mus',
   },
   ally: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', land: 'Vänster spak upp', dash: 'LT', slam: 'Båda spakarna ner', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', land: 'Vänster spak upp', dash: 'LT', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
     pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
     deviceLabel: 'ROG Ally',
   },
   xbox: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', land: 'Vänster spak upp', dash: 'LT', slam: 'Båda spakarna ner', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', land: 'Vänster spak upp', dash: 'LT', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
     pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
     deviceLabel: 'Xbox-kontroll',
   },
   ps: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', land: 'Vänster spak upp', dash: 'L2', slam: 'Båda spakarna ner', grapple: 'L1', chrono: '□', fire: 'R2', interact: '△',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', land: 'Vänster spak upp', dash: 'L2', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'L1', chrono: '□', fire: 'R2', interact: '△',
     pause: 'Options', confirm: '✕', back: '○', tabPrev: 'L1', tabNext: 'R1', leave: '□', nav: 'Styrkors',
     deviceLabel: 'PlayStation-kontroll',
   },
   ipega: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', land: 'Vänster spak upp', dash: 'L2', slam: 'Båda spakarna ner', grapple: 'L1', chrono: 'X', fire: 'R2', interact: 'Y',
+    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', land: 'Vänster spak upp', dash: 'L2', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'L1', chrono: 'X', fire: 'R2', interact: 'Y',
     pause: 'Start', confirm: 'A', back: 'B', tabPrev: 'L1', tabNext: 'R1', leave: 'X', nav: 'Styrkors',
     deviceLabel: 'iPega-kontroll',
   },
   touch: {
-    move: 'Gröna spaken', aim: 'Orange spaken', jump: 'Hoppknappen', dash: 'Dashknappen', slam: 'Båda spakarna ner', land: 'Gröna spaken upp', grapple: 'Linknappen',
+    move: 'Gröna spaken', aim: 'Orange spaken', jump: 'Hoppknappen', dash: 'Dashknappen', slam: 'Båda spakarna ner', whirl: 'Snurra orange spaken', land: 'Gröna spaken upp', grapple: 'Linknappen',
     chrono: 'Skölden', fire: 'Orange spaken', interact: 'Tryck',
     pause: 'Paus', confirm: 'Tryck', back: 'Tillbaka', tabPrev: '', tabNext: '', leave: '', nav: '',
     deviceLabel: 'Pekskärm',
@@ -96,6 +98,9 @@ export class InputManager {
   private menuStickCooldown = 0;
   private activeGamepad: Gamepad | null = null;
   private twin = new TwinPull();
+  private whirl = new Whirl();
+  /** Which way the aim went around when 'whirl' was pressed. */
+  public whirlDir = 1;
   /** Feels a flick on the left stick of a gamepad, the same way as on the glass. */
   private flick = new VirtualStick(1);
 
@@ -150,6 +155,7 @@ export class InputManager {
           this.queue('menuTabPrev');
         }
         if (e.code === 'KeyR' || e.code === 'Tab') this.queue('menuTabNext');
+        if (e.code === 'KeyR') this.queue('whirl');
         if (e.code === 'KeyF' || e.code === 'KeyC') this.queue('chrono');
         if (e.code === 'KeyE') this.queue('interact');
         if (e.code === 'Enter') {
@@ -569,6 +575,12 @@ export class InputManager {
       this.aimFromStick = false;
     } else {
       this.hasManualAim = this.aimFromStick = false;
+    }
+
+    const whirled = this.whirl.update(rawDt, this.aimX, this.aimY, this.aimFromStick ? this.aimHold === AIM_HOLD : this.mouseDownLeft);
+    if (whirled) {
+      this.justPressedFrame.whirl = true;
+      this.whirlDir = whirled;
     }
 
     this.held.jump = !!(this.keys['Space'] || this.keys['KeyW'] || this.keys['ArrowUp'] || gpJump || this.touch.jump);

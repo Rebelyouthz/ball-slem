@@ -10,6 +10,7 @@ import { CUT_PULL, DIVE_PULL, DIVE_SPEED, FALL_PULL, FALL_SPEED, GRAVITY, SLAM_G
 import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
+import { airTrick, shootAround, whirl } from './AirTricks';
 import { moveClone, settleBody } from './Body';
 import { brace, countDrop, groundBelow, springUp } from './Falls';
 import { WADE, WET_JUMP, wade } from './Ground';
@@ -59,6 +60,8 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   if (input.consumePress('chrono') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
   if (input.consumePress('dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
   stompDown(sim, stats);
+  if (input.consumePress('whirl')) whirl(sim, stats, input.whirlDir);
+  shootAround(sim, dt, stats);
   if (input.isHeld('fire') && p.fireCdTimer <= 0) fireEquippedCyberWeapon(sim, stats);
 
   const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
@@ -250,5 +253,5 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     sprayDown(sim, 9, 260);
     sfx.playJump(1.28, p.x);
     fx.spawnShockwave(p.x, p.y + 10, '#ffbe3b', 56);
-  }
+  } else if (!headBelow(sim) && !p.grappleActive) airTrick(sim, stats);
 }

@@ -24,6 +24,7 @@ import { touchDown } from './Falls';
 import { feelGround } from './Ground';
 import { findFooting, impactOf, shiftTo } from './Motion';
 import { throwUp } from './HeadBounce';
+import { landTricks } from './AirTricks';
 import { feel, impulseSquish, trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { kickOff } from './Rope';
@@ -264,7 +265,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             if (!p.onGround && footCurr - surfY > 3) shiftTo(p, p.x, surfY - p.r);
             else p.y = surfY - p.r;
             if (!p.onGround && p.vy > 130) {
-              sim.tricks.land();
+              landTricks(sim);
               const impact = impactOf(p.vy);
               const far = touchDown(sim, pl, surfY, stats);
               // Coming in fast and sideways, Vex rolls and keeps the speed.

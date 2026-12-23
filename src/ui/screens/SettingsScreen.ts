@@ -33,6 +33,8 @@ const CONTROLS: readonly [string, string][] = [
   ['dash', 'Dasha åt valfritt håll'],
   ['land', 'Precis när du landar: hopp rakt upp, rullning snett'],
   ['slam', 'Markslag'],
+  ['whirl', 'Skjut runt dig åt alla håll'],
+  ['jump', 'I luften: trick, spaken väljer vilket'],
   ['grapple', 'Lina: svinga, släpp på väg upp'],
   ['chrono', 'Parera skott'],
   ['interact', 'Öppna och använd'],

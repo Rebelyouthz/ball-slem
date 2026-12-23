@@ -75,7 +75,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   }
   p.hurtAnim = 0.48;
   sim.tricks.hurt();
-  feel(sim, 'dizzy', 1.35);
+  // First it hurts, then Vex either sees stars or wants to get even.
+  feel(sim, kind.saw || amount > 30 ? 'dizzy' : 'angry', 1.35);
   cam.addTrauma(0.68);
   cam.flash('#ff2a55', 0.28);
   cam.chroma = 1.0;

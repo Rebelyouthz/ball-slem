@@ -17,9 +17,19 @@ import { killEnemy } from './Enemies';
 import { detonateTNT, smashWorldProp, tryCrackSecretWall } from './Props';
 import type { Projectile, Stats } from './Types';
 
+export type WeaponKind = Stats['sw']['weaponKind'];
+
+/** A shot that is one of many around Vex: paid for already, weaker, and without recoil. */
+export interface RingShot {
+  damage: number;
+  loud: boolean;
+}
+
 export function updateAimAngle(sim: GameSimulation): void {
   const p = sim.player;
   p.aiming = true;
+  // Shooting all around, the weapon goes with the turn and nobody steers it.
+  if (p.ring > 0) return;
   if (input.hasManualAim) {
     const aim = Math.atan2(input.aimY, input.aimX);
     p.aimAngle = input.aimFromStick ? aim + aimHelp(sim, aim) : aim;
@@ -73,7 +83,7 @@ function aimHelp(sim: GameSimulation, aim: number): number {
   return off * HELP_PULL * (1 - near * near);
 }
 
-export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void {
+export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?: RingShot): void {
   const p = sim.player;
   const sw = stats.sw;
   const plasmaCost =
@@ -84,18 +94,19 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
       : sw.weaponKind === 'graviton'
       ? 15
       : 5.5;
-  if (!rpg.usePlasma(plasmaCost)) return;
-
-  p.fireCdTimer = stats.fireInterval;
+  if (!ring) {
+    if (!rpg.usePlasma(plasmaCost)) return;
+    p.fireCdTimer = stats.fireInterval;
+  }
   p.weaponRecoil = 1.0;
   coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
   const isCrit = Math.random() < sw.critChance;
   const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
-  const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0);
+  const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
 
   // The recoil lifts Vex: a nudge from the pistol, a real push from the shotgun and the railgun.
-  if (!p.onGround) {
+  if (!p.onGround && !ring) {
     const evoBonus = 0.72 + storyRewards.computeVisualEvolutionTier() * 0.12;
     const recoilPush = 195 * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
     p.vx -= Math.cos(ang) * recoilPush * 0.45;
@@ -111,8 +122,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
   const origins: [number, number][] = [[p.x, p.y]];
   if (p.mitosisTimer > 0) origins.push([p.cloneX, p.cloneY]);
 
-  sfx.playCyberWeapon(sw.weaponKind, p.x);
-  cam.kickDir(-Math.cos(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5), -Math.sin(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5));
+  if (!ring || ring.loud) sfx.playCyberWeapon(sw.weaponKind, p.x);
+  if (!ring) cam.kickDir(-Math.cos(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5), -Math.sin(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5));
   input.rumble(sw.weaponKind === 'pistol' ? 0.1 : 0.18, sw.weaponKind === 'pistol' ? 0.2 : 0.32, 48);
   if (isCrit) {
     fx.spawnParticles(p.x + Math.cos(ang) * 24, p.y + Math.sin(ang) * 24, 6, '#fde047', 280, 3.5, 90, false, ang, 0.5, true);
@@ -120,11 +131,11 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats): void
 
   // Kicked by the shot, the gel ripples away from the barrel.
   const kick = sw.weaponKind === 'pistol' ? 95 : 190;
-  softSlime.jelly.shove(-Math.cos(ang) * kick, -Math.sin(ang) * kick);
+  if (!ring) softSlime.jelly.shove(-Math.cos(ang) * kick, -Math.sin(ang) * kick);
   for (const [ox, oy] of origins) {
     // Out of the barrel, but never so far out that something close is missed.
-    const mx = ox + softSlime.muzzleX;
-    const my = oy + softSlime.muzzleY;
+    const mx = ox + (ring ? Math.cos(ang) * (p.r + 8) : softSlime.muzzleX);
+    const my = oy + (ring ? Math.sin(ang) * (p.r + 8) : softSlime.muzzleY);
 
     if (sw.weaponKind === 'pistol') {
       const pMk = stats.pistolMk;

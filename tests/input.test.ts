@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InputManager } from '../src/input/InputManager';
 import { TwinPull } from '../src/input/TwinPull';
 import { DEAD, VirtualStick } from '../src/input/VirtualStick';
+import { Whirl } from '../src/input/Whirl';
 
 describe('a stick on the glass', () => {
   const held = (dx: number, dy: number) => {
@@ -50,6 +51,35 @@ describe('a stick on the glass', () => {
     const s = held(50, 0);
     s.release();
     expect([s.x, s.y, s.pointer]).toEqual([0, 0, null]);
+  });
+});
+
+describe('whirling the aim', () => {
+  /** Turns at `speed` radians a second for a while and tells how often it went off, and which way. */
+  const turn = (speed: number, seconds: number, wobble = 0) => {
+    const w = new Whirl();
+    const hits: number[] = [];
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      const a = speed * t + Math.sin(t * 9) * wobble;
+      const hit = w.update(1 / 60, Math.cos(a), Math.sin(a), true);
+      if (hit) hits.push(hit);
+    }
+    return hits;
+  };
+
+  it('goes off for a quick lap either way, once per lap', () => {
+    // A thumb takes about six tenths of a second for a lap.
+    expect(turn(10.4, 0.62)).toEqual([1]);
+    expect(turn(8, 0.85)).toEqual([1]);
+    expect(turn(13, 0.62)).toEqual([1]);
+    expect(turn(-13, 0.62)).toEqual([-1]);
+    expect(turn(13, 1.2).length).toBe(2);
+  });
+
+  it('does not go off while following a target, or for a flick across', () => {
+    expect(turn(2.6, 6)).toEqual([]);
+    expect(turn(0, 4, 1.4)).toEqual([]);
+    expect(turn(16, 0.25)).toEqual([]);
   });
 });
 

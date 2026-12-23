@@ -68,6 +68,12 @@ export interface SlimeRenderState {
   firing: boolean;
   /** Standing in something nasty. */
   sick: boolean;
+  /** Under water. */
+  wet?: boolean;
+  /** On ice. */
+  cold?: boolean;
+  /** Shooting all around: the aim belongs to the shots. */
+  ringing?: boolean;
   nucleusX: number;
   nucleusY: number;
   grappleActive: boolean;
@@ -189,11 +195,40 @@ export class SoftBodySlimeRenderer {
     this.handY = jelly.midY + Math.sin(handAngle) * far - Math.sin(s.aimAngle) * kick;
     // On a floor the hand stays above it, however flat the rest of the body is.
     if (s.onGround) this.handY = Math.min(this.handY, s.r - HAND_R - 1.5);
+    // Hugged to the belly the weapon goes around with the body.
+    const hug = this.hug(s);
+    if (hug > 0) {
+      const { twist } = this.pose;
+      this.handX += (jelly.midX + Math.sin(twist) * s.r * 0.62 - this.handX) * hug;
+      this.handY += (jelly.midY + s.r * 0.46 - this.handY) * hug;
+    }
     // Both hands hold on to the rock overhead, weapon and all.
     if (s.ceiling !== undefined) {
       this.handX = -this.free.sideOf() * s.r * 0.8;
       this.handY = s.ceiling + HAND_R * 0.8;
     }
+  }
+
+  /** 0..1, how close to the body the weapon is held in a spin with both hands on it. */
+  private hug(s: SlimeRenderState): number {
+    return s.trick?.gun === 'grab' && !s.ringing ? Math.min(1, this.pose.strength * 1.6) : 0;
+  }
+
+  private flight = { up: 0, turn: 0 };
+
+  /** The weapon out of the hand: how high, and how many turns it has made. It is always caught pointing the right way. */
+  private gunFlight(s: SlimeRenderState): { up: number; turn: number } {
+    const f = this.flight;
+    f.up = 0;
+    f.turn = this.idle.twirl;
+    const tossed = s.trick?.gun === 'toss';
+    const t = tossed ? s.trickT : this.idle.toss;
+    if (tossed || t > 0) {
+      const u = Math.max(0, Math.min(1, (t - 0.1) / 0.72));
+      f.up = 4 * u * (1 - u) * (tossed ? 96 : 74);
+      f.turn = u * (tossed ? 3 : 2);
+    } else if (s.trick?.gun === 'twirl') f.turn = s.trickT * 2;
+    return f;
   }
 
   /** Where around the body the weapon is held. */
@@ -399,7 +434,7 @@ export class SoftBodySlimeRenderer {
     }
 
     // ---------------------------------------------------------------- Body
-    const { pose, idle, face } = this;
+    const { pose, face } = this;
     ctx.save();
     if (isClone) ctx.globalAlpha = 0.78;
     else if (s.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0 && s.hurtAnim <= 0) ctx.globalAlpha = 0.58;
@@ -531,6 +566,25 @@ export class SoftBodySlimeRenderer {
         );
       }
     };
+    const hug = this.hug(s);
+    const behind = hug > 0.4 && sideways < -0.05;
+    const gun = () => {
+      const flight = this.gunFlight(s);
+      // Nova has nothing to shoot with. The weapon points exactly where the shot goes, and is never upside down.
+      ctx.save();
+      ctx.translate(handX, handY - flight.up);
+      if (hug > 0.4) ctx.scale(keepWide(sideways) * (Math.cos(s.aimAngle) < 0 ? -1 : 1), 1);
+      else {
+        ctx.rotate(s.aimAngle);
+        if (Math.cos(s.aimAngle) < 0) ctx.scale(1, -1);
+      }
+      if (flight.turn !== 0) ctx.rotate(-flight.turn * TAU);
+      ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
+      ctx.translate(-GRIP_X, -GRIP_Y);
+      if (s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time);
+      ctx.restore();
+    };
+    if (behind) gun();
     grown(1.7);
     ctx.fillStyle = cOutline;
     ctx.fill();
@@ -660,19 +714,9 @@ export class SoftBodySlimeRenderer {
 
     // Holding under the barrel, the free hand is behind the weapon.
     const steadies = free.gesture === 'steady';
-    if (!isClone && steadies) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
-
-    // Nova has nothing to shoot with. The weapon points exactly where the shot goes, and is never upside down.
-    ctx.save();
-    ctx.translate(handX, handY);
-    ctx.rotate(s.aimAngle);
-    if (Math.cos(s.aimAngle) < 0) ctx.scale(1, -1);
-    if (idle.twirl !== 0) ctx.rotate(-idle.twirl * TAU);
-    ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
-    ctx.translate(-GRIP_X, -GRIP_Y);
-    if (s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time);
-    ctx.restore();
-    this.hand(ctx, handX, handY, handR, s.aimAngle, cHi, cMid, cOutline);
+    if (!isClone && steadies && !behind) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
+    if (!behind) gun();
+    if (!behind) this.hand(ctx, handX, handY, handR, s.aimAngle, cHi, cMid, cOutline);
     if (!isClone && !steadies) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
 
     // The face travels around the body in a twist or a tumble and is gone while it is behind.

@@ -110,6 +110,15 @@ export class GameSimulation {
     drop: 0,
     /** A landing on time that goes straight up again: how good it was, or 0. */
     spring: 0,
+    /** Seconds left of shooting all around, and how that goes. */
+    ring: 0,
+    ringTime: 0,
+    ringTurns: 1,
+    ringFrom: 0,
+    ringShots: 0,
+    ringDamage: 1,
+    /** Seconds until the aim can be whirled again. */
+    whirlCd: 0,
     /** Somebody else decides where Vex walks: -1 or 1. */
     led: 0,
     /** Seconds left flat on the ground after a crash. */
@@ -572,6 +581,9 @@ export class GameSimulation {
     s.hp = rpg.hp / rpg.maxHp;
     s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
     s.sick = p.onGround && !!p.groundPlat && (p.groundPlat.type === 'poison' || (p.groundPlat.patch?.kind === 'poison' && onPatch(p.groundPlat, p.x))) && s.species !== 'myco';
+    s.wet = p.wet;
+    s.ringing = p.ring > 0;
+    s.cold = p.onGround && p.groundPlat?.type === 'ice';
     s.nucleusX = p.nucleusX;
     s.nucleusY = p.nucleusY;
     s.grappleActive = p.grappleActive;

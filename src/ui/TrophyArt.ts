@@ -22,6 +22,9 @@ const MOTIF: Record<string, string> = {
   ach_railgun: 'wpn_railgun',
   ach_graviton: 'wpn_graviton',
   ach_parry: 'core_sandevistan',
+  ach_whirl: 'wpn_orbitalsaw',
+  ach_air3: 'rel_gyrojet',
+  ach_top_trick: 'rel_sporewing',
   ach_meteor: 'rel_meteorite',
   ach_arena: 'rel_goldtooth',
   ach_icebounce: 'rel_cryocool',
@@ -38,7 +41,7 @@ const ENEMY: Record<string, EnemyType> = { ach_beetleflip: 'beetle', ach_elite: 
 const BOSS: Record<string, number> = { ach_boss1: 0, ach_boss2: 1, ach_boss3: 2, ach_boss4: 3, ach_boss5: 4, ach_omega: 5 };
 
 const GOLD = new Set(['ach_omega', 'ach_heat1', 'ach_combo25', ...Object.keys(BOSS)]);
-const SILVER = new Set(['ach_combo10', 'ach_combo18', 'ach_mk5', 'ach_maxchrome', 'ach_set4', 'ach_relics6', 'ach_depth1000', 'ach_class2']);
+const SILVER = new Set(['ach_top_trick', 'ach_combo10', 'ach_combo18', 'ach_mk5', 'ach_maxchrome', 'ach_set4', 'ach_relics6', 'ach_depth1000', 'ach_class2']);
 
 /** Bosses give gold, the hard feats silver, everything else bronze. */
 export function trophyRank(def: AchievementDef): 'gold' | 'silver' | 'bronze' {

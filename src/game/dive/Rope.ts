@@ -8,6 +8,7 @@ import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
 import { anchorCost, letGo, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
+import { payTricks } from './AirTricks';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { checkComboMilestones } from './Rewards';
@@ -69,6 +70,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
     }
   }
   if (!findAnchor(sim)) return;
+  payTricks(sim);
   p.grappleActive = true;
   throwLine(p, aimPoint.x, aimPoint.y);
   p.anchorTo = aimPoint.plat;

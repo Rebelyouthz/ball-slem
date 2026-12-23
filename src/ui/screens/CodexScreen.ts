@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { FLOW_TIERS, LADDER, TRICKS, TrickDef, TrickTrigger } from '../../game/Tricks';
+import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { saveStore } from '../../rpg/SaveStore';
 import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
@@ -43,12 +43,24 @@ const HOW: Record<TrickTrigger, string> = {
   dash: 'Dash',
   roll: 'Tryck hopp när du landar, eller landa med fart i sidled',
   loop: 'Ett helt varv runt linans fäste',
+  spin: 'Hopp i luften med vänster spak i mitten',
+  front: 'Hopp i luften med spaken framåt',
+  back: 'Hopp i luften med spaken ner eller bakåt',
+  grab: 'Hopp i luften med spaken rakt upp',
+  whirl: 'Snurra siktet ett helt varv',
 };
 const TIERS: readonly { name: string; when: string }[] = [
   { name: 'Alltid', when: 'Från första hoppet' },
   { name: 'Varm', when: `${FLOW_TIERS[1]} % flyt eller combo x5` },
   { name: 'Het', when: `${FLOW_TIERS[2]} % flyt eller combo x10` },
   { name: 'I zonen', when: `${FLOW_TIERS[3]} % flyt eller combo x14` },
+];
+
+const LINE_NAMES: readonly [TrickLine, string][] = [
+  ['spin', 'Sidled'],
+  ['front', 'Framåt med skruv'],
+  ['back', 'Bakåt med skruv'],
+  ['grab', 'Med vapnet'],
 ];
 
 /** Everything found so far: trophies to cash in, enemies to learn and relics to look up. */
@@ -115,20 +127,24 @@ export class CodexScreen extends Screen {
 
   private tricks(): string {
     const done = saveStore.data.tricks;
-    const row = (t: TrickDef) => {
+    const row = (t: TrickDef, step = false) => {
       const n = done[t.id] ?? 0;
-      return `<button type="button" class="trick${n ? ' is-done' : ''}" style="--accent:${TIER_COLORS[t.tier]}" data-act="trick" data-arg="${t.id}" data-nav="k-${t.id}"><b>${t.name}</b><span>${t.link && t.link > 1 ? `Huvud ${t.link} i rad` : HOW[t.on[0]]}</span><small class="num">${n ? `${num(n)} gjorda` : 'Inte gjord än'}</small></button>`;
+      return `<button type="button" class="trick${n ? ' is-done' : ''}" style="--accent:${TIER_COLORS[t.tier]}" data-act="trick" data-arg="${t.id}" data-nav="k-${t.id}"><b>${t.name}</b><span>${step ? TIERS[t.tier].name : t.link && t.link > 1 ? `Huvud ${t.link} i rad` : HOW[t.on[0]]}</span><small class="num">${n ? `${num(n)} gjorda` : 'Inte gjord än'}</small></button>`;
     };
+    const inLine = new Set(Object.values(LINES).flat());
+    const line = ([id, name]: readonly [TrickLine, string]) =>
+      `<section style="--accent:${TIER_COLORS[1]}">${heading('', name, HOW[id])}
+          <div class="tricks__list">${LINES[id].map((k) => row(TRICKS.find((t) => t.id === k)!, true)).join('')}</div></section>`;
     const found = TRICKS.filter((t) => done[t.id]).length;
     return `<div class="tricks">
       <aside class="tricks__side plate"><div class="tricks__stage"></div>
         <p><b class="num">${found}/${TRICKS.length}</b> trick gjorda</p>
-        <p class="tricks__tip">Tryck hopp precis när du landar på ett huvud: då blir volten perfekt, och i sista stund klockren. En klockren studs tar två steg i trappan.</p></aside>
-      <div><section style="--accent:${TIER_COLORS[2]}">${heading('', 'Volttrappan', 'Studsa från huvud till huvud utan att landa')}
-          <div class="tricks__list">${LADDER.map(row).join('')}</div></section>
+        <p class="tricks__tip">Tryck hopp i luften och styr med vänster spak. Varje tryck går ett steg längre, men du får betalt först när du landar med tricket klart.</p></aside>
+      <div>${LINE_NAMES.map(line).join('')}<section style="--accent:${TIER_COLORS[2]}">${heading('', 'Volttrappan', 'Studsa från huvud till huvud utan att landa')}
+          <div class="tricks__list">${LADDER.map((t) => row(t)).join('')}</div></section>
         ${TIERS.map(
           (tier, i) => `<section style="--accent:${TIER_COLORS[i]}">${heading('', tier.name, tier.when)}
-          <div class="tricks__list">${TRICKS.filter((t) => t.tier === i && !t.link).map(row).join('')}</div></section>`
+          <div class="tricks__list">${TRICKS.filter((t) => t.tier === i && !t.link && !inLine.has(t.id)).map((t) => row(t)).join('')}</div></section>`
         ).join('')}</div></div>`;
   }
 

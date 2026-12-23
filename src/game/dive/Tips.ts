@@ -30,6 +30,10 @@ export function showTips(sim: GameSimulation): void {
     if (sim.depth >= 85 && !coach.hasSeen('tut_shaft_grapple_slam')) {
       coach.tryTrigger('tut_shaft_grapple_slam');
     }
+    if (sim.depth >= 45 && !p.onGround && p.vy < 0 && !coach.activeStep) coach.tryTrigger('tut_air_trick');
+    if (sim.depth >= 130 && !coach.activeStep && sim.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 360).length >= 2) {
+      if (coach.tryTrigger('tut_whirl')) sim.slowMoTimer = Math.max(sim.slowMoTimer, 1.1);
+    }
     if (!coach.hasSeen('tut_shaft_beetle')) {
       for (const e of sim.enemies) {
         if (!e.dead && e.type === 'beetle' && e.y > 60 && e.y < H - 40 && Math.abs(e.y - p.y) < 250) {

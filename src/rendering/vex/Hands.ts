@@ -203,6 +203,8 @@ export class FreeHand {
     if (s.ceiling !== undefined) return 'ceiling';
     if (s.grappleActive) return 'rope';
     if (s.trick) {
+      if (s.trick.gun === 'grab' || s.trick.gun === 'whirl') return 'steady';
+      if (s.trick.gun === 'toss') return 'up';
       if (s.trick.id === 'roll' && s.trickT < 0.4 && s.onGround) return 'plant';
       return s.trick.shape === 'star' || s.trick.shape === 'none' || s.trick.shape === 'comet' ? 'spread' : 'tuck';
     }

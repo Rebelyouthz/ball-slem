@@ -5,13 +5,19 @@
  *
  * Only rules live here. `VexMotion` turns a move into a pose.
  */
-export type TrickTrigger = 'stomp' | 'perfect' | 'bounce' | 'double' | 'wall' | 'swing' | 'release' | 'dash' | 'roll' | 'loop';
+export type TrickTrigger = 'stomp' | 'perfect' | 'bounce' | 'double' | 'wall' | 'swing' | 'release' | 'dash' | 'roll' | 'loop' | 'whirl' | TrickLine;
+
+/** The moves the player asks for in the air. The left stick picks the line, every press goes one step further along it. */
+export type TrickLine = 'spin' | 'front' | 'back' | 'grab';
 
 /** What the gel does to its outline during the move. */
-export type TrickShape = 'none' | 'ball' | 'star' | 'drill' | 'disc' | 'comet';
+export type TrickShape = 'none' | 'ball' | 'star' | 'drill' | 'disc' | 'comet' | 'kite';
 
-/** snap: explodes out of the start. hang: hesitates at the top. steady: even all the way. */
-export type TrickEase = 'snap' | 'hang' | 'steady';
+/** snap: explodes out of the start. hang: hesitates at the top. steady: even all the way. there: out and back again. */
+export type TrickEase = 'snap' | 'hang' | 'steady' | 'there';
+
+/** grab: both hands on it. toss: up in the air and caught again. twirl: around the finger. whirl: it leads the turn. */
+export type GunMove = 'grab' | 'toss' | 'twirl' | 'whirl';
 
 export interface TrickDef {
   id: string;
@@ -30,6 +36,8 @@ export interface TrickDef {
   ease: TrickEase;
   /** Which head in a row it takes. Bouncing on heads climbs this ladder one flip at a time. */
   link?: number;
+  /** What happens to the weapon meanwhile. */
+  gun?: GunMove;
 }
 
 const def = (
@@ -40,8 +48,9 @@ const def = (
   time: number,
   [roll, twist, tumble]: readonly [number, number, number],
   shape: TrickShape = 'none',
-  ease: TrickEase = 'snap'
-): TrickDef => ({ id, name, tier, on, time, roll, twist, tumble, shape, ease });
+  ease: TrickEase = 'snap',
+  gun?: GunMove
+): TrickDef => ({ id, name, tier, on, time, roll, twist, tumble, shape, ease, gun });
 
 /**
  * From head to head without landing: one simple flip first, then backwards, then sideways, and from
@@ -90,7 +99,50 @@ export const TRICKS: readonly TrickDef[] = [
   def('moon', 'Månvarv', 3, ['release', 'bounce'], 0.98, [1, 0, 0], 'star', 'hang'),
   def('meteor', 'Meteorkast', 3, ['release'], 0.8, [2, 1, 0], 'comet'),
   def('wallstorm', 'Väggstorm', 3, ['wall'], 0.68, [-2, 1, 0], 'star'),
+
+  // On the line
+  def('bat', 'Fladdermusen', 0, ['swing'], 0.62, [0.5, 0, 0], 'none', 'there'),
+  def('flag', 'Flaggan', 1, ['swing'], 0.6, [0.25, 0, 0], 'kite', 'there'),
+  def('linescrew', 'Linskruv', 2, ['swing'], 0.58, [0, 2, 0], 'drill'),
+  def('linerodeo', 'Linrodeo', 3, ['swing'], 0.72, [-1.5, 1.5, 0.5], 'star', 'hang'),
+  def('storm', 'Stormhjul', 3, ['loop'], 0.64, [1, 2, 0], 'disc'),
+  // Thrown off it
+  def('gunsling', 'Kast med vapnet', 1, ['release'], 0.66, [1, 0, 0], 'none', 'hang', 'toss'),
+  def('rocket', 'Raketen', 1, ['release'], 0.6, [0, 1, 0], 'kite', 'steady'),
+  def('slingtwist', 'McTwist från linan', 2, ['release'], 0.72, [1.5, 1.5, 0.5], 'drill'),
+  def('slingrodeo', 'Rodeo från linan', 3, ['release'], 0.86, [-2.5, 2.5, 0.5], 'star', 'hang'),
+  // Off the wall
+  def('wallgrab', 'Vägg med vapengrepp', 1, ['wall'], 0.56, [-1, 0, 0], 'ball', 'hang', 'grab'),
+  def('wallrodeo', 'Väggrodeo', 2, ['wall'], 0.66, [-1.5, 1.5, 0.5], 'star', 'hang'),
+
+  // Sideways, half a turn more every time. The odd halves are off axis, that is what makes them end upright.
+  def('shifty', 'Sidled 180', 0, ['spin'], 0.34, [0, 0.5, 0], 'none', 'there'),
+  def('flat3', 'Sidled 360', 0, ['spin'], 0.4, [0, 1, 0]),
+  def('cork5', 'Kork 540', 1, ['spin'], 0.5, [0.5, 1.5, 0.5], 'drill'),
+  def('flat7', 'Sidled 720', 1, ['spin'], 0.58, [0, 2, 0], 'disc'),
+  def('cork9', 'Kork 900', 2, ['spin'], 0.68, [0.5, 2.5, 0.5], 'drill'),
+  def('flat10', 'Sidled 1080', 3, ['spin'], 0.78, [0, 3, 0], 'disc'),
+  def('backfull', 'Bakåtskruv', 1, ['back'], 0.54, [-1, 1, 0], 'none', 'hang'),
+  // With the weapon
+  def('grab3', 'Vapengrepp 360', 0, ['grab'], 0.44, [0, 1, 0], 'none', 'snap', 'grab'),
+  def('toss', 'Vapenkast', 1, ['grab'], 0.58, [1, 0, 0], 'none', 'hang', 'toss'),
+  def('grab7', 'Vapengrepp 720', 2, ['grab'], 0.62, [0, 2, 0], 'disc', 'snap', 'grab'),
+  def('tossrodeo', 'Rodeo med vapenkast', 3, ['grab'], 0.8, [-1.5, 1.5, 0.5], 'star', 'hang', 'toss'),
+  def('whirl3', 'Kulsnurr 360', 0, ['whirl'], 0.52, [1, 0, 0], 'none', 'steady', 'whirl'),
+  def('whirl7', 'Kulstorm 720', 2, ['whirl'], 0.74, [2, 0, 0], 'star', 'steady', 'whirl'),
 ];
+
+/** The steps of every line, from the first press in the air to the last. */
+export const LINES: Record<TrickLine, readonly string[]> = {
+  spin: ['shifty', 'flat3', 'cork5', 'flat7', 'cork9', 'flat10'],
+  front: ['front', 'screw', 'mctwist', 'seven', 'mctwist2'],
+  back: ['back', 'backfull', 'rodeo', 'rodeo2'],
+  grab: ['grab3', 'toss', 'grab7', 'tossrodeo'],
+};
+const BY_ID = new Map(TRICKS.map((t) => [t.id, t]));
+
+/** How much of a move has to be done when Vex touches down. */
+export const CLEAN = 0.7;
 
 /** Flow needed for each tier of moves. */
 export const FLOW_TIERS = [0, 26, 56, 84] as const;
@@ -106,9 +158,20 @@ export interface TrickResult {
   perfect: boolean;
 }
 
+/** What the player has done in the air and not landed yet. */
+export interface Tally {
+  count: number;
+  points: number;
+  /** The hardest one. */
+  top: number;
+}
+
 export class TrickDirector {
   /** 0..100. How well the dive is flowing. */
   flow = 0;
+  readonly air: Tally = { count: 0, points: 0, top: 0 };
+  /** The current move is one the player asked for. */
+  chosen = false;
   current: TrickDef | null = null;
   /** 0..1 through the current move. */
   progress = 0;
@@ -139,6 +202,36 @@ export class TrickDirector {
     this.grounded = 0;
     this.recent.length = 0;
     this.seen.clear();
+    this.chosen = false;
+    this.clearAir();
+  }
+
+  clearAir(): void {
+    this.air.count = this.air.points = this.air.top = 0;
+  }
+
+  /**
+   * The player asks for a move in the air. The harder ones open with flow, one tier ahead of what comes
+   * by itself, so there is always something to reach for. Null while the last one is still turning.
+   */
+  ask(line: TrickLine, dir: number): TrickResult | null {
+    if (this.current && this.progress < (this.chosen ? 0.6 : 0.3)) return null;
+    const ids = LINES[line];
+    const open = this.air.count > 0 ? this.tier + 1 : this.tier;
+    let step = Math.min(this.air.count, ids.length - 1);
+    while (step > 0 && BY_ID.get(ids[step])!.tier > open) step--;
+    if (this.current?.id === ids[step] && step > 0) step--;
+    const res = this.begin(BY_ID.get(ids[step])!, dir, false, 1);
+    this.chosen = true;
+    this.count(res);
+    return res;
+  }
+
+  /** Counts a move that has to be landed before it pays. */
+  count(res: TrickResult): void {
+    this.air.count++;
+    this.air.points += res.points;
+    this.air.top = Math.max(this.air.top, res.trick.tier);
   }
 
   /**
@@ -150,13 +243,16 @@ export class TrickDirector {
     if (head) this.climb += this.climb > 0 ? steps : 1;
     const pick = head ? this.nextFlip() : this.choose(trigger);
     if (!pick) return null;
+    return this.begin(pick, dir, perfect, head ? 1 + Math.min(15, this.climb - 1) * 0.1 : 1);
+  }
+
+  private begin(pick: TrickDef, dir: number, perfect: boolean, streak: number): TrickResult {
     const repeated = this.recent.includes(pick.id);
     const variety = repeated ? 0.5 : this.seen.has(pick.id) ? 1 : 1.5;
     const res = this.last;
     res.trick = pick;
     res.variety = variety;
     res.perfect = perfect;
-    const streak = head ? 1 + Math.min(15, this.climb - 1) * 0.1 : 1;
     res.points = Math.round((POINTS[pick.tier] * variety * streak * (perfect ? 1.5 : 1)) / 5) * 5;
 
     this.flow = Math.min(100, this.flow + GAIN[pick.tier] * variety * (perfect ? 1.6 : 1));
@@ -167,6 +263,7 @@ export class TrickDirector {
     this.current = pick;
     this.progress = 0;
     this.rushing = false;
+    this.chosen = false;
     this.dir = dir < 0 ? -1 : 1;
     this.serial++;
     return res;
@@ -202,13 +299,21 @@ export class TrickDirector {
     this.flow = Math.max(this.flow, Math.min(90, combo * 6));
   }
 
-  /** Touching down ends a move quickly instead of cutting it off. */
-  land(): void {
+  /** Touching down ends a move quickly instead of cutting it off. False: the player's own move was far from done. */
+  land(): boolean {
     if (this.current && !this.current.on.includes('roll')) this.rushing = true;
+    return !(this.chosen && this.current && this.progress < CLEAN);
+  }
+
+  /** The ground came too soon: what was in the air is lost, and half of the flow. */
+  spoil(): void {
+    this.flow *= 0.5;
+    this.clearAir();
   }
 
   hurt(): void {
     this.flow *= 0.35;
+    this.clearAir();
     this.climb = 0;
     this.current = null;
     this.progress = 0;

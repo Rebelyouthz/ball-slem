@@ -28,6 +28,11 @@ const KEYS = [
   'star', // stars in the eyes
   'dizzy', // spirals in the eyes
   'pinch', // > <
+  'heart', // hearts in the eyes
+  'coin', // coins in the eyes
+  'cross', // both eyes on the nose
+  'cheeks', // puffed out, holding the breath
+  'lick', // the tongue hangs out of a corner
 ] as const;
 type Key = (typeof KEYS)[number];
 const K = Object.fromEntries(KEYS.map((k, i) => [k, i])) as Record<Key, number>;
@@ -63,6 +68,19 @@ export const MOODS = {
   sleepy: mood({ lid: 0.58, smile: 0.25, width: 0.7 }),
   doze: mood({ lid: 1, smile: 0.35, width: 0.55, blush: 0.2 }),
   whistle: mood({ squint: 0.95, open: 0.24, round: 1, smile: 0, width: 0.4, blush: 0.35 }),
+  proud: mood({ brow: 0.8, raise: 0.8, squint: 1, smile: 1, width: 1.15, skew: 0.35, blush: 0.45 }),
+  cheeky: mood({ brow: 0.6, arch: 0.7, wink: 1, smile: 1, open: 0.3, width: 1.05, lick: 1, blush: 0.3 }),
+  evil: mood({ brow: 1, tilt: 1, lid: 0.32, pupil: 0.62, smile: 1, open: 0.72, width: 1.5, teeth: 1 }),
+  crosseyed: mood({ brow: 0.7, raise: 0.5, tilt: -0.3, eye: 1.2, pupil: 0.8, cross: 1, smile: -0.1, open: 0.3, width: 0.85, lick: 0.9 }),
+  love: mood({ brow: 0.5, raise: 0.8, eye: 1.2, heart: 1, smile: 1, open: 0.55, width: 1.1, tongue: 0.8, blush: 0.9 }),
+  rich: mood({ brow: 0.7, raise: 1, eye: 1.24, coin: 1, smile: 1, open: 0.85, width: 1.3, teeth: 0.45, tongue: 0.6 }),
+  rush: mood({ brow: 1, raise: 0.9, tilt: 0.2, eye: 1.08, pupil: 0.66, squint: 0.3, smile: 0.8, open: 1.05, width: 1.58, teeth: 0.5, tear: 0.6 }),
+  puffed: mood({ brow: 0.8, raise: 0.7, tilt: -0.2, eye: 1.16, pupil: 0.78, cheeks: 1, smile: 0, width: 0.34 }),
+  shiver: mood({ brow: 0.9, tilt: -0.85, lid: 0.16, pupil: 0.7, smile: -0.1, open: 0.3, width: 0.85, teeth: 1 }),
+  angry: mood({ brow: 1, tilt: 1, lid: 0.3, pupil: 0.8, smile: -0.7, open: 0.34, width: 1.05, teeth: 1, blush: 0.4 }),
+  shock: mood({ brow: 1, raise: 1, eye: 1.34, pupil: 0.4, smile: 0, open: 1.35, round: 0.85, width: 0.8 }),
+  sob: mood({ brow: 1, tilt: -1, squint: 0.45, eye: 1.05, smile: -1, open: 0.6, width: 1, tear: 1 }),
+  yum: mood({ brow: 0.5, raise: 0.6, squint: 0.35, smile: 1, width: 1.1, lick: 1, blush: 0.4 }),
 } satisfies Record<string, Float32Array>;
 export type Mood = keyof typeof MOODS;
 
@@ -148,6 +166,7 @@ export class VexFace {
     for (const side of SIDES) this.eye(ctx, side, side * span, lookX, lookY, side === -facing, col);
     this.brows(ctx, span, ridge, facing);
     this.mouth(ctx, facing);
+    this.lick(ctx, facing);
     this.drops(ctx, span);
     ctx.restore();
   }
@@ -210,8 +229,9 @@ export class VexFace {
     ctx.ellipse(x, EYE_Y - ry * 0.95, rx * 1.1, ry * 0.62, 0, 0, TAU);
     ctx.fill();
 
-    const gx = x + clamp(lookX * 0.52, -2.5, 2.5);
-    const gy = EYE_Y + 0.2 + clamp(lookY * 0.62, -2.7, 2.7);
+    const cross = clamp(v[K.cross], 0, 1);
+    const gx = x + clamp(lookX * 0.52, -2.5, 2.5) * (1 - cross) - side * 2.5 * cross;
+    const gy = EYE_Y + 0.2 + clamp(lookY * 0.62, -2.7, 2.7) * (1 - cross) + 1.3 * cross;
     const dizzy = v[K.dizzy];
     const star = clamp(v[K.star], 0, 1);
     if (dizzy > 0.5) this.spiral(ctx, x, EYE_Y, rx * 0.84, side);
@@ -230,6 +250,14 @@ export class VexFace {
         star5(ctx, gx, gy, 4.3 * star, this.time * 1.4 * side);
         ctx.fill();
       }
+      const heart = clamp(v[K.heart], 0, 1);
+      if (heart > 0.05) {
+        ctx.fillStyle = '#ff4d78';
+        heartShape(ctx, gx, gy, 3.5 * heart * (1 + Math.sin(this.time * 9) * 0.1));
+        ctx.fill();
+      }
+      const coin = clamp(v[K.coin], 0, 1);
+      if (coin > 0.05) this.coin(ctx, gx, gy, 3.9 * coin);
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(gx + 1, gy - 1.4, 1.05, 0, TAU);
@@ -268,6 +296,21 @@ export class VexFace {
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  /** A gold coin that turns around its upright axis. */
+  private coin(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+    const w = Math.abs(Math.cos(this.time * 5)) * 0.7 + 0.3;
+    ctx.fillStyle = '#b86a08';
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * w, r, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#ffcf40';
+    ctx.beginPath();
+    ctx.ellipse(x - 0.3, y - 0.2, r * w * 0.86, r * 0.86, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#b86a08';
+    ctx.fillRect(x - 0.6 * w, y - r * 0.5, 1.2 * w, r);
   }
 
   private spiral(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, side: number): void {
@@ -324,6 +367,22 @@ export class VexFace {
     const y = 6.4;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
+    const cheeks = clamp(v[K.cheeks], 0, 1);
+    if (cheeks > 0.04) {
+      // Full of air: two bulges in the light of the skin, and hardly a mouth between them.
+      ctx.lineWidth = 1.7;
+      for (const side of SIDES) {
+        const cx = side * (6.6 + Math.sin(this.time * 6) * 0.3);
+        ctx.fillStyle = `rgba(214, 255, 236, ${(0.34 * cheeks).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, y - 0.4, 5 * cheeks, 4.5 * cheeks, 0, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx, y - 0.4, 5 * cheeks, 4.5 * cheeks, 0, side > 0 ? -1.2 : Math.PI - 1.25, side > 0 ? 1.25 : Math.PI + 1.2);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 2;
+    }
 
     if (v[K.wave] > 0.4 && open < 0.3) {
       ctx.beginPath();
@@ -402,6 +461,34 @@ export class VexFace {
     ctx.stroke();
   }
 
+  /** The tongue out of the corner of the mouth, on the side Vex faces. It sways a little by itself. */
+  private lick(ctx: CanvasRenderingContext2D, facing: number): void {
+    const out = clamp(this.at[K.lick], 0, 1);
+    if (out < 0.08) return;
+    const w = 5 * clamp(this.at[K.width], 0.25, 1.6);
+    const smile = clamp(this.at[K.smile], -1, 1);
+    ctx.save();
+    ctx.translate(facing * w * 0.42, 7.4 + smile * 1.1 + clamp(this.at[K.open], 0, 1) * 2.4);
+    ctx.rotate(-facing * (0.34 + Math.sin(this.time * 7) * 0.12));
+    const long = 6.2 * out;
+    ctx.fillStyle = '#ff6f8c';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2.4, 0);
+    ctx.bezierCurveTo(-3, long * 0.9, -1.8, long * 1.2, 0, long * 1.2);
+    ctx.bezierCurveTo(1.8, long * 1.2, 3, long * 0.9, 2.4, 0);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(150, 22, 58, 0.75)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(0, 0.4);
+    ctx.lineTo(0, long * 0.75);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   private drops(ctx: CanvasRenderingContext2D, span: number): void {
     const sweat = clamp(this.at[K.sweat], 0, 1);
     const tear = clamp(this.at[K.tear], 0, 1);
@@ -435,6 +522,13 @@ function drop(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): v
   ctx.quadraticCurveTo(x - r * 1.25, y, x, y - r * 1.9);
   ctx.fill();
   ctx.stroke();
+}
+
+function heartShape(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x, y + r);
+  ctx.bezierCurveTo(x - r * 1.7, y - r * 0.1, x - r * 0.9, y - r * 1.25, x, y - r * 0.42);
+  ctx.bezierCurveTo(x + r * 0.9, y - r * 1.25, x + r * 1.7, y - r * 0.1, x, y + r);
 }
 
 export function star5(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number): void {

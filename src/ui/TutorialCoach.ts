@@ -20,6 +20,8 @@ export type TutorialStepId =
   | 'tut_shaft_beetle'
   | 'tut_shaft_landing'
   | 'tut_shaft_gear'
+  | 'tut_air_trick'
+  | 'tut_whirl'
   | 'tut_shaft_secret'
   | 'tut_home_pit'
   | 'tut_shaft_door';
@@ -138,6 +140,20 @@ const STEPS: Record<TutorialStepId, Step> = {
     min: 0.8,
     max: 12,
     text: () => 'De går fram och tillbaka längs skenan. Vänta tills hjulet vänder och släpp dig förbi. Ett bett tar nästan allt du har.',
+  },
+  tut_air_trick: {
+    title: 'Trick i luften',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => `${key('jump')} en gång till i luften. Spaken framåt, bakåt, upp eller i mitten väljer trick. Landa med tricket klart så får du plasma.`,
+  },
+  tut_whirl: {
+    title: 'Kulsnurr',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => `${key('whirl')} ett helt varv, så skjuter du åt alla håll på en gång.`,
   },
   tut_shaft_beetle: {
     title: 'Taggar på ryggen',

@@ -1,7 +1,7 @@
 import type { Mood } from './Face';
 
 /** What Vex does when nothing happens. */
-export type IdleAct = 'look' | 'yawn' | 'stretch' | 'hum' | 'twirl' | 'smile' | 'bubble' | 'doze';
+export type IdleAct = 'look' | 'yawn' | 'stretch' | 'hum' | 'twirl' | 'smile' | 'bubble' | 'sneeze' | 'lick' | 'toss' | 'doze';
 
 const TIME: Record<IdleAct, number> = {
   look: 2.8,
@@ -11,9 +11,12 @@ const TIME: Record<IdleAct, number> = {
   twirl: 1.25,
   smile: 1.7,
   bubble: 2.7,
+  sneeze: 2.4,
+  lick: 2,
+  toss: 1.5,
   doze: 9,
 };
-const PICKS: readonly IdleAct[] = ['look', 'yawn', 'stretch', 'hum', 'twirl', 'smile', 'bubble'];
+const PICKS: readonly IdleAct[] = ['look', 'yawn', 'stretch', 'hum', 'twirl', 'smile', 'bubble', 'sneeze', 'lick', 'toss'];
 const FIRST = 2;
 const SLEEPY = 22;
 
@@ -42,6 +45,8 @@ export class IdleLife {
   twirl = 0;
   /** Radius of the gel bubble, 0..1. Above 1 it has burst. */
   bubble = 0;
+  /** 0..1 through throwing the weapon up and catching it again. */
+  toss = 0;
 
   private wait = FIRST;
   private awake = 0;
@@ -95,7 +100,7 @@ export class IdleLife {
     this.t = 0;
     this.mood = null;
     this.looks = false;
-    this.gazeX = this.gazeY = this.stretch = this.sway = this.twirl = this.bubble = 0;
+    this.gazeX = this.gazeY = this.stretch = this.sway = this.twirl = this.bubble = this.toss = 0;
   }
 
   private look(x: number, y: number): void {
@@ -147,6 +152,27 @@ export class IdleLife {
         this.look(0.4, t < burst ? 0.5 : -0.6);
         break;
       }
+      case 'sneeze': {
+        // Twice nearly, and then it comes.
+        const burst = 0.66;
+        const draw = t < burst ? Math.max(0, Math.sin((t / burst) * Math.PI * 3)) * (0.4 + t) : 0;
+        this.mood = t < burst ? (draw > 0.35 ? 'yawn' : 'crosseyed') : t < 0.8 ? 'hurt' : 'content';
+        this.stretch = t < burst ? draw * 0.13 : t < 0.8 ? Math.sin(((t - burst) / 0.14) * Math.PI) * -0.3 : 0;
+        this.sway = t > burst && t < 0.82 ? 1.3 * Math.sin(((t - burst) / 0.16) * Math.PI) : 0;
+        this.look(0.2, t < burst ? -0.7 * draw : 0.6);
+        break;
+      }
+      case 'lick':
+        this.mood = t < 0.78 ? 'yum' : 'content';
+        this.look(Math.sin(t * Math.PI * 4) * 0.8, 0.5);
+        this.sway = Math.sin(t * Math.PI * 4) * 0.25;
+        break;
+      case 'toss':
+        this.toss = Math.min(1, t / 0.86);
+        this.mood = t < 0.8 ? 'wow' : 'proud';
+        this.look(0.35, t < 0.12 ? 0 : t < 0.78 ? -1 : 0.2);
+        this.stretch = t < 0.14 ? -0.08 : t > 0.8 ? -0.09 * Math.sin(((t - 0.8) / 0.2) * Math.PI) : 0.05;
+        break;
       case 'doze':
         this.mood = t < 0.08 ? 'sleepy' : 'doze';
         this.stretch = -0.07 * hold(t, 0.1, 0.95) + Math.sin(t * Math.PI * 9) * 0.035;

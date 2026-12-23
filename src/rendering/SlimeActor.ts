@@ -174,6 +174,7 @@ export class SlimeActor {
     s.weaponRecoil = Math.max(0, s.weaponRecoil - dt * 5);
     if (s.trick) {
       s.trickT += dt / s.trick.time;
+      if (s.trick.gun === 'whirl') s.aimAngle = s.trickDir * Math.min(1, s.trickT) * s.trick.roll * Math.PI * 2;
       if (s.trickT >= 1) s.trick = null;
     }
     this.body.updateMembrane(Math.min(dt, 1 / 60), s);

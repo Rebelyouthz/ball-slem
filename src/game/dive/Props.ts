@@ -366,7 +366,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
   } else if (pr.type === 'chest_wood') {
     // Every chest gets its own reward screen, the wooden ones too.
     pr.opened = true;
-    feel(sim, 'joy', 0.9);
+    feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
     saveStore.data.totalChestsOpened = (saveStore.data.totalChestsOpened || 0) + 1;
@@ -398,7 +398,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     }
     rpg.keys -= reqKeys;
     pr.opened = true;
-    feel(sim, 'joy', 0.9);
+    feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
     rpg.runLockedChestsOpened++;

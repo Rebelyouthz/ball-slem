@@ -1,0 +1,197 @@
+import { sfx } from '../../audio/AudioEngine';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { achievements } from '../../platform/Achievements';
+import { cam } from '../../rendering/Camera2D';
+import { TIER_COLORS } from '../../rendering/vex/shared';
+import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
+import { coach } from '../../ui/TutorialCoach';
+import type { GameSimulation } from '../GameSimulation';
+import { timeToHit } from '../Timing';
+import type { TrickLine, TrickResult } from '../Tricks';
+import { feel, impulseSquish, trick } from './Moves';
+import { addFever, checkComboMilestones } from './Rewards';
+import { sprayAround } from './Slime';
+import type { Stats } from './Types';
+import { fireEquippedCyberWeapon, type WeaponKind } from './Weapons';
+
+const TAU = Math.PI * 2;
+/** Closer to the ground than this a press is for the landing, not for a move that cannot be finished. */
+const TOO_LATE = 0.2;
+
+/** Shots around in one turn. The heavy weapons fill the circle with fewer. */
+const RING: Record<WeaponKind, number> = { pistol: 14, shotgun: 8, smart: 7, railgun: 8, graviton: 4, monowire: 3, saw: 8 };
+export const WHIRL = { cost: 16, wait: 2.4 } as const;
+
+/** Which family of moves the left stick asks for. */
+export function lineFor(moveX: number, moveY: number, vx: number): TrickLine {
+  if (moveY < -0.5 && Math.abs(moveX) < 0.6) return 'grab';
+  if (moveY > 0.5 && Math.abs(moveX) < 0.6) return 'back';
+  if (Math.abs(moveX) < 0.25) return 'spin';
+  return Math.abs(vx) > 60 && moveX * vx < 0 ? 'back' : 'front';
+}
+
+/** Something solid is so close below that there is no time for a move. */
+function landsSoon(sim: GameSimulation): boolean {
+  const p = sim.player;
+  if (p.vy <= 0) return false;
+  return sim.platforms.some(
+    (o) => !o.broken && !o.slack && p.x > o.x - p.r && p.x < o.x + o.w + p.r && o.y > p.y && timeToHit(o.y - p.y - p.r, p.vy) <= TOO_LATE
+  );
+}
+
+/** Nothing else to do with the button in the air: a move of the player's own. It pays when it is landed. */
+export function airTrick(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  if (p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
+  const line = lineFor(input.moveX, input.moveY, p.vx);
+  const first = sim.tricks.air.count === 0;
+  const res = sim.tricks.ask(line, Math.abs(p.vx) > 40 ? p.vx : p.facing);
+  if (!res) return;
+  p.jumpBuffer = 0;
+  // Turning takes a little out of the fall, once.
+  if (first && p.vy > 0) p.vy *= 0.78;
+  impulseSquish(sim, 0.8, 1.24);
+  sprayAround(sim, 4 + res.trick.tier * 2, 150 + res.trick.tier * 25, 2.4);
+  show(sim, res);
+  coach.completeIfActive('tut_air_trick');
+  if (input.isHeld('fire')) startRing(sim, stats, res, 0.5);
+}
+
+function show(sim: GameSimulation, res: TrickResult): void {
+  const p = sim.player;
+  const { trick: move } = res;
+  const n = sim.tricks.air.count;
+  saveStore.recordTrick(move.id);
+  sfx.playTrick(Math.min(3, move.tier + (n > 2 ? 1 : 0)) as 0 | 1 | 2 | 3, false, p.x);
+  fx.spawnText(p.x, p.y + 52, n > 1 ? `${move.name} +${n - 1}` : move.name, TIER_COLORS[move.tier], 14 + move.tier * 2);
+  if (move.tier >= 2) cam.kickZoom(1.015 + move.tier * 0.005);
+}
+
+/** Vex touches down. Moves that were finished are paid out, one that was not costs the whole lot. */
+export function landTricks(sim: GameSimulation): void {
+  const { tricks } = sim;
+  const clean = tricks.land();
+  if (tricks.air.count === 0) return;
+  if (clean) return payTricks(sim);
+  const p = sim.player;
+  tricks.spoil();
+  p.vx *= 0.45;
+  feel(sim, 'crosseyed', 0.8);
+  impulseSquish(sim, 1.7, 0.46);
+  sfx.playSquish(0.7, 0.5, p.x);
+  cam.addTrauma(0.2);
+  input.rumble(0.4, 0.2, 90);
+  fx.spawnText(p.x, p.y - 42, 'Slarvig landning', '#ff8a5a', 15);
+}
+
+/** Safe again: on a floor, on a head or on the line. */
+export function payTricks(sim: GameSimulation): void {
+  const { air } = sim.tricks;
+  if (air.count === 0) return;
+  const p = sim.player;
+  const { count, top } = air;
+  const points = Math.round((air.points * (1 + (count - 1) * 0.25)) / 5) * 5;
+  sim.tricks.clearAir();
+  sim.score += points * (rpg.feverTimer > 0 ? 2 : 1);
+  // What pays for the shots of the next one.
+  rpg.addPlasma(4 * count + 4 * top);
+  addFever(sim, 2 * count + 3 * top);
+  if (sim.combo > 0) sim.comboTimer = sim.stats.comboDur;
+  if (count >= 2 || top >= 2) {
+    sim.combo++;
+    sim.comboTimer = sim.stats.comboDur;
+    sim.maxCombo = Math.max(sim.maxCombo, sim.combo);
+    checkComboMilestones(sim);
+  }
+  if (count >= 3) achievements.unlock('ach_air3');
+  if (top === 3) achievements.unlock('ach_top_trick');
+  const color = TIER_COLORS[Math.min(3, top + (count > 2 ? 1 : 0))];
+  feel(sim, top >= 2 || count > 2 ? 'proud' : 'cheeky', 0.7);
+  fx.spawnText(p.x, p.y - 46, count > 1 ? `Satt! ${count} i rad +${points}` : `Satt! +${points}`, color, 15 + Math.min(6, count + top));
+  if (top < 2 && count < 3) return;
+  fx.spawnShockwave(p.x, p.y + p.r * 0.6, color, 84 + top * 14, 0.3);
+  fx.spawnParticles(p.x, p.y + p.r * 0.6, 8 + top * 5, color, 240, 3.2, 260, false, -Math.PI / 2, 2, true);
+  input.rumble(0.2 + top * 0.08, 0.4, 80);
+}
+
+/** The aim was whirled around: Vex goes with it and shoots in every direction. */
+export function whirl(sim: GameSimulation, stats: Stats, dir: number): void {
+  const p = sim.player;
+  if (p.whirlCd > 0 || p.ring > 0 || p.meteorSlamActive || sim.home) return;
+  if (!rpg.usePlasma(WHIRL.cost)) return;
+  if (p.grappleActive) {
+    // On the line the line does the carrying.
+  } else if (p.onGround) {
+    p.vy = -stats.jumpVel * 0.62;
+    p.onGround = false;
+    p.groundPlat = null;
+    p.coyoteTimer = 0;
+  } else p.vy = Math.min(p.vy, 60);
+  p.whirlCd = WHIRL.wait;
+  p.facing = dir;
+  const res = trick(sim, 'whirl');
+  if (!res) return;
+  sim.tricks.dir = dir;
+  if (!p.onGround && !p.grappleActive) sim.tricks.count(res);
+  coach.completeIfActive('tut_whirl');
+  achievements.unlock('ach_whirl');
+  impulseSquish(sim, 1.3, 0.78);
+  sprayAround(sim, 12, 260, 3);
+  feel(sim, 'evil', res.trick.time + 0.2);
+  sfx.playSwoosh(0.9, p.x);
+  cam.kickZoom(1.03);
+  cam.chroma = Math.max(cam.chroma, 0.4);
+  fx.spawnShockwave(p.x, p.y, TIER_COLORS[res.trick.tier], 130, 0.36);
+  startRing(sim, stats, res, 0.8);
+}
+
+/** Shots all the way around for as long as the move takes. */
+function startRing(sim: GameSimulation, stats: Stats, res: TrickResult, damage: number): void {
+  const p = sim.player;
+  const { trick: move } = res;
+  if (move.gun === 'toss') return;
+  const turns = Math.max(1, Math.round(Math.abs(move.roll) + Math.abs(move.twist)));
+  if (move.gun !== 'whirl' && !rpg.usePlasma(WHIRL.cost * 0.6)) return;
+  p.ring = p.ringTime = move.time * 0.92;
+  p.ringTurns = Math.min(2, turns);
+  p.ringFrom = p.aimAngle;
+  p.ringShots = 0;
+  p.ringDamage = damage;
+  p.fireCdTimer = Math.max(p.fireCdTimer, p.ring + stats.fireInterval);
+}
+
+/** Radians off a shot around may bend to hit what is there. Half the gap to its neighbour, so nothing slips through. */
+function snap(sim: GameSimulation, angle: number, cone: number): number {
+  const p = sim.player;
+  let best = cone;
+  const look = (x: number, y: number) => {
+    if (Math.hypot(x - p.x, y - p.y) > 520) return;
+    let d = Math.atan2(y - p.y, x - p.x) - angle;
+    d -= Math.round(d / TAU) * TAU;
+    if (Math.abs(d) < Math.abs(best)) best = d;
+  };
+  for (const e of sim.enemies) if (!e.dead) look(e.x, e.y);
+  if (sim.activeBoss) look(sim.activeBoss.x, sim.activeBoss.y);
+  return best === cone ? angle : angle + best;
+}
+
+/** One step of the shots around. The weapon points where the next one goes. */
+export function shootAround(sim: GameSimulation, dt: number, stats: Stats): void {
+  const p = sim.player;
+  if (p.whirlCd > 0) p.whirlCd -= dt;
+  if (p.ring <= 0) return;
+  p.ring -= dt;
+  const done = Math.min(1, 1 - p.ring / p.ringTime);
+  const { dir } = sim.tricks;
+  const whole = RING[stats.sw.weaponKind] * p.ringTurns;
+  const angleOf = (part: number) => p.ringFrom + dir * part * p.ringTurns * TAU;
+  while (p.ringShots < whole && p.ringShots / whole <= done) {
+    const a = angleOf(p.ringShots / whole);
+    p.aimAngle = snap(sim, a, (TAU / RING[stats.sw.weaponKind]) * 0.5);
+    fireEquippedCyberWeapon(sim, stats, { damage: p.ringDamage, loud: p.ringShots % 3 === 0 });
+    p.ringShots++;
+  }
+  p.aimAngle = angleOf(done);
+}
