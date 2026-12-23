@@ -77,7 +77,7 @@ export class HintArt {
    */
   landing(ctx: CanvasRenderingContext2D, sim: GameSimulation, rx: number, ry: number): void {
     const p = sim.player;
-    const danger = dropDanger(p.drop);
+    const danger = dropDanger(p.drop, sim.stats.perks.fallReach);
     if (sim.mode !== 'playing' || danger <= 0 || p.vy <= 0) return;
     const hot = danger >= 1;
     ctx.save();
@@ -104,12 +104,12 @@ export class HintArt {
     }
     if (!floor) return;
     // Will it be far enough by then to need the button?
-    if (p.drop + (floor.y - ry - p.r) < DROP.soft || floor.patch?.kind === 'water') return;
+    if (p.drop + (floor.y - ry - p.r) < DROP.soft * sim.stats.perks.fallReach || floor.patch?.kind === 'water') return;
     const left = timeToHit(floor.y - ry - p.r, p.vy);
     if (left > 0.5) return;
     const near = 1 - left / 0.5;
     const spot = left <= SPOT_ON;
-    const now = left <= sim.stats.timedWindow;
+    const now = left <= sim.stats.landWindow;
     const color = spot ? GRADES[3].color : now ? GRADES[2].color : '#ff5a78';
     const y = floor.y - 2;
     const gap = p.r * 0.8 + (1 - near) * 78;

@@ -10,6 +10,7 @@ import './styles/hud.css';
 import './styles/home.css';
 import './styles/title.css';
 import './styles/lab.css';
+import './styles/tree.css';
 import './styles/quests.css';
 import './styles/codex.css';
 import './styles/settings.css';

@@ -71,9 +71,9 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   const g = GRADES[grade];
   const timed = grade >= 2;
 
-  p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+  p.airLeft = stats.airJumps;
   p.meteorSlamActive = false;
-  p.wallKicked = false;
+  p.kicks = 0;
   p.jumpBuffer = 0;
   p.onGround = false;
   p.invulnTimer = Math.max(p.invulnTimer, head.big ? 0.42 : 0.25);
@@ -82,7 +82,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   const move = trick(sim, timed ? 'perfect' : 'stomp', timed, g.climb);
   const row = sim.tricks.climb;
   // Every head in a row throws a little higher, so there is air for the bigger flips.
-  throwUp(sim, stats.jumpVel * g.up * head.spring * (1 + Math.min(8, row - 1) * 0.025));
+  throwUp(sim, stats.jumpVel * g.up * head.spring * (timed ? stats.perks.spring : 1) * (1 + Math.min(8, row - 1) * 0.025));
 
   saveStore.data.totalFlips = (saveStore.data.totalFlips || 0) + 1;
   sim.combo += g.combo;

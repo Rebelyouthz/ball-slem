@@ -19,17 +19,18 @@ export const DROP = {
 /** Seconds that have to pass between two presses, or the second does not count: hammering is no timing. */
 export const HAMMER = 0.36;
 
-/** What a landing costs that was not timed. Just past the limit it stings, a few rows further it is a crash. */
-export function crashDamage(drop: number, depth: number): number {
-  const over = drop - DROP.soft;
+/** What a landing costs that was not timed. Just past the limit it stings, a few rows further it is a crash. `reach` is how much further Vex can fall than in the beginning. */
+export function crashDamage(drop: number, depth: number, reach = 1): number {
+  const over = drop - DROP.soft * reach;
   if (over <= 0) return 0;
   return (34 + over * 0.62) * (1 + depth * 0.0004);
 }
 
 /** 0 safe, 1 at the limit, up to 2: how far into danger a fall is, for everything that shows it. */
-export function dropDanger(drop: number): number {
-  if (drop <= DROP.warn) return 0;
-  return Math.min(2, (drop - DROP.warn) / (DROP.soft - DROP.warn));
+export function dropDanger(drop: number, reach = 1): number {
+  const warn = DROP.warn * reach;
+  if (drop <= warn) return 0;
+  return Math.min(2, (drop - warn) / (DROP.soft * reach - warn));
 }
 
 /** 0 no try, 2 in time, 3 right on the ground. `brace` is what is left of the press, out of `window`. */

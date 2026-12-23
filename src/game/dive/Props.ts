@@ -335,6 +335,16 @@ export function detonateTNT(sim: GameSimulation, prop: WorldProp): void {
   }
 }
 
+/** What a chest pays. With luck it is twice as much. */
+function chestGold(sim: GameSimulation, pr: WorldProp, base: number): number {
+  const lucky = Math.random() < sim.stats.perks.luck;
+  if (lucky) {
+    fx.spawnText(pr.x, pr.y - 52, 'Tur! Dubbelt guld', '#ffe28a', 18);
+    fx.spawnShockwave(pr.x, pr.y, '#ffd257', 120, 0.34);
+  }
+  return awardGold(sim, base * (lucky ? 2 : 1));
+}
+
 export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
   if (pr.broken || pr.opened || pr.type === 'remains') return;
   const stats = rpg.getStats();
@@ -380,9 +390,9 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     sfx.playGem(pr.x);
     cam.addTrauma(0.22);
     fx.spawnParticles(pr.x, pr.y - 10, 14, '#fde047', 200, 4, 240, false, null, Math.PI * 2, true);
-    const bonusGold = awardGold(sim, GOLD.woodChest(sim.depth));
+    const bonusGold = chestGold(sim, pr, GOLD.woodChest(sim.depth));
     const bonusGems = Math.max(3, Math.round(3 * stats.gemMult));
-    const gotKey = Math.random() < 0.24;
+    const gotKey = Math.random() < (stats.perks.mode.pocket === 'pm_chest' ? 0.5 : 0.24);
     if (gotKey) rpg.keys += 1;
     rpg.gems += bonusGems;
     rpg.heal(HP.woodChest);
@@ -419,7 +429,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     addFever(sim, pr.type === 'chest_mythic' ? 35 : 20);
 
     if (pr.type === 'chest_gold') {
-      const bonusGold = awardGold(sim, GOLD.goldChest(sim.depth));
+      const bonusGold = chestGold(sim, pr, GOLD.goldChest(sim.depth));
       rpg.heal(HP.chest);
       const rel = rpg.grantRandomRelic();
       announceGoldChest({ gold: bonusGold, hp: HP.chest, relic: rel });
@@ -428,7 +438,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       const shards = Math.max(SHARDS.mythicChest, Math.round(SHARDS.mythicChest * stats.sw.shardRewardMult * diff.shardMult));
       sim.runShardsEarned += shards;
       saveStore.addCoreShards(shards);
-      const bonusGold = awardGold(sim, GOLD.mythicChest);
+      const bonusGold = chestGold(sim, pr, GOLD.mythicChest);
       const rel = rpg.grantRandomRelic();
       rpg.heal(rpg.maxHp);
       saveStore.save();
@@ -440,7 +450,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       const shards = Math.max(SHARDS.cyberChest, Math.round(SHARDS.cyberChest * stats.sw.shardRewardMult * diff.shardMult));
       sim.runShardsEarned += shards;
       saveStore.addCoreShards(shards);
-      const bonusGold = awardGold(sim, GOLD.cyberChest);
+      const bonusGold = chestGold(sim, pr, GOLD.cyberChest);
       saveStore.save();
       if (bp) {
         rpg.runBlueprintsFound.push(bp.name);

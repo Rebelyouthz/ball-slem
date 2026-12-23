@@ -19,9 +19,29 @@ import { throwUp } from './HeadBounce';
 import { trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { addFever, awardGold, gainXP } from './Rewards';
-import type { Stats } from './Types';
+import type { Enemy } from '../../world/Entities';
+import type { Projectile, Stats } from './Types';
 import { fireChainLightning } from './Weapons';
 import { hasFilm, heartHeal } from '../../rpg/Vitality';
+
+/** Off an enemy and on to the next one, or just up and away when there is none. */
+function glance(sim: GameSimulation, pj: Projectile): void {
+  const speed = Math.hypot(pj.vx, pj.vy);
+  let best: Enemy | null = null;
+  let least = 300;
+  for (const e of sim.enemies) {
+    if (e.dead || e === pj.last) continue;
+    const d = Math.hypot(e.x - pj.x, e.y - pj.y);
+    if (d >= least) continue;
+    least = d;
+    best = e;
+  }
+  if (best && least > 1) {
+    pj.vx = ((best.x - pj.x) / least) * speed;
+    pj.vy = ((best.y - pj.y) / least) * speed;
+  } else pj.vy *= -1;
+  pj.life = Math.max(pj.life, 0.5);
+}
 
 export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
@@ -100,6 +120,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       if (pj.fromPlayer) tryCrackSecretWall(sim, pj.x < W / 2 ? 'L' : 'R', pj.y);
       if (pj.bounces > 0) {
         pj.bounces--;
+        pj.last = undefined;
         pj.vx *= -1;
         pj.x = Math.max(SHAFT_L + pj.r, Math.min(SHAFT_R - pj.r, pj.x));
       } else {
@@ -111,7 +132,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     if (pj.fromPlayer) {
       let hit = false;
       for (const e of sim.enemies) {
-        if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
+        if (!e.dead && e !== pj.last && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
           // Riot Mech blocks front pellets unless Graviton/Saw/flanked.
           if (e.type === 'mech' && pj.kind === 'pellet' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
             sfx.playArmorClang(e.x);
@@ -145,7 +166,9 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             break;
           } else if (pj.bounces > 0) {
             pj.bounces--;
-            pj.vy *= -1;
+            pj.last = e;
+            glance(sim, pj);
+            break;
           }
         }
       }

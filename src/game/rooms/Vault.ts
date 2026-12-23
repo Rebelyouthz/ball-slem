@@ -127,7 +127,7 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
   const s = v.stones[i];
   p.y = v.floor.y - STONE_H - p.r - 1;
   throwUp(sim, sim.stats.jumpVel * 0.92);
-  p.doubleJumpsLeft = sim.stats.hasDoubleJump ? 1 : 0;
+  p.airLeft = sim.stats.airJumps;
   p.meteorSlamActive = false;
   trick(sim, 'stomp');
   s.glow = 1;

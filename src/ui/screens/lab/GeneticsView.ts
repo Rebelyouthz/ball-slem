@@ -1,103 +1,320 @@
 import { sfx } from '../../../audio/AudioEngine';
 import { saveStore } from '../../../rpg/SaveStore';
-import { META_UPGRADES, MetaUpgradeDef } from '../../../rpg/catalog/MetaUpgrades';
+import { BRANCHES, BranchDef, BranchId, META_UPGRADES, MetaUpgradeDef, branchOf, upgradeById } from '../../../rpg/catalog/MetaUpgrades';
 import { readSheet, sheetWithMeta } from '../../../rpg/VexSheet';
 import { art } from '../../Art';
-import { heading, pips, price, statRow } from '../../html';
+import { offerButton, price, statRow } from '../../html';
 import { icon, say } from '../../Icons';
-import { buyMeta, metaOffer } from '../../LabEconomy';
+import { buyMeta, metaMissing, metaOffer } from '../../LabEconomy';
 import { LabView, mountDoll } from './LabView';
+import { Pod, PodState, Veins } from './Veins';
 
-const COLUMNS: readonly { id: MetaUpgradeDef['category']; title: string; art: string; color: string }[] = [
-  { id: 'mobility', title: 'Rörelse och vapen', art: 'thr_tendons', color: '#5fd9f5' },
-  { id: 'vitality', title: 'Kropp', art: 'cur_life', color: '#ff7a86' },
-  { id: 'economy', title: 'Byte', art: 'cur_gold', color: '#ffcb52' },
-];
+const inBranch = (b: BranchId) => META_UPGRADES.filter((m) => m.branch === b);
+const canGrow = (m: MetaUpgradeDef) => {
+  const o = metaOffer(m);
+  return !!o.price && o.affordable;
+};
 
-/** Permanent upgrades. Vex acts out the one in focus and the numbers show what it changes. */
+function stateOf(m: MetaUpgradeDef): PodState {
+  if (!saveStore.getMetaLevel(m.id)) return saveStore.metaOpen(m) ? 'open' : 'locked';
+  return m.mode && saveStore.modeOf(m.branch) !== m.id ? 'asleep' : 'alive';
+}
+
+/** The levels as pieces of a ring, with the grown ones lit. */
+function ring(lvl: number, max: number): string {
+  const gap = max > 1 ? 9 : 0;
+  const step = 360 / max;
+  const parts = Array.from({ length: max }, (_, i) => {
+    const a = i * step + gap / 2;
+    const b = (i + 1) * step - gap / 2;
+    return `transparent ${a}deg, ${i < lvl ? 'var(--accent)' : 'var(--ring-off)'} ${a}deg ${b}deg, transparent ${b}deg`;
+  });
+  return `conic-gradient(from ${max > 1 ? 0 : 180}deg, ${parts.join(', ')})`;
+}
+
+/**
+ * The tree. Six branches that gold makes grow, and at the tip of each one three ways to play. Vex
+ * acts out the pod that is chosen, and the numbers show what it would change.
+ */
 export class GeneticsView extends LabView {
-  private focused = '';
+  private chosen = '';
+  /** Bought just now, so the strand to it grows. */
+  private fresh = '';
+  private veins = new Map<BranchId, Veins>();
+  private seen = new Set<BranchId>();
+  private time = 0;
+  /** Where the sheet is on its way to by itself, so what it passes is not taken for a choice. */
+  private bound: BranchId | '' = '';
+  private watch: (ResizeObserver | IntersectionObserver)[] = [];
+  private calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  private get def(): MetaUpgradeDef {
+    return upgradeById(this.chosen) ?? META_UPGRADES[0];
+  }
 
   html(): string {
+    if (!this.chosen) this.chosen = this.bestIn(META_UPGRADES).id;
     return `
-      <div class="lab-split">
-        <section class="stage stage--slim plate">
+      <div class="lab-tree">
+        <nav class="twigs" aria-label="Grenar">${BRANCHES.map((b) => this.chip(b)).join('')}</nav>
+        <div class="tree" id="lab-meta-grid" data-ref="tree" data-keep="tree" role="region" aria-label="Trädet" tabindex="-1">
+          ${BRANCHES.map((b) => this.branch(b)).join('')}
+        </div>
+        <section class="graft plate" style="--accent:${branchOf(this.def.branch).color}" data-ref="graft">
           <div class="stage__canvas"></div>
-          <ul class="sheet" data-ref="sheet"></ul>
-        </section>
-        <section class="gene scroll" id="lab-meta-grid">
-          ${COLUMNS.map(
-            (c) => `<div class="gene__col" style="--accent:${c.color}">${heading(art(c.art), c.title)}
-              ${META_UPGRADES.filter((m) => m.category === c.id).map((m) => this.card(m)).join('')}</div>`
-          ).join('')}
+          <div class="graft__text scroll" data-ref="detail" aria-live="polite">${this.detail()}</div>
+          <div class="graft__buy" data-ref="buy">${this.button()}</div>
         </section>
       </div>`;
   }
 
-  private card(m: MetaUpgradeDef): string {
+  // ---------------------------------------------------------------- Pieces
+  private chip(b: BranchDef): string {
+    const all = inBranch(b.id);
+    const got = all.reduce((n, m) => n + saveStore.getMetaLevel(m.id), 0);
+    const total = all.reduce((n, m) => n + m.maxLevel, 0);
+    const here = b.id === this.def.branch;
+    return `<button type="button" class="twig" style="--accent:${b.color};--v:${(got / total).toFixed(3)}" data-act="branch" data-arg="${b.id}" data-nav="twig-${b.id}"${here ? ' aria-current="true"' : ''} aria-label="${b.name}, ${got} av ${total} nivåer">
+      <span class="twig__art">${art(b.art)}${all.some(canGrow) ? '<i class="tab__dot"></i>' : ''}</span><span class="twig__name">${b.name}</span></button>`;
+  }
+
+  private branch(b: BranchDef): string {
+    const all = inBranch(b.id);
+    const last = Math.max(...all.map((m) => m.at[0]));
+    return `<section class="branch" style="--accent:${b.color};--steps:${last + 1}" data-branch="${b.id}" aria-label="${b.name}">
+      <header class="branch__head"><b>${b.name}</b><span>${b.about}</span></header>
+      <div class="branch__bed">
+        <canvas class="branch__veins" aria-hidden="true"></canvas>
+        <span class="branch__tray" style="--s:${last}"><em>En i taget</em></span>
+        ${all.map((m) => this.pod(m)).join('')}
+      </div>
+    </section>`;
+  }
+
+  private pod(m: MetaUpgradeDef): string {
     const lvl = saveStore.getMetaLevel(m.id);
     const offer = metaOffer(m);
-    const full = offer.action === 'none';
-    return `<button type="button" class="gene-card${full ? ' is-full' : ''}${offer.affordable ? '' : ' is-poor'}" data-act="buy" data-arg="${m.id}" data-nav="${m.id}"${full || !offer.affordable ? ' aria-disabled="true"' : ''}>
-      ${art(m.id)}
-      <span class="gene-card__text"><b>${m.name}</b><span>${say(m.shortEffect(Math.min(m.maxLevel, lvl + 1)))}</span></span>
-      <span class="gene-card__foot">${pips(lvl, m.maxLevel)}<span class="gene-card__price num">${full ? icon('check') : price(offer.price!)}</span></span>
+    const state = stateOf(m);
+    const on = m.id === this.chosen;
+    const cls = ['pod', `is-${state}`, on && 'is-chosen', m.mode && 'pod--tip', lvl >= m.maxLevel && 'is-full', offer.price && (offer.affordable ? 'is-ripe' : 'is-poor')];
+    const foot =
+      state === 'locked' ? '' : offer.price ? price(offer.price) : m.mode ? (state === 'alive' ? 'På' : 'Av') : icon('check');
+    return `<button type="button" class="${cls.filter(Boolean).join(' ')}" style="--s:${m.at[0]};--x:${m.at[1]}" data-act="pick" data-arg="${m.id}" data-nav="${m.id}" aria-pressed="${on}">
+      <span class="pod__bulb" data-bulb="${m.id}" style="--ring:${ring(lvl, m.maxLevel)}">${art(m.id)}${state === 'locked' ? `<span class="pod__lock">${icon('lock')}</span>` : ''}</span>
+      <span class="pod__name">${m.name}</span><span class="pod__foot num">${foot}</span>
     </button>`;
   }
 
+  private detail(): string {
+    const m = this.def;
+    const lvl = saveStore.getMetaLevel(m.id);
+    const max = lvl >= m.maxLevel;
+    const now = readSheet();
+    const next = max ? now : sheetWithMeta(m.id);
+    const other = m.mode && saveStore.modeOf(m.branch) !== m.id ? upgradeById(saveStore.modeOf(m.branch)) : undefined;
+    const missing = max ? '' : metaMissing(m);
+    const status = m.mode ? (lvl ? (saveStore.modeOf(m.branch) === m.id ? 'Påslagen' : 'Avslagen') : 'Sätt att spela') : max ? 'Fullvuxen' : `Nivå ${lvl} av ${m.maxLevel}`;
+    return `
+      <h2>${m.name}</h2>
+      <p class="graft__status">${branchOf(m.branch).name}<span>${status}</span></p>
+      <p class="graft__desc">${m.desc}</p>
+      <ul class="graft__gain">
+        ${lvl && !m.mode ? `<li class="is-now"><small>Nu</small><span>${say(m.shortEffect(lvl))}</span></li>` : ''}
+        ${max && !m.mode ? '' : `<li class="is-next"><small>${lvl && !m.mode ? 'Nästa' : 'Ger'}</small><span>${say(m.shortEffect(Math.min(m.maxLevel, lvl + 1)))}</span></li>`}
+      </ul>
+      ${missing ? `<p class="graft__note">${icon('lock')}<span>${missing}</span></p>` : other ? `<p class="graft__note"><span>Byter ut ${other.name}. Gratis att byta tillbaka.</span></p>` : ''}
+      <ul class="sheet">
+        ${statRow('hp', now.hp, next.hp)}
+        ${statRow('lives', now.lives, next.lives)}
+        ${statRow('jump', now.jump, next.jump)}
+        ${statRow('speed', now.speed, next.speed)}
+        ${statRow('dps', now.dps, next.dps)}
+        ${statRow('crit', now.crit, next.crit)}
+        ${statRow('tolerance', now.tolerance, next.tolerance)}
+      </ul>`;
+  }
+
+  private button(): string {
+    return offerButton(metaOffer(this.def), 'buy', this.def.id, 'buy');
+  }
+
+  // ---------------------------------------------------------------- Life of the tab
   enter(): void {
-    this.host.doll.setMode('genetics', '#3df2a0');
+    this.chosen = '';
+    this.host.doll.setMode('genetics', branchOf(this.def.branch).color);
   }
 
   mounted(root: HTMLElement): void {
     super.mounted(root);
     mountDoll(root);
-    this.sheet();
+    this.unwatch();
+    const tree = root.querySelector<HTMLElement>('[data-ref="tree"]')!;
+    const beds = [...tree.querySelectorAll<HTMLElement>('.branch')];
+    this.veins.clear();
+    this.seen.clear();
+    for (const bed of beds) {
+      const id = bed.dataset.branch as BranchId;
+      const pods: Pod[] = inBranch(id).map((m) => ({
+        id: m.id, needs: m.needs.map(([n]) => n), state: stateOf(m), el: bed.querySelector<HTMLElement>(`[data-bulb="${m.id}"]`)!,
+      }));
+      this.veins.set(id, new Veins(bed.querySelector('canvas')!, pods, branchOf(id).color));
+    }
+    const size = new ResizeObserver(() => {
+      for (const v of this.veins.values()) v.measure();
+      if (!this.inView()) this.goTo(this.def.branch, false);
+      if (this.calm.matches) this.paintVeins(0);
+    });
+    size.observe(tree);
+    this.watch.push(size);
+
+    // Which branch is in the middle decides which chip is lit, and which branches are worth drawing.
+    const native = 'onscrollsnapchange' in tree;
+    const near = new IntersectionObserver(
+      (all) => {
+        for (const e of all) {
+          const id = (e.target as HTMLElement).dataset.branch as BranchId;
+          if (e.isIntersecting) this.seen.add(id);
+          else this.seen.delete(id);
+          if (!native && e.intersectionRatio > 0.9) this.settle(id);
+        }
+        if (this.calm.matches) this.paintVeins(0);
+      },
+      { root: tree, threshold: [0, 0.9] }
+    );
+    for (const bed of beds) near.observe(bed);
+    this.watch.push(near);
+    if (native) tree.addEventListener('scrollsnapchange', (e) => this.settle(((e as Event & { snapTargetInline?: HTMLElement }).snapTargetInline?.dataset.branch ?? this.def.branch) as BranchId));
+
+    for (const e of ['pointerdown', 'wheel', 'touchstart']) tree.addEventListener(e, () => (this.bound = ''), { passive: true });
+    if (this.fresh) {
+      if (!this.calm.matches) this.veins.get(upgradeById(this.fresh)!.branch)!.grow(this.fresh);
+      root.querySelector(`[data-arg="${this.fresh}"].pod`)?.classList.add('is-fresh');
+      this.fresh = '';
+    }
+  }
+
+  private unwatch(): void {
+    for (const w of this.watch) w.disconnect();
+    this.watch = [];
+  }
+
+  leave(): void {
+    this.unwatch();
   }
 
   startFocus(): string {
-    return META_UPGRADES.find((m) => metaOffer(m).affordable && metaOffer(m).price)?.id ?? META_UPGRADES[0].id;
+    return this.def.id;
   }
 
-  focus(el: HTMLElement): void {
-    const id = el.dataset.arg ?? '';
-    const def = META_UPGRADES.find((m) => m.id === id);
-    if (!def || id === this.focused) return;
-    this.focused = id;
-    this.host.doll.demo(def.iconType);
-    this.sheet();
+  // ---------------------------------------------------------------- Moving around
+  /** What somebody most likely wants here: what the gold is enough for, then what can grow at all. */
+  private bestIn(all: readonly MetaUpgradeDef[]): MetaUpgradeDef {
+    const cheap = (a: MetaUpgradeDef, b: MetaUpgradeDef) => (metaOffer(a).price?.gold ?? 0) - (metaOffer(b).price?.gold ?? 0);
+    return [...all].filter(canGrow).sort(cheap)[0] ?? [...all].filter((m) => metaOffer(m).price).sort(cheap)[0] ?? all[0];
   }
 
-  private sheet(): void {
-    const now = readSheet();
-    const def = META_UPGRADES.find((m) => m.id === this.focused);
-    const next = def && saveStore.getMetaLevel(def.id) < def.maxLevel ? sheetWithMeta(def.id) : now;
-    this.root.querySelector('[data-ref="sheet"]')!.innerHTML = `
-      ${statRow('hp', now.hp, next.hp)}
-      ${statRow('lives', now.lives, next.lives)}
-      ${statRow('jump', now.jump, next.jump)}
-      ${statRow('speed', now.speed, next.speed)}
-      ${statRow('dps', now.dps, next.dps)}
-      ${statRow('tolerance', now.tolerance, next.tolerance)}
-      <li class="sheet__note">${def ? def.desc : 'Uppgraderingarna gäller i alla kommande dyk.'}</li>`;
+  private goTo(id: BranchId, smooth = true): void {
+    const tree = this.root.querySelector<HTMLElement>('[data-ref="tree"]')!;
+    const bed = tree.querySelector<HTMLElement>(`[data-branch="${id}"]`)!;
+    this.bound = id;
+    const left = bed.offsetLeft - (tree.clientWidth - bed.offsetWidth) / 2;
+    tree.scrollTo({ left, behavior: smooth && !this.calm.matches ? 'smooth' : 'instant' });
+  }
+
+  /** The sheet came to rest on another branch, after a swipe. */
+  private settle(id: BranchId): void {
+    if (this.bound && id !== this.bound) return;
+    this.bound = '';
+    if (id === this.def.branch) return;
+    // Several fit side by side on a wide screen. What is chosen stays chosen for as long as it is in view.
+    if (!this.inView()) this.choose(this.bestIn(inBranch(id)));
+  }
+
+  private inView(): boolean {
+    const tree = this.root.querySelector<HTMLElement>('[data-ref="tree"]')!.getBoundingClientRect();
+    const bed = this.root.querySelector<HTMLElement>(`[data-branch="${this.def.branch}"]`)!.getBoundingClientRect();
+    return bed.left >= tree.left - 2 && bed.right <= tree.right + 2;
+  }
+
+  private choose(m: MetaUpgradeDef): void {
+    if (m.id === this.chosen) return;
+    const moved = m.branch !== this.def.branch;
+    this.chosen = m.id;
+    const { color } = branchOf(m.branch);
+    this.root.querySelectorAll<HTMLElement>('.pod').forEach((p) => {
+      const on = p.dataset.arg === m.id;
+      p.classList.toggle('is-chosen', on);
+      p.setAttribute('aria-pressed', String(on));
+    });
+    if (moved) {
+      this.root.querySelectorAll<HTMLElement>('.twig').forEach((c) => {
+        if (c.dataset.arg === m.branch) c.setAttribute('aria-current', 'true');
+        else c.removeAttribute('aria-current');
+      });
+      this.host.doll.setMode('genetics', color);
+    }
+    const ref = (name: string) => this.root.querySelector<HTMLElement>(`[data-ref="${name}"]`)!;
+    ref('graft').style.setProperty('--accent', color);
+    ref('detail').innerHTML = this.detail();
+    ref('detail').scrollTop = 0;
+    ref('buy').innerHTML = this.button();
+    this.host.doll.demo(m.iconType);
+  }
+
+  focus(el: HTMLElement, viaPointer: boolean): void {
+    // Keys move the choice. A mouse or a finger chooses by pressing.
+    if (viaPointer) return;
+    if (el.dataset.act === 'branch') return this.goTo(el.dataset.arg as BranchId);
+    if (el.dataset.act !== 'pick') return;
+    const m = upgradeById(el.dataset.arg!)!;
+    if (m.branch !== this.def.branch) this.goTo(m.branch);
+    this.choose(m);
   }
 
   act(act: string, arg: string): void {
-    if (act !== 'buy') return;
-    const def = META_UPGRADES.find((m) => m.id === arg)!;
-    const res = buyMeta(arg);
-    if (!res.ok) {
-      this.host.refuse(res.reason);
+    if (act === 'branch') {
+      sfx.playUiMove();
+      const id = arg as BranchId;
+      if (id !== this.def.branch) this.choose(this.bestIn(inBranch(id)));
+      this.goTo(id);
       return;
     }
-    sfx.playSkillUnlock();
+    const m = upgradeById(arg);
+    if (!m) return;
+    if (act === 'pick' && arg !== this.chosen) {
+      sfx.playUiMove();
+      if (m.branch !== this.def.branch) this.goTo(m.branch);
+      this.choose(m);
+      return;
+    }
+    if (act === 'pick' || act === 'buy') this.buy(m);
+  }
+
+  private buy(m: MetaUpgradeDef): void {
+    const known = saveStore.getMetaLevel(m.id) > 0;
+    const res = buyMeta(m.id);
+    if (!res.ok) {
+      if (res.reason) this.host.refuse(res.reason);
+      return;
+    }
+    if (m.mode && known) sfx.playUiMove();
+    else sfx.playSkillUnlock();
     this.host.doll.sync();
-    this.host.doll.celebrate(def.color);
+    this.fresh = m.id;
     this.refresh();
-    this.root.querySelector(`[data-arg="${arg}"]`)?.classList.add('just-bought');
+    if (!known || !m.mode) this.host.doll.celebrate(branchOf(m.branch).color);
+  }
+
+  // ---------------------------------------------------------------- Frame
+  private paintVeins(dt: number): void {
+    for (const id of this.seen) this.veins.get(id)?.draw(this.time, dt);
   }
 
   update(dt: number): void {
+    if (!this.calm.matches) {
+      this.time += dt;
+      this.paintVeins(dt);
+    }
     this.host.doll.update(dt);
     this.host.doll.render();
   }

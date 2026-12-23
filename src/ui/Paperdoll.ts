@@ -72,6 +72,9 @@ export class Paperdoll {
   private slam = false;
   private ring = 0;
   private dash = 0;
+  /** Landings left that throw Vex up again, and whether the next one is soft. */
+  private bounces = 0;
+  private soft = false;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -140,7 +143,18 @@ export class Paperdoll {
     const v = this.vex;
     if (v.airborne) return;
     if (kind === 'jump') v.hop(270);
-    else if (kind === 'stomp') {
+    else if (kind === 'fall') {
+      v.hop(300);
+      this.soft = true;
+    } else if (kind === 'bounce') {
+      v.hop(215);
+      this.bounces = 2;
+    } else if (kind === 'gold') {
+      const c = this.centre();
+      for (let i = 0; i < 16; i++) this.addBit(c.x + (Math.random() - 0.5) * 120, c.y - 120 - Math.random() * 60, (Math.random() - 0.5) * 40, 30 + Math.random() * 60, 0.9, i % 3 ? '#ffcb52' : '#fff1c2');
+      v.feel('rich', 1);
+      v.poke(-2);
+    } else if (kind === 'stomp') {
       v.hop(235);
       this.slam = true;
     } else if (kind === 'air') this.dash = 1;
@@ -200,6 +214,14 @@ export class Paperdoll {
       }
     }
 
+    if (wasUp && !this.vex.airborne && this.soft) {
+      this.soft = false;
+      this.ring = 0.8;
+      this.vex.poke(3.4);
+      const f = this.floor();
+      for (let i = 0; i < 18; i++) this.addBit(this.vexX(), f, (i / 8.5 - 1) * 210, -30 - Math.random() * 60, 0.45, this.accent);
+    }
+    if (wasUp && !this.vex.airborne && this.bounces > 0) this.vex.hop(215 + (3 - this.bounces--) * 45);
     if (this.mode === 'armory') this.updateRange(dt);
     for (let i = 0; i < BITS; i++) {
       const o = i * 6;

@@ -7,7 +7,7 @@ import { newStory, StorySave } from './Story';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from './Settlement';
 import { levelPrice } from './Economy';
 import { CONTRACT_CHAIN, ContractDef } from './catalog/Contracts';
-import { META_UPGRADES, MetaUpgradeDef } from './catalog/MetaUpgrades';
+import { BranchId, META_UPGRADES, MetaUpgradeDef } from './catalog/MetaUpgrades';
 import type { SlimeClassId } from './catalog/Species';
 
 export interface PersistentSaveData {
@@ -26,6 +26,8 @@ export interface PersistentSaveData {
   selectedClass: SlimeClassId;
   unlockedClasses: SlimeClassId[];
   metaLevels: Record<string, number>;
+  /** Which tip is on in each branch of the tree. */
+  modes: Partial<Record<BranchId, string>>;
   foundBlueprints: string[];
   unlockedImplants: string[];
   equippedImplants: Record<string, string>;
@@ -99,6 +101,7 @@ export const newSave = (): PersistentSaveData => ({
     selectedClass: 'vex01',
     unlockedClasses: ['vex01'],
     metaLevels: {},
+    modes: {},
     foundBlueprints: [...STARTER_KNOWN_BLUEPRINTS],
     unlockedImplants: [...NAKED_STARTER_UNLOCKED],
     equippedImplants: { ...NAKED_STARTER_EQUIP },
@@ -253,6 +256,17 @@ export class SaveManager {
     return levelPrice(def.baseCostGold, def.costGrowth, this.getMetaLevel(def.id));
   }
 
+  /** Everything this one grows from is there. */
+  metaOpen(def: MetaUpgradeDef): boolean {
+    return def.needs.every(([id, level]) => this.getMetaLevel(id) >= level);
+  }
+
+  /** The tip that is on in a branch, or ''. */
+  modeOf(branch: BranchId): string {
+    const id = this.data.modes[branch];
+    return id && this.getMetaLevel(id) > 0 ? id : '';
+  }
+
   getBuildingLevel(id: BuildingId): number {
     return Math.min(BUILDING_MAX_LEVEL, this.data.settlement?.[id] || 0);
   }
@@ -302,7 +316,7 @@ export class SaveManager {
 
   canAffordAnyLabUpgrade(): boolean {
     for (const m of META_UPGRADES) {
-      if (this.getMetaLevel(m.id) < m.maxLevel && this.data.gold >= this.getMetaCost(m)) return true;
+      if (this.getMetaLevel(m.id) < m.maxLevel && this.metaOpen(m) && this.data.gold >= this.getMetaCost(m)) return true;
     }
     return false;
   }

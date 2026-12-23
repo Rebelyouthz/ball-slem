@@ -184,9 +184,11 @@ export class Hud {
     this.flag('film', 'on', torn && rpg.hp > 0);
     this.ratio('level', rpg.xp / rpg.xpNext);
     this.count('levelNum', rpg.level);
-    if (this.last.livesN !== rpg.lives) {
+    const { bags } = this.sim.player;
+    if (this.last.livesN !== rpg.lives || this.last.bags !== bags) {
       this.last.livesN = rpg.lives;
-      this.ref.lives.innerHTML = rpg.lives > 4 ? `${art('cur_life')}<b class="num">${rpg.lives}</b>` : art('cur_life').repeat(Math.max(0, rpg.lives));
+      this.last.bags = bags;
+      this.ref.lives.innerHTML = (rpg.lives > 4 ? `${art('cur_life')}<b class="num">${rpg.lives}</b>` : art('cur_life').repeat(Math.max(0, rpg.lives))) + (bags > 0 ? art('fall_bag') : '');
     }
     const zone = ZONES[this.sim.zoneIdx];
     this.text('zone', zone.name);

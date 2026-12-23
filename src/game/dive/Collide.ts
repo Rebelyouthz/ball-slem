@@ -151,6 +151,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             cam.kickZoom(1.05);
             input.rumble(0.3, 0.5, 160);
             fx.spawnShockwave(p.x, p.y + 20, '#2ef79f', 165);
+            if (stats.perks.airbag >= 2) p.bags = 1;
             saveCheckpointSuspend(sim);
             bus.emit('outpost:arrived', undefined);
             bus.emit('hud:dirty', undefined);
@@ -176,9 +177,11 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             // level 3 gives plasma back and crystals. Steel and rock always hold.
             if (p.meteorSlamActive && pl.type !== 'bounce') {
               p.meteorSlamActive = false;
-              const baseBlast = stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : stats.stompDashTier >= 1 ? 130 : 105;
+              // The anchor: whatever Vex has fallen is put into the ground.
+              const heft = stats.perks.mode.fall === 'fm_anchor' ? 1 + Math.min(1, p.drop / 700) : 1;
+              const baseBlast = (stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : stats.stompDashTier >= 1 ? 130 : 105) * (1 + (heft - 1) * 0.8);
               const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
-              const stompMul = (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8);
+              const stompMul = (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8) * heft;
               for (const e of sim.enemies) {
                 if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {
                   e.flippedTimer = 3.8;
@@ -245,7 +248,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             if (pl.type === 'bounce') {
               p.y = surfY - p.r;
               throwUp(sim, stats.jumpVel * 1.44 * (pl.spring ?? 1));
-              p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+              p.airLeft = stats.airJumps;
               p.meteorSlamActive = false;
               trick(sim, 'bounce');
               impulseSquish(sim, 0.6, 1.58);
@@ -306,12 +309,13 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
 export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPlat: Platform | null): void {
   const p = sim.player;
   if (landedPlat) {
+    if (!p.onGround) p.landedAt = sim.time;
     p.onGround = true;
     p.groundPlat = landedPlat;
     p.coyoteTimer = rpg.hasSkill('k2') ? 0.2 : 0.125;
-    p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+    p.airLeft = stats.airJumps;
     p.flipTimer = 0;
-    p.wallKicked = false;
+    p.kicks = 0;
     p.hop = false;
     p.cling = 0;
 

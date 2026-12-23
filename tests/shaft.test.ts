@@ -160,13 +160,13 @@ describe('a move in the air', () => {
     input.moveX = push;
     const floor = deck(SHAFT_L, 700, SHAFT_R - SHAFT_L);
     sim.platforms.push(floor);
-    sim.player.doubleJumpsLeft = 0;
+    sim.player.airLeft = 0;
     Object.assign(sim.player, { x: 600, y: 700 - height, onGround: false });
     sim.score = 0;
     sim.tricks.flow = 40;
     let asked = 0;
     run(sim, 1.4, () => {
-      sim.player.doubleJumpsLeft = 0;
+      sim.player.airLeft = 0;
       if (!sim.player.onGround && press(sim)) {
         keys.justPressedFrame.jump = true;
         asked++;
@@ -200,7 +200,7 @@ describe('the stick picks the move', () => {
       for (const vy of [-520, -260, 0, 180, 420]) {
         const sim = empty();
         sim.platforms.push(deck(SHAFT_L, 1500, SHAFT_R - SHAFT_L));
-        Object.assign(sim.player, { x: 600, y: 420, vx: 190, vy, onGround: false, doubleJumpsLeft: 0 });
+        Object.assign(sim.player, { x: 600, y: 420, vx: 190, vy, onGround: false, airLeft: 0 });
         input.moveX = mx;
         input.moveY = my;
         keys.justPressedFrame.jump = true;

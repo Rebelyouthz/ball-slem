@@ -101,7 +101,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     target: '#lab-meta-grid',
     min: 0.5,
     max: 25,
-    text: () => 'Guld köper uppgraderingar som gäller i alla dyk. Peka på en så visar Vex vad den gör.',
+    text: () => 'Guld får trädet att växa, och det som har vuxit gäller i alla dyk. Tryck på en kapsel så visar Vex vad den gör.',
   },
   tut_lab_ripper_tab: {
     title: 'Skarvs operationssal',

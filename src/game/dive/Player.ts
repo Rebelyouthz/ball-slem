@@ -12,7 +12,7 @@ import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { airTrick, shootAround, whirl } from './AirTricks';
 import { moveClone, settleBody } from './Body';
-import { brace, countDrop, groundBelow, springUp } from './Falls';
+import { brace, countDrop, groundBelow, rebound, springUp } from './Falls';
 import { WADE, WET_JUMP, wade } from './Ground';
 import { brakeUnderSaws } from './HeadBounce';
 import { hold } from './Cling';
@@ -20,7 +20,7 @@ import { hitCeiling, moveAndCollide, standOn } from './Collide';
 import { RUN_TOP, accelerate } from './Motion';
 import { impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
-import { fly, swing, throwRope } from './Rope';
+import { fly, reelIn, swing, throwRope } from './Rope';
 import { jumpStrands, loseSlime, sprayDown, wallStrands } from './Slime';
 import type { Stats } from './Types';
 import { fireChainLightning, fireEquippedCyberWeapon, updateAimAngle } from './Weapons';
@@ -44,9 +44,9 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (input.consumePress('jump')) {
     p.jumpBuffer = stats.timedWindow;
-    brace(sim, stats.timedWindow);
+    brace(sim, stats.landWindow);
   }
-  if (input.consumePress('catch')) brace(sim, stats.timedWindow);
+  if (input.consumePress('catch')) brace(sim, stats.landWindow);
   // Flat on the ground after a crash there is nothing to steer with.
   const moveX = p.stun > 0 ? 0 : p.led || input.moveX;
   const { moveY } = input;
@@ -55,6 +55,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (input.consumePress('grapple')) throwRope(sim, stats);
   if (p.grappleActive) swing(sim, dt, stats, moveX);
+  if (p.hooked) reelIn(sim, dt);
   fly(sim, dt);
   // On the bridge the same button opens the hatch.
   if (input.consumePress('chrono') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
@@ -75,6 +76,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   standOn(sim, dt, stats, moveAndCollide(sim, dt, stats, moveX));
   springUp(sim, stats);
+  rebound(sim, stats);
   hitCeiling(sim);
   moveClone(sim, dt);
   settleBody(sim, dt);
@@ -97,7 +99,8 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
   const onIce = p.onGround && p.groundPlat?.type === 'ice' && !sw.hasIceGrip;
   const onPoison = p.onGround && p.groundPlat?.type === 'poison';
   const onRail = p.onGround && p.groundPlat?.type === 'rail';
-  const flies = p.flung > 0 && !p.onGround;
+  if (p.leap > 0) p.leap = p.onGround ? 0 : p.leap - dt;
+  const flies = (p.flung > 0 || p.leap > 0) && !p.onGround;
   const top = stats.moveSpeed * RUN_TOP * (onPoison ? 0.75 : 1) * (onRail ? 1.3 : 1) * (atApex ? 1.08 : 1) * (p.wet ? WADE : 1);
 
   if (p.dashTimer > 0) {
@@ -148,6 +151,15 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
   }
 }
 
+/** The feather: as slow as a fall that costs nothing, for as long as the plasma lasts. */
+const GLIDE = { speed: 165, plasma: 44, after: 70 } as const;
+
+function glides(sim: GameSimulation, stats: Stats, held: boolean, down: boolean): boolean {
+  const p = sim.player;
+  // The button is still down from the jump itself, so it takes a little of the fall before it opens.
+  return stats.perks.mode.fall === 'fm_feather' && held && !down && !p.onGround && !p.meteorSlamActive && (p.vy > GLIDE.speed || (p.vy > 60 && p.drop > GLIDE.after));
+}
+
 /** Gravity: light at the top of a jump, heavy on the way down, cut short when jump is let go. */
 export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: boolean): void {
   const p = sim.player;
@@ -155,6 +167,7 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   // Gravity: heavier on the way down, and a jump is cut short when the button is let go.
   const jumpHeld = input.isHeld('jump');
   const holdingDown = input.moveY > 0.45;
+  p.gliding = false;
   let gravMul = atApex ? TOP_PULL : p.vy > 35 ? FALL_PULL : 1;
 
   // Crisp Variable Jump Height when releasing Jump early.
@@ -166,6 +179,11 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   if (sw.thrusterMode === 'hover' && jumpHeld && p.vy > 35 && !holdingDown) {
     gravMul = 0.24; // Zero-G Hover glide
     p.vy = Math.min(p.vy, 145);
+  } else if (glides(sim, stats, jumpHeld, holdingDown) && rpg.usePlasma(GLIDE.plasma * dt)) {
+    p.gliding = true;
+    gravMul = 0.1;
+    p.vy += (Math.min(p.vy, GLIDE.speed) - p.vy) * Math.min(1, dt * 11);
+    if (Math.random() < 26 * dt) fx.spawnParticles(p.x + (Math.random() - 0.5) * p.r * 2, p.y - p.r * 0.6, 1, '#bff6ff', 46, 2.4, -120, false, -Math.PI / 2, 0.6, true);
   } else if (holdingDown && p.vy > -75) {
     gravMul *= DIVE_PULL;
   } else if (p.flung > 0) gravMul *= 0.7;
@@ -192,6 +210,32 @@ function headBelow(sim: GameSimulation): boolean {
   return sim.enemies.some((e) => !e.dead && under(e.x, e.y, e.r));
 }
 
+/** Seconds on the ground that still count as the same dance. */
+const BEAT = 0.17;
+
+/** One hop right after another gets higher, up to four in a row. */
+function keepStep(sim: GameSimulation, stats: Stats): number {
+  const p = sim.player;
+  if (stats.perks.mode.jump !== 'jm_bounce') return 1;
+  p.steps = sim.time - p.landedAt < BEAT ? Math.min(4, p.steps + 1) : 0;
+  if (!p.steps) return 1;
+  fx.spawnShockwave(p.x, p.y + p.r, '#2ef79f', 46 + p.steps * 16, 0.24);
+  fx.spawnText(p.x, p.y - 34, `Takt ${p.steps}`, '#2ef79f', 13 + p.steps * 1.5);
+  return 1 + p.steps * 0.05;
+}
+
+/** A jump with speed keeps that speed, and gets some more. */
+function leap(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  if (stats.perks.mode.jump !== 'jm_long' || Math.abs(input.moveX) < 0.4) return;
+  const top = stats.moveSpeed * RUN_TOP;
+  const way = Math.sign(input.moveX);
+  if (p.vx * way < top * 0.6) return;
+  p.vx = way * Math.max(Math.abs(p.vx), top * 1.35);
+  p.leap = 0.6;
+  fx.spawnParticles(p.x, p.y + p.r * 0.7, 9, '#9dffd8', 230, 3, 120, false, way > 0 ? Math.PI : 0, 0.6, true);
+}
+
 /** Uses the buffered jump press: from the ground, off a wall or in the air. */
 export function jump(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
@@ -199,7 +243,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   if (p.coyoteTimer > 0 || p.onGround) {
     jumpStrands(sim, p.onGround ? p.groundPlat : null);
     const isWaveDash = sw.thrusterMode === 'wavedash' && p.waveDashWindow > 0;
-    p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0) * (p.wet ? WET_JUMP : 1);
+    p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0) * (p.wet ? WET_JUMP : 1) * keepStep(sim, stats);
     if (isWaveDash) {
       achievements.unlock('ach_wavedash');
       p.vx = p.facing * stats.moveSpeed * 1.9;
@@ -209,6 +253,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     } else if (p.platLiftBuffer > 0) {
       p.vx += p.platLiftVx * 0.45;
     }
+    if (!isWaveDash) leap(sim, stats);
     p.onGround = false;
     p.groundPlat = null;
     p.hop = true;
@@ -223,11 +268,11 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     if (rpg.hasRelic('rel_static')) fireChainLightning(sim, p.x, p.y, stats.weaponDmg * 1.5);
   } else if (
     ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) ||
-    // In good flow Vex can kick off a wall without the implant, once per time in the air.
-    (sim.tricks.tier >= 1 && p.wallTouchTimer > 0 && !p.wallKicked)
+    // In good flow, or with the legs for it, Vex can kick off a wall without the implant.
+    (p.wallTouchTimer > 0 && p.kicks < Math.max(sim.tricks.tier >= 1 ? 1 : 0, stats.perks.wallKicks))
   ) {
     const wDir = p.wallStick !== 0 ? p.wallStick : p.wallTouchTimer > 0 ? p.wallTouch : p.lastWallDir;
-    p.wallKicked = true;
+    p.kicks++;
     p.hop = false;
     p.wallTouchTimer = 0;
     wallStrands(sim, wDir);
@@ -241,11 +286,11 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.facing = -wDir;
     trick(sim, 'wall');
     sfx.playJump(1.18, p.x);
-  } else if (stats.hasDoubleJump && p.doubleJumpsLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {
-    p.vy = -stats.jumpVel * 0.95;
+  } else if (p.airLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {
+    p.vy = -stats.jumpVel * stats.airJump;
     p.hop = false;
     p.cling = 0;
-    p.doubleJumpsLeft--;
+    p.airLeft--;
     p.jumpBuffer = 0;
     p.meteorSlamActive = false;
     trick(sim, 'double');

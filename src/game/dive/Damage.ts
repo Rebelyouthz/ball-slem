@@ -20,6 +20,8 @@ export interface HitKind {
   inner?: boolean;
   /** From the ceiling or a gear: takes all there is, however much that was. */
   saw?: boolean;
+  /** Share that gets through, after everything else. */
+  ease?: number;
   /** Whose fault it was, for the report. */
   by?: string;
 }
@@ -66,10 +68,13 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   sim.lastHurt = kind.by ?? sim.lastHurt;
   const before = rpg.hp;
   const wanted = rawAmount * stats.sw.damageTakenMult;
-  rpg.hp = hpAfter(before, wanted, kind.saw ? Infinity : bite(sim.depth));
+  // The saws take what they take. Everything else can be softened, also the hardest hits.
+  const ease = (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
+  rpg.hp = hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);
+  p.sinceHurt = 0;
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
-  p.invulnTimer = filmBroke ? SAFE_FILM : SAFE;
+  p.invulnTimer = (filmBroke ? SAFE_FILM : SAFE) * (stats.perks.mode.body === 'bm_reflex' ? 1.5 : 1);
   // 4x [Krono] TIME-LORD Set-Bonus: Taking damage triggers 1.4s free Witch-Time.
   if (stats.setTimeLord) {
     p.chronoFieldTimer = Math.max(p.chronoFieldTimer, 1.4);

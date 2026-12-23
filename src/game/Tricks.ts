@@ -336,8 +336,8 @@ export class TrickDirector {
 }
 
 /** Did Vex let go of the line on the way up and out, at speed? */
-export function releaseIsPerfect(dx: number, dy: number, vx: number, vy: number): boolean {
+export function releaseIsPerfect(dx: number, dy: number, vx: number, vy: number, ease = 0): boolean {
   const angle = Math.atan2(dx, dy); // 0 hangs straight below the anchor
   const speed = Math.hypot(vx, vy);
-  return speed > 300 && Math.sign(angle) === Math.sign(vx) && Math.abs(angle) > 0.3 && Math.abs(angle) < 1.35 && vy < 60;
+  return speed > 300 * (1 - ease * 0.5) && Math.sign(angle) === Math.sign(vx) && Math.abs(angle) > 0.3 * (1 - ease) && Math.abs(angle) < 1.35 + ease * 0.5 && vy < 60 + ease * 150;
 }

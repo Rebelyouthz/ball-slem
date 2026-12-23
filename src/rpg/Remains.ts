@@ -10,8 +10,9 @@ export interface Lump {
   gold: number;
 }
 
-/** How much of what a dive has gathered stays with the lump. */
+/** How much of what a dive has gathered stays with the lump, and with a safe in the pocket. */
 export const SHARE = 0.3;
+const SHARE_SAFE = 0.1;
 /** Less than this is not worth leaving behind, nor going back for. */
 const LEAST = 4;
 /** Right at the top there is no time to stop for it. */
@@ -25,7 +26,7 @@ export const lump = (): Lump | null => saveStore.data.remains;
  */
 export function leaveLump(depth: number, gathered: number): number {
   const d = saveStore.data;
-  const gold = Math.min(Math.floor(d.gold), Math.round(gathered * SHARE));
+  const gold = Math.min(Math.floor(d.gold), Math.round(gathered * (saveStore.modeOf('pocket') === 'pm_safe' ? SHARE_SAFE : SHARE)));
   if (gold < LEAST || (d.remains && d.remains.gold > gold)) return 0;
   d.gold -= gold;
   d.remains = { depth: Math.max(TOP, Math.floor(depth)), gold };

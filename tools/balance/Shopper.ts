@@ -52,6 +52,9 @@ interface Ware {
 
 const GENE_WANT: Record<string, number> = {
   meta_hp: 3, meta_weapon: 3, meta_lives: 5, meta_jump: 1.8, meta_air: 1.8, meta_stompdash: 1.2, meta_gold: 2, meta_magnet: 0.8, meta_chrome: 0.8, meta_startkey: 1.4,
+  fall_soft: 2.6, fall_far: 2, fall_time: 1.6, fall_bag: 2.4, fm_feather: 2, fm_anchor: 1.6, fm_ball: 1.6,
+  jump_spring: 1.2, jump_wall: 1.4, jm_double: 2.4, jm_long: 1.2, jm_bounce: 1.2, rope_long: 1, rope_swing: 0.8, rm_sling: 0.9, rm_hook: 1.2, rm_twin: 0.9,
+  body_hard: 1.6, bm_tough: 2, bm_heal: 2, bm_reflex: 1.4, shot_crit: 1.4, sm_heavy: 1.6, sm_fast: 1.6, sm_bounce: 1.6, pocket_luck: 1, pm_gems: 0.9, pm_chest: 1, pm_safe: 1,
 };
 const HOUSE_WANT: Record<string, number> = { clinic: 1.4, forge: 2.6, genelab: 2.6, pods: 1.8, mast: 1.8, refinery: 2.2, vault: 1 };
 

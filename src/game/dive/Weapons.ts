@@ -95,7 +95,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       ? 15
       : 5.5;
   if (!ring) {
-    if (!rpg.usePlasma(plasmaCost)) return;
+    if (!rpg.usePlasma(plasmaCost * (stats.perks.mode.shot === 'sm_fast' ? 0.72 : 1))) return;
     p.fireCdTimer = stats.fireInterval;
   }
   p.weaponRecoil = 1.0;
@@ -172,12 +172,18 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       }
     } else if (sw.weaponKind === 'railgun') {
       achievements.unlock('ach_railgun');
-      const endX = ox + Math.cos(ang) * 950;
-      const endY = oy + Math.sin(ang) * 950;
-      sim.beams.push({ x1: mx, y1: my, x2: endX, y2: endY, color: '#fde047', life: 0.24, maxLife: 0.24 });
+      const beam = (x1: number, y1: number, a: number, bounces: number, power: number): void => {
+        const wall = Math.cos(a) > 0 ? SHAFT_R : SHAFT_L;
+        const far = bounces > 0 && Math.abs(Math.cos(a)) > 0.05 ? Math.min(950, (wall - x1) / Math.cos(a)) : 950;
+        const x2 = x1 + Math.cos(a) * far;
+        const y2 = y1 + Math.sin(a) * far;
+        sim.beams.push({ x1, y1, x2, y2, color: '#fde047', life: 0.24, maxLife: 0.24 });
+        damageAlongRay(sim, x1, y1, x2, y2, power);
+        if (far < 950) beam(x2, y2, Math.PI - a, bounces - 1, power * 0.8);
+      };
       cam.addTrauma(0.38);
       cam.chroma = 0.65;
-      damageAlongRay(sim, mx, my, endX, endY, dmg);
+      beam(mx, my, ang, stats.perks.mode.shot === 'sm_bounce' ? 2 : 0, dmg);
     } else if (sw.weaponKind === 'monowire') {
       fx.spawnSlash(ox + Math.cos(ang) * 48, oy + Math.sin(ang) * 48, '#ff3358', 135, ang + Math.PI / 2);
       // Slice enemies & erase enemy projectiles in a wide cone.
@@ -192,6 +198,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         damageBoss(sim, dmg);
       }
       sim.projectiles = sim.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > 145);
+      // A wire cannot bounce, but what flies off it can.
+      if (stats.perks.mode.shot === 'sm_bounce') fireProjectile(sim, mx, my, ang, dmg * 0.55, 'pellet', '#ff3358', 700);
     } else if (sw.weaponKind === 'graviton') {
       achievements.unlock('ach_graviton');
       fireProjectile(sim, mx, my, ang, dmg, 'graviton', '#c074ff', 440);
@@ -214,18 +222,19 @@ export function fireProjectile(
   bounces = 0,
   fromPlayer = true
 ): void {
+  const mode = fromPlayer ? sim.stats.perks.mode.shot : '';
   sim.projectiles.push({
     x,
     y,
     vx: Math.cos(ang) * speed,
     vy: Math.sin(ang) * speed,
-    r: kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5,
+    r: (kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5) * (mode === 'sm_heavy' ? 1.5 : mode === 'sm_fast' ? 0.85 : 1),
     dmg,
     color,
     life: kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1,
     fromPlayer,
     kind,
-    bounces,
+    bounces: mode === 'sm_bounce' && kind !== 'graviton' ? bounces + 2 : bounces,
   });
 }
 

@@ -3,7 +3,7 @@ import { achievements } from '../platform/Achievements';
 import { levelPrice } from '../rpg/Economy';
 import { pack, packedNow, packRoom } from '../rpg/Pack';
 import { saveStore } from '../rpg/SaveStore';
-import { META_UPGRADES, MetaUpgradeDef } from '../rpg/catalog/MetaUpgrades';
+import { META_UPGRADES, MetaUpgradeDef, upgradeById } from '../rpg/catalog/MetaUpgrades';
 import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
 import { compareImplantStats, getClassStatLines } from '../rpg/StatLines';
 import { BuildingRoom, BUILDINGS, BuildingId } from '../rpg/Settlement';
@@ -58,19 +58,39 @@ export function shortfall(p: Price): string {
 
 // ---------------------------------------------------------------- Genetics
 export function metaOffer(def: MetaUpgradeDef): Offer {
-  if (saveStore.getMetaLevel(def.id) >= def.maxLevel) return { action: 'none', label: 'Max', affordable: true };
+  if (saveStore.getMetaLevel(def.id) >= def.maxLevel) {
+    if (!def.mode) return { action: 'none', label: 'Fullvuxen', affordable: true };
+    return { action: 'equip', label: saveStore.modeOf(def.branch) === def.id ? 'Stäng av' : 'Slå på', affordable: true };
+  }
+  if (!saveStore.metaOpen(def)) return { action: 'blocked', label: 'Låst', affordable: false };
   const price = { gold: saveStore.getMetaCost(def) };
-  return { action: 'upgrade', label: 'Köp', price, affordable: canPay(price) };
+  return { action: 'upgrade', label: def.mode ? 'Lär dig' : saveStore.getMetaLevel(def.id) ? 'Höj' : 'Odla', price, affordable: canPay(price) };
+}
+
+/** "Kräver Tjockare sula 1 och Marknära känsla 1", or nothing when it can grow. */
+export function metaMissing(def: MetaUpgradeDef): string {
+  const left = def.needs.filter(([id, level]) => saveStore.getMetaLevel(id) < level).map(([id, level]) => `${upgradeById(id)!.name}${upgradeById(id)!.maxLevel > 1 ? ` nivå ${level}` : ''}`);
+  return left.length ? `Kräver ${left.join(' och ')}` : '';
 }
 
 export function buyMeta(id: string): Outcome {
-  const def = META_UPGRADES.find((m) => m.id === id);
+  const def = upgradeById(id);
   if (!def) return fail('');
   const offer = metaOffer(def);
+  if (offer.action === 'blocked') return fail(metaMissing(def));
+  if (offer.action === 'equip') {
+    const { modes } = saveStore.data;
+    if (saveStore.modeOf(def.branch) === def.id) delete modes[def.branch];
+    else modes[def.branch] = def.id;
+    saveStore.save();
+    return { ok: true };
+  }
   if (offer.action === 'none') return fail('Redan på högsta nivån');
   if (!offer.affordable) return fail(shortfall(offer.price!));
   pay(offer.price!);
   saveStore.data.metaLevels[def.id] = saveStore.getMetaLevel(def.id) + 1;
+  // What was just learned is what somebody wants to try.
+  if (def.mode) saveStore.data.modes[def.branch] = def.id;
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   saveStore.save();
   return { ok: true };

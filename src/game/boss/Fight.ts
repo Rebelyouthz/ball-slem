@@ -254,7 +254,7 @@ function webs(sim: GameSimulation, b: BossEntity, stats: Stats, dt: number): voi
     web.life -= dt;
     if (p.vy > 0 && p.x > web.x1 && p.x < web.x2 && abs(p.y + p.r - web.y) < 16) {
       throwUp(sim, stats.jumpVel * 1.48);
-      p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+      p.airLeft = stats.airJumps;
       p.meteorSlamActive = false;
       trick(sim, 'bounce');
       web.hp--;
@@ -298,7 +298,7 @@ function mirages(sim: GameSimulation, b: BossEntity, stats: Stats): void {
     if (!c.alive || i === b.trueCloneIdx || Math.hypot(p.x - c.x, p.y - c.y) > p.r + 42) return;
     c.alive = false;
     throwUp(sim, stats.jumpVel * 1.2);
-    p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+    p.airLeft = stats.airJumps;
     rpg.addPlasma(25);
     trick(sim, 'stomp');
     sfx.playCrystalBreak(c.x);

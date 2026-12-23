@@ -40,7 +40,7 @@ import { resetSlime, spill, updateSlime } from './dive/Slime';
 import { scrollWorld } from './dive/Scroll';
 import { showTips } from './dive/Tips';
 import type { Projectile, RailBeam, Stats } from './dive/Types';
-import { burnAndRecharge, callStorm, coolCombo, healWithDepth } from './dive/Vitals';
+import { burnAndRecharge, callStorm, coolCombo, healWithDepth, lookAfter } from './dive/Vitals';
 
 export class GameSimulation {
   mode: SimMode = 'title';
@@ -133,7 +133,7 @@ export class GameSimulation {
     stun: 0,
     /** Standing or swimming in water. */
     wet: false,
-    doubleJumpsLeft: 0,
+    airLeft: 0,
     dashTimer: 0,
     dashCdTimer: 0,
     dashAngle: 0,
@@ -182,7 +182,25 @@ export class GameSimulation {
     /** Just touched a wall in the air: which side, and for how much longer a kick counts. */
     wallTouch: 0,
     wallTouchTimer: 0,
-    wallKicked: false,
+    /** Kicks off a wall since the ground. */
+    kicks: 0,
+    /** Hops in time, one right after the other, and when Vex last touched down. */
+    steps: 0,
+    landedAt: 0,
+    /** Seconds a long jump still carries. */
+    leap: 0,
+    /** Speed to bounce up with once the ground has been dealt with, or 0. */
+    rebound: 0,
+    /** Floating down like a feather. */
+    gliding: false,
+    /** Airbags left. */
+    bags: 0,
+    /** The enemy the line is pulling Vex to, and for how much longer it tries. */
+    hooked: null as Enemy | null,
+    hookTimer: 0,
+    /** Seconds since the last hit, and until the reflexes work again. */
+    sinceHurt: 0,
+    reflexCd: 0,
     nucleusX: 0,
     nucleusY: 0,
     // Wetware states: Mitosis Clone, Parasite Mech-Hijack, Katamari Scrap Armor, Mirror Shield
@@ -332,7 +350,14 @@ export class GameSimulation {
     p.squishVy = 0;
     p.mood = null;
     p.wallTouchTimer = 0;
-    p.wallKicked = false;
+    p.kicks = 0;
+    p.steps = 0;
+    p.leap = 0;
+    p.rebound = 0;
+    p.bags = Math.min(1, saveStore.getMetaLevel('fall_bag'));
+    p.hooked = null;
+    p.sinceHurt = 0;
+    p.reflexCd = 0;
     this.tricks.reset();
 
     this.platforms = [];
@@ -445,6 +470,7 @@ export class GameSimulation {
     meetBosses(this);
     enterZones(this);
     healWithDepth(this);
+    lookAfter(this, dt, stats);
     coolCombo(this, dt, sw);
     callStorm(this, dt, stats);
     passRecord(this);
@@ -602,9 +628,10 @@ export class GameSimulation {
     s.cold = p.onGround && p.groundPlat?.type === 'ice';
     s.nucleusX = p.nucleusX;
     s.nucleusY = p.nucleusY;
-    s.grappleActive = p.grappleActive;
-    s.grappleX = p.grappleX;
-    s.grappleY = p.grappleY;
+    // The hook is a line too, with an enemy at the other end.
+    s.grappleActive = p.grappleActive || !!p.hooked;
+    s.grappleX = p.hooked ? p.hooked.x : p.grappleX;
+    s.grappleY = p.hooked ? p.hooked.y - p.hooked.r * 0.5 : p.grappleY;
     s.katamariStacks = p.katamariStacks;
     s.mirrorShieldReady = p.mirrorShieldCd <= 0;
     s.nearestEnemyX = bestE ? bestE.x : null;
@@ -613,7 +640,7 @@ export class GameSimulation {
     s.aiming = p.aiming;
     s.inShaft = true;
     s.ceiling = p.cling > 0 && p.clingTo ? p.clingTo.y + p.clingTo.h - ry : undefined;
-    s.fear = p.onGround ? 0 : dropDanger(p.drop);
+    s.fear = p.onGround ? 0 : dropDanger(p.drop, this.stats.perks.fallReach);
     s.touching = p.wallTouchTimer > 0 && !p.onGround ? p.wallTouch : 0;
     s.flying = p.flung > 0;
     const floor = p.onGround ? p.groundPlat : null;

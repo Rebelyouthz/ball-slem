@@ -1,5 +1,7 @@
+import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../GameSimulation';
@@ -56,6 +58,41 @@ export function healWithDepth(sim: GameSimulation): void {
     rpg.heal(HP.membraneHeal);
     fx.spawnText(p.x, p.y - 28, `+${HP.membraneHeal} HP`, '#2ef79f', 14);
     bus.emit('hud:dirty', undefined);
+  }
+}
+
+/** Seconds without a hit before the flesh starts to knit, and how much health it stops at. */
+const MEND = { wait: 5, rate: 1.6, until: 0.6 } as const;
+/** How close a shot has to be for the reflexes, how long they last, and how long they rest. */
+const REFLEX = { near: 105, slow: 0.45, rest: 6 } as const;
+
+/** What the body does by itself: heals when it gets some peace, or sees the shot before it hits. */
+export function lookAfter(sim: GameSimulation, dt: number, stats: Stats): void {
+  const p = sim.player;
+  const mode = stats.perks.mode.body;
+  p.sinceHurt += dt;
+  if (p.reflexCd > 0) p.reflexCd -= dt;
+  if (mode === 'bm_heal' && p.sinceHurt > MEND.wait && rpg.hp < rpg.maxHp * MEND.until) {
+    const before = Math.floor(rpg.hp);
+    rpg.heal(MEND.rate * dt);
+    if (Math.floor(rpg.hp) !== before) {
+      fx.spawnParticles(p.x, p.y, 2, '#7dffb0', 60, 2.6, -90, false, -Math.PI / 2, 1.2, true);
+      bus.emit('hud:dirty', undefined);
+    }
+  }
+  if (mode !== 'bm_reflex' || p.reflexCd > 0 || p.invulnTimer > 0) return;
+  for (const s of sim.projectiles) {
+    if (s.fromPlayer) continue;
+    const dx = p.x - s.x;
+    const dy = p.y - s.y;
+    if (dx * dx + dy * dy > REFLEX.near * REFLEX.near || dx * s.vx + dy * s.vy <= 0) continue;
+    p.reflexCd = REFLEX.rest;
+    sim.slowMoTimer = Math.max(sim.slowMoTimer, REFLEX.slow);
+    cam.kickZoom(1.035);
+    cam.chroma = Math.max(cam.chroma, 0.45);
+    sfx.playSwoosh(0.5, p.x);
+    fx.spawnShockwave(p.x, p.y, '#ff9aa6', 96, 0.3);
+    return;
   }
 }
 

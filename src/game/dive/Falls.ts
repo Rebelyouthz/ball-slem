@@ -19,6 +19,9 @@ import type { Stats } from './Types';
 
 /** A stomp is meant to hit the ground, so it may come from higher up. */
 const STOMP_REACH = 1.5;
+const ANCHOR_REACH = 2.4;
+/** The ball saves a miss from this much further than the limit. */
+const BALL_REACH = 1.55;
 
 /** A press of the jump button. One that comes too soon after the last is hammering, and no timing. */
 export function brace(sim: GameSimulation, window: number): void {
@@ -39,9 +42,10 @@ export function countDrop(sim: GameSimulation, dt: number): void {
     p.drop = 0;
     return;
   }
-  const before = dropDanger(p.drop);
+  const reach = sim.stats.perks.fallReach;
+  const before = dropDanger(p.drop, reach);
   p.drop += p.vy * dt;
-  const danger = dropDanger(p.drop);
+  const danger = dropDanger(p.drop, reach);
   if (danger <= 0) return;
   if (before <= 0) sfx.playFall(p.x);
   if (before < 1 && danger >= 1) {
@@ -60,7 +64,7 @@ export function countDrop(sim: GameSimulation, dt: number): void {
 /** The ground is so close that a press is for the landing, and not for a jump in the air. */
 export function groundBelow(sim: GameSimulation): boolean {
   const p = sim.player;
-  if (p.drop < DROP.warn) return false;
+  if (p.drop < DROP.warn * sim.stats.perks.fallReach) return false;
   return sim.platforms.some(
     (o) => !o.broken && !o.slack && p.x > o.x - p.r && p.x < o.x + o.w + p.r && o.y > p.y && timeToHit(o.y - p.y - p.r, p.vy) <= p.jumpBuffer + 0.03
   );
@@ -69,14 +73,16 @@ export function groundBelow(sim: GameSimulation): boolean {
 /** Vex comes down on a ledge. Returns true if it was far enough to need the button, whether it was pressed or not. */
 export function touchDown(sim: GameSimulation, pl: Platform, y: number, stats: Stats): boolean {
   const p = sim.player;
-  const drop = p.meteorSlamActive ? p.drop / STOMP_REACH : p.drop;
+  const { fallReach, mode } = stats.perks;
+  const drop = p.meteorSlamActive ? p.drop / (mode.fall === 'fm_anchor' ? ANCHOR_REACH : STOMP_REACH) : p.drop;
   p.drop = 0;
-  if (drop <= DROP.soft || pl.type === 'arena') return false;
-  const grade = gradeLanding(p.brace, stats.timedWindow);
+  if (drop <= DROP.soft * fallReach || pl.type === 'arena') return false;
+  const grade = gradeLanding(p.brace, stats.landWindow);
   p.brace = 0;
   p.jumpBuffer = 0;
   if (grade >= 2) rollOut(sim, y, grade === 3, drop, stats);
-  else crash(sim, y, drop);
+  else if (mode.fall === 'fm_ball' && drop <= DROP.soft * fallReach * BALL_REACH && !p.meteorSlamActive) ballOff(sim, y, drop, stats);
+  else crash(sim, y, drop, stats);
   return true;
 }
 
@@ -88,12 +94,12 @@ export function springUp(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
   if (!p.spring) return;
   const both = input.aimFromStick && input.aimY < -0.5;
-  throwUp(sim, stats.jumpVel * (p.spring === 3 ? 1.24 : 1.08) * (both ? 1.2 : 1));
+  throwUp(sim, stats.jumpVel * (p.spring === 3 ? 1.24 : 1.08) * (both ? 1.2 : 1) * stats.perks.spring);
   p.spring = 0;
   p.onGround = false;
   p.groundPlat = null;
   p.coyoteTimer = 0;
-  p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+  p.airLeft = stats.airJumps;
   trick(sim, 'bounce', true);
   impulseSquish(sim, 0.6, 1.56);
   jumpStrands(sim, null);
@@ -142,8 +148,9 @@ function rollOut(sim: GameSimulation, y: number, spotOn: boolean, drop: number, 
 }
 
 /** Too far, and no button: flat against the rock. */
-function crash(sim: GameSimulation, y: number, drop: number): void {
+function crash(sim: GameSimulation, y: number, drop: number, stats: Stats): void {
   const p = sim.player;
+  if (p.bags > 0) return popBag(sim, y);
   p.vx *= 0.15;
   p.stun = 0.34;
   impulseSquish(sim, 1.95, 0.32);
@@ -153,5 +160,52 @@ function crash(sim: GameSimulation, y: number, drop: number): void {
   fx.spawnShockwave(p.x, y, '#ff3358', 150, 0.34);
   fx.spawnGibs(p.x, y, 8, '#94a3b8', '#475569');
   fx.spawnText(p.x, y - 74, 'Kraschlandning', '#ff5a78', 21);
-  damagePlayer(sim, crashDamage(drop, sim.depth), 0, { inner: true, by: 'En kraschlandning' });
+  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: 'En kraschlandning', ease: stats.perks.fallPain });
+}
+
+/** The airbag takes this one: a bubble of gel that bursts under Vex. */
+function popBag(sim: GameSimulation, y: number): void {
+  const p = sim.player;
+  p.bags--;
+  p.vx *= 0.6;
+  p.invulnTimer = Math.max(p.invulnTimer, 0.5);
+  feel(sim, 'whee', 0.9);
+  impulseSquish(sim, 1.6, 0.5);
+  sfx.playSquish(0.62, 0.55, p.x);
+  sfx.playLanding(true, false, p.x);
+  cam.kickDir(0, 10);
+  cam.kickZoom(1.04);
+  sim.freeze(0.04);
+  burstRing(p.x, y - 4, 22, 360);
+  fx.spawnShockwave(p.x, y - 8, '#8ff0ff', 150, 0.36);
+  fx.spawnShockwave(p.x, y - 8, '#ffffff', 86, 0.22);
+  fx.spawnParticles(p.x, y - 10, 20, '#8ff0ff', 250, 4, 260, false, -Math.PI / 2, 2.8, true);
+  fx.spawnText(p.x, y - 72, 'Krockkudden tog det', '#8ff0ff', 20);
+}
+
+/** A near miss: it hurts half as much, and Vex bounces on. */
+function ballOff(sim: GameSimulation, y: number, drop: number, stats: Stats): void {
+  const p = sim.player;
+  p.spring = 0;
+  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: 'En kraschlandning', ease: stats.perks.fallPain * 0.5 });
+  if (sim.mode !== 'playing') return;
+  p.rebound = stats.jumpVel * 1.02;
+  impulseSquish(sim, 1.7, 0.44);
+  sfx.playSquish(0.9, 0.4, p.x);
+  burstRing(p.x, y - 4, 16, 320);
+  fx.spawnShockwave(p.x, y, '#ffbe3b', 120, 0.3);
+  fx.spawnText(p.x, y - 72, 'Studs', '#ffbe3b', 19);
+}
+
+/** Up again right after the ground has been dealt with. */
+export function rebound(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  if (!p.rebound) return;
+  throwUp(sim, p.rebound);
+  p.rebound = 0;
+  p.onGround = false;
+  p.groundPlat = null;
+  p.coyoteTimer = 0;
+  p.airLeft = stats.airJumps;
+  trick(sim, 'bounce');
 }
