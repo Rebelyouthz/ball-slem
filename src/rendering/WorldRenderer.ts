@@ -23,6 +23,7 @@ import { CreatureArt } from './world/CreatureArt';
 import { drawSheet } from './world/Goo';
 import { GearArt } from './world/GearArt';
 import { HazardArt } from './world/HazardArt';
+import { HomeArt } from './world/HomeArt';
 import { HintArt } from './world/HintArt';
 import { PlatformArt, layStrip } from './world/PlatformArt';
 import { PropArt } from './world/PropArt';
@@ -67,6 +68,7 @@ export class WorldRenderer {
   private shots = new ShotArt();
   private hints = new HintArt();
   private tunnel = new TunnelArt();
+  private home = new HomeArt(this.tunnel);
 
   private resolution = 1;
   private ceiling: number = RESOLUTIONS[RESOLUTIONS.length - 1];
@@ -79,6 +81,7 @@ export class WorldRenderer {
 
   constructor(private sim: GameSimulation, private display: HTMLCanvasElement) {
     worldArt.load(ZONE_PICTURES);
+    this.tunnel.guest = this.home.person.bind(this.home);
     const gl = typeof WebGL2RenderingContext !== 'undefined';
     if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
@@ -146,9 +149,9 @@ export class WorldRenderer {
     // step back. Without this the shaft would jerk by whole steps while Vex glides.
     const back = (this.back = playing && sim.stepTime > 0 ? 1 - alpha : 0);
     const lag = sim.scrolled * back;
-    const { side } = sim;
-    /** The same for a tunnel, where things move to the left instead of up. */
-    const lagX = side ? side.slid * back : 0;
+    const { side, home } = sim;
+    /** The same for a tunnel and at home, where things move to the left instead of up. */
+    const lagX = ((side ?? home)?.slid ?? 0) * back;
     const rx = (playing ? p.x + (p.prevX - p.x) * back : p.x) + p.slipX;
     const ry = (playing ? p.y + (p.prevY - p.y) * back : p.y) + p.slipY;
     /** Vex's height among the things that scroll, which are drawn `lag` lower than they are. */
@@ -174,10 +177,11 @@ export class WorldRenderer {
     ctx.rotate(cam.rot);
     ctx.translate(-W / 2 + cam.offX, -H / 2 + cam.offY);
 
-    if (!side) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
+    if (!side && !home) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
     ctx.save();
     ctx.translate(lagX, lag);
-    if (side) this.tunnel.back(ctx, sim, side, t);
+    if (home) this.home.back(ctx, sim, home, t, lagX);
+    else if (side) this.tunnel.back(ctx, sim, side, t, lagX);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
     this.props.lanterns(ctx, sim.lanterns, t);
     this.gears.tracks(ctx, sim.gears);
@@ -240,18 +244,19 @@ export class WorldRenderer {
       if (dx) ctx.translate(-dx, 0);
     }
     if (side) this.tunnel.saws(ctx, side, p.x, t);
+    if (home) this.home.front(ctx, home, t);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
 
     fx.renderWorld(ctx, sim.stepTime * back);
     ctx.restore();
-    if (!side) this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
+    if (!side && !home) this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
     ctx.save();
     ctx.translate(0, lag);
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals);
     ctx.restore();
-    if (sim.checkpointPhase !== 'lab_intro' && !side) this.shaft.renderCrusher(ctx, ry, t, !!boss);
+    if (sim.checkpointPhase !== 'lab_intro' && !side && !home) this.shaft.renderCrusher(ctx, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
     fx.renderTexts(ctx);
@@ -298,7 +303,7 @@ export class WorldRenderer {
 
   private recordLine(): void {
     const { ctx, sim } = this;
-    if (sim.side || sim.prevBestDepthAtRunStart < 25 || sim.passedBestRecordThisRun) return;
+    if (sim.side || sim.home || sim.prevBestDepthAtRunStart < 25 || sim.passedBestRecordThisRun) return;
     const y = DEPTH_LINE + (sim.prevBestDepthAtRunStart - sim.depth) * 26;
     if (y < 40 || y > H + 40) return;
     drawGlow(ctx, YELLOW, W / 2, y, SHAFT_W / 2, 0.28, 16);
@@ -419,7 +424,7 @@ export class WorldRenderer {
     const chrono = p.chronoFieldTimer > 0;
     const scrolled = sim.travel - this.trailTravel;
     this.trailTravel = sim.travel;
-    const gone = sim.side?.gone ?? 0;
+    const gone = (sim.side ?? sim.home)?.gone ?? 0;
     const slid = gone - this.trailGone;
     this.trailGone = gone;
     if (Math.abs(scrolled) > 200 || Math.abs(slid) > 200) trail.clear();

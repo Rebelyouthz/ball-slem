@@ -4,9 +4,10 @@ import type { BossEntity, Moves } from '../../world/Entities';
 import { floorLine, layOut } from '../boss/Arena';
 import { clearStrikes } from '../boss/Strikes';
 import type { GameSimulation } from '../GameSimulation';
+import { reshapeHome } from '../home/Home';
 import { reshapeRooms } from '../rooms/Rooms';
 import { reshapeTunnel } from '../side/Run';
-import { BRIDGE_DECK } from './Deck';
+import { fitDeck } from './Deck';
 import { resetSlime } from './Slime';
 
 /**
@@ -14,6 +15,7 @@ import { resetSlime } from './Slime';
  * it keeps its place across the shaft and its distance to Vex, so the dive goes on where it was.
  */
 export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
+  if (sim.home) return reshapeHome(sim, shape);
   const t = sim.side;
   if (t) {
     // What waits on the shelf is turned the ordinary way, and then the tunnel by itself.
@@ -44,9 +46,7 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
     o.fromX = o.fromY = undefined;
   };
 
-  BRIDGE_DECK.x = BRIDGE_DECK.railMin = SHAFT_L;
-  BRIDGE_DECK.railMax = SHAFT_R;
-  BRIDGE_DECK.w = SHAFT_W;
+  fitDeck();
   // Slime in the air and on the ledges belongs to the old measurements.
   resetSlime();
   fx.clearAll();

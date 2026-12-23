@@ -1,6 +1,8 @@
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
-import { QuestDef, STORY_ACTS } from '../../../rpg/catalog/Quests';
+import { stepsDone, storyStep } from '../../../rpg/Story';
+import { QuestDef } from '../../../rpg/catalog/Quests';
+import { PEOPLE, STORY } from '../../../rpg/catalog/Story';
 import { art, artUrl, chestArt } from '../../Art';
 import { claimQuest } from '../../Claims';
 import { heading, loot, meter, num } from '../../html';
@@ -15,21 +17,22 @@ export class QuestsView extends LabView {
   }
 
   html(): string {
-    const act = storyRewards.getCurrentStoryAct();
     const main = storyRewards.getActiveMainQuest();
-    const next = STORY_ACTS.find((a) => a.act === act.act + 1);
+    const step = storyStep();
+    const done = stepsDone();
     const best = saveStore.data.bestDepth;
     return `
       <div class="quests scroll" data-keep="quests">
-        <section class="act plate" style="--accent:${act.color};--art:url('${artUrl(`act_${act.act}`)}')">
+        <section class="act plate" style="--art:url('${artUrl(`act_${1 + Math.min(5, Math.floor((done * 6) / STORY.length))}`)}')">
           <div class="act__text">
-            <p>Akt ${act.act} av ${STORY_ACTS.length}</p>
-            <h2>${act.title}</h2>
-            <p class="act__synopsis">${act.synopsis}</p>
-            ${next ? `<div class="act__next"><span>Nästa akt vid ${num(next.minDepth)} m</span><b class="num">${num(best)} m</b>${meter((best - act.minDepth) / (next.minDepth - act.minDepth))}</div>` : ''}
+            <p>${step ? `Kapitel ${done + 1} av ${STORY.length}` : 'Randen är räddad'}</p>
+            <h2>${step ? step.title : 'Under kartan'}</h2>
+            <p class="act__synopsis">${step ? `${step.goal}. ${step.door ? 'Leta efter en dörr med gyllene skylt i schaktets vägg.' : ''}` : 'Alla är hemma och Overseer-9 är tyst. Men något där nere drar fortfarande i sågarna.'}</p>
+            ${step ? `<div class="act__next"><span>Djupt nog vid ${num(step.depth)} m</span><b class="num">${num(best)} m</b>${meter(best / step.depth)}</div>` : ''}
           </div>
-          ${main ? this.quest(main, true) : `<p class="act__done">${icon('crown')}Alla huvuduppdrag är klara.</p>`}
+          <ol class="chapters">${STORY.map((s, i) => this.chapter(s, i, done)).join('')}</ol>
         </section>
+        ${main ? `<section>${heading(art('record'), 'Milstolpe')}${this.quest(main, true)}</section>` : ''}
         <section>
           ${heading(art('tab_quests'), 'Sidouppdrag')}
           <div class="cards3">${storyRewards.getActiveSideQuests().map((q) => this.quest(q, false)).join('') || '<p class="note">Alla sidouppdrag är klara.</p>'}</div>
@@ -44,6 +47,13 @@ export class QuestsView extends LabView {
           }</div>
         </section>
       </div>`;
+  }
+
+  /** One stop on the way down: who or what waits there, once it is known. */
+  private chapter(s: (typeof STORY)[number], i: number, done: number): string {
+    const state = i < done ? 'is-done' : i === done ? 'is-now' : 'is-dark';
+    const picture = art(s.who ? PEOPLE[s.who].face : s.door ? s.door.item : PEOPLE.overseer.face);
+    return `<li class="${state}"${i === done ? ' aria-current="step"' : ''}>${picture}<span><b>${i > done ? 'Okänt' : s.title}</b><small class="num">${num(s.depth)} m</small></span>${i < done ? icon('check') : ''}</li>`;
   }
 
   private quest(q: QuestDef, main: boolean): string {

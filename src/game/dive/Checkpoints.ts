@@ -10,7 +10,7 @@ import { slimeware } from '../../slimeware/SlimewareSystem';
 import { coach } from '../../ui/TutorialCoach';
 import { PLATFORM_CLEARANCE } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
-import { clearRoomsBelow } from '../rooms/Rooms';
+import { clearRoomsBelow, storyDepth } from '../rooms/Rooms';
 
 export function retractBridgeAndDrop(sim: GameSimulation, overloadRisk = false): void {
   if (sim.checkpointPhase !== 'active_bridge' && sim.checkpointPhase !== 'lab_intro') return;
@@ -118,6 +118,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   sim.secrets = [];
   sim.depth = snap.depth;
   sim.travel = snap.depth * 26;
+  sim.storyAt = storyDepth(snap.depth);
   sim.score = snap.score;
   sim.displayedScore = snap.score;
   sim.kills = snap.kills;

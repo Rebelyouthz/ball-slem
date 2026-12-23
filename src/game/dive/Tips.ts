@@ -38,6 +38,9 @@ export function showTips(sim: GameSimulation): void {
         }
       }
     }
+    if (!coach.hasSeen('tut_shaft_door') && sim.rooms.doors.some((d) => d.step && !d.used && Math.abs(d.floor.y - p.y) < 420) && coach.tryTrigger('tut_shaft_door')) {
+      sim.slowMoTimer = Math.max(sim.slowMoTimer, 1.2);
+    }
     if (!coach.hasSeen('tut_shaft_secret')) {
       for (const sc of sim.secrets) {
         if (!sc.crackedOpen && sc.y > 60 && sc.y < H - 60 && Math.abs(sc.y - p.y) < 240) {

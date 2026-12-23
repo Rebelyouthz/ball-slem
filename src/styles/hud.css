@@ -197,6 +197,9 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.hud-quest b {
+  white-space: nowrap;
+}
 .hud-quest > i {
   inset: auto 0 0;
   height: 0.18em;
@@ -776,11 +779,13 @@
   overflow: visible;
   box-shadow: none;
 }
-.is-upright #hud {
+.is-upright #hud,
+.is-upright #home-hud {
   inset: calc(-1 * var(--head)) 0 0;
   font-size: var(--u);
 }
-.is-upright #hud::before {
+.is-upright #hud::before,
+.is-upright #home-hud::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;

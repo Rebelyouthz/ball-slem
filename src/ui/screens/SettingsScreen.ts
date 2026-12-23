@@ -1,4 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
+import { achievements } from '../../platform/Achievements';
+import { rpg } from '../../rpg/Progression';
 import { ControllerProfileOverride, input } from '../../input/InputManager';
 import { applySettings, fullscreen } from '../../platform/Settings';
 import { saveStore } from '../../rpg/SaveStore';
@@ -89,6 +91,7 @@ export class SettingsScreen extends Screen {
             ${heading(art('set_help'), 'Hjälp', '', 2)}
             ${toggle('tutorial', 'Tips under spelet', s.tutorialEnabled !== false)}
             <div class="set-row"><div><b>Visa alla tips igen</b><span>Börjar om guiden från början</span></div><button type="button" class="btn" data-act="reset" data-nav="reset"><span>Visa igen</span></button></div>
+            ${saveStore.hasOld ? '<div class="set-row"><div><b>Byt sparfil</b><span>Den från före historien ligger kvar. Du kan byta fram och tillbaka.</span></div><button type="button" class="btn" data-act="swap" data-nav="swap"><span>Byt</span></button></div>' : ''}
           </section>
         </div>
         <section class="plate">
@@ -142,6 +145,14 @@ export class SettingsScreen extends Screen {
         s.tutorialEnabled = s.tutorialEnabled === false;
         if (!s.tutorialEnabled) coach.completeCurrent(false);
         break;
+      case 'swap':
+        saveStore.bringBack();
+        achievements.clearSuspendedRun();
+        rpg.reset();
+        applySettings();
+        this.host.toasts.push({ title: `Sparfil bytt, rekord ${saveStore.data.bestDepth} m`, art: 'record' });
+        this.repaint();
+        return;
       case 'reset':
         coach.resetAllTutorials();
         this.host.toasts.push({ title: 'Tipsen visas igen', art: 'set_help' });

@@ -5,18 +5,22 @@ import { fx } from '../../core/ParticlePool';
 import { slime } from '../../core/SlimeDrops';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
+import type { StoryStep } from '../../rpg/catalog/Story';
+import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
+import { finishStep } from '../../rpg/Story';
 import { ceilingDamage, hitDamage } from '../../rpg/Vitality';
 import { makePlatform } from '../../world/ChunkGenerator';
 import { damagePlayer } from '../dive/Damage';
 import { prune } from '../dive/Lists';
 import { feel, impulseSquish, trick } from '../dive/Moves';
+import { awardGold } from '../dive/Rewards';
 import { resetSlime, sprayAround } from '../dive/Slime';
 import type { GameSimulation } from '../GameSimulation';
 import { Door, doorX } from '../rooms/Door';
-import { emptyRooms } from '../rooms/Rooms';
+import { emptyRooms, storyDepth } from '../rooms/Rooms';
 import { buildTunnel, pickBeats } from './Beats';
-import { END_WALL, floorLevel, lead, Pit, SAW_LINE, Shelf, SPAN, Tunnel } from './Tunnel';
+import { END_WALL, floorLevel, lead, Passage, Pit, SAW_LINE, Shelf, SPAN, Tunnel } from './Tunnel';
 
 /** Seconds the picture closes around Vex, and opens again. */
 export const BLINK = { shut: 0.3, open: 0.42 } as const;
@@ -28,11 +32,19 @@ const SPIT = 760;
 /** px per second the saws follow at. */
 export const sawPace = (depth: number): number => 162 + Math.min(170, depth * 0.08);
 
-export function startPassage(sim: GameSimulation, door: Door, way: 'in' | 'out'): void {
+/** Seconds for a thing to get from the ground into the tube. */
+export const SENT = 1.05;
+
+export function startPassage(sim: GameSimulation, door: Door | null, way: Passage['way']): void {
   if (sim.passage) return;
   sim.passage = { t: 0, way, door, swapped: false };
   sfx.playSwoosh(0.8, sim.player.x);
   input.rumble(0.3, 0.3, 160);
+}
+
+/** The dark opens around Vex, at the place Vex already is. */
+export function arrive(sim: GameSimulation): void {
+  sim.passage = { t: BLINK.shut, way: 'in', door: null, swapped: true };
 }
 
 /** Runs the blink. True while the world has to hold still. */
@@ -43,8 +55,11 @@ export function updatePassage(sim: GameSimulation, dt: number): boolean {
   if (!g.swapped) {
     if (g.t < BLINK.shut) return true;
     g.swapped = true;
-    if (g.way === 'in') enter(sim, g.door);
+    if (!g.door) bus.emit('home:dive', undefined);
+    else if (g.way === 'in') enter(sim, g.door);
     else leave(sim, g.door);
+    // A new dive clears everything, but the picture still has to open again.
+    sim.passage = g;
     return true;
   }
   if (g.t >= BLINK.shut + BLINK.open) sim.passage = null;
@@ -61,7 +76,7 @@ const emptyShelf = (): Shelf => ({
 });
 
 /** Whatever hung on Vex belongs to the place that was left. */
-function settle(sim: GameSimulation, x: number, y: number, facing: number): void {
+export function settle(sim: GameSimulation, x: number, y: number, facing: number): void {
   const p = sim.player;
   Object.assign(p, {
     x, y, prevX: x, prevY: y, vx: facing * 210, vy: 0, slipX: 0, slipY: 0, onGround: false, groundPlat: null, grappleActive: false, anchorTo: null, cling: 0, clingTo: null,
@@ -202,7 +217,7 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
       sfx.playExplosion(p.x, false);
       fx.spawnParticles(t.saw, p.y, 30, '#ff2a55', 330, 5.6, 560);
     }
-    damagePlayer(sim, ceilingDamage(sim.depth), -250, { by: 'Sågarna i sidogången' });
+    damagePlayer(sim, ceilingDamage(sim.depth), -250, { by: 'Sågarna i sidogången', saw: true });
     p.x = t.saw + p.r + 12;
     p.vx = Math.max(430, p.vx);
     t.grace = Math.max(t.grace, 0.5);
@@ -222,7 +237,10 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
   }
 
   updatePrize(sim, t, dt);
-  if (!sim.passage && p.onGround && p.x > t.exitX - 14 && (t.prize.taken || !t.prize.id)) startPassage(sim, t.door, 'out');
+  // Nobody runs out in the middle of being thanked.
+  const z = t.prize;
+  const free = !z.id || (z.taken && (!z.step || z.t > SENT));
+  if (!sim.passage && p.onGround && p.x > t.exitX - 14 && free) startPassage(sim, t.door, 'out');
 }
 
 function inPit(sim: GameSimulation, t: Tunnel, pit: Pit): void {
@@ -253,10 +271,26 @@ function inPit(sim: GameSimulation, t: Tunnel, pit: Pit): void {
   t.grace = Math.max(t.grace, 0.6);
 }
 
+/** What a finished step pays. The hearts are for the way on: whoever has come this far deserves them. */
+export function rewardStep(sim: GameSimulation, step: StoryStep): void {
+  sim.storyAt = storyDepth(sim.depth);
+  awardGold(sim, step.gold);
+  sim.runShardsEarned += step.shards;
+  saveStore.addCoreShards(step.shards);
+  rpg.heal(rpg.maxHp);
+  bus.emit('hud:dirty', undefined);
+}
+
 function updatePrize(sim: GameSimulation, t: Tunnel, dt: number): void {
   const z = t.prize;
-  if (z.taken) z.t += dt;
-  if (z.taken || !z.id) return;
+  if (z.taken) {
+    const before = z.t;
+    z.t += dt;
+    // It is on its way home. Now there is time to talk about it.
+    if (z.step && before < SENT && z.t >= SENT) bus.emit('story:found', { id: z.step });
+    return;
+  }
+  if (!z.id) return;
   const p = sim.player;
   if (Math.abs(p.x - z.x) > 44 || Math.abs(p.y - (t.floor - 46)) > 70) return;
   z.taken = true;
@@ -271,7 +305,10 @@ function updatePrize(sim: GameSimulation, t: Tunnel, dt: number): void {
   p.vy = -420;
   fx.spawnShockwave(z.x, t.floor - 56, '#ffd97a', 210);
   fx.spawnParticles(z.x, t.floor - 56, 40, '#ffe9ae', 330, 4.4, 220, false, null, Math.PI * 2, true);
-  bus.emit('story:found', { id: z.id });
+  const step = t.door.step && finishStep(t.door.step.id);
+  if (!step) return;
+  z.step = step.id;
+  rewardStep(sim, step);
 }
 
 /** The phone was turned in here: the tunnel moves to where its ground is now. */

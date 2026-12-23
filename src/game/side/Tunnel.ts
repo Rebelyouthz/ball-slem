@@ -51,6 +51,8 @@ export interface Prize {
   taken: boolean;
   /** Seconds since it was taken. */
   t: number;
+  /** The step of the story that it finished. */
+  step?: string;
 }
 
 /** A level that runs sideways through the rock. */
@@ -82,10 +84,11 @@ export interface Tunnel {
 /** A blink between two places. */
 export interface Passage {
   t: number;
-  way: 'in' | 'out';
-  door: Door;
+  /** Through a door, or over the edge at home and into the shaft. */
+  way: 'in' | 'out' | 'dive';
+  door: Door | null;
   swapped: boolean;
 }
 
-/** The highest Vex can go: the saws in the shaft, or the rock over a tunnel. */
-export const roofOf = (sim: GameSimulation): number => (sim.side ? sim.side.roof - 24 : CEIL_SPIKE_H);
+/** The highest Vex can go: the saws in the shaft, or the rock over a tunnel. At home there is only sky. */
+export const roofOf = (sim: GameSimulation): number => (sim.home ? -H : sim.side ? sim.side.roof - 24 : CEIL_SPIKE_H);

@@ -12,13 +12,15 @@ import type { RewardShowcasePayload } from '../core/EventBus';
 export type SimMode = 'title' | 'playing' | 'paused' | 'gameover' | 'victory';
 
 export type RunScreen =
+  /** Something the story was waiting for, by step. */
+  | { kind: 'talk'; id: string }
   | { kind: 'reward'; payload: RewardShowcasePayload }
   | { kind: 'levelup'; level: number }
   | { kind: 'outpost' }
   | { kind: 'end'; result: 'gameover' | 'victory' };
 
-/** Lower runs first: loot, then level-ups, then the outpost, and the end-of-run report last. */
-const PRIORITY: Record<RunScreen['kind'], number> = { reward: 0, levelup: 1, outpost: 2, end: 3 };
+/** Lower runs first: what somebody has to say, loot, level-ups, the outpost, and the end-of-run report last. */
+const PRIORITY: Record<RunScreen['kind'], number> = { talk: 0, reward: 1, levelup: 2, outpost: 3, end: 4 };
 
 export class RunScreenQueue {
   private items: RunScreen[] = [];

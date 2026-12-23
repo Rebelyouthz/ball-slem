@@ -15,6 +15,7 @@
     <div id="game-shell">
       <canvas id="gameCanvas" width="1200" height="800" aria-label="Schaktet"></canvas>
       <div id="hud"></div>
+      <div id="home-hud"></div>
       <div id="touch-controls"></div>
     </div>
 
@@ -24,6 +25,9 @@
     <section class="screen" id="lab-screen" aria-label="Basen"></section>
     <section class="screen" id="codex-screen" aria-label="Arkivet"></section>
     <section class="screen" id="settings-screen" aria-label="Inställningar"></section>
+
+    <dialog class="sheet sheet--talk" id="talk-dialog" aria-labelledby="talk-who" closedby="none"></dialog>
+    <dialog class="sheet sheet--house" id="house-dialog" aria-labelledby="house-name" closedby="none"></dialog>
 
     <section class="screen screen--over" id="levelup-modal" role="dialog" aria-modal="true" aria-label="Välj mutation"></section>
     <section class="screen screen--over" id="outpost-modal" role="dialog" aria-modal="true" aria-label="Utpost"></section>

@@ -285,7 +285,7 @@ export class Pilot {
     }
     for (const d of sim.rooms.doors) {
       if (d.floor !== pl || d.used || (!d.item && !this.wants(d))) continue;
-      this.steer(doorX(d) + d.side * 24, 2);
+      this.steer(doorX(d) + d.side * 90, 2);
       return true;
     }
     for (const v of sim.rooms.vaults) {

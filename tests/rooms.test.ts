@@ -32,6 +32,8 @@ function emptyDive(seed: string): GameSimulation {
   sim.nextBossRosterIdx = BOSS_ROSTER.length;
   sim.nextEndlessBossDepth = 1e9;
   sim.passedBestRecordThisRun = true;
+  // The story has doors of its own, see `story.test.ts`.
+  sim.storyAt = Infinity;
   return sim;
 }
 

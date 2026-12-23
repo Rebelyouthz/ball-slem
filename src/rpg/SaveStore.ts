@@ -1,6 +1,7 @@
 import type { ControllerProfileOverride } from '../input/InputManager';
 import { NAKED_STARTER_EQUIP, NAKED_STARTER_UNLOCKED, STARTER_KNOWN_BLUEPRINTS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
+import { newStory, StorySave } from './Story';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from './Settlement';
 import { levelPrice } from './Economy';
 import { CONTRACT_CHAIN, ContractDef } from './catalog/Contracts';
@@ -46,6 +47,10 @@ export interface PersistentSaveData {
   tricks: Record<string, number>;
   /** Built level (0-3) per building at the shaft mouth. */
   settlement: Partial<Record<BuildingId, number>>;
+  /** Gold already laid down on the next level of each house. */
+  laid: Partial<Record<BuildingId, number>>;
+  /** Who has been brought home, and what has been said. */
+  story: StorySave;
   tutorialsSeen: string[];
   settings: {
     soundOn: boolean;
@@ -67,8 +72,10 @@ const SAVE_BAK_KEY = 'abyssal_slime_roguelite_v5_bak';
 
 const LEGACY_V3_KEY = 'abyssal_slime_roguelite_v3';
 
-export class SaveManager {
-  public data: PersistentSaveData = {
+/** The save from before the story, for whoever started over. */
+const OLD_KEY = 'abyssal_slime_roguelite_v5_before';
+
+export const newSave = (): PersistentSaveData => ({
     version: 5,
     runsPlayed: 0,
     bestDepth: 0,
@@ -104,6 +111,8 @@ export class SaveManager {
     bestiary: {},
     tricks: {},
     settlement: {},
+    laid: {},
+    story: newStory(),
     tutorialsSeen: [],
     settings: {
       soundOn: true,
@@ -116,7 +125,10 @@ export class SaveManager {
       controllerProfile: 'auto',
       lang: 'sv',
     },
-  };
+});
+
+export class SaveManager {
+  public data: PersistentSaveData = newSave();
 
   load(): void {
     try {
@@ -126,8 +138,10 @@ export class SaveManager {
         this.data = {
           ...this.data,
           ...parsed,
+          story: { ...newStory(), ...(parsed.story || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
+        if (!parsed.story) this.keepRooms();
       } else {
         // Carry over controller/audio/shake preferences from v3 while starting fresh naked v5 progression.
         const legacyRaw = localStorage.getItem(LEGACY_V3_KEY);
@@ -140,6 +154,54 @@ export class SaveManager {
       }
     } catch {}
     slimeware.loadPersistentState(this.data);
+  }
+
+  /** Everything from the beginning, with settings kept. The old save is put aside, see `bringBack`. */
+  startOver(): void {
+    this.save();
+    try {
+      localStorage.setItem(OLD_KEY, localStorage.getItem(SAVE_KEY) ?? '');
+    } catch {
+      return;
+    }
+    const { settings, tutorialsSeen } = this.data;
+    this.data = { ...newSave(), settings, tutorialsSeen };
+    slimeware.loadPersistentState(this.data);
+    this.save();
+  }
+
+  get hasOld(): boolean {
+    try {
+      return !!localStorage.getItem(OLD_KEY);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Changes places between the save that was put aside and this one, so nothing is ever lost. */
+  bringBack(): void {
+    this.save();
+    const old = localStorage.getItem(OLD_KEY);
+    if (!old) return;
+    localStorage.setItem(OLD_KEY, localStorage.getItem(SAVE_KEY) ?? '');
+    localStorage.setItem(SAVE_KEY, old);
+    this.data = newSave();
+    this.load();
+  }
+
+  /** From before the rooms were in the houses: whoever used a room still gets in. */
+  private keepRooms(): void {
+    const d = this.data;
+    const weapons = d.unlockedImplants.filter((id) => id.startsWith('wpn_')).length;
+    const more = d.unlockedImplants.length - NAKED_STARTER_UNLOCKED.length;
+    const used: Partial<Record<BuildingId, boolean>> = {
+      genelab: Object.keys(d.metaLevels).length > 0,
+      forge: weapons > 1 || (d.implantLevels.wpn_pistol ?? 1) > 1,
+      clinic: more > weapons - 1,
+      pods: d.unlockedClasses.length > 1,
+    };
+    d.settlement = { ...d.settlement };
+    for (const id of Object.keys(used) as BuildingId[]) if (used[id]) d.settlement[id] = Math.max(1, d.settlement[id] ?? 0);
   }
 
   private pending: ReturnType<typeof setTimeout> | null = null;
@@ -188,9 +250,27 @@ export class SaveManager {
     return this.getBuildingLevel(id) * buildingDef(id).perLevel;
   }
 
-  /** Gold for the next level, or null when the building is finished. */
+  /** Gold left to pay for the next level, or null when there is none. */
   getBuildingCost(id: BuildingId): number | null {
-    return buildingDef(id).costs[this.getBuildingLevel(id)] ?? null;
+    const full = buildingDef(id).costs[this.getBuildingLevel(id)];
+    return full === undefined ? null : Math.max(1, full - (this.data.laid[id] ?? 0));
+  }
+
+  /** 0..1 how much of the next level is paid already. */
+  getBuildingDone(id: BuildingId): number {
+    const full = buildingDef(id).costs[this.getBuildingLevel(id)];
+    return full === undefined ? 0 : Math.min(1, (this.data.laid[id] ?? 0) / full);
+  }
+
+  /** Everything in the purse goes into the walls. A level is finished with `upgradeBuilding`. */
+  layGold(id: BuildingId): boolean {
+    const cost = this.getBuildingCost(id);
+    const gold = Math.floor(this.data.gold);
+    if (cost === null || gold < 1 || gold >= cost) return false;
+    this.data.gold -= gold;
+    this.data.laid = { ...this.data.laid, [id]: (this.data.laid[id] ?? 0) + gold };
+    this.save();
+    return true;
   }
 
   upgradeBuilding(id: BuildingId): boolean {
@@ -198,6 +278,7 @@ export class SaveManager {
     if (cost === null || this.data.gold < cost) return false;
     this.data.gold -= cost;
     this.data.settlement = { ...this.data.settlement, [id]: this.getBuildingLevel(id) + 1 };
+    this.data.laid = { ...this.data.laid, [id]: 0 };
     this.save();
     return true;
   }

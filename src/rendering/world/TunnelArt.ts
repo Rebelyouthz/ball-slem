@@ -2,16 +2,18 @@ import { H, SHAFT_L, SHAFT_R, UPRIGHT, W, ZONES } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import { type Door, doorX } from '../../game/rooms/Door';
 import { BLINK } from '../../game/side/Run';
-import { END_WALL, type Pit, SPAN, type Tunnel } from '../../game/side/Tunnel';
+import { END_WALL, type Pit, type Prize, SPAN, type Tunnel } from '../../game/side/Tunnel';
+import type { Speaker } from '../../rpg/catalog/Story';
 import type { Platform } from '../../world/Entities';
 import type { GelPalette } from '../vex/gel';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
+import type { HomeArt } from './HomeArt';
 import { PatchArt } from './PatchArt';
 import { WALL_ART } from './ShaftArt';
 import { BAKE, drawStamp, drawStanding, makeCanvas, WORLD_FONT, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
-const { sin, cos, min, max, PI, floor, round } = Math;
+const { abs, sin, cos, min, max, PI, floor, round } = Math;
 const TAU = PI * 2;
 
 /** One row of the painted rock, and how many of them there is room for under the tunnel. */
@@ -23,6 +25,8 @@ const FRAME = 470;
 /** What the painting of the tunnel moves for every px the ground does. */
 const FAR = 0.34;
 const DOOR = 168;
+/** Seconds after the find that whoever was rescued goes home. The talk is held in between. */
+const LEAVES = 1.3;
 /** From the ground down to where a pit is full. */
 const POOL = 46;
 
@@ -39,6 +43,8 @@ export class TunnelArt {
   private revision = -1;
   private patches = new PatchArt();
   private pools = new WeakMap<Pit, Platform>();
+  /** Draws somebody from Randen, for the ones who wait at the end of a tunnel. */
+  guest: HomeArt['person'] | null = null;
 
   private sync(): void {
     if (this.revision === worldArt.revision) return;
@@ -60,26 +66,27 @@ export class TunnelArt {
   }
 
   /** Everything behind what moves. */
-  back(ctx: Ctx, sim: GameSimulation, t: Tunnel, time: number): void {
+  back(ctx: Ctx, sim: GameSimulation, t: Tunnel, time: number, lagX: number): void {
     this.sync();
     const zone = sim.zoneIdx;
-    this.painting(ctx, t, zone);
+    this.painting(ctx, t, zone, lagX * (1 - FAR));
     this.frames(ctx, t, zone, time);
     for (const pit of t.pits) if (pit.x < W + 60) this.pit(ctx, t, pit, time);
-    this.rock(ctx, t, zone);
-    this.ending(ctx, t, zone, time);
+    this.roof(ctx, t, zone);
+    this.ground(ctx, t, zone);
+    this.ending(ctx, t, zone, sim.player.x, time);
   }
 
   // ---------------------------------------------------------------- Behind
 
-  private painting(ctx: Ctx, t: Tunnel, zone: number): void {
+  private painting(ctx: Ctx, t: Tunnel, zone: number, lag: number): void {
     ctx.fillStyle = '#04080b';
     ctx.fillRect(-60, -60, W + 120, H + 120);
     const tile = this.farTile(zone);
     if (!tile) return;
     const w = tile.width / BAKE;
     const h = tile.height / BAKE;
-    for (let x = -((t.gone * FAR) % w) - 60; x < W + 60; x += w) ctx.drawImage(tile, x, t.roof - 40, w, h);
+    for (let x = -((t.gone * FAR) % w) - 60 - lag; x < W + 60; x += w) ctx.drawImage(tile, x, t.roof - 40, w, h);
   }
 
   /** The painting and its mirror image, side by side, washed in the light of the zone. */
@@ -202,22 +209,30 @@ export class TunnelArt {
 
   // ---------------------------------------------------------------- Rock
 
-  private rock(ctx: Ctx, t: Tunnel, zone: number): void {
-    const [ground, roof] = this.slab(zone);
-    const w = ground.width / BAKE;
-    const h = ground.height / BAKE;
-    const strip = (img: HTMLCanvasElement, from: number, to: number, y: number) => {
-      for (let x = from; x < to; ) {
-        const at = (((x + t.gone) % w) + w) % w;
-        const part = min(w - at, to - x);
-        ctx.drawImage(img, at * BAKE, 0, part * BAKE, img.height, x, y, part + 0.4, h);
-        x += part;
-      }
-    };
-    strip(roof, -60, W + 60, t.roof - h);
+  /** A piece of rock from `from` to `to`, picked so that it moves with the ground. */
+  private strip(ctx: Ctx, img: HTMLCanvasElement, gone: number, from: number, to: number, y: number): void {
+    const w = img.width / BAKE;
+    for (let x = from; x < to; ) {
+      const at = (((x + gone) % w) + w) % w;
+      const part = min(w - at, to - x);
+      ctx.drawImage(img, at * BAKE, 0, part * BAKE, img.height, x, y, part + 0.4, img.height / BAKE);
+      x += part;
+    }
+  }
+
+  private roof(ctx: Ctx, t: Tunnel, zone: number): void {
+    const roof = this.slab(zone)[1];
+    const h = roof.height / BAKE;
+    this.strip(ctx, roof, t.gone, -60, W + 60, t.roof - h);
     ctx.fillStyle = '#020406';
     ctx.fillRect(-60, -60, W + 120, max(0, t.roof - h + 61));
+  }
 
+  /** What Vex runs on, with a gap wherever there is a hole. */
+  ground(ctx: Ctx, t: { floor: number; gone: number; pits: readonly { x: number; w: number }[] }, zone: number): void {
+    this.sync();
+    const [ground] = this.slab(zone);
+    const h = ground.height / BAKE;
     const parts: [number, number][] = [];
     let from = -60;
     for (const pit of t.pits) {
@@ -227,7 +242,7 @@ export class TunnelArt {
     }
     if (from < W + 60) parts.push([from, W + 60]);
     for (const [a, b] of parts) {
-      strip(ground, a, b, t.floor);
+      this.strip(ctx, ground, t.gone, a, b, t.floor);
       ctx.fillStyle = '#020406';
       ctx.fillRect(a, t.floor + h - 1, b - a, max(0, H + 60 - t.floor - h));
       // The broken edge: light on top, dark down the side.
@@ -372,7 +387,7 @@ export class TunnelArt {
 
   // ---------------------------------------------------------------- The end
 
-  private ending(ctx: Ctx, t: Tunnel, zone: number, time: number): void {
+  private ending(ctx: Ctx, t: Tunnel, zone: number, vexX: number, time: number): void {
     if (t.exitX > W + 260) return;
     this.end(ctx, t, zone);
     const y = t.floor + 3;
@@ -384,6 +399,8 @@ export class TunnelArt {
     const z = t.prize;
     if (!z.id) return;
     const tubeX = z.x + 112;
+    const who = t.door.step?.who;
+    if (who) this.waiting(ctx, who, z, tubeX, y, vexX, time);
     drawGlow(ctx, '#7dffb0', tubeX, y - 120, 70, 0.3 + (z.taken && z.t > 1 ? 0.5 * max(0, 1 - (z.t - 1) / 0.8) : 0));
     drawStanding(ctx, 'sd_tube', 150, tubeX, y);
     // A block of rock with a light on it.
@@ -430,6 +447,19 @@ export class TunnelArt {
     ctx.rotate(e * TAU);
     ctx.scale(1 - e * 0.72, 1 - e * 0.72);
     drawStamp(ctx, art, 74, 0, 0);
+    ctx.restore();
+  }
+
+  /** Whoever Vex came for: waves until found, then follows what was found up the tube. */
+  private waiting(ctx: Ctx, who: Speaker, z: Prize, tubeX: number, y: number, vexX: number, time: number): void {
+    const k = z.taken ? max(0, min(1, (z.t - LEAVES) / 0.55)) : 0;
+    if (k >= 1 || !this.guest) return;
+    const e = k * k;
+    ctx.save();
+    ctx.translate(tubeX + 74 * (1 - e), y - 128 * e);
+    ctx.scale(1 - e * 0.8, 1 + sin(k * PI) * 0.5 - e * 0.8);
+    if (!z.taken) ctx.translate(0, -abs(sin(time * 4.4)) * 7);
+    this.guest(ctx, who, 0, 0, vexX > tubeX + 74, time, !z.taken);
     ctx.restore();
   }
 

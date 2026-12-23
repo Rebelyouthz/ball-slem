@@ -1,5 +1,5 @@
 import { sfx } from '../audio/AudioEngine';
-import { H, SHAFT_W, W } from '../core/Constants';
+import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
 import { bus } from '../core/EventBus';
 import { fx } from '../core/ParticlePool';
 import { slime } from '../core/SlimeDrops';
@@ -14,14 +14,14 @@ import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import type { SimMode } from '../ui/RunFlow';
-import { coach } from '../ui/TutorialCoach';
 import { chunkDirector, makePlatform } from '../world/ChunkGenerator';
 import { onPatch } from '../world/Ground';
 import { dropDanger } from './Landing';
 import type { BossEntity, Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
 import { TrickDirector } from './Tricks';
 import { Arena, updateArena } from './boss/Arena';
-import { emptyRooms, updateRooms } from './rooms/Rooms';
+import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
+import { goHome, type Home, leaveHome, updateHome } from './home/Home';
 import { closeTunnel, updatePassage, updateTunnel } from './side/Run';
 import type { Passage, Tunnel } from './side/Tunnel';
 import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
@@ -199,6 +199,10 @@ export class GameSimulation {
   rooms = emptyRooms();
   /** The tunnel Vex is in, while the shaft waits. */
   side: Tunnel | null = null;
+  /** Metres where the door the story waits for turns up next. */
+  storyAt = Infinity;
+  /** Randen, at the top of the shaft, while Vex is there. */
+  home: Home | null = null;
   /** On the way through a door. */
   passage: Passage | null = null;
   stormAvatarTimer = 0;
@@ -251,7 +255,10 @@ export class GameSimulation {
     this.wreck = null;
     this.arena = null;
     closeTunnel(this);
+    leaveHome(this);
     this.rooms = emptyRooms();
+    // Everyone gets the same shaft on the day's dive, so the story has to wait.
+    this.storyAt = daily ? Infinity : storyDepth(0);
     bus.emit('boss:defeated', undefined);
 
     const p = this.player;
@@ -315,10 +322,13 @@ export class GameSimulation {
     if (daily) achievements.unlock('ach_daily');
 
     const diffId = saveStore.data.difficulty || 'standard';
-    // Clean Shaft Mouth Starter Ledge: Safe start ledge + first Wooden Chest + first bounce Spider below.
+    // The mouth of the shaft: three rows that show how a dive works. Whoever runs off the first ledge is
+    // caught by the ledges along the walls, and the hole between those leads on to a third one.
     const startLedge = makePlatform(this.rng, W / 2 - 190, 270, 380, 'normal', 0, diffId);
-    const secondLedge = makePlatform(this.rng, W / 2 - 165, 435, 330, 'normal', 0, diffId);
-    this.platforms.push(startLedge, secondLedge);
+    const side = W / 2 - SHAFT_L - 74;
+    const left = makePlatform(this.rng, SHAFT_L, 435, side, 'normal', 0, diffId);
+    const right = makePlatform(this.rng, SHAFT_R - side, 435, side, 'normal', 0, diffId);
+    this.platforms.push(startLedge, left, right, makePlatform(this.rng, W / 2 - 135, 590, 270, 'normal', 0, diffId));
     this.worldProps.push({
       type: 'chest_wood',
       x: startLedge.x + 285,
@@ -328,14 +338,9 @@ export class GameSimulation {
       fuse: 0,
       lit: false,
     });
-    const firstSpider = chunkDirector.makeEnemy('spider', secondLedge.x + 165, secondLedge.y - 21, 0, diffId, secondLedge, this.rng);
-    firstSpider.hp = 24;
-    firstSpider.maxHp = 24;
-    this.enemies.push(firstSpider);
-    this.pickups.push({ x: secondLedge.x + 75, y: secondLedge.y - 28, kind: 'gold', anim: 0 });
-    this.pickups.push({ x: secondLedge.x + 255, y: secondLedge.y - 28, kind: 'gold', anim: 4 });
+    for (const l of [left, right]) this.pickups.push({ x: l.x + l.w / 2, y: l.y - 28, kind: 'gold', anim: l === left ? 0 : 4 });
 
-    let y = 565;
+    let y = 718;
     while (y < H + 360) {
       y = chunkDirector.spawnNextChunk(
         this.rng,
@@ -365,7 +370,6 @@ export class GameSimulation {
     fx.spawnShockwave(p.x, p.y, '#2ef79f', 110);
     sfx.safeMode = false;
 
-    coach.tryTrigger('tut_lab_move_jump');
     bus.emit('hud:dirty', undefined);
   }
 
@@ -376,6 +380,7 @@ export class GameSimulation {
     p.prevX = p.x;
     p.prevY = p.y;
 
+    if (this.home) return updateHome(this, dt, this.home);
     if (this.mode === 'title') return this.idleOnTitle(dt);
     if (this.mode !== 'playing') return;
 
@@ -468,6 +473,16 @@ export class GameSimulation {
     p.y = 285 + Math.abs(Math.sin(this.time * 3.0)) * -36;
     p.aimAngle = Math.PI * 0.5 + Math.sin(this.time * 2.2) * 0.45;
     softSlime.updateMembrane(dt, this.slimeStateAt(p.x, p.y));
+  }
+
+  /** Back up to the village, out of the tank where Vex grows. */
+  goHome(): void {
+    goHome(this);
+  }
+  leaveHome(): void {
+    if (!this.home) return;
+    closeTunnel(this);
+    leaveHome(this);
   }
 
   /** The player chose to go on from an outpost. */

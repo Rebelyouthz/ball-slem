@@ -48,5 +48,5 @@ function bite(sim: GameSimulation, g: Gear, dx: number, dy: number): void {
   p.vx = (dx / d) * 330;
   sprayAround(sim, 14, 360, 3.8);
   fx.spawnParticles(g.x + (dx / d) * g.r, g.y + (dy / d) * g.r, 18, '#ffd27a', 380, 3.2, 420, false, Math.atan2(dy, dx), 1.3, true);
-  damagePlayer(sim, ceilingDamage(sim.depth), dy < 0 ? -265 : 180, { by: 'Ett kugghjul' });
+  damagePlayer(sim, ceilingDamage(sim.depth), dy < 0 ? -265 : 180, { by: 'Ett kugghjul', saw: true });
 }

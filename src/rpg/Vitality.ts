@@ -67,8 +67,15 @@ export function ceilingDamage(depth: number): number {
   return (200 + Math.min(150, Math.floor(depth / 130) * 20)) * FIVEFOLD;
 }
 
-/** Health left after a hit. */
-export function hpAfter(hp: number, amount: number): number {
-  const left = hp - amount;
+/**
+ * The most a single hit takes, unless it comes from a saw. A Vex straight out of the tank has nothing
+ * left to speak of after one, and that is what every gene bought at home moves: more health is one more
+ * mistake. Deeper down everything bites harder.
+ */
+export const bite = (depth: number): number => HP.base - FILM.sliver + depth * 0.012;
+
+/** Health left after a hit. `most` is what one hit can take at the very most. */
+export function hpAfter(hp: number, amount: number, most = Infinity): number {
+  const left = hp - Math.min(amount, most);
   return left < FILM.sliver && hasFilm(hp) ? FILM.sliver : left;
 }

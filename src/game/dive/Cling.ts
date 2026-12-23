@@ -28,7 +28,7 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
   const p = sim.player;
   if (!p.hop || p.vy >= 0) return;
   for (const pl of sim.platforms) {
-    if (pl.broken || pl.slack || pl.type === 'arena') continue;
+    if (pl.broken || pl.slack || pl.type === 'arena' || pl.rock === 'floor') continue;
     if (p.x < pl.x - p.r * 0.5 || p.x > pl.x + pl.w + p.r * 0.5) continue;
     const stop = underside(pl, p.x) + p.r * ARMS;
     if (prevY < stop - 2 || p.y >= stop || stop - p.r < roofOf(sim) + ROOM) continue;

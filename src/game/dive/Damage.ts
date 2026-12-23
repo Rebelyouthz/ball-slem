@@ -12,11 +12,13 @@ import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
 import { sprayAround } from './Slime';
-import { FILM, hpAfter } from '../../rpg/Vitality';
+import { bite, FILM, hasFilm, hpAfter } from '../../rpg/Vitality';
 
 export interface HitKind {
   /** Comes from inside Vex: neither scrap nor mirror can stop it. */
   inner?: boolean;
+  /** From the ceiling or a gear: takes all there is, however much that was. */
+  saw?: boolean;
   /** Whose fault it was, for the report. */
   by?: string;
 }
@@ -27,7 +29,7 @@ const SAFE_FILM = 1.5;
 
 export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, kind: HitKind = {}): void {
   const p = sim.player;
-  if (p.invulnTimer > 0 || sim.mode !== 'playing') return;
+  if (p.invulnTimer > 0 || sim.mode !== 'playing' || sim.home) return;
   const stats = rpg.getStats();
 
   // Katamari Scrap-Armor absorbs 1 hit per 3 stacks.
@@ -63,9 +65,9 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   sim.lastHurt = kind.by ?? sim.lastHurt;
   const before = rpg.hp;
   const wanted = rawAmount * stats.sw.damageTakenMult;
-  rpg.hp = hpAfter(before, wanted);
+  rpg.hp = hpAfter(before, wanted, kind.saw ? Infinity : bite(sim.depth));
   const amount = before - rpg.hp;
-  const filmBroke = rpg.hp > 0 && wanted > amount;
+  const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
   p.invulnTimer = filmBroke ? SAFE_FILM : SAFE;
   // 4x [Krono] TIME-LORD Set-Bonus: Taking damage triggers 1.4s free Witch-Time.
   if (stats.setTimeLord) {

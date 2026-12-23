@@ -7,6 +7,7 @@ import { achievements } from '../../src/platform/Achievements';
 import { rpg } from '../../src/rpg/Progression';
 import { saveStore } from '../../src/rpg/SaveStore';
 import { HP } from '../../src/rpg/Vitality';
+import { stepsDone } from '../../src/rpg/Story';
 import { SHOP_ITEMS } from '../../src/rpg/catalog/Shop';
 import type { DifficultyId } from '../../src/rpg/catalog/Difficulty';
 import { slimeware } from '../../src/slimeware/SlimewareSystem';
@@ -33,6 +34,8 @@ export interface DiveLog {
   bought: Purchase[];
   left: Income;
   owned: ReturnType<typeof owned>;
+  /** Steps of the story done. */
+  story: number;
 }
 
 export interface Setup {
@@ -196,7 +199,7 @@ export function career(c: Setup): DiveLog[] {
       home[k].gold += more[k].gold;
       home[k].shards += more[k].shards;
     }
-    log.push({ dive: n, ...d, home, bought, left: { gold: saveStore.data.gold, shards: saveStore.data.coreShards }, owned: owned() });
+    log.push({ dive: n, ...d, home, bought, left: { gold: saveStore.data.gold, shards: saveStore.data.coreShards }, owned: owned(), story: stepsDone() });
   }
   Math.random = real;
   return log;

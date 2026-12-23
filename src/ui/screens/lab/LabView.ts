@@ -2,8 +2,6 @@ import type { UiHost } from '../../Screen';
 
 /** One tab inside the lab. The lab owns the frame around it, the tab owns its content. */
 export abstract class LabView {
-  /** True for the tab that shows the real base behind its panels. */
-  readonly seeThrough: boolean = false;
   protected root!: HTMLElement;
 
   constructor(

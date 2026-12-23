@@ -13,7 +13,7 @@ import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { art } from '../../Art';
 import { heading, offerButton, pips, price, statList, statRow } from '../../html';
 import { icon } from '../../Icons';
-import { IMPLANT_MAX_MK, implantOffer, Outcome, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
+import { IMPLANT_MAX_MK, implantOffer, Outcome, roomOpen, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
 import { CatalogView } from './CatalogView';
 
 /** Shared by weapons and body parts: same rules, same rows, same detail panel. */
@@ -202,7 +202,7 @@ export class RipperView extends ImplantView {
       super.act(act, arg);
       return;
     }
-    if (arg === 'weapon') {
+    if (arg === 'weapon' && roomOpen('armory')) {
       this.host.openLab('armory');
       return;
     }

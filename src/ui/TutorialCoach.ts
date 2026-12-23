@@ -5,7 +5,6 @@ import { art } from './Art';
 import { key } from './html';
 
 export type TutorialStepId =
-  | 'tut_title_welcome'
   | 'tut_lab_move_jump'
   | 'tut_lab_fire_recoil'
   | 'tut_lab_dash'
@@ -21,7 +20,9 @@ export type TutorialStepId =
   | 'tut_shaft_beetle'
   | 'tut_shaft_landing'
   | 'tut_shaft_gear'
-  | 'tut_shaft_secret';
+  | 'tut_shaft_secret'
+  | 'tut_home_pit'
+  | 'tut_shaft_door';
 
 interface Step {
   title: string;
@@ -35,14 +36,6 @@ interface Step {
 }
 
 const STEPS: Record<TutorialStepId, Step> = {
-  tut_title_welcome: {
-    title: 'Välkommen till schaktet',
-    art: 'npc_kaelen',
-    target: '#btn-title-start',
-    min: 0.4,
-    max: 30,
-    text: () => 'Dyk neråt innan sågtaket hinner ikapp. Guld och skärvor får du behålla även när dyket tar slut.',
-  },
   tut_lab_move_jump: {
     title: 'Rulla och studsa',
     art: 'npc_kaelen',
@@ -107,7 +100,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     target: '#btn-go-lab',
     min: 0.5,
     max: 30,
-    text: () => 'Bygg ut basen och gör Vex starkare innan nästa dyk.',
+    text: () => 'Allt guld och alla skärvor följer med hem. Bygg eller köp något, så kommer du längre nästa gång.',
   },
   tut_lab_meta_gold: {
     title: 'Starkare för alltid',
@@ -118,7 +111,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     text: () => 'Guld köper uppgraderingar som gäller i alla dyk. Peka på en så visar Vex vad den gör.',
   },
   tut_lab_ripper_tab: {
-    title: 'Kaelens operationssal',
+    title: 'Skarvs operationssal',
     art: 'npc_kaelen',
     target: '#implant-list',
     min: 0.5,
@@ -152,6 +145,20 @@ const STEPS: Record<TutorialStepId, Step> = {
     min: 0.8,
     max: 12,
     text: () => `Landa tungt bredvid skalbaggen, eller använd ${key('slam')}, så välter den. Sedan går den att studsa på.`,
+  },
+  tut_home_pit: {
+    title: 'Schakt 9',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 14,
+    text: () => 'Hoppa ner i det gröna hålet när du är redo. Husen och folket finns kvar när du kommer hem.',
+  },
+  tut_shaft_door: {
+    title: 'En dörr med gyllene skylt',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => 'Gå in i öppningen i väggen. Där inne finns det du letar efter, och sågarna följer efter.',
   },
   tut_shaft_secret: {
     title: 'En spricka i väggen',

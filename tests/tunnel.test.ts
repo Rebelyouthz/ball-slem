@@ -10,6 +10,9 @@ import { type Beat, pickBeats } from '../src/game/side/Beats';
 import { sawPace } from '../src/game/side/Run';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
+import { saveStore } from '../src/rpg/SaveStore';
+import { newStory, stepsDone } from '../src/rpg/Story';
+import { STORY, type StoryStep } from '../src/rpg/catalog/Story';
 import { HABITS } from '../tools/balance/Pilot';
 import { tryTunnel } from '../tools/balance/tunnels';
 
@@ -17,12 +20,12 @@ const STEP = 1 / 120;
 const BEATS: Beat[] = ['saws', 'spikes', 'pendulums', 'swing', 'chasm', 'stones', 'seesaw', 'balloons', 'pool', 'lift', 'pillars', 'nest'];
 
 /** A dive that has just gone in through a door. */
-function inside(beats: readonly Beat[] = ['stones'], item: string | null = 'st_key'): GameSimulation {
+function inside(beats: readonly Beat[] = ['stones'], step?: StoryStep): GameSimulation {
   const sim = new GameSimulation();
   sim.startRun('TUNNEL');
   sim.nextBossRosterIdx = 99;
   rpg.xp = -1e9;
-  sim.passage = { t: 0, way: 'in', door: { floor: sim.platforms[0], side: -1, name: 'Test', item, beats, push: 1, used: true, calm: 0 }, swapped: false };
+  sim.passage = { t: 0, way: 'in', door: { floor: sim.platforms[0], side: -1, name: 'Test', item: step?.door?.item ?? 'st_key', step, beats, push: 1, used: true, calm: 0 }, swapped: false };
   for (let i = 0; i < 100; i++) sim.fixedUpdate(STEP);
   return sim;
 }
@@ -96,16 +99,18 @@ describe('tunnels', () => {
   });
 
   it('what the story needs is sent home the moment it is touched, and only once', () => {
-    const sim = inside([]);
+    saveStore.data.story = newStory();
+    const sim = inside([], STORY[0]);
     const found: string[] = [];
     const off = bus.on('story:found', (e) => void found.push(e.id));
     for (let i = 0; i < 1200 && !found.length; i++) {
       input.moveX = 1;
       sim.fixedUpdate(STEP);
     }
-    for (let i = 0; i < 60; i++) sim.fixedUpdate(STEP);
+    for (let i = 0; i < 160; i++) sim.fixedUpdate(STEP);
     off();
-    expect(found).toEqual(['st_key']);
+    expect(found).toEqual(['key']);
+    expect(stepsDone()).toBe(1);
   });
 
   it('can be turned with the phone, without losing the ground', () => {

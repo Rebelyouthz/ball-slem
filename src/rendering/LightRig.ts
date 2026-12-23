@@ -1,7 +1,11 @@
 import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
 import type { GameSimulation } from '../game/GameSimulation';
 import { doorX } from '../game/rooms/Door';
+import { HOUSES, PIT } from '../game/home/Layout';
 import { rpg } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
+import { BUILDINGS, BuildingId } from '../rpg/Settlement';
+import { houseOpen } from '../rpg/Story';
 import { cam } from './Camera2D';
 import { rgbOf } from './GlowSprites';
 import { BOSS_LIGHT } from './world/BossArt';
@@ -27,6 +31,8 @@ const LAVA: Rgb = [1, 0.42, 0.1];
 const PINK: Rgb = [0.92, 0.45, 0.98];
 const EMBER: Rgb = [1, 0.3, 0.14];
 const ACID: Rgb = [0.55, 0.9, 0.15];
+
+const HOUSE_LIGHT = Object.fromEntries(BUILDINGS.map((b) => [b.id, rgbOf(b.color).map((v) => v / 255)])) as unknown as Record<BuildingId, Rgb>;
 
 const STONES: readonly Rgb[] = [CYAN, GOLD, PINK];
 /** Attacks that shine. */
@@ -127,8 +133,14 @@ export class LightRig {
       this.push(rx, ry, 76, 240 + glow * 125, c, 0.72 + glow * 0.42, true);
     } else this.push(rx, ry, 70, 225, CALM, 0.65, true);
 
-    const { side } = sim;
-    if (side) {
+    const { side, home } = sim;
+    if (home) {
+      this.push(home.left + PIT.x + PIT.w / 2, home.floor + 30, 70, 340, CLINIC, 1.1);
+      for (const o of HOUSES) {
+        const level = houseOpen(o.id) ? saveStore.getBuildingLevel(o.id) : 0;
+        if (level) this.push(home.left + o.x, home.floor - 96, 84, 280 + level * 34, HOUSE_LIGHT[o.id], 0.62 + level * 0.14);
+      }
+    } else if (side) {
       this.push(side.saw + 20, (side.floor + side.roof) / 2, 65, 260, RED, 0.9);
       for (const pit of side.pits) {
         if (pit.kind !== 'spikes') for (let x = 90; x < pit.w; x += 180) this.push(pit.x + x, side.floor + 26, 56, 200, pit.kind === 'lava' ? LAVA : ACID, 0.85);

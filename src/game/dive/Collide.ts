@@ -327,7 +327,7 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
 /** The saws push Vex down and cut deep: one touch can be survived, the next only after some healing. */
 export function hitCeiling(sim: GameSimulation): void {
   const p = sim.player;
-  if (p.y - p.r <= CEIL_SPIKE_H - 2 && !sim.side && sim.checkpointPhase !== 'lab_intro') {
+  if (p.y - p.r <= CEIL_SPIKE_H - 2 && !sim.side && !sim.home && sim.checkpointPhase !== 'lab_intro') {
     const diff = storyRewards.getDifficulty();
     const ceilDmg = Math.round(ceilingDamage(sim.depth) * diff.ceilingDmgMult);
     shiftTo(p, p.x, CEIL_SPIKE_H + p.r + 10);
@@ -335,7 +335,7 @@ export function hitCeiling(sim: GameSimulation): void {
     // Right after a hit Vex is safe for a moment, so do not print damage that never happened.
     const hurts = p.invulnTimer <= 0;
     if (hurts) sfx.playExplosion(p.x, false);
-    damagePlayer(sim, ceilDmg, 410, { by: 'Sågtaket' });
+    damagePlayer(sim, ceilDmg, 410, { by: 'Sågtaket', saw: true });
     fx.spawnParticles(p.x, CEIL_SPIKE_H, 32, '#ff2a55', 330, 5.6, 560);
     fx.spawnParticles(p.x, CEIL_SPIKE_H + 6, 14, '#fde047', 280, 3.8, 320, false, Math.PI * 0.5, 1.3, true);
     if (hurts) fx.spawnText(p.x, CEIL_SPIKE_H + 34, 'Sågtaket', '#ff3358', 20);

@@ -20,6 +20,9 @@ import { gearsForRow } from './Gears';
 import { addPatch, burns, coverWith, patchChance, pickGround } from './Ground';
 import { DROP_GAP, PLATFORM_GAP, settlePlatforms } from './PlatformLayout';
 
+/** Metres before the first enemy is put out, below the picture. The dive starts with a screenful of ledges. */
+const MOUTH = 6;
+
 export function makePlatform(
   rng: SeededRNG,
   x: number,
@@ -338,7 +341,8 @@ export class ChunkDirector {
         });
       }
 
-      const eChance = Math.min(0.68, 0.17 + depth * 0.00036 + diff.eliteBonus * 0.5);
+      // Nobody waits in the first picture: a dive that ends before Vex has landed teaches nothing.
+      const eChance = depth < MOUTH ? 0 : Math.min(0.68, 0.17 + depth * 0.00036 + diff.eliteBonus * 0.5);
       if (!burns(plat) && type !== 'bounce' && !ground.cover && rng.chance(eChance)) {
         this.spawnEnemyOnPlat(rng, plat, depth, diffId, enemies);
       }

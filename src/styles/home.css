@@ -1,0 +1,527 @@
+/* Randen, the village where every dive starts, and the panels that open there. */
+#home-hud {
+  position: absolute;
+  inset: 0;
+  font-size: max(2cqh, min(10.5px, 1.8cqw));
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+.at-home:not(.menu-open) #home-hud {
+  visibility: visible;
+  opacity: 1;
+}
+#home-hud > * {
+  position: absolute;
+}
+.is-touch.at-home:not(.menu-open) #touch-controls {
+  display: block;
+}
+
+.home-goal {
+  left: 0.9em;
+  top: 0.9em;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  max-width: 29em;
+  padding: 0.45em 1.1em 0.45em 0.5em;
+  border-radius: 0.45em;
+  background: linear-gradient(90deg, rgb(6 11 15 / 0.88), rgb(6 11 15 / 0.62));
+  box-shadow: inset 0.24em 0 0 var(--gold), 0 0.5em 1.6em rgb(0 0 0 / 0.4);
+}
+.home-goal > span {
+  display: grid;
+  place-items: center;
+  width: 3.4em;
+  height: 3.4em;
+  margin-left: 0.2em;
+  color: var(--gold);
+}
+.home-goal .art {
+  width: 3.4em;
+  height: 3.4em;
+  object-fit: contain;
+}
+.home-goal > span > .ico {
+  width: 2.3em;
+  height: 2.3em;
+}
+.home-goal p {
+  display: grid;
+  gap: 0.1em;
+}
+.home-goal small {
+  font: 700 0.9em/1.1 var(--font-body);
+  color: var(--gold);
+}
+.home-goal b {
+  font: 800 1.28em/1.08 var(--font-display);
+  text-wrap: balance;
+}
+
+.home-purse {
+  right: 0.9em;
+  top: 0.9em;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.25em 0.25em 0.25em 0.95em;
+  border-radius: 0.45em;
+  background: linear-gradient(270deg, rgb(6 11 15 / 0.88), rgb(6 11 15 / 0.62));
+}
+.home-purse > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.home-purse span .art {
+  width: 2em;
+  height: 2em;
+}
+.home-purse b {
+  font-size: 1.4em;
+  font-weight: 800;
+  line-height: 1;
+}
+.home-purse .hud-pause {
+  width: 2.9em;
+  height: 2.9em;
+}
+.home-purse .hud-pause .art {
+  width: 78%;
+  height: 78%;
+}
+
+/* One button for whatever stands closest, in the middle where both thumbs reach. */
+.home-deed {
+  left: 50%;
+  bottom: 1.6em;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  min-width: 15em;
+  padding: 0.55em 1.3em 0.55em 0.95em;
+  border-radius: 0.55em;
+  background:
+    radial-gradient(120% 140% at 50% -50%, color-mix(in oklab, var(--accent) 55%, white 10%), transparent 65%),
+    linear-gradient(180deg, color-mix(in oklab, var(--accent) 42%, #13202a), color-mix(in oklab, var(--accent) 16%, #0b1318));
+  box-shadow: inset 0 0 0 0.14em color-mix(in oklab, var(--accent) 85%, white), inset 0 0.12em 0 rgb(255 255 255 / 0.35), 0 0.25em 0 #05080b, 0 0.9em 2em rgb(0 0 0 / 0.5);
+  color: #fff;
+  text-align: left;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.home-deed[hidden] {
+  display: none;
+}
+.home-deed > .ico {
+  width: 2.1em;
+  height: 2.1em;
+}
+.home-deed > span:not(.badge, .home-deed__cost) {
+  display: grid;
+  margin-right: auto;
+}
+.home-deed small {
+  font: 700 0.95em/1.05 var(--font-body);
+  color: color-mix(in oklab, var(--accent) 45%, white);
+}
+.home-deed b {
+  font: 900 1.6em/1 var(--font-display);
+  white-space: nowrap;
+}
+.home-deed__cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.3em 0.6em;
+  border-radius: 0.35em;
+  background: rgb(4 8 11 / 0.55);
+  font: 800 1.25em/1 var(--font-display);
+}
+.home-deed__cost.is-poor {
+  color: #ff9aa5;
+}
+.home-deed:active {
+  translate: -50% 0.15em;
+}
+
+/* A tip leaves room for the button. */
+.at-home:not(.menu-open) .coach--shaft {
+  bottom: calc(4vh + 4.6rem);
+}
+.is-upright.at-home:not(.menu-open) .coach--shaft {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 31 * var(--pad) + 5.6 * var(--u));
+}
+
+/* ---------------------------------------------------------------- Panels over the village and the shaft */
+.sheet {
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+}
+.sheet:modal {
+  overscroll-behavior: contain;
+}
+.sheet::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: linear-gradient(180deg, rgb(3 5 8 / 0.12) 30%, rgb(3 5 8 / 0.72));
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- Talking */
+.sheet--talk {
+  width: min(58rem, 100vw - 2rem);
+  margin-bottom: max(2.2rem, 5vh);
+}
+.sheet--talk[open] {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  align-items: end;
+}
+.talk__face {
+  position: relative;
+  z-index: 1;
+  width: 15rem;
+  height: 18.5rem;
+  object-fit: cover;
+  object-position: 50% 20%;
+  border-radius: 0.8rem;
+  background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--accent) 45%, #14212a), #0a1116);
+  box-shadow: inset 0 0 0 3px var(--accent), 0 0 0 3px var(--accent), 0 0 0 7px #0a1015, 0 1.4rem 3rem rgb(0 0 0 / 0.65);
+}
+.talk__box {
+  display: grid;
+  gap: 0.55rem;
+  min-height: 13.6rem;
+  grid-template-rows: auto 1fr auto;
+  padding: 1.1rem 1.4rem 1.1rem 3.4rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 12%, #131e26), #0a1116);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 45%, #22323d), inset 0 0 0 5px #0a1015, 0 1.6rem 3.2rem rgb(0 0 0 / 0.6);
+}
+.talk__who {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  font: 900 1.75rem/1 var(--font-display);
+  color: var(--accent);
+}
+.talk__who small {
+  font: 600 0.95rem/1 var(--font-body);
+  color: var(--muted);
+}
+.talk__text {
+  font: 600 1.32rem/1.36 var(--font-body);
+  color: var(--text);
+  text-wrap: pretty;
+}
+.talk__rest {
+  opacity: 0;
+}
+.talk__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.talk__dots {
+  display: flex;
+  gap: 0.35rem;
+  margin-right: auto;
+}
+.talk__dots i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #2b3b47;
+}
+.talk__dots .past {
+  background: color-mix(in oklab, var(--accent) 45%, #2b3b47);
+}
+.talk__dots .on {
+  background: var(--accent);
+  scale: 1.3;
+}
+/* Vex answers from the other side. */
+.sheet--talk[data-side='right'][open] {
+  grid-template-columns: minmax(0, 1fr) 13.5rem;
+}
+.sheet--talk[data-side='right'] .talk__face {
+  order: 2;
+  justify-self: end;
+}
+.sheet--talk[data-side='right'] .talk__box {
+  padding: 1.1rem 3.4rem 1.1rem 1.4rem;
+}
+
+/* ---------------------------------------------------------------- A house */
+.sheet--house {
+  width: min(52rem, 100vw - 1.6rem);
+}
+.sheet--house .hints {
+  justify-content: center;
+  padding-top: 0.8rem;
+}
+.house {
+  display: grid;
+  grid-template: 'art text' auto 'trouble trouble' auto 'foot foot' auto / minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0.6rem 1.6rem;
+  padding: 1.5rem 1.6rem 1.4rem;
+}
+.house__close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 1;
+}
+.house__art {
+  grid-area: art;
+  display: grid;
+  place-items: end center;
+  padding: 1rem 1rem 0;
+  border-radius: var(--r-m);
+  background:
+    radial-gradient(70% 60% at 50% 70%, color-mix(in oklab, var(--accent) 38%, transparent), transparent),
+    linear-gradient(180deg, #0a1319, #0e1b22 82%, #1a2a30 82%, #0b1318);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.house__art .art {
+  width: 100%;
+  height: 16rem;
+  object-fit: contain;
+  object-position: 50% 100%;
+  margin-bottom: 1.4rem;
+}
+.house__art.is-dark .art {
+  filter: brightness(0.3) saturate(0.4);
+}
+.house__text {
+  grid-area: text;
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding-right: 2.6rem;
+}
+.house__text h1 {
+  font: 900 2.3rem/0.98 var(--font-display);
+}
+.house__text > p {
+  color: var(--text-2);
+}
+.house__need {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--r-s);
+  background: rgb(255 176 74 / 0.12);
+  font-weight: 700;
+  color: var(--amber) !important;
+}
+.house__need .ico {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.build__bonus {
+  display: grid;
+  gap: 0.3rem;
+}
+.build__bonus li {
+  display: grid;
+  grid-template-columns: 1.4rem 4.2rem 1fr;
+  align-items: center;
+  color: var(--text-2);
+}
+.build__bonus .is-next {
+  color: var(--slime);
+}
+.house__laid {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--gold);
+}
+.house__trouble {
+  grid-area: trouble;
+  min-height: 1.3em;
+  font-weight: 700;
+  text-align: right;
+  color: #ff8b96;
+}
+.house__foot {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.house__foot .wallet {
+  margin-right: auto;
+}
+.house__foot .btn {
+  width: auto;
+  min-width: 11rem;
+  min-height: 3.1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #home-hud {
+    transition: opacity 0.3s ease-out;
+  }
+  .home-deed.is-new {
+    animation: deed-in 0.32s var(--ease-pop);
+  }
+  @keyframes deed-in {
+    from { opacity: 0; transform: translateY(1.2em) scale(0.94); }
+  }
+  .sheet {
+    opacity: 0;
+    translate: 0 1.6rem;
+    transition: opacity 0.18s ease-out, translate 0.32s var(--ease-out), overlay 0.18s allow-discrete, display 0.18s allow-discrete;
+  }
+  .sheet[open] {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .sheet::backdrop {
+    opacity: 0;
+    transition: opacity 0.18s ease-out, overlay 0.18s allow-discrete, display 0.18s allow-discrete;
+  }
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      translate: 0 1.6rem;
+    }
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- Low and upright screens */
+@media (max-height: 520px) {
+  .talk__face {
+    width: 11rem;
+    height: 13rem;
+  }
+  .sheet--talk[open] {
+    grid-template-columns: 9.6rem minmax(0, 1fr);
+  }
+  .sheet--talk[data-side='right'][open] {
+    grid-template-columns: minmax(0, 1fr) 9.6rem;
+  }
+  .talk__box {
+    min-height: 11rem;
+    padding-left: 2.8rem;
+  }
+  .house {
+    padding: 0.9rem 1.1rem;
+  }
+  .house__art .art {
+    height: 11rem;
+  }
+}
+.is-upright .home-goal,
+.is-upright .home-purse {
+  background: none;
+  top: calc(env(safe-area-inset-top, 0px) + 0.6em);
+  height: 7.6em;
+}
+/* What to do and what there is to do it with share the steel panel over the picture. */
+.is-upright .home-goal {
+  left: 0.7em;
+  right: 15.4em;
+  max-width: none;
+  padding-right: 0.5em;
+}
+.is-upright .home-goal small {
+  font-size: 1.05em;
+}
+.is-upright .home-goal b {
+  font-size: 1.42em;
+}
+.is-upright .home-purse {
+  right: 0.7em;
+  width: 14em;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr auto;
+  gap: 0 0.8em;
+  padding: 0.6em 0.6em 0.6em 1em;
+}
+.is-upright .home-purse .hud-pause {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  width: max(4.4em, 44px);
+  height: max(4.4em, 44px);
+}
+.is-upright .home-deed {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 31 * var(--pad));
+  min-width: 21em;
+  min-height: 4.8em;
+}
+.is-upright .sheet--talk {
+  width: calc(100vw - 1.4rem);
+  margin-bottom: calc(var(--inset-b) + 1.2rem);
+}
+.is-upright .sheet--talk[open],
+.is-upright .sheet--talk[data-side='right'][open] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-upright .talk__face {
+  width: 11.5rem;
+  height: 14rem;
+  margin: 0 0 -2.2rem 0.9rem;
+}
+.is-upright .sheet--talk[data-side='right'] .talk__face {
+  order: 0;
+  margin: 0 0.9rem -2.2rem 0;
+}
+.is-upright .talk__box,
+.is-upright .sheet--talk[data-side='right'] .talk__box {
+  min-height: 17rem;
+  padding: 2.9rem 1.2rem 1.1rem;
+}
+.is-upright .talk__foot .btn {
+  min-height: 3.2rem;
+}
+.is-upright .house {
+  grid-template: 'art' auto 'text' auto 'trouble' auto 'foot' auto / minmax(0, 1fr);
+  padding: 1.1rem;
+}
+.is-upright .house__art .art {
+  height: 13rem;
+}
+.is-upright .house__text {
+  padding-right: 0;
+}
+.is-upright .house__foot {
+  flex-wrap: wrap;
+}
+.is-upright .house__foot .wallet {
+  flex: 1 0 100%;
+}
+.is-upright .house__foot .btn {
+  flex: 1;
+  min-width: 0;
+}

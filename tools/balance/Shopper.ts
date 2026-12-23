@@ -9,7 +9,7 @@ import { SLIME_CLASSES } from '../../src/rpg/catalog/Species';
 import { IMPLANT_CATALOG } from '../../src/slimeware/Implants';
 import { slimeware } from '../../src/slimeware/SlimewareSystem';
 import {
-  Offer, Outcome, build, buildingOffer, buyMeta, implantOffer, metaOffer, scanBlueprint, scanOffer, speciesOffer, useImplant, useSpecies,
+  Offer, Outcome, build, buildingOffer, buyMeta, implantOffer, layGold, metaOffer, roomOpen, scanBlueprint, scanOffer, speciesOffer, useImplant, useSpecies,
 } from '../../src/ui/LabEconomy';
 
 /** What a player does at home between two dives: takes every reward, then spends. */
@@ -54,11 +54,13 @@ const GENE_WANT: Record<string, number> = {
 };
 const HOUSE_WANT: Record<string, number> = { clinic: 1.4, forge: 2.6, genelab: 2.6, pods: 1.8, mast: 1.8, refinery: 2.2, vault: 1 };
 
+/** What is on the shelves: only the rooms whose house stands sell anything. */
 function wares(): Ware[] {
   const out: Ware[] = [];
-  for (const m of META_UPGRADES) out.push({ label: m.id, want: GENE_WANT[m.id] ?? 1, offer: metaOffer(m), buy: () => buyMeta(m.id) });
-  for (const b of BUILDINGS) out.push({ label: b.id, want: HOUSE_WANT[b.id], offer: buildingOffer(b.id), buy: () => build(b.id) });
+  if (roomOpen('meta')) for (const m of META_UPGRADES) out.push({ label: m.id, want: GENE_WANT[m.id] ?? 1, offer: metaOffer(m), buy: () => buyMeta(m.id) });
+  for (const b of BUILDINGS) out.push({ label: b.id, want: HOUSE_WANT[b.id] * (saveStore.getBuildingLevel(b.id) ? 1 : 2.5), offer: buildingOffer(b.id), buy: () => build(b.id) });
   for (const i of IMPLANT_CATALOG) {
+    if (!roomOpen(i.slot === 'weapon' ? 'armory' : 'ripper')) continue;
     // Too much load short-circuits Vex, so a careful player stays under the limit.
     const load = slimeware.getTotalChromeLoad() - slimeware.getEquipped(i.slot).chromeLoad + i.chromeLoad;
     if (load > saveStore.baseSafeLoad()) continue;
@@ -68,9 +70,9 @@ function wares(): Ware[] {
     if (offer.action === 'unlock' && !better) continue;
     out.push({ label: i.id, want: offer.action === 'unlock' ? 2.4 : 1.5, offer, buy: () => useImplant(i.id) });
   }
-  out.push({ label: 'scan_weapon', want: 1.2, offer: scanOffer('weapon'), buy: () => scanBlueprint('weapon') });
-  out.push({ label: 'scan_body', want: 1.4, offer: scanOffer('body'), buy: () => scanBlueprint('body') });
-  for (const c of SLIME_CLASSES) {
+  if (roomOpen('armory')) out.push({ label: 'scan_weapon', want: 1.2, offer: scanOffer('weapon'), buy: () => scanBlueprint('weapon') });
+  if (roomOpen('ripper')) out.push({ label: 'scan_body', want: 1.4, offer: scanOffer('body'), buy: () => scanBlueprint('body') });
+  if (roomOpen('classes')) for (const c of SLIME_CLASSES) {
     const offer = speciesOffer(c);
     if (offer.action === 'unlock') out.push({ label: c.id, want: 2, offer, buy: () => useSpecies(c.id) });
   }
@@ -100,6 +102,11 @@ export function spend(dice: () => number): Purchase[] {
     }
     if (!best || !best.buy().ok) break;
     bought.push({ label: best.label, gold: best.offer.price!.gold ?? 0, shards: best.offer.price!.shards ?? 0 });
+  }
+  // What is left goes into the next house, like it does for somebody who wants to see it grow.
+  if (!bought.length) {
+    const open = BUILDINGS.filter((b) => buildingOffer(b.id).price && !buildingOffer(b.id).affordable && !saveStore.getBuildingLevel(b.id));
+    if (open[0]) layGold(open[0].id);
   }
   return bought;
 }

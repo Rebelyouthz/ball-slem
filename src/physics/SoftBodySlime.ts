@@ -662,7 +662,7 @@ export class SoftBodySlimeRenderer {
     const steadies = free.gesture === 'steady';
     if (!isClone && steadies) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
 
-    // The weapon points exactly where the shot goes, and is never upside down.
+    // Nova has nothing to shoot with. The weapon points exactly where the shot goes, and is never upside down.
     ctx.save();
     ctx.translate(handX, handY);
     ctx.rotate(s.aimAngle);
@@ -670,7 +670,7 @@ export class SoftBodySlimeRenderer {
     if (idle.twirl !== 0) ctx.rotate(-idle.twirl * TAU);
     ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
     ctx.translate(-GRIP_X, -GRIP_Y);
-    drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time);
+    if (s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time);
     ctx.restore();
     this.hand(ctx, handX, handY, handR, s.aimAngle, cHi, cMid, cOutline);
     if (!isClone && !steadies) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);

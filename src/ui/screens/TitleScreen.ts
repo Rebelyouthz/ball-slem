@@ -1,43 +1,26 @@
 import { sfx } from '../../audio/AudioEngine';
 import { toggleSound } from '../../platform/Settings';
 import { achievements } from '../../platform/Achievements';
+import { STORY } from '../../rpg/catalog/Story';
 import { saveStore } from '../../rpg/SaveStore';
+import { stepsDone, storyStep, talkWaiting } from '../../rpg/Story';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { DIFFICULTY_MODES, DifficultyId } from '../../rpg/catalog/Difficulty';
-import { slimeware } from '../../slimeware/SlimewareSystem';
 import { art, difficultyArt } from '../Art';
-import { badge, hints, meter, num, wallet } from '../html';
-import { icon } from '../Icons';
-import { affordableCount } from '../LabEconomy';
+import { hints, meter, num, wallet } from '../html';
+import { icon, IconName } from '../Icons';
 import { logoImg } from '../Logo';
-import { LabTab, Screen } from '../Screen';
+import { Screen } from '../Screen';
 
 const DIFFICULTIES: readonly DifficultyId[] = ['standard', 'hard', 'very_hard'];
 
-interface Tile {
-  id: LabTab | 'codex';
-  label: string;
-  art: string;
-  count: () => number;
-}
-
-const TILES: readonly Tile[] = [
-  { id: 'base', label: 'Basen', art: 'tab_base', count: () => affordableCount('base') },
-  { id: 'meta', label: 'Genetik', art: 'tab_genetics', count: () => affordableCount('meta') },
-  { id: 'armory', label: 'Vapen', art: '', count: () => affordableCount('armory') },
-  { id: 'ripper', label: 'Ripperdoc', art: 'tab_ripper', count: () => affordableCount('ripper') },
-  { id: 'story', label: 'Uppdrag', art: 'tab_quests', count: readyQuests },
-  { id: 'rewards', label: 'Belöningar', art: 'chest_gold', count: () => storyRewards.countTotalUnclaimedRewards() - readyQuests() },
-  { id: 'codex', label: 'Arkiv', art: 'tab_archive', count: () => 0 },
+const TILES: readonly { act: string; label: string; art: string; icon: IconName }[] = [
+  { act: 'daily', label: 'Dagens<span class="wide"> schakt</span>', art: 'tab_daily', icon: 'calendar' },
+  { act: 'codex', label: 'Arkivet', art: 'tab_archive', icon: 'eye' },
+  { act: 'settings', label: 'Inställningar', art: 'set_pad', icon: 'settings' },
 ];
 
-export function readyQuests(): number {
-  if (saveStore.data.runsPlayed < 1) return 0;
-  const main = storyRewards.getActiveMainQuest();
-  return [main, ...storyRewards.getActiveSideQuests()].filter((q) => q && storyRewards.isQuestReadyToClaim(q)).length;
-}
-
-/** The first thing the player sees: dive, or walk into the base behind the menu. */
+/** The first thing the player sees. The way in leads to Randen, where everything else is. */
 export class TitleScreen extends Screen {
   readonly opaque = true;
 
@@ -53,9 +36,8 @@ export class TitleScreen extends Screen {
     const fresh = d.runsPlayed === 0;
     const saved = achievements.loadSuspendedRun();
     const diff = storyRewards.getDifficulty();
-    const quest = storyRewards.getActiveMainQuest();
-    const act = storyRewards.getCurrentStoryAct();
-    const progress = quest ? Math.min(1, storyRewards.getMetricValue(quest.metric) / quest.target) : 1;
+    const step = storyStep();
+    const talk = talkWaiting();
 
     this.el.innerHTML = `
       <div class="title-menu">
@@ -68,7 +50,7 @@ export class TitleScreen extends Screen {
               : ''
           }
           <button type="button" class="btn ${saved ? '' : 'btn--go'} title-start" id="btn-title-start" data-act="start" data-nav="start">
-            ${saved ? '' : icon('play')}<span>${saved ? 'Börja om från ytan' : 'Starta dyk'}</span>
+            ${saved ? '' : icon('play')}<span>${saved ? 'Hem till Randen' : 'Spela'}</span>
           </button>
         </div>
         <div class="diff" role="radiogroup" aria-label="Svårighet">
@@ -81,28 +63,21 @@ export class TitleScreen extends Screen {
           </div>
           <p class="diff__desc" style="--accent:${diff.color}"><b>${diff.reward}.</b> ${diff.desc}</p>
         </div>
-        <nav class="tiles" aria-label="Basen">
-          ${TILES.map((t) => {
-            const locked = fresh && t.id !== 'codex';
-            const n = locked ? 0 : t.count();
-            return `<button type="button" class="tile${locked ? ' is-locked' : ''}" data-act="room" data-arg="${t.id}" data-nav="room-${t.id}"${locked ? ' aria-disabled="true"' : ''}>
-              <span class="tile__art">${art(t.art || slimeware.equipped.weapon)}${locked ? icon('lock', 'tile__lock') : badge(n)}</span><span>${t.label}</span></button>`;
-          }).join('')}
-          <button type="button" class="tile" data-act="daily" data-nav="daily" title="Samma schakt för alla i dag"><span class="tile__art">${art('tab_daily', '', 'calendar')}</span><span>Dagens<span class="wide"> schakt</span></span></button>
+        <nav class="tiles" aria-label="Mer">
+          ${TILES.map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}</span><span>${t.label}</span></button>`).join('')}
         </nav>
-        ${fresh ? `<p class="note">${icon('lock')}Basen öppnar efter ditt första dyk.</p>` : ''}
       </div>
 
       <div class="title-top">
         ${fresh ? '' : wallet()}
         <button type="button" class="btn btn--icon" data-act="mute" data-nav="mute" aria-label="${sfx.muted ? 'Slå på ljudet' : 'Stäng av ljudet'}">${icon(sfx.muted ? 'mute' : 'sound')}</button>
-        <button type="button" class="btn btn--icon" data-act="settings" data-nav="settings" aria-label="Inställningar">${icon('settings')}</button>
       </div>
 
-      <aside class="mission" style="--accent:${act.color}">
-        <p class="mission__act">Akt ${act.act}</p>
-        <h2>${act.title}</h2>
-        ${quest ? `<p>${progress >= 1 && !fresh ? 'Klart! Kistan väntar bland uppdragen.' : quest.objectiveText}</p>${meter(progress)}` : '<p>Alla huvuduppdrag är klara.</p>'}
+      <aside class="mission">
+        <p class="mission__act">${step ? `Kapitel ${stepsDone() + 1} av ${STORY.length}` : 'Efterspel'}</p>
+        <h2>${fresh ? 'Halva Randen är borta' : step ? step.title : 'Randen är räddad'}</h2>
+        <p>${fresh ? 'Overseer-9 rev ner byn i schaktet. Hämta hem dem som är kvar där nere.' : talk ? 'Någon hemma i Randen vill prata med dig.' : step ? step.goal : 'Kartan tar slut före schaktet. Hur djupt går det?'}</p>
+        ${step && !fresh ? meter(d.bestDepth / step.depth) : ''}
         <dl class="mission__facts num">
           <div><dt>Rekord</dt><dd>${num(d.bestDepth)} m</dd></div>
           <div><dt>Dyk</dt><dd>${num(d.runsPlayed)}</dd></div>
@@ -129,7 +104,7 @@ export class TitleScreen extends Screen {
     const { host } = this;
     switch (act) {
       case 'start':
-        host.startRun(false);
+        host.openHome();
         break;
       case 'daily':
         host.startRun(true);
@@ -140,9 +115,8 @@ export class TitleScreen extends Screen {
       case 'diff':
         this.setDifficulty(arg as DifficultyId);
         break;
-      case 'room':
-        if (arg === 'codex') host.openCodex('trophies');
-        else host.openLab(arg as LabTab);
+      case 'codex':
+        host.openCodex('trophies');
         break;
       case 'mute':
         toggleSound();

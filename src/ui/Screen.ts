@@ -5,7 +5,7 @@ import type { FocusNav } from './FocusNav';
 import type { Paperdoll } from './Paperdoll';
 import type { Toasts } from './Toasts';
 
-export type LabTab = 'base' | 'meta' | 'armory' | 'ripper' | 'classes' | 'story' | 'rewards';
+export type LabTab = 'meta' | 'armory' | 'ripper' | 'classes' | 'story' | 'rewards';
 export type CodexTab = 'trophies' | 'tricks' | 'bestiary' | 'relics';
 
 /** What a screen may ask of the interface around it. */
@@ -18,6 +18,8 @@ export interface UiHost {
   startRun(daily: boolean): void;
   resumeRun(): void;
   openTitle(): void;
+  /** Randen, the village where every dive starts. */
+  openHome(): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;
   openSettings(): void;
@@ -45,6 +47,13 @@ export abstract class Screen {
     id: string
   ) {
     this.el = document.getElementById(id)!;
+  }
+
+  show(): void {
+    this.el.classList.add('show');
+  }
+  hide(): void {
+    this.el.classList.remove('show');
   }
 
   /** Builds the markup. Called on open and whenever something it shows has changed. */

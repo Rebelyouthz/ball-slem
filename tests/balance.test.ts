@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scrollAt } from '../src/game/dive/Scroll';
 import { saveStore } from '../src/rpg/SaveStore';
 import { GOLD, levelPrice, SHARDS } from '../src/rpg/Economy';
-import { ceilingDamage, hasFilm, heartHeal, hitDamage, HP, hpAfter } from '../src/rpg/Vitality';
+import { bite, ceilingDamage, hasFilm, heartHeal, hitDamage, HP, hpAfter } from '../src/rpg/Vitality';
 import { MILESTONE_CHEST_NODES } from '../src/rpg/catalog/Chests';
 import { CONTRACT_CHAIN } from '../src/rpg/catalog/Contracts';
 import { META_UPGRADES } from '../src/rpg/catalog/MetaUpgrades';
@@ -66,6 +66,20 @@ describe('danger', () => {
     // It never stops: however strong Vex is, sooner or later the saws are faster.
     expect(rising([1950, 3000, 5000, 9000, 12000].map(scrollAt))).toBe(true);
     expect(rising(depths.slice(0, 5).map((d) => hitDamage(30, d)))).toBe(true);
+  });
+
+  it('makes every gene for health count: one more mistake, but never with a saw', () => {
+    const mistakes = (hp: number, depth: number, cost: number, most?: number) => {
+      let n = 0;
+      for (; hp > 0; n++) hp = hpAfter(hp, cost, most);
+      return n;
+    };
+    for (const depth of [0, 600, 1500, 3000]) {
+      const cost = hitDamage(38, depth);
+      expect(mistakes(HP.base, depth, cost, bite(depth))).toBe(2);
+      expect(mistakes(HP.base + 8 * HP.gene + 12, depth, cost, bite(depth))).toBe(3);
+      expect(mistakes(HP.base + 8 * HP.gene + 12, depth, ceilingDamage(depth))).toBe(2);
+    }
   });
 
   it('lets a whole film take one mistake of any kind, and never two', () => {

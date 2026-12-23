@@ -1,6 +1,7 @@
 import { DEPTH_LINE } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { saveStore } from '../../rpg/SaveStore';
+import { radio, storyStep } from '../../rpg/Story';
 import { BOSS_ROSTER } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { Divider, keepSides } from './Divider';
@@ -32,6 +33,14 @@ const BUILD = { fork: buildFork, vault: buildVault, stall: buildStall, door: bui
 /** Metres each of them needs to itself. */
 const LENGTH: Record<Kind, number> = { fork: 62, vault: 18, stall: 16, door: 14 };
 const FIRST = 85;
+/** Metres until the story's door turns up once more, for whoever missed it. */
+const AGAIN = 240;
+
+/** Where the next door of the story is, seen from `depth`. */
+export function storyDepth(depth: number): number {
+  const step = storyStep();
+  return step?.door ? Math.max(step.depth, depth + 40) : Infinity;
+}
 
 export const emptyRooms = (): Rooms => ({ dividers: [], forks: [], vaults: [], stalls: [], doors: [], nextAt: FIRST, bag: [] });
 
@@ -39,16 +48,20 @@ export const emptyRooms = (): Rooms => ({ dividers: [], forks: [], vaults: [], s
 export function buildRoom(sim: GameSimulation, y: number): number | null {
   const { rooms, rng } = sim;
   const depth = sim.depth + (y - DEPTH_LINE) / 26;
-  if (depth < rooms.nextAt) return null;
+  // The door the story is about does not wait for its turn.
+  const step = depth >= sim.storyAt ? storyStep() : null;
+  if (!step && depth < rooms.nextAt) return null;
   if (!rooms.bag.length) rooms.bag = shuffled(sim);
-  const kind = rooms.bag[0];
+  const kind = step ? 'door' : rooms.bag[0];
   const boss = BOSS_ROSTER[sim.nextBossRosterIdx]?.depth ?? sim.nextEndlessBossDepth;
   const stop = Math.min(sim.nextCheckpointDepth, boss);
   // The stop is measured where Vex is, but it clears everything below the screen.
   if (stop - depth < LENGTH[kind] + 14 && stop > sim.depth) return null;
-  rooms.bag.shift();
+  if (step) sim.storyAt = depth + AGAIN;
+  else rooms.bag.shift();
   rooms.nextAt = depth + LENGTH[kind] + rng.range(34, 60);
-  return BUILD[kind](sim, rng, y, depth, saveStore.data.difficulty || 'standard');
+  const diff = saveStore.data.difficulty || 'standard';
+  return step ? buildDoor(sim, rng, y, depth, diff, step) : BUILD[kind](sim, rng, y, depth, diff);
 }
 
 function shuffled(sim: GameSimulation): Kind[] {
@@ -100,7 +113,10 @@ export function scrollRooms(sim: GameSimulation, step: number): void {
   if (rooms.forks.some((f) => f.y < -160)) rooms.forks = rooms.forks.filter((f) => f.y >= -160);
   if (rooms.vaults.some(past)) rooms.vaults = rooms.vaults.filter((v) => !past(v));
   if (rooms.stalls.some(past)) rooms.stalls = rooms.stalls.filter((s) => !past(s));
-  if (rooms.doors.some(past)) rooms.doors = rooms.doors.filter((d) => !past(d));
+  if (rooms.doors.some(past)) {
+    if (rooms.doors.some((d) => past(d) && d.item && !d.used)) radio('kaelen', `Du missade dörren. Det finns en väg in till, ungefär ${AGAIN} meter ner.`);
+    rooms.doors = rooms.doors.filter((d) => !past(d));
+  }
 }
 
 const past = (r: Vault | Stall | Door): boolean => r.floor.y < -60 || r.floor.broken;
