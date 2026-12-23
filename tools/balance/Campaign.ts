@@ -12,6 +12,7 @@ import type { DifficultyId } from '../../src/rpg/catalog/Difficulty';
 import { slimeware } from '../../src/slimeware/SlimewareSystem';
 import { Diver } from './Diver';
 import { HABITS, Habits, Pilot } from './Pilot';
+import { Runner } from './Runner';
 import { Income, Purchase, claimAll, owned, spend } from './Shopper';
 
 /** Plays a whole career: dive, go home, take the rewards, spend them, dive again. */
@@ -116,6 +117,7 @@ function visitOutpost(dice: () => number): void {
 function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' | 'level' | 'bosses' | 'kills' | 'chests' | 'end' | 'run'> {
   const s = (sim ??= new GameSimulation());
   const pilot = h === HABITS.diver ? new Diver(s, h, dice) : new Pilot(s, h, dice);
+  const runner = new Runner(s, h, dice);
   let levels = 0;
   let docked = 0;
   let bosses = 0;
@@ -141,8 +143,9 @@ function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' 
       pickSkill(h, dice);
     }
     if (docked > 0 && (docked -= STEP) <= 0) s.retractBridgeAndDrop(false);
-    pilot.play(STEP);
-    const top = s.player.y < 130;
+    if (s.side) runner.play(STEP);
+    else pilot.play(STEP);
+    const top = s.side ? s.player.x - s.side.saw < 60 : s.player.y < 130;
     s.fixedUpdate(STEP);
     if (rpg.hp < hp - 0.5 || rpg.lives < lives) end = top ? 'sågar' : s.arena ? `boss ${s.nextBossRosterIdx}` : 'träff';
     hp = rpg.hp;

@@ -234,7 +234,14 @@ export class ParticlePool {
     if (alive >= TEXTS_AT_ONCE) this.tlife[oldest] = TEXT_EXIT;
   }
 
-  scrollAll(worldStep: number): void {
+  scrollAll(worldStep: number, left = 0): void {
+    if (left !== 0) {
+      for (let i = 0; i < MAX_PARTICLES; i++) if (this.plife[i] > 0) this.px[i] -= left;
+      for (let i = 0; i < MAX_GIBS; i++) if (this.glife[i] > 0) this.gx[i] -= left;
+      for (let i = 0; i < MAX_RINGS; i++) if (this.rlife[i] > 0) this.rx[i] -= left;
+      for (let i = 0; i < MAX_SLASHES; i++) if (this.slife[i] > 0) this.sx[i] -= left;
+      for (let i = 0; i < MAX_TEXTS; i++) if (this.tlife[i] > 0) this.tx[i] -= left * 0.35;
+    }
     if (worldStep === 0) return;
     for (let i = 0; i < MAX_PARTICLES; i++) if (this.plife[i] > 0) this.py[i] -= worldStep;
     for (let i = 0; i < MAX_GIBS; i++) if (this.glife[i] > 0) this.gy[i] -= worldStep;

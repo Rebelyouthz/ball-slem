@@ -22,6 +22,8 @@ import type { BossEntity, Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform,
 import { TrickDirector } from './Tricks';
 import { Arena, updateArena } from './boss/Arena';
 import { emptyRooms, updateRooms } from './rooms/Rooms';
+import { closeTunnel, updatePassage, updateTunnel } from './side/Run';
+import type { Passage, Tunnel } from './side/Tunnel';
 import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
 import { updateEnemiesAndBoss } from './dive/Enemies';
@@ -195,6 +197,10 @@ export class GameSimulation {
   arena: Arena | null = null;
   /** Forks, vaults and merchants on the way down. */
   rooms = emptyRooms();
+  /** The tunnel Vex is in, while the shaft waits. */
+  side: Tunnel | null = null;
+  /** On the way through a door. */
+  passage: Passage | null = null;
   stormAvatarTimer = 0;
 
   constructor() {
@@ -244,6 +250,7 @@ export class GameSimulation {
     this.activeBoss = null;
     this.wreck = null;
     this.arena = null;
+    closeTunnel(this);
     this.rooms = emptyRooms();
     bus.emit('boss:defeated', undefined);
 
@@ -386,6 +393,12 @@ export class GameSimulation {
       cam.update(dt, p.x, p.vy, resting, sw.overclockPct);
       return;
     }
+    if (updatePassage(this, dt)) {
+      this.scrolled = 0;
+      this.stepTime = 0;
+      cam.update(dt, p.x, 0, resting, sw.overclockPct);
+      return;
+    }
     const worldScale = this.timeScale(dt, sw.hasSandevistan);
     const wDt = dt * worldScale;
     this.stepTime = wDt;
@@ -410,6 +423,7 @@ export class GameSimulation {
     updateGears(this, wDt);
     updateArena(this, dt, wDt);
     updatePlayer(this, dt, stats);
+    updateTunnel(this, dt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);
 

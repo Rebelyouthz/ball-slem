@@ -1,5 +1,4 @@
 import { sfx } from '../../audio/AudioEngine';
-import { CEIL_SPIKE_H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
@@ -7,6 +6,7 @@ import { cam } from '../../rendering/Camera2D';
 import { TIER_COLORS } from '../../rendering/vex/shared';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
+import { roofOf } from '../side/Tunnel';
 import { anchorCost, letGo, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
@@ -29,7 +29,7 @@ export function findAnchor(sim: GameSimulation): boolean {
   let best = Infinity;
   aimPoint.found = false;
   const offer = (x: number, y: number, plat: Platform | null, bonus: number) => {
-    if (y < CEIL_SPIKE_H + 22) return;
+    if (y < roofOf(sim) + 22) return;
     // Not straight back to where the line just let go.
     const again = p.lineRest > 0 && Math.hypot(x - p.grappleX, y - p.grappleY) < 46;
     const cost = anchorCost(p, { x, y }, way) - bonus + (again ? 260 : 0);
@@ -97,7 +97,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
   const from = Math.atan2(p.x - p.grappleX, p.y - p.grappleY);
   const along = stepSwing(p, dt, push);
   // The saws are above the arc, never in it.
-  if (p.y - p.r < CEIL_SPIKE_H + 24 && p.vy < 0) p.vy *= -0.15;
+  if (p.y - p.r < roofOf(sim) + 24 && p.vy < 0) p.vy *= -0.15;
   const speed = Math.abs(along);
 
   const way = speed > 40 ? Math.sign(along) : 0;
@@ -131,7 +131,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
   const age = SWING_SECONDS - p.grappleTimer;
   const jump = p.jumpBuffer > 0;
   const landed = p.onGround && age > 0.3;
-  if (!jump && !landed && !pl?.broken && input.isHeld('grapple') && p.grappleTimer > 0 && p.grappleY > CEIL_SPIKE_H + 14) return;
+  if (!jump && !landed && !pl?.broken && input.isHeld('grapple') && p.grappleTimer > 0 && p.grappleY > roofOf(sim) + 14) return;
   fling(sim, stats, age);
 }
 

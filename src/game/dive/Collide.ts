@@ -327,7 +327,7 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
 /** The saws push Vex down and cut deep: one touch can be survived, the next only after some healing. */
 export function hitCeiling(sim: GameSimulation): void {
   const p = sim.player;
-  if (p.y - p.r <= CEIL_SPIKE_H - 2 && sim.checkpointPhase !== 'lab_intro') {
+  if (p.y - p.r <= CEIL_SPIKE_H - 2 && !sim.side && sim.checkpointPhase !== 'lab_intro') {
     const diff = storyRewards.getDifficulty();
     const ceilDmg = Math.round(ceilingDamage(sim.depth) * diff.ceilingDmgMult);
     shiftTo(p, p.x, CEIL_SPIKE_H + p.r + 10);

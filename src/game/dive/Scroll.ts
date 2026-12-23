@@ -9,6 +9,7 @@ import { chunkDirector } from '../../world/ChunkGenerator';
 import { approachSpeed, limitToFloor } from '../boss/Arena';
 import { buildRoom, hurryOf, scrollRooms } from '../rooms/Rooms';
 import type { GameSimulation } from '../GameSimulation';
+import { scrollTunnel } from '../side/Run';
 import { CATCH_UP } from '../Gravity';
 import { triggerCheckpointBridge } from './Checkpoints';
 
@@ -22,6 +23,7 @@ export function scrollAt(depth: number): number {
 
 /** The shaft moves up past Vex: the saw ceiling sets the pace, and falling fast catches up. */
 export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number): void {
+  if (sim.side) return scrollTunnel(sim, sim.side, dt, worldScale);
   const p = sim.player;
   if (sim.crusherGraceTimer > 0) sim.crusherGraceTimer -= dt;
 

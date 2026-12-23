@@ -99,6 +99,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       const above = p.y < 195;
       p.y = Math.max(195, Math.min(CLEAR_H * 0.48, p.y));
       p.vy = above ? 260 : -310;
+      if (sim.side) sim.side.grace = 1.8;
       if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
       fx.spawnText(p.x, p.y - 44, 'Reservkärnan gick åt', '#ffbe3b', 20);

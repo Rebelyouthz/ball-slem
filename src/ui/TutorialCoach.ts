@@ -200,14 +200,15 @@ export class TutorialCoachManager {
   }
 
   private showStep(id: TutorialStepId): void {
-    if (!this.el) return;
-    this.unmark();
-    this.activeStep = id;
-    this.timer = 0;
     if (!this.hasSeen(id)) {
       saveStore.data.tutorialsSeen.push(id);
       saveStore.save();
     }
+    // Without a page (the bots) there is nothing to show, but the tip is still used up.
+    if (!this.el) return;
+    this.unmark();
+    this.activeStep = id;
+    this.timer = 0;
     this.refreshActiveContent();
     this.el.classList.add('show');
     sfx.playUiHover();

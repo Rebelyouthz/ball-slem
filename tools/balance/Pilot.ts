@@ -3,6 +3,7 @@ import type { GameSimulation } from '../../src/game/GameSimulation';
 import { ActionName, input } from '../../src/input/InputManager';
 import { rpg } from '../../src/rpg/Progression';
 import { DROP } from '../../src/game/Landing';
+import { doorX } from '../../src/game/rooms/Door';
 import { timeToHit } from '../../src/game/Timing';
 import type { BossEntity, Enemy, Gear, Platform } from '../../src/world/Entities';
 import { burns, onPatch, spikeRise } from '../../src/world/Ground';
@@ -281,6 +282,11 @@ export class Pilot {
         this.steer(w.x, 8);
         return true;
       }
+    }
+    for (const d of sim.rooms.doors) {
+      if (d.floor !== pl || d.used || (!d.item && !this.wants(d))) continue;
+      this.steer(doorX(d) + d.side * 24, 2);
+      return true;
     }
     for (const v of sim.rooms.vaults) {
       if (v.floor !== pl || v.state === 'open' || v.calm < 0 || !this.wants(v)) continue;

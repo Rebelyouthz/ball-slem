@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { CEIL_SPIKE_H, DEPTH_LINE, H } from '../../core/Constants';
+import { DEPTH_LINE, H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
@@ -7,6 +7,7 @@ import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
 import type { GameSimulation } from '../GameSimulation';
 import { GRAVITY, HOP_SPEED, throwSpeed, type Ride } from '../Gravity';
+import { roofOf } from '../side/Tunnel';
 import { GRADES, Grade, gradeHit } from '../Timing';
 import type { TrickResult } from '../Tricks';
 import { feel, impulseSquish, trick } from './Moves';
@@ -18,7 +19,7 @@ const ride: Ride = { scroll: 0, line: 0 };
 
 function rideNow(sim: GameSimulation): Ride {
   ride.scroll = sim.scrollSpeed;
-  ride.line = sim.checkpointPhase === 'none' && !sim.arena ? DEPTH_LINE : H;
+  ride.line = sim.checkpointPhase === 'none' && !sim.arena && !sim.side ? DEPTH_LINE : H;
   return ride;
 }
 
@@ -31,8 +32,8 @@ export function brakeUnderSaws(sim: GameSimulation): void {
   const least = HOP_SPEED * 0.72;
   if (p.vy > -least || sim.checkpointPhase === 'lab_intro') return;
   // Far down there is always room, and nothing to work out.
-  if (p.vy * p.vy < GRAVITY * (p.y - p.r - CEIL_SPIKE_H - 60) * 1.1 && p.y < DEPTH_LINE) return;
-  p.vy = -throwSpeed(-p.vy, p.y, CEIL_SPIKE_H + p.r + 16, rideNow(sim), least);
+  if (p.vy * p.vy < GRAVITY * (p.y - p.r - roofOf(sim) - 60) * 1.1 && p.y < DEPTH_LINE) return;
+  p.vy = -throwSpeed(-p.vy, p.y, roofOf(sim) + p.r + 16, rideNow(sim), least);
 }
 
 /** Something the shaft does to Vex. It throws high, but never all the way into the saws. */
@@ -40,7 +41,7 @@ export function throwUp(sim: GameSimulation, speed: number): void {
   const p = sim.player;
   p.hop = false;
   p.cling = 0;
-  p.vy = -throwSpeed(speed, p.y, CEIL_SPIKE_H + p.r + 30, rideNow(sim));
+  p.vy = -throwSpeed(speed, p.y, roofOf(sim) + p.r + 30, rideNow(sim));
 }
 
 /** What a head has to tell about itself. */

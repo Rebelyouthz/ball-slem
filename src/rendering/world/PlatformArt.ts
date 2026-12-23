@@ -112,6 +112,20 @@ export class PlatformArt {
   private revision = -1;
   private patches = new PatchArt();
 
+  /** The ground of a tunnel is drawn as one piece of rock. Here comes only what lies on it. */
+  private onRock(ctx: CanvasRenderingContext2D, pl: Platform, time: number, gel: GelPalette): void {
+    if (pl.rock === 'roof') return;
+    ctx.save();
+    ctx.translate(pl.x + pl.w / 2, pl.y + pl.h / 2);
+    if (pl.patch) this.patches.draw(ctx, pl, pl.w / 2, pl.h / 2, time);
+    drawSpots(ctx, pl.spots, -pl.w / 2, -pl.h / 2);
+    if (pl.sheet) {
+      ctx.translate(-pl.w / 2, -pl.h / 2);
+      drawSheet(ctx, pl.sheet, gel);
+    }
+    ctx.restore();
+  }
+
   /** What is in front of Vex. */
   front(ctx: CanvasRenderingContext2D, pl: Platform, time: number): void {
     this.patches.front(ctx, pl, time);
@@ -121,6 +135,7 @@ export class PlatformArt {
     const look = LOOKS[pl.type];
     const hw = pl.w / 2;
     const hh = pl.h / 2;
+    if (pl.rock) return this.onRock(ctx, pl, time, gel);
 
     if (pl.type === 'moving') this.drawTrack(ctx, pl);
 

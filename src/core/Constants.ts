@@ -28,12 +28,24 @@ export interface StageShape {
   upright: boolean;
 }
 
+/** How far outside the picture the walls are while Vex is in a tunnel that runs sideways. */
+const OPEN = 70;
+let wall = SHAFT_L;
+
+/** In a tunnel there are no walls left and right. Everything that asks where they are gets an answer outside the picture. */
+export function openWalls(open: boolean): void {
+  SHAFT_L = open ? -OPEN : wall;
+  SHAFT_R = W - SHAFT_L;
+  SHAFT_W = SHAFT_R - SHAFT_L;
+}
+
 export const LYING: StageShape = { w: 1200, h: 800, wall: 72, clear: 1, upright: false };
 
 /** Only `reshapeStage()` may call this: things in the shaft have to move along. */
 export function setStage(s: StageShape): void {
   W = s.w;
   H = s.h;
+  wall = s.wall;
   SHAFT_L = s.wall;
   SHAFT_R = s.w - s.wall;
   SHAFT_W = SHAFT_R - SHAFT_L;

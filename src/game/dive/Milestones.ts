@@ -14,7 +14,7 @@ import { awardGold } from './Rewards';
 /** Bosses wait at fixed depths. Past the last one they come back stronger, every 600 metres. */
 export function meetBosses(sim: GameSimulation): void {
   // Multi-Phase Biome Boss Trigger (+ Endless Abyss Omega Loop every 600m!)
-  if (!sim.arena && sim.checkpointPhase === 'none') {
+  if (!sim.arena && !sim.side && sim.checkpointPhase === 'none') {
     if (sim.nextBossRosterIdx < BOSS_ROSTER.length && sim.depth >= BOSS_ROSTER[sim.nextBossRosterIdx].depth) {
       openArena(sim, sim.nextBossRosterIdx);
       sim.nextBossRosterIdx++;

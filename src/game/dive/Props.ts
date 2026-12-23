@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R, CEIL_SPIKE_H } from '../../core/Constants';
+import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
@@ -16,6 +16,7 @@ import { tilts } from '../../world/Ground';
 import { updatePatch } from './Ground';
 import { maxTilt, railEase } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
+import { roofOf } from '../side/Tunnel';
 import {
   announceCyberChest,
   announceGoldChest,
@@ -145,7 +146,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         );
       }
       // Steam lifts, but never into the saws, and whoever holds down sinks through it.
-      if (Math.abs(p.x - pr.x) < 36 && p.y < pr.y && p.y > pr.y - 220 && p.y > CEIL_SPIKE_H + 175 && input.moveY < 0.4) {
+      if (Math.abs(p.x - pr.x) < 36 && p.y < pr.y && p.y > pr.y - 220 && p.y > roofOf(sim) + 175 && input.moveY < 0.4) {
         p.vy -= 2200 * dt;
         p.vy = Math.max(p.vy, -480);
       }

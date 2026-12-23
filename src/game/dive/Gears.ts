@@ -29,7 +29,7 @@ export function updateGears(sim: GameSimulation, wDt: number): void {
       const left = g.x < (SHAFT_L + SHAFT_R) / 2;
       fx.spawnParticles(g.x + (left ? 4 : -4), g.y + g.r * 0.7, 1, '#ffb45c', 130, 2, 420, false, left ? 0.4 : Math.PI - 0.4, 0.7, true);
     }
-    if (Math.abs(g.y - p.y) < 230 && coach.tryTrigger('tut_shaft_gear')) sim.slowMoTimer = Math.max(sim.slowMoTimer, 1);
+    if (Math.abs(g.y - p.y) < 230 && Math.abs(g.x - p.x) < 420 && coach.tryTrigger('tut_shaft_gear')) sim.slowMoTimer = Math.max(sim.slowMoTimer, 1);
     const dx = p.x - g.x;
     const dy = p.y - g.y;
     const reach = g.r * 0.9 + p.r * 0.76;

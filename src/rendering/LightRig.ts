@@ -1,5 +1,6 @@
 import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
 import type { GameSimulation } from '../game/GameSimulation';
+import { doorX } from '../game/rooms/Door';
 import { rpg } from '../rpg/Progression';
 import { cam } from './Camera2D';
 import { rgbOf } from './GlowSprites';
@@ -99,7 +100,7 @@ export class LightRig {
   }
 
   private push(x: number, y: number, z: number, radius: number, c: Rgb, intensity: number, player = false): void {
-    if (this.count >= MAX_GPU_LIGHTS || y < -radius || y > H + radius) return;
+    if (this.count >= MAX_GPU_LIGHTS || y < -radius || y > H + radius || x < -radius || x > W + radius) return;
     const l = this.lights[this.count++];
     l.x = x + cam.offX + cam.shakeX;
     l.y = y + this.lag + cam.offY + cam.shakeY;
@@ -125,7 +126,15 @@ export class LightRig {
       this.push(rx, ry, 76, 240 + glow * 125, c, 0.72 + glow * 0.42, true);
     } else this.push(rx, ry, 70, 225, CALM, 0.65, true);
 
-    if (sim.checkpointPhase !== 'lab_intro') {
+    const { side } = sim;
+    if (side) {
+      this.push(side.saw + 20, (side.floor + side.roof) / 2, 65, 260, RED, 0.9);
+      for (const pit of side.pits) {
+        if (pit.kind !== 'spikes') for (let x = 90; x < pit.w; x += 180) this.push(pit.x + x, side.floor + 26, 56, 200, pit.kind === 'lava' ? LAVA : ACID, 0.85);
+      }
+      this.push(side.exitX, side.floor - 80, 70, 230, LANTERN_WARM, 0.8);
+      if (side.prize.id && !side.prize.taken) this.push(side.prize.x, side.floor - 80, 70, 260, GOLD, 1.1);
+    } else if (sim.checkpointPhase !== 'lab_intro') {
       const pulse = 0.5 + 0.5 * Math.sin(sim.time * 5);
       this.push(SHAFT_L + 160, 34 - this.lag, 65, 230, RED, 0.5 + pulse * 0.5);
       this.push(SHAFT_R - 160, 34 - this.lag, 65, 230, RED, 1 - pulse * 0.5);
@@ -139,6 +148,7 @@ export class LightRig {
       }
       for (const d of sim.arena.devices) if (d.state !== 'spent') this.push(d.x, d.y, 50, 120, CYAN, 0.45);
     }
+    for (const d of sim.rooms.doors) if (!d.used) this.push(doorX(d), d.floor.y - 60, 66, 220, d.item ? GOLD : LANTERN_WARM, 0.95);
     for (const s of sim.rooms.stalls) {
       this.push(s.floor.x + s.floor.w * 0.25, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);
       this.push(s.floor.x + s.floor.w * 0.75, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);

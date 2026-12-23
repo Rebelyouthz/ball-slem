@@ -35,6 +35,8 @@ export interface GameEvents {
   'reward:claim': RewardShowcasePayload;
   'levelup:draft': { level: number };
   'outpost:arrived': void;
+  /** A thing the story was waiting for has been found at the end of a tunnel. */
+  'story:found': { id: string };
 }
 
 type Handler<T> = (payload: T) => void;

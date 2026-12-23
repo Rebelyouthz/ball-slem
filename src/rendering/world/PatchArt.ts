@@ -53,17 +53,9 @@ export class PatchArt {
   private spikes(ctx: CanvasRenderingContext2D, p: Patch, x: number, top: number, time: number): void {
     const rise = spikeRise(p);
     const w = Math.round(p.w);
-    const img = worldArt.image('pl_spikes');
     const sprite = this.baked(`s${w}`, () => {
       const [c, g] = makeCanvas(w * BAKE, (TALL + 8) * BAKE);
       g.scale(BAKE, BAKE);
-      if (img) {
-        // Whole copies side by side, squeezed a little so the row ends with a whole spike.
-        const one = ((TALL + 8) * img.width) / img.height;
-        const n = Math.max(1, Math.round(w / one));
-        for (let i = 0; i < n; i++) g.drawImage(img, (i * w) / n, 0, w / n + 0.4, TALL + 8);
-        return c;
-      }
       const n = Math.max(2, Math.round(w / 15));
       const s = w / n;
       for (let i = 0; i < n; i++) {

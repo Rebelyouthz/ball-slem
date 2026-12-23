@@ -34,7 +34,7 @@ export function countDrop(sim: GameSimulation, dt: number): void {
   const caught =
     p.onGround || p.grappleActive || p.wallStick !== 0 || p.vy < DROP.calm || (p.dashTimer > 0 && Math.sin(p.dashAngle) < 0.6);
   // Whoever is on the way to a boss falls for as long as it takes, and lands on their feet.
-  if (caught || sim.arena || sim.checkpointPhase === 'active_bridge') {
+  if (caught || sim.arena || sim.side || sim.checkpointPhase === 'active_bridge') {
     p.drop = 0;
     return;
   }

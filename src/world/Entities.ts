@@ -62,6 +62,8 @@ export interface Platform extends Moves {
   skin?: number;
   /** Lies on a part of it, or on all of it. */
   patch?: Patch;
+  /** Solid rock in a tunnel: the ground, or the roof that hands and lines hold on to. */
+  rock?: 'floor' | 'roof';
   /** Gives way at the end where somebody stands, like a seesaw. */
   tilts?: boolean;
 }
@@ -159,6 +161,8 @@ export interface Lantern {
   angle: number;
   angVel: number;
   color: string;
+  /** An iron hook without a light. */
+  hook?: boolean;
 }
 
 export type PickupKind = 'gem' | 'heal' | 'plasma' | 'chrono' | 'shield' | 'shard' | 'gold' | 'key';

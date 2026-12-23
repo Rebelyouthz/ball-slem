@@ -1,11 +1,11 @@
 import { sfx } from '../../audio/AudioEngine';
-import { CEIL_SPIKE_H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { tilts } from '../../world/Ground';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
+import { roofOf } from '../side/Tunnel';
 import { feel, impulseSquish } from './Moves';
 
 /** How long Vex can hold on under a ledge while the button is held. */
@@ -31,7 +31,7 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
     if (pl.broken || pl.slack || pl.type === 'arena') continue;
     if (p.x < pl.x - p.r * 0.5 || p.x > pl.x + pl.w + p.r * 0.5) continue;
     const stop = underside(pl, p.x) + p.r * ARMS;
-    if (prevY < stop - 2 || p.y >= stop || stop - p.r < CEIL_SPIKE_H + ROOM) continue;
+    if (prevY < stop - 2 || p.y >= stop || stop - p.r < roofOf(sim) + ROOM) continue;
     // Just past the corner Vex slips by.
     if (p.x < pl.x + 4 || p.x > pl.x + pl.w - 4) {
       p.x += p.x < pl.x + pl.w / 2 ? -2.4 : 2.4;
@@ -75,7 +75,7 @@ export function hold(sim: GameSimulation, dt: number, push: number): void {
   const stop = underside(pl, p.x) + p.r * ARMS;
   const off = p.x < pl.x || p.x > pl.x + pl.w;
   const asked = !input.isHeld('jump') && p.cling > TOUCH && p.cling < HOLD - TOUCH;
-  if (off || p.cling <= 0 || stop - p.r < CEIL_SPIKE_H + ROOM * 0.7 || asked) {
+  if (off || p.cling <= 0 || stop - p.r < roofOf(sim) + ROOM * 0.7 || asked) {
     p.cling = 0;
     p.vy = 60;
     impulseSquish(sim, 0.8, 1.26);

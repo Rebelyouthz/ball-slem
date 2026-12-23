@@ -1,10 +1,11 @@
-import { BRIDGE_LINE, CEIL_SPIKE_H, DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, StageShape, setStage } from '../../core/Constants';
+import { BRIDGE_LINE, CEIL_SPIKE_H, DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, StageShape, openWalls, setStage } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import type { BossEntity, Moves } from '../../world/Entities';
 import { floorLine, layOut } from '../boss/Arena';
 import { clearStrikes } from '../boss/Strikes';
 import type { GameSimulation } from '../GameSimulation';
 import { reshapeRooms } from '../rooms/Rooms';
+import { reshapeTunnel } from '../side/Run';
 import { BRIDGE_DECK } from './Deck';
 import { resetSlime } from './Slime';
 
@@ -13,6 +14,22 @@ import { resetSlime } from './Slime';
  * it keeps its place across the shaft and its distance to Vex, so the dive goes on where it was.
  */
 export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
+  const t = sim.side;
+  if (t) {
+    // What waits on the shelf is turned the ordinary way, and then the tunnel by itself.
+    const inside = { ...t.shelf };
+    for (const k in inside) Object.assign(inside, { [k]: sim[k as keyof typeof inside] });
+    Object.assign(sim, t.shelf);
+    const at = { x: sim.player.x, y: sim.player.y };
+    openWalls(false);
+    sim.side = null;
+    reshapeStage(sim, shape);
+    for (const k in inside) Object.assign(t.shelf, { [k]: sim[k as keyof typeof inside] });
+    Object.assign(sim, inside, { side: t });
+    Object.assign(sim.player, at);
+    reshapeTunnel(sim);
+    return;
+  }
   const left = SHAFT_L;
   const span = SHAFT_W;
   const docked = sim.checkpointPhase === 'active_bridge' || sim.checkpointPhase === 'lab_intro';
