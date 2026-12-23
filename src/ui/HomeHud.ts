@@ -2,6 +2,7 @@ import type { GameSimulation } from '../game/GameSimulation';
 import type { Spot } from '../game/home/Home';
 import { input } from '../input/InputManager';
 import { saveStore } from '../rpg/SaveStore';
+import { liftStop } from '../rpg/Lift';
 import { buildingDef } from '../rpg/Settlement';
 import { PEOPLE } from '../rpg/catalog/Story';
 import { houseOpen, storyStep } from '../rpg/Story';
@@ -21,6 +22,7 @@ interface Deed {
 /** What the button does at a spot. */
 function deedAt(s: Spot, caller: boolean): Deed {
   if (s.kind === 'person') return { verb: caller ? 'Prata' : 'Småprata', name: PEOPLE[s.who].name, icon: 'talk', color: PEOPLE[s.who].color };
+  if (s.kind === 'lift') return { verb: 'Ta hissen', name: `Ner till ${num(liftStop()?.depth ?? 0)} m`, icon: 'down', color: '#7dffc6' };
   if (s.kind === 'board') return { verb: 'Läs', name: 'Anslagstavlan', icon: 'quest', color: '#ffd59a' };
   const b = buildingDef(s.id);
   if (!houseOpen(b.id)) return { verb: 'Låst', name: b.name, icon: 'lock', color: '#8da2ab' };
@@ -72,8 +74,9 @@ export class HomeHud {
     this.ref.deed.hidden = !near;
     if (!near) return;
     const d = deedAt(near, near.kind === 'person' && near.who === h.caller);
-    const offer = near.kind === 'house' && houseOpen(near.id) ? buildingOffer(near.id) : null;
-    const extra = near.kind === 'board' ? badge(storyRewards.countTotalUnclaimedRewards()) : offer?.price && d.verb === 'Bygg' ? `<span class="home-deed__cost num${offer.affordable ? '' : ' is-poor'}">${icon('coin')}${num(offer.price.gold!)}</span>` : '';
+    const price = near.kind === 'lift' ? liftStop()?.fare : near.kind === 'house' && d.verb === 'Bygg' ? buildingOffer(near.id).price?.gold : 0;
+    const poor = !!price && saveStore.data.gold < price;
+    const extra = near.kind === 'board' ? badge(storyRewards.countTotalUnclaimedRewards()) : price ? `<span class="home-deed__cost num${poor ? ' is-poor' : ''}">${icon('coin')}${num(price)}</span>` : '';
     this.ref.deed.style.setProperty('--accent', d.color);
     if (this.set('deed', `${input.device === 'touch' ? icon(d.icon) : key('interact')}<span><small>${d.verb}</small><b>${d.name}</b></span>${extra}`) && this.last.spot !== id) {
       this.last.spot = id;

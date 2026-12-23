@@ -4,18 +4,18 @@
  * long time. Deeper always pays better than more often.
  */
 export const GOLD = {
-  coin: (depth: number): number => 1 + Math.floor(depth / 900),
+  coin: (depth: number): number => 1 + Math.floor(depth / 1800),
   kill: 1,
   timedKill: 2,
   eliteKill: 4,
   mimic: 7,
-  woodChest: (depth: number): number => 4 + Math.floor(depth / 450),
-  goldChest: (depth: number): number => 9 + Math.floor(depth / 300),
-  cyberChest: 12,
-  mythicChest: 26,
-  secret: 10,
-  outpost: 8,
-  record: 15,
+  woodChest: (depth: number): number => 3 + Math.floor(depth / 900),
+  goldChest: (depth: number): number => 7 + Math.floor(depth / 600),
+  cyberChest: 9,
+  mythicChest: 18,
+  secret: 8,
+  outpost: 6,
+  record: 12,
   /** More of everything, per level of the gene. */
   gene: 0.08,
 } as const;

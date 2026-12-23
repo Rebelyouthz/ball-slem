@@ -8,6 +8,9 @@ import type { Speaker } from '../../rpg/catalog/Story';
 export const LENGTH = 2960;
 /** The hole everybody lives around. A jump with some speed carries over it. */
 export const PIT = { x: 1229, w: 232 } as const;
+/** The lift hangs in the hole, by the edge towards the tank. Vex can step right on to it. */
+export const LIFT_W = 104;
+export const LIFT_X = PIT.x + PIT.w - LIFT_W / 2;
 /** Vex wakes up here, in front of the tank. */
 export const TANK_X = 1700;
 

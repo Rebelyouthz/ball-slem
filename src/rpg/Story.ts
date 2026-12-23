@@ -19,6 +19,12 @@ const save = (): StorySave => saveStore.data.story;
 
 /** What Vex is doing now, or nothing when it is all told. */
 export const storyStep = (): StoryStep | null => STORY[save().step] ?? null;
+
+/** What Vex knows to look for in the shaft. Where the next one is gets told at home, so a dive finds one at most. */
+export function storyGoal(): StoryStep | null {
+  const { step, told } = save();
+  return step > 0 && !told.includes(STORY[step - 1]?.id) ? null : storyStep();
+}
 export const stepsDone = (): number => Math.min(STORY.length, save().step);
 
 /**

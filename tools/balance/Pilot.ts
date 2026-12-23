@@ -3,7 +3,7 @@ import type { GameSimulation } from '../../src/game/GameSimulation';
 import { ActionName, input } from '../../src/input/InputManager';
 import { rpg } from '../../src/rpg/Progression';
 import { DROP } from '../../src/game/Landing';
-import { doorX } from '../../src/game/rooms/Door';
+import { Door, doorX } from '../../src/game/rooms/Door';
 import { timeToHit } from '../../src/game/Timing';
 import type { BossEntity, Enemy, Gear, Platform } from '../../src/world/Entities';
 import { burns, onPatch, spikeRise } from '../../src/world/Ground';
@@ -57,6 +57,8 @@ export function safePart(pl: Platform): [number, number] {
 export class Pilot {
   private look = 0;
   private goalX = 0;
+  /** The door Vex is on the way in through. */
+  private door: Door | null = null;
   private dive = false;
   private shoot = false;
   private jumpFor = 0;
@@ -100,7 +102,9 @@ export class Pilot {
     this.hit();
     this.land();
     const dx = this.goalX - p.x;
-    input.moveX = Math.abs(dx) < 7 ? 0 : clamp(dx / 40, -1, 1);
+    // A door only opens for whoever leans on it.
+    const door = this.sim.rooms.doors.find((d) => d === this.door && d.floor === p.groundPlat && !d.used);
+    input.moveX = door && Math.abs(p.x - doorX(door)) < 40 ? door.side : Math.abs(dx) < 7 ? 0 : clamp(dx / 40, -1, 1);
     input.moveY = this.dive ? 1 : 0;
     hands.held.jump = this.jumpFor > 0;
     hands.held.fire = this.shoot;
@@ -285,6 +289,7 @@ export class Pilot {
     }
     for (const d of sim.rooms.doors) {
       if (d.floor !== pl || d.used || (!d.item && !this.wants(d))) continue;
+      this.door = d;
       this.steer(doorX(d) + d.side * 90, 2);
       return true;
     }

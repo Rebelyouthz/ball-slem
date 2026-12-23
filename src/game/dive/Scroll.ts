@@ -15,8 +15,9 @@ import { triggerCheckpointBridge } from './Checkpoints';
 
 /** How fast the saws come, in px per second, before the difficulty mode. */
 export function scrollAt(depth: number): number {
-  // Below the overseer they gain more slowly, but they never stop gaining.
-  const pace = 46 + Math.min(290, depth * 0.105 + Math.pow(depth / 950, 1.48) * 13) + Math.max(0, depth - 2300) * 0.036;
+  // Steeply down to a thousand metres. From there Vex and the bosses do the rest, but the saws never stop gaining.
+  const d = Math.min(depth, 1000);
+  const pace = 46 + d * 0.105 + Math.pow(d / 950, 1.48) * 13 + (Math.min(depth, 3000) - d) * 0.055 + Math.max(0, depth - 3000) * 0.06;
   // A wide shaft has more ways down in every row, so there the saws have to hurry more.
   return UPRIGHT ? pace : pace * 1.16;
 }

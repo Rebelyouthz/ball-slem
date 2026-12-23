@@ -186,17 +186,21 @@ export function gainXP(sim: GameSimulation, amt: number): void {
   rpg.xp += Math.round(amt * mast * diff.xpMult * (rpg.hasSkill('v4') ? 1.35 : 1) * (rpg.feverTimer > 0 ? 1.25 : 1));
   while (rpg.xp >= rpg.xpNext) {
     rpg.xp -= rpg.xpNext;
-    rpg.level++;
-    rpg.xpNext = Math.round(rpg.xpNext * 1.46);
-    rpg.maxHp += HP.level;
-    rpg.heal(HP.levelHeal);
-    sfx.playSkillUnlock();
-    cam.kickZoom(1.06);
-    fx.spawnShockwave(sim.player.x, sim.player.y, '#2ef79f', 125);
-    fx.spawnText(sim.player.x, sim.player.y - 40, `Nivå ${rpg.level}`, '#2ef79f', 19);
-    // One draft per level. The UI queues them and rolls the cards when each one opens.
-    feel(sim, 'triumph', 1.1);
-    bus.emit('levelup:draft', { level: rpg.level });
+    levelUp(sim);
   }
   bus.emit('hud:dirty', undefined);
+}
+
+export function levelUp(sim: GameSimulation): void {
+  rpg.level++;
+  rpg.xpNext = Math.round(rpg.xpNext * 1.46);
+  rpg.maxHp += HP.level;
+  rpg.heal(HP.levelHeal);
+  sfx.playSkillUnlock();
+  cam.kickZoom(1.06);
+  fx.spawnShockwave(sim.player.x, sim.player.y, '#2ef79f', 125);
+  fx.spawnText(sim.player.x, sim.player.y - 40, `Nivå ${rpg.level}`, '#2ef79f', 19);
+  // One draft per level. The UI queues them and rolls the cards when each one opens.
+  feel(sim, 'triumph', 1.1);
+  bus.emit('levelup:draft', { level: rpg.level });
 }

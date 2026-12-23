@@ -1,16 +1,20 @@
 import { sfx } from '../../audio/AudioEngine';
-import { BRIDGE_LINE, H, W } from '../../core/Constants';
+import { BRIDGE_LINE, H, W, ZONES } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
+import type { Stop } from '../../rpg/Lift';
 import { rpg } from '../../rpg/Progression';
+import { storyGoal } from '../../rpg/Story';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { coach } from '../../ui/TutorialCoach';
+import { BOSS_ROSTER } from '../../world/Entities';
 import { PLATFORM_CLEARANCE } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
 import { clearRoomsBelow, storyDepth } from '../rooms/Rooms';
+import { levelUp } from './Rewards';
 
 export function retractBridgeAndDrop(sim: GameSimulation, overloadRisk = false): void {
   if (sim.checkpointPhase !== 'active_bridge' && sim.checkpointPhase !== 'lab_intro') return;
@@ -39,9 +43,23 @@ export function retractBridgeAndDrop(sim: GameSimulation, overloadRisk = false):
     // Remove Lab 9 Holo-Dummy when dropping into Shaft 9
     sim.enemies = sim.enemies.filter((e) => !e.isHoloDummy);
   } else {
-    sim.nextCheckpointDepth += 310 + Math.floor(sim.depth * 0.16);
+    sim.nextCheckpointDepth = outpostAfter(sim);
   }
   bus.emit('hud:dirty', undefined);
+}
+
+/** From an outpost down to what the story is about, so there is always a place to get ready. */
+const BEFORE = 60;
+const LEG = 420;
+
+/** How deep the outpost after this one is. */
+export function outpostAfter(sim: GameSimulation): number {
+  const at = sim.nextCheckpointDepth;
+  const next = at + 310 + Math.floor(sim.depth * 0.16);
+  const goal = sim.isDailyRun ? Infinity : (storyGoal()?.depth ?? Infinity) - BEFORE;
+  if (goal < at + 200 || goal > next + 150) return next;
+  // A long way gets one in the middle too.
+  return goal - at > LEG ? at + Math.round((goal - at) / 20) * 10 : goal;
 }
 
 export function triggerCheckpointBridge(sim: GameSimulation): void {
@@ -103,11 +121,8 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
   });
 }
 
-export function resumeSuspendedRun(sim: GameSimulation): boolean {
-  const snap = achievements.loadSuspendedRun();
-  if (!snap) return false;
-  sim.startRun(snap.seed, false);
-  // startRun() built the shaft mouth. An outpost deck replaces it.
+/** startRun() built the mouth of the shaft. The deck of an outpost at `depth` replaces it, with Vex on it. */
+function dockAt(sim: GameSimulation, depth: number): void {
   sim.platforms = [];
   sim.worldProps = [];
   sim.enemies = [];
@@ -116,22 +131,47 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   sim.icicles = [];
   sim.gears = [];
   sim.secrets = [];
-  sim.depth = snap.depth;
-  sim.travel = snap.depth * 26;
-  sim.storyAt = storyDepth(snap.depth);
+  sim.depth = depth;
+  sim.travel = depth * 26;
+  sim.storyAt = storyDepth(depth);
+  sim.rooms.nextAt = Math.max(sim.rooms.nextAt, depth + 60);
+  rpg.lastRegenDepth = Math.floor(depth / 100);
+  sim.checkpointPhase = 'active_bridge';
+  sim.bridge = { y: BRIDGE_LINE, targetY: BRIDGE_LINE, openGap: 0, triggered: true };
+  sim.lastSpawnY = sim.bridge.y + 130;
+  const p = sim.player;
+  p.x = W / 2;
+  p.y = sim.bridge.y - p.r;
+  p.prevX = p.x;
+  p.prevY = p.y;
+}
+
+/** Down with the lift: the dive starts at a stop, past the bosses above it, with a few levels for the way. */
+export function rideDown(sim: GameSimulation, stop: Stop): void {
+  sim.startRun();
+  dockAt(sim, stop.depth);
+  sim.nextBossRosterIdx = BOSS_ROSTER.filter((b) => b.depth <= stop.depth).length;
+  sim.nextCheckpointDepth = stop.depth;
+  sim.zoneIdx = ZONES.filter((z) => z.min <= stop.depth).length - 1;
+  sfx.zone = sim.zoneIdx;
+  for (let i = 0; i < stop.levels; i++) levelUp(sim);
+  rpg.hp = rpg.maxHp;
+  rpg.gems = stop.gems;
+  bus.emit('outpost:arrived', undefined);
+  bus.emit('zone:entered', { index: sim.zoneIdx, name: ZONES[sim.zoneIdx].name, accent: ZONES[sim.zoneIdx].accent });
+}
+
+export function resumeSuspendedRun(sim: GameSimulation): boolean {
+  const snap = achievements.loadSuspendedRun();
+  if (!snap) return false;
+  sim.startRun(snap.seed, false);
+  dockAt(sim, snap.depth);
   sim.score = snap.score;
   sim.displayedScore = snap.score;
   sim.kills = snap.kills;
   sim.zoneIdx = snap.zoneIdx;
   sim.nextCheckpointDepth = snap.nextCheckpointDepth;
   sim.nextBossRosterIdx = snap.nextBossRosterIdx;
-  sim.checkpointPhase = 'active_bridge';
-  sim.bridge = { y: BRIDGE_LINE, targetY: BRIDGE_LINE, openGap: 0, triggered: true };
-  sim.lastSpawnY = sim.bridge.y + 130;
-  sim.player.x = W / 2;
-  sim.player.y = sim.bridge.y - sim.player.r;
-  sim.player.prevX = sim.player.x;
-  sim.player.prevY = sim.player.y;
 
   rpg.level = snap.level;
   rpg.xp = snap.xp;

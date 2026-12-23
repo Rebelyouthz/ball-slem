@@ -6,12 +6,14 @@ import { slime } from '../../core/SlimeDrops';
 import { SeededRNG } from '../../core/SeededRNG';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { cam } from '../../rendering/Camera2D';
+import { liftStop, Stop } from '../../rpg/Lift';
 import { rpg } from '../../rpg/Progression';
 import { BuildingId } from '../../rpg/Settlement';
 import type { Speaker } from '../../rpg/catalog/Story';
 import { isHome, talkWaiting } from '../../rpg/Story';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { makePlatform } from '../../world/ChunkGenerator';
+import type { Platform } from '../../world/Entities';
 import { fitDeck } from '../dive/Deck';
 import { feel } from '../dive/Moves';
 import { updatePlayer } from '../dive/Player';
@@ -21,10 +23,10 @@ import type { GameSimulation } from '../GameSimulation';
 import { emptyRooms } from '../rooms/Rooms';
 import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
 import { floorLevel } from '../side/Tunnel';
-import { BOARD_X, HOUSES, LAMPS, LEDGES, LENGTH, PEOPLE_AT, PIT, TANK_X } from './Layout';
+import { BOARD_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
 
 /** Something Vex can do where Vex stands. */
-export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' });
+export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' } | { kind: 'lift' });
 
 /** Randen, between two dives. The same Vex, the same rope and the same jumps, and nothing that hurts. */
 export interface Home {
@@ -42,6 +44,10 @@ export interface Home {
   say: { who: Speaker; text: string; t: number; dur: number } | null;
   /** The house that was just worked on: how long ago, and from how high up. */
   built: { id: BuildingId; t: number; from: number } | null;
+  /** The floor of the lift, once it works again. */
+  lift: Platform | null;
+  /** Where it is on its way with Vex in it, and how fast. */
+  ride: (Stop & { v: number }) | null;
   /** Seconds since Vex came out of the tank. */
   awake: number;
 }
@@ -59,7 +65,7 @@ export function goHome(sim: GameSimulation): void {
   });
   sim.tricks.reset();
   openWalls(true);
-  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, caller: null, say: null, built: null, awake: 0 };
+  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
   lay(sim, TANK_X);
   const p = sim.player;
   settle(sim, p.x, sim.home.floor - 120, -1);
@@ -96,6 +102,7 @@ export function refreshHome(sim: GameSimulation): void {
     ...PEOPLE_AT.filter((o) => isHome(o.who)).map((o): Spot => ({ kind: 'person', who: o.who, x: o.x })),
     { kind: 'board', x: BOARD_X },
   ];
+  if (h.lift) h.spots.push({ kind: 'lift', x: LIFT_X });
 }
 
 /** Puts ground, roofs, planks and lamps where they belong, seen from Vex at `x` in the village. */
@@ -104,15 +111,17 @@ function lay(sim: GameSimulation, x: number): void {
   h.floor = floorLevel();
   h.left = leftFor(x);
   const rng = new SeededRNG('randen');
-  const put = (from: number, up: number, w: number, plank: boolean) => {
+  const put = (from: number, up: number, w: number, plank: boolean): Platform => {
     const pl = makePlatform(rng, h.left + from, h.floor - up, w, 'normal', 0, 'standard');
     pl.hasLaserGate = false;
     // Whatever has been painted already needs no platform drawn over it.
     if (!plank) pl.rock = 'floor';
     sim.platforms.push(pl);
+    return pl;
   };
   sim.platforms = [];
   put(-400, 0, 400 + PIT.x, false);
+  h.lift = liftStop() ? put(LIFT_X - LIFT_W / 2, 0, LIFT_W, false) : null;
   put(PIT.x + PIT.w, 0, LENGTH + 400 - PIT.x - PIT.w, false);
   for (const o of HOUSES) for (const [dx, up, w] of o.roofs) put(o.x + dx - w / 2, up, w, false);
   for (const [mid, up, w] of LEDGES) put(mid - w / 2, up, w, true);
@@ -148,7 +157,8 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     l.angVel += (-l.angle * 9 - l.angVel * 0.5 + Math.sin(sim.time * 0.9 + l.ax * 0.01) * 0.12) * dt;
     l.angle += l.angVel * dt;
   }
-  if (live) {
+  if (h.ride && h.lift) sink(sim, h.lift, h.ride, dt);
+  else if (live) {
     updatePlayer(sim, dt, stats);
     keepIn(sim, h);
     follow(sim, h, dt);
@@ -159,6 +169,20 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
   softSlime.updateMembrane(dt, sim.slimeStateAt(p.x + p.slipX, p.y + p.slipY));
   updateSlime(sim, dt);
   cam.update(dt, p.x, p.vy, false, 0);
+}
+
+/** The lift goes down with Vex, faster and faster, until the picture closes. */
+function sink(sim: GameSimulation, lift: Platform, ride: { v: number }, dt: number): void {
+  const p = sim.player;
+  ride.v = Math.min(420, ride.v + 520 * dt);
+  lift.y += ride.v * dt;
+  p.prevX = p.x;
+  p.prevY = p.y;
+  p.x += (sim.home!.left + LIFT_X - p.x) * Math.min(1, dt * 8);
+  p.y = lift.y - p.r;
+  p.vx = p.vy = 0;
+  p.animTime += dt * 8;
+  if (lift.y > sim.home!.floor + GONE) startPassage(sim, null, 'dive');
 }
 
 /** The ends of the village, and the walls of the hole. */
@@ -218,13 +242,24 @@ function look(sim: GameSimulation, h: Home): void {
   for (const s of h.spots) {
     // Whoever has something to say comes first.
     const d = Math.abs(s.x - x) - (s.kind === 'person' ? (s.who === h.caller ? 34 : 12) : 0);
-    if (d >= best) continue;
+    if (d >= best || (s.kind === 'lift' && p.groundPlat !== h.lift)) continue;
     best = d;
     h.near = s;
   }
 }
 
-/** A house has been built or built out: hammering, dust, and light in the windows. */
+/** Vex steps in, the winch bites, and the light above gets small. */
+export function callLift(sim: GameSimulation, stop: Stop): void {
+  const h = sim.home;
+  if (!h || h.ride || sim.passage) return;
+  h.ride = { ...stop, v: 0 };
+  h.near = null;
+  const x = h.left + LIFT_X;
+  sfx.playBridgeRetract();
+  cam.addTrauma(0.4);
+  fx.spawnParticles(x, h.floor - 6, 20, '#ffd59a', 240, 3.4, 420, false, -Math.PI / 2, 2, true);
+}
+
 /** Some more of the walls: dust, a few sparks and a satisfied slime. */
 export function layHouse(sim: GameSimulation, id: BuildingId, from: number): void {
   const h = sim.home;
@@ -238,6 +273,7 @@ export function layHouse(sim: GameSimulation, id: BuildingId, from: number): voi
   feel(sim, 'joy', 1.2);
 }
 
+/** A house has been built or built out: hammering, dust, and light in the windows. */
 export function celebrateHouse(sim: GameSimulation, id: BuildingId, from = 0): void {
   const h = sim.home;
   const o = HOUSES.find((v) => v.id === id);

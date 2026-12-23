@@ -4,13 +4,16 @@ import { LYING, SHAFT_L, setStage, W } from '../src/core/Constants';
 import { bus } from '../src/core/EventBus';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
-import { HOUSES, LENGTH, PEOPLE_AT, PIT } from '../src/game/home/Layout';
+import { callLift } from '../src/game/home/Home';
+import { HOUSES, LENGTH, LIFT_X, PEOPLE_AT, PIT } from '../src/game/home/Layout';
+import { outpostAfter } from '../src/game/dive/Checkpoints';
 import { buildRoom } from '../src/game/rooms/Rooms';
 import { input } from '../src/input/InputManager';
+import { liftStop, payLift, Stop } from '../src/rpg/Lift';
 import { rpg } from '../src/rpg/Progression';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 import { BUILDINGS } from '../src/rpg/Settlement';
-import { chatWith, finishStep, houseOpen, isHome, newStory, stepsDone, storyStep, talkHeld, talkWaiting, wakeLine } from '../src/rpg/Story';
+import { chatWith, finishStep, houseOpen, isHome, newStory, stepsDone, storyGoal, storyStep, talkHeld, talkWaiting, wakeLine } from '../src/rpg/Story';
 import { CHATS, INTRO, NOT_YET, PEOPLE, STORY } from '../src/rpg/catalog/Story';
 import { BOSS_ROSTER } from '../src/world/Entities';
 
@@ -225,6 +228,107 @@ describe('Randen', () => {
     sim.leaveHome();
     expect(sim.home).toBeNull();
     expect(SHAFT_L).toBeGreaterThan(0);
+  });
+});
+
+describe('a dive', () => {
+  it('finds one chapter at most: where the next one is gets told at home', () => {
+    saveStore.data.story = { step: 0, told: ['intro'], chats: {} };
+    expect(storyGoal()?.id).toBe('key');
+    finishStep('key');
+    expect(storyStep()?.id).toBe('smith');
+    expect(storyGoal()).toBeNull();
+    const sim = new GameSimulation();
+    sim.startRun('NEWS');
+    expect(sim.storyAt).toBe(Infinity);
+    talkHeld('key');
+    sim.startRun('NEWS');
+    expect(storyGoal()?.id).toBe('smith');
+    expect(sim.storyAt).toBe(300);
+  });
+});
+
+describe('the lift', () => {
+  /** That far into the story, with everything told at home. */
+  const at = (step: number) => (saveStore.data.story = { step, told: ['intro', ...STORY.slice(0, step).map((s) => s.id)], chats: {} });
+
+  it('goes to the deepest place somebody was found, once the radio works', () => {
+    const stops = STORY.map((_, i) => (at(i), liftStop()?.depth ?? 0));
+    expect(stops).toEqual([0, 0, 0, 620, 1000, 1500, 2050, 2650]);
+    at(STORY.length);
+    expect(liftStop()?.depth).toBe(2650);
+  });
+
+  it('costs gold, and nothing when there is not enough', () => {
+    at(4);
+    const stop = liftStop()!;
+    saveStore.data.gold = stop.fare - 1;
+    expect(payLift(stop)).toBe(false);
+    expect(saveStore.data.gold).toBe(stop.fare - 1);
+    saveStore.data.gold = stop.fare + 3;
+    expect(payLift(stop)).toBe(true);
+    expect(saveStore.data.gold).toBe(3);
+  });
+
+  it('hangs in the hole at home, carries Vex, and leaves room to jump beside it', () => {
+    at(3);
+    const sim = new GameSimulation();
+    sim.goHome();
+    run(sim, 1.5);
+    const h = sim.home!;
+    const p = sim.player;
+    input.moveX = -1;
+    for (let i = 0; i < 900 && p.x > h.left + LIFT_X + 8; i++) sim.fixedUpdate(STEP);
+    input.moveX = 0;
+    p.vx = 0;
+    run(sim, 0.4);
+    expect(p.groundPlat).toBe(h.lift);
+    expect(h.near?.kind).toBe('lift');
+    const rides: (Stop | null)[] = [];
+    const off = bus.on('home:dive', (stop) => {
+      rides.push(stop);
+      if (stop) sim.rideDown(stop);
+      else sim.startRun();
+    });
+    callLift(sim, liftStop()!);
+    run(sim, 2);
+    expect(rides.map((r) => r?.depth)).toEqual([620]);
+    expect(sim.depth).toBeGreaterThanOrEqual(620);
+    // The other way down is still there.
+    sim.goHome();
+    Object.assign(p, { x: sim.home!.left + PIT.x + 50, y: sim.home!.floor - 60, vx: 0, vy: 0 });
+    run(sim, 1.6);
+    off();
+    expect(rides).toEqual([expect.anything(), null]);
+    expect(sim.depth).toBeLessThan(100);
+  });
+
+  it('stops at an outpost past the bosses above it, with mutations and crystals for the way', () => {
+    for (let step = 3; step < STORY.length; step++) {
+      at(step);
+      const stop = liftStop()!;
+      const sim = new GameSimulation();
+      let drafts = 0;
+      let docked = 0;
+      const off = [bus.on('levelup:draft', () => void drafts++), bus.on('outpost:arrived', () => void docked++)];
+      sim.rideDown(stop);
+      off.forEach((f) => f());
+      expect([drafts, docked]).toEqual([stop.levels, 1]);
+      expect(rpg.level).toBe(1 + stop.levels);
+      expect(rpg.gems).toBe(stop.gems);
+      expect(sim.checkpointPhase).toBe('active_bridge');
+      expect(BOSS_ROSTER[sim.nextBossRosterIdx].depth).toBeGreaterThan(stop.depth);
+      expect(BOSS_ROSTER[sim.nextBossRosterIdx - 1].depth).toBeLessThanOrEqual(stop.depth);
+      run(sim, 1);
+      expect(sim.depth).toBeCloseTo(stop.depth, 0);
+      // One outpost at least on the way, and the last of them close to what the story is about.
+      const posts: number[] = [];
+      while (posts.length < 6 && (posts.at(-1) ?? 0) < STORY[step].depth - 60) {
+        posts.push(outpostAfter(sim));
+        sim.depth = sim.nextCheckpointDepth = posts.at(-1)!;
+      }
+      expect(posts.at(-1), STORY[step].id).toBe(STORY[step].depth - 60);
+    }
   });
 });
 

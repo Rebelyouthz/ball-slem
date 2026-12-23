@@ -55,7 +55,7 @@ export function updatePassage(sim: GameSimulation, dt: number): boolean {
   if (!g.swapped) {
     if (g.t < BLINK.shut) return true;
     g.swapped = true;
-    if (!g.door) bus.emit('home:dive', undefined);
+    if (!g.door) bus.emit('home:dive', sim.home?.ride ?? null);
     else if (g.way === 'in') enter(sim, g.door);
     else leave(sim, g.door);
     // A new dive clears everything, but the picture still has to open again.

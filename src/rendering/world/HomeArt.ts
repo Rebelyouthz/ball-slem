@@ -1,11 +1,12 @@
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, House, HOUSES, LAMPS, LENGTH, PEOPLE_AT, PIT } from '../../game/home/Layout';
+import { BOARD_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT } from '../../game/home/Layout';
 import { saveStore } from '../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from '../../rpg/Settlement';
 import { PEOPLE, Speaker } from '../../rpg/catalog/Story';
 import { houseOpen, isHome } from '../../rpg/Story';
+import type { Platform } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { SlimeActor } from '../SlimeActor';
 import { WALL_ART } from './ShaftArt';
@@ -26,6 +27,8 @@ const TALL: Partial<Record<Speaker, number>> = { kaelen: 142, ripper: 140, smith
 /** Share of the ground's speed the far cavern moves at. */
 const FAR = 0.2;
 const TOWER = 460;
+/** How tall the cage of the lift is. */
+const CAGE = 178;
 /** Nobody has lit this house yet. */
 const UNLIT = 'rgba(7,12,17,0.8)';
 const BUILD_TIME = 1.1;
@@ -56,6 +59,7 @@ export class HomeArt {
     for (const o of HOUSES) if (abs(h.left + o.x - W / 2) < W / 2 + o.size * 0.6) this.house(ctx, h, o, time);
     this.board(ctx, h, time);
     this.hole(ctx, h, time);
+    if (h.lift) this.lift(ctx, h, h.lift, time);
     this.tunnel.ground(ctx, { floor: h.floor, gone: -h.left, pits: [{ x: h.left + PIT.x, w: PIT.w }] }, 0);
     this.people(ctx, sim, h, time);
   }
@@ -173,6 +177,27 @@ export class HomeArt {
     drawGlow(ctx, '#2ef79f', x, h.floor - 60, 260, 0.34 + 0.05 * sin(time * 1.3), 220);
     this.standing(ctx, 'hs_tower', TOWER, x, h.floor + 7);
     drawGlow(ctx, '#ffb35c', x, h.floor - TOWER * 0.86, 90, 0.2 + 0.12 * flicker(time, 3));
+  }
+
+  /** The cage Vex rides in, on a rope from the wheel at the top of the tower. */
+  private lift(ctx: Ctx, h: Home, deck: Platform, time: number): void {
+    const x = h.left + LIFT_X;
+    if (abs(x - W / 2) > W / 2 + LIFT_W) return;
+    const y = deck.y;
+    const sway = h.ride ? sin(time * 31) * min(1.6, h.ride.v * 0.01) : 0;
+    ctx.strokeStyle = '#0b1115';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(h.left + PIT.x + PIT.w / 2 + 34, h.floor - TOWER * 0.86);
+    ctx.lineTo(x + sway, y - CAGE + 18);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(190,170,130,0.5)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    const near = h.near?.kind === 'lift';
+    drawGlow(ctx, '#ffc875', x, y - CAGE * 0.62, 92, 0.34 + 0.1 * flicker(time, 11) + (near ? 0.16 : 0));
+    this.standing(ctx, 'hs_lift', CAGE, x + sway, y + 13);
+    if (!h.ride) drawSign(ctx, 'Hissen', near ? '#ffe9ae' : '#ffd59a', x, y - CAGE - 6 - (near ? 6 + 2 * sin(time * 4) : 0), (UPRIGHT ? 27 : 20) * (near ? 1.12 : 1));
   }
 
   private house(ctx: Ctx, h: Home, o: House, time: number): void {
@@ -360,6 +385,7 @@ export class HomeArt {
       drawGlow(ctx, i % 4 ? '#7dffc6' : '#d8ffee', px, y + 190 - k * 330, 5 + (i % 3) * 2.4, 0.75 * sin(k * PI));
     }
     // This way down.
+    const way = h.lift ? mid - LIFT_W / 2 : mid;
     const bob = sin(time * 3.4) * 5;
     ctx.strokeStyle = rgba('#b9ffe2', 0.75);
     ctx.lineWidth = 6;
@@ -368,14 +394,14 @@ export class HomeArt {
     for (let i = 0; i < 2; i++) {
       ctx.globalAlpha = 1 - i * 0.5;
       ctx.beginPath();
-      ctx.moveTo(mid - 20, y + 26 + i * 24 + bob);
-      ctx.lineTo(mid, y + 42 + i * 24 + bob);
-      ctx.lineTo(mid + 20, y + 26 + i * 24 + bob);
+      ctx.moveTo(way - 20, y + 26 + i * 24 + bob);
+      ctx.lineTo(way, y + 42 + i * 24 + bob);
+      ctx.lineTo(way + 20, y + 26 + i * 24 + bob);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
     ctx.lineCap = 'butt';
-    drawSign(ctx, 'Schakt 9', '#b9ffe2', mid, y - 34, UPRIGHT ? 30 : 23);
+    drawSign(ctx, 'Schakt 9', '#b9ffe2', way, y - 34, UPRIGHT ? 30 : 23);
   }
 
   // ---------------------------------------------------------------- People

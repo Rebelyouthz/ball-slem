@@ -1,7 +1,7 @@
 import { DEPTH_LINE } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { saveStore } from '../../rpg/SaveStore';
-import { radio, storyStep } from '../../rpg/Story';
+import { radio, storyGoal } from '../../rpg/Story';
 import { BOSS_ROSTER } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { Divider, keepSides } from './Divider';
@@ -38,7 +38,7 @@ const AGAIN = 240;
 
 /** Where the next door of the story is, seen from `depth`. */
 export function storyDepth(depth: number): number {
-  const step = storyStep();
+  const step = storyGoal();
   return step?.door ? Math.max(step.depth, depth + 40) : Infinity;
 }
 
@@ -49,7 +49,7 @@ export function buildRoom(sim: GameSimulation, y: number): number | null {
   const { rooms, rng } = sim;
   const depth = sim.depth + (y - DEPTH_LINE) / 26;
   // The door the story is about does not wait for its turn.
-  const step = depth >= sim.storyAt ? storyStep() : null;
+  const step = depth >= sim.storyAt ? storyGoal() : null;
   if (!step && depth < rooms.nextAt) return null;
   if (!rooms.bag.length) rooms.bag = shuffled(sim);
   const kind = step ? 'door' : rooms.bag[0];

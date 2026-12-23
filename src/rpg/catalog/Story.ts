@@ -116,6 +116,7 @@ export const STORY: readonly StoryStep[] = [
     home: [
       ['radio', 'Masten lever! Lyssna … Overseer-9 räknar ner, Vex. Sågarna når Randen om tolv dagar.'],
       ['radio', 'Och jag fick in en röst till. Någon nynnar i Syraverket, vid 1 000 meter. Det är Lut. Lut nynnar jämt.'],
+      ['smith', 'Du slipper börja från toppen. Hissen vid schaktet går igen, ner till där du sist hittade någon. Den eldar med guld.'],
     ],
   },
   {

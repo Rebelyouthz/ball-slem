@@ -10,6 +10,7 @@ import { cam } from '../rendering/Camera2D';
 import type { WallSpot } from '../rendering/world/Goo';
 import type { Mood } from '../rendering/vex/Face';
 import { vexRadius } from '../rendering/vex/gel';
+import type { Stop } from '../rpg/Lift';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
@@ -24,7 +25,7 @@ import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
 import { goHome, type Home, leaveHome, updateHome } from './home/Home';
 import { closeTunnel, updatePassage, updateTunnel } from './side/Run';
 import type { Passage, Tunnel } from './side/Tunnel';
-import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
+import { resumeSuspendedRun, retractBridgeAndDrop, rideDown } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
 import { updateEnemiesAndBoss } from './dive/Enemies';
 import { updateGears } from './dive/Gears';
@@ -492,6 +493,10 @@ export class GameSimulation {
 
   abandonRun(): void {
     abandonRun(this);
+  }
+
+  rideDown(stop: Stop): void {
+    rideDown(this, stop);
   }
 
   resumeSuspendedRun(): boolean {

@@ -1,12 +1,13 @@
 import { sfx } from '../audio/AudioEngine';
 import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
-import { refreshHome, sayAt } from '../game/home/Home';
+import { callLift, refreshHome, sayAt } from '../game/home/Home';
 import { arrive } from '../game/side/Run';
 import { input } from '../input/InputManager';
 import { achievements } from '../platform/Achievements';
 import { applySettings } from '../platform/Settings';
 import { SurfaceScene } from '../rendering/SurfaceScene';
+import { liftStop, payLift } from '../rpg/Lift';
 import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
 import { chatWith, foundLines, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
@@ -21,7 +22,7 @@ import { readyQuests } from './Claims';
 import { roomOpen } from './LabEconomy';
 import { TouchPad } from './TouchPad';
 import { installIcons } from './Icons';
-import { loot } from './html';
+import { loot, num } from './html';
 import { Paperdoll } from './Paperdoll';
 import { RewardCeremony } from './RewardCeremony';
 import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
@@ -148,10 +149,11 @@ export class UIController implements UiHost {
       if (top === 'gameover' || top === 'victory') this.enqueueRunScreen({ kind: 'end', result: top });
     });
     bus.on('story:found', ({ id }) => this.enqueueRunScreen({ kind: 'talk', id }));
-    bus.on('home:dive', () => {
+    bus.on('home:dive', (stop) => {
       coach.completeCurrent(false);
       this.beginRun();
-      this.sim.startRun();
+      if (stop) this.sim.rideDown(stop);
+      else this.sim.startRun();
       this.hud.sync();
     });
     bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
@@ -369,6 +371,13 @@ export class UIController implements UiHost {
       if (!line) return;
       sayAt(this.sim, near.who, line[1]);
       sfx.playVoiceComms(near.who === 'ripper' ? 'ripper' : 'kaelen');
+      return;
+    }
+    if (near.kind === 'lift') {
+      const stop = liftStop();
+      if (!stop) return;
+      if (!payLift(stop)) return this.refuse(`Hissen eldar med guld. ${num(stop.fare - saveStore.data.gold)} till, så går den.`);
+      callLift(this.sim, stop);
       return;
     }
     sfx.playUiMove();

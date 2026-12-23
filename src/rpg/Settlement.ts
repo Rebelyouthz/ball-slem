@@ -52,7 +52,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 4,
     bonus: (t) => `+${t} % vapenskada`,
     stages: ['Ässjan tänds', 'Tung press och svetsbås', 'Dubbla ässjor dygnet runt'],
-    costs: [75, 420, 1700],
+    costs: [95, 460, 1700],
   },
   {
     id: 'genelab',
@@ -89,7 +89,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 5,
     bonus: (t) => `+${t} % XP`,
     stages: ['Länken kommer igång', 'Förstärkare i toppen', 'Hela schaktet hör dig'],
-    costs: [90, 460, 1600],
+    costs: [120, 500, 1600],
   },
   {
     id: 'refinery',
@@ -100,7 +100,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
     perLevel: 5,
     bonus: (t) => `+${t} % guld`,
     stages: ['Krossen rullar igen', 'Smältugn och renare malm', 'Full produktion'],
-    costs: [120, 560, 2000],
+    costs: [160, 620, 2000],
   },
   {
     id: 'vault',

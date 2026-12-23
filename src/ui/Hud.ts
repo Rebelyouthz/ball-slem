@@ -5,7 +5,7 @@ import { input } from '../input/InputManager';
 import { cam } from '../rendering/Camera2D';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
-import { storyStep } from '../rpg/Story';
+import { storyGoal, talkWaiting } from '../rpg/Story';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { BOSS_ROSTER } from '../world/Entities';
@@ -197,7 +197,7 @@ export class Hud {
   }
 
   private syncQuest(): void {
-    const step = storyStep();
+    const step = storyGoal();
     if (step) {
       const { sim } = this;
       const door = sim.rooms.doors.some((d) => d.step === step);
@@ -206,6 +206,15 @@ export class Hud {
       this.text('questTitle', door ? `Dörren är här: ${step.door!.name}` : step.title);
       this.text('questProg', sim.depth < step.depth ? `${num(Math.ceil(step.depth - sim.depth))} m kvar` : '');
       this.ratio('quest', sim.depth / step.depth);
+      return;
+    }
+    const news = talkWaiting();
+    if (news && news.id !== 'intro') {
+      this.flag('quest', 'on', true);
+      this.flag('quest', 'done', true);
+      this.text('questTitle', 'Nyheter till Randen');
+      this.text('questProg', 'Berätta hemma');
+      this.ratio('quest', 1);
       return;
     }
     const q = storyRewards.getActiveMainQuest() ?? storyRewards.getActiveSideQuests()[0] ?? null;
