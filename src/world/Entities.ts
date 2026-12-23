@@ -221,6 +221,10 @@ export interface Enemy extends Moves {
   hp: number;
   maxHp: number;
   hurtTimer: number;
+  /** On fire, how badly, and softened by acid. See game/dive/Ammo.ts. */
+  burn?: number;
+  burnDps?: number;
+  soft?: number;
   attackTimer: number;
   stateTimer: number;
   telegraphTimer: number;
@@ -253,6 +257,9 @@ export type BossMove =
   | 'claw' | 'sweep' | 'drones';
 
 export interface BossEntity extends Moves {
+  burn?: number;
+  burnDps?: number;
+  soft?: number;
   tier: number;
   name: string;
   x: number;

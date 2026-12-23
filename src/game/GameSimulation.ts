@@ -637,6 +637,7 @@ export class GameSimulation {
     s.nearestEnemyX = bestE ? bestE.x : null;
     s.nearestEnemyY = bestE ? bestE.y : null;
     s.species = saveStore.data.selectedClass;
+    s.skin = saveStore.data.skin;
     s.aiming = p.aiming;
     s.inShaft = true;
     s.ceiling = p.cling > 0 && p.clingTo ? p.clingTo.y + p.clingTo.h - ry : undefined;

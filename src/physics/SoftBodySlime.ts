@@ -3,6 +3,9 @@ import type { TrickDef } from '../game/Tricks';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rgba } from '../rendering/GlowSprites';
 import { GelPalette, gelOf, SIZE } from '../rendering/vex/gel';
+import { drawPattern } from '../rendering/vex/pattern';
+import { skinById } from '../rpg/catalog/Looks';
+import { fitOf } from '../rpg/Mods';
 import { limb } from '../rendering/vex/ooze';
 import { HANGING, JellyBody, JellyDrive, RING, RING_COS, RING_SIN } from './JellyBody';
 import {
@@ -84,6 +87,8 @@ export interface SlimeRenderState {
   nearestEnemyX: number | null;
   nearestEnemyY: number | null;
   species?: string;
+  /** A colour worn on top of the species. */
+  skin?: string;
   /** The aim means something right now: a stick, a mouse or a target points it. */
   aiming?: boolean;
   /** The ends of the floor Vex stands on, in world x. */
@@ -289,7 +294,7 @@ export class SoftBodySlimeRenderer {
     time: number,
     isClone = false
   ): void {
-    const gel = gelOf(s.species);
+    const gel = gelOf(s.species, s.skin);
     if (!isClone && s.grappleActive) this.drawLine(ctx, s, gel, time);
 
     // 2. Laser sight of the smart optics
@@ -581,7 +586,7 @@ export class SoftBodySlimeRenderer {
       if (flight.turn !== 0) ctx.rotate(-flight.turn * TAU);
       ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
       ctx.translate(-GRIP_X, -GRIP_Y);
-      if (s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time);
+      if (s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time, fitOf(wpnImp.id));
       ctx.restore();
     };
     if (behind) gun();
@@ -615,6 +620,14 @@ export class SoftBodySlimeRenderer {
     ctx.fillStyle = paint.top;
     ctx.fill();
 
+    const pattern = s.skin && s.species !== 'nova' && s.hurtAnim <= 0 ? skinById(s.skin)?.pattern : '';
+    if (pattern) {
+      ctx.save();
+      ctx.clip();
+      ctx.rotate(pose.angle);
+      drawPattern(ctx, pattern, r, time, gel);
+      ctx.restore();
+    }
     // Air bubbles drifting up through the gel.
     for (let b = 0; b < 5; b++) {
       const p = (time * (0.11 + b * 0.022) + b * 0.29) % 1;
@@ -670,7 +683,7 @@ export class SoftBodySlimeRenderer {
       Math.sin(pose.twist - s.facing * 0.78) * r * 0.6 + s.nucleusX * 0.5,
       Math.sin(pose.tumble + 0.82) * r * 0.6 + s.nucleusY * 0.5
     );
-    drawCore(ctx, coreImp, evo, time);
+    drawCore(ctx, coreImp, evo, time, cDeep, cRimIn);
     ctx.restore();
 
     // Skin: a dark selective outline, then a wet rim that is bright towards the light and

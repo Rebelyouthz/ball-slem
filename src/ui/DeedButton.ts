@@ -35,7 +35,7 @@ export class DeedButton {
   constructor() {
     this.el.type = 'button';
     this.el.className = 'deed';
-    this.el.dataset.act = 'use';
+    this.el.dataset.act = 'deed';
     this.el.hidden = true;
     this.root.append(this.el);
     input.onDeviceChange(() => (this.html = ''));

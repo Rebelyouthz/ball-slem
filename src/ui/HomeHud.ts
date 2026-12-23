@@ -21,6 +21,7 @@ function deedAt(s: Spot, caller: boolean): Deed {
   if (s.kind === 'person') return { verb: caller ? 'Prata' : 'Småprata', tap: 'prata', name: PEOPLE[s.who].name, icon: 'talk', color: PEOPLE[s.who].color };
   if (s.kind === 'lift') return { verb: 'Ta hissen', tap: 'åka hiss', name: `Ner till ${num(liftStop()?.depth ?? 0)} m`, icon: 'down', color: '#7dffc6' };
   if (s.kind === 'board') return { verb: 'Läs', tap: 'läsa', name: 'Anslagstavlan', icon: 'quest', color: '#ffd59a', extra: badge(storyRewards.countTotalUnclaimedRewards()) };
+  if (s.kind === 'daily') return { verb: 'Öppna', tap: 'öppna', name: `Kista, dag ${storyRewards.nextLoginDay()?.day ?? 1} av 7`, icon: 'calendar', color: '#ffcb52' };
   if (s.kind === 'crate') return { verb: 'Packa', tap: 'packa', name: 'Packlådan', icon: 'down', color: '#7dffc6', extra: badge(Math.max(0, Math.min(packRoom(), packable().length) - packedNow().length)) };
   const b = buildingDef(s.id);
   if (!houseOpen(b.id)) return { verb: 'Låst', tap: 'titta', name: b.name, icon: 'lock', color: '#8da2ab' };

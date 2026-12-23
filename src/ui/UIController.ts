@@ -5,7 +5,7 @@ import { H, W } from '../core/Constants';
 import { callDoor, doorHere } from '../game/rooms/Door';
 import { arrive, callOut, wayOut } from '../game/side/Run';
 import { sendTo, spotAt } from '../game/home/Guide';
-import { callLift, refreshHome, sayAt } from '../game/home/Home';
+import { callLift, openDaily, refreshHome, sayAt } from '../game/home/Home';
 import { input } from '../input/InputManager';
 import { achievements } from '../platform/Achievements';
 import { applySettings } from '../platform/Settings';
@@ -47,6 +47,7 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { TalkPlan, TalkScreen } from './screens/TalkScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { Toasts } from './Toasts';
+import { claimLogin, claimOwedLooks } from './Claims';
 import { coach } from './TutorialCoach';
 import { HP } from '../rpg/Vitality';
 
@@ -127,7 +128,7 @@ export class UIController implements UiHost {
   }
 
   init(): void {
-    storyRewards.syncDailyLoginOnBoot();
+    storyRewards.syncLoginDay();
     this.toasts.init();
     this.nav.init();
     coach.init();
@@ -256,8 +257,10 @@ export class UIController implements UiHost {
     this.hud.show(false);
     this.homeHud.show(true);
     input.clearPresses();
+    storyRewards.syncLoginDay();
     sim.goHome();
     arrive(sim);
+    for (const payload of claimOwedLooks()) this.enqueueRunScreen({ kind: 'reward', payload });
     this.wake = cause === null ? '' : wakeLine(cause, saveStore.data.runsPlayed);
     if (this.wake && !talkWaiting() && !growthOffer()) sayAt(sim, 'kaelen', this.wake);
   }
@@ -430,6 +433,15 @@ export class UIController implements UiHost {
       if (!stop) return;
       if (!payLift(stop)) return this.refuse(`Hissen eldar med guld. ${num(stop.fare - saveStore.data.gold)} till, så går den.`);
       callLift(this.sim, stop);
+      return;
+    }
+    if (near.kind === 'daily') {
+      const day = storyRewards.nextLoginDay();
+      const found = day && claimLogin(day.day);
+      if (!found) return refreshHome(this.sim);
+      openDaily(this.sim);
+      this.showRewardShowcase(found);
+      this.syncRunMode();
       return;
     }
     sfx.playUiMove();
@@ -617,7 +629,7 @@ export class UIController implements UiHost {
       this.togglePause();
       return;
     }
-    if (el.dataset.act === 'use') {
+    if (el.dataset.act === 'deed') {
       if (!this.current) this.useSpot();
       return;
     }

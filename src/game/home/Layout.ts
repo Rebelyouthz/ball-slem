@@ -51,6 +51,8 @@ export const PEOPLE_AT: readonly { who: Speaker; x: number }[] = [
 
 /** The notice board: contracts and chests to pick up. */
 export const BOARD_X = 1890;
+/** The chest of the day stands in the light from the tank until it has been opened. */
+export const DAILY_X = 1806;
 /** The crate by the lift: one thing from every house goes down with the next dive. */
 export const CRATE_X = 1514;
 

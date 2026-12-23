@@ -10,8 +10,10 @@ import { liftStop, Stop } from '../../rpg/Lift';
 import { packable } from '../../rpg/Pack';
 import { rpg } from '../../rpg/Progression';
 import { BuildingId } from '../../rpg/Settlement';
+import type { RewardChestTier } from '../../rpg/catalog/Chests';
 import type { Speaker } from '../../rpg/catalog/Story';
 import { isHome, talkWaiting } from '../../rpg/Story';
+import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { makePlatform } from '../../world/ChunkGenerator';
 import type { Platform } from '../../world/Entities';
@@ -25,10 +27,10 @@ import { emptyRooms } from '../rooms/Rooms';
 import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
 import { floorLevel } from '../side/Tunnel';
 import { guide } from './Guide';
-import { BOARD_X, CRATE_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
+import { BOARD_X, CRATE_X, DAILY_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
 
 /** Something Vex can do where Vex stands. */
-export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' } | { kind: 'crate' } | { kind: 'lift' });
+export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' } | { kind: 'crate' } | { kind: 'daily' } | { kind: 'lift' });
 
 /** Randen, between two dives. The same Vex, the same rope and the same jumps, and nothing that hurts. */
 export interface Home {
@@ -40,6 +42,8 @@ export interface Home {
   gone: number;
   spots: Spot[];
   near: Spot | null;
+  /** The chest of the day. `opened` counts the seconds since the lid flew up, and is below zero until then. */
+  daily: { day: number; tier: RewardChestTier; opened: number } | null;
   /** Where Vex has been sent by a tap, for how long, and where that walk just ended. */
   goal: Spot | null;
   walked: number;
@@ -71,7 +75,7 @@ export function goHome(sim: GameSimulation): void {
   });
   sim.tricks.reset();
   openWalls(true);
-  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, goal: null, walked: 0, arrived: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
+  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, daily: null, goal: null, walked: 0, arrived: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
   lay(sim, TANK_X);
   const p = sim.player;
   settle(sim, p.x, sim.home.floor - 120, -1);
@@ -109,6 +113,10 @@ export function refreshHome(sim: GameSimulation): void {
     ...PEOPLE_AT.filter((o) => isHome(o.who)).map((o): Spot => ({ kind: 'person', who: o.who, x: o.x })),
     { kind: 'board', x: BOARD_X },
   ];
+  const next = storyRewards.nextLoginDay();
+  if (next && h.daily?.day !== next.day && (!h.daily || h.daily.opened < 0 || h.daily.opened > 1)) h.daily = { day: next.day, tier: next.chestTier, opened: -1 };
+  if (h.daily && h.daily.opened < 0 && !next) h.daily = null;
+  if (h.daily && h.daily.opened < 0) h.spots.push({ kind: 'daily', x: DAILY_X });
   if (packable().length) h.spots.push({ kind: 'crate', x: CRATE_X });
   if (h.lift) h.spots.push({ kind: 'lift', x: LIFT_X });
 }
@@ -148,6 +156,12 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
   h.awake += dt;
   if (h.say && (h.say.t += dt) > h.say.dur) h.say = null;
   if (h.built && (h.built.t += dt) > 4) h.built = null;
+  if (h.daily && h.daily.opened >= 0) {
+    const before = h.daily.opened;
+    h.daily.opened += dt;
+    // Whoever has been away has more than one waiting. The next one drops in when the first is empty.
+    if (before <= 1 && h.daily.opened > 1) refreshHome(sim);
+  }
   if (updatePassage(sim, dt)) {
     sim.stepTime = 0;
     return;
@@ -259,6 +273,18 @@ function look(sim: GameSimulation, h: Home): void {
     best = d;
     h.near = s;
   }
+}
+
+/** The lid of today's chest flies up. What was in it is handed out by whoever asks. */
+export function openDaily(sim: GameSimulation): void {
+  const h = sim.home;
+  if (!h?.daily || h.daily.opened >= 0) return;
+  h.daily.opened = 0;
+  const x = h.left + DAILY_X;
+  cam.addTrauma(0.3);
+  fx.spawnParticles(x, h.floor - 34, 34, '#ffe08a', 330, 3.6, 420, false, -Math.PI / 2, 1.5, true);
+  feel(sim, 'joy', 1.4);
+  refreshHome(sim);
 }
 
 /** Vex steps in, the winch bites, and the light above gets small. */

@@ -7,7 +7,6 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
-import { saveStore } from '../rpg/SaveStore';
 import type { BossEntity, Enemy, Moves } from '../world/Entities';
 import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
@@ -16,6 +15,7 @@ import { WebGLPostFX } from './WebGLPostFX';
 import { GooField } from './goo/GooField';
 import { drawSheet } from './goo/Stains';
 import { gelOf } from './vex/gel';
+import { vexGel } from '../rpg/Looks';
 import { TIER_COLORS } from './vex/shared';
 import { VexTrail } from './vex/Trail';
 import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
@@ -167,7 +167,7 @@ export class WorldRenderer {
     const seen = (sim.travel - lag) / 26;
     const t = sim.time;
     const fever = rpg.feverTimer > 0;
-    this.gel = gelOf(saveStore.data.selectedClass);
+    this.gel = vexGel();
 
     if (this.surroundZone !== sim.zoneIdx && this.surround) {
       const url = blurredZone(sim.zoneIdx);

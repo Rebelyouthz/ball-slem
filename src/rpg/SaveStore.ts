@@ -2,6 +2,7 @@ import type { ControllerProfileOverride } from '../input/InputManager';
 import { NAKED_STARTER_EQUIP, NAKED_STARTER_UNLOCKED, STARTER_KNOWN_BLUEPRINTS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { GrowthSave, newGrowth } from './Growth';
+import type { Fit } from './Mods';
 import type { Lump } from './Remains';
 import { newStory, StorySave } from './Story';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from './Settlement';
@@ -9,6 +10,7 @@ import { levelPrice } from './Economy';
 import { CONTRACT_CHAIN, ContractDef } from './catalog/Contracts';
 import { BranchId, META_UPGRADES, MetaUpgradeDef } from './catalog/MetaUpgrades';
 import type { SlimeClassId } from './catalog/Species';
+import type { ModId } from './catalog/WeaponMods';
 
 export interface PersistentSaveData {
   version: number;
@@ -61,6 +63,15 @@ export interface PersistentSaveData {
   remains: Lump | null;
   /** What Vex takes along from the crate by the shaft. */
   pack: BuildingId[];
+  /** Parts that have been made at the forge, and what sits on each weapon. */
+  mods: ModId[];
+  fits: Record<string, Fit>;
+  paints: string[];
+  /** Colours for Vex that are owned, and the one that is worn. Empty is the gel's own. */
+  skins: string[];
+  skin: string;
+  /** Weeks of seven days that have been finished. */
+  weeks: number;
   tutorialsSeen: string[];
   settings: {
     soundOn: boolean;
@@ -127,6 +138,12 @@ export const newSave = (): PersistentSaveData => ({
     growth: newGrowth(),
     remains: null,
     pack: [],
+    mods: [],
+    fits: {},
+    paints: [],
+    skins: [],
+    skin: '',
+    weeks: 0,
     tutorialsSeen: [],
     settings: {
       soundOn: true,

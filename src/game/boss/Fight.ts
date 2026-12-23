@@ -18,6 +18,7 @@ import type { Arena } from './Arena';
 import { beatBoss } from './Defeat';
 import { Attack, MINDS, Mind, Scene } from './Minds';
 import { clearStrikes, toSegment } from './Strikes';
+import { softness } from '../dive/Ammo';
 
 /** How many heads in a row a boss puts up with before it strikes back, in each phase. */
 const PATIENCE = [4, 3, 3] as const;
@@ -352,6 +353,7 @@ function contact(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): vo
 export function damageBoss(sim: GameSimulation, dmg: number): void {
   const b = sim.activeBoss;
   if (!b || b.actionState === 'enter' || b.sunk > 0.5) return;
+  dmg *= softness(b);
   b.hp -= dmg;
   b.hurtTimer = 0.28;
   fx.spawnText(b.x + (random() - 0.5) * 40, b.y - b.r * 0.9, `${Math.round(dmg)}`, '#ffcb52', dmg > 60 ? 21 : 16);

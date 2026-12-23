@@ -7,12 +7,14 @@ import { softSlime } from '../../physics/SoftBodySlime';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { modById, type ModId } from '../../rpg/catalog/WeaponMods';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { coach } from '../../ui/TutorialCoach';
 import type { Enemy } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { shootDevicesAlong } from '../boss/Devices';
 import { damageBoss } from '../boss/Fight';
+import { infect, softness } from './Ammo';
 import { killEnemy } from './Enemies';
 import { detonateTNT, smashWorldProp, tryCrackSecretWall } from './Props';
 import type { Projectile, Stats } from './Types';
@@ -66,7 +68,8 @@ const HELP_PULL = 0.8;
 /** How far the aim of a stick bends towards the target that is closest to where it points. */
 function aimHelp(sim: GameSimulation, aim: number): number {
   const p = sim.player;
-  let off = HELP_CONE;
+  const cone = HELP_CONE * sim.stats.mods.steady;
+  let off = cone;
   const consider = (x: number, y: number, r: number) => {
     const d = Math.hypot(x - p.x, y - p.y);
     if (d > 560) return;
@@ -78,8 +81,8 @@ function aimHelp(sim: GameSimulation, aim: number): number {
   };
   for (const e of sim.enemies) if (!e.dead) consider(e.x, e.y, e.r);
   if (sim.activeBoss) consider(sim.activeBoss.x, sim.activeBoss.y, sim.activeBoss.r);
-  if (off === HELP_CONE) return 0;
-  const near = off / HELP_CONE;
+  if (off === cone) return 0;
+  const near = off / cone;
   return off * HELP_PULL * (1 - near * near);
 }
 
@@ -95,7 +98,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       ? 15
       : 5.5;
   if (!ring) {
-    if (!rpg.usePlasma(plasmaCost * (stats.perks.mode.shot === 'sm_fast' ? 0.72 : 1))) return;
+    if (!rpg.usePlasma(plasmaCost * stats.mods.plasma * (stats.perks.mode.shot === 'sm_fast' ? 0.72 : 1))) return;
     p.fireCdTimer = stats.fireInterval;
   }
   p.weaponRecoil = 1.0;
@@ -104,6 +107,11 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
   const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
+  /** The funnel sends a weak shot out on each side of the real ones. */
+  const wide = stats.fit.barrel === 'mod_flare';
+  const flank = (shoot: (a: number, share: number) => void) => {
+    if (wide) for (const side of [-1, 1]) shoot(ang + side * 0.34, 0.45);
+  };
 
   // The recoil lifts Vex: a nudge from the pistol, a real push from the shotgun and the railgun.
   if (!p.onGround && !ring) {
@@ -158,6 +166,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         fireProjectile(sim, mx, my, ang - 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
         fireProjectile(sim, mx, my, ang + 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
       }
+      flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'pellet', bulletCol, bulletSpd * 0.9));
     } else if (sw.weaponKind === 'shotgun') {
       fx.spawnParticles(mx, my, 8, '#fb923c', 230, 3.6, 180, false, ang, 0.72);
       // Eject glowing brass shell casing sideways.
@@ -165,11 +174,13 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       for (let i = -2; i <= 2; i++) {
         fireProjectile(sim, mx, my, ang + i * 0.11, dmg, 'pellet', '#fb923c', 760);
       }
+      flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'pellet', '#fb923c', 700));
     } else if (sw.weaponKind === 'smart') {
       const count = rpg.hasRelic('rel_quantum') && Math.random() < 0.35 ? 4 : 3;
       for (let i = 0; i < count; i++) {
         fireProjectile(sim, mx, my, ang + (i - 1) * 0.22, dmg, 'smart', '#38e8ff', 640);
       }
+      flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'smart', '#38e8ff', 600));
     } else if (sw.weaponKind === 'railgun') {
       achievements.unlock('ach_railgun');
       const beam = (x1: number, y1: number, a: number, bounces: number, power: number): void => {
@@ -177,34 +188,42 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         const far = bounces > 0 && Math.abs(Math.cos(a)) > 0.05 ? Math.min(950, (wall - x1) / Math.cos(a)) : 950;
         const x2 = x1 + Math.cos(a) * far;
         const y2 = y1 + Math.sin(a) * far;
-        sim.beams.push({ x1, y1, x2, y2, color: '#fde047', life: 0.24, maxLife: 0.24 });
-        damageAlongRay(sim, x1, y1, x2, y2, power);
+        sim.beams.push({ x1, y1, x2, y2, color: modById(stats.fit.ammo)?.color ?? '#fde047', life: 0.24, maxLife: 0.24 });
+        damageAlongRay(sim, x1, y1, x2, y2, power, stats.fit.ammo);
         if (far < 950) beam(x2, y2, Math.PI - a, bounces - 1, power * 0.8);
       };
       cam.addTrauma(0.38);
       cam.chroma = 0.65;
-      beam(mx, my, ang, stats.perks.mode.shot === 'sm_bounce' ? 2 : 0, dmg);
+      const turns = stats.perks.mode.shot === 'sm_bounce' ? 2 : 0;
+      beam(mx, my, ang, turns, dmg);
+      flank((a, share) => beam(mx, my, a, turns, dmg * share));
     } else if (sw.weaponKind === 'monowire') {
-      fx.spawnSlash(ox + Math.cos(ang) * 48, oy + Math.sin(ang) * 48, '#ff3358', 135, ang + Math.PI / 2);
+      // A longer or wider mouth lets out more wire.
+      const reach = 145 * (wide ? 1.3 : stats.mods.reach > 1 ? 1.2 : 1);
+      fx.spawnSlash(ox + Math.cos(ang) * 48, oy + Math.sin(ang) * 48, '#ff3358', reach * 0.93, ang + Math.PI / 2);
       // Slice enemies & erase enemy projectiles in a wide cone.
       for (const e of sim.enemies) {
-        if (!e.dead && Math.hypot(e.x - ox, e.y - oy) < 145) {
-          e.hp -= dmg * 1.25;
+        if (!e.dead && Math.hypot(e.x - ox, e.y - oy) < reach) {
+          e.hp -= dmg * 1.25 * softness(e);
           e.hurtTimer = 0.2;
+          infect(sim, e, stats.fit.ammo, dmg, e.x, e.y, Math.atan2(e.y - oy, e.x - ox));
           if (e.hp <= 0) killEnemy(sim, e, true);
         }
       }
-      if (sim.activeBoss && Math.hypot(sim.activeBoss.x - ox, sim.activeBoss.y - oy) < 165) {
+      if (sim.activeBoss && Math.hypot(sim.activeBoss.x - ox, sim.activeBoss.y - oy) < reach + 20) {
         damageBoss(sim, dmg);
+        if (sim.activeBoss) infect(sim, sim.activeBoss, stats.fit.ammo, dmg, sim.activeBoss.x, sim.activeBoss.y, ang);
       }
-      sim.projectiles = sim.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > 145);
+      sim.projectiles = sim.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > reach);
       // A wire cannot bounce, but what flies off it can.
       if (stats.perks.mode.shot === 'sm_bounce') fireProjectile(sim, mx, my, ang, dmg * 0.55, 'pellet', '#ff3358', 700);
     } else if (sw.weaponKind === 'graviton') {
       achievements.unlock('ach_graviton');
       fireProjectile(sim, mx, my, ang, dmg, 'graviton', '#c074ff', 440);
+      flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'pellet', '#c074ff', 620));
     } else if (sw.weaponKind === 'saw') {
       fireProjectile(sim, mx, my, ang, dmg, 'saw', '#2ef79f', 620, 2);
+      flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'saw', '#2ef79f', 560, 1));
     }
   }
   bus.emit('hud:dirty', undefined);
@@ -223,22 +242,26 @@ export function fireProjectile(
   fromPlayer = true
 ): void {
   const mode = fromPlayer ? sim.stats.perks.mode.shot : '';
+  const { fit, mods } = sim.stats;
+  const reach = fromPlayer ? mods.reach : 1;
+  const loaded = fromPlayer ? fit.ammo : undefined;
   sim.projectiles.push({
     x,
     y,
-    vx: Math.cos(ang) * speed,
-    vy: Math.sin(ang) * speed,
+    vx: Math.cos(ang) * speed * reach,
+    vy: Math.sin(ang) * speed * reach,
     r: (kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5) * (mode === 'sm_heavy' ? 1.5 : mode === 'sm_fast' ? 0.85 : 1),
     dmg,
-    color,
-    life: kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1,
+    color: (loaded && kind !== 'graviton' && modById(loaded)?.color) || color,
+    ammo: loaded,
+    life: (kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1) * reach,
     fromPlayer,
     kind,
     bounces: mode === 'sm_bounce' && kind !== 'graviton' ? bounces + 2 : bounces,
   });
 }
 
-export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number, dmg: number): void {
+export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number, dmg: number, ammo?: ModId): void {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const lenSq = dx * dx + dy * dy || 1;
@@ -250,14 +273,16 @@ export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: 
   for (const e of sim.enemies) {
     if (!e.dead && distToSeg(e.x, e.y) < e.r + 16) {
       e.flippedTimer = 2.0; // Pierces right through Beetle/Mech armor
-      e.hp -= dmg;
+      e.hp -= dmg * softness(e);
       e.hurtTimer = 0.24;
+      infect(sim, e, ammo, dmg, e.x, e.y, Math.atan2(dy, dx));
       fx.spawnParticles(e.x, e.y, 10, '#fde047', 220, 4, 300);
       if (e.hp <= 0) killEnemy(sim, e, true);
     }
   }
   if (sim.activeBoss && distToSeg(sim.activeBoss.x, sim.activeBoss.y) < sim.activeBoss.r + 18) {
     damageBoss(sim, dmg);
+    if (sim.activeBoss) infect(sim, sim.activeBoss, ammo, dmg, sim.activeBoss.x, sim.activeBoss.y, Math.atan2(-dy, -dx));
   }
   shootDevicesAlong(sim, x1, y1, x2, y2);
   for (const pr of sim.worldProps) {

@@ -1,7 +1,7 @@
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, CAGE, CRATE_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
+import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
 import { packable, packedNow, packRoom, PACKS } from '../../rpg/Pack';
 import { saveStore } from '../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from '../../rpg/Settlement';
@@ -10,6 +10,7 @@ import { houseOpen, isHome } from '../../rpg/Story';
 import type { Platform } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { SlimeActor } from '../SlimeActor';
+import { CHESTS } from './PropArt';
 import { WALL_ART } from './ShaftArt';
 import type { TunnelArt } from './TunnelArt';
 import { BAKE, drawSign, drawStamp, drawStanding, makeCanvas, rrect, worldArt, type WorldPicture } from './WorldArt';
@@ -56,6 +57,7 @@ export class HomeArt {
     for (const o of HOUSES) if (abs(h.left + o.x - W / 2) < W / 2 + o.size * 0.6) this.house(ctx, h, o, time);
     this.board(ctx, h, time);
     this.crate(ctx, h, time);
+    this.daily(ctx, h, time);
     this.hole(ctx, h, time);
     if (h.lift) this.lift(ctx, h, h.lift, time);
     this.tunnel.ground(ctx, { floor: h.floor, gone: -h.left, pits: [{ x: h.left + PIT.x, w: PIT.w }] }, 0);
@@ -361,6 +363,29 @@ export class HomeArt {
       ctx.restore();
     }
     if (!near) drawSign(ctx, 'Anslag', '#ffd59a', x, y - 138, UPRIGHT ? 22 : 16);
+  }
+
+  /** The chest of the day hops to be noticed, and stands there empty once it has been opened. */
+  private daily(ctx: Ctx, h: Home, time: number): void {
+    const d = h.daily;
+    const x = h.left + DAILY_X;
+    if (!d || x < -90 || x > W + 90) return;
+    const y = h.floor + 3;
+    const open = d.opened >= 0;
+    const near = h.near?.kind === 'daily';
+    const glow = CHESTS[`chest_${d.tier}`].glow;
+    const t = open ? min(1, d.opened / 0.32) : 0;
+    const burst = open ? sin(min(1, d.opened / 0.55) * PI) : 0;
+    drawGlow(ctx, '#000000', x, y, 50, 0.75, 9);
+    drawGlow(ctx, glow, x, y - 30, 82 + burst * 80, open ? 0.24 + burst * 0.7 : (near ? 0.62 : 0.46) + sin(time * 3) * 0.08);
+    const hop = open ? 0 : max(0, sin(time * 2.1) - 0.86) * 7;
+    ctx.save();
+    ctx.translate(x, y - hop * 9);
+    if (open) ctx.scale(1 + burst * 0.14, 1 - burst * 0.08 + sin(t * 9) * 0.05 * (1 - t));
+    else ctx.rotate(sin(time * 40) * 0.05 * hop);
+    drawStanding(ctx, t > 0.3 ? CHESTS[`chest_${d.tier}`].open : `chest_${d.tier}`, t > 0.3 ? 72 : 65, 0, 0);
+    ctx.restore();
+    if (!open && !near) drawSign(ctx, 'Dagens kista', '#ffdc8a', x, y - 80 - hop * 9, UPRIGHT ? 22 : 16);
   }
 
   /** What goes along on the next dive sticks up out of the crate. */

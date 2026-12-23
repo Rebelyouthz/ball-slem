@@ -14,7 +14,7 @@ const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: strin
   key: { art: 'cur_key', size: 46, glow: '#ffcb52' },
 };
 
-const CHESTS = {
+export const CHESTS = {
   chest_wood: { open: 'chest_wood_open', glow: '#ffb04a', idle: 0.12 },
   chest_gold: { open: 'chest_gold_open', glow: '#ffcb52', idle: 0.42 },
   chest_cyber: { open: 'chest_cyber_open', glow: '#38e8ff', idle: 0.42 },

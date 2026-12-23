@@ -4,10 +4,10 @@ import { ActionName, input } from '../input/InputManager';
 import { VirtualStick } from '../input/VirtualStick';
 import { JellyBody, JellyDrive, RING } from '../physics/JellyBody';
 import { rgba } from '../rendering/GlowSprites';
-import { GelPalette, gelOf } from '../rendering/vex/gel';
+import type { GelPalette } from '../rendering/vex/gel';
+import { vexGel } from '../rpg/Looks';
 import { TAU } from '../rendering/vex/shared';
 import { rpg } from '../rpg/Progression';
-import { saveStore } from '../rpg/SaveStore';
 import { art } from './Art';
 
 /** Size of a stick's picture and of the canvas around it, in the pad's own em. */
@@ -509,7 +509,7 @@ export class TouchPad {
     touch.fire = fires;
     if (fires && p.weaponRecoil > 0.97) this.aim.poke(1.6);
 
-    this.move.update(dt, gelOf(saveStore.data.selectedClass));
+    this.move.update(dt, vexGel());
     this.aim.update(dt, AIM_GEL);
 
     this.wait('dash', p.dashCdTimer > 0);

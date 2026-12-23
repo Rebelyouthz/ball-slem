@@ -9,16 +9,18 @@ export interface DailyLoginRewardDef {
   shards: number;
   startKeysBonus?: number;
   grantsBlueprint?: boolean;
+  /** Colours and paint that can only be won here. The first one that is missing is handed out. */
+  looks?: readonly string[];
 }
 
 export const DAILY_LOGIN_REWARDS: readonly DailyLoginRewardDef[] = [
   { day: 1, title: 'Startkista', chestTier: 'wood',   gold: 11,  shards: 2 },
   { day: 2, title: 'Skärvpaket', chestTier: 'wood',   gold: 16,  shards: 3 },
-  { day: 3, title: 'Guldkista',chestTier: 'gold',   gold: 25,  shards: 4 },
+  { day: 3, title: 'Guldkista', chestTier: 'gold',   gold: 25,  shards: 4, looks: ['paint_night'] },
   { day: 4, title: 'Smedens förråd', chestTier: 'gold',   gold: 30,  shards: 6 },
   { day: 5, title: 'Cyberkista', chestTier: 'cyber',  gold: 45, shards: 9, grantsBlueprint: true },
   { day: 6, title: 'Kassavalv', chestTier: 'cyber',  gold: 60, shards: 11 },
-  { day: 7, title: 'Mytisk kista',chestTier: 'mythic', gold: 95, shards: 19, grantsBlueprint: true },
+  { day: 7, title: 'Mytisk kista', chestTier: 'mythic', gold: 95, shards: 19, grantsBlueprint: true, looks: ['skin_galaxy', 'skin_aurora'] },
 ];
 
 // Chests along the way down
@@ -30,6 +32,7 @@ export interface MilestoneChestNodeDef {
   gold: number;
   shards: number;
   grantsBlueprint?: boolean;
+  looks?: readonly string[];
 }
 
 export const MILESTONE_CHEST_NODES: readonly MilestoneChestNodeDef[] = [
@@ -37,10 +40,10 @@ export const MILESTONE_CHEST_NODES: readonly MilestoneChestNodeDef[] = [
   { id: 'ms_150',  depthReq: 150,  title: '150 m', chestTier: 'wood',   gold: 13,  shards: 2 },
   { id: 'ms_260',  depthReq: 260,  title: '260 m', chestTier: 'gold',   gold: 19,  shards: 4 },
   { id: 'ms_350',  depthReq: 350,  title: '350 m',chestTier: 'cyber',  gold: 24,  shards: 6, grantsBlueprint: true },
-  { id: 'ms_550',  depthReq: 550,  title: '550 m',chestTier: 'gold',  gold: 35, shards: 7 },
-  { id: 'ms_800',  depthReq: 800,  title: '800 m',chestTier: 'cyber',  gold: 45, shards: 10, grantsBlueprint: true },
+  { id: 'ms_550',  depthReq: 550,  title: '550 m',chestTier: 'gold',  gold: 35, shards: 7, looks: ['paint_blood'] },
+  { id: 'ms_800',  depthReq: 800,  title: '800 m',chestTier: 'cyber',  gold: 45, shards: 10, grantsBlueprint: true, looks: ['skin_gold'] },
   { id: 'ms_1100', depthReq: 1100, title: '1 100 m', chestTier: 'gold',   gold: 55, shards: 12 },
-  { id: 'ms_1350', depthReq: 1350, title: '1 350 m',chestTier: 'cyber',gold: 70, shards: 16, grantsBlueprint: true },
-  { id: 'ms_1950', depthReq: 1950, title: '1 950 m',chestTier: 'mythic',gold: 110, shards: 25, grantsBlueprint: true },
+  { id: 'ms_1350', depthReq: 1350, title: '1 350 m',chestTier: 'cyber',gold: 70, shards: 16, grantsBlueprint: true, looks: ['paint_gold'] },
+  { id: 'ms_1950', depthReq: 1950, title: '1 950 m',chestTier: 'mythic',gold: 110, shards: 25, grantsBlueprint: true, looks: ['skin_abyss'] },
   { id: 'ms_3000', depthReq: 3000, title: '3 000 m', chestTier: 'mythic', gold: 220, shards: 50, grantsBlueprint: true },
 ];

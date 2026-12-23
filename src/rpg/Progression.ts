@@ -2,6 +2,7 @@ import { bus } from '../core/EventBus';
 import { HOP_SPEED } from '../game/Gravity';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { grown, grownShare } from './Growth';
+import { type Fit, fitOf, modNumbers } from './Mods';
 import { PACK, packedNow } from './Pack';
 import { readPerks, type Perks } from './Perks';
 import { saveStore } from './SaveStore';
@@ -48,6 +49,9 @@ export interface FullPlayerStats {
   setMach3Kinetic: boolean;
   setPrismOverlord: boolean;
   perks: Perks;
+  /** What sits on the weapon, and what that adds up to. */
+  fit: Fit;
+  mods: ReturnType<typeof modNumbers>;
   sw: ComputedSlimewareStats;
 }
 
@@ -228,6 +232,8 @@ export class RPGState {
 
     slimeware.maxSafeLoad = saveStore.baseSafeLoad() + this.bonusSafeLoad + (this.hasSkill('b4') ? 20 : 0);
     const sw = slimeware.computeStats();
+    const fit = fitOf(slimeware.equipped.weapon);
+    const mods = modNumbers(fit);
     const fever = this.feverTimer > 0;
 
     const cBlixt = this.countTag('Blixt');
@@ -260,7 +266,7 @@ export class RPGState {
     if (cKinetik >= 2) { rJump += 0.14; rSpd += 0.14; rDash += 0.14; }
     if (cKristall >= 2) { rGem += 0.30; }
 
-    sw.critChance = Math.min(0.92, sw.critChance + perks.crit + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
+    sw.critChance = Math.min(0.92, sw.critChance + mods.crit + perks.crit + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
     sw.plasmaRegenMult *= (1 + rPlasma) * (1 + metaWpn * 0.10) * (this.hasSkill('k4') ? 1.25 : 1);
 
     // Vex starts slow and low, with the hop that Gravity.ts sets.
@@ -301,6 +307,10 @@ export class RPGState {
     if (mode.body === 'bm_tough') moveSpeed *= 0.95;
     if (mode.shot === 'sm_heavy') { weaponDmg *= 1.45; fireInterval *= 1.33; recoilBoost *= 1.2; }
     if (mode.shot === 'sm_fast') { weaponDmg *= 0.8; fireInterval *= 0.69; recoilBoost *= 0.8; }
+
+    weaponDmg *= mods.damage;
+    fireInterval *= mods.interval;
+    recoilBoost *= mods.recoil;
 
     if (sw.weaponKind === 'pistol') {
       // Humble single-shot starter pistol -> scales into snappy burst/magnum as Pistol MK rises.
@@ -358,6 +368,8 @@ export class RPGState {
       setMach3Kinetic: cKinetik >= 4,
       setPrismOverlord: cKristall >= 4,
       perks,
+      fit,
+      mods,
       sw,
     };
   }

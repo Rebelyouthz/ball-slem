@@ -1,11 +1,14 @@
 import { ACHIEVEMENTS, achievements } from '../../../platform/Achievements';
+import { lookById, lookIn, ownsLook } from '../../../rpg/Looks';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
 import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../../../rpg/catalog/Chests';
+import { skinById } from '../../../rpg/catalog/Looks';
 import { art, chestArt } from '../../Art';
 import { CHEST_COLOR, claimEverything, claimLogin, claimMilestone } from '../../Claims';
 import { heading, loot, meter, num } from '../../html';
 import { icon } from '../../Icons';
+import { lookPortrait } from '../../Portraits';
 import { LabView } from './LabView';
 
 /** Everything that is handed out for showing up, getting deep and earning trophies. */
@@ -18,9 +21,39 @@ export class RewardsView extends LabView {
     };
   }
 
+  /** What a chest holds besides money leans against it. */
+  private lookOn(looks: readonly string[] | undefined, done: boolean): string {
+    const id = lookIn(looks) && !done ? lookIn(looks) : looks?.filter(ownsLook).at(-1);
+    return id ? `<img class="day__look" src="${lookPortrait(id)}" alt="${lookById(id)!.name}">` : '';
+  }
+
   startFocus(): string {
     const w = this.waiting();
     return w.login + w.depth + w.trophies > 0 ? 'claim-all' : 'trophies';
+  }
+
+  /** The next thing to win that shows: one for coming back, one for getting deeper. */
+  private prizes(): string {
+    const d = saveStore.data;
+    const day = DAILY_LOGIN_REWARDS.find((c) => !d.claimedLoginDays.includes(c.day) && lookIn(c.looks));
+    const depth = MILESTONE_CHEST_NODES.find((c) => !d.claimedMilestones.includes(c.id) && lookIn(c.looks));
+    const tile = (id: string, act: string, arg: string, ready: boolean, how: string, share: number): string => {
+      const look = lookById(id)!;
+      return `<button type="button" class="prize${ready ? ' is-ready' : ''}" style="--accent:${'color' in look ? look.color : look.body[2]}" data-act="${act}" data-arg="${arg}" data-nav="prize-${act}"${ready ? '' : ' aria-disabled="true"'}>
+        <img class="art" src="${lookPortrait(id)}" alt="">
+        <span class="prize__text"><small>${skinById(id) ? 'Färg till Vex' : 'Lack till vapnen'}</small><b>${look.name}</b><span>${how}</span>${meter(share)}</span></button>`;
+    };
+    const tiles: string[] = [];
+    if (day) {
+      const left = day.day - d.unlockedLoginDays;
+      const ready = storyRewards.canClaimLoginDay(day.day);
+      tiles.push(tile(lookIn(day.looks)!, 'login', `${day.day}`, ready, ready ? 'Öppna kistan nu' : left === 1 ? 'I morgon' : `Om ${left} dagar`, Math.min(1, d.unlockedLoginDays / day.day)));
+    }
+    if (depth) {
+      const ready = storyRewards.canClaimMilestone(depth.id);
+      tiles.push(tile(lookIn(depth.looks)!, 'milestone', depth.id, ready, ready ? 'Öppna kistan nu' : `${num(Math.ceil(depth.depthReq - d.bestDepth))} m djupare än ditt rekord`, Math.min(1, d.bestDepth / depth.depthReq)));
+    }
+    return tiles.length ? `<section class="prizes">${tiles.join('')}</section>` : '';
   }
 
   html(): string {
@@ -35,13 +68,14 @@ export class RewardsView extends LabView {
           <p>${total ? `<b class="num">${total}</b> ${total === 1 ? 'belöning väntar' : 'belöningar väntar'}` : 'Allt är hämtat. Dyk djupare för nästa kista.'}</p>
           ${total ? '<button type="button" class="btn btn--gold" data-act="all" data-nav="claim-all"><span>Hämta allt</span></button>' : ''}
         </section>
+        ${this.prizes()}
         <section>
-          ${heading(art('tab_daily'), 'Veckans kistor', 'En ny varje dag du spelar')}
+          ${heading(art('tab_daily'), saveStore.data.weeks ? `Vecka ${saveStore.data.weeks + 1}` : 'Veckans kistor', claimedDays.length > 6 ? 'En ny vecka börjar i morgon' : 'En ny varje dag du spelar')}
           <ol class="week">${DAILY_LOGIN_REWARDS.map((d) => {
             const done = claimedDays.includes(d.day);
             const ready = storyRewards.canClaimLoginDay(d.day);
             return `<li><button type="button" class="day${done ? ' is-done' : ''}${ready ? ' is-ready' : ''}" style="--accent:${CHEST_COLOR[d.chestTier]}" data-act="login" data-arg="${d.day}" data-nav="day-${d.day}"${ready ? '' : ' aria-disabled="true"'}>
-              <small>Dag ${d.day}</small>${chestArt(d.chestTier, done)}<b>${done ? 'Hämtad' : d.title}</b>${loot(d.gold, d.shards, d.grantsBlueprint)}</button></li>`;
+              <small>Dag ${d.day}</small><span class="day__art">${chestArt(d.chestTier, done)}${this.lookOn(d.looks, done)}</span><b>${done ? 'Hämtad' : d.title}</b>${loot(d.gold, d.shards, d.grantsBlueprint)}</button></li>`;
           }).join('')}</ol>
         </section>
         <section>
@@ -51,7 +85,7 @@ export class RewardsView extends LabView {
             const ready = storyRewards.canClaimMilestone(m.id);
             const from = i ? MILESTONE_CHEST_NODES[i - 1].depthReq : 0;
             return `<li style="--v:${Math.max(0, Math.min(1, (best - from) / (m.depthReq - from)))}"><button type="button" class="day${done ? ' is-done' : ''}${ready ? ' is-ready' : ''}" style="--accent:${CHEST_COLOR[m.chestTier]}" data-act="milestone" data-arg="${m.id}" data-nav="ms-${m.id}"${ready ? '' : ' aria-disabled="true"'}>
-              ${chestArt(m.chestTier, done)}<b class="num">${m.title}</b>${loot(m.gold, m.shards, m.grantsBlueprint)}</button></li>`;
+              <span class="day__art">${chestArt(m.chestTier, done)}${this.lookOn(m.looks, done)}</span><b class="num">${m.title}</b>${loot(m.gold, m.shards, m.grantsBlueprint)}</button></li>`;
           }).join('')}</ol>
         </section>
         <section class="plate trophies-line">

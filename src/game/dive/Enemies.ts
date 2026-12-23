@@ -10,6 +10,7 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { ENEMY_INFO, type Enemy } from '../../world/Entities';
 import { MATTER } from '../../world/Foes';
+import { softness } from './Ammo';
 import type { GameSimulation } from '../GameSimulation';
 import { updateWreck } from '../boss/Defeat';
 import { updateFight } from '../boss/Fight';
@@ -223,7 +224,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         const timedFlip = hit.grade >= 2;
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
-        e.hp -= stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 : 1) * (droneParry ? 2.5 : 1);
+        e.hp -= softness(e) * stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
         if (droneParry) fx.spawnText(e.x, e.y - 62, 'Parerat', '#fde047', 20);
 

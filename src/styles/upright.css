@@ -207,6 +207,29 @@ html.is-upright {
   scroll-snap-align: center;
   background: rgb(120 160 175 / 0.1);
 }
+.is-upright .catalog > .shelves {
+  grid-column: 1 / -1;
+}
+.is-upright .catalog:has(.shelves):has(.catalog__foot) > .shelves {
+  grid-column: 1 / 2;
+}
+/* Next to the switch there is only room for what a drawing costs. */
+.is-upright .catalog:has(.shelves) > .catalog__foot .btn > span:not(.btn__cost) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.is-upright .catalog:has(.shelves) > .catalog__foot .btn > .ico {
+  display: block;
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.is-upright .catalog:has(.shelves) > .catalog__foot .btn {
+  min-height: calc(max(2.7rem, 44px) + 6px);
+}
+/* The shelf already says what is on it, and the card which slot it goes in. */
+.is-upright .catalog__group {
+  display: none;
+}
 .is-upright .catalog__list .row.is-on {
   background: linear-gradient(180deg, rgb(61 242 160 / 0.07), rgb(61 242 160 / 0.26));
   box-shadow: inset 0 0 0 1px rgb(61 242 160 / 0.4), inset 0 -3px 0 var(--slime);
@@ -354,6 +377,29 @@ html.is-upright {
 .is-upright .day .loot .ico {
   width: 1.25em;
   height: 1.25em;
+}
+.is-upright .prize {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem 0.8rem;
+  background:
+    radial-gradient(8rem 6rem at 50% 3.6rem, color-mix(in oklab, var(--accent) 42%, transparent), transparent),
+    linear-gradient(180deg, #18242d, #0e161b);
+  text-align: center;
+}
+.is-upright .prize .art {
+  width: 5.6rem;
+  height: 5.6rem;
+}
+.is-upright .prize__text {
+  width: 100%;
+}
+.is-upright .day__look {
+  right: -0.7rem;
+  width: 2.7rem;
+  height: 2.7rem;
 }
 .is-upright .rewards__all {
   padding: 0.6rem 0.6rem 0.6rem 1rem;

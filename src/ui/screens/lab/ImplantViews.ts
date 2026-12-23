@@ -1,6 +1,7 @@
 import { sfx } from '../../../audio/AudioEngine';
 import { compareImplantStats } from '../../../rpg/StatLines';
 import { readSheet, sheetWithImplant, VexSheet } from '../../../rpg/VexSheet';
+import { WEAPON_MODS } from '../../../rpg/catalog/WeaponMods';
 import {
   IMPLANT_CATALOG,
   ImplantDef,
@@ -13,8 +14,10 @@ import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { art } from '../../Art';
 import { heading, offerButton, pips, price, statList, statRow } from '../../html';
 import { icon } from '../../Icons';
-import { IMPLANT_MAX_MK, implantOffer, Outcome, roomOpen, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
+import { IMPLANT_MAX_MK, implantOffer, modOffer, Outcome, roomOpen, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
 import { CatalogView } from './CatalogView';
+import { PaintView, PartsView } from './ModViews';
+import { Page, PagesView } from './PagesView';
 
 /** Shared by weapons and body parts: same rules, same rows, same detail panel. */
 abstract class ImplantView extends CatalogView<ImplantDef> {
@@ -114,7 +117,7 @@ function sheetWithImplantSafe(d: ImplantDef): VexSheet {
 }
 
 /** Weapons on a firing range, with the numbers that matter in the shaft. */
-export class ArmoryView extends ImplantView {
+class GunsView extends ImplantView {
   protected slot: SlimewareSlot = 'weapon';
   protected scope: ScanScope = 'weapon';
 
@@ -140,6 +143,15 @@ export class ArmoryView extends ImplantView {
       statRow('lift', now.lift, next.lift),
     ].join('');
   }
+}
+
+/** The forge: weapons, parts to screw onto them, and paint. */
+export class ArmoryView extends PagesView {
+  protected pages: readonly Page[] = [
+    { id: 'guns', label: 'Vapen', view: new GunsView(this.host, this.refresh), buy: () => false },
+    { id: 'parts', label: 'Delar', view: new PartsView(this.host, this.refresh), buy: () => WEAPON_MODS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
+    { id: 'paint', label: 'Lack', view: new PaintView(this.host, this.refresh), buy: () => false },
+  ];
 }
 
 /** Top to bottom in the order they sit on the body, so the lines to Vex never cross. */

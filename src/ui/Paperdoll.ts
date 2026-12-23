@@ -3,7 +3,10 @@ import { drawGlow, flicker, rgba } from '../rendering/GlowSprites';
 import { SlimeActor } from '../rendering/SlimeActor';
 import type { ImplantDef, SlimewareSlot } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
+import { type Fit, fitOf, modNumbers, withFit } from '../rpg/Mods';
+import { saveStore } from '../rpg/SaveStore';
 import type { SlimeClassId } from '../rpg/catalog/Species';
+import { modById } from '../rpg/catalog/WeaponMods';
 
 export type DollMode = 'genetics' | 'armory' | 'ripper' | 'species';
 
@@ -52,6 +55,8 @@ export class Paperdoll {
   private accent = '#3df2a0';
   private tryOn: ImplantDef | null = null;
   private locked = false;
+  /** Parts and paint that are only tried on. */
+  private tryFit: Fit | null = null;
   private links: Link[] = [];
   private activeSlot: SlimewareSlot | null = null;
   readonly vex = new SlimeActor();
@@ -70,6 +75,8 @@ export class Paperdoll {
   private targetSwingV = 0;
   private beam = 0;
   private slam = false;
+  /** Seconds the target still burns or drips. */
+  private ail = 0;
   private ring = 0;
   private dash = 0;
   /** Landings left that throw Vex up again, and whether the next one is soft. */
@@ -100,6 +107,7 @@ export class Paperdoll {
     this.mode = mode;
     this.accent = accent;
     this.tryOn = null;
+    this.tryFit = null;
     this.locked = false;
     this.links = [];
     this.activeSlot = null;
@@ -129,6 +137,23 @@ export class Paperdoll {
     this.fireIn = 0.25;
     this.sync();
     this.vex.poke(2.4);
+  }
+
+  /** Parts and paint on the weapon in the hand. Null goes back to what is fitted. */
+  previewFit(fit: Fit | null): void {
+    if (JSON.stringify(fit) === JSON.stringify(this.tryFit)) return;
+    this.tryFit = fit;
+    this.shots.fill(0);
+    this.fireIn = 0.25;
+    this.vex.poke(1.6);
+  }
+
+  /** Another colour. Null goes back to the one that is worn. */
+  previewSkin(id: string | null): void {
+    const next = id ?? saveStore.data.skin;
+    if ((this.vex.state.skin ?? '') === next) return;
+    this.vex.state.skin = next;
+    this.vex.poke(3);
   }
 
   previewSpecies(id: SlimeClassId, locked: boolean): void {
@@ -267,13 +292,21 @@ export class Paperdoll {
     if (this.mode === 'species') this.drawTank(x, floor, scale, false);
     ctx.save();
     if (this.locked) ctx.globalAlpha = 0.34;
-    this.wear(() => this.vex.draw(ctx, x + slide, floor, scale));
+    this.wear(() => withFit(this.gun().id, this.fit(), () => this.vex.draw(ctx, x + slide, floor, scale)));
     ctx.restore();
     if (this.mode === 'species') this.drawTank(x, floor, scale, true);
 
     if (this.mode === 'armory') this.drawRange();
     if (this.mode === 'ripper') this.drawXray(x, floor, scale);
     this.drawBits();
+  }
+
+  private gun(): ImplantDef {
+    return this.tryOn?.slot === 'weapon' ? this.tryOn : slimeware.getEquipped('weapon');
+  }
+
+  private fit(): Fit {
+    return this.tryFit ?? fitOf(this.gun().id);
   }
 
   /** Runs `fn` with the previewed implant in place of the equipped one. */
@@ -612,17 +645,20 @@ export class Paperdoll {
   }
 
   private updateRange(dt: number): void {
-    const def = this.tryOn ?? slimeware.getEquipped('weapon');
+    const def = this.gun();
     const kind = def.weaponKind || 'pistol';
+    const fit = this.fit();
+    const loaded = modById(fit.ammo);
     this.shotKind = kind;
-    this.shotColor = kind === 'pistol' ? (this.vex.state.pistolMk! >= 5 ? '#ffcb52' : '#d9f4ff') : def.color;
+    this.shotColor = loaded && kind !== 'graviton' ? loaded.color : kind === 'pistol' ? (this.vex.state.pistolMk! >= 5 ? '#ffcb52' : '#d9f4ff') : def.color;
     this.fireIn -= dt;
     if (this.fireIn <= 0) {
-      this.fireIn = { pistol: 0.62, shotgun: 1.05, smart: 0.42, railgun: 1.5, monowire: 0.85, graviton: 1.5, saw: 0.8 }[kind];
+      this.fireIn = { pistol: 0.62, shotgun: 1.05, smart: 0.42, railgun: 1.5, monowire: 0.85, graviton: 1.5, saw: 0.8 }[kind] * modNumbers(fit).interval;
       this.fire(kind);
     }
 
     const t = this.target();
+    this.afflict(fit, dt, t);
     for (let i = 0; i < SHOTS; i++) {
       const o = i * 6;
       if (this.shots[o + 4] <= 0) continue;
@@ -654,7 +690,7 @@ export class Paperdoll {
       return;
     }
     const n = kind === 'pistol' ? (this.vex.state.pistolMk! >= 5 ? 3 : this.vex.state.pistolMk! >= 3 ? 2 : 1) : kind === 'shotgun' ? 5 : kind === 'smart' ? 3 : 1;
-    const speed = kind === 'graviton' ? dist / 0.85 : dist / 0.24;
+    const speed = (kind === 'graviton' ? dist / 0.85 : dist / 0.24) * modNumbers(this.fit()).reach;
     for (let i = 0; i < n; i++) {
       const off = i - (n - 1) / 2;
       const time = dist / speed;
@@ -664,6 +700,7 @@ export class Paperdoll {
       } else if (kind === 'shotgun') this.addShot(m.x, m.y, speed * (0.9 + (i % 2) * 0.12), off * dist * 0.42, 0);
       else this.addShot(m.x, m.y + off * this.scale() * 4, speed * (1 - Math.abs(off) * 0.05), 0, 0);
     }
+    if (this.fit().barrel === 'mod_flare') for (const side of [-1, 1]) this.addShot(m.x, m.y, speed * 0.9, side * speed * 0.35, 0);
   }
 
   private addShot(x: number, y: number, vx: number, vy: number, bend: number): void {
@@ -680,7 +717,20 @@ export class Paperdoll {
     }
   }
 
+  /** Fire and acid on the target, for as long as the weapon is loaded with it. */
+  private afflict(fit: Fit, dt: number, t: { x: number; y: number; r: number }): void {
+    this.ail = Math.max(0, this.ail - dt);
+    if (this.ail <= 0 || (fit.ammo !== 'mod_fire' && fit.ammo !== 'mod_acid')) return;
+    if (Math.random() > dt * 46) return;
+    const fire = fit.ammo === 'mod_fire';
+    const x = t.x + (Math.random() - 0.5) * t.r * 1.1;
+    const y = t.y + (Math.random() - 0.5) * t.r * 1.3;
+    this.addBit(x, y, (Math.random() - 0.5) * 30, fire ? -190 - Math.random() * 120 : 20, fire ? 0.42 : 0.6, fire && Math.random() < 0.4 ? '#ffe08a' : this.shotColor);
+  }
+
   private impact(x: number, y: number, power: number): void {
+    this.ail = 1.4;
+    if (this.fit().ammo === 'mod_shard') for (let i = 0; i < 9; i++) this.addBit(x, y, 90 + Math.random() * 330, (Math.random() - 0.5) * 460, 0.34, '#e3c4ff');
     this.targetHit = 1;
     this.targetSwingV += 2.2 * power;
     for (let i = 0; i < 5 + power * 4; i++) {

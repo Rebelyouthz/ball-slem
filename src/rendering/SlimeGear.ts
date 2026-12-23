@@ -1,5 +1,8 @@
 import type { CyberWeaponKind, ImplantDef } from '../slimeware/Implants';
 import type { ComputedSlimewareStats } from '../slimeware/SlimewareSystem';
+import type { Fit } from '../rpg/Mods';
+import { paintById } from '../rpg/catalog/Looks';
+import { modById } from '../rpg/catalog/WeaponMods';
 import { drawGlow, rgba } from './GlowSprites';
 
 /**
@@ -79,18 +82,26 @@ export function drawWeapon(
   pistolMk: number,
   evo: number,
   recoil: number,
-  time: number
+  time: number,
+  fit: Fit = {}
 ): void {
+  // Paint covers the body and the parts, never the lamps.
+  const paint = paintById(fit.paint);
+  const steel = paint?.body ?? STEEL;
+  const dark = paint?.parts ?? GUNMETAL;
   ctx.save();
   ctx.translate(-recoil * (4.2 + evo * 0.8), 0);
+  const [end, axis, bore] = muzzleOf(kind, pistolMk, evo);
+  const open = kind !== 'monowire' && kind !== 'graviton' && kind !== 'saw';
+  drawBehind(ctx, fit, steel, dark, end, axis, bore, time, open);
   switch (kind) {
     case 'pistol': {
-      const metal = pistolMk >= 5 ? GOLD : pistolMk >= 3 ? BLUED : STEEL;
+      const metal = paint?.body ?? (pistolMk >= 5 ? GOLD : pistolMk >= 3 ? BLUED : STEEL);
       const len = 12.5 + pistolMk * 1.2;
       ctx.save();
       ctx.translate(9.5, 1);
       ctx.rotate(0.2);
-      block(ctx, GUNMETAL, 0, 0, 3.8, 7.2, 1);
+      block(ctx, dark, 0, 0, 3.8, 7.2, 1);
       ctx.fillStyle = metal[2];
       ctx.fillRect(0.9, 2.2, 2, 3.6);
       ctx.restore();
@@ -107,9 +118,9 @@ export function drawWeapon(
     }
     case 'shotgun': {
       const len = 15.5 + evo;
-      block(ctx, GUNMETAL, 11, -4.8, len, 3.7, 1);
-      block(ctx, GUNMETAL, 11, -0.6, len, 3.7, 1);
-      block(ctx, STEEL, 6, -5, 8, 8.6, 1.4);
+      block(ctx, dark, 11, -4.8, len, 3.7, 1);
+      block(ctx, dark, 11, -0.6, len, 3.7, 1);
+      block(ctx, steel, 6, -5, 8, 8.6, 1.4);
       block(ctx, ['#1c0c03', '#7a3a12', '#c86a26', '#ffbf7d'], 16.5, 2.4, 8, 3, 1.2);
       ctx.fillStyle = color;
       for (let i = 0; i < 3; i++) ctx.fillRect(7.6 + i * 1.9, -3.4, 1, 2.6);
@@ -119,8 +130,8 @@ export function drawWeapon(
     }
     case 'smart': {
       const len = 7.5 + evo * 0.8;
-      for (let i = 0; i < 3; i++) block(ctx, GUNMETAL, 16, -4.7 + i * 3, len, 2.1, 0.8);
-      ctx.fillStyle = STEEL[0];
+      for (let i = 0; i < 3; i++) block(ctx, dark, 16, -4.7 + i * 3, len, 2.1, 0.8);
+      ctx.fillStyle = steel[0];
       ctx.beginPath();
       ctx.moveTo(5, -4.4);
       ctx.lineTo(17.4, -6);
@@ -128,7 +139,7 @@ export function drawWeapon(
       ctx.lineTo(7, 6);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = STEEL[2];
+      ctx.fillStyle = steel[2];
       ctx.beginPath();
       ctx.moveTo(6.4, -3.4);
       ctx.lineTo(16.6, -4.8);
@@ -136,7 +147,7 @@ export function drawWeapon(
       ctx.lineTo(6.8, 0.4);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = STEEL[1];
+      ctx.fillStyle = steel[1];
       ctx.fillRect(7.2, 0.6, 9.9, 3.8);
       for (let i = 0; i < 3; i++) {
         lamp(ctx, color, 16.4 + len, -3.6 + i * 3, 0.85, 0.5 + 0.5 * Math.sin(time * 5 - i * 1.6));
@@ -155,9 +166,9 @@ export function drawWeapon(
       ctx.fillStyle = '#fffbe2';
       const p = (time * 1.7) % 1;
       ctx.fillRect(10 + p * (len - 5), -0.75, 3, 1.5);
-      block(ctx, GUNMETAL, 9, -5.4, len, 3.1);
-      block(ctx, GUNMETAL, 9, 2.3, len, 3.1);
-      block(ctx, STEEL, 5, -5.6, 6, 11.2, 1.6);
+      block(ctx, dark, 9, -5.4, len, 3.1);
+      block(ctx, dark, 9, 2.3, len, 3.1);
+      block(ctx, steel, 5, -5.6, 6, 11.2, 1.6);
       for (let i = 0; i < 4; i++) {
         const cx = 14 + i * (len / 5);
         ctx.fillStyle = '#080d12';
@@ -169,7 +180,7 @@ export function drawWeapon(
       break;
     }
     case 'monowire': {
-      block(ctx, STEEL, 6, -2.8, 9, 5.6, 1.4);
+      block(ctx, steel, 6, -2.8, 9, 5.6, 1.4);
       ctx.lineCap = 'round';
       for (const [width, col] of [[2.6, rgba(color, 0.35)], [0.9, '#ffd9de']] as const) {
         ctx.strokeStyle = col;
@@ -184,7 +195,7 @@ export function drawWeapon(
       ctx.beginPath();
       ctx.arc(18, 0, 5.4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = STEEL[3];
+      ctx.strokeStyle = steel[3];
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.strokeStyle = color;
@@ -196,8 +207,8 @@ export function drawWeapon(
       break;
     }
     case 'graviton': {
-      block(ctx, GUNMETAL, 5, -4.6, 9, 9.2, 1.6);
-      ctx.fillStyle = STEEL[0];
+      block(ctx, dark, 5, -4.6, 9, 9.2, 1.6);
+      ctx.fillStyle = steel[0];
       ctx.beginPath();
       ctx.moveTo(13, -4.6);
       ctx.lineTo(23, -7.4);
@@ -205,7 +216,7 @@ export function drawWeapon(
       ctx.lineTo(13, 4.6);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = STEEL[2];
+      ctx.fillStyle = steel[2];
       ctx.beginPath();
       ctx.moveTo(14, -3.6);
       ctx.lineTo(22, -5.9);
@@ -213,7 +224,7 @@ export function drawWeapon(
       ctx.lineTo(14, -0.4);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = STEEL[1];
+      ctx.fillStyle = steel[1];
       ctx.beginPath();
       ctx.moveTo(14, 0);
       ctx.lineTo(22, 0);
@@ -238,14 +249,132 @@ export function drawWeapon(
       break;
     }
     case 'saw': {
-      block(ctx, STEEL, 6, -3.4, 10, 6.8, 1.4);
+      block(ctx, steel, 6, -3.4, 10, 6.8, 1.4);
       drawSawBlade(ctx, 21, 0, 7.2, time * 15, color);
-      block(ctx, GUNMETAL, 13, -1.3, 8.4, 2.6);
+      block(ctx, dark, 13, -1.3, 8.4, 2.6);
       lamp(ctx, color, 9.4, 0, 1.1);
       break;
     }
   }
+  drawFitted(ctx, fit, steel, dark, end, axis, bore, time, open);
   ctx.restore();
+}
+
+/** Where the barrel ends, how high it lies and how thick it is. */
+function muzzleOf(kind: CyberWeaponKind, mk: number, evo: number): readonly [end: number, axis: number, bore: number] {
+  switch (kind) {
+    case 'pistol': return [21 + mk * 1.2, -0.9, 3.4];
+    case 'shotgun': return [26.5 + evo, -0.8, 7.6];
+    case 'smart': return [23.5 + evo * 0.8, -0.6, 8];
+    case 'railgun': return [30 + evo * 1.4, 0, 10.4];
+    // These have no barrel to put anything on: the parts go on the housing.
+    case 'monowire': return [14.6, 0, 6];
+    case 'graviton': return [13.8, 0, 9.4];
+    case 'saw': return [15.6, 0, 7];
+  }
+}
+
+/** Parts that sit behind the weapon: the stock, and a longer barrel. */
+function drawBehind(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark: Metal, end: number, axis: number, bore: number, time: number, open: boolean): void {
+  if (fit.barrel === 'mod_long' && !open) {
+    for (const side of [-1, 1]) block(ctx, dark, end - 7, axis + side * (bore * 0.5 + 1.4) - 1.1, 17, 2.2, 0.9);
+  } else if (fit.barrel === 'mod_long') {
+    block(ctx, dark, end - 3, axis - bore * 0.32, 11, bore * 0.64, 0.8);
+    block(ctx, steel, end + 6, axis - bore * 0.44, 3, bore * 0.88, 0.8);
+    ctx.fillStyle = '#9fdcf4';
+    ctx.fillRect(end + 1.6, axis - 0.5, 3, 1);
+  }
+  if (fit.grip === 'mod_kick') {
+    // A spring that gives when the weapon kicks.
+    block(ctx, dark, -5, -2.6, 3, 7.4, 1.2);
+    ctx.strokeStyle = '#ff7a86';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 8; i++) ctx.lineTo(-2 + i * 1.15, (i % 2 ? -1.6 : 1.6) + 0.6);
+    ctx.stroke();
+  } else if (fit.grip === 'mod_feed') {
+    // A belt of rounds hanging in a bow.
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5;
+      const x = 13 - k * 10;
+      const y = 5 + Math.sin(k * Math.PI) * 5 + Math.sin(time * 5 + i) * 0.35;
+      block(ctx, ['#1f1002', '#8a5410', '#ffd257', '#fff2c4'], x, y, 1.5, 4, 0.7);
+    }
+  }
+}
+
+function funnel(ctx: CanvasRenderingContext2D, metal: Metal, x: number, y: number, narrow: number, wide: number): void {
+  for (const [grow, col] of [[0.9, metal[0]], [0, metal[2]]] as const) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(x - grow, y - narrow - grow);
+    ctx.lineTo(x + 7 + grow, y - wide - grow);
+    ctx.lineTo(x + 7 + grow, y + wide + grow);
+    ctx.lineTo(x - grow, y + narrow + grow);
+    ctx.fill();
+  }
+  ctx.fillStyle = metal[3];
+  ctx.globalAlpha *= 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x + 0.6, y - narrow * 0.7);
+  ctx.lineTo(x + 6.4, y - wide * 0.8);
+  ctx.lineTo(x + 6.4, y - wide * 0.45);
+  ctx.lineTo(x + 0.6, y - narrow * 0.3);
+  ctx.fill();
+  ctx.globalAlpha *= 2;
+  ctx.fillStyle = '#0a0705';
+  ctx.beginPath();
+  ctx.ellipse(x + 7, y, 1.6, wide * 0.9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffb04a';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/** Parts that sit on the weapon: the mouth, the cooler, the tank with ammunition and the grip. */
+function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark: Metal, end: number, axis: number, bore: number, time: number, open: boolean): void {
+  if (fit.barrel === 'mod_flare' && !open) {
+    // Two small funnels, one to each side.
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(end - 5, axis + side * bore * 0.5);
+      ctx.rotate(side * 0.5);
+      funnel(ctx, steel, 0, 0, 1.6, 3.4);
+      ctx.restore();
+    }
+  } else if (fit.barrel === 'mod_flare') {
+    funnel(ctx, steel, end - 1, axis, bore * 0.42, bore * 0.5 + 3.6);
+  } else if (fit.barrel === 'mod_cool') {
+    for (let i = 0; i < 4; i++) {
+      const x = end - 9.4 + i * 2.5;
+      block(ctx, dark, x, axis - bore * 0.5 - 1.3, 1.1, bore + 2.6, 0.5);
+      ctx.fillStyle = rgba('#5fd9f5', 0.45 + 0.4 * Math.sin(time * 4 - i));
+      ctx.fillRect(x + 1.3, axis - bore * 0.5 - 0.4, 0.9, bore + 0.8);
+    }
+  }
+  const ammo = modById(fit.ammo);
+  if (ammo) {
+    // A glass tank under the barrel, with what is in it slopping about.
+    const y = axis + bore * 0.5 + 0.6;
+    block(ctx, dark, 14.4, y, 1.8, 5, 0.6);
+    block(ctx, dark, 23, y, 1.8, 5, 0.6);
+    ctx.fillStyle = '#05090c';
+    ctx.fillRect(16.2, y + 0.3, 6.8, 4.5);
+    ctx.fillStyle = ammo.color;
+    ctx.beginPath();
+    ctx.moveTo(16.5, y + 1.6 + Math.sin(time * 5) * 0.5);
+    ctx.lineTo(22.7, y + 1.6 - Math.sin(time * 5) * 0.5);
+    ctx.lineTo(22.7, y + 4.4);
+    ctx.lineTo(16.5, y + 4.4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(16.9, y + 0.7, 5.4, 0.6);
+    lamp(ctx, ammo.color, 19.6, y + 3, 0.7, 0.6 + 0.3 * Math.sin(time * 5));
+  }
+  if (fit.grip === 'mod_steady') {
+    block(ctx, dark, 9.4, axis - bore * 0.5 - 3.4, 6.4, 2.2, 0.9);
+    lamp(ctx, '#7dffcf', 16.2, axis - bore * 0.5 - 2.3, 0.9, 0.8 + 0.2 * Math.sin(time * 3));
+  }
 }
 
 // ---------------------------------------------------------------- Thrusters
@@ -362,14 +491,15 @@ export function drawCrest(ctx: CanvasRenderingContext2D, r: number, evo: number,
 
 // ---------------------------------------------------------------- Inside the gel
 /** Reactor cores hang low at the back, so the face stays readable. */
-export function drawCore(ctx: CanvasRenderingContext2D, imp: ImplantDef, evo: number, time: number): void {
+/** `dark` and `light` are the gel's own, for a core that is nothing but a thicker spot in it. */
+export function drawCore(ctx: CanvasRenderingContext2D, imp: ImplantDef, evo: number, time: number, dark: string, light: string): void {
   const beat = 0.5 + 0.5 * Math.sin(time * 3.4);
   if (imp.id === 'core_naked' && evo === 0) {
-    ctx.fillStyle = 'rgba(3, 34, 24, 0.42)';
+    ctx.fillStyle = rgba(dark, 0.4);
     ctx.beginPath();
     ctx.ellipse(0, 0, 4.9, 4.5, 0.3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(190, 255, 224, 0.5)';
+    ctx.fillStyle = rgba(light, 0.55);
     ctx.beginPath();
     ctx.arc(-1.4, -1.4, 1.5, 0, Math.PI * 2);
     ctx.fill();

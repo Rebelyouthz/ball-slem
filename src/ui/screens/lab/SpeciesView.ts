@@ -8,9 +8,11 @@ import { icon } from '../../Icons';
 import { Outcome, speciesOffer, useSpecies } from '../../LabEconomy';
 import { speciesPortrait } from '../../Portraits';
 import { CatalogView } from './CatalogView';
+import { Page, PagesView } from './PagesView';
+import { SkinView } from './SkinView';
 
 /** The sleeping siblings. Each one shows up in the tank before it is woken. */
-export class SpeciesView extends CatalogView<SlimeClassDef> {
+class KindsView extends CatalogView<SlimeClassDef> {
   enter(): void {
     this.host.doll.setMode('species', '#b98cff');
   }
@@ -84,4 +86,12 @@ export class SpeciesView extends CatalogView<SlimeClassDef> {
   leave(): void {
     this.host.doll.previewSpecies(saveStore.data.selectedClass, false);
   }
+}
+
+/** The pods: who Vex is, and in what colour. */
+export class SpeciesView extends PagesView {
+  protected pages: readonly Page[] = [
+    { id: 'kinds', label: 'Arter', view: new KindsView(this.host, this.refresh), buy: () => false },
+    { id: 'skins', label: 'Färger', view: new SkinView(this.host, this.refresh), buy: () => false },
+  ];
 }

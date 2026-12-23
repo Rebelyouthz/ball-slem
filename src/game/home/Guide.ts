@@ -22,6 +22,7 @@ export function signUp(s: Spot, caller: Speaker | null): number {
     case 'person': return tallOf(s.who) + (s.who === caller ? 58 : 8);
     case 'board': return 134;
     case 'crate': return 88;
+    case 'daily': return 84;
     case 'lift': return CAGE;
   }
 }
@@ -29,7 +30,7 @@ export function signUp(s: Spot, caller: Speaker | null): number {
 /** What a finger at (`x`, `y`) on the stage points at. People stand in front of the houses. */
 export function spotAt(h: Home, x: number, y: number): Spot | null {
   const up = h.floor - y;
-  const order = { person: 0, crate: 1, board: 2, lift: 3, house: 4 };
+  const order = { person: 0, daily: 1, crate: 2, board: 3, lift: 4, house: 5 };
   let best: Spot | null = null;
   for (const s of h.spots) {
     const wide = s.kind === 'house' ? HOUSES.find((o) => o.id === s.id)!.size * 0.4 : s.kind === 'person' ? 34 : 52;

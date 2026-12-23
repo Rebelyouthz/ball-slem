@@ -75,6 +75,7 @@ export class SlimeActor {
     this.state.evolutionTier = storyRewards.computeVisualEvolutionTier();
     this.state.pistolMk = rpg.getStats().pistolMk;
     this.state.species = saveStore.data.selectedClass;
+    this.state.skin = saveStore.data.skin;
     this.state.r = vexRadius(0);
   }
 

@@ -547,3 +547,74 @@
     display: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- Shelves in one room */
+.shelves {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--r-m);
+  background: #080d11;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.shelf {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: max(2.7rem, 44px);
+  padding: 0.2rem 0.4rem;
+  border-radius: calc(var(--r-m) - 3px);
+  color: var(--text-2);
+  font: 800 1.12rem/1 var(--font-display);
+}
+.shelf:hover {
+  color: var(--text);
+}
+.shelf.is-on {
+  background: linear-gradient(180deg, #24473c, #143029);
+  box-shadow: inset 0 0 0 1px rgb(61 242 160 / 0.4), inset 0 -3px 0 var(--slime);
+  color: var(--text);
+}
+.shelf__dot {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.catalog__group {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 1.9rem;
+  padding: 0.35rem 0.4rem 0.1rem;
+  color: var(--text-2);
+  font: 800 1.05rem/1.1 var(--font-display);
+}
+.catalog__group small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  font: 600 0.88rem/1.1 var(--font-body);
+}
+/* Groups make rows of two heights, so nobody gets to stretch. */
+.catalog__list:has(.catalog__group) {
+  grid-auto-rows: max-content;
+}
+.row__art.is-far .art {
+  filter: saturate(0.35) brightness(0.62);
+}
+.swatch {
+  display: block;
+  width: 4.6rem;
+  height: 0.6rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--a) 33%, var(--b) 33% 67%, var(--c) 67%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}

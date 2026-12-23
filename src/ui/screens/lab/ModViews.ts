@@ -1,0 +1,177 @@
+import { sfx } from '../../../audio/AudioEngine';
+import { fitOf, modSlotOpen, ownsMod, withFit } from '../../../rpg/Mods';
+import { PAINTS, PaintDef } from '../../../rpg/catalog/Looks';
+import { MOD_SLOTS, WEAPON_MODS, WeaponModDef } from '../../../rpg/catalog/WeaponMods';
+import type { StatLine } from '../../../rpg/StatLines';
+import { readSheet, VexSheet } from '../../../rpg/VexSheet';
+import { slimeware } from '../../../slimeware/SlimewareSystem';
+import { art } from '../../Art';
+import { heading, offerButton, price, statList, statRow } from '../../html';
+import { icon } from '../../Icons';
+import { FACTORY, modOffer, Offer, Outcome, paintOffer, useMod, usePaint } from '../../LabEconomy';
+import { weaponPortrait } from '../../Portraits';
+import { CatalogView } from './CatalogView';
+
+/** What the right end of a row says, straight from the offer. */
+export function rowState(o: Offer, on: string, owned: string): string {
+  if (o.label === 'Ta av' || o.action === 'none') return `<span class="row__state is-worn">${icon('check')}${on}</span>`;
+  if (o.action === 'equip') return `<span class="row__state">${owned}</span>`;
+  if (o.price) return `<span class="row__state num${o.affordable ? '' : ' is-poor'}">${price(o.price)}</span>`;
+  return `<span class="row__state">${icon('lock')}Låst</span>`;
+}
+
+const gun = () => slimeware.getEquipped('weapon');
+
+/** The five numbers under the firing range, now and with something else on the weapon. */
+function numbers(root: HTMLElement, next: VexSheet): void {
+  const now = readSheet();
+  root.querySelector('[data-ref="sheet"]')!.innerHTML = [
+    statRow('dps', now.dps, next.dps),
+    statRow('damage', now.damage, next.damage),
+    statRow('rate', now.shotsPerSecond, next.shotsPerSecond),
+    statRow('crit', now.crit, next.crit),
+    statRow('lift', now.lift, next.lift),
+  ].join('');
+}
+
+/** Parts for the weapon Vex carries. Each one is tried on the range before it is bought. */
+export class PartsView extends CatalogView<WeaponModDef> {
+  enter(): void {
+    this.host.doll.setMode('armory', '#ffb04a');
+    this.selected = '';
+  }
+
+  protected items(): readonly WeaponModDef[] {
+    return WEAPON_MODS;
+  }
+
+  protected currentId(): string {
+    const fit = fitOf(gun().id);
+    return fit.barrel ?? fit.ammo ?? fit.grip ?? WEAPON_MODS[0].id;
+  }
+
+  protected isWorn(d: WeaponModDef): boolean {
+    return fitOf(gun().id)[d.slot] === d.id;
+  }
+
+  protected listTitle(): string {
+    return heading(art(gun().id), 'Delar', gun().name, 2);
+  }
+
+  protected groupOf(d: WeaponModDef): string {
+    const slot = MOD_SLOTS.find((s) => s.id === d.slot)!;
+    return `${slot.name}${modSlotOpen(slot.id) ? '' : `<small>${icon('lock')}Smedja nivå ${slot.level}</small>`}`;
+  }
+
+  protected row(d: WeaponModDef): string {
+    return `<span class="row__art${modSlotOpen(d.slot) || ownsMod(d.id) ? '' : ' is-far'}" style="--accent:${d.color}">${art(d.id)}</span>
+      <span class="row__text"><b>${d.name}</b><span>${d.short}</span></span>${rowState(modOffer(d), 'Sitter på', 'Ägd')}`;
+  }
+
+  protected stage(): string {
+    return '<ul class="sheet sheet--row" data-ref="sheet"></ul>';
+  }
+
+  protected detail(d: WeaponModDef): string {
+    const offer = modOffer(d);
+    const slot = MOD_SLOTS.find((s) => s.id === d.slot)!;
+    const lines: StatLine[] = [{ tone: 'up', text: d.gain }];
+    if (d.loss) lines.push({ tone: 'down', text: d.loss });
+    lines.push({ tone: 'neutral', text: 'Köps en gång och passar alla vapen' });
+    return `
+      <header class="detail__head" style="--accent:${d.color}">
+        <span class="detail__art">${art(d.id)}</span>
+        <p>${slot.name}</p>
+        <h2>${d.name}</h2>
+      </header>
+      <div class="detail__body scroll">${statList(lines)}</div>
+      <footer class="detail__foot">
+        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}Bygg ut vapensmedjan till nivå ${slot.level}.</p>` : ''}
+        ${offerButton(offer, 'use', d.id, 'use')}
+      </footer>`;
+  }
+
+  protected show(d: WeaponModDef | null): void {
+    const fit = d ? { ...fitOf(gun().id), [d.slot]: d.id } : null;
+    this.host.doll.previewFit(fit);
+    numbers(this.root, fit ? withFit(gun().id, fit, readSheet) : readSheet());
+  }
+
+  protected use(d: WeaponModDef): Outcome {
+    return useMod(d.id);
+  }
+
+  protected bang(): void {
+    sfx.playArmorClang(400);
+    sfx.playRipperSurgery();
+  }
+
+  protected colorOf(d: WeaponModDef): string {
+    return d.color;
+  }
+
+  leave(): void {
+    this.host.doll.previewFit(null);
+  }
+}
+
+/** Paint for the weapon in the hand. Bought once, used on any of them. */
+export class PaintView extends CatalogView<PaintDef> {
+  enter(): void {
+    this.host.doll.setMode('armory', '#ffb04a');
+    this.selected = '';
+  }
+
+  protected items(): readonly PaintDef[] {
+    return [FACTORY, ...PAINTS];
+  }
+
+  protected currentId(): string {
+    return fitOf(gun().id).paint ?? FACTORY.id;
+  }
+
+  protected listTitle(): string {
+    return heading(art(gun().id), 'Lack', gun().name, 2);
+  }
+
+  protected row(d: PaintDef): string {
+    return `<span class="row__art" style="--accent:${d.body[2]}"><img class="art" src="${weaponPortrait(d.id)}" alt=""></span>
+      <span class="row__text"><b>${d.name}</b><span class="swatch" style="--a:${d.body[1]};--b:${d.body[2]};--c:${d.body[3]}"></span></span>${rowState(paintOffer(d), 'På', 'Ägd')}`;
+  }
+
+  protected stage(): string {
+    return '';
+  }
+
+  protected detail(d: PaintDef): string {
+    const offer = paintOffer(d);
+    return `
+      <header class="detail__head" style="--accent:${d.body[2]}">
+        <span class="detail__art"><img class="art" src="${weaponPortrait(d.id)}" alt=""></span>
+        <p>Lack</p>
+        <h2>${d.name}</h2>
+      </header>
+      <div class="detail__body scroll"><p class="detail__desc">${d.from ? `Ett pris från ${d.from.toLowerCase()}. Går inte att köpa.` : d.id === FACTORY.id ? 'Som Rost lämnade det.' : 'Köps en gång och fäster på alla vapen.'}</p></div>
+      <footer class="detail__foot">${offerButton(offer, 'use', d.id, 'use')}</footer>`;
+  }
+
+  protected show(d: PaintDef | null): void {
+    this.host.doll.previewFit(d ? { ...fitOf(gun().id), paint: d.id === FACTORY.id ? undefined : d.id } : null);
+  }
+
+  protected use(d: PaintDef): Outcome {
+    return usePaint(d.id);
+  }
+
+  protected bang(): void {
+    sfx.playSquish(0.8, 0.4, 400);
+  }
+
+  protected colorOf(d: PaintDef): string {
+    return d.body[2];
+  }
+
+  leave(): void {
+    this.host.doll.previewFit(null);
+  }
+}

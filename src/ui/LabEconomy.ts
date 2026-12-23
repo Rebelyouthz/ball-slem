@@ -1,8 +1,11 @@
 import type { RewardShowcasePayload } from '../core/EventBus';
 import { achievements } from '../platform/Achievements';
 import { levelPrice } from '../rpg/Economy';
+import { type Fit, fitOf, modSlotOpen, ownsMod } from '../rpg/Mods';
 import { pack, packedNow, packRoom } from '../rpg/Pack';
 import { saveStore } from '../rpg/SaveStore';
+import { PaintDef, paintById, SkinDef, skinById } from '../rpg/catalog/Looks';
+import { MOD_SLOTS, modById, WEAPON_MODS, WeaponModDef } from '../rpg/catalog/WeaponMods';
 import { META_UPGRADES, MetaUpgradeDef, upgradeById } from '../rpg/catalog/MetaUpgrades';
 import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
 import { compareImplantStats, getClassStatLines } from '../rpg/StatLines';
@@ -218,6 +221,89 @@ export function scanBlueprint(scope: ScanScope): Outcome {
   };
 }
 
+// ---------------------------------------------------------------- Parts, paint and colours
+export function modOffer(def: WeaponModDef): Offer {
+  const worn = fitOf(slimeware.equipped.weapon)[def.slot] === def.id;
+  if (ownsMod(def.id)) return { action: 'equip', label: worn ? 'Ta av' : 'Sätt på', affordable: true };
+  if (!modSlotOpen(def.slot)) return { action: 'blocked', label: 'Låst', affordable: false };
+  const price = { shards: def.shards };
+  return { action: 'unlock', label: 'Tillverka', price, affordable: canPay(price) };
+}
+
+/** What sits on the weapon in the hand from now on. */
+function refit(change: Partial<Fit>): void {
+  const id = slimeware.equipped.weapon;
+  saveStore.data.fits[id] = { ...saveStore.data.fits[id], ...change };
+  saveStore.save();
+}
+
+export function useMod(id: string): Outcome {
+  const def = modById(id);
+  if (!def) return fail('');
+  const offer = modOffer(def);
+  if (offer.action === 'blocked') return fail(`Bygg ut vapensmedjan till nivå ${MOD_SLOTS.find((s) => s.id === def.slot)!.level}`);
+  if (offer.price) {
+    if (!offer.affordable) return fail(shortfall(offer.price));
+    pay(offer.price);
+    saveStore.data.mods.push(def.id);
+  }
+  refit({ [def.slot]: offer.label === 'Ta av' ? undefined : def.id });
+  return { ok: true };
+}
+
+/** The look a weapon was made with, and the gel a species was born with: first on each shelf, and free. */
+export const FACTORY: PaintDef = { id: 'paint_none', name: 'Fabriksnytt', body: ['#080d12', '#26343f', '#526874', '#b4c7cf'], parts: ['#080c11', '#1a242d', '#34454f', '#8299a5'] };
+export const OWN_GEL: SkinDef = { id: 'skin_none', name: 'Egen gel', short: 'Följer arten', color: '#2ef79f', desc: 'Färgen du föddes med.', pattern: '' };
+
+function lookOffer(owned: boolean, on: boolean, gold: number | undefined): Offer {
+  if (on) return { action: 'none', label: 'Används', affordable: true };
+  if (owned) return { action: 'equip', label: 'Använd', affordable: true };
+  if (gold === undefined) return { action: 'blocked', label: 'Går bara att vinna', affordable: false };
+  return { action: 'unlock', label: 'Köp', price: { gold }, affordable: canPay({ gold }) };
+}
+
+export function paintOffer(def: PaintDef): Offer {
+  const on = (fitOf(slimeware.equipped.weapon).paint ?? FACTORY.id) === def.id;
+  return lookOffer(def.id === FACTORY.id || saveStore.data.paints.includes(def.id), on, def.gold);
+}
+
+export function usePaint(id: string): Outcome {
+  const def = id === FACTORY.id ? FACTORY : paintById(id);
+  if (!def) return fail('');
+  const offer = paintOffer(def);
+  if (offer.action === 'blocked') return fail(`Vinns: ${def.from!.toLowerCase()}`);
+  if (offer.action === 'none') return fail('');
+  if (offer.price) {
+    if (!offer.affordable) return fail(shortfall(offer.price));
+    pay(offer.price);
+    saveStore.data.paints.push(def.id);
+  }
+  refit({ paint: def.id === FACTORY.id ? undefined : def.id });
+  return { ok: true };
+}
+
+export function skinOffer(def: SkinDef): Offer {
+  const d = saveStore.data;
+  return lookOffer(def.id === OWN_GEL.id || d.skins.includes(def.id), (d.skin || OWN_GEL.id) === def.id, def.gold);
+}
+
+export function useSkin(id: string): Outcome {
+  const def = id === OWN_GEL.id ? OWN_GEL : skinById(id);
+  if (!def) return fail('');
+  const offer = skinOffer(def);
+  if (offer.action === 'blocked') return fail(`Vinns: ${def.from!.toLowerCase()}`);
+  if (offer.action === 'none') return fail('');
+  const d = saveStore.data;
+  if (offer.price) {
+    if (!offer.affordable) return fail(shortfall(offer.price));
+    pay(offer.price);
+    d.skins.push(def.id);
+  }
+  d.skin = def.id === OWN_GEL.id ? '' : def.id;
+  saveStore.save();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------- Species
 export function speciesOffer(def: SlimeClassDef): Offer {
   const d = saveStore.data;
@@ -306,7 +392,7 @@ export function affordableCount(room: 'base' | 'meta' | 'armory' | 'ripper' | 'c
     case 'meta':
       return META_UPGRADES.filter((m) => can(metaOffer(m))).length;
     case 'armory':
-      return IMPLANT_CATALOG.filter((i) => i.slot === 'weapon' && can(implantOffer(i))).length;
+      return IMPLANT_CATALOG.filter((i) => i.slot === 'weapon' && can(implantOffer(i))).length + WEAPON_MODS.filter((m) => can(modOffer(m))).length;
     case 'ripper':
       return IMPLANT_CATALOG.filter((i) => i.slot !== 'weapon' && can(implantOffer(i))).length;
     case 'classes':

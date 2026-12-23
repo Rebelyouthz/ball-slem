@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS, achievements } from '../platform/Achievements';
 import { NAKED_STARTER_UNLOCKED } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
+import { giveLook, lookIn, ownsLook } from './Looks';
 import { saveStore } from './SaveStore';
 import { DAILY_LOGIN_REWARDS, DailyLoginRewardDef, MILESTONE_CHEST_NODES, MilestoneChestNodeDef } from './catalog/Chests';
 import { DIFFICULTY_MODES, DifficultyConfig, DifficultyId } from './catalog/Difficulty';
@@ -12,6 +13,13 @@ export function getLocalCalendarDateKey(d = new Date()): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+/** What a chest had in it besides money. */
+export interface Find {
+  bpName?: string;
+  /** Id of a colour or a paint. */
+  look?: string;
 }
 
 export class StoryAndRewardsManager {
@@ -91,8 +99,32 @@ export class StoryAndRewardsManager {
     return { quest: q, bpName };
   }
 
+  private open(chest: { gold: number; shards: number; grantsBlueprint?: boolean; looks?: readonly string[] }): Find {
+    saveStore.data.gold += chest.gold;
+    saveStore.data.coreShards += chest.shards;
+    const bpName = chest.grantsBlueprint ? slimeware.discoverRandomBlueprint()?.name : undefined;
+    const look = lookIn(chest.looks);
+    if (look) giveLook(look);
+    saveStore.save();
+    return { bpName, look };
+  }
+
+  /** Colours and paint from chests that were opened before there were any in them. */
+  collectOwedLooks(): string[] {
+    const d = saveStore.data;
+    const opened = [
+      ...DAILY_LOGIN_REWARDS.filter((c) => d.claimedLoginDays.includes(c.day)),
+      ...MILESTONE_CHEST_NODES.filter((c) => d.claimedMilestones.includes(c.id)),
+    ];
+    const owed = opened.map((c) => c.looks?.[0]).filter((id): id is string => !!id && !ownsLook(id));
+    owed.forEach(giveLook);
+    if (owed.length) saveStore.save();
+    return owed;
+  }
+
   // Daily rewards
-  syncDailyLoginOnBoot(): void {
+  /** Another day gives another chest. Asked at the start and every time Vex comes home, for whoever plays past midnight. */
+  syncLoginDay(): void {
     const d = saveStore.data;
     if (!d.claimedLoginDays) d.claimedLoginDays = [];
     const today = getLocalCalendarDateKey();
@@ -108,6 +140,7 @@ export class StoryAndRewardsManager {
       if (currentUnlocked >= 7 && d.claimedLoginDays.length >= 7) {
         // Completed full 7-day cycle -> start fresh 7-day cycle.
         d.claimedLoginDays = [];
+        d.weeks++;
         d.unlockedLoginDays = 1;
       } else {
         d.unlockedLoginDays = Math.min(7, currentUnlocked + 1);
@@ -124,21 +157,18 @@ export class StoryAndRewardsManager {
     return day <= unlocked && !claimed.includes(day);
   }
 
-  claimLoginDay(day: number): { def: DailyLoginRewardDef; bpName?: string } | null {
+  /** The first chest of the week that can be opened. */
+  nextLoginDay(): DailyLoginRewardDef | undefined {
+    return DAILY_LOGIN_REWARDS.find((c) => this.canClaimLoginDay(c.day));
+  }
+
+  claimLoginDay(day: number): ({ def: DailyLoginRewardDef } & Find) | null {
     if (!this.canClaimLoginDay(day)) return null;
     const def = DAILY_LOGIN_REWARDS.find((x) => x.day === day);
     if (!def) return null;
     if (!saveStore.data.claimedLoginDays) saveStore.data.claimedLoginDays = [];
     saveStore.data.claimedLoginDays.push(day);
-    saveStore.data.gold += def.gold;
-    saveStore.data.coreShards += def.shards;
-    let bpName: string | undefined;
-    if (def.grantsBlueprint) {
-      const bp = slimeware.discoverRandomBlueprint();
-      if (bp) bpName = bp.name;
-    }
-    saveStore.save();
-    return { def, bpName };
+    return { def, ...this.open(def) };
   }
 
   // Chests along the way down
@@ -149,20 +179,12 @@ export class StoryAndRewardsManager {
     return !claimed.includes(id) && saveStore.data.bestDepth >= node.depthReq;
   }
 
-  claimMilestone(id: string): { node: MilestoneChestNodeDef; bpName?: string } | null {
+  claimMilestone(id: string): ({ node: MilestoneChestNodeDef } & Find) | null {
     if (!this.canClaimMilestone(id)) return null;
     const node = MILESTONE_CHEST_NODES.find((m) => m.id === id)!;
     if (!saveStore.data.claimedMilestones) saveStore.data.claimedMilestones = [];
     saveStore.data.claimedMilestones.push(id);
-    saveStore.data.gold += node.gold;
-    saveStore.data.coreShards += node.shards;
-    let bpName: string | undefined;
-    if (node.grantsBlueprint) {
-      const bp = slimeware.discoverRandomBlueprint();
-      if (bp) bpName = bp.name;
-    }
-    saveStore.save();
-    return { node, bpName };
+    return { node, ...this.open(node) };
   }
 
   // Trophy rewards

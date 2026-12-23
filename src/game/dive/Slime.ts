@@ -2,8 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { slime, SlimeWorld } from '../../core/SlimeDrops';
 import { softSlime } from '../../physics/SoftBodySlime';
-import { gelOf } from '../../rendering/vex/gel';
-import { saveStore } from '../../rpg/SaveStore';
+import { vexGel } from '../../rpg/Looks';
 import type { Platform } from '../../world/Entities';
 import { SLIME } from '../../world/Foes';
 import { borrowSheet, returnSheet } from '../../world/SlimeSheet';
@@ -19,7 +18,7 @@ import { platformStays } from './Lists';
 const { random, PI } = Math;
 const spread = (n: number) => (random() - 0.5) * 2 * n;
 
-export const gelColor = () => gelOf(saveStore.data.selectedClass).hi;
+export const gelColor = () => vexGel().hi;
 
 type Wettable = Pick<Platform, 'x' | 'w' | 'sheet'>;
 

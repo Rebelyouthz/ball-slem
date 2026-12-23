@@ -8,6 +8,8 @@ import { LabView, mountDoll } from './LabView';
  */
 export abstract class CatalogView<T extends { id: string }> extends LabView {
   protected selected = '';
+  /** The switch between shelves, when the room has more than one. See PagesView. */
+  switcher = '';
 
   protected abstract items(): readonly T[];
   /** What Vex uses today. Selected first. */
@@ -18,6 +20,17 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
   protected abstract stage(): string;
   protected abstract show(item: T | null): void;
   protected abstract use(item: T): Outcome;
+  /** Is this one of the things in use? Several can be, when they go in different places. */
+  protected isWorn(item: T): boolean {
+    return item.id === this.currentId();
+  }
+  /** A heading before the first item of each group. */
+  protected groupOf(_item: T): string {
+    return '';
+  }
+  protected bang(): void {
+    sfx.playRipperSurgery();
+  }
   protected listId = '';
   protected listFoot(): string {
     return '';
@@ -32,9 +45,9 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
     return `
       <div class="lab-catalog">
         <section class="catalog plate">
-          ${this.listTitle()}
+          ${this.switcher || this.listTitle()}
           <div class="catalog__list scroll" data-keep="list"${this.listId ? ` id="${this.listId}"` : ''}>
-            ${this.items().map((i) => this.rowButton(i)).join('')}
+            ${this.items().map((i, n, all) => (this.groupOf(i) && (!n || all[n - 1] && this.groupOf(all[n - 1]) !== this.groupOf(i)) ? `<h4 class="catalog__group">${this.groupOf(i)}</h4>` : '') + this.rowButton(i)).join('')}
           </div>
           ${this.listFoot()}
         </section>
@@ -45,7 +58,7 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
 
   private rowButton(i: T): string {
     const on = i.id === this.selected;
-    return `<button type="button" class="row${on ? ' is-on' : ''}${i.id === this.currentId() ? ' is-worn' : ''}" aria-pressed="${on}" data-act="select" data-arg="${i.id}" data-nav="item-${i.id}">${this.row(i)}</button>`;
+    return `<button type="button" class="row${on ? ' is-on' : ''}${this.isWorn(i) ? ' is-worn' : ''}" aria-pressed="${on}" data-act="select" data-arg="${i.id}" data-nav="item-${i.id}">${this.row(i)}</button>`;
   }
 
   mounted(root: HTMLElement): void {
@@ -95,7 +108,7 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
       if (res.reason) this.host.refuse(res.reason);
       return;
     }
-    sfx.playRipperSurgery();
+    this.bang();
     this.host.doll.sync();
     this.refresh();
     this.host.doll.celebrate(this.colorOf(item));
