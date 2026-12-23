@@ -12,7 +12,7 @@ import { art } from './Art';
 import { artUrl } from '../assets/artFiles';
 import { num, weaponMk, weaponName } from './html';
 import { bossPortrait, vexPortrait } from './Portraits';
-import { HP } from '../rpg/Vitality';
+import { FILM, hasFilm, HP } from '../rpg/Vitality';
 import { SHARDS } from '../rpg/Economy';
 
 const COMBO_GOALS: readonly { at: number; text: string }[] = [
@@ -54,7 +54,7 @@ export class Hud {
       <section class="hud-vitals">
         <div class="hud-level" data-ref="level" title="Nivå"><b class="num" data-ref="levelNum">1</b></div>
         <div class="hud-bars">
-          <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b></div>
+          <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><u class="hud-hp__film"></u><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b><em class="hud-film" data-ref="film">1 träff kvar</em></div>
           <div class="hud-plasma" data-ref="plasma" title="Plasma"><i></i></div>
           <div class="hud-fever" data-ref="fever" title="Overdrive"><i></i></div>
         </div>
@@ -161,7 +161,15 @@ export class Hud {
     this.ref.hpNow.textContent = String(hpNow);
     this.text('hpMax', `/${Math.round(rpg.maxHp)}`);
     this.ratio('hp', hp);
-    this.flag('hp', 'low', hp < 0.3);
+    // The film is what decides if the next mistake is the last one, so that is what the bar shows.
+    const film = Math.min(1, FILM.from / rpg.maxHp);
+    if (this.last.film !== film) {
+      this.last.film = film;
+      this.ref.hp.style.setProperty('--film', String(film));
+    }
+    const torn = !hasFilm(rpg.hp);
+    this.flag('hp', 'low', torn);
+    this.flag('film', 'on', torn && rpg.hp > 0);
     this.ratio('level', rpg.xp / rpg.xpNext);
     this.count('levelNum', rpg.level);
     if (this.last.livesN !== rpg.lives) {
@@ -338,5 +346,6 @@ export class Hud {
     this.ref.combo.classList.remove('on');
     this.ref.flow.classList.remove('on');
     this.ref.hp.classList.remove('hit', 'low');
+    this.ref.film.classList.remove('on');
   }
 }

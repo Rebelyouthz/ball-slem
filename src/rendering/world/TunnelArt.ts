@@ -1,8 +1,8 @@
-import { H, UPRIGHT, W, ZONES } from '../../core/Constants';
+import { H, SHAFT_L, SHAFT_R, UPRIGHT, W, ZONES } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import { type Door, doorX } from '../../game/rooms/Door';
 import { BLINK } from '../../game/side/Run';
-import { END_WALL, type Pit, type Tunnel } from '../../game/side/Tunnel';
+import { END_WALL, type Pit, SPAN, type Tunnel } from '../../game/side/Tunnel';
 import type { Platform } from '../../world/Entities';
 import type { GelPalette } from '../vex/gel';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
@@ -26,6 +26,8 @@ const DOOR = 168;
 /** From the ground down to where a pit is full. */
 const POOL = 46;
 
+const slabKey = (zone: number): number => zone * 2 + (UPRIGHT ? 1 : 0);
+
 const SHEEN: Record<Pit['kind'], string> = { lava: '#ff7a1c', poison: '#b8ff2e', spikes: '#64748b' };
 const DEPTHS: Record<Pit['kind'], [string, string]> = { lava: ['#c2410c', '#3b0d05'], poison: ['#4d7c0f', '#122206'], spikes: ['#111a20', '#05080a'] };
 
@@ -46,6 +48,17 @@ export class TunnelArt {
     this.frame = null;
   }
 
+  /** One big picture per frame while a door is in sight, so walking in never makes the game wait. */
+  prepare(sim: GameSimulation): void {
+    if (sim.side || !sim.rooms.doors.some((d) => !d.used)) return;
+    this.sync();
+    const zone = sim.zoneIdx;
+    if (!worldArt.image('zone-tunnel') || !worldArt.image(WALL_ART[zone])) return;
+    if (!this.far.has(zone)) this.farTile(zone);
+    else if (!this.frame) this.frame = this.bakeFrame(SPAN);
+    else if (!this.slabs.has(slabKey(zone))) this.slab(zone);
+  }
+
   /** Everything behind what moves. */
   back(ctx: Ctx, sim: GameSimulation, t: Tunnel, time: number): void {
     this.sync();
@@ -62,7 +75,7 @@ export class TunnelArt {
   private painting(ctx: Ctx, t: Tunnel, zone: number): void {
     ctx.fillStyle = '#04080b';
     ctx.fillRect(-60, -60, W + 120, H + 120);
-    const tile = this.farTile(zone, t);
+    const tile = this.farTile(zone);
     if (!tile) return;
     const w = tile.width / BAKE;
     const h = tile.height / BAKE;
@@ -70,12 +83,12 @@ export class TunnelArt {
   }
 
   /** The painting and its mirror image, side by side, washed in the light of the zone. */
-  private farTile(zone: number, t: Tunnel): HTMLCanvasElement | null {
+  private farTile(zone: number): HTMLCanvasElement | null {
     const known = this.far.get(zone);
     if (known) return known;
     const img = worldArt.image('zone-tunnel');
     if (!img) return null;
-    const h = t.floor - t.roof + 80;
+    const h = SPAN + 80;
     const w = (img.width / img.height) * h;
     const [c, g] = makeCanvas(w * 2 * BAKE, h * BAKE);
     g.scale(BAKE, BAKE);
@@ -107,7 +120,7 @@ export class TunnelArt {
 
   /** Timber that holds the roof, with a lamp on it and the way that is left. */
   private frames(ctx: Ctx, t: Tunnel, zone: number, time: number): void {
-    const f = (this.frame ??= this.bakeFrame(t.floor - t.roof));
+    const f = (this.frame ??= this.bakeFrame(SPAN));
     const w = f.width / BAKE;
     const h = f.height / BAKE;
     const first = floor((t.gone - 200) / FRAME);
@@ -233,7 +246,7 @@ export class TunnelArt {
 
   /** The painting of the wall laid on its side, with a worn edge on it: once as ground, once as roof. */
   private slab(zone: number): [HTMLCanvasElement, HTMLCanvasElement] {
-    const key = zone * 2 + (UPRIGHT ? 1 : 0);
+    const key = slabKey(zone);
     const known = this.slabs.get(key);
     if (known) return known;
     const img = worldArt.image(WALL_ART[zone]);
@@ -535,7 +548,7 @@ export class TunnelArt {
       const bob = sin(time * 3) * 2;
       ctx.font = `800 21px ${WORLD_FONT}`;
       const half = ctx.measureText(d.name).width / 2 + 8;
-      const tx = max(half + 8, min(W - half - 8, x));
+      const tx = max(SHAFT_L + half + 6, min(SHAFT_R - half - 6, x));
       ctx.textAlign = 'center';
       ctx.lineJoin = 'round';
       ctx.lineWidth = 6;

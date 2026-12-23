@@ -28,7 +28,7 @@ export function placeGear(g: Gear): void {
   }
 }
 
-function makeGear(rng: SeededRNG, kind: Gear['kind'], x: number, y: number, r: number): Gear {
+export function makeGear(rng: SeededRNG, kind: Gear['kind'], x: number, y: number, r: number): Gear {
   return {
     kind, x, y, r, midX: x, midY: y, reach: 0, chain: 0, heat: 0,
     spin: rng.sign() * (kind === 'wall' ? 2.4 : 5.2),

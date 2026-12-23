@@ -1,12 +1,56 @@
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import type { Gear } from '../../world/Entities';
 import { drawGlow } from '../GlowSprites';
-import { drawStamp } from './WorldArt';
+import { BAKE, makeCanvas, worldArt } from './WorldArt';
 
 const TWO_PI = Math.PI * 2;
+/** Room around the wheel in its baked picture. */
+const RIM = 5;
 
 /** Toothed wheels: the rail or chain they run on, a shadow, the wheel itself and the sparks where it bites. */
 export class GearArt {
+  private hot = new Map<number, HTMLCanvasElement>();
+  private revision = -1;
+
+  /** The wheel with red-hot teeth, so it never looks like the machines standing still far behind. */
+  private wheel(r: number): HTMLCanvasElement | null {
+    if (this.revision !== worldArt.revision) {
+      this.revision = worldArt.revision;
+      this.hot.clear();
+    }
+    const size = Math.round(r);
+    const known = this.hot.get(size);
+    if (known) return known;
+    const img = worldArt.image('gear');
+    if (!img) return null;
+    const box = size * 2 + RIM * 2;
+    const [c, g] = makeCanvas(box * BAKE, box * BAKE);
+    g.scale(BAKE, BAKE);
+    const d = size * 2.12;
+    const at = (box - d) / 2;
+    // A rim in the shape of the teeth: the picture in one colour, a little out in every direction.
+    const [flat, f] = makeCanvas(c.width, c.height);
+    f.scale(BAKE, BAKE);
+    f.drawImage(img, at, at, d, d);
+    f.globalCompositeOperation = 'source-in';
+    const heat = f.createRadialGradient(box / 2, box / 2, size * 0.7, box / 2, box / 2, size * 1.05);
+    heat.addColorStop(0, '#b3211a');
+    heat.addColorStop(0.7, '#ff4a2a');
+    heat.addColorStop(1, '#ffc27a');
+    f.fillStyle = heat;
+    f.fillRect(0, 0, box, box);
+    for (let i = 0; i < 16; i++) g.drawImage(flat, Math.cos((i / 16) * TWO_PI) * 2.4, Math.sin((i / 16) * TWO_PI) * 2.4, box, box);
+    g.drawImage(img, at, at, d, d);
+    g.globalCompositeOperation = 'source-atop';
+    const edge = g.createRadialGradient(box / 2, box / 2, size * 0.72, box / 2, box / 2, size * 1.04);
+    edge.addColorStop(0, 'rgba(255,80,40,0)');
+    edge.addColorStop(1, 'rgba(255,96,48,0.62)');
+    g.fillStyle = edge;
+    g.fillRect(0, 0, box, box);
+    this.hot.set(size, c);
+    return c;
+  }
+
   /** Rails, chains and the slots in the rock: behind everything that moves. */
   tracks(ctx: CanvasRenderingContext2D, list: readonly Gear[]): void {
     for (const g of list) {
@@ -64,7 +108,9 @@ export class GearArt {
       ctx.translate(0, -5);
       ctx.save();
       ctx.rotate(g.angle);
-      if (!drawStamp(ctx, 'gear', Math.round(g.r * 2.16), 0, 0)) this.plain(ctx, g.r);
+      const wheel = this.wheel(g.r);
+      if (wheel) ctx.drawImage(wheel, -wheel.width / BAKE / 2, -wheel.height / BAKE / 2, wheel.width / BAKE, wheel.height / BAKE);
+      else this.plain(ctx, g.r);
       ctx.restore();
       // The light comes from the upper left however the wheel turns.
       ctx.globalCompositeOperation = 'lighter';

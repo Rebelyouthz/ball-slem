@@ -25,6 +25,7 @@ const FUSE: Rgb = [1, 0.38, 0.12];
 const CLINIC: Rgb = [0.18, 0.97, 0.62];
 const LAVA: Rgb = [1, 0.42, 0.1];
 const PINK: Rgb = [0.92, 0.45, 0.98];
+const EMBER: Rgb = [1, 0.3, 0.14];
 const ACID: Rgb = [0.55, 0.9, 0.15];
 
 const STONES: readonly Rgb[] = [CYAN, GOLD, PINK];
@@ -149,6 +150,7 @@ export class LightRig {
       for (const d of sim.arena.devices) if (d.state !== 'spent') this.push(d.x, d.y, 50, 120, CYAN, 0.45);
     }
     for (const d of sim.rooms.doors) if (!d.used) this.push(doorX(d), d.floor.y - 60, 66, 220, d.item ? GOLD : LANTERN_WARM, 0.95);
+    for (const g of sim.gears) this.push(g.x, g.y, 60, 120 + g.r, EMBER, 0.62 + g.heat * 0.6);
     for (const s of sim.rooms.stalls) {
       this.push(s.floor.x + s.floor.w * 0.25, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);
       this.push(s.floor.x + s.floor.w * 0.75, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);

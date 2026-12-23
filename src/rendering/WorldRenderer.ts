@@ -191,6 +191,7 @@ export class WorldRenderer {
       this.platforms.draw(ctx, pl, sim.zoneIdx, t, this.gel);
       if (dx) ctx.translate(-dx, 0);
     }
+    this.tunnel.prepare(sim);
     this.tunnel.doors(ctx, sim.rooms.doors, t);
     this.rooms.draw(ctx, sim, t);
     this.hints.breakable(ctx, sim, wx, wy);
