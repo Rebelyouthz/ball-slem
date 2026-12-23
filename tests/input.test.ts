@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InputManager } from '../src/input/InputManager';
+import { TwinPull } from '../src/input/TwinPull';
 import { DEAD, VirtualStick } from '../src/input/VirtualStick';
 
 describe('a stick on the glass', () => {
@@ -34,10 +35,39 @@ describe('a stick on the glass', () => {
     expect(s.x).toBe(0);
   });
 
+  it('never wanders off over the rest of the screen', () => {
+    const s = new VirtualStick(50);
+    s.tie(100, 700, 20, 10);
+    s.press(1, 105, 640, 0);
+    expect(s.baseY).toBe(690);
+    s.move(160, 200, 16);
+    s.move(300, 100, 32);
+    expect([s.baseX, s.baseY]).toEqual([120, 690]);
+    expect(Math.hypot(s.x, s.y)).toBeCloseTo(1, 5);
+  });
+
   it('is at rest after it is let go', () => {
     const s = held(50, 0);
     s.release();
     expect([s.x, s.y, s.pointer]).toEqual([0, 0, null]);
+  });
+});
+
+describe('both sticks down', () => {
+  const pull = (steps: [number, number][]): number => {
+    const twin = new TwinPull();
+    return steps.filter(([l, r]) => twin.update(0.05, 0, l, 0, r)).length;
+  };
+
+  it('counts once when they go together, also a little apart', () => {
+    expect(pull([[0, 0], [1, 1], [1, 1], [1, 1]])).toBe(1);
+    expect(pull([[0, 0], [1, 0], [1, 0.2], [1, 1], [1, 1]])).toBe(1);
+    expect(pull([[1, 1], [0, 0], [1, 1]])).toBe(2);
+  });
+
+  it('is not the same as diving with one and aiming down with the other later', () => {
+    expect(pull([...Array.from({ length: 12 }, (): [number, number] => [1, 0]), [1, 1], [1, 1]])).toBe(0);
+    expect(pull([[1, 0], [1, 0], [0, 1], [0, 1]])).toBe(0);
   });
 });
 
@@ -67,6 +97,14 @@ describe('the flick that jumps', () => {
     const s = new VirtualStick(50);
     s.press(1, 100, 100, 0);
     s.move(150, 60, 16);
+    expect(s.update(0.016)).toBe(false);
+  });
+
+  it('does not go off for a thumb that lands over the middle', () => {
+    const s = new VirtualStick(50);
+    s.tie(100, 100, 10, 5);
+    s.press(1, 100, 62, 0);
+    s.move(100, 40, 16);
     expect(s.update(0.016)).toBe(false);
   });
 

@@ -19,7 +19,7 @@ import { platformStays } from './Lists';
 const { random, PI } = Math;
 const spread = (n: number) => (random() - 0.5) * 2 * n;
 
-const gelColor = () => gelOf(saveStore.data.selectedClass).hi;
+export const gelColor = () => gelOf(saveStore.data.selectedClass).hi;
 
 type Wettable = Pick<Platform, 'x' | 'w' | 'sheet'>;
 

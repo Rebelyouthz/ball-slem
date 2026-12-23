@@ -12,7 +12,6 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { Platform } from '../../world/Entities';
 import { tilts } from '../../world/Ground';
-import { SLIME } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
 import { pushOut } from '../rooms/Divider';
 import { saveCheckpointSuspend } from './Checkpoints';
@@ -28,7 +27,7 @@ import { throwUp } from './HeadBounce';
 import { feel, impulseSquish, trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { kickOff } from './Rope';
-import { landSplash, wallSplash } from './Slime';
+import { gelColor, landSplash, wallSplash } from './Slime';
 import { addFever, awardGold } from './Rewards';
 import type { Stats } from './Types';
 import { ceilingDamage, HP } from '../../rpg/Vitality';
@@ -106,7 +105,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
         p.wallStick = -1;
         p.lastWallDir = -1;
         p.wallStickBuffer = 0.12;
-        addWallDecal(sim, 'L', p.y, SLIME);
+        addWallDecal(sim, 'L', p.y, gelColor());
       }
       if (p.dashTimer > 0) tryCrackSecretWall(sim, 'L', p.y);
       if (!kickOff(sim, -1)) p.vx = p.vx < -220 ? p.vx * (p.grappleActive ? -0.6 : -0.18) : Math.max(0, p.vx);
@@ -119,7 +118,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
         p.wallStick = 1;
         p.lastWallDir = 1;
         p.wallStickBuffer = 0.12;
-        addWallDecal(sim, 'R', p.y, SLIME);
+        addWallDecal(sim, 'R', p.y, gelColor());
       }
       if (p.dashTimer > 0) tryCrackSecretWall(sim, 'R', p.y);
       if (!kickOff(sim, 1)) p.vx = p.vx > 220 ? p.vx * (p.grappleActive ? -0.6 : -0.18) : Math.min(0, p.vx);
@@ -172,13 +171,13 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             if (!foot.holds && !p.meteorSlamActive) continue;
             p.x += foot.shift;
 
-            // Stomp-dash. Level 1 breaks cracked floors and ice, level 2 also hatches, with a wider blast,
+            // Ground pound: a shockwave for everyone. Level 1 breaks cracked floors and ice, level 2 also hatches, with a wider blast,
             // level 3 gives plasma back and crystals. Steel and rock always hold.
             if (p.meteorSlamActive && pl.type !== 'bounce') {
               p.meteorSlamActive = false;
-              const baseBlast = stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : 130;
+              const baseBlast = stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : stats.stompDashTier >= 1 ? 130 : 105;
               const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
-              const stompMul = (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : 1.0);
+              const stompMul = (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8);
               for (const e of sim.enemies) {
                 if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {
                   e.flippedTimer = 3.8;
@@ -196,9 +195,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               }
 
               const canSmashFloor =
-                pl.type === 'crumble' ||
-                pl.type === 'ice' ||
-                (pl.type === 'tipping' && stats.stompDashTier >= 2);
+                (stats.stompDashTier >= 1 && (pl.type === 'crumble' || pl.type === 'ice')) || (pl.type === 'tipping' && stats.stompDashTier >= 2);
 
               if (canSmashFloor) {
                 achievements.unlock('ach_meteor');

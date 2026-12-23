@@ -1,7 +1,7 @@
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT } from '../../game/home/Layout';
+import { BOARD_X, CAGE, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
 import { saveStore } from '../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from '../../rpg/Settlement';
 import { PEOPLE, Speaker } from '../../rpg/catalog/Story';
@@ -21,14 +21,10 @@ export const HOUSE_ART: Record<BuildingId, WorldPicture> = {
   clinic: 'hs_clinic', forge: 'hs_forge', genelab: 'hs_genelab', pods: 'hs_pods', mast: 'hs_radio', refinery: 'hs_refinery', vault: 'hs_vault',
 };
 const BODY: Partial<Record<Speaker, WorldPicture>> = { kaelen: 'nb_kaelen', ripper: 'nb_ripper', smith: 'nb_smith', radio: 'nb_radio', engineer: 'nb_engineer' };
-/** How tall they stand. Vex is about 45. */
-const TALL: Partial<Record<Speaker, number>> = { kaelen: 142, ripper: 140, smith: 156, radio: 130, engineer: 132, nova: 40 };
 
 /** Share of the ground's speed the far cavern moves at. */
 const FAR = 0.2;
 const TOWER = 460;
-/** How tall the cage of the lift is. */
-const CAGE = 178;
 /** Nobody has lit this house yet. */
 const UNLIT = 'rgba(7,12,17,0.8)';
 const BUILD_TIME = 1.1;
@@ -197,7 +193,8 @@ export class HomeArt {
     const near = h.near?.kind === 'lift';
     drawGlow(ctx, '#ffc875', x, y - CAGE * 0.62, 92, 0.34 + 0.1 * flicker(time, 11) + (near ? 0.16 : 0));
     this.standing(ctx, 'hs_lift', CAGE, x + sway, y + 13);
-    if (!h.ride) drawSign(ctx, 'Hissen', near ? '#ffe9ae' : '#ffd59a', x, y - CAGE - 6 - (near ? 6 + 2 * sin(time * 4) : 0), (UPRIGHT ? 27 : 20) * (near ? 1.12 : 1));
+    // Close to something its sign turns into a button, see `HomeHud`.
+    if (!h.ride && !near) drawSign(ctx, 'Hissen', '#ffd59a', x, y - CAGE - 6, UPRIGHT ? 27 : 20);
   }
 
   private house(ctx: Ctx, h: Home, o: House, time: number): void {
@@ -247,9 +244,9 @@ export class HomeArt {
 
     // Name and level over the roof, so nobody has to guess what it is.
     const near = h.near?.kind === 'house' && h.near.id === o.id;
-    const sy = y - o.size * 0.9 - (near ? 6 + 2 * sin(time * 4) : 0);
-    const size = (UPRIGHT ? 27 : 20) * (near ? 1.12 : 1);
-    drawSign(ctx, def.name, lit ? def.color : near ? '#dfe9ec' : '#8da2ab', x, sy, size);
+    const sy = y - o.size * 0.9;
+    const size = UPRIGHT ? 27 : 20;
+    if (!near) drawSign(ctx, def.name, lit ? def.color : '#8da2ab', x, sy, size);
     if (!open) this.lock(ctx, x, sy + size * 0.95, size * 0.42);
     else for (let i = 0; i < BUILDING_MAX_LEVEL; i++) {
       const px = x + (i - 1) * size * 0.72;
@@ -361,7 +358,7 @@ export class HomeArt {
       ctx.fill();
       ctx.restore();
     }
-    if (near) drawSign(ctx, 'Anslagstavlan', '#ffe7ad', x, y - 142, UPRIGHT ? 26 : 19);
+    if (!near) drawSign(ctx, 'Anslag', '#ffd59a', x, y - 138, UPRIGHT ? 22 : 16);
   }
 
   /** The mouth of the shaft: green light from far below, and saws that can be heard. */
@@ -412,7 +409,6 @@ export class HomeArt {
       if (!isHome(o.who) || x < -90 || x > W + 90) continue;
       this.person(ctx, o.who, x, h.floor + 4, sim.player.x > x, time, h.say?.who === o.who);
       const tall = TALL[o.who] ?? 130;
-      if (h.near?.kind === 'person' && h.near.who === o.who && !h.say) drawSign(ctx, PEOPLE[o.who].name, PEOPLE[o.who].color, x, h.floor - tall - (h.caller === o.who ? 66 : 16), UPRIGHT ? 27 : 20);
       if (h.caller === o.who) this.mark(ctx, x, h.floor - tall - 30, time);
     }
   }

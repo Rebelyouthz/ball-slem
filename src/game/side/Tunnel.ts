@@ -1,6 +1,6 @@
 import { CEIL_SPIKE_H, CLEAR_H, H, UPRIGHT, W } from '../../core/Constants';
 import type { Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../../world/Entities';
-import type { WallSpot } from '../../rendering/world/Goo';
+import type { WallSpot } from '../../rendering/goo/Stains';
 import type { GameSimulation } from '../GameSimulation';
 import type { Projectile, RailBeam } from '../dive/Types';
 import type { Door } from '../rooms/Door';

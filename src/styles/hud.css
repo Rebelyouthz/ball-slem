@@ -633,12 +633,12 @@
 .is-touch.in-run:not(.menu-open) #touch-controls {
   display: block;
 }
-/* Wherever a thumb lands in its half, that is where the stick is. */
+/* The stick leans towards a thumb that lands close to it. Everything above is free to tap. */
 .touch-zone {
   position: absolute;
   bottom: 0;
-  width: 42%;
-  height: 80%;
+  width: 20.5em;
+  height: 19.5em;
   pointer-events: auto;
   touch-action: none;
 }
@@ -736,12 +736,11 @@
     transition: scale 0.07s ease-out;
   }
 }
-/* Around the right stick, in reach of the same thumb. */
+/* Around the right stick, in reach of the same thumb. The rope is at nine o'clock, a short slide inwards. */
 .touch-btn--jump { right: 1em; bottom: 20.4em; width: 9em; height: 9em; }
-.touch-btn--grapple { right: 11em; bottom: 19.6em; width: 7.8em; height: 7.8em; }
+.touch-btn--grapple { right: 18.6em; bottom: 5.4em; width: 7.8em; height: 7.8em; }
 .touch-btn--dash { right: 1.8em; bottom: 30.8em; }
 .touch-btn--chrono { left: 1.2em; bottom: 20.4em; }
-.touch-btn--slam { left: 9.4em; bottom: 20em; }
 /* Easy to hit with a thumb, however small the shaft is on the screen. */
 .is-touch .hud-pause {
   position: relative;
@@ -920,14 +919,13 @@
   background: linear-gradient(180deg, transparent, rgb(3 7 9 / 0.62) 55%, rgb(3 7 9 / 0.78));
 }
 .is-upright .touch-zone {
-  width: 50%;
-  height: 46em;
+  width: 22em;
+  height: 18.5em;
 }
 .is-upright .touch-btn--jump { right: 1.4em; bottom: 18.9em; }
-.is-upright .touch-btn--grapple { right: 14.6em; bottom: 15.6em; }
+.is-upright .touch-btn--grapple { right: 18em; bottom: 5.6em; }
 .is-upright .touch-btn--dash { left: 1.7em; right: auto; bottom: 18.8em; width: 7.8em; height: 7.8em; }
 .is-upright .touch-btn--chrono { left: 14.1em; bottom: 16em; }
-.is-upright .touch-btn--slam { left: 50%; bottom: 3.6em; margin-left: -3.5em; }
 
 /* ---------------------------------------------------------------- Toasts */
 #toasts {

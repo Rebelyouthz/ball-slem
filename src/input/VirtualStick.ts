@@ -1,11 +1,14 @@
 /**
- * One thumb stick on the glass. The base settles where the thumb lands and follows if the thumb
- * goes too far, so nobody has to look down to find it. Knows nothing about the page.
+ * One thumb stick on the glass. The base leans towards where the thumb lands and follows if the thumb
+ * goes too far, so nobody has to look down to find it. But it is tied to its home and never wanders
+ * off over anything else on the screen. Knows nothing about the page.
  */
 /** Part of the travel that counts as no direction at all. */
 export const DEAD = 0.14;
 /** The base is dragged along when the thumb is this many travels away. */
 const TETHER = 1.4;
+/** Less than this upwards is not up. */
+const CALM = -0.45;
 /** A flick goes from the middle to the edge within this many milliseconds. */
 const FLICK_TIME = 170;
 /** A thumb that lies still sends nothing, so a flick starts at most this long before its first event. */
@@ -16,6 +19,11 @@ export class VirtualStick {
   pointer: number | null = null;
   baseX = 0;
   baseY = 0;
+  private homeX = 0;
+  private homeY = 0;
+  /** How far the base can get from home. */
+  private slackX = Infinity;
+  private slackY = Infinity;
   /** Direction and strength after the dead zone, each -1..1. */
   x = 0;
   y = 0;
@@ -35,17 +43,29 @@ export class VirtualStick {
   /** `travel` is the distance from rest to full push. */
   constructor(public travel = 50) {}
 
+  /** Ties the base to a place. */
+  tie(x: number, y: number, slackX: number, slackY: number): void {
+    this.homeX = x;
+    this.homeY = y;
+    this.slackX = slackX;
+    this.slackY = slackY;
+  }
+
+  private settle(x: number, y: number): void {
+    this.baseX = Math.max(this.homeX - this.slackX, Math.min(this.homeX + this.slackX, x));
+    this.baseY = Math.max(this.homeY - this.slackY, Math.min(this.homeY + this.slackY, y));
+  }
+
   /** Times are in milliseconds, as events carry them. */
   press(pointer: number, x: number, y: number, now: number): void {
     this.pointer = pointer;
-    this.baseX = x;
-    this.baseY = y;
+    this.settle(x, y);
     this.age = 0;
+    this.set((x - this.baseX) / this.travel, (y - this.baseY) / this.travel);
     this.dragged = false;
     this.calmAt = now;
-    this.calm = true;
-    this.armed = true;
-    this.set(0, 0);
+    // A thumb that lands above the middle is no flick.
+    this.calm = this.armed = this.pushY > CALM;
   }
 
   move(x: number, y: number, now: number): void {
@@ -54,10 +74,9 @@ export class VirtualStick {
     const far = Math.hypot(dx, dy);
     const most = this.travel * TETHER;
     if (far > most) {
-      this.baseX += dx * (1 - most / far);
-      this.baseY += dy * (1 - most / far);
-      dx *= most / far;
-      dy *= most / far;
+      this.settle(this.baseX + dx * (1 - most / far), this.baseY + dy * (1 - most / far));
+      dx = x - this.baseX;
+      dy = y - this.baseY;
     }
     this.set(dx / this.travel, dy / this.travel);
     this.feelFlick(now);
@@ -78,7 +97,7 @@ export class VirtualStick {
 
   /** Works on the time of the events, so a slow frame never eats a flick. */
   private feelFlick(now: number): void {
-    if (this.pushY > -0.45) {
+    if (this.pushY > CALM) {
       this.calmAt = now;
       this.calm = true;
       this.armed = true;

@@ -127,7 +127,7 @@ const SKILL_LINES: Record<string, StatLine[]> = {
   e5: [up('+28 % skada på perfekta flippar'), up('Overdrive laddar 65 % snabbare')],
   b1: [up('+28 % eldhastighet'), up('+30 max plasma')],
   b2: [up('68 % mindre skada av lava, syra och laser')],
-  b3: [up('+50 % skada med stomp-dash'), fact('Krossade plattformar släpper kristaller')],
+  b3: [up('+50 % skada med markslag'), fact('Krossade plattformar släpper kristaller')],
   b4: [up('+20 MW bio-tolerans')],
   b5: [up('+10 % kritisk chans'), up('Full läkning vid varje utpost')],
   v1: [up(`+${HP.membrane} max HP`), up(`Läker ${HP.membraneHeal} HP var 100:e meter`)],
@@ -157,7 +157,7 @@ const RELIC_FIELDS: readonly { key: keyof NonNullable<RelicDef['statMod']>; labe
 /** Relics that change how something works, not only a number. */
 const RELIC_NOTES: Record<string, string> = {
   rel_static: 'Varje hopp skickar en blixt mot närmaste fiende',
-  rel_nitro: 'Stomp-dash genom en plattform ger en explosion',
+  rel_nitro: 'Markslag genom en plattform ger en explosion',
   rel_vamp: `Flippar som dödar läker ${HP.vamp} HP, ${HP.vampFever} under Overdrive`,
   rel_prism: 'Var tredje kristall skjuter en laser mot en fiende',
   rel_afterburn: 'Dashen lämnar ett brinnande spår',

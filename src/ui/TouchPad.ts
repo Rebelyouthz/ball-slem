@@ -14,6 +14,9 @@ import { art } from './Art';
 const RING_EM = 17;
 const CANVAS_EM = 25;
 const TRAVEL_EM = 5.4;
+/** How far a stick can wander from its corner: enough to meet a thumb that lands a little wrong. */
+const SLACK_X = 2.4;
+const SLACK_Y = 1.3;
 const MOST_TRAVEL = 46;
 /** The gel is worked out in the same units as Vex, then drawn this much larger. */
 const KNOB = 21;
@@ -27,13 +30,12 @@ const TAP = 0.09;
 
 const AIM_GEL: GelPalette = { hi: '#ffb13d', mid: '#ee7413', deep: '#8a3206', outline: '#240d02', rim: '#ffe7ad' };
 
-type Button = 'jump' | 'dash' | 'grapple' | 'chrono' | 'slam';
+type Button = 'jump' | 'dash' | 'grapple' | 'chrono';
 const BUTTONS: readonly { id: Button; label: string; picture: string }[] = [
   { id: 'jump', label: 'Hoppa', picture: 'btn_jump' },
   { id: 'grapple', label: 'Lina', picture: 'btn_rope' },
   { id: 'dash', label: 'Dasha', picture: 'btn_dash' },
   { id: 'chrono', label: 'Parera', picture: 'btn_parry' },
-  { id: 'slam', label: 'Stampa', picture: 'btn_stomp' },
 ];
 
 /** A thread that sits on a ring at angle `a`: wide where it holds on, thin on the way, round at the end. */
@@ -109,6 +111,7 @@ class GelStick {
     this.homeY = y;
     // A thumb is no longer on a tablet than on a phone.
     this.stick.travel = Math.min(MOST_TRAVEL, TRAVEL_EM * em);
+    this.stick.tie(x, y, SLACK_X * em, SLACK_Y * em);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const size = Math.round(CANVAS_EM * em * dpr);
     if (this.canvas.width !== size) this.canvas.width = this.canvas.height = size;
@@ -383,8 +386,6 @@ export class TouchPad {
   private buttons = new Map<Button, HTMLButtonElement>();
   private down = new Set<Button>();
   private waits: Partial<Record<Button, boolean>> = {};
-  /** The stomp has to be bought, and its button is not there before that. */
-  private stomps: boolean | null = null;
   private shown = false;
   private box = new DOMRect();
   /** A quick tap on the right stick still fires one shot. */
@@ -513,8 +514,6 @@ export class TouchPad {
 
     this.wait('dash', p.dashCdTimer > 0);
     this.wait('chrono', rpg.plasma < 28);
-    const stomps = this.sim.stats.stompDashTier > 0;
-    if (stomps !== this.stomps) this.buttons.get('slam')!.hidden = !(this.stomps = stomps);
   }
 
   private wait(id: Button, on: boolean): void {

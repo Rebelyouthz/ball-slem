@@ -11,7 +11,7 @@ import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { moveClone, settleBody } from './Body';
-import { brace, countDrop, groundBelow } from './Falls';
+import { brace, countDrop, groundBelow, springUp } from './Falls';
 import { WADE, WET_JUMP, wade } from './Ground';
 import { brakeUnderSaws } from './HeadBounce';
 import { hold } from './Cling';
@@ -45,8 +45,9 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
     p.jumpBuffer = stats.timedWindow;
     brace(sim, stats.timedWindow);
   }
+  if (input.consumePress('catch')) brace(sim, stats.timedWindow);
   // Flat on the ground after a crash there is nothing to steer with.
-  const moveX = p.stun > 0 ? 0 : input.moveX;
+  const moveX = p.stun > 0 ? 0 : p.led || input.moveX;
   const { moveY } = input;
   if (Math.abs(moveX) > 0.1) p.facing = moveX > 0 ? 1 : -1;
   updateAimAngle(sim);
@@ -57,7 +58,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // On the bridge the same button opens the hatch.
   if (input.consumePress('chrono') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
   if (input.consumePress('dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
-  stompDown(sim, dt, stats);
+  stompDown(sim, stats);
   if (input.isHeld('fire') && p.fireCdTimer <= 0) fireEquippedCyberWeapon(sim, stats);
 
   const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
@@ -70,6 +71,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   if (p.jumpBuffer > 0 && p.stun <= 0) jump(sim, stats);
 
   standOn(sim, dt, stats, moveAndCollide(sim, dt, stats, moveX));
+  springUp(sim, stats);
   hitCeiling(sim);
   moveClone(sim, dt);
   settleBody(sim, dt);

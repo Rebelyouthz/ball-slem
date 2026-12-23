@@ -87,6 +87,60 @@ describe('falling', () => {
   });
 });
 
+describe('a landing on time', () => {
+  /** Falls five rows with the stick held, presses on time, and tells how it went on. */
+  const land = (moveX: number, moveY: number, aimY = 0) => {
+    const sim = empty();
+    const floor = deck(SHAFT_L, 700, SHAFT_R - SHAFT_L);
+    sim.platforms.push(floor);
+    Object.assign(sim.player, { x: 500, y: 130, onGround: false });
+    input.aimFromStick = aimY !== 0;
+    input.aimY = aimY;
+    let up = 0;
+    let rolled = false;
+    run(sim, 1.5, () => {
+      const p = sim.player;
+      const gap = floor.y - p.y - p.r;
+      if (sim.landings === 0 && !p.onGround && p.vy > 0 && gap / p.vy < 0.05 && p.sinceJump > 0.4) {
+        input.moveX = moveX;
+        input.moveY = moveY;
+        keys.justPressedFrame.jump = true;
+      }
+      if (sim.landings > 0) up = Math.max(up, -p.vy);
+      if (sim.tricks.current?.on.includes('roll')) rolled = true;
+    });
+    input.aimFromStick = false;
+    expect(sim.landings).toBe(1);
+    return { up, rolled };
+  };
+
+  it('jumps on with the stick up, higher with both, and rolls with it to the side', () => {
+    const one = land(0, -1);
+    const both = land(0, -1, -1);
+    const side = land(0.9, -0.4);
+    expect(one.rolled).toBe(false);
+    expect(one.up).toBeGreaterThan(500);
+    expect(both.up).toBeGreaterThan(one.up * 1.1);
+    expect(side.rolled).toBe(true);
+    expect(side.up).toBeLessThan(60);
+  });
+});
+
+describe('the ground pound', () => {
+  it('is there from the start, and only a stronger one goes through floors', () => {
+    const sim = empty();
+    const floor = deck(SHAFT_L, 600, SHAFT_R - SHAFT_L, { type: 'crumble' } as Partial<Platform>);
+    sim.platforms.push(floor);
+    Object.assign(sim.player, { x: 600, y: 400, onGround: false });
+    keys.justPressedFrame.slam = true;
+    run(sim, STEP * 2);
+    expect(sim.player.meteorSlamActive).toBe(true);
+    run(sim, 0.3);
+    expect(sim.player.onGround).toBe(true);
+    expect(floor.broken).toBe(false);
+  });
+});
+
 describe('gears', () => {
   it('leave a way past, whatever the hole', () => {
     const rng = new SeededRNG('GEAR');

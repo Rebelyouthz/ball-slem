@@ -7,7 +7,7 @@ import { SeededRNG } from '../core/SeededRNG';
 import { SlimeRenderState, softSlime } from '../physics/SoftBodySlime';
 import { achievements } from '../platform/Achievements';
 import { cam } from '../rendering/Camera2D';
-import type { WallSpot } from '../rendering/world/Goo';
+import type { WallSpot } from '../rendering/goo/Stains';
 import type { Mood } from '../rendering/vex/Face';
 import { vexRadius } from '../rendering/vex/gel';
 import type { Stop } from '../rpg/Lift';
@@ -108,6 +108,10 @@ export class GameSimulation {
     sinceJump: 1,
     /** px Vex has fallen since something last caught the fall. */
     drop: 0,
+    /** A landing on time that goes straight up again: how good it was, or 0. */
+    spring: 0,
+    /** Somebody else decides where Vex walks: -1 or 1. */
+    led: 0,
     /** Seconds left flat on the ground after a crash. */
     stun: 0,
     /** Standing or swimming in water. */
@@ -119,7 +123,6 @@ export class GameSimulation {
     waveDashWindow: 0,
     invulnTimer: 0,
     meteorSlamActive: false,
-    stompLockNoticeCd: 0,
     chronoFieldTimer: 0,
     grappleActive: false,
     grappleX: 0,

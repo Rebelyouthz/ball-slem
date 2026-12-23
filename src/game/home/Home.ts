@@ -23,6 +23,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { emptyRooms } from '../rooms/Rooms';
 import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
 import { floorLevel } from '../side/Tunnel';
+import { guide } from './Guide';
 import { BOARD_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
 
 /** Something Vex can do where Vex stands. */
@@ -38,6 +39,10 @@ export interface Home {
   gone: number;
   spots: Spot[];
   near: Spot | null;
+  /** Where Vex has been sent by a tap, for how long, and where that walk just ended. */
+  goal: Spot | null;
+  walked: number;
+  arrived: Spot | null;
   /** Who has something new to tell. */
   caller: Speaker | null;
   /** The latest small remark over somebody's head. */
@@ -65,7 +70,7 @@ export function goHome(sim: GameSimulation): void {
   });
   sim.tricks.reset();
   openWalls(true);
-  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
+  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, goal: null, walked: 0, arrived: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
   lay(sim, TANK_X);
   const p = sim.player;
   settle(sim, p.x, sim.home.floor - 120, -1);
@@ -89,6 +94,7 @@ export function goHome(sim: GameSimulation): void {
 export function leaveHome(sim: GameSimulation): void {
   if (!sim.home) return;
   sim.home = null;
+  sim.player.led = 0;
   openWalls(false);
 }
 
@@ -159,11 +165,16 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
   }
   if (h.ride && h.lift) sink(sim, h.lift, h.ride, dt);
   else if (live) {
+    guide(sim, h, dt);
     updatePlayer(sim, dt, stats);
     keepIn(sim, h);
     follow(sim, h, dt);
     look(sim, h);
-  } else p.animTime += dt * 8;
+  } else {
+    p.led = 0;
+    h.goal = null;
+    p.animTime += dt * 8;
+  }
   updateProjectilesAndPickups(sim, dt, dt, stats);
   fx.update(dt, sim.platforms, spill);
   softSlime.updateMembrane(dt, sim.slimeStateAt(p.x + p.slipX, p.y + p.slipY));

@@ -7,13 +7,14 @@ import { HP } from '../../rpg/Vitality';
 import { coach } from '../../ui/TutorialCoach';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
+import { throwUp } from './HeadBounce';
 import { crashDamage, DROP, dropDanger, gradeLanding, HAMMER } from '../Landing';
 import { timeToHit } from '../Timing';
 import { damagePlayer } from './Damage';
 import { RUN_TOP } from './Motion';
 import { feel, impulseSquish, trick } from './Moves';
 import { addFever, checkComboMilestones } from './Rewards';
-import { burstRing } from './Slime';
+import { burstRing, jumpStrands, sprayDown } from './Slime';
 import type { Stats } from './Types';
 
 /** A stomp is meant to hit the ground, so it may come from higher up. */
@@ -79,7 +80,29 @@ export function touchDown(sim: GameSimulation, pl: Platform, y: number, stats: S
   return true;
 }
 
-/** Right on time: the fall turns into a roll and the speed is kept. */
+/** The stick is up, and not to the side: out of the landing and straight into a jump. */
+const upwards = (): boolean => input.moveY < -0.45 && Math.abs(input.moveX) < 0.45;
+
+/** Out of a landing on time with the stick up. Both sticks up throw higher. */
+export function springUp(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  if (!p.spring) return;
+  const both = input.aimFromStick && input.aimY < -0.5;
+  throwUp(sim, stats.jumpVel * (p.spring === 3 ? 1.24 : 1.08) * (both ? 1.2 : 1));
+  p.spring = 0;
+  p.onGround = false;
+  p.groundPlat = null;
+  p.coyoteTimer = 0;
+  p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+  trick(sim, 'bounce', true);
+  impulseSquish(sim, 0.6, 1.56);
+  jumpStrands(sim, null);
+  sprayDown(sim, both ? 16 : 10, 300);
+  sfx.playJump(both ? 1.5 : 1.35, p.x);
+  if (both) fx.spawnText(p.x, p.y - 58, 'Superhopp', '#ff7ad9', 19);
+}
+
+/** Right on time: the fall turns into a roll, or a jump, and the speed is kept. */
 function rollOut(sim: GameSimulation, y: number, spotOn: boolean, drop: number, stats: Stats): void {
   const p = sim.player;
   const color = spotOn ? '#ff7ad9' : '#2ef79f';
@@ -88,7 +111,8 @@ function rollOut(sim: GameSimulation, y: number, spotOn: boolean, drop: number, 
     p.vx = Math.sign(input.moveX) * Math.max(Math.abs(p.vx), stats.moveSpeed * RUN_TOP * (spotOn ? 1.35 : 1.16));
   }
   p.invulnTimer = Math.max(p.invulnTimer, spotOn ? 0.3 : 0.16);
-  trick(sim, 'roll', spotOn);
+  if (upwards()) p.spring = spotOn ? 3 : 2;
+  else trick(sim, 'roll', spotOn);
   feel(sim, spotOn ? 'stars' : 'cocky', 0.6);
   impulseSquish(sim, 1.5, 0.54);
   rpg.addPlasma(spotOn ? 26 : 14);

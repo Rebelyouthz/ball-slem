@@ -123,14 +123,14 @@ const STEPS: Record<TutorialStepId, Step> = {
     art: 'thr_microjets',
     min: 0.8,
     max: 12,
-    text: () => `${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} krossar golv när du köpt stomp-dash.`,
+    text: () => `${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} ger ett markslag.`,
   },
   tut_shaft_landing: {
     title: 'Du faller för långt',
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => `Tryck ${key('jump')} precis när du tar mark, så rullar du ut fallet. Missar du kraschar du. Rep, studs och dash åt sidan bryter också fallet.`,
+    text: () => `${key('land')} precis när du tar mark räddar dig. Rakt upp: du hoppar vidare. Snett: du rullar. Missar du kraschar du.`,
   },
   tut_shaft_gear: {
     title: 'Kugghjul',
@@ -144,7 +144,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => `Landa tungt bredvid skalbaggen, eller använd ${key('slam')}, så välter den. Sedan går den att studsa på.`,
+    text: () => `Landa tungt bredvid skalbaggen, eller gör ett markslag (${key('slam')}), så välter den. Sedan går den att studsa på.`,
   },
   tut_home_pit: {
     title: 'Schakt 9',

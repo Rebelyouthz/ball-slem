@@ -20,7 +20,7 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
   {
     id: 'meta_stompdash',
     category: 'mobility',
-    name: 'Stomp-dash',
+    name: 'Tungt markslag',
     maxLevel: 3,
     baseCostGold: 115,
     costGrowth: 3.2,
@@ -28,11 +28,11 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
     iconType: 'stomp',
     shortEffect: (lvl) =>
       lvl === 1
-        ? 'Låser upp stomp-dash: krossa spruckna golv och is'
+        ? 'Markslaget krossar spruckna golv och is'
         : lvl === 2
-        ? 'Krossar även tippgolv, +35 % stompskada och chockvåg'
+        ? 'Krossar även tippgolv, +35 % skada och chockvåg'
         : '+65 % chockvåg, ingen plasmakostnad och bonuskristaller',
-    desc: 'Störta rakt ner och krossa golv på vägen.',
+    desc: 'Slå ner så hårt att golven ger vika.',
   },
   {
     id: 'meta_jump',

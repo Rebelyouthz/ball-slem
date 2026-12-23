@@ -1,6 +1,8 @@
 import { sfx } from '../audio/AudioEngine';
 import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
+import { H, W } from '../core/Constants';
+import { sendTo, spotAt } from '../game/home/Guide';
 import { callLift, refreshHome, sayAt } from '../game/home/Home';
 import { arrive } from '../game/side/Run';
 import { input } from '../input/InputManager';
@@ -358,6 +360,20 @@ export class UIController implements UiHost {
   }
 
   // ---------------------------------------------------------------- At home
+  /** A tap right on a person, a house or the board: Vex goes there, or uses it at once when already close. */
+  private tapHome(e: MouseEvent): void {
+    const canvas = document.getElementById('gameCanvas')!;
+    if (e.target !== canvas) return;
+    const h = this.sim.home!;
+    const r = canvas.getBoundingClientRect();
+    const spot = spotAt(h, ((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H);
+    if (!spot || h.ride || this.sim.passage) return;
+    if (spot === h.near) return this.useSpot();
+    sfx.init();
+    sfx.playUiMove();
+    sendTo(h, spot);
+  }
+
   /** The one button at home: talk, build, walk in or read, whatever is closest. */
   private useSpot(): void {
     const near = this.sim.home?.near;
@@ -540,6 +556,7 @@ export class UIController implements UiHost {
     const el = (e.target as Element).closest<HTMLElement>('[data-act]');
     if (this.ceremony.isOpen || this.diving) return;
     if (!el) {
+      if (this.sim.home && !this.current && this.sim.mode === 'playing') return this.tapHome(e);
       if (this.scene.pokeVex(e.clientX, e.clientY)) sfx.playJump(1.2);
       return;
     }
@@ -591,6 +608,10 @@ export class UIController implements UiHost {
     const talk = this.sim.home!.awake > HELLO && !this.sim.passage ? talkWaiting() : null;
     if (talk?.id === 'intro') this.holdTalk(talk);
     else if (input.consumePress('interact')) this.useSpot();
+    else if (this.sim.home!.arrived) {
+      this.sim.home!.arrived = null;
+      this.useSpot();
+    }
   }
 
   private navigate(screen: Screen): void {

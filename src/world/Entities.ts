@@ -196,7 +196,7 @@ export type EliteAffix = 'none' | 'overclocked' | 'vampiric' | 'shielded';
 export const ENEMY_INFO: Record<EnemyType, { name: string; role: string; counter: string }> = {
   spider:  { name: 'Gruvspindel',      role: 'Gör snabba utfall',              counter: 'Flippa på den eller skjut med hagel' },
   bat:     { name: 'Fladdermus',       role: 'Dyker uppifrån',                 counter: 'Studsa på flera i rad för hög combo' },
-  beetle:  { name: 'Kristallskalbagge', role: 'Taggar på ryggen',              counter: 'Vält den med chockvåg eller stomp-dash' },
+  beetle:  { name: 'Kristallskalbagge', role: 'Taggar på ryggen',              counter: 'Vält den med chockvåg eller markslag' },
   crawler: { name: 'Giftlarv',         role: 'Lämnar syra när den dör',        counter: 'Studsa vidare direkt' },
   drone:   { name: 'Sågdrönare',       role: 'Siktar och rusar',               counter: 'Flippa precis när den kommer' },
   turret:  { name: 'Kryotorn',         role: 'Skjuter isklot',                 counter: 'Isklotet går att studsa på' },

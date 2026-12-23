@@ -208,7 +208,7 @@ export class HintArt {
       }
       case 'tut_shaft_beetle': {
         const e = sim.enemies.find((o) => !o.dead && o.type === 'beetle' && seen(o));
-        if (e) this.pointAt(ctx, sim.time, e.x, e.y, `Vält den med ${input.glyph('slam')}`, '#ffbe3b');
+        if (e) this.pointAt(ctx, sim.time, e.x, e.y, 'Vält den med ett markslag', '#ffbe3b');
         return;
       }
       case 'tut_shaft_secret': {

@@ -4,6 +4,7 @@ import { LYING, SHAFT_L, setStage, W } from '../src/core/Constants';
 import { bus } from '../src/core/EventBus';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
+import { sendTo, spotAt } from '../src/game/home/Guide';
 import { callLift } from '../src/game/home/Home';
 import { HOUSES, LENGTH, LIFT_X, PEOPLE_AT, PIT } from '../src/game/home/Layout';
 import { outpostAfter } from '../src/game/dive/Checkpoints';
@@ -198,6 +199,38 @@ describe('Randen', () => {
         expect(Math.abs(p.y + p.r - (h.floor - up))).toBeLessThan(6);
       }
     }
+  });
+
+  it('takes Vex to whatever is tapped, also over the hole and down from a roof', () => {
+    for (const shape of SHAPES) {
+      setStage(shape);
+      const sim = new GameSimulation();
+      sim.goHome();
+      run(sim, 1.2);
+      const h = sim.home!;
+      const go = (kind: string, id?: string) => {
+        const s = h.spots.find((o) => o.kind === kind && (!id || (o as { id?: string }).id === id))!;
+        h.arrived = null;
+        sendTo(h, s);
+        run(sim, 6.5, () => {
+          if (h.arrived) input.moveX = 0;
+        });
+        expect(sim.home, `${kind} ${id}`).toBe(h);
+        expect(h.arrived, `${kind} ${id}`).toBe(s);
+        expect(h.near, `${kind} ${id}`).not.toBeNull();
+      };
+      go('board');
+      go('house', 'forge');
+      go('house', 'clinic');
+      const clinic = HOUSES.find((o) => o.id === 'clinic')!;
+      Object.assign(sim.player, { y: h.floor - clinic.roofs[0][1] - 40, vy: 0, onGround: false, groundPlat: null });
+      run(sim, 0.5);
+      expect(sim.player.y).toBeLessThan(h.floor - 200);
+      go('house', 'clinic');
+      expect(spotAt(h, h.left + clinic.x, h.floor - 100)).toMatchObject({ kind: 'house', id: 'clinic' });
+      expect(spotAt(h, h.left + PIT.x + 40, h.floor - 420)).toBeNull();
+    }
+    setStage(LYING);
   });
 
   it('starts a dive for whoever jumps into the hole', () => {

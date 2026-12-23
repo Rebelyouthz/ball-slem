@@ -23,7 +23,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'ach_railgun', title: 'Hyperstråle', desc: 'Avfyra railgunen' },
   { id: 'ach_graviton', title: 'Händelsehorisont', desc: 'Dra ihop fiender med gravitonmörsaren' },
   { id: 'ach_parry', title: 'Rätt i tiden', desc: 'Parera ett fiendeskott' },
-  { id: 'ach_meteor', title: 'Fallande sten', desc: 'Krossa en plattform med stomp-dash' },
+  { id: 'ach_meteor', title: 'Fallande sten', desc: 'Krossa en plattform med ett markslag' },
   { id: 'ach_icebounce', title: 'Kryosurfare', desc: 'Studsa i luften på ett isklot' },
   { id: 'ach_beetleflip', title: 'Skalknäckaren', desc: 'Vält och krossa en kristallskalbagge' },
   { id: 'ach_secret', title: 'Svartabörskund', desc: 'Spräng upp ett lönnrum i väggen' },

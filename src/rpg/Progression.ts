@@ -25,7 +25,7 @@ export interface FullPlayerStats {
   timedWindow: number;
   gemMult: number;
   recoilBoost: number;
-  stompDashTier: number; // 0 = locked, 1..3 = unlocked & upgraded
+  stompDashTier: number; // 0 = only a shockwave, 1..3 = goes through floors
   pistolMk: number;      // 1..5 pistol evolution tier
   hasDoubleJump: boolean;
   hasShockwave: boolean;

@@ -159,17 +159,10 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
 }
 
 /** Straight down with force enough to break cracked floors. */
-export function stompDown(sim: GameSimulation, dt: number, stats: Stats): void {
+export function stompDown(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
-  if (p.stompLockNoticeCd > 0) p.stompLockNoticeCd -= dt;
   if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam')) {
-    if (stats.stompDashTier <= 0) {
-      if (p.stompLockNoticeCd <= 0) {
-        p.stompLockNoticeCd = 2.0;
-        sfx.playArmorClang(p.x);
-        fx.spawnText(p.x, p.y - 24, 'Lås upp stomp-dash i basen', '#94a3b8', 14);
-      }
-    } else if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
+    if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
       p.meteorSlamActive = true;
       p.dashTimer = 0;
       p.grappleActive = false;

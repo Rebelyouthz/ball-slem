@@ -1,7 +1,7 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W, ZONES } from '../../core/Constants';
 import type { SecretWallRoom } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
-import { drawSmears, WallSpot } from './Goo';
+import { drawSmears, WallSpot } from '../goo/Stains';
 import { layStrip } from './PlatformArt';
 import { BAKE, drawStanding, makeCanvas, WORLD_FONT, worldArt, WorldPicture, rrect } from './WorldArt';
 
@@ -128,8 +128,8 @@ export class ShaftArt {
     return pair;
   }
 
-  renderDecals(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[]): void {
-    drawSmears(ctx, spots, SHAFT_L - 3, SHAFT_R + 3);
+  renderDecals(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[], except = ''): void {
+    drawSmears(ctx, spots, SHAFT_L - 3, SHAFT_R + 3, except);
   }
 
   renderSecrets(ctx: CanvasRenderingContext2D, secrets: readonly SecretWallRoom[], time: number): void {
