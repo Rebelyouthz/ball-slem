@@ -8,11 +8,17 @@
     <meta name="description" content="Dyk ner i ett övergivet gruvschakt som ett levande slem. Studsa, skjut och bygg ut Vex mellan dyken." />
     <link rel="icon" href="./favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icon-512.png" />
-    <script type="module" crossorigin src="./assets/index-C72zmQ1w.js"></script>
+    <script type="module" crossorigin src="./assets/index-B_-9P6wF.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/pixi-CknFZ0dJ.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-D3uPbYpm.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-zgTdHf5P.css">
   </head>
   <body>
+    <div id="ident" role="img" aria-label="TimmieTooth Games">
+      <div class="ident__logo"><img src="./assets/ttgames-CmzRsgj3.webp" width="1296" height="864" alt="" fetchpriority="high" /></div>
+      <canvas></canvas>
+      <button type="button">Hoppa över</button>
+    </div>
+
     <div id="backfill" aria-hidden="true"></div>
 
     <div id="game-shell">
@@ -20,6 +26,7 @@
       <div id="hud"></div>
       <div id="home-hud"></div>
       <div id="touch-controls"></div>
+      <div id="deeds"></div>
     </div>
 
     <canvas id="surface" aria-hidden="true"></canvas>
@@ -31,6 +38,8 @@
 
     <dialog class="popup popup--talk" id="talk-dialog" aria-labelledby="talk-who" closedby="none"></dialog>
     <dialog class="popup popup--house" id="house-dialog" aria-labelledby="house-name" closedby="none"></dialog>
+    <dialog class="popup popup--growth" id="growth-dialog" aria-labelledby="growth-title" closedby="none"></dialog>
+    <dialog class="popup popup--pack" id="pack-dialog" aria-labelledby="pack-title" closedby="none"></dialog>
 
     <section class="screen screen--over" id="levelup-modal" role="dialog" aria-modal="true" aria-label="Välj mutation"></section>
     <section class="screen screen--over" id="outpost-modal" role="dialog" aria-modal="true" aria-label="Utpost"></section>
