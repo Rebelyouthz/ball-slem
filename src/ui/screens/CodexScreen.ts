@@ -41,7 +41,8 @@ const HOW: Record<TrickTrigger, string> = {
   swing: 'Vänd längst ut på linan',
   release: 'Släpp linan på väg upp',
   dash: 'Dash',
-  roll: 'Landa med fart i sidled',
+  roll: 'Tryck hopp när du landar, eller landa med fart i sidled',
+  loop: 'Ett helt varv runt linans fäste',
 };
 const TIERS: readonly { name: string; when: string }[] = [
   { name: 'Alltid', when: 'Från första hoppet' },

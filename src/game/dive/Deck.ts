@@ -20,3 +20,10 @@ export const BRIDGE_DECK: Platform = {
   spots: [],
   icicles: [],
 };
+
+/** The shaft has a new width, and the bridge always reaches from wall to wall. */
+export function fitDeck(): void {
+  BRIDGE_DECK.x = BRIDGE_DECK.railMin = SHAFT_L;
+  BRIDGE_DECK.railMax = SHAFT_R;
+  BRIDGE_DECK.w = SHAFT_W;
+}

@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { outpostAfter } from '../../game/dive/Checkpoints';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
@@ -31,13 +32,14 @@ export class OutpostScreen extends Screen {
     const { sim } = this.host;
     const drafting = rpg.pendingRelicChoices.length > 0;
     const boss = BOSS_ROSTER[sim.nextBossRosterIdx];
-    const bossNext = boss && boss.depth < sim.nextCheckpointDepth + 80;
+    const next = outpostAfter(sim);
+    const bossNext = boss && boss.depth < next + 80;
     this.el.innerHTML = `
       <div class="outpost plate plate--riveted">
         <header class="outpost__head">
           ${art('bld_mast', '', 'camp')}
           <div><h2>Utpost <b class="num">${num(sim.depth)} m</b></h2>
-          <p>${bossNext ? `${icon('skull')}${boss.name} väntar på ${num(boss.depth)} m.` : `Nästa utpost ligger på ${num(sim.nextCheckpointDepth)} m.`}</p></div>
+          <p>${bossNext ? `${icon('skull')}${boss.name} väntar på ${num(boss.depth)} m.` : `Nästa utpost ligger på ${num(next)} m.`}</p></div>
           <div class="outpost__purse num">
             <span title="Kristaller">${icon('gem')}${num(rpg.gems)}</span>
             <span title="Nycklar">${icon('key')}${num(rpg.keys)}</span>

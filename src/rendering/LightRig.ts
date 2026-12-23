@@ -1,6 +1,11 @@
 import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
 import type { GameSimulation } from '../game/GameSimulation';
+import { doorX } from '../game/rooms/Door';
+import { HOUSES, PIT } from '../game/home/Layout';
 import { rpg } from '../rpg/Progression';
+import { saveStore } from '../rpg/SaveStore';
+import { BUILDINGS, BuildingId } from '../rpg/Settlement';
+import { houseOpen } from '../rpg/Story';
 import { cam } from './Camera2D';
 import { rgbOf } from './GlowSprites';
 import { BOSS_LIGHT } from './world/BossArt';
@@ -24,7 +29,10 @@ const FUSE: Rgb = [1, 0.38, 0.12];
 const CLINIC: Rgb = [0.18, 0.97, 0.62];
 const LAVA: Rgb = [1, 0.42, 0.1];
 const PINK: Rgb = [0.92, 0.45, 0.98];
+const EMBER: Rgb = [1, 0.3, 0.14];
 const ACID: Rgb = [0.55, 0.9, 0.15];
+
+const HOUSE_LIGHT = Object.fromEntries(BUILDINGS.map((b) => [b.id, rgbOf(b.color).map((v) => v / 255)])) as unknown as Record<BuildingId, Rgb>;
 
 const STONES: readonly Rgb[] = [CYAN, GOLD, PINK];
 /** Attacks that shine. */
@@ -99,7 +107,7 @@ export class LightRig {
   }
 
   private push(x: number, y: number, z: number, radius: number, c: Rgb, intensity: number, player = false): void {
-    if (this.count >= MAX_GPU_LIGHTS || y < -radius || y > H + radius) return;
+    if (this.count >= MAX_GPU_LIGHTS || y < -radius || y > H + radius || x < -radius || x > W + radius) return;
     const l = this.lights[this.count++];
     l.x = x + cam.offX + cam.shakeX;
     l.y = y + this.lag + cam.offY + cam.shakeY;
@@ -125,7 +133,21 @@ export class LightRig {
       this.push(rx, ry, 76, 240 + glow * 125, c, 0.72 + glow * 0.42, true);
     } else this.push(rx, ry, 70, 225, CALM, 0.65, true);
 
-    if (sim.checkpointPhase !== 'lab_intro') {
+    const { side, home } = sim;
+    if (home) {
+      this.push(home.left + PIT.x + PIT.w / 2, home.floor + 30, 70, 340, CLINIC, 1.1);
+      for (const o of HOUSES) {
+        const level = houseOpen(o.id) ? saveStore.getBuildingLevel(o.id) : 0;
+        if (level) this.push(home.left + o.x, home.floor - 96, 84, 280 + level * 34, HOUSE_LIGHT[o.id], 0.62 + level * 0.14);
+      }
+    } else if (side) {
+      this.push(side.saw + 20, (side.floor + side.roof) / 2, 65, 260, RED, 0.9);
+      for (const pit of side.pits) {
+        if (pit.kind !== 'spikes') for (let x = 90; x < pit.w; x += 180) this.push(pit.x + x, side.floor + 26, 56, 200, pit.kind === 'lava' ? LAVA : ACID, 0.85);
+      }
+      this.push(side.exitX, side.floor - 80, 70, 230, LANTERN_WARM, 0.8);
+      if (side.prize.id && !side.prize.taken) this.push(side.prize.x, side.floor - 80, 70, 260, GOLD, 1.1);
+    } else if (sim.checkpointPhase !== 'lab_intro') {
       const pulse = 0.5 + 0.5 * Math.sin(sim.time * 5);
       this.push(SHAFT_L + 160, 34 - this.lag, 65, 230, RED, 0.5 + pulse * 0.5);
       this.push(SHAFT_R - 160, 34 - this.lag, 65, 230, RED, 1 - pulse * 0.5);
@@ -139,6 +161,8 @@ export class LightRig {
       }
       for (const d of sim.arena.devices) if (d.state !== 'spent') this.push(d.x, d.y, 50, 120, CYAN, 0.45);
     }
+    for (const d of sim.rooms.doors) if (!d.used) this.push(doorX(d), d.floor.y - 60, 66, 220, d.item ? GOLD : LANTERN_WARM, 0.95);
+    for (const g of sim.gears) this.push(g.x, g.y, 60, 120 + g.r, EMBER, 0.62 + g.heat * 0.6);
     for (const s of sim.rooms.stalls) {
       this.push(s.floor.x + s.floor.w * 0.25, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);
       this.push(s.floor.x + s.floor.w * 0.75, s.floor.y - 130, 70, 240, LANTERN_WARM, 0.3);
@@ -172,6 +196,11 @@ export class LightRig {
       if (pl.type === 'lava') this.push(x, pl.y, 58, 205, LAVA, 0.95);
       else if (pl.type === 'bounce') this.push(x, pl.y, 55, 160, PINK, 0.72);
       else if (pl.type === 'poison') this.push(x, pl.y, 52, 155, ACID, 0.68);
+      else if (pl.patch && pl.patch.kind !== 'spikes') {
+        const at = pl.x + pl.patch.rx + pl.patch.w / 2;
+        if (pl.patch.kind === 'water') this.push(at, pl.y - 14, 50, 130, LANTERN_BLUE, 0.42);
+        else this.push(at, pl.y, 52, 140, pl.patch.kind === 'lava' ? LAVA : ACID, 0.8);
+      }
     }
   }
 }

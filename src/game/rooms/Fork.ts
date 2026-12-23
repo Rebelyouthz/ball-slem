@@ -3,6 +3,7 @@ import type { SeededRNG } from '../../core/SeededRNG';
 import type { DifficultyId } from '../../rpg/catalog/Difficulty';
 import { chunkDirector, makePlatform } from '../../world/ChunkGenerator';
 import type { EnemyType, PlatformType } from '../../world/Entities';
+import { GEARS_FROM, makeGear } from '../../world/Gears';
 import type { GameSimulation } from '../GameSimulation';
 import { Divider, laneWidth } from './Divider';
 
@@ -49,6 +50,9 @@ export function buildFork(sim: GameSimulation, rng: SeededRNG, top: number, dept
       } else if (wild) {
         // Gold hangs in the gap, where the way goes on.
         if (i % 2 === 1) for (let k = 0; k < 2; k++) sim.pickups.push({ x: free, y: y - 18 + k * 34, kind: 'gold', anim: k * 3 });
+        // A gear in the outer wall, twice, where the way down goes along it.
+        const outer = side === 'L' ? !left : left;
+        if (outer && (i === 2 || i === 3 || i === 6 || i === 7) && depth > GEARS_FROM.wall) sim.gears.push(makeGear(rng, 'wall', side === 'L' ? SHAFT_L : SHAFT_R, y + 4, rng.range(38, 48)));
         if (i === 3) sim.pickups.push({ x: x + w / 2, y: y - 30, kind: 'key', anim: 0 });
         if (type !== 'lava' && type !== 'poison' && rng.chance(0.5)) {
           const foe: EnemyType = depth > 950 && rng.chance(0.3) ? 'mech' : depth > 360 && rng.chance(0.4) ? 'crawler' : 'spider';

@@ -12,8 +12,11 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { coach } from '../../ui/TutorialCoach';
 import type { WorldProp } from '../../world/Entities';
+import { tilts } from '../../world/Ground';
+import { updatePatch } from './Ground';
 import { maxTilt, railEase } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
+import { roofOf } from '../side/Tunnel';
 import {
   announceCyberChest,
   announceGoldChest,
@@ -29,7 +32,7 @@ import { decalStays, icicleStays, lanternStays, platformStays, propStays, prune,
 import { throwUp } from './HeadBounce';
 import { feel, trick } from './Moves';
 import { addFever, awardGold, checkComboMilestones, gainXP, spawnGoldCoins } from './Rewards';
-import { HP } from '../../rpg/Vitality';
+import { HP, hazardDamage } from '../../rpg/Vitality';
 
 export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number): void {
   const p = sim.player;
@@ -51,9 +54,11 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         p.x < pl.x + pl.w - 12 &&
         Math.abs(p.y - (pl.y - 26)) < 24
       ) {
-        damagePlayer(sim, 20 * (1 - rpg.getStats().hazardRes), -260);
+        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: 'En lasergrind' });
       }
     }
+
+    if (pl.patch) updatePatch(sim, pl, wDt);
 
     if (pl.type === 'moving') {
       const oldX = (pl.fromX = pl.x);
@@ -74,7 +79,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         p.platLiftBuffer = 0.12;
       }
       for (const pr of sim.worldProps) if (pr.plat === pl) pr.x += dx;
-    } else if (pl.type === 'tipping') {
+    } else if (tilts(pl)) {
       if (p.onGround && p.groundPlat === pl) {
         const off = (p.x - (pl.x + pl.w / 2)) / (pl.w / 2);
         pl.angVel += off * 2.1 * dt;
@@ -140,7 +145,8 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
           false
         );
       }
-      if (Math.abs(p.x - pr.x) < 36 && p.y < pr.y && p.y > pr.y - 220) {
+      // Steam lifts, but never into the saws, and whoever holds down sinks through it.
+      if (Math.abs(p.x - pr.x) < 36 && p.y < pr.y && p.y > pr.y - 220 && p.y > roofOf(sim) + 175 && input.moveY < 0.4) {
         p.vy -= 2200 * dt;
         p.vy = Math.max(p.vy, -480);
       }
@@ -233,7 +239,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       ic.y += ic.vy * wDt;
       if (Math.hypot(p.x - ic.x, p.y - ic.y) < p.r + 14) {
         ic.broken = true;
-        damagePlayer(sim, 18 * (1 - rpg.getStats().hazardRes), 120);
+        damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - sim.stats.hazardRes), 120, { by: 'En istapp' });
         sfx.playCrystalBreak(ic.x);
         fx.spawnParticles(ic.x, ic.y, 12, '#a5f3fc', 210, 4, 380);
         continue;

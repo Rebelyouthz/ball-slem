@@ -4,7 +4,7 @@ import { slimeware } from '../slimeware/SlimewareSystem';
 import { saveStore } from './SaveStore';
 import { DAILY_LOGIN_REWARDS, DailyLoginRewardDef, MILESTONE_CHEST_NODES, MilestoneChestNodeDef } from './catalog/Chests';
 import { DIFFICULTY_MODES, DifficultyConfig, DifficultyId } from './catalog/Difficulty';
-import { MAIN_STORY_QUESTS, QuestDef, QuestMetric, SIDEQUEST_CATALOG, STORY_ACTS, StoryActDef } from './catalog/Quests';
+import { MAIN_STORY_QUESTS, QuestDef, QuestMetric, SIDEQUEST_CATALOG } from './catalog/Quests';
 
 /** Local calendar date key YYYY-MM-DD with zero UTC timezone drift */
 export function getLocalCalendarDateKey(d = new Date()): string {
@@ -23,14 +23,6 @@ export class StoryAndRewardsManager {
   setDifficulty(id: DifficultyId): void {
     saveStore.data.difficulty = id;
     saveStore.save();
-  }
-
-  getCurrentStoryAct(): StoryActDef {
-    const best = saveStore.data.bestDepth;
-    for (let i = STORY_ACTS.length - 1; i >= 0; i--) {
-      if (best >= STORY_ACTS[i].minDepth) return STORY_ACTS[i];
-    }
-    return STORY_ACTS[0];
   }
 
   getMetricValue(metric: QuestMetric): number {

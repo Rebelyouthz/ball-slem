@@ -1,5 +1,5 @@
 import { sfx } from '../audio/AudioEngine';
-import { H, SHAFT_W, W } from '../core/Constants';
+import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
 import { bus } from '../core/EventBus';
 import { fx } from '../core/ParticlePool';
 import { slime } from '../core/SlimeDrops';
@@ -10,19 +10,25 @@ import { cam } from '../rendering/Camera2D';
 import type { WallSpot } from '../rendering/world/Goo';
 import type { Mood } from '../rendering/vex/Face';
 import { vexRadius } from '../rendering/vex/gel';
+import type { Stop } from '../rpg/Lift';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import type { SimMode } from '../ui/RunFlow';
-import { coach } from '../ui/TutorialCoach';
 import { chunkDirector, makePlatform } from '../world/ChunkGenerator';
-import type { BossEntity, Enemy, FallingIcicle, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
+import { onPatch } from '../world/Ground';
+import { dropDanger } from './Landing';
+import type { BossEntity, Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
 import { TrickDirector } from './Tricks';
 import { Arena, updateArena } from './boss/Arena';
-import { emptyRooms, updateRooms } from './rooms/Rooms';
-import { resumeSuspendedRun, retractBridgeAndDrop } from './dive/Checkpoints';
+import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
+import { goHome, type Home, leaveHome, updateHome } from './home/Home';
+import { closeTunnel, updatePassage, updateTunnel } from './side/Run';
+import type { Passage, Tunnel } from './side/Tunnel';
+import { resumeSuspendedRun, retractBridgeAndDrop, rideDown } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
 import { updateEnemiesAndBoss } from './dive/Enemies';
+import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
@@ -32,7 +38,7 @@ import { resetSlime, spill, updateSlime } from './dive/Slime';
 import { scrollWorld } from './dive/Scroll';
 import { showTips } from './dive/Tips';
 import type { Projectile, RailBeam, Stats } from './dive/Types';
-import { burnAndRecharge, callStorm, coolCombo, grantExtraLife, healWithDepth } from './dive/Vitals';
+import { burnAndRecharge, callStorm, coolCombo, healWithDepth } from './dive/Vitals';
 
 export class GameSimulation {
   mode: SimMode = 'title';
@@ -48,6 +54,10 @@ export class GameSimulation {
   combo = 0;
   comboTimer = 0;
   maxCombo = 0;
+  /** What hurt Vex last. */
+  lastHurt = '';
+  /** Long falls this dive that ended in a roll. */
+  landings = 0;
   comboMilestoneTier = 0;
   hitstop = 0;
   /** How far the world moved up in the latest step, and how long that step was for everything but Vex. */
@@ -93,6 +103,15 @@ export class GameSimulation {
     lastWallDir: 0,
     coyoteTimer: 0,
     jumpBuffer: 0,
+    /** What is left of the latest press as a try to land well, and how long ago it was. */
+    brace: 0,
+    sinceJump: 1,
+    /** px Vex has fallen since something last caught the fall. */
+    drop: 0,
+    /** Seconds left flat on the ground after a crash. */
+    stun: 0,
+    /** Standing or swimming in water. */
+    wet: false,
     doubleJumpsLeft: 0,
     dashTimer: 0,
     dashCdTimer: 0,
@@ -109,6 +128,21 @@ export class GameSimulation {
     lineLength: 0,
     lineTarget: 0,
     swingDir: 0,
+    /** The ledge the line holds on to, and where on it. */
+    anchorTo: null as Platform | null,
+    anchorOff: 0,
+    /** Radians swung the same way without turning around. */
+    swept: 0,
+    /** Seconds left before the same place can be thrown at again. */
+    lineRest: 0,
+    /** Seconds left of flying after a throw, and how many moves are left in it. */
+    flung: 0,
+    flungMoves: 0,
+    /** On the way up from an ordinary hop, which a ledge above stops. */
+    hop: false,
+    /** Seconds left hanging by the hands under a ledge, and which one. */
+    cling: 0,
+    clingTo: null as Platform | null,
     aimAngle: Math.PI / 2,
     /** A stick, a mouse or a target points the weapon, so the eyes follow it. */
     aiming: false,
@@ -152,6 +186,7 @@ export class GameSimulation {
   beams: RailBeam[] = [];
   worldProps: WorldProp[] = [];
   icicles: FallingIcicle[] = [];
+  gears: Gear[] = [];
   secrets: SecretWallRoom[] = [];
   lanterns: Lantern[] = [];
   pickups: Pickup[] = [];
@@ -163,6 +198,14 @@ export class GameSimulation {
   arena: Arena | null = null;
   /** Forks, vaults and merchants on the way down. */
   rooms = emptyRooms();
+  /** The tunnel Vex is in, while the shaft waits. */
+  side: Tunnel | null = null;
+  /** Metres where the door the story waits for turns up next. */
+  storyAt = Infinity;
+  /** Randen, at the top of the shaft, while Vex is there. */
+  home: Home | null = null;
+  /** On the way through a door. */
+  passage: Passage | null = null;
   stormAvatarTimer = 0;
 
   constructor() {
@@ -191,6 +234,8 @@ export class GameSimulation {
     this.combo = 0;
     this.comboTimer = 0;
     this.maxCombo = 0;
+    this.landings = 0;
+    this.lastHurt = '';
     this.comboMilestoneTier = 0;
     this.hitstop = 0;
     this.slowMoTimer = 0;
@@ -210,7 +255,11 @@ export class GameSimulation {
     this.activeBoss = null;
     this.wreck = null;
     this.arena = null;
+    closeTunnel(this);
+    leaveHome(this);
     this.rooms = emptyRooms();
+    // Everyone gets the same shaft on the day's dive, so the story has to wait.
+    this.storyAt = daily ? Infinity : storyDepth(0);
     bus.emit('boss:defeated', undefined);
 
     const p = this.player;
@@ -229,10 +278,21 @@ export class GameSimulation {
     p.wallStick = 0;
     p.coyoteTimer = 0;
     p.jumpBuffer = 0;
+    p.brace = 0;
+    p.sinceJump = 1;
+    p.drop = 0;
+    p.stun = 0;
+    p.wet = false;
     p.invulnTimer = 1.2;
     p.meteorSlamActive = false;
     p.chronoFieldTimer = 0;
     p.grappleActive = false;
+    p.anchorTo = null;
+    p.lineRest = 0;
+    p.flung = 0;
+    p.hop = false;
+    p.cling = 0;
+    p.clingTo = null;
     p.dashTimer = 0;
     p.dashCdTimer = 0;
     p.flipTimer = 0;
@@ -255,6 +315,7 @@ export class GameSimulation {
     this.beams = [];
     this.worldProps = [];
     this.icicles = [];
+    this.gears = [];
     this.secrets = [];
     this.lanterns = [];
     this.pickups = [];
@@ -262,10 +323,13 @@ export class GameSimulation {
     if (daily) achievements.unlock('ach_daily');
 
     const diffId = saveStore.data.difficulty || 'standard';
-    // Clean Shaft Mouth Starter Ledge: Safe start ledge + first Wooden Chest + first bounce Spider below.
+    // The mouth of the shaft: three rows that show how a dive works. Whoever runs off the first ledge is
+    // caught by the ledges along the walls, and the hole between those leads on to a third one.
     const startLedge = makePlatform(this.rng, W / 2 - 190, 270, 380, 'normal', 0, diffId);
-    const secondLedge = makePlatform(this.rng, W / 2 - 165, 435, 330, 'normal', 0, diffId);
-    this.platforms.push(startLedge, secondLedge);
+    const side = W / 2 - SHAFT_L - 74;
+    const left = makePlatform(this.rng, SHAFT_L, 435, side, 'normal', 0, diffId);
+    const right = makePlatform(this.rng, SHAFT_R - side, 435, side, 'normal', 0, diffId);
+    this.platforms.push(startLedge, left, right, makePlatform(this.rng, W / 2 - 135, 590, 270, 'normal', 0, diffId));
     this.worldProps.push({
       type: 'chest_wood',
       x: startLedge.x + 285,
@@ -275,14 +339,9 @@ export class GameSimulation {
       fuse: 0,
       lit: false,
     });
-    const firstSpider = chunkDirector.makeEnemy('spider', secondLedge.x + 165, secondLedge.y - 21, 0, diffId, secondLedge, this.rng);
-    firstSpider.hp = 24;
-    firstSpider.maxHp = 24;
-    this.enemies.push(firstSpider);
-    this.pickups.push({ x: secondLedge.x + 75, y: secondLedge.y - 28, kind: 'gold', anim: 0 });
-    this.pickups.push({ x: secondLedge.x + 255, y: secondLedge.y - 28, kind: 'gold', anim: 4 });
+    for (const l of [left, right]) this.pickups.push({ x: l.x + l.w / 2, y: l.y - 28, kind: 'gold', anim: l === left ? 0 : 4 });
 
-    let y = 565;
+    let y = 718;
     while (y < H + 360) {
       y = chunkDirector.spawnNextChunk(
         this.rng,
@@ -295,7 +354,8 @@ export class GameSimulation {
         this.pickups,
         this.enemies,
         this.secrets,
-        this.icicles
+        this.icicles,
+        this.gears
       );
     }
     this.lastSpawnY = y;
@@ -311,7 +371,6 @@ export class GameSimulation {
     fx.spawnShockwave(p.x, p.y, '#2ef79f', 110);
     sfx.safeMode = false;
 
-    coach.tryTrigger('tut_lab_move_jump');
     bus.emit('hud:dirty', undefined);
   }
 
@@ -322,6 +381,7 @@ export class GameSimulation {
     p.prevX = p.x;
     p.prevY = p.y;
 
+    if (this.home) return updateHome(this, dt, this.home);
     if (this.mode === 'title') return this.idleOnTitle(dt);
     if (this.mode !== 'playing') return;
 
@@ -339,6 +399,12 @@ export class GameSimulation {
       cam.update(dt, p.x, p.vy, resting, sw.overclockPct);
       return;
     }
+    if (updatePassage(this, dt)) {
+      this.scrolled = 0;
+      this.stepTime = 0;
+      cam.update(dt, p.x, 0, resting, sw.overclockPct);
+      return;
+    }
     const worldScale = this.timeScale(dt, sw.hasSandevistan);
     const wDt = dt * worldScale;
     this.stepTime = wDt;
@@ -348,7 +414,6 @@ export class GameSimulation {
     sfx.intensity = Math.min(1, (this.depth / 1800) * 0.62 + (this.combo / 8) * 0.38);
 
     burnAndRecharge(this, dt, sw);
-    grantExtraLife(this);
     meetBosses(this);
     enterZones(this);
     healWithDepth(this);
@@ -361,8 +426,10 @@ export class GameSimulation {
     scrollWorld(this, dt, worldScale);
     updateWorldObjects(this, dt, wDt);
     updateRooms(this, dt);
+    updateGears(this, wDt);
     updateArena(this, dt, wDt);
     updatePlayer(this, dt, stats);
+    updateTunnel(this, dt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);
 
@@ -409,6 +476,16 @@ export class GameSimulation {
     softSlime.updateMembrane(dt, this.slimeStateAt(p.x, p.y));
   }
 
+  /** Back up to the village, out of the tank where Vex grows. */
+  goHome(): void {
+    goHome(this);
+  }
+  leaveHome(): void {
+    if (!this.home) return;
+    closeTunnel(this);
+    leaveHome(this);
+  }
+
   /** The player chose to go on from an outpost. */
   retractBridgeAndDrop(overloadRisk = false): void {
     retractBridgeAndDrop(this, overloadRisk);
@@ -416,6 +493,10 @@ export class GameSimulation {
 
   abandonRun(): void {
     abandonRun(this);
+  }
+
+  rideDown(stop: Stop): void {
+    rideDown(this, stop);
   }
 
   resumeSuspendedRun(): boolean {
@@ -487,7 +568,7 @@ export class GameSimulation {
     s.mood = p.mood;
     s.hp = rpg.hp / rpg.maxHp;
     s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
-    s.sick = p.onGround && p.groundPlat?.type === 'poison' && s.species !== 'myco';
+    s.sick = p.onGround && !!p.groundPlat && (p.groundPlat.type === 'poison' || (p.groundPlat.patch?.kind === 'poison' && onPatch(p.groundPlat, p.x))) && s.species !== 'myco';
     s.nucleusX = p.nucleusX;
     s.nucleusY = p.nucleusY;
     s.grappleActive = p.grappleActive;
@@ -500,6 +581,10 @@ export class GameSimulation {
     s.species = saveStore.data.selectedClass;
     s.aiming = p.aiming;
     s.inShaft = true;
+    s.ceiling = p.cling > 0 && p.clingTo ? p.clingTo.y + p.clingTo.h - ry : undefined;
+    s.fear = p.onGround ? 0 : dropDanger(p.drop);
+    s.touching = p.wallTouchTimer > 0 && !p.onGround ? p.wallTouch : 0;
+    s.flying = p.flung > 0;
     const floor = p.onGround ? p.groundPlat : null;
     s.floorL = floor ? floor.x : undefined;
     s.floorR = floor ? floor.x + floor.w : undefined;

@@ -103,11 +103,20 @@ export class SlimeDrops {
   }
 
   /** The world moved up. */
-  scroll(by: number): void {
-    for (let i = 0; i < this.capacity; i++) this.y[i] -= by;
+  scroll(by: number, left = 0): void {
+    for (let i = 0; i < this.capacity; i++) {
+      this.y[i] -= by;
+      this.x[i] -= left;
+    }
     for (let i = 0; i < STRANDS; i++) {
-      if (!this.sPlat[i]) this.sY[i] -= by;
-      if (this.sSnap[i] > 0) this.sBodyY[i] -= by;
+      if (!this.sPlat[i]) {
+        this.sY[i] -= by;
+        this.sX[i] -= left;
+      }
+      if (this.sSnap[i] > 0) {
+        this.sBodyY[i] -= by;
+        this.sBodyX[i] -= left;
+      }
     }
   }
 

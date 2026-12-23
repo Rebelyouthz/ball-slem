@@ -15,7 +15,7 @@
 }
 .act {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 1.1fr);
   align-items: end;
   gap: 1.5rem;
   min-height: 18rem;
@@ -27,7 +27,7 @@
 }
 .act__text > p:first-child {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--gold);
 }
 .act h2 {
   font: 900 2.6rem/1 var(--font-display);
@@ -48,10 +48,47 @@
 .act__next .meter {
   grid-column: 1 / -1;
 }
-.act__done {
-  display: flex;
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.chapters li {
+  display: grid;
+  grid-template-columns: 2.7rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.6rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.35rem;
+  border-radius: var(--r-s);
+  background: rgb(6 11 15 / 0.78);
+}
+.chapters .art {
+  width: 2.7rem;
+  height: 2.7rem;
+  object-fit: contain;
+  border-radius: 5px;
+}
+.chapters span {
+  display: grid;
+}
+.chapters b {
+  font: 800 1rem/1.1 var(--font-display);
+}
+.chapters small {
+  color: var(--muted);
+}
+.chapters .ico {
+  color: var(--slime);
+}
+.chapters .is-now {
+  background: rgb(60 44 12 / 0.85);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.chapters .is-dark {
+  color: var(--muted);
+}
+.chapters .is-dark .art {
+  filter: brightness(0) opacity(0.55);
 }
 .cards3 {
   display: grid;

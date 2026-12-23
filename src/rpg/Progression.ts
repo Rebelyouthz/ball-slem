@@ -6,7 +6,7 @@ import type { ContractDef } from './catalog/Contracts';
 import { RELIC_CATALOG, RelicDef, SynergyTag } from './catalog/Relics';
 import { SKILL_NODES, SkillNodeDef } from './catalog/Skills';
 import { SLIME_CLASSES } from './catalog/Species';
-import { HP, LIFE_SCORE, MAX_LIVES, startingHp } from './Vitality';
+import { HP, MAX_LIVES, startingHp } from './Vitality';
 
 export interface FullPlayerStats {
   moveSpeed: number;
@@ -70,13 +70,11 @@ export class RPGState {
   public pendingSkillChoices: SkillNodeDef[] = [];
   public bonusSafeLoad = 0;
   public lastRegenDepth = 0;
-  public nextExtraLifeScore: number = LIFE_SCORE.first;
 
   reset(): void {
     const cls = saveStore.data.selectedClass;
     slimeware.loadPersistentState(saveStore.data);
 
-    const extraLives = saveStore.getMetaLevel('meta_lives');
     const startKeys = saveStore.getMetaLevel('meta_startkey');
 
     this.level = 1;
@@ -85,7 +83,7 @@ export class RPGState {
     this.sp = 0;
     this.gems = saveStore.getBuildingBonus('vault');
     this.keys = startKeys;
-    this.lives = 1 + extraLives;
+    this.lives = saveStore.getMetaLevel('meta_lives') > 0 ? MAX_LIVES : 1;
     this.maxHp = startingHp();
     this.hp = this.maxHp;
     this.maxPlasma = 100;
@@ -105,7 +103,6 @@ export class RPGState {
     this.pendingSkillChoices = [];
     this.bonusSafeLoad = 0;
     this.lastRegenDepth = 0;
-    this.nextExtraLifeScore = LIFE_SCORE.first;
 
     slimeware.maxSafeLoad = saveStore.baseSafeLoad();
     slimeware.resetForNewRun(true);

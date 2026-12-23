@@ -6,6 +6,7 @@ import '@fontsource-variable/big-shoulders/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
+import './styles/home.css';
 import './styles/title.css';
 import './styles/lab.css';
 import './styles/quests.css';
@@ -54,7 +55,7 @@ function bootstrap(): void {
     render: (alpha, rawDt) => {
       if (ui.coversGame) return;
       // Behind a card or a shop the shaft stands still, so a third of the frames is enough.
-      if (ui.isScreenOpen() && ++resting % 3) return;
+      if (ui.isScreenOpen() && !sim.home && ++resting % 3) return;
       world.render(alpha, rawDt);
     },
   });

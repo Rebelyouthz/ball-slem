@@ -5,12 +5,15 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { STORY } from '../../rpg/catalog/Story';
+import { finishStep, stepsDone } from '../../rpg/Story';
 import { saveStore } from '../../rpg/SaveStore';
 import { SHARDS } from '../../rpg/Economy';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { BossEntity } from '../../world/Entities';
 import { addFever, gainXP, spawnGoldCoins } from '../dive/Rewards';
+import { rewardStep } from '../side/Run';
 import type { GameSimulation } from '../GameSimulation';
 import { announceBossLoot } from '../RunRewards';
 import { endFight } from './Arena';
@@ -132,11 +135,16 @@ function blowUp(sim: GameSimulation, b: BossEntity): void {
   b.whenGone?.();
 
   if (!endsTheStory(sim, b)) return;
+  const step = finishStep('overseer');
+  if (step) rewardStep(sim, step);
   saveStore.data.runsPlayed++;
   saveStore.data.victories++;
   if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
   saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
   saveStore.save();
   sim.mode = 'victory';
+  // Without the code he only builds himself another body.
+  if (step) bus.emit('story:found', { id: step.id });
+  else if (stepsDone() < STORY.length) bus.emit('story:found', { id: 'not-yet' });
   bus.emit('screen:changed', { top: 'victory' });
 }

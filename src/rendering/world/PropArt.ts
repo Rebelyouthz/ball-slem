@@ -57,6 +57,15 @@ export class PropArt {
       ctx.setLineDash([5, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
+      if (lt.hook) {
+        drawGlow(ctx, '#7dffb0', lx, ly, 46, 0.3 + 0.1 * Math.sin(time * 3 + lt.len));
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(-lt.angle * 0.8);
+        drawStamp(ctx, 'sd_hook', 62, 0, -10);
+        ctx.restore();
+        continue;
+      }
       const f = flicker(time, lt.ax);
       drawGlow(ctx, lt.color, lx, ly + 4, 92, 0.34 + 0.12 * f);
       ctx.save();

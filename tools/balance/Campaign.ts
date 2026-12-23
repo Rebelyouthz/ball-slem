@@ -4,13 +4,18 @@ import { LYING, setStage } from '../../src/core/Constants';
 import { uprightShape } from '../../src/core/StageFit';
 import { GameSimulation } from '../../src/game/GameSimulation';
 import { achievements } from '../../src/platform/Achievements';
+import { liftStop, payLift } from '../../src/rpg/Lift';
 import { rpg } from '../../src/rpg/Progression';
 import { saveStore } from '../../src/rpg/SaveStore';
 import { HP } from '../../src/rpg/Vitality';
+import { stepsDone, talkHeld, talkWaiting } from '../../src/rpg/Story';
+import { STORY } from '../../src/rpg/catalog/Story';
 import { SHOP_ITEMS } from '../../src/rpg/catalog/Shop';
 import type { DifficultyId } from '../../src/rpg/catalog/Difficulty';
 import { slimeware } from '../../src/slimeware/SlimewareSystem';
+import { Diver } from './Diver';
 import { HABITS, Habits, Pilot } from './Pilot';
+import { Runner } from './Runner';
 import { Income, Purchase, claimAll, owned, spend } from './Shopper';
 
 /** Plays a whole career: dive, go home, take the rewards, spend them, dive again. */
@@ -31,6 +36,8 @@ export interface DiveLog {
   bought: Purchase[];
   left: Income;
   owned: ReturnType<typeof owned>;
+  /** Steps of the story done. */
+  story: number;
 }
 
 export interface Setup {
@@ -43,6 +50,12 @@ export interface Setup {
   perDay?: number;
   /** False: nothing is ever bought, to see how far skill alone gets. */
   shop?: boolean;
+  /** At least this much gold before every dive. */
+  purse?: number;
+  /** Every dive meets the story at this step, whatever came of the one before. */
+  step?: number;
+  /** Takes the lift whenever there is gold for it. */
+  lift?: boolean;
   /** Starts with this share of the genes bought, and what one would have of the rest by then. */
   gear?: number;
 }
@@ -112,9 +125,10 @@ function visitOutpost(dice: () => number): void {
   }
 }
 
-function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' | 'level' | 'bosses' | 'kills' | 'chests' | 'end' | 'run'> {
+function dive(h: Habits, dice: () => number, lift = false): Pick<DiveLog, 'depth' | 'seconds' | 'level' | 'bosses' | 'kills' | 'chests' | 'end' | 'run'> {
   const s = (sim ??= new GameSimulation());
-  const pilot = new Pilot(s, h, dice);
+  const pilot = h === HABITS.diver ? new Diver(s, h, dice) : new Pilot(s, h, dice);
+  const runner = new Runner(s, h, dice);
   let levels = 0;
   let docked = 0;
   let bosses = 0;
@@ -127,7 +141,10 @@ function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' 
   ];
   const before: Income = { gold: saveStore.data.gold, shards: saveStore.data.coreShards };
   achievements.clearSuspendedRun();
-  s.startRun(`B${Math.floor(dice() * 1e9)}`);
+  const stop = lift ? liftStop() : null;
+  const ride = !!stop && payLift(stop);
+  if (ride) s.rideDown(stop);
+  else s.startRun(`B${Math.floor(dice() * 1e9)}`);
   pilot.rest();
   let t = 0;
   let end = 'tid';
@@ -140,8 +157,9 @@ function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' 
       pickSkill(h, dice);
     }
     if (docked > 0 && (docked -= STEP) <= 0) s.retractBridgeAndDrop(false);
-    pilot.play(STEP);
-    const top = s.player.y < 130;
+    if (s.side) runner.play(STEP);
+    else pilot.play(STEP);
+    const top = s.side ? s.player.x - s.side.saw < 60 : s.player.y < 130;
     s.fixedUpdate(STEP);
     if (rpg.hp < hp - 0.5 || rpg.lives < lives) end = top ? 'sågar' : s.arena ? `boss ${s.nextBossRosterIdx}` : 'träff';
     hp = rpg.hp;
@@ -152,6 +170,7 @@ function dive(h: Habits, dice: () => number): Pick<DiveLog, 'depth' | 'seconds' 
   }
   if (s.mode === 'playing') s.abandonRun();
   off.forEach((f) => f());
+  if (end === 'träff') end = s.lastHurt;
   return {
     depth: Math.floor(s.depth),
     seconds: Math.round(t),
@@ -181,8 +200,11 @@ export function career(c: Setup): DiveLog[] {
   }
   const log: DiveLog[] = [];
   for (let n = 1; n <= c.dives; n++) {
-    const d = dive(HABITS[c.habits], dice);
+    if (c.step) saveStore.data.story = { step: c.step, told: ['intro', ...STORY.slice(0, c.step).map((s) => s.id)], chats: {} };
+    if (c.purse) saveStore.data.gold = Math.max(saveStore.data.gold, c.purse);
+    const d = dive(HABITS[c.habits], dice, c.lift);
     if (n % (c.perDay ?? 8) === 0) saveStore.data.unlockedLoginDays = Math.min(7, (saveStore.data.unlockedLoginDays || 1) + 1);
+    for (let t = talkWaiting(); t; t = talkWaiting()) talkHeld(t.id);
     const home = claimAll();
     const bought = c.shop === false ? [] : spend(dice);
     // A new trophy or quest can come out of a purchase.
@@ -191,7 +213,7 @@ export function career(c: Setup): DiveLog[] {
       home[k].gold += more[k].gold;
       home[k].shards += more[k].shards;
     }
-    log.push({ dive: n, ...d, home, bought, left: { gold: saveStore.data.gold, shards: saveStore.data.coreShards }, owned: owned() });
+    log.push({ dive: n, ...d, home, bought, left: { gold: saveStore.data.gold, shards: saveStore.data.coreShards }, owned: owned(), story: stepsDone() });
   }
   Math.random = real;
   return log;

@@ -6,6 +6,7 @@ import type {
   Enemy,
   EnemyType,
   FallingIcicle,
+  Gear,
   Lantern,
   Pickup,
   PickupKind,
@@ -15,7 +16,12 @@ import type {
   SecretWallRoom,
   WorldProp,
 } from './Entities';
+import { gearsForRow } from './Gears';
+import { addPatch, burns, coverWith, patchChance, pickGround } from './Ground';
 import { DROP_GAP, PLATFORM_GAP, settlePlatforms } from './PlatformLayout';
+
+/** Metres before the first enemy is put out, below the picture. The dive starts with a screenful of ledges. */
+const MOUTH = 6;
 
 export function makePlatform(
   rng: SeededRNG,
@@ -62,54 +68,16 @@ export function makePlatform(
   };
 }
 
-function choosePlatformType(rng: SeededRNG, depth: number): PlatformType {
-  if (depth < 55) return rng.chance(0.82) ? 'normal' : 'moving';
-  const r = rng.next();
-  if (depth < 350) {
-    if (r < 0.36) return 'normal';
-    if (r < 0.58) return 'moving';
-    if (r < 0.72) return 'rail';
-    if (r < 0.84) return 'crumble';
-    if (r < 0.93) return 'tipping';
-    return 'bounce';
-  }
-  if (depth < 800) {
-    if (r < 0.18) return 'normal';
-    if (r < 0.44) return 'ice';
-    if (r < 0.66) return 'moving';
-    if (r < 0.80) return 'crumble';
-    if (r < 0.90) return 'rail';
-    return 'bounce';
-  }
-  if (depth < 1350) {
-    if (r < 0.16) return 'normal';
-    if (r < 0.40) return 'poison';
-    if (r < 0.64) return 'moving';
-    if (r < 0.80) return 'crumble';
-    if (r < 0.90) return 'tipping';
-    return 'bounce';
-  }
-  if (depth < 1950) {
-    if (r < 0.14) return 'normal';
-    if (r < 0.38) return 'lava';
-    if (r < 0.64) return 'moving';
-    if (r < 0.80) return 'crumble';
-    if (r < 0.90) return 'rail';
-    return 'bounce';
-  }
-  if (r < 0.14) return 'normal';
-  if (r < 0.42) return 'moving';
-  if (r < 0.58) return 'rail';
-  if (r < 0.74) return 'lava';
-  if (r < 0.88) return 'crumble';
-  return 'bounce';
-}
-
 export class ChunkDirector {
   private chunkCounter = 0;
+  /** Height of the plain row that was laid last, or null after a set piece. */
+  private row: number | null = null;
+  /** The row above had nothing to stand on, so this one must. */
+  private bare = false;
 
   reset(): void {
     this.chunkCounter = 0;
+    this.bare = false;
   }
 
   /** Spawns one chunk at startY and returns the y where the next one begins. */
@@ -124,13 +92,16 @@ export class ChunkDirector {
     pickups: Pickup[],
     enemies: Enemy[],
     secrets: SecretWallRoom[],
-    icicles: FallingIcicle[]
+    icicles: FallingIcicle[],
+    gears: Gear[] = []
   ): number {
     const firstNew = platforms.length;
+    this.row = null;
     const nextY = this.buildChunk(
       rng, startY, depth, diffId, platforms, props, lanterns, pickups, enemies, secrets, icicles
     );
     settlePlatforms(platforms, firstNew);
+    if (this.row !== null) gearsForRow(rng, platforms, firstNew, props, this.row, depth, DIFFICULTY_MODES[diffId], gears);
     return nextY;
   }
 
@@ -174,13 +145,15 @@ export class ChunkDirector {
         enemies.push(this.makeEnemy(eType, x, y, depth, diffId, null, rng));
         pickups.push({ x, y: y - 34, kind: i === 4 ? 'shard' : 'gem', anim: rng.range(0, 16) });
       }
-      platforms.push(makePlatform(rng, SHAFT_L + 30, startY + 190, 150, 'bounce', depth, diffId));
+      platforms.push(makePlatform(rng, SHAFT_L + 30, startY + 190, 150, 'normal', depth, diffId));
       platforms.push(makePlatform(rng, SHAFT_R - 180, startY + 350, 150, 'normal', depth, diffId));
+      this.bare = false;
       return startY + 452;
     }
 
     // SETPIECE 2: Pinball Bounce Reactor + Prism Shard Ring.
-    if (depth > 220 && this.chunkCounter % 11 === 0) {
+    if (depth > 220 && !this.bare && this.chunkCounter % 23 === 0) {
+      this.bare = true;
       const inset = Math.min(60, SHAFT_W * 0.057);
       const bL = makePlatform(rng, SHAFT_L + inset, startY + 60, 165, 'bounce', depth, diffId);
       const bR = makePlatform(rng, SHAFT_R - inset - 165, startY + 60, 165, 'bounce', depth, diffId);
@@ -215,6 +188,7 @@ export class ChunkDirector {
           : 'chest_gold';
       props.push({ type: chestType, x: W / 2, y: catchP.y - 23, plat: catchP, broken: false, fuse: 0, lit: false });
       this.spawnEnemyOnPlat(rng, catchP, depth, diffId, enemies);
+      this.bare = false;
       return startY + 305;
     }
 
@@ -237,6 +211,7 @@ export class ChunkDirector {
         });
       }
       this.spawnEnemyOnPlat(rng, pBotR, depth, diffId, enemies);
+      this.bare = false;
       return startY + 245;
     }
 
@@ -254,6 +229,7 @@ export class ChunkDirector {
       props.push({ type: 'crystal', x: W / 2 - 70, y: pCenter.y - 20, plat: pCenter, broken: false, fuse: 0, lit: false });
       props.push({ type: 'crystal', x: W / 2 + 70, y: pCenter.y - 20, plat: pCenter, broken: false, fuse: 0, lit: false });
       this.spawnEnemyOnPlat(rng, pCenter, depth, diffId, enemies);
+      this.bare = false;
       return startY + 210;
     }
 
@@ -268,10 +244,13 @@ export class ChunkDirector {
         pickups.push({ x: r2.x + 70 + k * 75, y: r2.y - 28, kind: 'gem', anim: k * 2 });
       }
       this.spawnEnemyOnPlat(rng, r2, depth, diffId, enemies);
+      this.bare = false;
       return startY + 216;
     }
 
     // STANDARD BALANCED TIER
+    const rescue = this.bare;
+    this.row = startY;
     // An upright shaft is narrow: two platforms beside each other are the exception there.
     const count = rng.chance(UPRIGHT ? 0.66 : 0.45) ? 2 : 3;
     const segW = SHAFT_W / count;
@@ -292,27 +271,37 @@ export class ChunkDirector {
     }
 
     let lowest = startY;
+    this.bare = true;
     for (let i = 0; i < count; i++) {
       // Ensure clear descending gaps (cannot smash solid floors, so every tier MUST have navigable gaps!)
       if (i === skipIdx) continue;
       const widthShrink = diffId === 'very_hard' ? 0.88 : diffId === 'hard' ? 0.94 : 1.0;
-      const minW = (depth < 220 ? 156 : depth < 850 ? 128 : depth < 1850 ? 110 : 96) * widthShrink;
-      const maxW = Math.min((depth < 350 ? 270 : 244) * widthShrink, segW - 26);
+      const minW = (depth < 220 ? 156 : depth < 850 ? 128 : depth < 1850 ? 110 : Math.max(74, 96 - Math.max(0, depth - 3000) * 0.01)) * widthShrink;
+      const maxW = Math.min((depth < 350 ? 270 : depth < 1350 ? 236 : Math.max(120, 208 - Math.max(0, depth - 3000) * 0.02)) * widthShrink, segW - 26);
       const pw = Math.min(rng.range(minW, Math.max(minW + 18, maxW)), segW - air);
       const px = SHAFT_L + i * segW + air / 2 + rng.range(0, Math.max(0, segW - pw - air));
-      const type = choosePlatformType(rng, depth);
+      const ground = pickGround(rng, depth, rescue);
+      const { type } = ground;
       const py = startY + rng.range(0, 18);
       lowest = Math.max(lowest, py);
       const plat = makePlatform(rng, px, py, pw, type, depth, diffId);
+      plat.tilts = ground.tilts;
       platforms.push(plat);
-      // Loot goes on one half and pickups on the other, so nothing is drawn on top of each other.
-      const lootSide = rng.chance(0.5) ? 0 : 1;
+      if (!burns(plat) && type !== 'bounce') this.bare = false;
+      let patched: 0 | 1 | null = null;
+      if (ground.cover) coverWith(rng, plat, ground.cover, depth);
+      else if ((type === 'normal' || type === 'moving') && !plat.hasLaserGate && rng.chance(patchChance(depth))) {
+        patched = addPatch(rng, plat, depth);
+      }
+      // Loot goes on one half and pickups on the other, so nothing is drawn on top of each other. A
+      // patch leaves its half to what hangs in the air: worth a try, for those who dare.
+      const lootSide = patched !== null ? 1 - patched : rng.chance(0.5) ? 0 : 1;
 
       if (type === 'ice' && rng.chance(0.45)) {
         icicles.push({ x: px + pw * 0.5, y: py + 26, vy: 0, state: 'hanging', timer: 0.32, broken: false });
       }
 
-      if (type !== 'lava' && type !== 'bounce' && pw > 112 && rng.chance(0.32)) {
+      if (!burns(plat) && type !== 'bounce' && !ground.cover && pw > 112 && rng.chance(0.32)) {
         const pr = rng.next();
         let ptype: PropType = 'crate';
         if (pr < 0.24) ptype = 'crate';
@@ -352,8 +341,9 @@ export class ChunkDirector {
         });
       }
 
-      const eChance = Math.min(0.68, 0.17 + depth * 0.00036 + diff.eliteBonus * 0.5);
-      if (type !== 'lava' && type !== 'bounce' && rng.chance(eChance)) {
+      // Nobody waits in the first picture: a dive that ends before Vex has landed teaches nothing.
+      const eChance = depth < MOUTH ? 0 : Math.min(0.68, 0.17 + depth * 0.00036 + diff.eliteBonus * 0.5);
+      if (!burns(plat) && type !== 'bounce' && !ground.cover && rng.chance(eChance)) {
         this.spawnEnemyOnPlat(rng, plat, depth, diffId, enemies);
       }
     }
@@ -431,7 +421,7 @@ export class ChunkDirector {
       mimic: 86,
     };
     const hp = Math.round(baseHp[type] * scale);
-    const depthSpdScale = (1 + Math.min(0.46, depth * 0.00016)) * diff.enemySpdMult;
+    const depthSpdScale = (1 + Math.min(0.46, depth * 0.00016) + Math.max(0, depth - 3000) * 0.00005) * diff.enemySpdMult;
     const spdMult = (elite === 'overclocked' ? 1.42 : 1.0) * depthSpdScale;
     const spd: Record<EnemyType, number> = {
       spider: 92,

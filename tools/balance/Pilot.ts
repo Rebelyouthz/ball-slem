@@ -2,8 +2,11 @@ import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../src/core/Constants';
 import type { GameSimulation } from '../../src/game/GameSimulation';
 import { ActionName, input } from '../../src/input/InputManager';
 import { rpg } from '../../src/rpg/Progression';
+import { DROP } from '../../src/game/Landing';
+import { Door, doorX } from '../../src/game/rooms/Door';
 import { timeToHit } from '../../src/game/Timing';
-import type { BossEntity, Enemy, Platform } from '../../src/world/Entities';
+import type { BossEntity, Enemy, Gear, Platform } from '../../src/world/Entities';
+import { burns, onPatch, spikeRise } from '../../src/world/Ground';
 
 /**
  * A stand-in for a player. It only presses the same buttons a thumb can press, looks at the shaft a
@@ -26,10 +29,14 @@ export interface Habits {
   greed: number;
 }
 
-export const HABITS: Record<'new' | 'usual' | 'skilled', Habits> = {
+export const HABITS: Record<'new' | 'usual' | 'skilled' | 'expert' | 'diver', Habits> = {
   new: { name: 'Nybörjare', react: 0.3, alert: 0.5, timing: 0.15, trigger: 0.5, slip: 46, greed: 0.45 },
   usual: { name: 'Van', react: 0.2, alert: 0.74, timing: 0.4, trigger: 0.72, slip: 26, greed: 0.65 },
   skilled: { name: 'Skicklig', react: 0.13, alert: 0.9, timing: 0.7, trigger: 0.9, slip: 12, greed: 0.8 },
+  // Somebody who plays a lot, looks far ahead and only wants down.
+  expert: { name: 'Expert', react: 0.07, alert: 0.97, timing: 0.86, trigger: 0.95, slip: 6, greed: 0.3 },
+  // Only ever holds down. See Diver.ts.
+  diver: { name: 'Dykare', react: 0.12, alert: 0.85, timing: 0.5, trigger: 0.85, slip: 10, greed: 0 },
 };
 
 const hands = input as unknown as {
@@ -39,9 +46,19 @@ const hands = input as unknown as {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
+/** The part of a deck that can be stood on: a patch of spikes, lava or acid takes one end of it. */
+export function safePart(pl: Platform): [number, number] {
+  const t = pl.patch;
+  if (!t || t.kind === 'water' || t.rest > 0) return [pl.x, pl.x + pl.w];
+  const from = pl.x + t.rx;
+  return from - pl.x > pl.x + pl.w - from - t.w ? [pl.x, from] : [from + t.w, pl.x + pl.w];
+}
+
 export class Pilot {
   private look = 0;
   private goalX = 0;
+  /** The door Vex is on the way in through. */
+  private door: Door | null = null;
   private dive = false;
   private shoot = false;
   private jumpFor = 0;
@@ -50,6 +67,9 @@ export class Pilot {
   private headY = 0;
   private pressAt = 0;
   private pressed = false;
+  /** The ledge at the end of a long fall, and when to press for it. */
+  private ground: Platform | null = null;
+  private landAt = 0;
   /** Dangers that were overlooked. Not noticed once means not noticed at all. */
   private readonly missed = new WeakMap<object, boolean>();
   private readonly passedBy = new WeakMap<object, boolean>();
@@ -80,8 +100,11 @@ export class Pilot {
       this.think();
     }
     this.hit();
+    this.land();
     const dx = this.goalX - p.x;
-    input.moveX = Math.abs(dx) < 7 ? 0 : clamp(dx / 40, -1, 1);
+    // A door only opens for whoever leans on it.
+    const door = this.sim.rooms.doors.find((d) => d === this.door && d.floor === p.groundPlat && !d.used);
+    input.moveX = door && Math.abs(p.x - doorX(door)) < 40 ? door.side : Math.abs(dx) < 7 ? 0 : clamp(dx / 40, -1, 1);
     input.moveY = this.dive ? 1 : 0;
     hands.held.jump = this.jumpFor > 0;
     hands.held.fire = this.shoot;
@@ -201,14 +224,30 @@ export class Pilot {
       }
     }
 
+    // Points about to come up all along the deck: up in the air until they are out, or off.
+    const spikes = pl.patch?.kind === 'spikes' && pl.patch.rest > 0 ? spikeRise(pl.patch) : 0;
+    if (spikes > 0.05 && spikes < 0.9 && this.sees(pl) && onPatch(pl, p.x)) this.press('jump');
+
     const next = this.nextLedge(pl);
     const [from, to] = this.reach(pl);
     const left = from - p.r - 14;
     const right = to + p.r + 14;
-    const canLeft = left > lo + p.r;
-    const canRight = right < hi - p.r;
+    const [okL, okR] = this.sees(pl) ? safePart(pl) : [pl.x, pl.x + pl.w];
+    let canLeft = left > lo + p.r;
+    let canRight = right < hi - p.r;
+    if (canLeft && canRight) {
+      // Not across what hurts.
+      if (okL > pl.x) canLeft = false;
+      else if (okR < pl.x + pl.w) canRight = false;
+    } else if (p.x > okL && p.x < okR && ((canLeft && okL > pl.x && p.x - okL < 40) || (canRight && okR < pl.x + pl.w && okR - p.x < 40))) this.press('jump');
     const aim = next ? next.x + next.w / 2 : p.x;
     const goLeft = canLeft && (!canRight || Math.abs(aim - left) + Math.abs(p.x - left) < Math.abs(aim - right) + Math.abs(p.x - right));
+    if (!hurry) {
+      // Not off the edge while a gear is about to come by.
+      const x = goLeft ? left : right;
+      const g = this.gearNear(x, pl.y - 50, pl.y + 130);
+      if (g && Math.abs(p.x - x) < 90) return this.steer(goLeft ? pl.x + p.r + 14 : pl.x + pl.w - p.r - 14, 4);
+    }
     // Edges are easy to find, so the thumb is only allowed to miss outwards.
     this.goalX = goLeft ? left - this.dice() * this.habits.slip : right + this.dice() * this.habits.slip;
     // A dash that starts at the edge flies over the gap and lands on the next ledge just as high up.
@@ -248,6 +287,12 @@ export class Pilot {
         return true;
       }
     }
+    for (const d of sim.rooms.doors) {
+      if (d.floor !== pl || d.used || (!d.item && !this.wants(d))) continue;
+      this.door = d;
+      this.steer(doorX(d) + d.side * 90, 2);
+      return true;
+    }
     for (const v of sim.rooms.vaults) {
       if (v.floor !== pl || v.state === 'open' || v.calm < 0 || !this.wants(v)) continue;
       const stone = v.stones[v.tune[v.got]];
@@ -272,12 +317,31 @@ export class Pilot {
     return false;
   }
 
+  /** A gear that is at `x` between two heights, or will be in a moment. */
+  private gearNear(x: number, top: number, bottom: number): Gear | null {
+    const p = this.sim.player;
+    for (const g of this.sim.gears) {
+      if (g.y + g.r < top || g.y - g.r > bottom || !this.sees(g)) continue;
+      const vx = g.fromX === undefined ? 0 : (g.x - g.fromX) * 120;
+      const soon = g.x + vx * 0.18;
+      const near = g.r + p.r + 16;
+      if (Math.abs(g.x - x) < near || Math.abs(soon - x) < near || (g.x - x) * (soon - x) < 0) return g;
+    }
+    return null;
+  }
+
   /** In the air: steer to a ledge that carries, or onto somebody's head. */
   private drop(hurry: boolean): void {
     const { sim } = this;
     const p = sim.player;
     if (!hurry && this.melody()) return;
     this.dive = hurry || (p.vy > 60 && this.dice() < 0.35);
+    const gear = this.gearNear(p.x, p.y - 20, p.y + 190);
+    if (gear) {
+      const side = p.x < gear.x ? -1 : 1;
+      const room = side < 0 ? gear.x - SHAFT_L : SHAFT_R - gear.x;
+      return this.steer(gear.x + (room > gear.r + 60 ? side : -side) * (gear.r + p.r + 34));
+    }
 
     // Every bounce gives height back. Close to the saws, or on a shell that does not give, get off.
     const high = p.y - p.r - CEIL_SPIKE_H < 170;
@@ -310,7 +374,10 @@ export class Pilot {
     }
     if (this.clear()) return;
     const next = this.nextLedge(null);
-    if (next) this.steer(clamp(p.x, next.x + 24, next.x + next.w - 24));
+    if (next) {
+      const [a, b] = this.sees(next) ? safePart(next) : [next.x, next.x + next.w];
+      this.steer(clamp(p.x, Math.min(a + 24, (a + b) / 2), Math.max(b - 24, (a + b) / 2)));
+    }
     else this.steer(p.x);
   }
 
@@ -319,8 +386,14 @@ export class Pilot {
     const p = this.sim.player;
     const [lo, hi] = this.lane();
     for (const pl of this.sim.platforms) {
-      if (pl.broken || pl.slack || pl.y < p.y + p.r - 6 || pl.y > p.y + 260 || p.x < pl.x - 34 || p.x > pl.x + pl.w + 34) continue;
-      const bad = pl.type === 'lava' || pl.type === 'poison' || (pl.type === 'bounce' && p.y < 360);
+      if (pl.broken || pl.slack || pl.y < p.y + p.r + 16 || pl.y > p.y + 260 || p.x < pl.x - 34 || p.x > pl.x + pl.w + 34) continue;
+      const timed = pl.patch?.kind === 'spikes' && pl.patch.rest > 0;
+      const bad = burns(pl) || timed || (pl.type === 'bounce' && p.y < 360);
+      if (!bad && pl.patch && pl.patch.kind !== 'water' && this.sees(pl)) {
+        const [a, b] = safePart(pl);
+        this.steer(clamp(p.x, a + 26, b - 26));
+        return true;
+      }
       if (!bad || !this.sees(pl)) return false;
       const left = pl.x - p.r - 18;
       const right = pl.x + pl.w + p.r + 18;
@@ -348,10 +421,13 @@ export class Pilot {
     let best: Platform | null = null;
     let score = Infinity;
     for (const pl of sim.platforms) {
-      if (pl === from || pl.broken || pl.slack || pl.y < p.y + 24 || pl.y > p.y + 330 || this.cutOff(pl.x + pl.w / 2, pl.y)) continue;
+      // The ledge Vex has just rolled off is still right beside; going back to it leads nowhere.
+      if (pl === from || pl.broken || pl.slack || pl.y < p.y + p.r + 16 || pl.y > p.y + 330 || this.cutOff(pl.x + pl.w / 2, pl.y)) continue;
       const mid = clamp(p.x, pl.x + 20, pl.x + pl.w - 20);
       let s = Math.abs(mid - p.x) + (pl.y - p.y) * 0.8;
-      if ((pl.type === 'lava' || pl.type === 'poison') && this.sees(pl)) s += pl.type === 'lava' ? 900 : 420;
+      if (burns(pl) && this.sees(pl)) s += pl.type === 'lava' ? 900 : 420;
+      if (pl.patch?.kind === 'spikes' && pl.patch.rest > 0 && this.sees(pl)) s += 260;
+      else if (pl.patch && pl.patch.kind !== 'water') s += 40;
       if (pl.type === 'bounce') s += 240;
       s += this.taste(pl);
       if (pl.hasLaserGate && this.sees(pl)) s += 260;
@@ -490,6 +566,30 @@ export class Pilot {
     this.pressed = this.dice() > this.habits.timing + 0.2;
     const off = (this.dice() + this.dice() - 1) * (1 - this.habits.timing) * 0.24;
     this.pressAt = 0.055 + off;
+  }
+
+  /** The press that turns a long fall into a roll. Once for every ledge, well or badly timed. */
+  private land(): void {
+    const { sim, habits } = this;
+    const p = sim.player;
+    if (p.drop < DROP.soft - 90 || p.vy <= 0) {
+      if (p.onGround) this.ground = null;
+      return;
+    }
+    let under: Platform | null = null;
+    for (const o of sim.platforms) {
+      if (o.broken || o.slack || o.y < p.y || p.x < o.x - p.r || p.x > o.x + o.w + p.r) continue;
+      if (!under || o.y < under.y) under = o;
+    }
+    if (!under) return;
+    if (under !== this.ground) {
+      this.ground = under;
+      const tries = this.dice() < habits.timing + 0.2;
+      this.landAt = tries ? 0.07 + (this.dice() + this.dice() - 1) * (1 - habits.timing) * 0.3 : -1;
+    }
+    if (this.landAt < 0 || timeToHit(under.y - p.y - p.r, p.vy) > this.landAt) return;
+    this.landAt = -1;
+    this.press('jump');
   }
 
   private hit(): void {

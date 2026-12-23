@@ -1,0 +1,316 @@
+import { sfx } from '../../audio/AudioEngine';
+import { openWalls, setStage, StageShape, W } from '../../core/Constants';
+import { bus } from '../../core/EventBus';
+import { fx } from '../../core/ParticlePool';
+import { slime } from '../../core/SlimeDrops';
+import { SeededRNG } from '../../core/SeededRNG';
+import { softSlime } from '../../physics/SoftBodySlime';
+import { cam } from '../../rendering/Camera2D';
+import { liftStop, Stop } from '../../rpg/Lift';
+import { rpg } from '../../rpg/Progression';
+import { BuildingId } from '../../rpg/Settlement';
+import type { Speaker } from '../../rpg/catalog/Story';
+import { isHome, talkWaiting } from '../../rpg/Story';
+import { slimeware } from '../../slimeware/SlimewareSystem';
+import { makePlatform } from '../../world/ChunkGenerator';
+import type { Platform } from '../../world/Entities';
+import { fitDeck } from '../dive/Deck';
+import { feel } from '../dive/Moves';
+import { updatePlayer } from '../dive/Player';
+import { updateProjectilesAndPickups } from '../dive/Projectiles';
+import { resetSlime, spill, sprayAround, updateSlime } from '../dive/Slime';
+import type { GameSimulation } from '../GameSimulation';
+import { emptyRooms } from '../rooms/Rooms';
+import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
+import { floorLevel } from '../side/Tunnel';
+import { BOARD_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
+
+/** Something Vex can do where Vex stands. */
+export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' } | { kind: 'lift' });
+
+/** Randen, between two dives. The same Vex, the same rope and the same jumps, and nothing that hurts. */
+export interface Home {
+  floor: number;
+  /** Where the left end of the village is on the stage. Everything in it is drawn from there. */
+  left: number;
+  /** px moved in the latest step, and in all. */
+  slid: number;
+  gone: number;
+  spots: Spot[];
+  near: Spot | null;
+  /** Who has something new to tell. */
+  caller: Speaker | null;
+  /** The latest small remark over somebody's head. */
+  say: { who: Speaker; text: string; t: number; dur: number } | null;
+  /** The house that was just worked on: how long ago, and from how high up. */
+  built: { id: BuildingId; t: number; from: number } | null;
+  /** The floor of the lift, once it works again. */
+  lift: Platform | null;
+  /** Where it is on its way with Vex in it, and how fast. */
+  ride: (Stop & { v: number }) | null;
+  /** Seconds since Vex came out of the tank. */
+  awake: number;
+}
+
+const REACH = 82;
+/** How far down the hole Vex gets before the picture closes. */
+const GONE = 128;
+
+export function goHome(sim: GameSimulation): void {
+  closeTunnel(sim);
+  rpg.reset();
+  Object.assign(sim, {
+    depth: 0, scrollSpeed: 0, scrolled: 0, combo: 0, comboTimer: 0, hitstop: 0, slowMoTimer: 0, zoneIdx: 0, checkpointPhase: 'none', riskOverloadActive: false,
+    activeBoss: null, wreck: null, arena: null, rooms: emptyRooms(), enemies: [], projectiles: [], beams: [], worldProps: [], icicles: [], gears: [], secrets: [], pickups: [], wallDecals: [],
+  });
+  sim.tricks.reset();
+  openWalls(true);
+  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
+  lay(sim, TANK_X);
+  const p = sim.player;
+  settle(sim, p.x, sim.home.floor - 120, -1);
+  // Out of the tank with a splash.
+  p.vx = -60;
+  p.vy = -430;
+  p.hurtAnim = 0;
+  sprayAround(sim, 16, 330, 3.6);
+  sfx.playSquish(1.1, 0.3, p.x);
+  feel(sim, 'joy', 1.4);
+  refreshHome(sim);
+  sim.mode = 'playing';
+  sfx.isPlaying = true;
+  sfx.zone = 0;
+  sfx.safeMode = true;
+  sfx.hasBoss = false;
+  bus.emit('boss:defeated', undefined);
+  bus.emit('hud:dirty', undefined);
+}
+
+export function leaveHome(sim: GameSimulation): void {
+  if (!sim.home) return;
+  sim.home = null;
+  openWalls(false);
+}
+
+/** Who is here and who has something to say. Called again when that may have changed. */
+export function refreshHome(sim: GameSimulation): void {
+  const h = sim.home;
+  if (!h) return;
+  h.caller = talkWaiting()?.lines.find(([who]) => who !== 'vex' && who !== 'overseer')?.[0] ?? null;
+  h.spots = [
+    ...HOUSES.map((o): Spot => ({ kind: 'house', id: o.id, x: o.x })),
+    ...PEOPLE_AT.filter((o) => isHome(o.who)).map((o): Spot => ({ kind: 'person', who: o.who, x: o.x })),
+    { kind: 'board', x: BOARD_X },
+  ];
+  if (h.lift) h.spots.push({ kind: 'lift', x: LIFT_X });
+}
+
+/** Puts ground, roofs, planks and lamps where they belong, seen from Vex at `x` in the village. */
+function lay(sim: GameSimulation, x: number): void {
+  const h = sim.home!;
+  h.floor = floorLevel();
+  h.left = leftFor(x);
+  const rng = new SeededRNG('randen');
+  const put = (from: number, up: number, w: number, plank: boolean): Platform => {
+    const pl = makePlatform(rng, h.left + from, h.floor - up, w, 'normal', 0, 'standard');
+    pl.hasLaserGate = false;
+    // Whatever has been painted already needs no platform drawn over it.
+    if (!plank) pl.rock = 'floor';
+    sim.platforms.push(pl);
+    return pl;
+  };
+  sim.platforms = [];
+  put(-400, 0, 400 + PIT.x, false);
+  h.lift = liftStop() ? put(LIFT_X - LIFT_W / 2, 0, LIFT_W, false) : null;
+  put(PIT.x + PIT.w, 0, LENGTH + 400 - PIT.x - PIT.w, false);
+  for (const o of HOUSES) for (const [dx, up, w] of o.roofs) put(o.x + dx - w / 2, up, w, false);
+  for (const [mid, up, w] of LEDGES) put(mid - w / 2, up, w, true);
+  sim.lanterns = LAMPS.map((l, i) => ({ ax: h.left + l.x, ay: h.floor - l.up, len: l.len, angle: 0, angVel: 0.1 * (i % 2 ? 1 : -1), color: i % 3 === 1 ? '#2ef79f' : '#ffd9a0' }));
+  sim.player.x = h.left + x;
+}
+
+const leftFor = (x: number): number => Math.max(W - LENGTH, Math.min(0, W / 2 - x));
+
+/** One step at home. With a panel open the village lives on, but Vex waits. */
+export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
+  const p = sim.player;
+  const live = sim.mode === 'playing';
+  sim.scrolled = 0;
+  h.slid = 0;
+  h.awake += dt;
+  if (h.say && (h.say.t += dt) > h.say.dur) h.say = null;
+  if (h.built && (h.built.t += dt) > 4) h.built = null;
+  if (updatePassage(sim, dt)) {
+    sim.stepTime = 0;
+    return;
+  }
+  sim.stepTime = dt;
+  const stats = (sim.stats = rpg.getStats());
+  // Nothing runs out up here.
+  rpg.plasma = rpg.maxPlasma;
+  rpg.fever = 0;
+  slimeware.overheat = 0;
+  p.drop = 0;
+  if (sim.slowMoTimer > 0) sim.slowMoTimer -= dt;
+
+  for (const l of sim.lanterns) {
+    l.angVel += (-l.angle * 9 - l.angVel * 0.5 + Math.sin(sim.time * 0.9 + l.ax * 0.01) * 0.12) * dt;
+    l.angle += l.angVel * dt;
+  }
+  if (h.ride && h.lift) sink(sim, h.lift, h.ride, dt);
+  else if (live) {
+    updatePlayer(sim, dt, stats);
+    keepIn(sim, h);
+    follow(sim, h, dt);
+    look(sim, h);
+  } else p.animTime += dt * 8;
+  updateProjectilesAndPickups(sim, dt, dt, stats);
+  fx.update(dt, sim.platforms, spill);
+  softSlime.updateMembrane(dt, sim.slimeStateAt(p.x + p.slipX, p.y + p.slipY));
+  updateSlime(sim, dt);
+  cam.update(dt, p.x, p.vy, false, 0);
+}
+
+/** The lift goes down with Vex, faster and faster, until the picture closes. */
+function sink(sim: GameSimulation, lift: Platform, ride: { v: number }, dt: number): void {
+  const p = sim.player;
+  ride.v = Math.min(420, ride.v + 520 * dt);
+  lift.y += ride.v * dt;
+  p.prevX = p.x;
+  p.prevY = p.y;
+  p.x += (sim.home!.left + LIFT_X - p.x) * Math.min(1, dt * 8);
+  p.y = lift.y - p.r;
+  p.vx = p.vy = 0;
+  p.animTime += dt * 8;
+  if (lift.y > sim.home!.floor + GONE) startPassage(sim, null, 'dive');
+}
+
+/** The ends of the village, and the walls of the hole. */
+function keepIn(sim: GameSimulation, h: Home): void {
+  const p = sim.player;
+  const l = h.left + 34 + p.r;
+  const r = h.left + LENGTH - 34 - p.r;
+  if (p.x < l || p.x > r) {
+    p.x = Math.max(l, Math.min(r, p.x));
+    p.vx *= -0.2;
+  }
+  if (p.y + p.r < h.floor + 16) return;
+  const a = h.left + PIT.x + p.r * 0.8;
+  const b = h.left + PIT.x + PIT.w - p.r * 0.8;
+  if (p.x < a || p.x > b) {
+    p.x = Math.max(a, Math.min(b, p.x));
+    p.vx *= -0.3;
+  }
+  if (p.grappleActive || p.y < h.floor + GONE || sim.passage) return;
+  startPassage(sim, null, 'dive');
+}
+
+/** Vex is kept in the middle for as long as there is village left on both sides. */
+function follow(sim: GameSimulation, h: Home, dt: number): void {
+  const p = sim.player;
+  const wanted = leftFor(p.x - h.left);
+  const step = (h.left - wanted) * Math.min(1, dt * 7);
+  if (Math.abs(step) < 0.01) return;
+  h.left -= step;
+  h.slid = step;
+  h.gone += step;
+  for (const pl of sim.platforms) {
+    pl.x -= step;
+    pl.railMin -= step;
+    pl.railMax -= step;
+  }
+  for (const l of sim.lanterns) l.ax -= step;
+  for (const pj of sim.projectiles) pj.x -= step;
+  for (const bm of sim.beams) {
+    bm.x1 -= step;
+    bm.x2 -= step;
+  }
+  p.x -= step;
+  p.prevX -= step;
+  if (p.grappleActive) p.grappleX -= step;
+  fx.scrollAll(0, step);
+  slime.scroll(0, step);
+}
+
+/** What the button would do right now. */
+function look(sim: GameSimulation, h: Home): void {
+  const p = sim.player;
+  h.near = null;
+  if (sim.passage || p.y + p.r < h.floor - 90 || p.y > h.floor) return;
+  const x = p.x - h.left;
+  let best = REACH;
+  for (const s of h.spots) {
+    // Whoever has something to say comes first.
+    const d = Math.abs(s.x - x) - (s.kind === 'person' ? (s.who === h.caller ? 34 : 12) : 0);
+    if (d >= best || (s.kind === 'lift' && p.groundPlat !== h.lift)) continue;
+    best = d;
+    h.near = s;
+  }
+}
+
+/** Vex steps in, the winch bites, and the light above gets small. */
+export function callLift(sim: GameSimulation, stop: Stop): void {
+  const h = sim.home;
+  if (!h || h.ride || sim.passage) return;
+  h.ride = { ...stop, v: 0 };
+  h.near = null;
+  const x = h.left + LIFT_X;
+  sfx.playBridgeRetract();
+  cam.addTrauma(0.4);
+  fx.spawnParticles(x, h.floor - 6, 20, '#ffd59a', 240, 3.4, 420, false, -Math.PI / 2, 2, true);
+}
+
+/** Some more of the walls: dust, a few sparks and a satisfied slime. */
+export function layHouse(sim: GameSimulation, id: BuildingId, from: number): void {
+  const h = sim.home;
+  const o = HOUSES.find((v) => v.id === id);
+  if (!h || !o) return;
+  h.built = { id, t: 0, from };
+  const x = h.left + o.x;
+  cam.addTrauma(0.22);
+  for (let i = -2; i <= 2; i++) fx.spawnParticles(x + i * o.size * 0.18, h.floor - 8, 7, '#b9a58a', 150, 4.4, -40, false, -Math.PI / 2, 2.2);
+  fx.spawnParticles(x, h.floor - 90, 18, '#ffe9ae', 260, 3.4, 260, false, null, Math.PI * 2, true);
+  feel(sim, 'joy', 1.2);
+}
+
+/** A house has been built or built out: hammering, dust, and light in the windows. */
+export function celebrateHouse(sim: GameSimulation, id: BuildingId, from = 0): void {
+  const h = sim.home;
+  const o = HOUSES.find((v) => v.id === id);
+  if (!h || !o) return;
+  h.built = { id, t: 0, from };
+  const x = h.left + o.x;
+  const w = o.size * 0.42;
+  cam.addTrauma(0.5);
+  cam.kickZoom(1.05);
+  cam.triggerShockwave(x, h.floor - 90);
+  fx.spawnShockwave(x, h.floor - 80, '#ffd97a', 240, 0.5);
+  for (let i = -2; i <= 2; i++) fx.spawnParticles(x + (i / 2) * w, h.floor - 8, 12, '#b9a58a', 210, 5, -40, false, -Math.PI / 2, 2.2);
+  fx.spawnParticles(x, h.floor - 130, 46, '#ffe9ae', 390, 4, 260, false, null, Math.PI * 2, true);
+  feel(sim, 'triumph', 1.6);
+}
+
+export function sayAt(sim: GameSimulation, who: Speaker, text: string): void {
+  if (sim.home) sim.home.say = { who, text, t: 0, dur: 2.6 + text.length * 0.052 };
+}
+
+/** The phone was turned at home: the village is laid out again around Vex. */
+export function reshapeHome(sim: GameSimulation, shape: StageShape): void {
+  const h = sim.home!;
+  const p = sim.player;
+  const x = p.x - h.left;
+  const up = h.floor - p.y;
+  openWalls(false);
+  setStage(shape);
+  fitDeck();
+  openWalls(true);
+  resetSlime();
+  fx.clearAll();
+  sim.projectiles = [];
+  sim.beams = [];
+  lay(sim, x);
+  p.y = h.floor - Math.max(p.r, up);
+  p.prevX = p.x;
+  p.prevY = p.y;
+  p.grappleActive = false;
+}

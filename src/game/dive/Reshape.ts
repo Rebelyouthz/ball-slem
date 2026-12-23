@@ -1,11 +1,13 @@
-import { BRIDGE_LINE, CEIL_SPIKE_H, DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, StageShape, setStage } from '../../core/Constants';
+import { BRIDGE_LINE, CEIL_SPIKE_H, DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, StageShape, openWalls, setStage } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import type { BossEntity, Moves } from '../../world/Entities';
 import { floorLine, layOut } from '../boss/Arena';
 import { clearStrikes } from '../boss/Strikes';
 import type { GameSimulation } from '../GameSimulation';
+import { reshapeHome } from '../home/Home';
 import { reshapeRooms } from '../rooms/Rooms';
-import { BRIDGE_DECK } from './Deck';
+import { reshapeTunnel } from '../side/Run';
+import { fitDeck } from './Deck';
 import { resetSlime } from './Slime';
 
 /**
@@ -13,6 +15,23 @@ import { resetSlime } from './Slime';
  * it keeps its place across the shaft and its distance to Vex, so the dive goes on where it was.
  */
 export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
+  if (sim.home) return reshapeHome(sim, shape);
+  const t = sim.side;
+  if (t) {
+    // What waits on the shelf is turned the ordinary way, and then the tunnel by itself.
+    const inside = { ...t.shelf };
+    for (const k in inside) Object.assign(inside, { [k]: sim[k as keyof typeof inside] });
+    Object.assign(sim, t.shelf);
+    const at = { x: sim.player.x, y: sim.player.y };
+    openWalls(false);
+    sim.side = null;
+    reshapeStage(sim, shape);
+    for (const k in inside) Object.assign(t.shelf, { [k]: sim[k as keyof typeof inside] });
+    Object.assign(sim, inside, { side: t });
+    Object.assign(sim.player, at);
+    reshapeTunnel(sim);
+    return;
+  }
   const left = SHAFT_L;
   const span = SHAFT_W;
   const docked = sim.checkpointPhase === 'active_bridge' || sim.checkpointPhase === 'lab_intro';
@@ -27,9 +46,7 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
     o.fromX = o.fromY = undefined;
   };
 
-  BRIDGE_DECK.x = BRIDGE_DECK.railMin = SHAFT_L;
-  BRIDGE_DECK.railMax = SHAFT_R;
-  BRIDGE_DECK.w = SHAFT_W;
+  fitDeck();
   // Slime in the air and on the ledges belongs to the old measurements.
   resetSlime();
   fx.clearAll();
@@ -51,6 +68,12 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
   for (const pr of sim.worldProps) shift(pr);
   for (const pk of sim.pickups) shift(pk);
   for (const ic of sim.icicles) shift(ic);
+  for (const g of sim.gears) {
+    shift(g);
+    g.midX = across(g.midX);
+    g.midY += lower;
+    if (g.kind === 'rail') g.reach *= k;
+  }
   for (const lt of sim.lanterns) {
     lt.ax = across(lt.ax);
     lt.ay += lower;

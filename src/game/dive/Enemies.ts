@@ -8,7 +8,7 @@ import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import type { Enemy } from '../../world/Entities';
+import { ENEMY_INFO, type Enemy } from '../../world/Entities';
 import { MATTER } from '../../world/Foes';
 import type { GameSimulation } from '../GameSimulation';
 import { updateWreck } from '../boss/Defeat';
@@ -259,7 +259,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         const diff = storyRewards.getDifficulty();
         const heavy = e.type === 'drone' || e.type === 'mech' || e.type === 'beetle' || e.type === 'mimic';
         const hitDmg = Math.round(hitDamage((heavy ? 38 : 30) + (e.elite !== 'none' ? 7 : 0), sim.depth) * diff.enemyDmgMult);
-        damagePlayer(sim, hitDmg, -245);
+        damagePlayer(sim, hitDmg, -245, { by: ENEMY_INFO[e.type].name });
         p.vx = (p.x < e.x ? -1 : 1) * 295;
       }
     }

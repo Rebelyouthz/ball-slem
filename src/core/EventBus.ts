@@ -1,3 +1,4 @@
+import type { Stop } from '../rpg/Lift';
 import type { StatLine } from '../rpg/StatLines';
 import type { RewardChestTier } from '../rpg/catalog/Chests';
 
@@ -35,6 +36,10 @@ export interface GameEvents {
   'reward:claim': RewardShowcasePayload;
   'levelup:draft': { level: number };
   'outpost:arrived': void;
+  /** The story has moved on in the shaft: the id of the step that was finished. */
+  'story:found': { id: string };
+  /** Vex has jumped into the shaft from home. */
+  'home:dive': Stop | null;
 }
 
 type Handler<T> = (payload: T) => void;

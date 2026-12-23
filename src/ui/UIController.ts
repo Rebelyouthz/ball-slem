@@ -1,20 +1,28 @@
 import { sfx } from '../audio/AudioEngine';
 import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
+import { callLift, refreshHome, sayAt } from '../game/home/Home';
+import { arrive } from '../game/side/Run';
 import { input } from '../input/InputManager';
 import { achievements } from '../platform/Achievements';
 import { applySettings } from '../platform/Settings';
 import { SurfaceScene } from '../rendering/SurfaceScene';
+import { liftStop, payLift } from '../rpg/Lift';
 import { rpg } from '../rpg/Progression';
+import { STORY, PEOPLE } from '../rpg/catalog/Story';
+import { chatWith, foundLines, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { buildingDef } from '../rpg/Settlement';
 import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
-import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../rpg/catalog/Chests';
 import { preload } from './Art';
 import { FocusNav } from './FocusNav';
 import { Hud } from './Hud';
+import { HomeHud } from './HomeHud';
+import { readyQuests } from './Claims';
+import { roomOpen } from './LabEconomy';
 import { TouchPad } from './TouchPad';
 import { installIcons } from './Icons';
-import { loot } from './html';
+import { loot, num } from './html';
 import { Paperdoll } from './Paperdoll';
 import { RewardCeremony } from './RewardCeremony';
 import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
@@ -22,17 +30,23 @@ import type { CodexTab, LabTab, Screen, UiHost } from './Screen';
 import { CodexScreen } from './screens/CodexScreen';
 import { setDollCanvas } from './screens/lab/LabView';
 import { LabScreen } from './screens/LabScreen';
+import { HouseScreen } from './screens/HouseScreen';
 import { LevelUpScreen } from './screens/LevelUpScreen';
 import { OutpostScreen } from './screens/OutpostScreen';
 import { ReportKind, ReportScreen } from './screens/ReportScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
-import { readyQuests, TitleScreen } from './screens/TitleScreen';
+import { TalkPlan, TalkScreen } from './screens/TalkScreen';
+import { TitleScreen } from './screens/TitleScreen';
 import { Toasts } from './Toasts';
 import { coach } from './TutorialCoach';
 import { HP } from '../rpg/Vitality';
 
 /** Seconds a screen that opens in the middle of a fight ignores presses meant for the game. */
 const INPUT_GUARD = 0.35;
+/** Seconds at home before the very first talk begins by itself. */
+const HELLO = 1.1;
+/** A save from before the story that got further than this may want to begin again. */
+const OLD_HAND = 250;
 
 /**
  * Runs the interface: one screen at a time, the reward ceremony on top of it, and the HUD when
@@ -46,6 +60,7 @@ export class UIController implements UiHost {
   readonly doll: Paperdoll;
 
   private hud: Hud;
+  private homeHud: HomeHud;
   private pad: TouchPad;
   private ceremony: RewardCeremony;
   private title: TitleScreen;
@@ -55,6 +70,8 @@ export class UIController implements UiHost {
   private levelUp: LevelUpScreen;
   private outpost: OutpostScreen;
   private report: ReportScreen;
+  private talk: TalkScreen;
+  private house: HouseScreen;
 
   private current: Screen | null = null;
   private returnTo: Screen | null = null;
@@ -71,6 +88,7 @@ export class UIController implements UiHost {
     setDollCanvas(dollCanvas);
     this.doll = new Paperdoll(dollCanvas);
     this.hud = new Hud(sim);
+    this.homeHud = new HomeHud(sim);
     this.pad = new TouchPad(sim);
     this.ceremony = new RewardCeremony(() => this.afterCeremony());
     this.title = new TitleScreen(this, 'title-screen');
@@ -82,9 +100,11 @@ export class UIController implements UiHost {
     this.report = new ReportScreen(this, {
       resume: () => this.togglePause(),
       endless: () => this.continueEndlessMode(),
-      home: () => this.openLabFromGameOver(),
+      home: () => this.openHome(),
       restart: () => this.startRun(false),
     });
+    this.talk = new TalkScreen(this);
+    this.house = new HouseScreen(this, () => this.closeRunScreen());
   }
 
   init(): void {
@@ -106,9 +126,6 @@ export class UIController implements UiHost {
     });
     this.listen();
     this.openTitle();
-    window.setTimeout(() => {
-      if (this.current === this.title && saveStore.data.runsPlayed === 0) coach.tryTrigger('tut_title_welcome');
-    }, 700);
     // Pictures the first dive needs, so no chest or card opens on an empty frame.
     window.setTimeout(() => preload(['chest_wood', 'chest_wood_open', 'cur_gold', 'cur_gems', 'cur_key', 'cur_hp', 'k1', 'e1', 'b1', 'v1']), 1500);
   }
@@ -130,6 +147,14 @@ export class UIController implements UiHost {
     bus.on('outpost:arrived', () => this.enqueueRunScreen({ kind: 'outpost' }));
     bus.on('screen:changed', ({ top }) => {
       if (top === 'gameover' || top === 'victory') this.enqueueRunScreen({ kind: 'end', result: top });
+    });
+    bus.on('story:found', ({ id }) => this.enqueueRunScreen({ kind: 'talk', id }));
+    bus.on('home:dive', (stop) => {
+      coach.completeCurrent(false);
+      this.beginRun();
+      if (stop) this.sim.rideDown(stop);
+      else this.sim.startRun();
+      this.hud.sync();
     });
     bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
     achievements.onUnlock = (def) => {
@@ -157,7 +182,7 @@ export class UIController implements UiHost {
     this.current = screen;
     this.age = 0;
     screen.paint();
-    screen.el.classList.add('show');
+    screen.show();
     this.nav.enter(screen.el, screen.startFocus());
     document.documentElement.classList.toggle('menu-open', screen.opaque);
   }
@@ -166,7 +191,7 @@ export class UIController implements UiHost {
     coach.leaveMenu();
     if (!this.current) return;
     this.current.leave();
-    this.current.el.classList.remove('show');
+    this.current.hide();
     this.current = null;
     this.nav.enter(null);
     document.documentElement.classList.remove('menu-open');
@@ -179,19 +204,46 @@ export class UIController implements UiHost {
 
   openTitle(): void {
     this.resetRunFlow();
+    this.sim.leaveHome();
     this.sim.mode = 'title';
     this.hud.show(false);
-    this.scene.setView('title');
+    this.homeHud.show(false);
+    this.scene.settle();
     this.scene.setLevels(saveStore.data.settlement);
     this.scene.vex.sync();
     this.showSurface(true);
     this.open(this.title);
   }
 
-  openLab(tab: LabTab = 'base'): void {
-    if (saveStore.data.runsPlayed === 0) {
-      this.refuse('Basen öppnar efter ditt första dyk');
-      coach.tryTrigger('tut_title_welcome');
+  /** Home to Randen: out of a dive, in from the title, or out of one of the houses. */
+  openHome(): void {
+    if (this.diving) return;
+    const { sim } = this;
+    sfx.init();
+    if (sim.home) {
+      this.close();
+      refreshHome(sim);
+      this.syncRunMode();
+      return;
+    }
+    const cause = sim.mode === 'gameover' ? sim.lastHurt : null;
+    coach.completeCurrent(false);
+    this.resetRunFlow();
+    this.title.el.classList.remove('is-leaving');
+    this.close();
+    this.showSurface(false);
+    this.hud.reset();
+    this.hud.show(false);
+    this.homeHud.show(true);
+    input.clearPresses();
+    sim.goHome();
+    arrive(sim);
+    if (cause !== null && !talkWaiting()) sayAt(sim, 'kaelen', wakeLine(cause, saveStore.data.runsPlayed));
+  }
+
+  openLab(tab: LabTab): void {
+    if (!roomOpen(tab)) {
+      this.refuse('Det rummet finns i ett hus som inte är byggt än');
       return;
     }
     if (this.current === this.lab) {
@@ -199,8 +251,6 @@ export class UIController implements UiHost {
       return;
     }
     this.close();
-    this.sim.mode = 'title';
-    this.hud.show(false);
     this.doll.sync();
     this.lab.setTab(tab);
     this.open(this.lab);
@@ -248,6 +298,7 @@ export class UIController implements UiHost {
     sfx.init();
     const go = () => {
       this.diving = false;
+      this.homeHud.show(false);
       this.beginRun();
       this.sim.startRun(undefined, daily);
       this.hud.sync();
@@ -274,12 +325,17 @@ export class UIController implements UiHost {
     this.title.el.classList.remove('is-leaving');
     this.close();
     this.showSurface(false);
+    this.homeHud.show(false);
     this.hud.reset();
     this.hud.show(true);
     input.clearPresses();
   }
 
   togglePause(): void {
+    if (this.sim.home) {
+      if (!this.isScreenOpen()) this.openTitle();
+      return;
+    }
     if (this.sim.mode === 'playing' && !this.isScreenOpen()) {
       this.openReport('pause');
       this.syncRunMode();
@@ -290,7 +346,7 @@ export class UIController implements UiHost {
 
   /** The phone was turned in the middle of a dive. The thumbs have to find their places first. */
   screenTurned(): void {
-    if (this.sim.mode === 'playing' && !this.isScreenOpen()) this.togglePause();
+    if (this.sim.mode === 'playing' && !this.sim.home && !this.isScreenOpen()) this.togglePause();
   }
 
   continueEndlessMode(): void {
@@ -301,13 +357,80 @@ export class UIController implements UiHost {
     this.hud.sync();
   }
 
-  openLabFromGameOver(): void {
-    this.resetRunFlow();
-    // Go straight to the room where something is waiting.
-    const rewards =
-      DAILY_LOGIN_REWARDS.some((x) => storyRewards.canClaimLoginDay(x.day)) ||
-      MILESTONE_CHEST_NODES.some((m) => storyRewards.canClaimMilestone(m.id));
-    this.openLab(rewards ? 'rewards' : readyQuests() > 0 ? 'story' : 'base');
+  // ---------------------------------------------------------------- At home
+  /** The one button at home: talk, build, walk in or read, whatever is closest. */
+  private useSpot(): void {
+    const near = this.sim.home?.near;
+    if (!near || this.sim.passage) return;
+    sfx.init();
+    input.clearPresses();
+    if (near.kind === 'person') {
+      const talk = near.who === this.sim.home!.caller ? talkWaiting() : null;
+      if (talk) return this.holdTalk(talk);
+      const [line] = chatWith(near.who);
+      if (!line) return;
+      sayAt(this.sim, near.who, line[1]);
+      sfx.playVoiceComms(near.who === 'ripper' ? 'ripper' : 'kaelen');
+      return;
+    }
+    if (near.kind === 'lift') {
+      const stop = liftStop();
+      if (!stop) return;
+      if (!payLift(stop)) return this.refuse(`Hissen eldar med guld. ${num(stop.fare - saveStore.data.gold)} till, så går den.`);
+      callLift(this.sim, stop);
+      return;
+    }
+    sfx.playUiMove();
+    if (near.kind === 'board') {
+      const quests = readyQuests();
+      this.openLab(!quests && storyRewards.countTotalUnclaimedRewards() ? 'rewards' : 'story');
+      return;
+    }
+    this.house.prepare(near.id);
+    this.open(this.house);
+    this.syncRunMode();
+  }
+
+  private openTalk(plan: TalkPlan): void {
+    this.talk.prepare(plan);
+    this.open(this.talk);
+    this.syncRunMode();
+  }
+
+  private holdTalk(talk: { id: string; lines: TalkPlan['lines'] }): void {
+    const d = saveStore.data;
+    const done = () => {
+      talkHeld(talk.id);
+      this.closeRunScreen();
+      refreshHome(this.sim);
+      if (talk.id === 'intro') {
+        coach.tryTrigger('tut_lab_move_jump');
+        coach.tryTrigger('tut_home_pit');
+      }
+      const house = STORY.find((s) => s.id === talk.id)?.house;
+      if (house) this.toasts.push({ title: `${buildingDef(house).name} går att bygga`, body: 'Huset står här i Randen.', art: `bld_${house}`, color: buildingDef(house).color, seconds: 4.4 });
+    };
+    // Somebody who played before there was a story chooses: the whole of it, or everything they own.
+    if (talk.id === 'intro' && d.runsPlayed > 0 && d.bestDepth > OLD_HAND) {
+      this.openTalk({
+        lines: [...talk.lines, ['kaelen', 'En sak till. Du bär på mycket från förr. Ska vi börja om från noll, som det är tänkt, eller behåller du allt? Det gamla sparas, så du kan ångra dig i Inställningar.']],
+        answers: [
+          { label: 'Börja om från noll', pick: () => this.startOver() },
+          { label: 'Behåll allt', pick: () => {} },
+        ],
+        done,
+      });
+    } else this.openTalk({ lines: talk.lines, done });
+  }
+
+  private startOver(): void {
+    saveStore.startOver();
+    achievements.clearSuspendedRun();
+    talkHeld('intro');
+    rpg.reset();
+    this.sim.goHome();
+    arrive(this.sim);
+    this.toasts.push({ title: 'Ett nytt försök', body: 'Den gamla sparfilen finns kvar i Inställningar.', art: 'set_help', seconds: 4.6 });
   }
 
   private openReport(kind: ReportKind): void {
@@ -327,7 +450,8 @@ export class UIController implements UiHost {
     while (!this.isScreenOpen()) {
       const next = this.runScreens.next();
       if (!next) break;
-      if (next.kind === 'reward') this.showRewardShowcase(next.payload);
+      if (next.kind === 'talk') this.openTalk({ lines: foundLines(next.id), done: () => this.stepDone(next.id) });
+      else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {
         this.open(this.outpost);
@@ -335,6 +459,16 @@ export class UIController implements UiHost {
       } else this.openReport(next.result);
     }
     this.syncRunMode();
+  }
+
+  /** What the find was worth, once everybody has said what they wanted. */
+  private stepDone(id: string): void {
+    const step = STORY.find((s) => s.id === id);
+    if (step) {
+      const who = step.who ? `${PEOPLE[step.who].name} är på väg hem.` : 'Den är på väg hem i rörposten.';
+      this.toasts.push({ title: step.title, body: step.door ? `${who} Du är helt läkt.` : '', art: step.door?.item ?? 'record', color: '#ffcb52', aside: loot(step.gold, step.shards), seconds: 5 });
+    }
+    this.closeRunScreen();
   }
 
   private openLevelUp(level: number): void {
@@ -372,9 +506,10 @@ export class UIController implements UiHost {
     if (mode === this.sim.mode) return;
     this.sim.mode = mode;
     if (mode === 'playing') {
+      input.clearPresses();
+      if (this.sim.home) return;
       this.sim.player.invulnTimer = Math.max(this.sim.player.invulnTimer, 0.85);
       this.sim.slowMoTimer = Math.max(this.sim.slowMoTimer, 0.28);
-      input.clearPresses();
     }
   }
 
@@ -408,8 +543,12 @@ export class UIController implements UiHost {
       if (this.scene.pokeVex(e.clientX, e.clientY)) sfx.playJump(1.2);
       return;
     }
-    if (el.dataset.act === 'pause') {
+    if (el.dataset.act === 'pause' || el.dataset.act === 'menu') {
       this.togglePause();
+      return;
+    }
+    if (el.dataset.act === 'use') {
+      if (!this.current) this.useSpot();
       return;
     }
     if (!this.current?.el.contains(el)) return;
@@ -437,6 +576,7 @@ export class UIController implements UiHost {
       this.current?.update(rawDt);
     } else if (this.sim.mode === 'playing') {
       if (input.consumePress('pause')) this.togglePause();
+      else if (this.sim.home) this.atHome();
       else this.hud.update(rawDt);
     }
 
@@ -444,6 +584,13 @@ export class UIController implements UiHost {
       this.scene.update(rawDt);
       this.scene.render();
     }
+  }
+
+  private atHome(): void {
+    this.homeHud.update();
+    const talk = this.sim.home!.awake > HELLO && !this.sim.passage ? talkWaiting() : null;
+    if (talk?.id === 'intro') this.holdTalk(talk);
+    else if (input.consumePress('interact')) this.useSpot();
   }
 
   private navigate(screen: Screen): void {

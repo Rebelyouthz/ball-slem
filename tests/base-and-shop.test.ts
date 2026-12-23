@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveStore } from '../src/rpg/SaveStore';
+import { STORY } from '../src/rpg/catalog/Story';
 import { META_UPGRADES } from '../src/rpg/catalog/MetaUpgrades';
 import { BUILDINGS, BUILDING_MAX_LEVEL } from '../src/rpg/Settlement';
-import { baseProgress, build, buildingOffer, buyMeta, metaOffer, shortfall, useImplant } from '../src/ui/LabEconomy';
+import { build, buildingOffer, layGold, buyMeta, metaOffer, roomOpen, shortfall, useImplant } from '../src/ui/LabEconomy';
 import { slimeware } from '../src/slimeware/SlimewareSystem';
 import { navScore } from '../src/ui/FocusNav';
 
@@ -21,7 +22,7 @@ beforeEach(() => {
     removeItem: (k: string) => disk.delete(k),
   });
   vi.stubGlobal('window', {});
-  Object.assign(saveStore.data, { gold: 0, coreShards: 0, settlement: {}, metaLevels: {} });
+  Object.assign(saveStore.data, { gold: 0, coreShards: 0, settlement: {}, laid: {}, metaLevels: {}, story: { step: STORY.length, told: [], chats: {} } });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -41,13 +42,43 @@ describe('building the base', () => {
     expect(buildingOffer(id).action).toBe('none');
     expect(build(id).ok).toBe(false);
     expect(saveStore.data.gold).toBe(5);
-    expect(baseProgress().built).toBe(BUILDING_MAX_LEVEL);
+    expect(roomOpen(BUILDINGS[0].room!)).toBe(true);
   });
 
   it('refuses without enough gold and says how much is missing', () => {
     saveStore.data.gold = BUILDINGS[0].costs[0] - 1;
     expect(build(BUILDINGS[0].id)).toEqual({ ok: false, reason: 'Saknar 1 guld' });
     expect(saveStore.getBuildingLevel(BUILDINGS[0].id)).toBe(0);
+  });
+
+  it('takes what there is, dive by dive, and never more than the price', () => {
+    const { id, costs } = BUILDINGS[0];
+    saveStore.data.gold = costs[0] - 10;
+    expect(layGold(id).ok).toBe(true);
+    expect(saveStore.data.gold).toBe(0);
+    expect(saveStore.getBuildingDone(id)).toBeCloseTo(1 - 10 / costs[0]);
+    expect(buildingOffer(id).price).toEqual({ gold: 10 });
+    expect(layGold(id).ok).toBe(false);
+    saveStore.data.gold = 25;
+    // Enough for the rest of it: that is building, not laying down.
+    expect(layGold(id).ok).toBe(false);
+    expect(build(id).ok).toBe(true);
+    expect(saveStore.data.gold).toBe(15);
+    expect(saveStore.getBuildingDone(id)).toBe(0);
+    expect(buildingOffer(id).price).toEqual({ gold: costs[1] });
+  });
+
+  it('waits for whoever lives there, but never takes back what stands', () => {
+    saveStore.data.gold = 9999;
+    saveStore.data.story.step = 0;
+    expect(buildingOffer('forge').action).toBe('blocked');
+    expect(build('forge').ok).toBe(false);
+    expect(layGold('forge').ok).toBe(false);
+    expect(roomOpen('armory')).toBe(false);
+    expect(build('genelab').ok).toBe(true);
+    saveStore.data.settlement = { forge: 1 };
+    expect(build('forge').ok).toBe(true);
+    expect(roomOpen('armory')).toBe(true);
   });
 
   it('has a price for every level of every house', () => {

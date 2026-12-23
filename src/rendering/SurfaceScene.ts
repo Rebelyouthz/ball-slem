@@ -4,8 +4,7 @@ import { drawGlow, flicker } from './GlowSprites';
 import { SlimeActor } from './SlimeActor';
 
 /**
- * The mine mouth: a painted scene brought to life. It is both the title screen's backdrop and
- * the place where the base is built.
+ * The mine mouth: a painted scene brought to life, behind the title screen.
  *
  * The painting shows every building lit. Each one is cut out by a polygon at load time into a
  * dark version (not built yet) and a glow-only version (added on top as it grows), so the
@@ -66,8 +65,6 @@ const PIT = { x: 1190, y: 830, rx: 480, ry: 190 };
 /** The spot on the ring where Vex waits. */
 const PERCH: Point = [1036, 1106];
 
-export type SceneView = 'title' | 'base';
-
 interface View {
   x: number;
   y: number;
@@ -75,29 +72,20 @@ interface View {
   span: number;
 }
 
-const VIEWS: Record<SceneView, View> = {
-  title: { x: 960, y: 612, span: 1920 },
-  base: { x: 1200, y: 420, span: 1490 },
-};
+const VIEW: View = { x: 960, y: 612, span: 1920 };
 
 interface Patch {
   x: number;
   y: number;
   dark: HTMLCanvasElement;
   light: HTMLCanvasElement;
-  path: Path2D;
 }
 
 const PUFFS = 34;
 const MOTES = 60;
 
 /** Upright the painting is far wider than the window, so the camera goes close and picks a part. */
-const UPRIGHT_VIEWS: Record<SceneView, View> = {
-  title: { x: 1082, y: PERCH[1] + 6, span: 640 },
-  base: { x: 1455, y: 300, span: 800 },
-};
-/** How far the camera follows to the house that is looked at. */
-const LEAN = 0.6;
+const UPRIGHT_VIEW: View = { x: 1082, y: PERCH[1] + 6, span: 640 };
 /** A little more than the window, so the picture can sway without showing its edge. */
 const OVERSCAN = 1.025;
 const INK = '#05080b';
@@ -108,11 +96,8 @@ export class SurfaceScene {
   private ready = false;
   private patches = new Map<BuildingId, Patch>();
   private levels: Partial<Record<BuildingId, number>> = {};
-  private built: { id: BuildingId; t: number } | null = null;
-  private highlighted: BuildingId | null = null;
 
-  private cam: View = { ...VIEWS.title };
-  private view: SceneView = 'title';
+  private cam: View = { ...VIEW };
   private pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   private time = 0;
   private dive: { t: number; dur: number; done: () => void } | null = null;
@@ -167,10 +152,10 @@ export class SurfaceScene {
     this.canvas.height = Math.max(1, Math.round(innerHeight * dpr));
   }
 
-  setView(view: SceneView, instant = false): void {
-    this.view = view;
+  /** Back to where the picture starts. */
+  settle(): void {
     this.dive = null;
-    if (instant || this.calm.matches) this.cam = this.target();
+    if (this.calm.matches) this.cam = { ...this.target() };
   }
 
   /** Tells the scene which part of the window is free of panels. */
@@ -184,33 +169,14 @@ export class SurfaceScene {
   }
 
   private target(): View {
-    if (!this.upright) {
-      const v = { ...VIEWS[this.view] };
-      // A phone on its side shows less of the height: look a little lower, so Vex is not cut off.
-      const half = innerHeight / 2 / (Math.max(innerWidth / v.span, innerHeight / 1270) * OVERSCAN);
-      if (this.view === 'title') v.y = Math.max(v.y, PERCH[1] + 26 - half);
-      return v;
-    }
-    const v = { ...UPRIGHT_VIEWS[this.view] };
-    if (this.view === 'base' && this.highlighted) {
-      const [x, y] = SITES[this.highlighted].anchor;
-      v.x += (x - v.x) * LEAN;
-      v.y += (y + 60 - v.y) * LEAN;
-    }
-    return v;
+    if (this.upright) return UPRIGHT_VIEW;
+    // A phone on its side shows less of the height: look a little lower, so Vex is not cut off.
+    const half = innerHeight / 2 / (Math.max(innerWidth / VIEW.span, innerHeight / 1270) * OVERSCAN);
+    return { ...VIEW, y: Math.max(VIEW.y, PERCH[1] + 26 - half) };
   }
 
   setLevels(levels: Partial<Record<BuildingId, number>>): void {
     this.levels = { ...levels };
-  }
-
-  highlight(id: BuildingId | null): void {
-    this.highlighted = id;
-  }
-
-  /** Plays the construction burst on a building that just went up a level. */
-  celebrateBuild(id: BuildingId): void {
-    this.built = { id, t: 0 };
   }
 
   /** Vex jumps into the shaft and the camera follows. Calls back when the screen is dark. */
@@ -237,13 +203,6 @@ export class SurfaceScene {
     return true;
   }
 
-  /** Page position (CSS px) of a building's sign. */
-  anchorOf(id: BuildingId): { x: number; y: number } {
-    const [x, y] = SITES[id].anchor;
-    const css = innerWidth / this.canvas.width;
-    return { x: (x * this.scale + this.originX) * css, y: (y * this.scale + this.originY) * css };
-  }
-
   update(dt: number): void {
     this.time += dt;
     const target = this.target();
@@ -253,8 +212,6 @@ export class SurfaceScene {
     this.cam.span += (target.span - this.cam.span) * ease;
     this.pointer.sx += (this.pointer.x - this.pointer.sx) * (1 - Math.exp(-dt * 3));
     this.pointer.sy += (this.pointer.y - this.pointer.sy) * (1 - Math.exp(-dt * 3));
-
-    if (this.built && (this.built.t += dt) > 1.6) this.built = null;
 
     for (let i = 0; i < PUFFS; i++) {
       const o = i * 5;
@@ -283,7 +240,7 @@ export class SurfaceScene {
         const done = this.dive.done;
         this.dive = null;
         done();
-        this.cam = this.target();
+        this.cam = { ...this.target() };
       }
     }
   }
@@ -331,10 +288,9 @@ export class SurfaceScene {
     this.scale = scale;
     this.originX = w / 2 - x * scale;
     if (upright) {
-      // Vex stands on the lower edge of the free part, the houses in the middle of it. During the
-      // jump the pit moves to the middle of the window.
-      const { top, bottom } = this.open;
-      const at = (this.view === 'title' ? bottom - 10 : (top + bottom) / 2) * css;
+      // Vex stands on the lower edge of the free part. During the jump the pit moves to the middle
+      // of the window.
+      const at = (this.open.bottom - 10) * css;
       const lands = at + (h / 2 - at) * Math.min(1, diveP * 1.4);
       this.originY = Math.min(0, lands - y * scale);
     } else {
@@ -397,8 +353,7 @@ export class SurfaceScene {
       ctx.setTransform(scale, 0, 0, scale, this.originX, this.originY);
     }
 
-    if (this.view === 'title' || this.dive) this.drawVex(ctx, diveP);
-    if (this.built) this.drawBuildBurst(ctx, this.built.id, this.built.t);
+    this.drawVex(ctx, diveP);
 
     if (diveP > 0.35) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -486,7 +441,7 @@ export class SurfaceScene {
         light.data[i + 2] = b;
         light.data[i + 3] = warm * 255;
       }
-      this.patches.set(def.id, { x, y, dark: bake(dark), light: bake(light), path });
+      this.patches.set(def.id, { x, y, dark: bake(dark), light: bake(light) });
     }
   }
 
@@ -508,38 +463,6 @@ export class SurfaceScene {
         drawGlow(ctx, '#ffae52', ax, ay + 46, 80 + level * 26, 0.05 + level * 0.055);
         ctx.globalCompositeOperation = 'source-over';
         this.drawUpgrades(ctx, def.id, level, def.color);
-      }
-
-      const focus = this.highlighted === def.id;
-      if (this.view === 'base' && (level === 0 || focus)) {
-        ctx.save();
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = focus ? 2.4 : 1.3;
-        ctx.strokeStyle = focus ? def.color : 'rgba(95,217,245,0.6)';
-        if (level === 0) {
-          ctx.setLineDash([9, 6]);
-          ctx.lineDashOffset = -this.time * 14;
-          ctx.save();
-          ctx.clip(patch.path);
-          // Blueprint scan rolling over a building that is not built yet.
-          const span = patch.dark.height + 60;
-          const sy = patch.y + ((this.time * 46 + seed * 90) % span) - 30;
-          const g = ctx.createLinearGradient(0, sy - 34, 0, sy);
-          g.addColorStop(0, 'rgba(95,217,245,0)');
-          g.addColorStop(1, `rgba(95,217,245,${focus ? 0.42 : 0.2})`);
-          ctx.fillStyle = g;
-          ctx.fillRect(patch.x, sy - 34, patch.dark.width, 34);
-          ctx.restore();
-        }
-        ctx.globalAlpha = focus ? 0.95 : 0.6 + 0.2 * Math.sin(this.time * 2 + seed);
-        ctx.stroke(patch.path);
-        if (focus) {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.09;
-          ctx.fillStyle = def.color;
-          ctx.fill(patch.path);
-        }
-        ctx.restore();
       }
     }
   }
@@ -680,29 +603,6 @@ export class SurfaceScene {
     ctx.roundRect(x - 12, y - 4, 24, 8, 1.5);
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
-  }
-
-  private drawBuildBurst(ctx: CanvasRenderingContext2D, id: BuildingId, t: number): void {
-    const patch = this.patches.get(id);
-    if (!patch) return;
-    const cx = patch.x + patch.dark.width / 2;
-    const cy = patch.y + patch.dark.height / 2;
-    const p = Math.min(1, t / 1.1);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = Math.pow(1 - p, 2);
-    ctx.fillStyle = '#fff3d0';
-    ctx.fill(patch.path);
-    ctx.globalAlpha = 1;
-    drawGlow(ctx, '#ffc86b', cx, cy, 120 + p * 160, (1 - p) * 0.9);
-    ctx.fillStyle = '#ffd890';
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.399;
-      const d = Math.pow(p, 0.55) * (70 + ((i * 53) % 90));
-      ctx.globalAlpha = 1 - p;
-      ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7 + p * p * 60, 4, 4);
-    }
     ctx.restore();
   }
 }

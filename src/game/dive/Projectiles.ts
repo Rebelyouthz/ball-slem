@@ -21,7 +21,7 @@ import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { addFever, awardGold, gainXP } from './Rewards';
 import type { Stats } from './Types';
 import { fireChainLightning } from './Weapons';
-import { HP } from '../../rpg/Vitality';
+import { hasFilm, heartHeal } from '../../rpg/Vitality';
 
 export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
@@ -186,7 +186,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           fx.spawnText(pj.x, pj.y - 24, `Isstuds x${sim.combo}`, '#67e8f9', 16);
           sim.projectiles.splice(i, 1);
         } else {
-          damagePlayer(sim, pj.dmg, -190);
+          damagePlayer(sim, pj.dmg, -190, { by: 'Ett skott' });
           sim.projectiles.splice(i, 1);
         }
       }
@@ -262,9 +262,12 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         sfx.playCrystalBreak(pk.x);
         fx.spawnText(pk.x, pk.y - 18, amt > 1 ? `+${amt} skärvor` : '+1 skärva', '#c074ff', 16);
       } else if (pk.kind === 'heal') {
-        rpg.heal(HP.pickup);
+        const mends = !hasFilm(rpg.hp);
+        const gain = heartHeal(rpg.hp);
+        rpg.heal(gain);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 16, `+${HP.pickup} HP`, '#fb7185', 16);
+        fx.spawnText(pk.x, pk.y - 16, mends ? `Hinnan är hel, +${gain} HP` : `+${gain} HP`, '#fb7185', 16);
+        if (mends) fx.spawnShockwave(p.x, p.y, '#7dffcf', 110, 0.3);
       } else if (pk.kind === 'chrono') {
         p.chronoFieldTimer = 3.2;
         rpg.addPlasma(45);

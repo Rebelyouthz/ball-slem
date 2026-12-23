@@ -1,4 +1,4 @@
-const NAMES = { new: 'Nybörjare', usual: 'Van spelare', skilled: 'Skicklig spelare' };
+const NAMES = { new: 'Nybörjare', usual: 'Van spelare', skilled: 'Skicklig spelare', expert: 'Expert', diver: 'Bara nedåt' };
 const mid = (a) => {
   const s = [...a].sort((x, y) => x - y);
   return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0;
@@ -30,6 +30,7 @@ export function report(results, { kinds, dives, raw }) {
         hemma: Math.round(avg(span.map((d) => home(d).gold))),
         skärvor: Math.round(avg(span.map((d) => d.run.shards + home(d).shards))),
         köp: +avg(span.map((d) => d.bought.length)).toFixed(1),
+        kap: +avg(now.map((d) => d.story)).toFixed(1),
         gener: pct(avg(now.map((d) => d.owned.genes))),
         hus: pct(avg(now.map((d) => d.owned.houses))),
         implantat: pct(avg(now.map((d) => d.owned.implants))),
@@ -46,6 +47,7 @@ export function report(results, { kinds, dives, raw }) {
     };
     console.log('Första gången:', [240, 350, 800, 1350, 1950, 2550, 3000].map((m) => `${m} m ${first((d) => d.depth >= m)}`).join(' | '));
     console.log('Boss fälld:', [1, 2, 3, 4, 5, 6].map((b) => `${b}: ${first((d) => d.bosses >= b)}`).join(' | '));
+    console.log('Kapitel klart:', [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `${k}: ${first((d) => d.story >= k)}`).join(' | '));
     const src = {};
     for (const l of logs) for (const d of l) {
       src.dyk = (src.dyk ?? 0) + d.run.gold;

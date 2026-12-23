@@ -29,15 +29,17 @@ export class VexTrail {
   }
 
   /** The world moved `dy`, and what hangs in the air moves with it. */
-  update(dt: number, dy: number): void {
+  update(dt: number, dy: number, dx = 0): void {
     this.since += dt;
     for (let i = 0; i < POINTS; i++) {
       this.life[i] = Math.max(0, this.life[i] - dt * 3.4);
       this.y[i] -= dy;
+      this.x[i] -= dx;
     }
     for (let i = 0; i < GHOSTS; i++) {
       this.gl[i] = Math.max(0, this.gl[i] - dt * 3.6);
       this.gy[i] -= dy;
+      this.gx[i] -= dx;
     }
   }
 

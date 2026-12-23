@@ -9,18 +9,22 @@ import { chunkDirector } from '../../world/ChunkGenerator';
 import { approachSpeed, limitToFloor } from '../boss/Arena';
 import { buildRoom, hurryOf, scrollRooms } from '../rooms/Rooms';
 import type { GameSimulation } from '../GameSimulation';
+import { scrollTunnel } from '../side/Run';
 import { CATCH_UP } from '../Gravity';
 import { triggerCheckpointBridge } from './Checkpoints';
 
 /** How fast the saws come, in px per second, before the difficulty mode. */
 export function scrollAt(depth: number): number {
-  const pace = 46 + Math.min(290, depth * 0.105 + Math.pow(depth / 950, 1.48) * 13);
+  // Steeply down to a thousand metres. From there Vex and the bosses do the rest, but the saws never stop gaining.
+  const d = Math.min(depth, 1000);
+  const pace = 46 + d * 0.105 + Math.pow(d / 950, 1.48) * 13 + (Math.min(depth, 3000) - d) * 0.055 + Math.max(0, depth - 3000) * 0.06;
   // A wide shaft has more ways down in every row, so there the saws have to hurry more.
   return UPRIGHT ? pace : pace * 1.16;
 }
 
 /** The shaft moves up past Vex: the saw ceiling sets the pace, and falling fast catches up. */
 export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number): void {
+  if (sim.side) return scrollTunnel(sim, sim.side, dt, worldScale);
   const p = sim.player;
   if (sim.crusherGraceTimer > 0) sim.crusherGraceTimer -= dt;
 
@@ -76,6 +80,10 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     for (const pr of sim.worldProps) pr.y -= worldStep;
     for (const ic of sim.icicles) ic.y -= worldStep;
     for (const sc of sim.secrets) sc.y -= worldStep;
+    for (const g of sim.gears) {
+      g.y -= worldStep;
+      g.midY -= worldStep;
+    }
     scrollRooms(sim, worldStep);
     for (const lt of sim.lanterns) lt.ay -= worldStep;
     for (const pk of sim.pickups) pk.y -= worldStep;
@@ -130,7 +138,8 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
         sim.pickups,
         sim.enemies,
         sim.secrets,
-        sim.icicles
+        sim.icicles,
+        sim.gears
       );
     }
   }

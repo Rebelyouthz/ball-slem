@@ -1,4 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
+import { BUILDINGS } from '../../rpg/Settlement';
+import { talkWaiting } from '../../rpg/Story';
+import { buildingOffer } from '../LabEconomy';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
@@ -52,8 +55,9 @@ export class ReportScreen extends Screen {
             : `Rekordet är ${num(saveStore.data.bestDepth)} m. Allt du hittat följde med hem.`;
 
     const notes: string[] = [];
-    if (kind !== 'pause' && saveStore.data.runsPlayed === 1) notes.push(`${art('tab_base')}<span><b>Basen är öppen.</b> Bygg hus, köp uppgraderingar och hämta kistor.</span>`);
-    if (kind !== 'pause' && waiting) notes.push(`${art('chest_gold')}<span><b>${waiting} ${waiting === 1 ? 'belöning' : 'belöningar'}</b> väntar i basen.</span>`);
+    if (kind !== 'pause' && talkWaiting()) notes.push(`${art('npc_kaelen')}<span><b>Någon hemma</b> har något att berätta.</span>`);
+    else if (kind !== 'pause' && BUILDINGS.some((b) => buildingOffer(b.id).price && buildingOffer(b.id).affordable)) notes.push(`${art('tab_base')}<span>Guldet räcker till att <b>bygga hemma i Randen</b>.</span>`);
+    if (kind !== 'pause' && waiting) notes.push(`${art('chest_gold')}<span><b>${waiting} ${waiting === 1 ? 'belöning' : 'belöningar'}</b> väntar vid anslagstavlan.</span>`);
     for (const name of rpg.runBlueprintsFound) notes.push(`${art('blueprint')}<span>Ny ritning: <b>${name}</b></span>`);
     for (const c of rpg.runContractsDone) notes.push(`${art('contract')}<span>Kontrakt klart: <b>${c.title}</b></span>`);
 
@@ -88,10 +92,10 @@ export class ReportScreen extends Screen {
     const b = (act: string, cls: string, label: string, ico: Parameters<typeof icon>[0], id = '') =>
       `<button type="button" class="btn ${cls}"${id ? ` id="${id}"` : ''} data-act="${act}" data-nav="${act}">${icon(ico)}<span>${label}</span></button>`;
     if (this.kind === 'pause') {
-      return `${b('settings', '', 'Inställningar', 'settings')}${b('restart', '', 'Börja om', 'reroll')}${b('title', '', 'Avsluta', 'home')}${b('resume', 'btn--go', 'Fortsätt', 'play')}`;
+      return `${b('settings', '', 'Inställningar', 'settings')}${b('restart', '', 'Börja om', 'reroll')}${b('title', '', 'Åk hem', 'home')}${b('resume', 'btn--go', 'Fortsätt', 'play')}`;
     }
-    if (this.kind === 'victory') return `${b('home', '', 'Till basen', 'home', 'btn-go-lab')}${b('endless', 'btn--go', 'Fortsätt neråt', 'down')}`;
-    return `${b('restart', '', 'Dyk igen', 'reroll')}${b('home', 'btn--go', 'Till basen', 'home', 'btn-go-lab')}`;
+    if (this.kind === 'victory') return `${b('home', '', 'Hem', 'home', 'btn-go-lab')}${b('endless', 'btn--go', 'Fortsätt neråt', 'down')}`;
+    return `${b('restart', '', 'Dyk igen', 'reroll')}${b('home', 'btn--go', 'Hem till Randen', 'home', 'btn-go-lab')}`;
   }
 
   act(act: string): void {
@@ -108,7 +112,7 @@ export class ReportScreen extends Screen {
         body: saved ? `Du kan fortsätta från utposten på ${num(saved.depth)} m.` : 'Guld och skärvor är sparade.',
         art: 'tab_base',
       });
-      this.host.openTitle();
+      this.host.openHome();
     }
   }
 

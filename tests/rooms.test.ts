@@ -32,6 +32,8 @@ function emptyDive(seed: string): GameSimulation {
   sim.nextBossRosterIdx = BOSS_ROSTER.length;
   sim.nextEndlessBossDepth = 1e9;
   sim.passedBestRecordThisRun = true;
+  // The story has doors of its own, see `story.test.ts`.
+  sim.storyAt = Infinity;
   return sim;
 }
 
@@ -170,7 +172,7 @@ describe('rooms on the way down', () => {
 
   it('come regularly, in a mixed order, and never where an outpost or a boss needs the room', () => {
     setStage(LYING);
-    const seen = { fork: 0, vault: 0, stall: 0 };
+    const seen = { fork: 0, vault: 0, stall: 0, door: 0 };
     const sim = emptyDive('order');
     const stops = [240, 350, 600, 800, 1000, 1350];
     for (let depth = 0; depth < 1340; depth += 4) {
@@ -178,13 +180,14 @@ describe('rooms on the way down', () => {
       sim.nextCheckpointDepth = stops.find((d) => d > depth) ?? 1e9;
       const y = stage.H + 300;
       const at = depth + (y - stage.DEPTH_LINE) / 26;
-      const before = [sim.rooms.forks.length, sim.rooms.vaults.length, sim.rooms.stalls.length];
+      const before = [sim.rooms.forks.length, sim.rooms.vaults.length, sim.rooms.stalls.length, sim.rooms.doors.length];
       const end = buildRoom(sim, y);
       if (end === null) continue;
       if (sim.nextCheckpointDepth > at) expect(at + (end - y) / 26).toBeLessThan(sim.nextCheckpointDepth);
       if (sim.rooms.forks.length > before[0]) seen.fork++;
       if (sim.rooms.vaults.length > before[1]) seen.vault++;
       if (sim.rooms.stalls.length > before[2]) seen.stall++;
+      if (sim.rooms.doors.length > before[3]) seen.door++;
       // What was built stays where it is in this test, so it is taken away again.
       sim.platforms = [];
     }

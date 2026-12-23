@@ -25,6 +25,8 @@ function reach(tier: number, seed = `B${tier}`): GameSimulation {
   sim.nextBossRosterIdx = tier;
   sim.nextCheckpointDepth = 1e9;
   sim.passedBestRecordThisRun = true;
+  // This pilot knows bosses, not tunnels.
+  sim.storyAt = Infinity;
   return sim;
 }
 
@@ -37,7 +39,7 @@ function until(sim: GameSimulation, done: () => boolean, seconds: number, step?:
     step?.();
     sim.fixedUpdate(STEP);
   }
-  throw new Error(`gave up after ${seconds} s in stage ${sim.arena?.stage}`);
+  throw new Error(`gave up after ${seconds} s in stage ${sim.arena?.stage}, ${sim.mode}, ${sim.side ? 'in a tunnel' : 'in the shaft'}, ${Math.round(sim.depth)} m`);
 }
 
 describe('boss arenas', () => {
@@ -94,6 +96,7 @@ describe('boss arenas', () => {
   it('can all be won by a player who knows the game, and the dive goes on below', () => {
     for (let tier = 0; tier < BOSS_ROSTER.length; tier++) {
       const sim = reach(tier);
+      sim.rooms.nextAt = 1e9;
       const pilot = new Pilot(sim, HABITS.skilled, mulberry(tier + 1));
       pilot.rest();
       until(sim, () => sim.arena?.stage === 'fight', 40, () => pilot.play(STEP));

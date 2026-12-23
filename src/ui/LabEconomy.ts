@@ -5,7 +5,8 @@ import { saveStore } from '../rpg/SaveStore';
 import { META_UPGRADES, MetaUpgradeDef } from '../rpg/catalog/MetaUpgrades';
 import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
 import { compareImplantStats, getClassStatLines } from '../rpg/StatLines';
-import { BUILDING_MAX_LEVEL, BUILDINGS, BuildingId } from '../rpg/Settlement';
+import { BuildingRoom, BUILDINGS, BuildingId } from '../rpg/Settlement';
+import { houseOpen, stepOf } from '../rpg/Story';
 import { IMPLANT_CATALOG, ImplantDef, RARITY_LABELS, SLOT_LABELS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
 
@@ -76,7 +77,7 @@ export function buyMeta(id: string): Outcome {
 
 // ---------------------------------------------------------------- Implants and weapons
 function unlockPrice(def: ImplantDef): Price {
-  return { shards: Math.max(28, Math.round(def.costGems * 2.2)) };
+  return { shards: Math.max(30, Math.round(def.costGems * 2.8)) };
 }
 
 function upgradePrice(def: ImplantDef): Price {
@@ -243,15 +244,24 @@ export function useSpecies(id: string): Outcome {
 
 // ---------------------------------------------------------------- The base
 export function buildingOffer(id: BuildingId): Offer {
+  if (!houseOpen(id)) return { action: 'blocked', label: 'Låst', affordable: false };
   const level = saveStore.getBuildingLevel(id);
   const cost = saveStore.getBuildingCost(id);
   if (cost === null) return { action: 'none', label: 'Färdigbyggd', affordable: true };
   const price = { gold: cost };
-  return { action: 'upgrade', label: level === 0 ? 'Bygg' : `Bygg ut till nivå ${level + 1}`, price, affordable: canPay(price) };
+  const label = saveStore.getBuildingDone(id) > 0 ? 'Bygg klart' : level === 0 ? 'Bygg' : `Bygg ut till nivå ${level + 1}`;
+  return { action: 'upgrade', label, price, affordable: canPay(price) };
+}
+
+/** Not enough for the whole of it: what there is goes into the walls, so every dive leaves a mark. */
+export function layGold(id: BuildingId): Outcome {
+  if (!houseOpen(id)) return fail(stepOf(id)?.goal ?? 'Låst');
+  return saveStore.layGold(id) ? { ok: true } : fail('Inget guld kvar');
 }
 
 export function build(id: BuildingId): Outcome {
   const offer = buildingOffer(id);
+  if (offer.action === 'blocked') return fail(stepOf(id)?.goal ?? offer.label);
   if (offer.action === 'none') return fail(offer.label);
   if (!offer.affordable) return fail(shortfall(offer.price!));
   if (!saveStore.upgradeBuilding(id)) return fail('');
@@ -259,11 +269,10 @@ export function build(id: BuildingId): Outcome {
   return { ok: true };
 }
 
-export function baseProgress(): { built: number; total: number } {
-  return {
-    built: BUILDINGS.reduce((n, b) => n + saveStore.getBuildingLevel(b.id), 0),
-    total: BUILDINGS.length * BUILDING_MAX_LEVEL,
-  };
+/** The rooms are in the houses, so a house has to stand before its room can be used. */
+export function roomOpen(room: BuildingRoom | 'story' | 'rewards'): boolean {
+  if (room === 'story' || room === 'rewards') return true;
+  return BUILDINGS.some((b) => b.room === room && saveStore.getBuildingLevel(b.id) > 0);
 }
 
 /** How many things in each room could be bought right now. Drives the dots on the tabs. */

@@ -1,8 +1,15 @@
 import type { LootLine, RewardShowcasePayload } from '../core/EventBus';
 import { ACHIEVEMENTS } from '../platform/Achievements';
+import { saveStore } from '../rpg/SaveStore';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES, RewardChestTier } from '../rpg/catalog/Chests';
 import { IMPLANT_CATALOG } from '../slimeware/Implants';
+
+/** Quests whose chest can be opened. */
+export function readyQuests(): number {
+  if (saveStore.data.runsPlayed < 1) return 0;
+  return [storyRewards.getActiveMainQuest(), ...storyRewards.getActiveSideQuests()].filter((q) => q && storyRewards.isQuestReadyToClaim(q)).length;
+}
 
 /** Hands out quest, login, depth and trophy rewards and describes them for the reward screen. */
 export const CHEST_COLOR: Record<RewardChestTier, string> = {

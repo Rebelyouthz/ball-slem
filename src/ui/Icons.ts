@@ -22,6 +22,8 @@ const SYMBOLS = {
   pause: `<rect x="5.4" y="4" width="4.6" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4.6" height="16" rx="1" fill="currentColor"/>`,
   back: `<path d="M14.6 4.4L7 12l7.6 7.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"/>`,
   next: `<path d="M9.4 4.4L17 12l-7.6 7.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"/>`,
+  close: `<path d="M5.4 5.4l13.2 13.2M18.6 5.4L5.4 18.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/>`,
+  talk: `<path d="M3 4.4h18v11.8h-8.2L7.4 21v-4.800H3z" fill="currentColor"/><path d="M7 8.600h10M7 12h6.400" stroke="#0a1015" stroke-width="1.800"/>`,
   up: `<path d="M12 5l8 10.6h-5V20H9v-4.4H4z" fill="currentColor"/>`,
   down: `<path d="M12 19L4 8.4h5V4h6v4.4h5z" fill="currentColor"/>`,
   dot: `<rect x="8.6" y="8.6" width="6.8" height="6.8" transform="rotate(45 12 12)" fill="currentColor"/>`,

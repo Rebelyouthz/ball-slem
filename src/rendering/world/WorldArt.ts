@@ -51,6 +51,10 @@ const WORLD = [
   'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler',
   'hz_icicle', 'bx_0', 'bx_1', 'bx_2', 'bx_3', 'bx_3_arm', 'bx_4', 'bx_4_wing', 'bx_5', 'bx_5_arm',
   'dv_weight', 'dv_icicle', 'dv_barrel', 'dv_vent', 'dv_mirror', 'dv_coil', 'sr_door', 'sr_rune', 'sh_keeper', 'sh_stand',
+  'gear', 'sd_door', 'sd_hook', 'sd_tube', 'zone-tunnel', 'zone-surface',
+  'hs_clinic', 'hs_forge', 'hs_genelab', 'hs_pods', 'hs_radio', 'hs_refinery', 'hs_vault', 'hs_tower', 'hs_lift',
+  'nb_kaelen', 'nb_ripper', 'nb_smith', 'nb_radio', 'nb_engineer',
+  'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code',
   'pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5',
 ] as const;
 

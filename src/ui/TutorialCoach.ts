@@ -5,7 +5,6 @@ import { art } from './Art';
 import { key } from './html';
 
 export type TutorialStepId =
-  | 'tut_title_welcome'
   | 'tut_lab_move_jump'
   | 'tut_lab_fire_recoil'
   | 'tut_lab_dash'
@@ -19,7 +18,11 @@ export type TutorialStepId =
   | 'tut_lab_ripper_tab'
   | 'tut_shaft_grapple_slam'
   | 'tut_shaft_beetle'
-  | 'tut_shaft_secret';
+  | 'tut_shaft_landing'
+  | 'tut_shaft_gear'
+  | 'tut_shaft_secret'
+  | 'tut_home_pit'
+  | 'tut_shaft_door';
 
 interface Step {
   title: string;
@@ -33,14 +36,6 @@ interface Step {
 }
 
 const STEPS: Record<TutorialStepId, Step> = {
-  tut_title_welcome: {
-    title: 'Välkommen till schaktet',
-    art: 'npc_kaelen',
-    target: '#btn-title-start',
-    min: 0.4,
-    max: 30,
-    text: () => 'Dyk neråt innan sågtaket hinner ikapp. Guld och skärvor får du behålla även när dyket tar slut.',
-  },
   tut_lab_move_jump: {
     title: 'Rulla och studsa',
     art: 'npc_kaelen',
@@ -105,7 +100,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     target: '#btn-go-lab',
     min: 0.5,
     max: 30,
-    text: () => 'Bygg ut basen och gör Vex starkare innan nästa dyk.',
+    text: () => 'Allt guld och alla skärvor följer med hem. Bygg eller köp något, så kommer du längre nästa gång.',
   },
   tut_lab_meta_gold: {
     title: 'Starkare för alltid',
@@ -116,7 +111,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     text: () => 'Guld köper uppgraderingar som gäller i alla dyk. Peka på en så visar Vex vad den gör.',
   },
   tut_lab_ripper_tab: {
-    title: 'Kaelens operationssal',
+    title: 'Skarvs operationssal',
     art: 'npc_kaelen',
     target: '#implant-list',
     min: 0.5,
@@ -130,12 +125,40 @@ const STEPS: Record<TutorialStepId, Step> = {
     max: 12,
     text: () => `${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} krossar golv när du köpt stomp-dash.`,
   },
+  tut_shaft_landing: {
+    title: 'Du faller för långt',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => `Tryck ${key('jump')} precis när du tar mark, så rullar du ut fallet. Missar du kraschar du. Rep, studs och dash åt sidan bryter också fallet.`,
+  },
+  tut_shaft_gear: {
+    title: 'Kugghjul',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => 'De går fram och tillbaka längs skenan. Vänta tills hjulet vänder och släpp dig förbi. Ett bett tar nästan allt du har.',
+  },
   tut_shaft_beetle: {
     title: 'Taggar på ryggen',
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
     text: () => `Landa tungt bredvid skalbaggen, eller använd ${key('slam')}, så välter den. Sedan går den att studsa på.`,
+  },
+  tut_home_pit: {
+    title: 'Schakt 9',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 14,
+    text: () => 'Hoppa ner i det gröna hålet när du är redo. Husen och folket finns kvar när du kommer hem.',
+  },
+  tut_shaft_door: {
+    title: 'En dörr med gyllene skylt',
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => 'Gå in i öppningen i väggen. Där inne finns det du letar efter, och sågarna följer efter.',
   },
   tut_shaft_secret: {
     title: 'En spricka i väggen',
@@ -184,14 +207,15 @@ export class TutorialCoachManager {
   }
 
   private showStep(id: TutorialStepId): void {
-    if (!this.el) return;
-    this.unmark();
-    this.activeStep = id;
-    this.timer = 0;
     if (!this.hasSeen(id)) {
       saveStore.data.tutorialsSeen.push(id);
       saveStore.save();
     }
+    // Without a page (the bots) there is nothing to show, but the tip is still used up.
+    if (!this.el) return;
+    this.unmark();
+    this.activeStep = id;
+    this.timer = 0;
     this.refreshActiveContent();
     this.el.classList.add('show');
     sfx.playUiHover();

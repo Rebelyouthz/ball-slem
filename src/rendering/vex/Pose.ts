@@ -64,8 +64,13 @@ export class VexPose {
 
     // Hanging, the top of the body points along the line. In the air it tips a little into the turn.
     let lean = 0;
-    if (s.grappleActive) lean = Math.atan2(s.grappleX - s.x, s.y - s.grappleY) * 0.9;
+    if (s.grappleActive) {
+      // All the way around the anchor and on, without snapping back at the top.
+      lean = Math.atan2(s.grappleX - s.x, s.y - s.grappleY);
+      lean += Math.round((this.lean - lean) / TAU) * TAU;
+    }
     else if (!s.onGround) lean = Math.max(-0.3, Math.min(0.3, s.vx * 0.0005));
+    if (!s.grappleActive) this.lean = wrap(this.lean);
     this.leanSpeed += ((lean - this.lean) * 190 - this.leanSpeed * 19) * dt;
     this.lean += this.leanSpeed * dt;
 
