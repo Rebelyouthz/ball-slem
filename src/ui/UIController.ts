@@ -30,6 +30,7 @@ import { TouchPad } from './TouchPad';
 import { installIcons } from './Icons';
 import { loot, num } from './html';
 import { Paperdoll } from './Paperdoll';
+import { warmCoins } from '../rendering/Coin';
 import { RewardCeremony } from './RewardCeremony';
 import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
 import type { CodexTab, LabTab, Screen, UiHost } from './Screen';
@@ -145,6 +146,7 @@ export class UIController implements UiHost {
     this.listen();
     this.openTitle();
     // Pictures the first dive needs, so no chest or card opens on an empty frame.
+    warmCoins();
     window.setTimeout(() => preload(['chest_wood', 'chest_wood_open', 'cur_gold', 'cur_gems', 'cur_key', 'cur_hp', 'k1', 'e1', 'b1', 'v1']), 1500);
   }
 

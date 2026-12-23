@@ -611,7 +611,10 @@ html.is-upright {
 }
 
 .is-upright .reward__art {
-  width: min(16rem, 27dvh);
+  height: min(17rem, 28dvh);
+}
+.is-upright .reward.has-chest .reward__art {
+  height: min(25rem, 38dvh);
 }
 .is-upright .reward__title {
   font-size: 2.9rem;

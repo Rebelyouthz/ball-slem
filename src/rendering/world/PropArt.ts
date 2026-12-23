@@ -1,4 +1,5 @@
 import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/Entities';
+import { coinGlint, drawCoin } from '../Coin';
 import { drawGlow, flicker, glowSprite } from '../GlowSprites';
 import { BAKE, drawSign, drawStamp, drawStanding, worldArt, WorldPicture } from './WorldArt';
 
@@ -9,7 +10,7 @@ const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: strin
   chrono: { art: 'pk_chrono', size: 42, glow: '#c074ff' },
   shield: { art: 'pk_shield', size: 44, glow: '#38e8ff' },
   shard: { art: 'cur_shards', size: 42, glow: '#2ef79f' },
-  gold: { art: 'cur_gold', size: 32, glow: '#ffcb52' },
+  gold: { art: 'cur_gold', size: 27, glow: '#ffcb52' },
   key: { art: 'cur_key', size: 46, glow: '#ffcb52' },
 };
 
@@ -86,21 +87,22 @@ export class PropArt {
       const def = PICKUPS[pk.kind];
       const y = pk.y + (pk.fromY === undefined ? 0 : (pk.fromY - pk.y) * back) + Math.sin(time * 4.5 + pk.x) * 4;
       drawGlow(ctx, def.glow, x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
+      if (pk.kind === 'gold') {
+        // Thrown out of something it tumbles, and hanging in the air it turns slowly.
+        const fast = Math.min(1, Math.hypot(pk.vx ?? 0, pk.vy ?? 0) / 260);
+        const turn = time * (3.4 + fast * 9) + pk.x * 0.02 + (pk.anim ?? 0);
+        drawCoin(ctx, x, y, def.size, turn, fast * Math.sin(time * 7 + (pk.anim ?? 0)) * 0.8);
+        const glint = coinGlint(turn);
+        if (glint > 0.1) drawGlow(ctx, '#fffbe0', x - 5, y - 6, 15, glint);
+        continue;
+      }
       const s = worldArt.stamp(def.art, def.size);
       if (!s) continue;
       const w = s.width / BAKE;
       const h = s.height / BAKE;
-      if (pk.kind === 'gold') {
-        // A coin turning on its edge: narrow it, and let a glint pass when it faces us.
-        const turn = Math.cos(time * 5.2 + pk.x * 0.21);
-        const cw = Math.max(0.16, Math.abs(turn)) * w;
-        ctx.drawImage(s, x - cw / 2, y - h / 2, cw, h);
-        if (Math.abs(turn) > 0.94) drawGlow(ctx, '#ffffff', x - 5, y - 6, 11, (Math.abs(turn) - 0.94) * 14);
-      } else {
-        ctx.drawImage(s, x - w / 2, y - h / 2, w, h);
-        const wink = Math.sin(time * 2.3 + pk.x * 0.7);
-        if (wink > 0.9) drawGlow(ctx, '#ffffff', x - w * 0.18, y - h * 0.24, 13, (wink - 0.9) * 9);
-      }
+      ctx.drawImage(s, x - w / 2, y - h / 2, w, h);
+      const wink = Math.sin(time * 2.3 + pk.x * 0.7);
+      if (wink > 0.9) drawGlow(ctx, '#ffffff', x - w * 0.18, y - h * 0.24, 13, (wink - 0.9) * 9);
     }
   }
 
