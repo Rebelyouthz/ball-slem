@@ -55,7 +55,7 @@ export class HouseScreen extends DialogScreen {
         <div class="house__text">
           <h1 id="house-name">${b.name}</h1>
           ${open ? pips(level, BUILDING_MAX_LEVEL) : ''}
-          <p>${open ? b.desc : step?.who ? `Här är det mörkt. ${PEOPLE[step.who].name} har nyckeln, och ${PEOPLE[step.who].name} är kvar i schaktet.` : 'Dörren är låst.'}</p>
+          <p>${open ? b.desc : step?.who ? `Här är det mörkt. ${PEOPLE[step.who].name} har nyckeln och är kvar i schaktet.` : 'Dörren är låst.'}</p>
           ${
             open
               ? `<ul class="build__bonus">

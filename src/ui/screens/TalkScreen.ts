@@ -16,6 +16,8 @@ export interface TalkPlan {
 
 /** Letters per second. */
 const PACE = 52;
+/** Seconds before a question can be answered. */
+const THINK = 0.45;
 const voiceOf = (who: Speaker) => (who === 'overseer' ? 'overseer' : who === 'vex' ? 'vex' : who === 'ripper' ? 'ripper' : 'kaelen');
 
 /** Two people talking, one line at a time. */
@@ -23,6 +25,8 @@ export class TalkScreen extends DialogScreen {
   private plan: TalkPlan | null = null;
   private at = 0;
   private shown = 0;
+  /** Seconds the whole line has been there. */
+  private read = 0;
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
   private said: HTMLElement | null = null;
   private rest: HTMLElement | null = null;
@@ -38,7 +42,7 @@ export class TalkScreen extends DialogScreen {
   prepare(plan: TalkPlan): void {
     this.plan = plan;
     this.at = 0;
-    this.shown = 0;
+    this.shown = this.read = 0;
   }
 
   private get text(): string {
@@ -90,7 +94,10 @@ export class TalkScreen extends DialogScreen {
   }
 
   update(dt: number): void {
-    if (this.shown >= this.text.length) return;
+    if (this.shown >= this.text.length) {
+      this.read += dt;
+      return;
+    }
     this.shown = Math.min(this.text.length, this.shown + dt * PACE);
     this.write();
   }
@@ -107,7 +114,7 @@ export class TalkScreen extends DialogScreen {
       return;
     }
     this.at++;
-    this.shown = 0;
+    this.shown = this.read = 0;
     this.paint();
     this.host.nav.enter(this.el, this.startFocus());
   }
@@ -122,12 +129,14 @@ export class TalkScreen extends DialogScreen {
     if (act === 'next') this.next();
     else if (act === 'skip') {
       this.at = this.plan!.lines.length - 1;
-      this.shown = 0;
+      this.shown = this.read = 0;
       if (this.plan!.answers) this.repaint();
       else this.end();
     } else if (act === 'answer') {
       const answer = this.plan?.answers?.[Number(arg)];
-      if (!answer) return;
+      // Whoever taps their way through the talk does not answer a question they have not read.
+      if (this.shown < this.text.length) return this.next();
+      if (!answer || this.read < THINK) return;
       this.end();
       answer.pick();
     }

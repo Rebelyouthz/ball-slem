@@ -45,6 +45,9 @@ const MOST_PIXELS = 3.9e6;
 
 const GHOST_RAINBOW = ['#ff3358', '#ffbe3b', '#2ef79f', '#38e8ff', '#c074ff'];
 
+/** Share of the glow that is left in Randen, where the clinic alone is a white wall. */
+const HOME_AIR = 0.26;
+
 /**
  * Draws a dive: painted world, creatures, Vex and effects on a 2D canvas, then light and lens on
  * the GPU. Reads the simulation and never changes it. What things look like lives in `world/`.
@@ -270,6 +273,7 @@ export class WorldRenderer {
 
     this.rig.update(sim, wx, wy, lag);
     if (this.postFx.enabled) {
+      this.postFx.air = sim.home ? HOME_AIR : 1;
       this.postFx.present(
         this.rig.lights,
         this.rig.count,

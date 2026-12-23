@@ -63,7 +63,10 @@ export class LabScreen extends Screen {
   /** Call before the screen opens, or while it is open to change room. */
   setTab(tab: LabTab): void {
     const open = this.el.classList.contains('show');
-    if (open) this.view.leave();
+    if (open) {
+      this.view.leave();
+      coach.leaveMenu();
+    }
     this.current = tab;
     this.view.enter();
     if (!open) return;

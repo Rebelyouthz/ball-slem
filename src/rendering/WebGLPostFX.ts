@@ -231,6 +231,8 @@ export class WebGLPostFX {
 
   /** Strength of the glow around bright things. 0 turns the pass off on slow machines. */
   public bloom = 0.85;
+  /** How much of that the place can take: a lit village has far more bright walls than the shaft. */
+  public air = 1;
   private resolution = 1;
   private applied = 0;
   private builtW = 0;
@@ -383,7 +385,7 @@ export class WebGLPostFX {
     u.uPlayerMask[2] = (playerRadiusPx / H) * 1.15;
 
     u.uLightCount = count;
-    u.uBloom = this.bloom;
+    u.uBloom = this.bloom * this.air;
 
     for (let i = 0; i < count; i++) {
       const L = lights[i];
