@@ -1,3 +1,4 @@
+import { decimals, tr } from '../i18n';
 import { saveStore } from './SaveStore';
 
 /**
@@ -16,18 +17,18 @@ export interface Trait {
   note: string;
 }
 
-const pct = (n: number): string => String(Math.round(n * 10) / 10).replace('.', ',');
+const pct = (n: number): string => decimals(Math.round(n * 10) / 10);
 
 export const TRAITS: readonly Trait[] = [
-  { id: 'hide', name: 'Segare hinna', per: 2, text: (n) => `+${n} max HP`, note: 'Lite mindre soppa, lite mer gelé.' },
-  { id: 'bite', name: 'Vassare skott', per: 1.5, text: (n) => `+${pct(n)} % vapenskada`, note: 'Du spottar hårdare än förut.' },
-  { id: 'legs', name: 'Snabbare rull', per: 1, text: (n) => `+${pct(n)} % fart`, note: 'Rundare. Jag mätte.' },
-  { id: 'spring', name: 'Mer spänst', per: 0.6, text: (n) => `+${pct(n)} % hoppkraft`, note: 'Du studsade ur skålen två gånger.' },
-  { id: 'nose', name: 'Klibbiga fingrar', per: 2, text: (n) => `+${pct(n)} % guld`, note: 'Mynten fastnar nästan av sig själva.' },
-  { id: 'core', name: 'Större kärna', per: 3, text: (n) => `+${n} max plasma`, note: 'Den lyser när du sover. Fint, faktiskt.' },
-  { id: 'brain', name: 'Fler veck', per: 2, text: (n) => `+${pct(n)} % XP`, note: 'Var de sitter vet jag inte. Men de är fler.' },
-  { id: 'pull', name: 'Starkare dragning', per: 4, text: (n) => `+${pct(n)} % räckvidd för magneten`, note: 'Håll dig borta från mina skruvmejslar.' },
-  { id: 'heavy', name: 'Tyngre mage', per: 3, text: (n) => `+${pct(n)} % stampskada`, note: 'Det är inte fett. Det är täthet.' },
+  { id: 'hide', name: tr`Segare hinna`, per: 2, text: (n) => `+${n} max HP`, note: tr`Lite mindre soppa, lite mer gelé.` },
+  { id: 'bite', name: tr`Vassare skott`, per: 1.5, text: (n) => tr`+${pct(n)} % vapenskada`, note: tr`Du spottar hårdare än förut.` },
+  { id: 'legs', name: tr`Snabbare rull`, per: 1, text: (n) => tr`+${pct(n)} % fart`, note: tr`Rundare. Jag mätte.` },
+  { id: 'spring', name: tr`Mer spänst`, per: 0.6, text: (n) => tr`+${pct(n)} % hoppkraft`, note: tr`Du studsade ur skålen två gånger.` },
+  { id: 'nose', name: tr`Klibbiga fingrar`, per: 2, text: (n) => tr`+${pct(n)} % guld`, note: tr`Mynten fastnar nästan av sig själva.` },
+  { id: 'core', name: tr`Större kärna`, per: 3, text: (n) => `+${n} max plasma`, note: tr`Den lyser när du sover. Fint, faktiskt.` },
+  { id: 'brain', name: tr`Fler veck`, per: 2, text: (n) => `+${pct(n)} % XP`, note: tr`Var de sitter vet jag inte. Men de är fler.` },
+  { id: 'pull', name: tr`Starkare dragning`, per: 4, text: (n) => tr`+${pct(n)} % räckvidd för magneten`, note: tr`Håll dig borta från mina skruvmejslar.` },
+  { id: 'heavy', name: tr`Tyngre mage`, per: 3, text: (n) => tr`+${pct(n)} % stampskada`, note: tr`Det är inte fett. Det är täthet.` },
 ];
 
 /** Steps there are of each. */

@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { tr } from '../../i18n';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { art } from '../Art';
@@ -27,12 +28,12 @@ interface TabDef {
 const none = () => 0;
 const no = () => false;
 const TABS: readonly TabDef[] = [
-  { id: 'meta', label: 'Genetik', art: 'tab_genetics', ready: none, buy: () => affordableCount('meta') > 0 },
-  { id: 'armory', label: 'Vapen', art: '', ready: none, buy: () => affordableCount('armory') > 0 },
+  { id: 'meta', label: tr`Genetik`, art: 'tab_genetics', ready: none, buy: () => affordableCount('meta') > 0 },
+  { id: 'armory', label: tr`Vapen`, art: '', ready: none, buy: () => affordableCount('armory') > 0 },
   { id: 'ripper', label: 'Ripperdoc', art: 'tab_ripper', ready: none, buy: () => affordableCount('ripper') > 0 },
-  { id: 'classes', label: 'Arter', art: 'bld_pods', ready: none, buy: () => affordableCount('classes') > 0 },
-  { id: 'story', label: 'Uppdrag', art: 'tab_quests', ready: readyQuests, buy: no },
-  { id: 'rewards', label: 'Belöningar', art: 'chest_gold', ready: () => storyRewards.countTotalUnclaimedRewards() - readyQuests(), buy: no },
+  { id: 'classes', label: tr`Arter`, art: 'bld_pods', ready: none, buy: () => affordableCount('classes') > 0 },
+  { id: 'story', label: tr`Uppdrag`, art: 'tab_quests', ready: readyQuests, buy: no },
+  { id: 'rewards', label: tr`Belöningar`, art: 'chest_gold', ready: () => storyRewards.countTotalUnclaimedRewards() - readyQuests(), buy: no },
 ];
 
 const openTabs = (): readonly TabDef[] => TABS.filter((t) => roomOpen(t.id));
@@ -90,9 +91,9 @@ export class LabScreen extends Screen {
     this.el.dataset.tab = this.current;
     this.el.innerHTML = `
       <header class="lab-bar">
-        <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="Ut i byn">${icon('back')}</button>
+        <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="${tr`Ut i byn`}">${icon('back')}</button>
         ${key('tabPrev')}
-        <nav class="tabs" role="tablist" aria-label="Rum">
+        <nav class="tabs" role="tablist" aria-label="${tr`Rum`}">
           ${openTabs().map((t) => {
             const on = t.id === this.current;
             const n = t.ready();
@@ -102,10 +103,10 @@ export class LabScreen extends Screen {
         </nav>
         ${key('tabNext')}
         ${wallet()}
-        <button type="button" class="btn btn--go lab-dive" data-act="dive" data-nav="dive">${icon('play')}<span>Dyk</span></button>
+        <button type="button" class="btn btn--go lab-dive" data-act="dive" data-nav="dive">${icon('play')}<span>${tr`Dyk`}</span></button>
       </header>
       <main class="lab-view" id="lab-view" role="tabpanel">${this.view.html()}</main>
-      ${hints(['nav', 'Välj'], ['confirm', 'Köp eller använd'], ['tabNext', 'Nästa rum'], ['back', 'Ut i byn'])}`;
+      ${hints(['nav', tr`Välj`], ['confirm', tr`Köp eller använd`], ['tabNext', tr`Nästa rum`], ['back', tr`Ut i byn`])}`;
     this.view.mounted(this.el.querySelector('#lab-view')!);
     this.el.querySelectorAll<HTMLElement>('[data-keep]').forEach((s) => {
       const at = kept.get(s.dataset.keep!);

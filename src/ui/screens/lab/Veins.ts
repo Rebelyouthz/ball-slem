@@ -100,15 +100,14 @@ export class Veins {
       if (this.grown >= 1) this.growing = '';
     }
     ctx.clearRect(0, 0, this.w, this.h);
-    for (const s of this.strands) if (s.state === 'locked' || s.state === 'open') this.dry(s);
+    for (const s of this.strands) if (s.state === 'locked' || s.state === 'open') this.dry(s, time);
 
     const gel = new Path2D();
     const core = new Path2D();
     const shine = new Path2D();
     const wet = this.strands.filter((s) => s.state === 'alive' || s.state === 'asleep');
     const eased = 1 - (1 - this.grown) ** 3;
-    for (const s of wet) this.strand(s, time, s.id === this.growing ? eased : 1, 1, gel, core, shine);
-    for (const s of this.strands) if (s.state === 'open') this.strand(s, time, 0.3 + Math.sin(time * 1.7 + s.seed) * 0.05, 0.62, gel, core, shine);
+    for (const s of wet) this.strand(s, time, s.id === this.growing ? eased : 1, gel, core, shine);
     for (const p of this.pods) if (p.state === 'alive' || p.state === 'asleep') this.halo(this.bulbs.get(p.id)!, time, p.id === this.growing ? eased : 1, gel, shine);
 
     ctx.save();
@@ -135,7 +134,7 @@ export class Veins {
   }
 
   /** The way a strand would take, scratched into the glass. */
-  private dry(s: Strand): void {
+  private dry(s: Strand, time: number): void {
     const { ctx } = this;
     const [ax, ay, bx, by] = this.bend(s);
     ctx.beginPath();
@@ -145,9 +144,18 @@ export class Veins {
     ctx.lineWidth = 6;
     ctx.strokeStyle = 'rgba(2,6,9,0.75)';
     ctx.stroke();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = s.state === 'open' ? rgba(this.color, 0.42) : 'rgba(118,146,160,0.3)';
+    if (s.state === 'open') {
+      // Drops on their way: this is where the tree can grow next.
+      ctx.setLineDash([1, 11]);
+      ctx.lineDashOffset = -((time * 15) % 12);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = rgba(this.color, 0.85);
+    } else {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(118,146,160,0.3)';
+    }
     ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   private bend(s: Strand): [number, number, number, number] {
@@ -162,7 +170,7 @@ export class Veins {
   }
 
   /** Thick where it sticks, thin in the middle, and a lump that wanders along it. */
-  private strand(s: Strand, time: number, reach: number, thick: number, gel: Path2D, core: Path2D, shine: Path2D): void {
+  private strand(s: Strand, time: number, reach: number, gel: Path2D, core: Path2D, shine: Path2D): void {
     const { from: a, to: b } = s;
     const [ax, ay, bx, by] = this.bend(s);
     const p = this.spine;
@@ -185,7 +193,7 @@ export class Veins {
       let w = 3.1 + ends * 5.2 + 2.6 * Math.exp(-(((t - lump) / 0.075) ** 2));
       // A tip that is still on its way is a drop, not a cut.
       if (reach < 1) w = (w * (1 - (i / STEPS) * 0.45) + 3.4 * Math.exp(-(((i / STEPS - 0.9) / 0.1) ** 2))) * (i === STEPS ? 0.45 : 1);
-      p[o + 4] = w * thick;
+      p[o + 4] = w;
     }
     const outline = (path: Path2D, share: number) => {
       for (let i = 0; i <= STEPS; i++) {

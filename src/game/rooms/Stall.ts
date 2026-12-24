@@ -3,6 +3,7 @@ import { SHAFT_W, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import type { SeededRNG } from '../../core/SeededRNG';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
@@ -39,7 +40,7 @@ export interface Ware {
 
 const PRICE: Record<WareKind, number> = { heal: 10, key: 14, shield: 12, chrono: 12, shard: 16, relic: 28, life: 90 };
 export const WARE_NAME: Record<WareKind, string> = {
-  heal: 'Biogel', key: 'Nyckel', shield: 'Sköld', chrono: 'Tidsklot', shard: 'Skärvor', relic: 'Relik', life: 'Extraliv',
+  heal: 'Biogel', key: tr`Nyckel`, shield: tr`Sköld`, chrono: tr`Tidsklot`, shard: tr`Skärvor`, relic: tr`Relik`, life: tr`Extraliv`,
 };
 const HOLD = 0.6;
 
@@ -68,7 +69,7 @@ export function updateStall(sim: GameSimulation, s: Stall, dt: number): void {
   const here = p.onGround && p.groundPlat === s.floor;
   if (here && !s.greeted) {
     s.greeted = true;
-    fx.spawnText(s.keeperX, s.floor.y - 216, 'Stå still så är den din', '#ffe1a6', 17);
+    fx.spawnText(s.keeperX, s.floor.y - 216, tr`Stå still så är den din`, '#ffe1a6', 17);
     sfx.playVoiceComms('ripper');
   }
   for (const w of s.goods) {
@@ -82,7 +83,7 @@ export function updateStall(sim: GameSimulation, s: Stall, dt: number): void {
     if (rpg.gems < w.price) {
       if (w.no <= 0) {
         w.no = 1.4;
-        fx.spawnText(w.x, s.floor.y - 150, `Saknar ${w.price - rpg.gems} kristaller`, '#ff8c9c', 15);
+        fx.spawnText(w.x, s.floor.y - 150, tr`Saknar ${w.price - rpg.gems} kristaller`, '#ff8c9c', 15);
         sfx.playArmorClang(w.x);
       }
       continue;
@@ -105,11 +106,11 @@ function buy(sim: GameSimulation, s: Stall, w: Ware): void {
   fx.spawnParticles(w.x, y, 22, '#fde047', 260, 4, 260, false, null, Math.PI * 2, true);
   if (w.kind === 'relic') {
     const rel = rpg.grantRandomRelic();
-    if (rel) announceRelic(rel, 'Köpt av handlaren');
+    if (rel) announceRelic(rel, tr`Köpt av handlaren`);
     else rpg.gems += w.price;
   } else if (w.kind === 'life') {
     rpg.gainLife();
-    fx.spawnText(w.x, y - 40, '+1 liv', '#fde047', 20);
+    fx.spawnText(w.x, y - 40, tr`+1 liv`, '#fde047', 20);
   } else if (w.kind === 'heal') {
     rpg.heal(HP.biogel);
     fx.spawnText(w.x, y - 40, `+${HP.biogel} HP`, '#2ef79f', 20);

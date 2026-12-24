@@ -1,5 +1,6 @@
 import { SlimeDrops } from '../core/SlimeDrops';
 import type { GameSimulation } from '../game/GameSimulation';
+import { tr } from '../i18n';
 import { ActionName, input } from '../input/InputManager';
 import { VirtualStick } from '../input/VirtualStick';
 import { JellyBody, JellyDrive, RING } from '../physics/JellyBody';
@@ -32,10 +33,10 @@ const AIM_GEL: GelPalette = { hi: '#ffb13d', mid: '#ee7413', deep: '#8a3206', ou
 
 type Button = 'jump' | 'dash' | 'grapple' | 'chrono';
 const BUTTONS: readonly { id: Button; label: string; picture: string }[] = [
-  { id: 'jump', label: 'Hoppa', picture: 'btn_jump' },
-  { id: 'grapple', label: 'Lina', picture: 'btn_rope' },
-  { id: 'dash', label: 'Dasha', picture: 'btn_dash' },
-  { id: 'chrono', label: 'Parera', picture: 'btn_parry' },
+  { id: 'jump', label: tr`Hoppa`, picture: 'btn_jump' },
+  { id: 'grapple', label: tr`Lina`, picture: 'btn_rope' },
+  { id: 'dash', label: tr`Dasha`, picture: 'btn_dash' },
+  { id: 'chrono', label: tr`Parera`, picture: 'btn_parry' },
 ];
 
 /** A thread that sits on a ring at angle `a`: wide where it holds on, thin on the way, round at the end. */

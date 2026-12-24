@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { tr } from '../../i18n';
 import { grow, growthOffer, rankOf, RANKS, TraitId, traitOf } from '../../rpg/Growth';
 import { art } from '../Art';
 import { hints, key, pips } from '../html';
@@ -36,14 +37,14 @@ export class GrowthScreen extends DialogScreen {
         <header class="growth__head">
           ${art('npc_kaelen', 'growth__face')}
           <div>
-            <h1 id="growth-title">Du växer igen</h1>
+            <h1 id="growth-title">${tr`Du växer igen`}</h1>
             <p>${this.words}</p>
           </div>
         </header>
-        <p class="growth__ask">Något blev bättre den här gången. Välj vad du behåller, <b>för alltid</b>.</p>
+        <p class="growth__ask">${tr`Något blev bättre den här gången. Välj vad du behåller,`} <b>${tr`för alltid`}</b>.</p>
         <ul class="growth__cards">${offer.map((id, i) => this.card(id, i)).join('')}</ul>
       </div>
-      ${input.device === 'kb' ? `<footer class="hints"><span>${offer.map((_, i) => `<kbd>${i + 1}</kbd>`).join('')}Välj direkt</span><span>${key('menuConfirm')}Välj</span></footer>` : hints(['nav', 'Bläddra'], ['confirm', 'Välj'])}`;
+      ${input.device === 'kb' ? `<footer class="hints"><span>${offer.map((_, i) => `<kbd>${i + 1}</kbd>`).join('')}${tr`Välj direkt`}</span><span>${key('menuConfirm')}${tr`Välj`}</span></footer>` : hints(['nav', tr`Bläddra`], ['confirm', tr`Välj`])}`;
   }
 
   private card(id: TraitId, i: number): string {
@@ -51,7 +52,7 @@ export class GrowthScreen extends DialogScreen {
     const rank = rankOf(id);
     return `<li style="--i:${i}"><button type="button" class="trait" data-act="pick" data-arg="${id}" data-nav="trait-${i}"${i === 1 ? ' autofocus' : ''}>
       ${art(`gw_${id}`, 'trait__art')}
-      <span class="trait__text"><b>${t.name}</b><strong>${t.text(t.per)}</strong><small>${rank ? `Du har ${t.text(rank * t.per)}` : t.note}</small></span>
+      <span class="trait__text"><b>${t.name}</b><strong>${t.text(t.per)}</strong><small>${rank ? tr`Du har ${t.text(rank * t.per)}` : t.note}</small></span>
       ${pips(rank + 1, RANKS)}
     </button></li>`;
   }

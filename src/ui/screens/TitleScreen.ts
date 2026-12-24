@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { tr } from '../../i18n';
 import { toggleSound } from '../../platform/Settings';
 import { achievements } from '../../platform/Achievements';
 import { STORY } from '../../rpg/catalog/Story';
@@ -15,9 +16,9 @@ import { Screen } from '../Screen';
 const DIFFICULTIES: readonly DifficultyId[] = ['standard', 'hard', 'very_hard'];
 
 const TILES: readonly { act: string; label: string; art: string; icon: IconName }[] = [
-  { act: 'daily', label: 'Dagens<span class="wide"> schakt</span>', art: 'tab_daily', icon: 'calendar' },
-  { act: 'codex', label: 'Arkivet', art: 'tab_archive', icon: 'eye' },
-  { act: 'settings', label: 'Inställningar', art: 'set_pad', icon: 'settings' },
+  { act: 'daily', label: `${tr`Dagens`}<span class="wide"> ${tr`schakt`}</span>`, art: 'tab_daily', icon: 'calendar' },
+  { act: 'codex', label: tr`Arkivet`, art: 'tab_archive', icon: 'eye' },
+  { act: 'settings', label: tr`Inställningar`, art: 'set_pad', icon: 'settings' },
 ];
 
 /** The first thing the player sees. The way in leads to Randen, where everything else is. */
@@ -46,14 +47,14 @@ export class TitleScreen extends Screen {
         <div class="title-go">
           ${
             saved
-              ? `<button type="button" class="btn btn--go title-start" data-act="resume" data-nav="resume">${icon('play')}<span>Fortsätt på ${num(saved.depth)} m</span></button>`
+              ? `<button type="button" class="btn btn--go title-start" data-act="resume" data-nav="resume">${icon('play')}<span>${tr`Fortsätt på ${num(saved.depth)} m`}</span></button>`
               : ''
           }
           <button type="button" class="btn ${saved ? '' : 'btn--go'} title-start" id="btn-title-start" data-act="start" data-nav="start">
-            ${saved ? '' : icon('play')}<span>${saved ? 'Hem till Randen' : 'Spela'}</span>
+            ${saved ? '' : icon('play')}<span>${saved ? tr`Hem till Randen` : tr`Spela`}</span>
           </button>
         </div>
-        <div class="diff" role="radiogroup" aria-label="Svårighet">
+        <div class="diff" role="radiogroup" aria-label="${tr`Svårighet`}">
           <div class="diff__row">
             ${DIFFICULTIES.map((id) => {
               const m = DIFFICULTY_MODES[id];
@@ -63,28 +64,28 @@ export class TitleScreen extends Screen {
           </div>
           <p class="diff__desc" style="--accent:${diff.color}"><b>${diff.reward}.</b> ${diff.desc}</p>
         </div>
-        <nav class="tiles" aria-label="Mer">
+        <nav class="tiles" aria-label="${tr`Mer`}">
           ${TILES.map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}</span><span>${t.label}</span></button>`).join('')}
         </nav>
       </div>
 
       <div class="title-top">
         ${fresh ? '' : wallet()}
-        <button type="button" class="btn btn--icon" data-act="mute" data-nav="mute" aria-label="${sfx.muted ? 'Slå på ljudet' : 'Stäng av ljudet'}">${icon(sfx.muted ? 'mute' : 'sound')}</button>
+        <button type="button" class="btn btn--icon" data-act="mute" data-nav="mute" aria-label="${sfx.muted ? tr`Slå på ljudet` : tr`Stäng av ljudet`}">${icon(sfx.muted ? 'mute' : 'sound')}</button>
       </div>
 
       <aside class="mission">
-        <p class="mission__act">${step ? `Kapitel ${stepsDone() + 1} av ${STORY.length}` : 'Efterspel'}</p>
-        <h2>${fresh ? 'Halva Randen är borta' : step ? step.title : 'Randen är räddad'}</h2>
-        <p>${fresh ? 'Overseer-9 rev ner byn i schaktet. Hämta hem dem som är kvar där nere.' : talk ? 'Någon hemma i Randen vill prata med dig.' : step ? step.goal : 'Kartan tar slut före schaktet. Hur djupt går det?'}</p>
+        <p class="mission__act">${step ? tr`Kapitel ${stepsDone() + 1} av ${STORY.length}` : tr`Efterspel`}</p>
+        <h2>${fresh ? tr`Halva Randen är borta` : step ? step.title : tr`Randen är räddad`}</h2>
+        <p>${fresh ? tr`Overseer-9 rev ner byn i schaktet. Hämta hem dem som är kvar där nere.` : talk ? tr`Någon hemma i Randen vill prata med dig.` : step ? step.goal : tr`Kartan tar slut före schaktet. Hur djupt går det?`}</p>
         ${step && !fresh ? meter(d.bestDepth / step.depth) : ''}
         <dl class="mission__facts num">
-          <div><dt>Rekord</dt><dd>${num(d.bestDepth)} m</dd></div>
-          <div><dt>Dyk</dt><dd>${num(d.runsPlayed)}</dd></div>
-          <div><dt>Bästa combo</dt><dd>x${num(d.maxCombo)}</dd></div>
+          <div><dt>${tr`Rekord`}</dt><dd>${num(d.bestDepth)} m</dd></div>
+          <div><dt>${tr`Dyk`}</dt><dd>${num(d.runsPlayed)}</dd></div>
+          <div><dt>${tr`Bästa combo`}</dt><dd>x${num(d.maxCombo)}</dd></div>
         </dl>
       </aside>
-      ${hints(['nav', 'Välj'], ['confirm', 'Öppna'], ['tabNext', 'Byt svårighet'])}`;
+      ${hints(['nav', tr`Välj`], ['confirm', tr`Öppna`], ['tabNext', tr`Byt svårighet`])}`;
   }
 
   /** Upright, Vex stands in the gap between the logo and the mission. */

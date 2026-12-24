@@ -1,4 +1,5 @@
 import { W, H } from '../core/Constants';
+import { tr } from '../i18n';
 import { TwinPull } from './TwinPull';
 import { VirtualStick } from './VirtualStick';
 import { Whirl } from './Whirl';
@@ -34,35 +35,35 @@ export type ActionName =
 /** What each control is called on the device in use. */
 const GLYPHS: Record<InputDevice, Record<string, string>> = {
   kb: {
-    move: 'A D', aim: 'Mus', jump: 'Space', land: 'Space', dash: 'Shift', slam: 'Ctrl', whirl: 'R', grapple: 'Q', chrono: 'F', fire: 'Vänsterklick', interact: 'E',
-    pause: 'Esc', confirm: 'Enter', back: 'Esc', tabPrev: 'Q', tabNext: 'R', leave: 'Enter', nav: 'Piltangenter',
-    deviceLabel: 'Tangentbord och mus',
+    move: 'A D', aim: tr`Mus`, jump: 'Space', land: 'Space', dash: 'Shift', slam: 'Ctrl', whirl: 'R', grapple: 'Q', chrono: 'F', fire: tr`Vänsterklick`, interact: 'E',
+    pause: 'Esc', confirm: 'Enter', back: 'Esc', tabPrev: 'Q', tabNext: 'R', leave: 'Enter', nav: tr`Piltangenter`,
+    deviceLabel: tr`Tangentbord och mus`,
   },
   ally: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', land: 'Vänster spak upp', dash: 'LT', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
-    pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
+    move: tr`Vänster spak`, aim: tr`Höger spak`, jump: 'RB', land: tr`Vänster spak upp`, dash: 'LT', slam: tr`Båda spakarna ner`, whirl: tr`Snurra höger spak`, grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
+    pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: tr`Styrkors`,
     deviceLabel: 'ROG Ally',
   },
   xbox: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'RB', land: 'Vänster spak upp', dash: 'LT', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
-    pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: 'Styrkors',
-    deviceLabel: 'Xbox-kontroll',
+    move: tr`Vänster spak`, aim: tr`Höger spak`, jump: 'RB', land: tr`Vänster spak upp`, dash: 'LT', slam: tr`Båda spakarna ner`, whirl: tr`Snurra höger spak`, grapple: 'LB', chrono: 'X', fire: 'RT', interact: 'Y',
+    pause: 'Menu', confirm: 'A', back: 'B', tabPrev: 'LB', tabNext: 'RB', leave: 'X', nav: tr`Styrkors`,
+    deviceLabel: tr`Xbox-kontroll`,
   },
   ps: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', land: 'Vänster spak upp', dash: 'L2', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'L1', chrono: '□', fire: 'R2', interact: '△',
-    pause: 'Options', confirm: '✕', back: '○', tabPrev: 'L1', tabNext: 'R1', leave: '□', nav: 'Styrkors',
-    deviceLabel: 'PlayStation-kontroll',
+    move: tr`Vänster spak`, aim: tr`Höger spak`, jump: 'R1', land: tr`Vänster spak upp`, dash: 'L2', slam: tr`Båda spakarna ner`, whirl: tr`Snurra höger spak`, grapple: 'L1', chrono: '□', fire: 'R2', interact: '△',
+    pause: 'Options', confirm: '✕', back: '○', tabPrev: 'L1', tabNext: 'R1', leave: '□', nav: tr`Styrkors`,
+    deviceLabel: tr`PlayStation-kontroll`,
   },
   ipega: {
-    move: 'Vänster spak', aim: 'Höger spak', jump: 'R1', land: 'Vänster spak upp', dash: 'L2', slam: 'Båda spakarna ner', whirl: 'Snurra höger spak', grapple: 'L1', chrono: 'X', fire: 'R2', interact: 'Y',
-    pause: 'Start', confirm: 'A', back: 'B', tabPrev: 'L1', tabNext: 'R1', leave: 'X', nav: 'Styrkors',
+    move: tr`Vänster spak`, aim: tr`Höger spak`, jump: 'R1', land: tr`Vänster spak upp`, dash: 'L2', slam: tr`Båda spakarna ner`, whirl: tr`Snurra höger spak`, grapple: 'L1', chrono: 'X', fire: 'R2', interact: 'Y',
+    pause: 'Start', confirm: 'A', back: 'B', tabPrev: 'L1', tabNext: 'R1', leave: 'X', nav: tr`Styrkors`,
     deviceLabel: 'iPega-kontroll',
   },
   touch: {
-    move: 'Gröna spaken', aim: 'Orange spaken', jump: 'Hoppknappen', dash: 'Dashknappen', slam: 'Båda spakarna ner', whirl: 'Snurra orange spaken', land: 'Gröna spaken upp', grapple: 'Linknappen',
-    chrono: 'Skölden', fire: 'Orange spaken', interact: 'Tryck',
-    pause: 'Paus', confirm: 'Tryck', back: 'Tillbaka', tabPrev: '', tabNext: '', leave: '', nav: '',
-    deviceLabel: 'Pekskärm',
+    move: tr`Gröna spaken`, aim: tr`Orange spaken`, jump: tr`Hoppknappen`, dash: tr`Dashknappen`, slam: tr`Båda spakarna ner`, whirl: tr`Snurra orange spaken`, land: tr`Gröna spaken upp`, grapple: tr`Linknappen`,
+    chrono: tr`Skölden`, fire: tr`Orange spaken`, interact: tr`Tryck`,
+    pause: tr`Paus`, confirm: tr`Tryck`, back: tr`Tillbaka`, tabPrev: '', tabNext: '', leave: '', nav: '',
+    deviceLabel: tr`Pekskärm`,
   },
 };
 
@@ -240,7 +241,7 @@ export class InputManager {
     });
 
     window.addEventListener('gamepadconnected', (e) => {
-      this.detectedGamepadName = e.gamepad.id || 'Gamepad ansluten';
+      this.detectedGamepadName = e.gamepad.id || tr`Gamepad ansluten`;
       this.setDevice(this.classifyGamepadDevice(e.gamepad));
     });
   }

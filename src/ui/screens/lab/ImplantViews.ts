@@ -1,4 +1,5 @@
 import { sfx } from '../../../audio/AudioEngine';
+import { tr } from '../../../i18n';
 import { compareImplantStats } from '../../../rpg/StatLines';
 import { readSheet, sheetWithImplant, VexSheet } from '../../../rpg/VexSheet';
 import { WEAPON_MODS } from '../../../rpg/catalog/WeaponMods';
@@ -42,12 +43,12 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
     const offer = implantOffer(d);
     const worn = slimeware.equipped[this.slot] === d.id;
     const state = worn
-      ? `<span class="row__state is-worn">${icon('check')}Används</span>`
+      ? `<span class="row__state is-worn">${icon('check')}${tr`Används`}</span>`
       : slimeware.unlocked.has(d.id)
-        ? '<span class="row__state">Ägd</span>'
+        ? `<span class="row__state">${tr`Ägd`}</span>`
         : known
-          ? `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${offer.price ? price(offer.price) : 'För tung'}</span>`
-          : `<span class="row__state">${icon('blueprint')}Saknas</span>`;
+          ? `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${offer.price ? price(offer.price) : tr`För tung`}</span>`
+          : `<span class="row__state">${icon('blueprint')}${tr`Saknas`}</span>`;
     return `<span class="row__art${known ? '' : ' is-unknown'}" style="--accent:${d.color}">${art(d.id)}</span>
       <span class="row__text"><b>${d.name}</b>${
         slimeware.unlocked.has(d.id) && (d.chromeLoad > 0 || d.id === 'wpn_pistol')
@@ -67,7 +68,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${d.desc}</p>${statList(compareImplantStats(d))}</div>
       <footer class="detail__foot">
-        ${known ? '' : '<p class="note">Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.</p>'}
+        ${known ? '' : `<p class="note">${tr`Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.`}</p>`}
         ${offerButton(offer, 'use', d.id, 'use')}
       </footer>`;
   }
@@ -126,7 +127,7 @@ class GunsView extends ImplantView {
   }
 
   protected listTitle(): string {
-    return heading(art('bld_forge'), 'Vapen', '', 2);
+    return heading(art('bld_forge'), tr`Vapen`, '', 2);
   }
 
   protected stage(): string {
@@ -148,9 +149,9 @@ class GunsView extends ImplantView {
 /** The forge: weapons, parts to screw onto them, and paint. */
 export class ArmoryView extends PagesView {
   protected pages: readonly Page[] = [
-    { id: 'guns', label: 'Vapen', view: new GunsView(this.host, this.refresh), buy: () => false },
-    { id: 'parts', label: 'Delar', view: new PartsView(this.host, this.refresh), buy: () => WEAPON_MODS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
-    { id: 'paint', label: 'Lack', view: new PaintView(this.host, this.refresh), buy: () => false },
+    { id: 'guns', label: tr`Vapen`, view: new GunsView(this.host, this.refresh), buy: () => false },
+    { id: 'parts', label: tr`Delar`, view: new PartsView(this.host, this.refresh), buy: () => WEAPON_MODS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
+    { id: 'paint', label: tr`Lack`, view: new PaintView(this.host, this.refresh), buy: () => false },
   ];
 }
 
@@ -202,11 +203,11 @@ export class RipperView extends ImplantView {
     const over = next.load > next.tolerance;
     const delta = next.load - now.load;
     this.root.querySelector('[data-ref="load"]')!.innerHTML = `
-      <p><b>Belastning</b><span class="num${over ? ' is-over' : ''}">${Math.round(next.load)} / ${Math.round(next.tolerance)} MW${
+      <p><b>${tr`Belastning`}</b><span class="num${over ? ' is-over' : ''}">${Math.round(next.load)} / ${Math.round(next.tolerance)} MW${
         delta ? ` <small>${delta > 0 ? '+' : '−'}${Math.abs(delta)}</small>` : ''
       }</span></p>
       <div class="load__bar${over ? ' is-over' : ''}" style="--now:${Math.min(1, now.load / max)};--next:${Math.min(1, next.load / max)};--safe:${Math.min(1, next.tolerance / max)}"><i></i><u></u><s></s></div>
-      <p class="load__hint">${over ? 'Över toleransen: mer kraft, men kroppen överhettas i strid.' : 'Under toleransen är kromet helt säkert.'}</p>`;
+      <p class="load__hint">${over ? tr`Över toleransen: mer kraft, men kroppen överhettas i strid.` : tr`Under toleransen är kromet helt säkert.`}</p>`;
   }
 
   act(act: string, arg: string): void {

@@ -19,6 +19,12 @@ export interface Perks {
   reach: number;
   /** 0..1 how much is forgiven when the line is let go. */
   ease: number;
+  /** Times how long Vex flies after letting go. */
+  flight: number;
+  /** Plasma for a perfect release. */
+  reel: number;
+  /** Enemies a shot goes through. */
+  pierce: number;
   /** Share left of burns, acid, spikes and lasers. */
   burnPain: number;
   crit: number;
@@ -39,6 +45,9 @@ export function readPerks(): Perks {
     wallKicks: lvl('jump_wall'),
     reach: 1 + lvl('rope_long') * 0.08,
     ease: lvl('rope_swing') * 0.1,
+    flight: 1 + lvl('rope_fly') * 0.15,
+    reel: lvl('rope_reel') * 12,
+    pierce: lvl('shot_pierce'),
     burnPain: 1 - lvl('body_hard') * 0.12,
     crit: lvl('shot_crit') * 0.04,
     luck: lvl('pocket_luck') * 0.06,

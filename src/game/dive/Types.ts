@@ -16,6 +16,8 @@ export interface Projectile extends Moves {
   bounces: number;
   /** What it bounced off last, so it does not hit the same one again. */
   last?: unknown;
+  /** Enemies it still goes through. */
+  pierce?: number;
   /** What it is loaded with, and whether it is a splinter of another shot. */
   ammo?: ModId;
   shard?: boolean;

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { saveStore } from './SaveStore';
 import { BUILDINGS, type BuildingId } from './Settlement';
 
@@ -12,13 +13,13 @@ export interface Pack {
 }
 
 export const PACKS: Record<BuildingId, Pack> = {
-  clinic: { name: 'Skarvs stygn', text: '+12 max HP', art: 'pk_clinic' },
-  forge: { name: 'Rosts slipsten', text: '+10 % vapenskada', art: 'pk_forge' },
-  genelab: { name: 'Kaelens provrör', text: 'En mutation direkt', art: 'pk_genelab' },
-  mast: { name: 'Spraks hörlur', text: '+15 % XP', art: 'pk_mast' },
-  refinery: { name: 'Luts vaskpanna', text: '+15 % guld', art: 'pk_refinery' },
-  pods: { name: 'Nova följer med', text: 'Skjuter med dig i 40 s', art: 'pk_pods' },
-  vault: { name: 'Kristallpung', text: '+8 kristaller', art: 'pk_vault' },
+  clinic: { name: tr`Skarvs stygn`, text: '+12 max HP', art: 'pk_clinic' },
+  forge: { name: tr`Rosts slipsten`, text: tr`+10 % vapenskada`, art: 'pk_forge' },
+  genelab: { name: tr`Kaelens provrör`, text: tr`En mutation direkt`, art: 'pk_genelab' },
+  mast: { name: tr`Spraks hörlur`, text: tr`+15 % XP`, art: 'pk_mast' },
+  refinery: { name: tr`Luts vaskpanna`, text: tr`+15 % guld`, art: 'pk_refinery' },
+  pods: { name: tr`Nova följer med`, text: tr`Skjuter med dig i 40 s`, art: 'pk_pods' },
+  vault: { name: tr`Kristallpung`, text: tr`+8 kristaller`, art: 'pk_vault' },
 };
 
 export const PACK = { hp: 12, weapon: 0.1, xp: 0.15, gold: 0.15, gems: 8, nova: 40 } as const;

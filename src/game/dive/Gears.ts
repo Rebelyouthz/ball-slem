@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { ceilingDamage } from '../../rpg/Vitality';
 import { coach } from '../../ui/TutorialCoach';
 import type { Gear } from '../../world/Entities';
@@ -48,5 +49,5 @@ function bite(sim: GameSimulation, g: Gear, dx: number, dy: number): void {
   p.vx = (dx / d) * 330;
   sprayAround(sim, 14, 360, 3.8);
   fx.spawnParticles(g.x + (dx / d) * g.r, g.y + (dy / d) * g.r, 18, '#ffd27a', 380, 3.2, 420, false, Math.atan2(dy, dx), 1.3, true);
-  damagePlayer(sim, ceilingDamage(sim.depth), dy < 0 ? -265 : 180, { by: 'Ett kugghjul', saw: true });
+  damagePlayer(sim, ceilingDamage(sim.depth), dy < 0 ? -265 : 180, { by: tr`Ett kugghjul`, saw: true });
 }

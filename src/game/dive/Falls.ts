@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
@@ -105,7 +106,7 @@ export function springUp(sim: GameSimulation, stats: Stats): void {
   jumpStrands(sim, null);
   sprayDown(sim, both ? 16 : 10, 300);
   sfx.playJump(both ? 1.5 : 1.35, p.x);
-  if (both) fx.spawnText(p.x, p.y - 58, 'Superhopp', '#ff7ad9', 19);
+  if (both) fx.spawnText(p.x, p.y - 58, tr`Superhopp`, '#ff7ad9', 19);
 }
 
 /** Right on time: the fall turns into a roll, or a jump, and the speed is kept. */
@@ -144,7 +145,7 @@ function rollOut(sim: GameSimulation, y: number, spotOn: boolean, drop: number, 
   burstRing(p.x, y - 4, spotOn ? 14 : 9, spotOn ? 300 : 230);
   fx.spawnShockwave(p.x, y, color, spotOn ? 150 : 104, 0.3);
   fx.spawnParticles(p.x, y, spotOn ? 22 : 12, color, 260, 3.8, 320, false, -Math.PI / 2, 2.7, true);
-  fx.spawnText(p.x, y - 64, spotOn ? `Klockren landning ${metres} m` : `Snygg landning ${metres} m`, color, spotOn ? 20 : 17);
+  fx.spawnText(p.x, y - 64, spotOn ? tr`Klockren landning ${metres} m` : tr`Snygg landning ${metres} m`, color, spotOn ? 20 : 17);
 }
 
 /** Too far, and no button: flat against the rock. */
@@ -159,8 +160,8 @@ function crash(sim: GameSimulation, y: number, drop: number, stats: Stats): void
   burstRing(p.x, y - 4, 20, 340);
   fx.spawnShockwave(p.x, y, '#ff3358', 150, 0.34);
   fx.spawnGibs(p.x, y, 8, '#94a3b8', '#475569');
-  fx.spawnText(p.x, y - 74, 'Kraschlandning', '#ff5a78', 21);
-  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: 'En kraschlandning', ease: stats.perks.fallPain });
+  fx.spawnText(p.x, y - 74, tr`Kraschlandning`, '#ff5a78', 21);
+  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: tr`En kraschlandning`, ease: stats.perks.fallPain });
 }
 
 /** The airbag takes this one: a bubble of gel that bursts under Vex. */
@@ -180,21 +181,21 @@ function popBag(sim: GameSimulation, y: number): void {
   fx.spawnShockwave(p.x, y - 8, '#8ff0ff', 150, 0.36);
   fx.spawnShockwave(p.x, y - 8, '#ffffff', 86, 0.22);
   fx.spawnParticles(p.x, y - 10, 20, '#8ff0ff', 250, 4, 260, false, -Math.PI / 2, 2.8, true);
-  fx.spawnText(p.x, y - 72, 'Krockkudden tog det', '#8ff0ff', 20);
+  fx.spawnText(p.x, y - 72, tr`Krockkudden tog det`, '#8ff0ff', 20);
 }
 
 /** A near miss: it hurts half as much, and Vex bounces on. */
 function ballOff(sim: GameSimulation, y: number, drop: number, stats: Stats): void {
   const p = sim.player;
   p.spring = 0;
-  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: 'En kraschlandning', ease: stats.perks.fallPain * 0.5 });
+  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: tr`En kraschlandning`, ease: stats.perks.fallPain * 0.5 });
   if (sim.mode !== 'playing') return;
   p.rebound = stats.jumpVel * 1.02;
   impulseSquish(sim, 1.7, 0.44);
   sfx.playSquish(0.9, 0.4, p.x);
   burstRing(p.x, y - 4, 16, 320);
   fx.spawnShockwave(p.x, y, '#ffbe3b', 120, 0.3);
-  fx.spawnText(p.x, y - 72, 'Studs', '#ffbe3b', 19);
+  fx.spawnText(p.x, y - 72, tr`Studs`, '#ffbe3b', 19);
 }
 
 /** Up again right after the ground has been dealt with. */

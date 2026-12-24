@@ -1,4 +1,5 @@
 import { sfx } from '../../../audio/AudioEngine';
+import { midway, tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { SkinDef, SKINS } from '../../../rpg/catalog/Looks';
 import { art } from '../../Art';
@@ -25,12 +26,12 @@ export class SkinView extends CatalogView<SkinDef> {
   }
 
   protected listTitle(): string {
-    return heading(art('bld_pods'), 'Färger', `${saveStore.data.skins.length}/${SKINS.length}`, 2);
+    return heading(art('bld_pods'), tr`Färger`, `${saveStore.data.skins.length}/${SKINS.length}`, 2);
   }
 
   protected row(d: SkinDef): string {
     return `<span class="row__art" style="--accent:${d.color}"><img class="art" src="${skinPortrait(d.id)}" alt=""></span>
-      <span class="row__text"><b>${d.name}</b><span>${d.short}</span></span>${rowState(skinOffer(d), 'På', 'Ägd')}`;
+      <span class="row__text"><b>${d.name}</b><span>${d.short}</span></span>${rowState(skinOffer(d), tr`På`, tr`Ägd`)}`;
   }
 
   protected stage(): string {
@@ -42,12 +43,12 @@ export class SkinView extends CatalogView<SkinDef> {
     return `
       <header class="detail__head" style="--accent:${d.color}">
         <span class="detail__art"><img class="art" src="${skinPortrait(d.id)}" alt=""></span>
-        <p>${d.from ? 'Pris' : 'Färg'}</p>
+        <p>${d.from ? tr`Pris` : tr`Färg`}</p>
         <h2>${d.name}</h2>
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${d.desc}</p></div>
       <footer class="detail__foot">
-        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}Vinns: ${d.from!.toLowerCase()}.</p>` : ''}
+        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}${tr`Vinns: ${midway(d.from!)}.`}</p>` : ''}
         ${offerButton(offer, 'use', d.id, 'use')}
       </footer>`;
   }

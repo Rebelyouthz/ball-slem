@@ -206,3 +206,10 @@
     padding: 0.6rem 0.9rem;
   }
 }
+/* Neighbours without a gap between them have to be as big as a fingertip themselves. */
+@media (any-pointer: coarse) {
+  .choice button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

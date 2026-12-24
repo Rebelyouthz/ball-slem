@@ -1,4 +1,5 @@
 import { sfx } from '../../../audio/AudioEngine';
+import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { BRANCHES, BranchDef, BranchId, META_UPGRADES, MetaUpgradeDef, branchOf, upgradeById } from '../../../rpg/catalog/MetaUpgrades';
 import { readSheet, sheetWithMeta } from '../../../rpg/VexSheet';
@@ -14,6 +15,9 @@ const canGrow = (m: MetaUpgradeDef) => {
   const o = metaOffer(m);
   return !!o.price && o.affordable;
 };
+
+/** Levels bought, of how many there are. */
+const grownOf = (all: readonly MetaUpgradeDef[]): [number, number] => [all.reduce((n, m) => n + saveStore.getMetaLevel(m.id), 0), all.reduce((n, m) => n + m.maxLevel, 0)];
 
 function stateOf(m: MetaUpgradeDef): PodState {
   if (!saveStore.getMetaLevel(m.id)) return saveStore.metaOpen(m) ? 'open' : 'locked';
@@ -56,8 +60,8 @@ export class GeneticsView extends LabView {
     if (!this.chosen) this.chosen = this.bestIn(META_UPGRADES).id;
     return `
       <div class="lab-tree">
-        <nav class="twigs" aria-label="Grenar">${BRANCHES.map((b) => this.chip(b)).join('')}</nav>
-        <div class="tree" id="lab-meta-grid" data-ref="tree" data-keep="tree" role="region" aria-label="Trädet" tabindex="-1">
+        <nav class="twigs" aria-label="${tr`Grenar`}">${BRANCHES.map((b) => this.chip(b)).join('')}</nav>
+        <div class="tree" id="lab-meta-grid" data-ref="tree" data-keep="tree" role="region" aria-label="${tr`Trädet`}" tabindex="-1">
           ${BRANCHES.map((b) => this.branch(b)).join('')}
         </div>
         <section class="graft plate" style="--accent:${branchOf(this.def.branch).color}" data-ref="graft">
@@ -71,21 +75,21 @@ export class GeneticsView extends LabView {
   // ---------------------------------------------------------------- Pieces
   private chip(b: BranchDef): string {
     const all = inBranch(b.id);
-    const got = all.reduce((n, m) => n + saveStore.getMetaLevel(m.id), 0);
-    const total = all.reduce((n, m) => n + m.maxLevel, 0);
+    const [got, total] = grownOf(all);
     const here = b.id === this.def.branch;
-    return `<button type="button" class="twig" style="--accent:${b.color};--v:${(got / total).toFixed(3)}" data-act="branch" data-arg="${b.id}" data-nav="twig-${b.id}"${here ? ' aria-current="true"' : ''} aria-label="${b.name}, ${got} av ${total} nivåer">
+    return `<button type="button" class="twig" style="--accent:${b.color};--v:${(got / total).toFixed(3)}" data-act="branch" data-arg="${b.id}" data-nav="twig-${b.id}"${here ? ' aria-current="true"' : ''} aria-label="${tr`${b.name}, ${got} av ${total} nivåer`}">
       <span class="twig__art">${art(b.art)}${all.some(canGrow) ? '<i class="tab__dot"></i>' : ''}</span><span class="twig__name">${b.name}</span></button>`;
   }
 
   private branch(b: BranchDef): string {
     const all = inBranch(b.id);
+    const [got, total] = grownOf(all);
     const last = Math.max(...all.map((m) => m.at[0]));
     return `<section class="branch" style="--accent:${b.color};--steps:${last + 1}" data-branch="${b.id}" aria-label="${b.name}">
-      <header class="branch__head"><b>${b.name}</b><span>${b.about}</span></header>
+      <header class="branch__head"><b>${b.name}</b><i class="num">${tr`${got} av ${total}`}</i><span>${b.about}</span></header>
       <div class="branch__bed">
         <canvas class="branch__veins" aria-hidden="true"></canvas>
-        <span class="branch__tray" style="--s:${last}"><em>En i taget</em></span>
+        <span class="branch__tray" style="--s:${last}"><em>${tr`En i taget`}</em></span>
         ${all.map((m) => this.pod(m)).join('')}
       </div>
     </section>`;
@@ -97,11 +101,11 @@ export class GeneticsView extends LabView {
     const state = stateOf(m);
     const on = m.id === this.chosen;
     const cls = ['pod', `is-${state}`, on && 'is-chosen', m.mode && 'pod--tip', lvl >= m.maxLevel && 'is-full', offer.price && (offer.affordable ? 'is-ripe' : 'is-poor')];
-    const foot =
-      state === 'locked' ? '' : offer.price ? price(offer.price) : m.mode ? (state === 'alive' ? 'På' : 'Av') : icon('check');
+    // One mark in one place says it all: shut, what it costs, on or off, or fully grown.
+    const mark = state === 'locked' ? icon('lock') : offer.price ? price(offer.price) : m.mode ? (state === 'alive' ? tr`På` : tr`Av`) : icon('check');
     return `<button type="button" class="${cls.filter(Boolean).join(' ')}" style="--s:${m.at[0]};--x:${m.at[1]}" data-act="pick" data-arg="${m.id}" data-nav="${m.id}" aria-pressed="${on}">
-      <span class="pod__bulb" data-bulb="${m.id}" style="--ring:${ring(lvl, m.maxLevel)}">${art(m.id)}${state === 'locked' ? `<span class="pod__lock">${icon('lock')}</span>` : ''}</span>
-      <span class="pod__name">${m.name}</span><span class="pod__foot num">${foot}</span>
+      <span class="pod__bulb" data-bulb="${m.id}" style="--ring:${ring(lvl, m.maxLevel)}">${art(m.id)}</span>
+      <span class="pod__mark num">${mark}</span><span class="pod__name">${m.name}</span>
     </button>`;
   }
 
@@ -113,16 +117,16 @@ export class GeneticsView extends LabView {
     const next = max ? now : sheetWithMeta(m.id);
     const other = m.mode && saveStore.modeOf(m.branch) !== m.id ? upgradeById(saveStore.modeOf(m.branch)) : undefined;
     const missing = max ? '' : metaMissing(m);
-    const status = m.mode ? (lvl ? (saveStore.modeOf(m.branch) === m.id ? 'Påslagen' : 'Avslagen') : 'Sätt att spela') : max ? 'Fullvuxen' : `Nivå ${lvl} av ${m.maxLevel}`;
+    const status = m.mode ? (lvl ? (saveStore.modeOf(m.branch) === m.id ? tr`Påslagen` : tr`Avslagen`) : tr`Sätt att spela`) : max ? tr`Fullvuxen` : tr`Nivå ${lvl} av ${m.maxLevel}`;
     return `
       <h2>${m.name}</h2>
       <p class="graft__status">${branchOf(m.branch).name}<span>${status}</span></p>
       <p class="graft__desc">${m.desc}</p>
       <ul class="graft__gain">
-        ${lvl && !m.mode ? `<li class="is-now"><small>Nu</small><span>${say(m.shortEffect(lvl))}</span></li>` : ''}
-        ${max && !m.mode ? '' : `<li class="is-next"><small>${lvl && !m.mode ? 'Nästa' : 'Ger'}</small><span>${say(m.shortEffect(Math.min(m.maxLevel, lvl + 1)))}</span></li>`}
+        ${lvl && !m.mode ? `<li class="is-now"><small>${tr`Nu`}</small><span>${say(m.shortEffect(lvl))}</span></li>` : ''}
+        ${max && !m.mode ? '' : `<li class="is-next"><small>${lvl && !m.mode ? tr`Nästa` : tr`Ger`}</small><span>${say(m.shortEffect(Math.min(m.maxLevel, lvl + 1)))}</span></li>`}
       </ul>
-      ${missing ? `<p class="graft__note">${icon('lock')}<span>${missing}</span></p>` : other ? `<p class="graft__note"><span>Byter ut ${other.name}. Gratis att byta tillbaka.</span></p>` : ''}
+      ${missing ? `<p class="graft__note">${icon('lock')}<span>${missing}</span></p>` : other ? `<p class="graft__note"><span>${tr`Byter ut ${other.name}. Gratis att byta tillbaka.`}</span></p>` : ''}
       <ul class="sheet">
         ${statRow('hp', now.hp, next.hp)}
         ${statRow('lives', now.lives, next.lives)}

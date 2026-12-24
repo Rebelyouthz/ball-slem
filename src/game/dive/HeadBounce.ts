@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
@@ -118,7 +119,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
     cam.triggerShockwave(head.x, top);
   }
   const name = move ? move.trick.name : g.name;
-  const said = grade === 3 ? `Klockren ${name}` : name;
+  const said = grade === 3 ? tr`Klockren ${name}` : name;
   fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
 
   result.grade = grade;

@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -59,12 +60,12 @@ interface Spec {
 }
 
 export const DEVICES: readonly Spec[] = [
-  { kind: 'weight', at: 0.08, atUpright: 0.12, up: 285, r: 36, back: 6, bite: 0.17, done: 'Krossad av berget' },
-  { kind: 'icicle', at: 0.37, atUpright: 0.16, up: 318, r: 34, back: 6.5, bite: 0.16, done: 'Spetsad av sin egen is' },
-  { kind: 'barrel', at: 0.1, atUpright: 0.1, up: 25, r: 26, back: 4.5, bite: 0.15, done: 'Sprängd av sin egen syra' },
-  { kind: 'vent', at: 0.14, atUpright: 0.38, up: 10, r: 44, back: 5.5, bite: 0.16, done: 'Bränd i sin egen ässja' },
-  { kind: 'mirror', at: 0.16, atUpright: 0.38, up: 52, r: 42, back: 6.5, bite: 0.17, done: 'Bländad av sitt eget ljus' },
-  { kind: 'coil', at: 0.07, atUpright: 0.08, up: 52, r: 38, back: 5, bite: 0.15, done: 'Kortsluten' },
+  { kind: 'weight', at: 0.08, atUpright: 0.12, up: 285, r: 36, back: 6, bite: 0.17, done: tr`Krossad av berget` },
+  { kind: 'icicle', at: 0.37, atUpright: 0.16, up: 318, r: 34, back: 6.5, bite: 0.16, done: tr`Spetsad av sin egen is` },
+  { kind: 'barrel', at: 0.1, atUpright: 0.1, up: 25, r: 26, back: 4.5, bite: 0.15, done: tr`Sprängd av sin egen syra` },
+  { kind: 'vent', at: 0.14, atUpright: 0.38, up: 10, r: 44, back: 5.5, bite: 0.16, done: tr`Bränd i sin egen ässja` },
+  { kind: 'mirror', at: 0.16, atUpright: 0.38, up: 52, r: 42, back: 6.5, bite: 0.17, done: tr`Bländad av sitt eget ljus` },
+  { kind: 'coil', at: 0.07, atUpright: 0.08, up: 52, r: 38, back: 5, bite: 0.15, done: tr`Kortsluten` },
 ];
 
 export function makeDevices(a: Arena): ArenaDevice[] {
@@ -150,7 +151,7 @@ function bite(sim: GameSimulation, d: ArenaDevice): void {
   fx.spawnParticles(b.x, b.y, 34, '#fde047', 420, 5, 320, false, null, Math.PI * 2, true);
   sfx.playExplosion(b.x, true);
   if (!last) {
-    fx.spawnText(b.x, b.y - b.r - 46, 'Fångad i fällan', '#fde047', 21);
+    fx.spawnText(b.x, b.y - b.r - 46, tr`Fångad i fällan`, '#fde047', 21);
     damageBoss(sim, dmg);
     stunBoss(sim, 2.3);
     return;
@@ -309,7 +310,7 @@ export function updateDevices(sim: GameSimulation, a: Arena, dt: number, wDt: nu
       d.x = d.homeX;
       d.vy += 2300 * wDt;
       d.y += d.vy * wDt;
-      if (Math.abs(p.x - d.x) < d.r * 0.7 + p.r * 0.6 && Math.abs(p.y - d.y + 20) < 34 + p.r) damagePlayer(sim, hazardDamage(18, sim.depth), 260, { by: 'Rasande bråte' });
+      if (Math.abs(p.x - d.x) < d.r * 0.7 + p.r * 0.6 && Math.abs(p.y - d.y + 20) < 34 + p.r) damagePlayer(sim, hazardDamage(18, sim.depth), 260, { by: tr`Rasande bråte` });
       if (b && b.sunk < 0.5 && Math.abs(b.x - d.x) < b.r + d.r * 0.6 && d.y > b.y - b.r * 0.7 && d.y < b.y + b.r + 40) {
         shatter(d);
         bite(sim, d);

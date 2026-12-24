@@ -1,4 +1,5 @@
 import { sfx } from '../../../audio/AudioEngine';
+import { tr } from '../../../i18n';
 import type { CatalogView } from './CatalogView';
 import { LabView } from './LabView';
 
@@ -20,7 +21,7 @@ export abstract class PagesView extends LabView {
   }
 
   private switcher(): string {
-    return `<div class="shelves" role="tablist" aria-label="Hyllor">${this.pages
+    return `<div class="shelves" role="tablist" aria-label="${tr`Hyllor`}">${this.pages
       .map((p, i) => `<button type="button" class="shelf${i === this.at ? ' is-on' : ''}" role="tab" aria-selected="${i === this.at}" data-act="page" data-arg="${p.id}" data-nav="page-${p.id}">${p.label}${i !== this.at && p.buy() ? '<i class="shelf__dot"></i>' : ''}</button>`)
       .join('')}</div>`;
   }

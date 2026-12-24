@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { Line, PEOPLE, Speaker } from '../../rpg/catalog/Story';
 import { artUrl } from '../../assets/artFiles';
@@ -75,8 +76,8 @@ export class TalkScreen extends DialogScreen {
           ${
             answers
               ? answers.map((a, i) => `<button type="button" class="btn${i ? '' : ' btn--go'}" data-act="answer" data-arg="${i}" data-nav="answer-${i}"${i ? '' : ' autofocus'}>${a.label}</button>`).join('')
-              : `${this.last ? '' : '<button type="button" class="btn btn--ghost" data-act="skip" data-nav="skip">Hoppa över</button>'}
-                 <button type="button" class="btn btn--go" data-act="next" data-nav="next" autofocus><span>${this.last ? 'Klart' : 'Vidare'}</span>${icon(this.last ? 'check' : 'next')}</button>`
+              : `${this.last ? '' : `<button type="button" class="btn btn--ghost" data-act="skip" data-nav="skip">${tr`Hoppa över`}</button>`}
+                 <button type="button" class="btn btn--go" data-act="next" data-nav="next" autofocus><span>${this.last ? tr`Klart` : tr`Vidare`}</span>${icon(this.last ? 'check' : 'next')}</button>`
           }
         </footer>
       </div>`;

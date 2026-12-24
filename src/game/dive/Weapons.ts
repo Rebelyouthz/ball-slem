@@ -258,6 +258,7 @@ export function fireProjectile(
     fromPlayer,
     kind,
     bounces: mode === 'sm_bounce' && kind !== 'graviton' ? bounces + 2 : bounces,
+    pierce: fromPlayer ? sim.stats.perks.pierce : 0,
   });
 }
 

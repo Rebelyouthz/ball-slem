@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -217,7 +218,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                 fx.spawnParticles(p.x, surfY, 24, '#818cf8', 290, 5.5, 540);
                 fx.spawnGibs(p.x, surfY, 8, '#64748b', '#818cf8');
                 fx.spawnShockwave(p.x, surfY, '#818cf8', blastR);
-                fx.spawnText(p.x, surfY - 14, 'Kross', '#c7d2fe', 16);
+                fx.spawnText(p.x, surfY - 14, tr`Kross`, '#c7d2fe', 16);
                 if (stats.stompDashTier >= 3 || rpg.hasSkill('b3')) {
                   rpg.addPlasma(12);
                   rpg.gems += 3;
@@ -240,7 +241,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                 input.rumble(0.55, 0.4, 110);
                 fx.spawnShockwave(p.x, surfY, '#818cf8', blastR);
                 fx.spawnParticles(p.x, surfY, 16, '#818cf8', 220, 4.5, 380);
-                fx.spawnText(p.x, surfY - 18, 'Chockvåg', '#c7d2fe', 15);
+                fx.spawnText(p.x, surfY - 18, tr`Chockvåg`, '#c7d2fe', 15);
                 break;
               }
             }
@@ -287,7 +288,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                   if (!e.dead && e.type === 'beetle' && e.plat === pl) {
                     e.flippedTimer = 3.8;
                     e.vy = -180;
-                    fx.spawnText(e.x, e.y - 26, 'Vält', '#38e8ff', 14);
+                    fx.spawnText(e.x, e.y - 26, tr`Vält`, '#38e8ff', 14);
                   }
                 }
               }
@@ -337,10 +338,10 @@ export function hitCeiling(sim: GameSimulation): void {
     // Right after a hit Vex is safe for a moment, so do not print damage that never happened.
     const hurts = p.invulnTimer <= 0;
     if (hurts) sfx.playExplosion(p.x, false);
-    damagePlayer(sim, ceilDmg, 410, { by: 'Sågtaket', saw: true });
+    damagePlayer(sim, ceilDmg, 410, { by: tr`Sågtaket`, saw: true });
     fx.spawnParticles(p.x, CEIL_SPIKE_H, 32, '#ff2a55', 330, 5.6, 560);
     fx.spawnParticles(p.x, CEIL_SPIKE_H + 6, 14, '#fde047', 280, 3.8, 320, false, Math.PI * 0.5, 1.3, true);
-    if (hurts) fx.spawnText(p.x, CEIL_SPIKE_H + 34, 'Sågtaket', '#ff3358', 20);
+    if (hurts) fx.spawnText(p.x, CEIL_SPIKE_H + 34, tr`Sågtaket`, '#ff3358', 20);
   }
   if (p.y > H - p.r - 12) p.y = H - p.r - 12;
 }

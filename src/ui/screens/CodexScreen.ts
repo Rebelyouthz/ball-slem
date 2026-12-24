@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
+import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { saveStore } from '../../rpg/SaveStore';
 import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
@@ -17,50 +18,50 @@ import { TrickStage } from '../TrickStage';
 import { trophyArt } from '../TrophyArt';
 
 const TABS: readonly { id: CodexTab; label: string; art: string }[] = [
-  { id: 'trophies', label: 'Troféer', art: 'tab_trophies' },
-  { id: 'tricks', label: 'Trick', art: 'tab_tricks' },
-  { id: 'bestiary', label: 'Fiender', art: 'tab_beasts' },
-  { id: 'relics', label: 'Reliker', art: 'tab_relics' },
+  { id: 'trophies', label: tr`Troféer`, art: 'tab_trophies' },
+  { id: 'tricks', label: tr`Trick`, art: 'tab_tricks' },
+  { id: 'bestiary', label: tr`Fiender`, art: 'tab_beasts' },
+  { id: 'relics', label: tr`Reliker`, art: 'tab_relics' },
 ];
 
 const BOSS_TIPS: readonly string[] = [
-  'Lura den att rusa in i väggen, då står den still. Slå sedan loss vikten ovanför den.',
-  'Isen landar i ett mönster med en lucka. Slå loss istappen när hon står under den.',
-  'Stå högt när syran stiger. Putta på en tunna så rullar den rakt mot kolossen.',
-  'Håll dig i glipan mellan strålarna. Kliv på ventilen när smeden står över den.',
-  'Ha en spegel mellan er när hon siktar, så studsar ljuset tillbaka på henne.',
-  'Allt på en gång. Ladda spolarna vid väggarna och kortslut maskinen.',
+  tr`Lura den att rusa in i väggen, då står den still. Slå sedan loss vikten ovanför den.`,
+  tr`Isen landar i ett mönster med en lucka. Slå loss istappen när hon står under den.`,
+  tr`Stå högt när syran stiger. Putta på en tunna så rullar den rakt mot kolossen.`,
+  tr`Håll dig i glipan mellan strålarna. Kliv på ventilen när smeden står över den.`,
+  tr`Ha en spegel mellan er när hon siktar, så studsar ljuset tillbaka på henne.`,
+  tr`Allt på en gång. Ladda spolarna vid väggarna och kortslut maskinen.`,
 ];
 
 const HOW: Record<TrickTrigger, string> = {
-  stomp: 'Studsa på ett huvud',
-  perfect: 'Tryck hopp precis när du landar på ett huvud',
-  bounce: 'Studsmatta, isnät eller explosion',
-  double: 'Dubbelhopp',
-  wall: 'Hopp från väggen',
-  swing: 'Vänd längst ut på linan',
-  release: 'Släpp linan på väg upp',
+  stomp: tr`Studsa på ett huvud`,
+  perfect: tr`Tryck hopp precis när du landar på ett huvud`,
+  bounce: tr`Studsmatta, isnät eller explosion`,
+  double: tr`Dubbelhopp`,
+  wall: tr`Hopp från väggen`,
+  swing: tr`Vänd längst ut på linan`,
+  release: tr`Släpp linan på väg upp`,
   dash: 'Dash',
-  roll: 'Tryck hopp när du landar, eller landa med fart i sidled',
-  loop: 'Ett helt varv runt linans fäste',
-  spin: 'Hopp i luften med vänster spak i mitten',
-  front: 'Hopp i luften med spaken framåt',
-  back: 'Hopp i luften med spaken ner eller bakåt',
-  grab: 'Hopp i luften med spaken rakt upp',
-  whirl: 'Snurra siktet ett helt varv',
+  roll: tr`Tryck hopp när du landar, eller landa med fart i sidled`,
+  loop: tr`Ett helt varv runt linans fäste`,
+  spin: tr`Hopp i luften med vänster spak i mitten`,
+  front: tr`Hopp i luften med spaken framåt`,
+  back: tr`Hopp i luften med spaken ner eller bakåt`,
+  grab: tr`Hopp i luften med spaken rakt upp`,
+  whirl: tr`Snurra siktet ett helt varv`,
 };
 const TIERS: readonly { name: string; when: string }[] = [
-  { name: 'Alltid', when: 'Från första hoppet' },
-  { name: 'Varm', when: `${FLOW_TIERS[1]} % flyt eller combo x5` },
-  { name: 'Het', when: `${FLOW_TIERS[2]} % flyt eller combo x10` },
-  { name: 'I zonen', when: `${FLOW_TIERS[3]} % flyt eller combo x14` },
+  { name: tr`Alltid`, when: tr`Från första hoppet` },
+  { name: tr`Varm`, when: tr`${FLOW_TIERS[1]} % flyt eller combo x5` },
+  { name: tr`Het`, when: tr`${FLOW_TIERS[2]} % flyt eller combo x10` },
+  { name: 'I zonen', when: tr`${FLOW_TIERS[3]} % flyt eller combo x14` },
 ];
 
 const LINE_NAMES: readonly [TrickLine, string][] = [
-  ['spin', 'Sidled'],
-  ['front', 'Framåt med skruv'],
-  ['back', 'Bakåt med skruv'],
-  ['grab', 'Med vapnet'],
+  ['spin', tr`Sidled`],
+  ['front', tr`Framåt med skruv`],
+  ['back', tr`Bakåt med skruv`],
+  ['grab', tr`Med vapnet`],
 ];
 
 /** Everything found so far: trophies to cash in, enemies to learn and relics to look up. */
@@ -90,18 +91,18 @@ export class CodexScreen extends Screen {
     this.el.dataset.tab = this.current;
     this.el.innerHTML = `
       <header class="lab-bar">
-        <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="Tillbaka">${icon('back')}</button>
+        <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="${tr`Tillbaka`}">${icon('back')}</button>
         ${key('tabPrev')}
-        <nav class="tabs" role="tablist" aria-label="Arkiv">${TABS.map(
+        <nav class="tabs" role="tablist" aria-label="${tr`Arkiv`}">${TABS.map(
           (t) => `<button type="button" class="tab${t.id === this.current ? ' is-on' : ''}" role="tab" aria-selected="${t.id === this.current}" data-act="tab" data-arg="${t.id}" data-nav="tab-${t.id}"><span class="tab__art">${art(t.art)}</span><span class="tab__label">${t.label}</span></button>`
         ).join('')}</nav>
         ${key('tabNext')}
-        <h1 class="lab-bar__title">Arkivet</h1>
+        <h1 class="lab-bar__title">${tr`Arkivet`}</h1>
       </header>
       <main class="codex__body scroll" role="tabpanel">${
         this.current === 'trophies' ? this.trophies() : this.current === 'tricks' ? this.tricks() : this.current === 'bestiary' ? this.bestiary() : this.relics()
       }</main>
-      ${hints(['nav', 'Bläddra'], ['tabNext', 'Nästa flik'], ['back', 'Tillbaka'])}`;
+      ${hints(['nav', tr`Bläddra`], ['tabNext', tr`Nästa flik`], ['back', tr`Tillbaka`])}`;
     if (this.current === 'tricks') this.stage.mount(this.el.querySelector<HTMLElement>('.tricks__stage')!);
     if (same) this.el.querySelector<HTMLElement>('.codex__body')!.scrollTop = at;
   }
@@ -112,15 +113,15 @@ export class CodexScreen extends Screen {
     const list = [...ACHIEVEMENTS].sort((a, b) => rank(a.id) - rank(b.id));
     const waiting = list.filter((a) => can(a.id)).length;
     return `
-      <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> troféer hittade</p>
-        ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>Hämta ${waiting === 1 ? 'belöningen' : `alla ${waiting}`}</span></button>` : ''}</header>
+      <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> ${tr`troféer hittade`}</p>
+        ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : `alla ${waiting}`}`}</span></button>` : ''}</header>
       <div class="trophies">${list
         .map((a) => {
           const got = achievements.unlocked.has(a.id);
           const ready = can(a.id);
           const sum = storyRewards.getAchievementRewardAmounts(a.id);
           return `<button type="button" class="trophy${got ? ' is-got' : ''}${ready ? ' is-ready' : ''}" data-act="claim" data-arg="${a.id}" data-nav="t-${a.id}"${ready ? '' : ' aria-disabled="true"'}>
-            <span class="trophy__medal">${trophyArt(a)}</span><span class="trophy__text"><b>${a.title}</b><span>${a.desc}</span></span>${ready ? '<span class="chip chip--ready">Hämta</span>' : got ? icon('check') : loot(sum.gold, sum.shards)}</button>`;
+            <span class="trophy__medal">${trophyArt(a)}</span><span class="trophy__text"><b>${a.title}</b><span>${a.desc}</span></span>${ready ? `<span class="chip chip--ready">${tr`Hämta`}</span>` : got ? icon('check') : loot(sum.gold, sum.shards)}</button>`;
         })
         .join('')}</div>`;
   }
@@ -129,7 +130,7 @@ export class CodexScreen extends Screen {
     const done = saveStore.data.tricks;
     const row = (t: TrickDef, step = false) => {
       const n = done[t.id] ?? 0;
-      return `<button type="button" class="trick${n ? ' is-done' : ''}" style="--accent:${TIER_COLORS[t.tier]}" data-act="trick" data-arg="${t.id}" data-nav="k-${t.id}"><b>${t.name}</b><span>${step ? TIERS[t.tier].name : t.link && t.link > 1 ? `Huvud ${t.link} i rad` : HOW[t.on[0]]}</span><small class="num">${n ? `${num(n)} gjorda` : 'Inte gjord än'}</small></button>`;
+      return `<button type="button" class="trick${n ? ' is-done' : ''}" style="--accent:${TIER_COLORS[t.tier]}" data-act="trick" data-arg="${t.id}" data-nav="k-${t.id}"><b>${t.name}</b><span>${step ? TIERS[t.tier].name : t.link && t.link > 1 ? tr`Huvud ${t.link} i rad` : HOW[t.on[0]]}</span><small class="num">${n ? tr`${num(n)} gjorda` : tr`Inte gjord än`}</small></button>`;
     };
     const inLine = new Set(Object.values(LINES).flat());
     const line = ([id, name]: readonly [TrickLine, string]) =>
@@ -138,9 +139,9 @@ export class CodexScreen extends Screen {
     const found = TRICKS.filter((t) => done[t.id]).length;
     return `<div class="tricks">
       <aside class="tricks__side plate"><div class="tricks__stage"></div>
-        <p><b class="num">${found}/${TRICKS.length}</b> trick gjorda</p>
-        <p class="tricks__tip">Tryck hopp i luften och styr med vänster spak. Varje tryck går ett steg längre, men du får betalt först när du landar med tricket klart.</p></aside>
-      <div>${LINE_NAMES.map(line).join('')}<section style="--accent:${TIER_COLORS[2]}">${heading('', 'Volttrappan', 'Studsa från huvud till huvud utan att landa')}
+        <p><b class="num">${found}/${TRICKS.length}</b> ${tr`trick gjorda`}</p>
+        <p class="tricks__tip">${tr`Tryck hopp i luften och styr med vänster spak. Varje tryck går ett steg längre, men du får betalt först när du landar med tricket klart.`}</p></aside>
+      <div>${LINE_NAMES.map(line).join('')}<section style="--accent:${TIER_COLORS[2]}">${heading('', tr`Volttrappan`, tr`Studsa från huvud till huvud utan att landa`)}
           <div class="tricks__list">${LADDER.map((t) => row(t)).join('')}</div></section>
         ${TIERS.map(
           (tier, i) => `<section style="--accent:${TIER_COLORS[i]}">${heading('', tier.name, tier.when)}
@@ -161,35 +162,35 @@ export class CodexScreen extends Screen {
     const kills = (t: string) => d.bestiary[t] ?? 0;
     const enemies = (Object.keys(ENEMY_INFO) as EnemyType[]).sort((a, b) => kills(b) - kills(a));
     return `
-      ${heading(art('medal_gold'), 'Bossar')}
+      ${heading(art('medal_gold'), tr`Bossar`)}
       <div class="beasts beasts--boss">${BOSS_ROSTER.map((b, i) => {
         const beaten = d.highestBossCleared > i;
         const seen = beaten || d.bestDepth >= b.depth - 30;
         return `<article class="beast plate${seen ? '' : ' is-unseen'}" tabindex="-1" data-nav="boss-${i}">
           <span class="beast__img"><img src="${bossPortrait(i)}" alt=""></span>
-          <div><h4>${seen ? b.name : 'Okänd varelse'}</h4><p class="num">${num(b.depth)} m${beaten ? `<span class="chip">${icon('check')}Besegrad</span>` : ''}</p><p>${seen ? BOSS_TIPS[i] : 'Dyk djupare för att lära känna den.'}</p></div></article>`;
+          <div><h4>${seen ? b.name : tr`Okänd varelse`}</h4><p class="num">${num(b.depth)} m${beaten ? `<span class="chip">${icon('check')}${tr`Besegrad`}</span>` : ''}</p><p>${seen ? BOSS_TIPS[i] : tr`Dyk djupare för att lära känna den.`}</p></div></article>`;
       }).join('')}</div>
-      ${heading(art('tab_beasts'), 'Fiender')}
+      ${heading(art('tab_beasts'), tr`Fiender`)}
       <div class="beasts">${enemies
         .map((t) => {
           const info = ENEMY_INFO[t];
           const n = kills(t);
           return `<article class="beast plate${n ? '' : ' is-unseen'}" tabindex="-1" data-nav="e-${t}">
             <span class="beast__img"><img src="${enemyPortrait(t)}" alt=""></span>
-            <div><h4>${n ? info.name : 'Okänd fiende'}</h4><p class="num">${n ? `${num(n)} besegrade` : 'Inte mött än'}</p>${n ? `<p>${info.role}.</p><p class="beast__tip">${icon('info')}${info.counter}.</p>` : ''}</div></article>`;
+            <div><h4>${n ? info.name : tr`Okänd fiende`}</h4><p class="num">${n ? tr`${num(n)} besegrade` : tr`Inte mött än`}</p>${n ? `<p>${info.role}.</p><p class="beast__tip">${icon('info')}${info.counter}.</p>` : ''}</div></article>`;
         })
         .join('')}</div>`;
   }
 
   private relics(): string {
     return `
-      ${heading(art('tag_kristall'), 'Set', 'Samla flera reliker med samma element')}
+      ${heading(art('tag_kristall'), tr`Set`, tr`Samla flera reliker med samma element`)}
       <div class="sets">${TAG_SET_BONUSES.map(
-        (t) => `<article class="set plate" style="--accent:${t.color}" tabindex="-1" data-nav="set-${t.tag}">${tagArt(t.tag)}<div><h4>${t.tag}</h4><p><b class="num">2</b>${t.tier2}</p><p><b class="num">4</b>${t.tier4}</p></div></article>`
+        (t) => `<article class="set plate" style="--accent:${t.color}" tabindex="-1" data-nav="set-${t.tag}">${tagArt(t.tag)}<div><h4>${word(t.tag)}</h4><p><b class="num">2</b>${t.tier2}</p><p><b class="num">4</b>${t.tier4}</p></div></article>`
       ).join('')}</div>
-      ${heading(art('tab_relics'), 'Alla reliker', `${RELIC_CATALOG.length} att hitta`)}
+      ${heading(art('tab_relics'), tr`Alla reliker`, tr`${RELIC_CATALOG.length} att hitta`)}
       <div class="relics">${RELIC_CATALOG.map(
-        (r) => `<article class="relic plate" style="--accent:${r.color}" tabindex="-1" data-nav="r-${r.id}">${art(r.id)}<div><h4>${r.name}</h4><p class="relic__tags">${[...new Set(r.tags)].map((t) => tagArt(t)).join('')}${[...new Set(r.tags)].join(', ')}</p>${statList(getRelicStatLines(r).filter((l) => !l.text.includes('/4')))}</div></article>`
+        (r) => `<article class="relic plate" style="--accent:${r.color}" tabindex="-1" data-nav="r-${r.id}">${art(r.id)}<div><h4>${r.name}</h4><p class="relic__tags">${[...new Set(r.tags)].map((t) => tagArt(t)).join('')}${[...new Set(r.tags)].map(word).join(', ')}</p>${statList(getRelicStatLines(r).filter((l) => !l.text.includes('/4')))}</div></article>`
       ).join('')}</div>`;
   }
 
@@ -206,7 +207,7 @@ export class CodexScreen extends Screen {
       sfx.playDopamineReward(sum.count > 2 ? 'iconic' : 'epic');
       this.repaint();
       this.host.toasts.push({
-        title: sum.count === 1 ? 'Trofébelöning hämtad' : `${sum.count} trofébelöningar hämtade`,
+        title: sum.count === 1 ? tr`Trofébelöning hämtad` : tr`${sum.count} trofébelöningar hämtade`,
         art: 'tab_trophies',
         color: '#ffcb52',
         aside: loot(sum.gold, sum.shards),

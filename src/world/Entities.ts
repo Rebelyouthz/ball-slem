@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { SlimeSheet } from './SlimeSheet';
 
 export type PlatformType =
@@ -195,17 +196,17 @@ export type EnemyType =
 export type EliteAffix = 'none' | 'overclocked' | 'vampiric' | 'shielded';
 
 export const ENEMY_INFO: Record<EnemyType, { name: string; role: string; counter: string }> = {
-  spider:  { name: 'Gruvspindel',      role: 'Gör snabba utfall',              counter: 'Flippa på den eller skjut med hagel' },
-  bat:     { name: 'Fladdermus',       role: 'Dyker uppifrån',                 counter: 'Studsa på flera i rad för hög combo' },
-  beetle:  { name: 'Kristallskalbagge', role: 'Taggar på ryggen',              counter: 'Vält den med chockvåg eller markslag' },
-  crawler: { name: 'Giftlarv',         role: 'Lämnar syra när den dör',        counter: 'Studsa vidare direkt' },
-  drone:   { name: 'Sågdrönare',       role: 'Siktar och rusar',               counter: 'Flippa precis när den kommer' },
-  turret:  { name: 'Kryotorn',         role: 'Skjuter isklot',                 counter: 'Isklotet går att studsa på' },
-  spore:   { name: 'Sporballong',      role: 'Ofarlig studsmatta',             counter: 'Hoppa på den för ett superhopp' },
-  mech:    { name: 'Sköldvakt',        role: 'Sköld framåt',                   counter: 'Dasha förbi och ta den bakifrån' },
-  leech:   { name: 'Tomrumsigel',      role: 'Suger ut Overdrive',             counter: 'Dasha så släpper den' },
-  prism:   { name: 'Prismaskytt',      role: 'Snabba laserklot',               counter: 'Parera skotten tillbaka' },
-  mimic:   { name: 'Kristallmimik',    role: 'Ser ut som en skatt',            counter: 'Krossa den för dubbla kristaller' },
+  spider:  { name: tr`Gruvspindel`,      role: tr`Gör snabba utfall`,              counter: tr`Flippa på den eller skjut med hagel` },
+  bat:     { name: tr`Fladdermus`,       role: tr`Dyker uppifrån`,                 counter: tr`Studsa på flera i rad för hög combo` },
+  beetle:  { name: tr`Kristallskalbagge`, role: tr`Taggar på ryggen`,              counter: tr`Vält den med chockvåg eller markslag` },
+  crawler: { name: tr`Giftlarv`,         role: tr`Lämnar syra när den dör`,        counter: tr`Studsa vidare direkt` },
+  drone:   { name: tr`Sågdrönare`,       role: tr`Siktar och rusar`,               counter: tr`Flippa precis när den kommer` },
+  turret:  { name: tr`Kryotorn`,         role: tr`Skjuter isklot`,                 counter: tr`Isklotet går att studsa på` },
+  spore:   { name: tr`Sporballong`,      role: tr`Ofarlig studsmatta`,             counter: tr`Hoppa på den för ett superhopp` },
+  mech:    { name: tr`Sköldvakt`,        role: tr`Sköld framåt`,                   counter: tr`Dasha förbi och ta den bakifrån` },
+  leech:   { name: tr`Tomrumsigel`,      role: tr`Suger ut Overdrive`,             counter: tr`Dasha så släpper den` },
+  prism:   { name: tr`Prismaskytt`,      role: tr`Snabba laserklot`,               counter: tr`Parera skotten tillbaka` },
+  mimic:   { name: tr`Kristallmimik`,    role: tr`Ser ut som en skatt`,            counter: tr`Krossa den för dubbla kristaller` },
 };
 
 export interface Enemy extends Moves {
@@ -309,10 +310,10 @@ export interface BossEntity extends Moves {
 }
 
 export const BOSS_ROSTER: readonly { depth: number; name: string; hp: number }[] = [
-  { depth: 350,  name: 'Borrväktaren',      hp: 1450 },
-  { depth: 800,  name: 'Kryomatriarken',        hp: 1900 },
-  { depth: 1350, name: 'Alkemistkolossen',       hp: 3000 },
-  { depth: 1950, name: 'Vulkansmeden',           hp: 4000 },
-  { depth: 2550, name: 'Prismaserafen',       hp: 3900 },
+  { depth: 350,  name: tr`Borrväktaren`,      hp: 1450 },
+  { depth: 800,  name: tr`Kryomatriarken`,        hp: 1900 },
+  { depth: 1350, name: tr`Alkemistkolossen`,       hp: 3000 },
+  { depth: 1950, name: tr`Vulkansmeden`,           hp: 4000 },
+  { depth: 2550, name: tr`Prismaserafen`,       hp: 3900 },
   { depth: 3000, name: 'Overseer-9', hp: 7200 },
 ];

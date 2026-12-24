@@ -1,4 +1,5 @@
 import type { LootLine, RewardShowcasePayload } from '../core/EventBus';
+import { tr } from '../i18n';
 import { ACHIEVEMENTS } from '../platform/Achievements';
 import { lookById } from '../rpg/Looks';
 import { saveStore } from '../rpg/SaveStore';
@@ -35,7 +36,7 @@ interface Claimed {
   looks: string[];
 }
 
-const lookLine = (id: string): string => (skinById(id) ? 'Ny färg. Vex har den på sig.' : 'Ny lack. Den sitter på vapnet.');
+const lookLine = (id: string): string => (skinById(id) ? tr`Ny färg. Vex har den på sig.` : tr`Ny lack. Den sitter på vapnet.`);
 
 function describe(c: Claimed): RewardShowcasePayload {
   const bp = c.bpNames.length ? IMPLANT_CATALOG.find((i) => i.name === c.bpNames[0]) : undefined;
@@ -56,18 +57,18 @@ function describe(c: Claimed): RewardShowcasePayload {
       accentColor: 'color' in look ? look.color : look.body[2],
       tier: 'iconic',
       loot,
-      stats: [...c.looks.slice(1).map((id) => `${skinById(id) ? 'Färg' : 'Lack'}: ${lookById(id)!.name}`), ...c.bpNames.map((n) => `Ritning: ${n}`)].map((text) => ({ tone: 'up' as const, text })),
+      stats: [...c.looks.slice(1).map((id) => `${skinById(id) ? tr`Färg` : tr`Lack`}: ${lookById(id)!.name}`), ...c.bpNames.map((n) => tr`Ritning: ${n}`)].map((text) => ({ tone: 'up' as const, text })),
     };
   return {
     category: c.category,
     title: bp?.name ?? c.title,
-    subtitle: bp ? (bp.slot === 'weapon' ? 'Ny ritning till vapensmedjan' : 'Ny ritning till ripperdoc') : c.subtitle,
+    subtitle: bp ? (bp.slot === 'weapon' ? tr`Ny ritning till vapensmedjan` : tr`Ny ritning till ripperdoc`) : c.subtitle,
     art: bp?.id ?? (c.shards * 4 > c.gold ? 'cur_shards' : 'cur_gold'),
     chest: c.chest,
     accentColor: bp?.color ?? CHEST_COLOR[c.chest],
     tier: c.chest === 'wood' ? 'standard' : c.chest === 'gold' ? 'epic' : 'iconic',
     loot,
-    stats: c.bpNames.slice(1).map((n) => ({ tone: 'up' as const, text: `Ritning: ${n}` })),
+    stats: c.bpNames.slice(1).map((n) => ({ tone: 'up' as const, text: tr`Ritning: ${n}` })),
   };
 }
 
@@ -76,7 +77,7 @@ export function claimQuest(id: string): RewardShowcasePayload | null {
   if (!res) return null;
   const { quest, bpName } = res;
   return describe({
-    category: quest.isMain ? 'Huvuduppdrag klart' : 'Sidouppdrag klart',
+    category: quest.isMain ? tr`Huvuduppdrag klart` : tr`Sidouppdrag klart`,
     title: quest.title,
     subtitle: quest.objectiveText,
     chest: quest.chestTier,
@@ -91,9 +92,9 @@ export function claimLogin(day: number): RewardShowcasePayload | null {
   const res = storyRewards.claimLoginDay(day);
   if (!res) return null;
   return describe({
-    category: `Dag ${day} av 7`,
+    category: tr`Dag ${day} av 7`,
     title: res.def.title,
-    subtitle: day < 7 ? 'Kom tillbaka i morgon för nästa' : 'Hela veckan klar',
+    subtitle: day < 7 ? tr`Kom tillbaka i morgon för nästa` : tr`Hela veckan klar`,
     chest: res.def.chestTier,
     gold: res.def.gold,
     shards: res.def.shards,
@@ -106,8 +107,8 @@ export function claimMilestone(id: string): RewardShowcasePayload | null {
   const res = storyRewards.claimMilestone(id);
   if (!res) return null;
   return describe({
-    category: 'Djupkista',
-    title: `Du nådde ${res.node.title}`,
+    category: tr`Djupkista`,
+    title: tr`Du nådde ${res.node.title}`,
     subtitle: '',
     chest: res.node.chestTier,
     gold: res.node.gold,
@@ -149,8 +150,8 @@ export function claimEverything(): RewardShowcasePayload | null {
   }
   if (!count) return null;
   return describe({
-    category: count === 1 ? 'Belöning hämtad' : `${count} belöningar hämtade`,
-    title: 'Allt är ditt',
+    category: count === 1 ? tr`Belöning hämtad` : tr`${count} belöningar hämtade`,
+    title: tr`Allt är ditt`,
     subtitle: '',
     chest: RANK[chest],
     gold,
@@ -164,7 +165,7 @@ export function claimEverything(): RewardShowcasePayload | null {
 export function claimOwedLooks(): RewardShowcasePayload[] {
   return storyRewards.collectOwedLooks().map((id) => {
     const look = lookById(id)!;
-    return { category: 'Låg kvar i kistan', title: look.name, subtitle: lookLine(id), art: lookPortrait(id, true), accentColor: 'color' in look ? look.color : look.body[2], tier: 'epic', stats: [] };
+    return { category: tr`Låg kvar i kistan`, title: look.name, subtitle: lookLine(id), art: lookPortrait(id, true), accentColor: 'color' in look ? look.color : look.body[2], tier: 'epic', stats: [] };
   });
 }
 

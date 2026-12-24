@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+
 /*
  * The stage: how much of the shaft is on screen, in world units. A lying screen shows 1200 x 800. An
  * upright one shows a narrower shaft and far more of the way down. These are live bindings, so whoever
@@ -69,19 +71,19 @@ export interface ZoneDef {
 }
 
 export const ZONES: readonly ZoneDef[] = [
-  { id: 'shaft9',  min: 0,    name: 'Gruvmynningen', sector: 'Schakt 9',           bgTop: '#070d18', bgBot: '#131f33', accent: '#38e8ff', fogColor: 'rgba(56,232,255,0.06)',  shaderMode: 0 },
-  { id: 'frost',   min: 350,  name: 'Frostvalven', sector: 'Sektor B',      bgTop: '#041322', bgBot: '#0b2d48', accent: '#67e8f9', fogColor: 'rgba(103,232,249,0.08)', shaderMode: 1 },
-  { id: 'acid',    min: 800,  name: 'Syrasumpen', sector: 'Sektor C',         bgTop: '#07170d', bgBot: '#122f17', accent: '#84cc16', fogColor: 'rgba(132,204,22,0.08)',  shaderMode: 2 },
-  { id: 'magma',   min: 1350, name: 'Magmasmedjan', sector: 'Sektor D',       bgTop: '#210906', bgBot: '#3b1008', accent: '#f97316', fogColor: 'rgba(249,115,22,0.10)',  shaderMode: 3 },
-  { id: 'crystal', min: 1950, name: 'Kristallkatedralen', sector: 'Sektor E',  bgTop: '#0d102b', bgBot: '#1f1650', accent: '#e879f9', fogColor: 'rgba(232,121,249,0.09)', shaderMode: 4 },
-  { id: 'core',    min: 2550, name: 'Abyssala kärnan', sector: 'Sektor Ω',      bgTop: '#150524', bgBot: '#05010c', accent: '#c074ff', fogColor: 'rgba(192,116,255,0.12)', shaderMode: 5 },
+  { id: 'shaft9',  min: 0,    name: tr`Gruvmynningen`, sector: tr`Schakt 9`,           bgTop: '#070d18', bgBot: '#131f33', accent: '#38e8ff', fogColor: 'rgba(56,232,255,0.06)',  shaderMode: 0 },
+  { id: 'frost',   min: 350,  name: tr`Frostvalven`, sector: tr`Sektor B`,      bgTop: '#041322', bgBot: '#0b2d48', accent: '#67e8f9', fogColor: 'rgba(103,232,249,0.08)', shaderMode: 1 },
+  { id: 'acid',    min: 800,  name: tr`Syrasumpen`, sector: tr`Sektor C`,         bgTop: '#07170d', bgBot: '#122f17', accent: '#84cc16', fogColor: 'rgba(132,204,22,0.08)',  shaderMode: 2 },
+  { id: 'magma',   min: 1350, name: tr`Magmasmedjan`, sector: tr`Sektor D`,       bgTop: '#210906', bgBot: '#3b1008', accent: '#f97316', fogColor: 'rgba(249,115,22,0.10)',  shaderMode: 3 },
+  { id: 'crystal', min: 1950, name: tr`Kristallkatedralen`, sector: tr`Sektor E`,  bgTop: '#0d102b', bgBot: '#1f1650', accent: '#e879f9', fogColor: 'rgba(232,121,249,0.09)', shaderMode: 4 },
+  { id: 'core',    min: 2550, name: tr`Abyssala kärnan`, sector: tr`Sektor Ω`,      bgTop: '#150524', bgBot: '#05010c', accent: '#c074ff', fogColor: 'rgba(192,116,255,0.12)', shaderMode: 5 },
 ];
 
 export const ZONE_LORE: readonly [string, string, string, 'kaelen' | 'overseer' | 'vex'][] = [
-  ['Dr Kaelen', 'DK', 'Jag hör dig, Vex. Studsa på det du kan, skjut nedåt för att lyfta och stanna inte för länge.', 'kaelen'],
-  ['Overseer-9', 'AI', 'Objekt Vex-01 i Frostvalven. Istapparna släpper när du går under dem.', 'overseer'],
-  ['Dr Kaelen', 'DK', 'Syrasumpen. Svinga i lyktorna och håll utkik efter sprickor i väggen.', 'kaelen'],
-  ['Overseer-9', 'AI', 'Magmasmedjan är öppen. Golven håller inte länge. Det är meningen.', 'overseer'],
-  ['Dr Kaelen', 'DK', 'Kristallerna bryter ljuset här nere. Lita inte på allt som glittrar.', 'kaelen'],
-  ['Vex', 'VX', 'Det sjunger här nere. Jag var aldrig ett experiment. Jag var på väg hem.', 'vex'],
+  ['Dr Kaelen', 'DK', tr`Jag hör dig, Vex. Studsa på det du kan, skjut nedåt för att lyfta och stanna inte för länge.`, 'kaelen'],
+  ['Overseer-9', 'AI', tr`Objekt Vex-01 i Frostvalven. Istapparna släpper när du går under dem.`, 'overseer'],
+  ['Dr Kaelen', 'DK', tr`Syrasumpen. Svinga i lyktorna och håll utkik efter sprickor i väggen.`, 'kaelen'],
+  ['Overseer-9', 'AI', tr`Magmasmedjan är öppen. Golven håller inte länge. Det är meningen.`, 'overseer'],
+  ['Dr Kaelen', 'DK', tr`Kristallerna bryter ljuset här nere. Lita inte på allt som glittrar.`, 'kaelen'],
+  ['Vex', 'VX', tr`Det sjunger här nere. Jag var aldrig ett experiment. Jag var på väg hem.`, 'vex'],
 ];

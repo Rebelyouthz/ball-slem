@@ -3,6 +3,7 @@ import { bus } from '../../core/EventBus';
 import { DEPTH_LINE, H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { slime } from '../../core/SlimeDrops';
+import { tr } from '../../i18n';
 import { cam } from '../../rendering/Camera2D';
 import { earnGrowth, growthNeed, growthOffer } from '../../rpg/Growth';
 import { rpg } from '../../rpg/Progression';
@@ -60,7 +61,7 @@ export function placeLump(sim: GameSimulation): void {
     if (sim.worldProps.includes(l.prop)) return;
     if (l.prop.y < 40) {
       sim.lump = null;
-      radio('kaelen', `Där låg du kvar, med ${l.gold} guld i. Ta dig dit nästa gång.`);
+      radio('kaelen', tr`Där låg du kvar, med ${l.gold} guld i. Ta dig dit nästa gång.`);
       return;
     }
     // An outpost or an arena took its ledge. It turns up on the next one.
@@ -93,7 +94,7 @@ export function takeLump(sim: GameSimulation, pr: WorldProp): void {
   for (let i = 0; i < 14; i++) slime.spawn(pr.x, pr.y, (p.x - pr.x) * 3 + (Math.random() - 0.5) * 320, -120 - Math.random() * 260, 2.4 + Math.random() * 2.6);
   fx.spawnParticles(pr.x, pr.y, 26, '#ffd75e', 300, 4, 420, false, -Math.PI / 2, 2.4, true);
   fx.spawnShockwave(pr.x, pr.y, '#2ef79f', 150);
-  fx.spawnText(pr.x, pr.y - 40, `Hel igen: +${gold} guld, +${hp} HP`, '#ffe28a', 20);
+  fx.spawnText(pr.x, pr.y - 40, tr`Hel igen: +${gold} guld, +${hp} HP`, '#ffe28a', 20);
   cam.kickZoom(1.07);
   cam.addTrauma(0.25);
   sim.freeze(0.05);

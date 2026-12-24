@@ -618,3 +618,12 @@
   background: linear-gradient(90deg, var(--a) 33%, var(--b) 33% 67%, var(--c) 67%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
+@media (any-pointer: coarse) {
+  .tab {
+    min-width: 44px;
+    justify-content: center;
+  }
+  #lab-screen .row {
+    min-height: 44px;
+  }
+}

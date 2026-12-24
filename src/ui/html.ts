@@ -1,4 +1,5 @@
 import type { LootKind, LootLine } from '../core/EventBus';
+import { lang, THOUSANDS, decimals, tr } from '../i18n';
 import { input } from '../input/InputManager';
 import type { FullPlayerStats } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
@@ -11,8 +12,7 @@ import type { Offer, Price } from './LabEconomy';
 /** Small pieces of markup shared by the screens. */
 
 export function num(n: number): string {
-  // Narrow no-break space between thousands, as Swedish numbers are written.
-  return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS);
 }
 
 export function price(p: Price): string {
@@ -38,18 +38,18 @@ export function meter(value: number, cls = ''): string {
 
 export function loot(gold: number, shards: number, blueprint = false): string {
   return `<span class="loot num"><span>${icon('coin')}${num(gold)}</span><span>${icon('shard')}${num(shards)}</span>${
-    blueprint ? `<span title="Ritning">${icon('blueprint')}</span>` : ''
+    blueprint ? `<span title="${tr`Ritning`}">${icon('blueprint')}</span>` : ''
   }</span>`;
 }
 
 const LOOT: Record<LootKind, { art: string; name: string }> = {
-  gold: { art: 'cur_gold', name: 'guld' },
-  shards: { art: 'cur_shards', name: 'skärvor' },
-  gems: { art: 'cur_gems', name: 'kristaller' },
-  keys: { art: 'cur_key', name: 'nyckel' },
+  gold: { art: 'cur_gold', name: tr`guld` },
+  shards: { art: 'cur_shards', name: tr`skärvor` },
+  gems: { art: 'cur_gems', name: tr`kristaller` },
+  keys: { art: 'cur_key', name: tr`nyckel` },
   hp: { art: 'cur_hp', name: 'HP' },
-  lives: { art: 'cur_life', name: 'liv' },
-  blueprint: { art: 'blueprint', name: 'ritning' },
+  lives: { art: 'cur_life', name: tr`liv` },
+  blueprint: { art: 'blueprint', name: tr`ritning` },
 };
 
 export function lootRow(lines: readonly LootLine[]): string {
@@ -75,15 +75,15 @@ export function offerButton(offer: Offer, act: string, arg: string, nav?: string
 }
 
 export function wallet(): string {
-  return `<div class="wallet" aria-label="Plånbok">
-    <span class="wallet__item" title="Guld">${icon('coin')}<b>${num(saveStore.data.gold)}</b></span>
-    <span class="wallet__item" title="Kärnskärvor">${icon('shard')}<b>${num(saveStore.data.coreShards)}</b></span>
+  return `<div class="wallet" aria-label="${tr`Plånbok`}">
+    <span class="wallet__item" title="${tr`Guld`}">${icon('coin')}<b>${num(saveStore.data.gold)}</b></span>
+    <span class="wallet__item" title="${tr`Kärnskärvor`}">${icon('shard')}<b>${num(saveStore.data.coreShards)}</b></span>
   </div>`;
 }
 
 export function weaponName(stats: FullPlayerStats): string {
   if (stats.sw.weaponKind === 'pistol') {
-    return stats.pistolMk >= 5 ? 'Guldmagnum' : stats.pistolMk >= 3 ? 'Dubbelpistol' : 'Gruvpistol';
+    return stats.pistolMk >= 5 ? tr`Guldmagnum` : stats.pistolMk >= 3 ? tr`Dubbelpistol` : tr`Gruvpistol`;
   }
   return slimeware.getEquipped('weapon').name;
 }
@@ -94,23 +94,23 @@ export function weaponMk(stats: FullPlayerStats): number {
 
 /** Everything the stat sheets can show, with one picture and one name each. */
 const STATS = {
-  hp: { art: 'cur_hp', name: 'Hälsa' },
-  lives: { art: 'cur_life', name: 'Liv' },
-  jump: { art: 'meta_jump', name: 'Hopphöjd', unit: '%' },
-  speed: { art: 'stat_speed', name: 'Fart', unit: '%' },
-  dps: { art: 'wpn_pistol', name: 'Skada per sekund' },
-  tolerance: { art: 'meta_chrome', name: 'Bio-tolerans', unit: 'MW' },
-  damage: { art: 'stat_burst', name: 'Skada per salva' },
-  rate: { art: 'stat_rate', name: 'Salvor per sekund', digits: 1 },
-  crit: { art: 'stat_crit', name: 'Kritisk chans', unit: '%' },
-  lift: { art: 'thr_microjets', name: 'Rekyllyft', unit: '%' },
+  hp: { art: 'cur_hp', name: tr`Hälsa` },
+  lives: { art: 'cur_life', name: tr`Liv` },
+  jump: { art: 'meta_jump', name: tr`Hopphöjd`, unit: '%' },
+  speed: { art: 'stat_speed', name: tr`Fart`, unit: '%' },
+  dps: { art: 'wpn_pistol', name: tr`Skada per sekund` },
+  tolerance: { art: 'meta_chrome', name: tr`Bio-tolerans`, unit: 'MW' },
+  damage: { art: 'stat_burst', name: tr`Skada per salva` },
+  rate: { art: 'stat_rate', name: tr`Salvor per sekund`, digits: 1 },
+  crit: { art: 'stat_crit', name: tr`Kritisk chans`, unit: '%' },
+  lift: { art: 'thr_microjets', name: tr`Rekyllyft`, unit: '%' },
 } satisfies Record<string, { art: string; name: string; unit?: string; digits?: number }>;
 
 /** "54 → 63" when a value changes, or just the value. */
 export function statRow(id: keyof typeof STATS, now: number, next = now): string {
   const s: { art: string; name: string; unit?: string; digits?: number } = STATS[id];
   const f = (v: number) =>
-    (s.digits ? v.toFixed(s.digits).replace('.', ',') : num(Math.round(v))) + (s.unit ? `\u00a0${s.unit}` : '');
+    (s.digits ? decimals(v, s.digits) : num(Math.round(v))) + (s.unit ? (s.unit === '%' && lang === 'en' ? '%' : `\u00a0${s.unit}`) : '');
   const changed = f(now) !== f(next);
   return `<li class="${changed ? (next > now ? 'is-better' : 'is-worse') : ''}">${art(s.art)}<span>${s.name}</span><b class="num">${
     changed ? `<s>${f(now)}</s>${icon('next')}${f(next)}` : f(now)

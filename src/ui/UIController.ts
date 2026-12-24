@@ -6,6 +6,7 @@ import { callDoor, doorHere } from '../game/rooms/Door';
 import { arrive, callOut, wayOut } from '../game/side/Run';
 import { sendTo, spotAt } from '../game/home/Guide';
 import { callLift, openDaily, refreshHome, sayAt } from '../game/home/Home';
+import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import { achievements } from '../platform/Achievements';
 import { applySettings } from '../platform/Settings';
@@ -267,7 +268,7 @@ export class UIController implements UiHost {
 
   openLab(tab: LabTab): void {
     if (!roomOpen(tab)) {
-      this.refuse('Det rummet finns i ett hus som inte är byggt än');
+      this.refuse(tr`Det rummet finns i ett hus som inte är byggt än`);
       return;
     }
     if (this.current === this.lab) {
@@ -346,7 +347,7 @@ export class UIController implements UiHost {
   }
 
   private openGrowth(done: () => void): void {
-    this.growth.prepare(this.wake || 'Det var lite kvar av dig i syltburken. Lite räcker.', done);
+    this.growth.prepare(this.wake || tr`Det var lite kvar av dig i syltburken. Lite räcker.`, done);
     this.open(this.growth);
     this.syncRunMode();
   }
@@ -431,7 +432,7 @@ export class UIController implements UiHost {
     if (near.kind === 'lift') {
       const stop = liftStop();
       if (!stop) return;
-      if (!payLift(stop)) return this.refuse(`Hissen eldar med guld. ${num(stop.fare - saveStore.data.gold)} till, så går den.`);
+      if (!payLift(stop)) return this.refuse(tr`Hissen eldar med guld. ${num(stop.fare - saveStore.data.gold)} till, så går den.`);
       callLift(this.sim, stop);
       return;
     }
@@ -481,7 +482,7 @@ export class UIController implements UiHost {
       if (talk.from?.house) {
         const pack = PACKS[talk.from.house];
         sfx.playDopamineReward('standard');
-        this.toasts.push({ title: `Nytt i packlådan: ${pack.name}`, body: `${pack.text} i varje dyk du tar med det.`, art: pack.art, color: '#7dffc6', aside: loot(0, gift), seconds: 5.4 });
+        this.toasts.push({ title: tr`Nytt i packlådan: ${pack.name}`, body: tr`${pack.text} i varje dyk du tar med det.`, art: pack.art, color: '#7dffc6', aside: loot(0, gift), seconds: 5.4 });
         return;
       }
       if (talk.id === 'intro') {
@@ -489,15 +490,15 @@ export class UIController implements UiHost {
         coach.tryTrigger('tut_home_pit');
       }
       const house = STORY.find((s) => s.id === talk.id)?.house;
-      if (house) this.toasts.push({ title: `${buildingDef(house).name} går att bygga`, body: 'Huset står här i Randen.', art: `bld_${house}`, color: buildingDef(house).color, seconds: 4.4 });
+      if (house) this.toasts.push({ title: tr`${buildingDef(house).name} går att bygga`, body: tr`Huset står här i Randen.`, art: `bld_${house}`, color: buildingDef(house).color, seconds: 4.4 });
     };
     // Somebody who played before there was a story chooses: the whole of it, or everything they own.
     if (talk.id === 'intro' && d.runsPlayed > 0 && d.bestDepth > OLD_HAND) {
       this.openTalk({
-        lines: [...talk.lines, ['kaelen', 'En sak till. Du bär på mycket från förr. Ska vi börja om från noll, som det är tänkt, eller behåller du allt? Det gamla sparas, så du kan ångra dig i Inställningar.']],
+        lines: [...talk.lines, ['kaelen', tr`En sak till. Du bär på mycket från förr. Ska vi börja om från noll, som det är tänkt, eller behåller du allt? Det gamla sparas, så du kan ångra dig i Inställningar.`]],
         answers: [
-          { label: 'Börja om från noll', pick: () => this.startOver() },
-          { label: 'Behåll allt', pick: () => {} },
+          { label: tr`Börja om från noll`, pick: () => this.startOver() },
+          { label: tr`Behåll allt`, pick: () => {} },
         ],
         done,
       });
@@ -511,7 +512,7 @@ export class UIController implements UiHost {
     rpg.reset();
     this.sim.goHome();
     arrive(this.sim);
-    this.toasts.push({ title: 'Ett nytt försök', body: 'Den gamla sparfilen finns kvar i Inställningar.', art: 'set_help', seconds: 4.6 });
+    this.toasts.push({ title: tr`Ett nytt försök`, body: tr`Den gamla sparfilen finns kvar i Inställningar.`, art: 'set_help', seconds: 4.6 });
   }
 
   private openReport(kind: ReportKind): void {
@@ -546,8 +547,8 @@ export class UIController implements UiHost {
   private stepDone(id: string): void {
     const step = STORY.find((s) => s.id === id);
     if (step) {
-      const who = step.who ? `${PEOPLE[step.who].name} är på väg hem.` : 'Den är på väg hem i rörposten.';
-      this.toasts.push({ title: step.title, body: step.door ? `${who} Du är helt läkt.` : '', art: step.door?.item ?? 'record', color: '#ffcb52', aside: loot(step.gold, step.shards), seconds: 5 });
+      const who = step.who ? tr`${PEOPLE[step.who].name} är på väg hem.` : tr`Den är på väg hem i rörposten.`;
+      this.toasts.push({ title: step.title, body: step.door ? tr`${who} Du är helt läkt.` : '', art: step.door?.item ?? 'record', color: '#ffcb52', aside: loot(step.gold, step.shards), seconds: 5 });
     }
     this.closeRunScreen();
   }
@@ -556,15 +557,15 @@ export class UIController implements UiHost {
     // Rolled when shown, so two levels in a row never offer something already owned.
     if (rpg.rollLevelUpSkillChoices(3).length === 0) {
       this.showRewardShowcase({
-        category: `Nivå ${level}`,
-        title: 'Fullt utvecklad',
-        subtitle: 'Vex har alla mutationer',
+        category: tr`Nivå ${level}`,
+        title: tr`Fullt utvecklad`,
+        subtitle: tr`Vex har alla mutationer`,
         art: 'cur_xp',
         accentColor: '#3df2a0',
         tier: 'epic',
         stats: [
           { tone: 'up', text: `+${HP.level} max HP` },
-          { tone: 'up', text: `+${HP.levelHeal} HP läkning` },
+          { tone: 'up', text: tr`+${HP.levelHeal} HP läkning` },
         ],
       });
       return;

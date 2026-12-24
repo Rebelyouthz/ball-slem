@@ -1,4 +1,5 @@
 import { DEPTH_LINE } from '../../core/Constants';
+import { tr } from '../../i18n';
 import { storyGoal } from '../../rpg/Story';
 import { BOSS_ROSTER } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
@@ -28,14 +29,14 @@ export function targetsBelow(sim: GameSimulation, depth = sim.depth): Target[] {
   if (lump) {
     const at = lump.prop ? sim.depth + (lump.prop.y - DEPTH_LINE) / 26 : lump.at;
     // One that hangs just above the line can still be reached.
-    out.push({ kind: 'lump', at: Math.max(depth, at), name: `Din klump, ${lump.gold} guld`, tier: 0 });
+    out.push({ kind: 'lump', at: Math.max(depth, at), name: tr`Din klump, ${lump.gold} guld`, tier: 0 });
   }
   const step = sim.isDailyRun ? null : storyGoal();
   if (step?.door) add('story', Math.max(step.depth, Number.isFinite(sim.storyAt) ? sim.storyAt : 0), step.door.name);
-  if (!sim.passedBestRecordThisRun && sim.prevBestDepthAtRunStart >= 25) add('record', sim.prevBestDepthAtRunStart, 'Ditt rekord');
-  add('outpost', sim.nextCheckpointDepth, 'Utpost');
+  if (!sim.passedBestRecordThisRun && sim.prevBestDepthAtRunStart >= 25) add('record', sim.prevBestDepthAtRunStart, tr`Ditt rekord`);
+  add('outpost', sim.nextCheckpointDepth, tr`Utpost`);
   const boss = BOSS_ROSTER[sim.nextBossRosterIdx];
-  add('boss', boss?.depth ?? sim.nextEndlessBossDepth, boss?.name ?? 'Nästa boss', Math.min(sim.nextBossRosterIdx, BOSS_ROSTER.length - 1));
+  add('boss', boss?.depth ?? sim.nextEndlessBossDepth, boss?.name ?? tr`Nästa boss`, Math.min(sim.nextBossRosterIdx, BOSS_ROSTER.length - 1));
   return out.sort((a, b) => a.at - b.at);
 }
 

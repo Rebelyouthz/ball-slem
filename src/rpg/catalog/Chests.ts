@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+
 export type RewardChestTier = 'wood' | 'gold' | 'cyber' | 'mythic';
 
 // Daily rewards, seven days in a row
@@ -14,13 +16,13 @@ export interface DailyLoginRewardDef {
 }
 
 export const DAILY_LOGIN_REWARDS: readonly DailyLoginRewardDef[] = [
-  { day: 1, title: 'Startkista', chestTier: 'wood',   gold: 11,  shards: 2 },
-  { day: 2, title: 'Skärvpaket', chestTier: 'wood',   gold: 16,  shards: 3 },
-  { day: 3, title: 'Guldkista', chestTier: 'gold',   gold: 25,  shards: 4, looks: ['paint_night'] },
-  { day: 4, title: 'Smedens förråd', chestTier: 'gold',   gold: 30,  shards: 6 },
-  { day: 5, title: 'Cyberkista', chestTier: 'cyber',  gold: 45, shards: 9, grantsBlueprint: true },
-  { day: 6, title: 'Kassavalv', chestTier: 'cyber',  gold: 60, shards: 11 },
-  { day: 7, title: 'Mytisk kista', chestTier: 'mythic', gold: 95, shards: 19, grantsBlueprint: true, looks: ['skin_galaxy', 'skin_aurora'] },
+  { day: 1, title: tr`Startkista`, chestTier: 'wood',   gold: 11,  shards: 2 },
+  { day: 2, title: tr`Skärvpaket`, chestTier: 'wood',   gold: 16,  shards: 3 },
+  { day: 3, title: tr`Guldkista`, chestTier: 'gold',   gold: 25,  shards: 4, looks: ['paint_night'] },
+  { day: 4, title: tr`Smedens förråd`, chestTier: 'gold',   gold: 30,  shards: 6 },
+  { day: 5, title: tr`Cyberkista`, chestTier: 'cyber',  gold: 45, shards: 9, grantsBlueprint: true },
+  { day: 6, title: tr`Kassavalv`, chestTier: 'cyber',  gold: 60, shards: 11 },
+  { day: 7, title: tr`Mytisk kista`, chestTier: 'mythic', gold: 95, shards: 19, grantsBlueprint: true, looks: ['skin_galaxy', 'skin_aurora'] },
 ];
 
 // Chests along the way down

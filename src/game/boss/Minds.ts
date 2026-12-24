@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { cam } from '../../rendering/Camera2D';
 import { saveStore } from '../../rpg/SaveStore';
 import { chunkDirector } from '../../world/ChunkGenerator';
@@ -349,7 +350,7 @@ const FLOOD: Attack = {
   warn: 1,
   aim(s) {
     s.b.squash = sin(s.b.age * 40) * 0.2;
-    if (s.b.age < s.dt * 1.5) fx.spawnText(W / 2, s.floor - 190, 'Syran stiger, upp från golvet', '#d9ff7a', 20);
+    if (s.b.age < s.dt * 1.5) fx.spawnText(W / 2, s.floor - 190, tr`Syran stiger, upp från golvet`, '#d9ff7a', 20);
   },
   run(s) {
     const { b, dt } = s;

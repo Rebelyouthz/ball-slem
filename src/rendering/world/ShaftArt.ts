@@ -1,4 +1,5 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W, ZONES } from '../../core/Constants';
+import { tr } from '../../i18n';
 import type { SecretWallRoom } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { drawSmears, WallSpot } from '../goo/Stains';
@@ -187,7 +188,7 @@ export class ShaftArt {
         ctx.font = `800 22px ${WORLD_FONT}`;
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(255,222,226,${(0.65 + 0.35 * pulse).toFixed(2)})`;
-        ctx.fillText('Sågtaket är nära, dyk nedåt', W / 2, UPRIGHT ? (bossBar ? 205 : 118) : 184);
+        ctx.fillText(tr`Sågtaket är nära, dyk nedåt`, W / 2, UPRIGHT ? (bossBar ? 205 : 118) : 184);
       }
     }
 

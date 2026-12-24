@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import type { SeededRNG } from '../../core/SeededRNG';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
@@ -137,7 +138,7 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
     v.clock = -0.5;
     for (const o of v.stones) o.wrong = 1;
     sfx.playArmorClang(s.x);
-    fx.spawnText(s.x, s.y - 96, 'Fel ton', '#ff8c9c', 17);
+    fx.spawnText(s.x, s.y - 96, tr`Fel ton`, '#ff8c9c', 17);
     return;
   }
   v.got++;
@@ -158,7 +159,7 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
   cam.triggerShockwave(x, y0(v));
   fx.spawnShockwave(x, y0(v), '#fde047', 170);
   fx.spawnParticles(x, y0(v), 34, '#fde047', 340, 4.6, 260, false, null, Math.PI * 2, true);
-  fx.spawnText(x - v.side * 90, v.floor.y - 150, 'Valvet är öppet', '#fde047', 23);
+  fx.spawnText(x - v.side * 90, v.floor.y - 150, tr`Valvet är öppet`, '#fde047', 23);
   spawnGoldCoins(sim, x + v.side * 50, v.floor.y - 40, 4);
   rpg.addPlasma(30);
 }

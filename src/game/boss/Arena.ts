@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { BOSS_ROSTER, Platform, PlatformType } from '../../world/Entities';
@@ -102,7 +103,7 @@ export function openArena(sim: GameSimulation, tier: number, scale = 1, endless 
   bus.emit('comms:show', {
     speaker: 'Overseer-9',
     avatar: 'AI',
-    text: tier === 5 ? 'Jag är själva schaktet, Vex. Kom ner.' : `${BOSS_ROSTER[tier].name} väntar på golvet där nere.`,
+    text: tier === 5 ? tr`Jag är själva schaktet, Vex. Kom ner.` : tr`${BOSS_ROSTER[tier].name} väntar på golvet där nere.`,
     dur: 3.6,
     tone: 'overseer',
   });

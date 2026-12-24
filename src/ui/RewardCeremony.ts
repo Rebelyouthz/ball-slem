@@ -1,5 +1,6 @@
 import { sfx } from '../audio/AudioEngine';
 import type { RewardShowcasePayload } from '../core/EventBus';
+import { tr } from '../i18n';
 import { drawGlow, glowSprite, rgba } from '../rendering/GlowSprites';
 import { ChestShow } from './ceremony/ChestShow';
 import { picture } from './ceremony/Pictures';
@@ -112,7 +113,7 @@ export class RewardCeremony {
 
   private label(): void {
     const span = this.el.querySelector('#btn-reward-ok span');
-    if (span) span.textContent = this.queue.length ? `Nästa (${this.queue.length} till)` : 'Fortsätt';
+    if (span) span.textContent = this.queue.length ? tr`Nästa (${this.queue.length} till)` : tr`Fortsätt`;
   }
 
   private open(): void {

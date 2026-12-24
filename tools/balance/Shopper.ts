@@ -1,16 +1,20 @@
 import { ACHIEVEMENTS } from '../../src/platform/Achievements';
+import { ownsLook } from '../../src/rpg/Looks';
+import { ownsMod } from '../../src/rpg/Mods';
 import { saveStore } from '../../src/rpg/SaveStore';
 import { BUILDINGS } from '../../src/rpg/Settlement';
 import { storyHouse } from '../../src/rpg/Story';
 import { storyRewards } from '../../src/rpg/StoryAndRewards';
 import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../../src/rpg/catalog/Chests';
+import { PAINTS, SKINS } from '../../src/rpg/catalog/Looks';
 import { META_UPGRADES } from '../../src/rpg/catalog/MetaUpgrades';
 import { SIDEQUEST_CATALOG } from '../../src/rpg/catalog/Quests';
 import { SLIME_CLASSES } from '../../src/rpg/catalog/Species';
+import { WEAPON_MODS } from '../../src/rpg/catalog/WeaponMods';
 import { IMPLANT_CATALOG } from '../../src/slimeware/Implants';
 import { slimeware } from '../../src/slimeware/SlimewareSystem';
 import {
-  Offer, Outcome, build, buildingOffer, buyMeta, implantOffer, layGold, metaOffer, roomOpen, scanBlueprint, scanOffer, speciesOffer, useImplant, useSpecies,
+  Offer, Outcome, build, buildingOffer, buyMeta, implantOffer, layGold, metaOffer, modOffer, paintOffer, roomOpen, scanBlueprint, scanOffer, skinOffer, speciesOffer, useImplant, useMod, usePaint, useSkin, useSpecies,
 } from '../../src/ui/LabEconomy';
 
 /** What a player does at home between two dives: takes every reward, then spends. */
@@ -53,10 +57,12 @@ interface Ware {
 const GENE_WANT: Record<string, number> = {
   meta_hp: 3, meta_weapon: 3, meta_lives: 5, meta_jump: 1.8, meta_air: 1.8, meta_stompdash: 1.2, meta_gold: 2, meta_magnet: 0.8, meta_chrome: 0.8, meta_startkey: 1.4,
   fall_soft: 2.6, fall_far: 2, fall_time: 1.6, fall_bag: 2.4, fm_feather: 2, fm_anchor: 1.6, fm_ball: 1.6,
-  jump_spring: 1.2, jump_wall: 1.4, jm_double: 2.4, jm_long: 1.2, jm_bounce: 1.2, rope_long: 1, rope_swing: 0.8, rm_sling: 0.9, rm_hook: 1.2, rm_twin: 0.9,
+  jump_spring: 1.2, jump_wall: 1.4, jm_double: 2.4, jm_long: 1.2, jm_bounce: 1.2, rope_long: 1, rope_swing: 0.8, rope_fly: 0.9, rope_reel: 1, shot_pierce: 1.8, rm_sling: 0.9, rm_hook: 1.2, rm_twin: 0.9,
   body_hard: 1.6, bm_tough: 2, bm_heal: 2, bm_reflex: 1.4, shot_crit: 1.4, sm_heavy: 1.6, sm_fast: 1.6, sm_bounce: 1.6, pocket_luck: 1, pm_gems: 0.9, pm_chest: 1, pm_safe: 1,
 };
 const HOUSE_WANT: Record<string, number> = { clinic: 1.4, forge: 2.6, genelab: 2.6, pods: 1.8, mast: 1.8, refinery: 2.2, vault: 1 };
+
+const PART_WANT = { barrel: 1.4, ammo: 2, grip: 1.2 } as const;
 
 /** What is on the shelves: only the rooms whose house stands sell anything. */
 function wares(): Ware[] {
@@ -76,6 +82,12 @@ function wares(): Ware[] {
   }
   if (roomOpen('armory')) out.push({ label: 'scan_weapon', want: 1.2, offer: scanOffer('weapon'), buy: () => scanBlueprint('weapon') });
   if (roomOpen('ripper')) out.push({ label: 'scan_body', want: 1.4, offer: scanOffer('body'), buy: () => scanBlueprint('body') });
+  if (roomOpen('armory')) {
+    for (const m of WEAPON_MODS) if (!ownsMod(m.id)) out.push({ label: m.id, want: PART_WANT[m.slot], offer: modOffer(m), buy: () => useMod(m.id) });
+    for (const p of PAINTS) if (!ownsLook(p.id)) out.push({ label: p.id, want: 0.5, offer: paintOffer(p), buy: () => usePaint(p.id) });
+  }
+  // Colours change nothing, and still most players want one.
+  if (roomOpen('classes')) for (const s of SKINS) if (!ownsLook(s.id)) out.push({ label: s.id, want: 0.7, offer: skinOffer(s), buy: () => useSkin(s.id) });
   if (roomOpen('classes')) for (const c of SLIME_CLASSES) {
     const offer = speciesOffer(c);
     if (offer.action === 'unlock') out.push({ label: c.id, want: 2, offer, buy: () => useSpecies(c.id) });

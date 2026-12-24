@@ -3,6 +3,7 @@ import { H, openWalls, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { slime } from '../../core/SlimeDrops';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import type { StoryStep } from '../../rpg/catalog/Story';
@@ -217,7 +218,7 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
       sfx.playExplosion(p.x, false);
       fx.spawnParticles(t.saw, p.y, 30, '#ff2a55', 330, 5.6, 560);
     }
-    damagePlayer(sim, ceilingDamage(sim.depth), -250, { by: 'Sågarna i sidogången', saw: true });
+    damagePlayer(sim, ceilingDamage(sim.depth), -250, { by: tr`Sågarna i sidogången`, saw: true });
     p.x = t.saw + p.r + 12;
     p.vx = Math.max(430, p.vx);
     t.grace = Math.max(t.grace, 0.5);
@@ -276,7 +277,7 @@ function inPit(sim: GameSimulation, t: Tunnel, pit: Pit): void {
   }
   if (p.y + p.r < t.floor + BITE) return;
   p.grappleActive = false;
-  const by = pit.kind === 'lava' ? 'Lavan' : pit.kind === 'poison' ? 'Syran' : 'Ett hål med spikar';
+  const by = pit.kind === 'lava' ? tr`Lavan` : pit.kind === 'poison' ? tr`Syran` : tr`Ett hål med spikar`;
   damagePlayer(sim, hitDamage(24, sim.depth), 0, { by });
   if (sim.mode !== 'playing') return;
   p.y = t.floor + BITE - p.r;

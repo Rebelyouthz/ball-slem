@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
+import { midway, tr } from '../../i18n';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { cam } from '../../rendering/Camera2D';
 import type { Mood } from '../../rendering/vex/Face';
@@ -31,7 +32,7 @@ export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = fals
   // A stomp already says what happened where the enemy was.
   if ((trick.tier > 0 || perfect) && trigger !== 'stomp' && trigger !== 'perfect' && trigger !== 'dash') {
     // Below: Vex is on the way up and would cover it.
-    fx.spawnText(p.x, p.y + 52, perfect ? `Perfekt ${trick.name.toLowerCase()}` : trick.name, TIER_COLORS[trick.tier], 14 + trick.tier * 2);
+    fx.spawnText(p.x, p.y + 52, perfect ? tr`Perfekt ${midway(trick.name)}` : trick.name, TIER_COLORS[trick.tier], 14 + trick.tier * 2);
   }
   // Good movement keeps a chain alive, but never starts one.
   if (sim.combo > 0) sim.comboTimer = Math.min(sim.stats.comboDur, sim.comboTimer + 0.5 + trick.tier * 0.25);

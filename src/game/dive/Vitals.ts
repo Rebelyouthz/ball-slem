@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -24,8 +25,8 @@ export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): 
     slimeware.overheat += (4.5 + sw.overclockPct * 12) * dt;
     if (slimeware.overheat >= 100) {
       slimeware.overheat = 45;
-      fx.spawnText(p.x, p.y - 36, 'Kortslutning', '#f0abfc', 17);
-      damagePlayer(sim, 16, -180, { inner: true, by: 'En kortslutning' });
+      fx.spawnText(p.x, p.y - 36, tr`Kortslutning`, '#f0abfc', 17);
+      damagePlayer(sim, 16, -180, { inner: true, by: tr`En kortslutning` });
     }
   } else {
     slimeware.coolOverheat(18 * dt);

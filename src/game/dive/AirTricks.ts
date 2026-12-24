@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -83,7 +84,7 @@ export function landTricks(sim: GameSimulation): void {
   sfx.playSquish(0.7, 0.5, p.x);
   cam.addTrauma(0.2);
   input.rumble(0.4, 0.2, 90);
-  fx.spawnText(p.x, p.y - 42, 'Slarvig landning', '#ff8a5a', 15);
+  fx.spawnText(p.x, p.y - 42, tr`Slarvig landning`, '#ff8a5a', 15);
 }
 
 /** Safe again: on a floor, on a head or on the line. */
@@ -109,7 +110,7 @@ export function payTricks(sim: GameSimulation): void {
   if (top === 3) achievements.unlock('ach_top_trick');
   const color = TIER_COLORS[Math.min(3, top + (count > 2 ? 1 : 0))];
   feel(sim, top >= 2 || count > 2 ? 'proud' : 'cheeky', 0.7);
-  fx.spawnText(p.x, p.y - 46, count > 1 ? `Satt! ${count} i rad +${points}` : `Satt! +${points}`, color, 15 + Math.min(6, count + top));
+  fx.spawnText(p.x, p.y - 46, count > 1 ? tr`Satt! ${count} i rad +${points}` : tr`Satt! +${points}`, color, 15 + Math.min(6, count + top));
   if (top < 2 && count < 3) return;
   fx.spawnShockwave(p.x, p.y + p.r * 0.6, color, 84 + top * 14, 0.3);
   fx.spawnParticles(p.x, p.y + p.r * 0.6, 8 + top * 5, color, 240, 3.2, 260, false, -Math.PI / 2, 2, true);

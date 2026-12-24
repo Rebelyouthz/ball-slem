@@ -4,6 +4,7 @@ import { slime } from '../core/SlimeDrops';
 import { BRIDGE_DECK } from '../game/dive/Deck';
 import { doorHere } from '../game/rooms/Door';
 import type { GameSimulation } from '../game/GameSimulation';
+import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
@@ -334,7 +335,7 @@ export class WorldRenderer {
     ctx.lineWidth = 6;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(4,8,11,0.9)';
-    const text = `Ditt rekord ${sim.prevBestDepthAtRunStart} m`;
+    const text = tr`Ditt rekord ${sim.prevBestDepthAtRunStart} m`;
     ctx.strokeText(text, SHAFT_L + 26, y - 9);
     ctx.fillText(text, SHAFT_L + 26, y - 9);
   }
@@ -391,7 +392,7 @@ export class WorldRenderer {
     }
     standing('pr_autodoc', 116, W / 2 + aside, GREEN);
     drawSign(ctx, `Ripperdoc  ${input.glyph('interact')}`, '#a9ffd8', W / 2 + aside, y - 126 + bob, 22);
-    drawSign(ctx, `Öppna luckan  ${input.glyph('leave')}`, '#ffdc8a', W / 2, y + 74 + bob, 24);
+    drawSign(ctx, tr`Öppna luckan  ${input.glyph('leave')}`, '#ffdc8a', W / 2, y + 74 + bob, 24);
   }
 
   // ---------------------------------------------------------------- Creatures

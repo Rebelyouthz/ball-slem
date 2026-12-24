@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { SKILL_NODES, SkillNodeDef } from '../../rpg/catalog/Skills';
@@ -40,19 +41,19 @@ export class LevelUpScreen extends Screen {
     this.el.innerHTML = `
       <div class="draft">
         <header class="draft__head">
-          <h2>${this.level ? `Nivå <b class="num">${this.level}</b>` : 'Kaelens provrör'}</h2>
-          <p>Välj en mutation för resten av dyket.${this.level ? ` Du fick också <b>+${HP.level} max HP</b> och <b>+${HP.levelHeal} HP</b>.` : ' Skaka väl, svälj fort.'}</p>
+          <h2>${this.level ? `${tr`Nivå`} <b class="num">${this.level}</b>` : tr`Kaelens provrör`}</h2>
+          <p>${tr`Välj en mutation för resten av dyket.`}${this.level ? ` ${tr`Du fick också`} <b>+${HP.level} max HP</b> ${tr`och`} <b>+${HP.levelHeal} HP</b>.` : tr` Skaka väl, svälj fort.`}</p>
         </header>
         <div class="draft__cards${this.rerolled ? ' is-reroll' : ''}" id="levelup-grid">${cards.map((n, i) => this.card(n, i)).join('')}</div>
         <footer class="draft__foot">
           ${
             canReroll
-              ? `<button type="button" class="btn" data-act="reroll" data-nav="reroll"${rpg.gems < REROLL_COST ? ' aria-disabled="true"' : ''}>${icon('reroll')}<span>Nya kort</span><span class="btn__cost">${icon('gem')}${REROLL_COST}</span></button>`
+              ? `<button type="button" class="btn" data-act="reroll" data-nav="reroll"${rpg.gems < REROLL_COST ? ' aria-disabled="true"' : ''}>${icon('reroll')}<span>${tr`Nya kort`}</span><span class="btn__cost">${icon('gem')}${REROLL_COST}</span></button>`
               : ''
           }
         </footer>
       </div>
-      ${input.device === 'kb' ? `<footer class="hints"><span>${['1', '2', '3'].slice(0, cards.length).map((k) => `<kbd>${k}</kbd>`).join('')}Välj kort direkt</span>${canReroll ? `<span>${key('tabNext')}Nya kort</span>` : ''}</footer>` : hints(['nav', 'Bläddra'], ['confirm', 'Välj'], ['tabNext', 'Nya kort'])}`;
+      ${input.device === 'kb' ? `<footer class="hints"><span>${['1', '2', '3'].slice(0, cards.length).map((k) => `<kbd>${k}</kbd>`).join('')}${tr`Välj kort direkt`}</span>${canReroll ? `<span>${key('tabNext')}${tr`Nya kort`}</span>` : ''}</footer>` : hints(['nav', tr`Bläddra`], ['confirm', tr`Välj`], ['tabNext', tr`Nya kort`])}`;
   }
 
   private card(n: SkillNodeDef, i: number): string {
@@ -95,7 +96,7 @@ export class LevelUpScreen extends Screen {
   private reroll(): void {
     if (this.rerolled || !this.el.querySelector('[data-act="reroll"]')) return;
     if (rpg.gems < REROLL_COST) {
-      this.host.refuse(`Saknar ${REROLL_COST - rpg.gems} kristaller`);
+      this.host.refuse(tr`Saknar ${REROLL_COST - rpg.gems} kristaller`);
       return;
     }
     const before = new Set(rpg.pendingSkillChoices.map((n) => n.id));

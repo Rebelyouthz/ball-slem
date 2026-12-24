@@ -130,6 +130,15 @@ describe('the tree', () => {
   });
 });
 
+describe('the shape of the tree', () => {
+  it('is the same in every branch: a root, two sides, one that gathers them, and three tips', () => {
+    for (const b of BRANCHES) {
+      const at = META_UPGRADES.filter((m) => m.branch === b.id).map((m) => m.at.join()).sort();
+      expect([b.id, at]).toEqual([b.id, ['0,0', '1,-0.62', '1,0.62', '2,0', '3,-1', '3,0', '3,1']]);
+    }
+  });
+});
+
 describe('falling with the branch grown', () => {
   it('hurts less, starts later and gives more time', () => {
     const bare = missed({});
@@ -272,6 +281,13 @@ describe('the other branches', () => {
     sim.fixedUpdate(STEP);
     fireEquippedCyberWeapon(sim, sim.stats);
     expect(sim.projectiles.some((s) => s.fromPlayer && s.bounces >= 2)).toBe(true);
+    grow({ shot_pierce: 2 });
+    const line = above(5000, 300);
+    line.fixedUpdate(STEP);
+    fireEquippedCyberWeapon(line, line.stats);
+    expect(line.projectiles.filter((s) => s.fromPlayer).every((s) => s.pierce === 2)).toBe(true);
+    grow({ rope_fly: 4, rope_reel: 2 });
+    expect(rpg.getStats().perks).toMatchObject({ flight: 1.6, reel: 24 });
     grow({ shot_crit: 5 });
     expect(rpg.getStats().sw.critChance - base.sw.critChance).toBeCloseTo(0.2);
   });

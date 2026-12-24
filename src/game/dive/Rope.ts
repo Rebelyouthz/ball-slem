@@ -1,9 +1,11 @@
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { TIER_COLORS } from '../../rendering/vex/shared';
+import { rpg } from '../../rpg/Progression';
 import type { Enemy, Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
@@ -129,7 +131,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
         achievements.unlock('ach_parasite');
         sfx.playRipperSurgery();
         fx.spawnShockwave(p.x, p.y, '#ff3358', 135);
-        fx.spawnText(p.x, p.y - 36, 'Kapad', '#ff3358', 19);
+        fx.spawnText(p.x, p.y - 36, tr`Kapad`, '#ff3358', 19);
         return;
       }
     }
@@ -220,8 +222,9 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   p.airLeft = stats.airJumps;
   const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, stats.perks.mode.rope === 'rm_sling' ? 1.14 : 1);
   const speed = Math.hypot(p.vx, p.vy);
-  p.flung = perfect ? FLIGHT.perfect : FLIGHT.plain;
+  p.flung = (perfect ? FLIGHT.perfect : FLIGHT.plain) * stats.perks.flight;
   p.flungMoves = perfect ? 2 : speed > 620 ? 1 : 0;
+  if (perfect && stats.perks.reel) rpg.addPlasma(stats.perks.reel);
   dropLine(sim, perfect);
   p.onGround = false;
   p.coyoteTimer = 0;

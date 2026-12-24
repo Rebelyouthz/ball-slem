@@ -1,3 +1,4 @@
+import { AND, lang } from '../i18n';
 import { artUrl } from '../assets/artFiles';
 
 /**
@@ -87,13 +88,13 @@ export function icon(name: IconName, cls = ''): string {
   return `<svg class="ico ico-${name}${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 }
 
-/** Game text for the interface: calm punctuation and Swedish percent signs. */
+/** Game text for the interface: calm punctuation and percent signs the way the language writes them. */
 export function say(text: string): string {
   return text
     .replace(/!+(?=\s|$)/g, '.')
     .replace(/\.$/, '')
-    .replace(/(\d) ?%/g, '$1\u00a0%')
-    .replace(/ & /g, ' och ');
+    .replace(/(\d)[ \u00a0]?%/g, lang === 'en' ? '$1%' : '$1\u00a0%')
+    .replace(/ & /g, AND);
 }
 
 /** Strings from outside the game (controller names) must never reach innerHTML unescaped. */

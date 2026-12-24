@@ -1,6 +1,7 @@
 import { SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import type { SeededRNG } from '../../core/SeededRNG';
 import { sfx } from '../../audio/AudioEngine';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import type { DifficultyId } from '../../rpg/catalog/Difficulty';
 import type { StoryStep } from '../../rpg/catalog/Story';
@@ -35,7 +36,7 @@ export interface Door {
 
 /** From the wall to the middle of the opening. */
 const IN = 52;
-const NAMES = ['Gamla transporten', 'Vattengången', 'Smugglarhålet', 'Ortens baksida', 'Kabeltunneln', 'Bortglömda orten', 'Sågverket', 'Dräneringen'] as const;
+const NAMES = [tr`Gamla transporten`, tr`Vattengången`, tr`Smugglarhålet`, tr`Ortens baksida`, tr`Kabeltunneln`, tr`Bortglömda orten`, tr`Sågverket`, tr`Dräneringen`] as const;
 
 export const doorX = (d: Door): number => (d.side < 0 ? SHAFT_L + IN : SHAFT_R - IN);
 
@@ -51,7 +52,7 @@ export function buildDoor(sim: GameSimulation, rng: SeededRNG, top: number, dept
   sim.rooms.doors.push({ floor, side, name: story?.name ?? rng.pick(NAMES), item: story?.item ?? null, beats: story?.beats, step, push: 0, called: false, used: false, calm: 5 });
   // Something bright on the way in, so nobody runs past without having looked.
   for (let i = 0; i < 3; i++) sim.pickups.push({ x: floor.x + w * (side < 0 ? 0.55 + i * 0.13 : 0.45 - i * 0.13), y: y - 30, kind: 'gem', anim: i * 2 });
-  if (story) radio('kaelen', `${story.name}! ${side < 0 ? 'Till vänster' : 'Till höger'}, under den gyllene skylten. Tryck på Gå in när du står där.`, 6);
+  if (story) radio('kaelen', tr`${story.name}! ${side < 0 ? tr`Till vänster` : tr`Till höger`}, under den gyllene skylten. Tryck på Gå in när du står där.`, 6);
   return y + 116;
 }
 

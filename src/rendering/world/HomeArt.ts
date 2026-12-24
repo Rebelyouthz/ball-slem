@@ -2,6 +2,7 @@ import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
 import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
+import { tr } from '../../i18n';
 import { packable, packedNow, packRoom, PACKS } from '../../rpg/Pack';
 import { saveStore } from '../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from '../../rpg/Settlement';
@@ -198,7 +199,7 @@ export class HomeArt {
     drawGlow(ctx, '#ffc875', x, y - CAGE * 0.62, 92, 0.34 + 0.1 * flicker(time, 11) + (near ? 0.16 : 0));
     this.standing(ctx, 'hs_lift', CAGE, x + sway, y + 13);
     // Close to something its sign turns into a button, see `HomeHud`.
-    if (!h.ride && !near) drawSign(ctx, 'Hissen', '#ffd59a', x, y - CAGE - 6, UPRIGHT ? 27 : 20);
+    if (!h.ride && !near) drawSign(ctx, tr`Hissen`, '#ffd59a', x, y - CAGE - 6, UPRIGHT ? 27 : 20);
   }
 
   private house(ctx: Ctx, h: Home, o: House, time: number): void {
@@ -362,7 +363,7 @@ export class HomeArt {
       ctx.fill();
       ctx.restore();
     }
-    if (!near) drawSign(ctx, 'Anslag', '#ffd59a', x, y - 138, UPRIGHT ? 22 : 16);
+    if (!near) drawSign(ctx, tr`Anslag`, '#ffd59a', x, y - 138, UPRIGHT ? 22 : 16);
   }
 
   /** The chest of the day hops to be noticed, and stands there empty once it has been opened. */
@@ -385,7 +386,7 @@ export class HomeArt {
     else ctx.rotate(sin(time * 40) * 0.05 * hop);
     drawStanding(ctx, t > 0.3 ? CHESTS[`chest_${d.tier}`].open : `chest_${d.tier}`, t > 0.3 ? 72 : 65, 0, 0);
     ctx.restore();
-    if (!open && !near) drawSign(ctx, 'Dagens kista', '#ffdc8a', x, y - 80 - hop * 9, UPRIGHT ? 22 : 16);
+    if (!open && !near) drawSign(ctx, tr`Dagens kista`, '#ffdc8a', x, y - 80 - hop * 9, UPRIGHT ? 22 : 16);
   }
 
   /** What goes along on the next dive sticks up out of the crate. */
@@ -408,7 +409,7 @@ export class HomeArt {
     drawStanding(ctx, 'pr_crate', 62, x, y);
     if (near) return;
     const room = packed.length < Math.min(packRoom(), packable().length);
-    drawSign(ctx, room ? 'Packa' : 'Packat', room ? '#b9ffe2' : '#8fb3a6', x, y - (packed.length ? 92 : 74), UPRIGHT ? 22 : 16);
+    drawSign(ctx, room ? tr`Packa` : tr`Packat`, room ? '#b9ffe2' : '#8fb3a6', x, y - (packed.length ? 92 : 74), UPRIGHT ? 22 : 16);
   }
 
   /** The mouth of the shaft: green light from far below, and saws that can be heard. */
@@ -448,7 +449,7 @@ export class HomeArt {
     }
     ctx.globalAlpha = 1;
     ctx.lineCap = 'butt';
-    drawSign(ctx, 'Schakt 9', '#b9ffe2', way, y - 34, UPRIGHT ? 30 : 23);
+    drawSign(ctx, tr`Schakt 9`, '#b9ffe2', way, y - 34, UPRIGHT ? 30 : 23);
   }
 
   // ---------------------------------------------------------------- People

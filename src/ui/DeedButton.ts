@@ -1,4 +1,5 @@
 import { H, W } from '../core/Constants';
+import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import { key } from './html';
 import { icon, IconName } from './Icons';
@@ -62,7 +63,7 @@ export class DeedButton {
   show(id: string, d: Deed, x: number, y: number): void {
     const { el } = this;
     const touch = input.device === 'touch';
-    const html = `${touch ? icon(d.icon) : key('interact')}<span><small>${touch ? `Tryck för att ${d.tap}` : d.verb}</small><b>${d.name}</b>${d.also ? `<em>${d.also}</em>` : ''}</span>${d.extra ?? ''}${touch ? `<i class="deed__tap">${icon('touch')}</i>` : ''}`;
+    const html = `${touch ? icon(d.icon) : key('interact')}<span><small>${touch ? tr`Tryck för att ${d.tap}` : d.verb}</small><b>${d.name}</b>${d.also ? `<em>${d.also}</em>` : ''}</span>${d.extra ?? ''}${touch ? `<i class="deed__tap">${icon('touch')}</i>` : ''}`;
     if (this.html !== html) {
       this.html = html;
       el.innerHTML = html;

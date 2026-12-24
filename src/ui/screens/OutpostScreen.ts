@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { outpostAfter } from '../../game/dive/Checkpoints';
+import { listed, tr, word } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
@@ -38,27 +39,27 @@ export class OutpostScreen extends Screen {
       <div class="outpost plate plate--riveted">
         <header class="outpost__head">
           ${art('bld_mast', '', 'camp')}
-          <div><h2>Utpost <b class="num">${num(sim.depth)} m</b></h2>
-          <p>${bossNext ? `${icon('skull')}${boss.name} väntar på ${num(boss.depth)} m.` : `Nästa utpost ligger på ${num(next)} m.`}</p></div>
+          <div><h2>${tr`Utpost`} <b class="num">${num(sim.depth)} m</b></h2>
+          <p>${bossNext ? tr`${icon('skull')}${boss.name} väntar på ${num(boss.depth)} m.` : tr`Nästa utpost ligger på ${num(next)} m.`}</p></div>
           <div class="outpost__purse num">
-            <span title="Kristaller">${icon('gem')}${num(rpg.gems)}</span>
-            <span title="Nycklar">${icon('key')}${num(rpg.keys)}</span>
-            <span class="outpost__hp" title="Hälsa">${icon('heart')}${Math.ceil(rpg.hp)}/${rpg.maxHp}${meter(rpg.hp / rpg.maxHp)}</span>
+            <span title="${tr`Kristaller`}">${icon('gem')}${num(rpg.gems)}</span>
+            <span title="${tr`Nycklar`}">${icon('key')}${num(rpg.keys)}</span>
+            <span class="outpost__hp" title="${tr`Hälsa`}">${icon('heart')}${Math.ceil(rpg.hp)}/${rpg.maxHp}${meter(rpg.hp / rpg.maxHp)}</span>
           </div>
         </header>
-        <h3 class="section-title">${drafting ? 'Välj en relik' : 'Kaelens förråd'}<small>${drafting ? 'Två av samma element ger setbonus' : 'Betala med kristaller från dyket'}</small></h3>
+        <h3 class="section-title">${drafting ? tr`Välj en relik` : tr`Kaelens förråd`}<small>${drafting ? tr`Två av samma element ger setbonus` : tr`Betala med kristaller från dyket`}</small></h3>
         <div class="outpost__grid" id="outpost-shop-grid">${drafting ? rpg.pendingRelicChoices.map((r) => this.relic(r)).join('') : SHOP_ITEMS.map((i) => this.item(i.id)).join('')}</div>
         ${loadoutStrip()}
         <footer class="outpost__foot">
           ${
             saveStore.data.runsPlayed >= 1
-              ? `<button type="button" class="btn btn--risk" data-act="leave" data-arg="risk" data-nav="risk">${icon('hazard')}<span>Överladda sågtaket<small>+38 % fart, dubbelt guld</small></span></button>`
+              ? `<button type="button" class="btn btn--risk" data-act="leave" data-arg="risk" data-nav="risk">${icon('hazard')}<span>${tr`Överladda sågtaket`}<small>${tr`+38 % fart, dubbelt guld`}</small></span></button>`
               : '<span></span>'
           }
-          <button type="button" class="btn btn--go" data-act="leave" data-arg="safe" data-nav="leave">${icon('down')}<span>Öppna luckan</span></button>
+          <button type="button" class="btn btn--go" data-act="leave" data-arg="safe" data-nav="leave">${icon('down')}<span>${tr`Öppna luckan`}</span></button>
         </footer>
       </div>
-      ${hints(['nav', 'Välj'], ['confirm', 'Tryck'], ...(input.device === 'kb' ? [] : ([['leave', 'Öppna luckan']] as const)))}`;
+      ${hints(['nav', tr`Välj`], ['confirm', tr`Tryck`], ...(input.device === 'kb' ? [] : ([['leave', tr`Öppna luckan`]] as const)))}`;
   }
 
   private item(id: string): string {
@@ -74,7 +75,7 @@ export class OutpostScreen extends Screen {
     const tags = [...new Set(r.tags)];
     return `<button type="button" class="ware ware--relic" style="--accent:${r.color}" data-act="relic" data-arg="${r.id}" data-nav="relic-${r.id}">
       <span class="ware__art">${art(r.id)}</span>
-      <span class="ware__text"><b>${r.name}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${t}</span>`).join('')}</span>${statList(getRelicStatLines(r))}</span></button>`;
+      <span class="ware__text"><b>${r.name}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${word(t)}</span>`).join('')}</span>${statList(getRelicStatLines(r))}</span></button>`;
   }
 
   act(act: string, arg: string): void {
@@ -86,11 +87,11 @@ export class OutpostScreen extends Screen {
   private buy(id: string): void {
     const item = SHOP_ITEMS.find((i) => i.id === id)!;
     if (rpg.gems < item.cost) {
-      this.host.refuse(`Saknar ${item.cost - rpg.gems} kristaller`);
+      this.host.refuse(tr`Saknar ${item.cost - rpg.gems} kristaller`);
       return;
     }
     if (id === 'heal' && rpg.hp >= rpg.maxHp && slimeware.overheat <= 0) {
-      this.host.refuse('Vex är redan fullt läkt');
+      this.host.refuse(tr`Vex är redan fullt läkt`);
       return;
     }
     rpg.gems -= item.cost;
@@ -113,9 +114,9 @@ export class OutpostScreen extends Screen {
     this.repaint();
     this.host.refreshHud();
     this.host.celebrate({
-      category: 'Ny relik',
+      category: tr`Ny relik`,
       title: picked.name,
-      subtitle: [...new Set(picked.tags)].join(' och '),
+      subtitle: listed([...new Set(picked.tags)].map(word)),
       art: picked.id,
       accentColor: picked.color,
       tier: 'epic',

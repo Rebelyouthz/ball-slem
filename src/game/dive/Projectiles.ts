@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -139,7 +140,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           if (e.type === 'mech' && pj.kind === 'pellet' && pj.ammo !== 'mod_acid' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
             sfx.playArmorClang(e.x);
             fx.spawnParticles(pj.x, pj.y, 6, '#38e8ff', 165, 2.8, 220);
-            fx.spawnText(e.x, e.y - 26, 'Sköld', '#38e8ff', 12);
+            fx.spawnText(e.x, e.y - 26, tr`Sköld`, '#38e8ff', 12);
             hit = true;
             break;
           }
@@ -165,6 +166,13 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           }
           infect(sim, e, pj.ammo, pj.dmg, pj.x, pj.y, hitAng);
           if (e.hp <= 0) killEnemy(sim, e, false);
+          if (pj.pierce && pj.kind !== 'graviton') {
+            // Straight on, with less force. What it bounces off comes after that.
+            pj.pierce--;
+            pj.last = e;
+            pj.dmg *= 0.8;
+            break;
+          }
           if (pj.kind !== 'graviton' && pj.bounces <= 0) {
             hit = true;
             break;
@@ -211,10 +219,10 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           sim.comboTimer = stats.comboDur;
           sfx.playCrystalBreak(pj.x);
           fx.spawnParticles(pj.x, pj.y, 12, '#67e8f9', 200, 4, 300);
-          fx.spawnText(pj.x, pj.y - 24, `Isstuds x${sim.combo}`, '#67e8f9', 16);
+          fx.spawnText(pj.x, pj.y - 24, tr`Isstuds x${sim.combo}`, '#67e8f9', 16);
           sim.projectiles.splice(i, 1);
         } else {
-          damagePlayer(sim, pj.dmg, -190, { by: 'Ett skott' });
+          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott` });
           sim.projectiles.splice(i, 1);
         }
       }
@@ -265,7 +273,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         cam.kickZoom(1.04);
         fx.spawnShockwave(pk.x, pk.y, '#fde047', 95);
         fx.spawnParticles(pk.x, pk.y, 14, '#fde047', 200, 4.0, 180, false, null, Math.PI * 2, true);
-        fx.spawnText(pk.x, pk.y - 22, '+1 nyckel', '#fde047', 17);
+        fx.spawnText(pk.x, pk.y - 22, tr`+1 nyckel`, '#fde047', 17);
       } else if (pk.kind === 'gem') {
         const amt = Math.max(1, Math.round(1 * stats.gemMult));
         rpg.gems += amt;
@@ -288,25 +296,25 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         saveStore.addCoreShards(amt);
         rpg.gems += 6;
         sfx.playCrystalBreak(pk.x);
-        fx.spawnText(pk.x, pk.y - 18, amt > 1 ? `+${amt} skärvor` : '+1 skärva', '#c074ff', 16);
+        fx.spawnText(pk.x, pk.y - 18, amt > 1 ? tr`+${amt} skärvor` : tr`+1 skärva`, '#c074ff', 16);
       } else if (pk.kind === 'heal') {
         const mends = !hasFilm(rpg.hp);
         const gain = heartHeal(rpg.hp);
         rpg.heal(gain);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 16, mends ? `Hinnan är hel, +${gain} HP` : `+${gain} HP`, '#fb7185', 16);
+        fx.spawnText(pk.x, pk.y - 16, mends ? tr`Hinnan är hel, +${gain} HP` : `+${gain} HP`, '#fb7185', 16);
         if (mends) fx.spawnShockwave(p.x, p.y, '#7dffcf', 110, 0.3);
       } else if (pk.kind === 'chrono') {
         p.chronoFieldTimer = 3.2;
         rpg.addPlasma(45);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 18, 'Slowmotion', '#fbbf24', 16);
+        fx.spawnText(pk.x, pk.y - 18, tr`Slowmotion`, '#fbbf24', 16);
       } else if (pk.kind === 'shield') {
         p.mirrorShieldCd = 0;
         p.invulnTimer = Math.max(p.invulnTimer, 2.5);
         rpg.addPlasma(40);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 18, 'Sköld laddad', '#e879f9', 16);
+        fx.spawnText(pk.x, pk.y - 18, tr`Sköld laddad`, '#e879f9', 16);
       }
       sim.pickups.splice(i, 1);
       bus.emit('hud:dirty', undefined);

@@ -42,6 +42,17 @@ button {
   padding: 0;
   cursor: pointer;
 }
+/* A fingertip is wider than a small button looks: where there is touch, it can be hit 44 px wide and high. */
+@media (any-pointer: coarse) {
+  :where(.screen, dialog) :where(.btn, .tab, [data-act]):where(button) {
+    position: relative;
+  }
+  :where(.screen, dialog) :where(.btn, .tab, [data-act]):where(button)::before {
+    content: '';
+    position: absolute;
+    inset: min(0px, (100% - 44px) / 2);
+  }
+}
 
 .num,
 .display {

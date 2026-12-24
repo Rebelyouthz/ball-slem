@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/Entities';
 import { coinGlint, drawCoin } from '../Coin';
 import { drawGlow, flicker, glowSprite } from '../GlowSprites';
@@ -198,7 +199,7 @@ export class PropArt {
     } else if (type !== 'chest_wood') {
       const need = type === 'chest_mythic' ? 2 : 1;
       const ok = keys >= need;
-      if (!pr.free) drawSign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
+      if (!pr.free) drawSign(ctx, ok ? tr`Öppna` : need > 1 ? tr`${need} nycklar` : tr`Nyckel`, ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
     }
   }
 }

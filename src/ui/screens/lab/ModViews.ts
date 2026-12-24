@@ -1,4 +1,5 @@
 import { sfx } from '../../../audio/AudioEngine';
+import { midway, tr } from '../../../i18n';
 import { fitOf, modSlotOpen, ownsMod, withFit } from '../../../rpg/Mods';
 import { PAINTS, PaintDef } from '../../../rpg/catalog/Looks';
 import { MOD_SLOTS, WEAPON_MODS, WeaponModDef } from '../../../rpg/catalog/WeaponMods';
@@ -14,10 +15,10 @@ import { CatalogView } from './CatalogView';
 
 /** What the right end of a row says, straight from the offer. */
 export function rowState(o: Offer, on: string, owned: string): string {
-  if (o.label === 'Ta av' || o.action === 'none') return `<span class="row__state is-worn">${icon('check')}${on}</span>`;
+  if (o.label === tr`Ta av` || o.action === 'none') return `<span class="row__state is-worn">${icon('check')}${on}</span>`;
   if (o.action === 'equip') return `<span class="row__state">${owned}</span>`;
   if (o.price) return `<span class="row__state num${o.affordable ? '' : ' is-poor'}">${price(o.price)}</span>`;
-  return `<span class="row__state">${icon('lock')}Låst</span>`;
+  return `<span class="row__state">${icon('lock')}${tr`Låst`}</span>`;
 }
 
 const gun = () => slimeware.getEquipped('weapon');
@@ -55,17 +56,17 @@ export class PartsView extends CatalogView<WeaponModDef> {
   }
 
   protected listTitle(): string {
-    return heading(art(gun().id), 'Delar', gun().name, 2);
+    return heading(art(gun().id), tr`Delar`, gun().name, 2);
   }
 
   protected groupOf(d: WeaponModDef): string {
     const slot = MOD_SLOTS.find((s) => s.id === d.slot)!;
-    return `${slot.name}${modSlotOpen(slot.id) ? '' : `<small>${icon('lock')}Smedja nivå ${slot.level}</small>`}`;
+    return `${slot.name}${modSlotOpen(slot.id) ? '' : `<small>${icon('lock')}${tr`Smedja nivå ${slot.level}`}</small>`}`;
   }
 
   protected row(d: WeaponModDef): string {
     return `<span class="row__art${modSlotOpen(d.slot) || ownsMod(d.id) ? '' : ' is-far'}" style="--accent:${d.color}">${art(d.id)}</span>
-      <span class="row__text"><b>${d.name}</b><span>${d.short}</span></span>${rowState(modOffer(d), 'Sitter på', 'Ägd')}`;
+      <span class="row__text"><b>${d.name}</b><span>${d.short}</span></span>${rowState(modOffer(d), tr`Sitter på`, tr`Ägd`)}`;
   }
 
   protected stage(): string {
@@ -77,7 +78,7 @@ export class PartsView extends CatalogView<WeaponModDef> {
     const slot = MOD_SLOTS.find((s) => s.id === d.slot)!;
     const lines: StatLine[] = [{ tone: 'up', text: d.gain }];
     if (d.loss) lines.push({ tone: 'down', text: d.loss });
-    lines.push({ tone: 'neutral', text: 'Köps en gång och passar alla vapen' });
+    lines.push({ tone: 'neutral', text: tr`Köps en gång och passar alla vapen` });
     return `
       <header class="detail__head" style="--accent:${d.color}">
         <span class="detail__art">${art(d.id)}</span>
@@ -86,7 +87,7 @@ export class PartsView extends CatalogView<WeaponModDef> {
       </header>
       <div class="detail__body scroll">${statList(lines)}</div>
       <footer class="detail__foot">
-        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}Bygg ut vapensmedjan till nivå ${slot.level}.</p>` : ''}
+        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}${tr`Bygg ut vapensmedjan till nivå ${slot.level}.`}</p>` : ''}
         ${offerButton(offer, 'use', d.id, 'use')}
       </footer>`;
   }
@@ -131,12 +132,12 @@ export class PaintView extends CatalogView<PaintDef> {
   }
 
   protected listTitle(): string {
-    return heading(art(gun().id), 'Lack', gun().name, 2);
+    return heading(art(gun().id), tr`Lack`, gun().name, 2);
   }
 
   protected row(d: PaintDef): string {
     return `<span class="row__art" style="--accent:${d.body[2]}"><img class="art" src="${weaponPortrait(d.id)}" alt=""></span>
-      <span class="row__text"><b>${d.name}</b><span class="swatch" style="--a:${d.body[1]};--b:${d.body[2]};--c:${d.body[3]}"></span></span>${rowState(paintOffer(d), 'På', 'Ägd')}`;
+      <span class="row__text"><b>${d.name}</b><span class="swatch" style="--a:${d.body[1]};--b:${d.body[2]};--c:${d.body[3]}"></span></span>${rowState(paintOffer(d), tr`På`, tr`Ägd`)}`;
   }
 
   protected stage(): string {
@@ -148,10 +149,10 @@ export class PaintView extends CatalogView<PaintDef> {
     return `
       <header class="detail__head" style="--accent:${d.body[2]}">
         <span class="detail__art"><img class="art" src="${weaponPortrait(d.id)}" alt=""></span>
-        <p>Lack</p>
+        <p>${tr`Lack`}</p>
         <h2>${d.name}</h2>
       </header>
-      <div class="detail__body scroll"><p class="detail__desc">${d.from ? `Ett pris från ${d.from.toLowerCase()}. Går inte att köpa.` : d.id === FACTORY.id ? 'Som Rost lämnade det.' : 'Köps en gång och fäster på alla vapen.'}</p></div>
+      <div class="detail__body scroll"><p class="detail__desc">${d.from ? tr`Ett pris från ${midway(d.from)}. Går inte att köpa.` : d.id === FACTORY.id ? tr`Som Rost lämnade det.` : tr`Köps en gång och fäster på alla vapen.`}</p></div>
       <footer class="detail__foot">${offerButton(offer, 'use', d.id, 'use')}</footer>`;
   }
 

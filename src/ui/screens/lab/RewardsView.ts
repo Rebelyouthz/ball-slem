@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../../platform/Achievements';
 import { lookById, lookIn, ownsLook } from '../../../rpg/Looks';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -41,17 +42,17 @@ export class RewardsView extends LabView {
       const look = lookById(id)!;
       return `<button type="button" class="prize${ready ? ' is-ready' : ''}" style="--accent:${'color' in look ? look.color : look.body[2]}" data-act="${act}" data-arg="${arg}" data-nav="prize-${act}"${ready ? '' : ' aria-disabled="true"'}>
         <img class="art" src="${lookPortrait(id)}" alt="">
-        <span class="prize__text"><small>${skinById(id) ? 'Färg till Vex' : 'Lack till vapnen'}</small><b>${look.name}</b><span>${how}</span>${meter(share)}</span></button>`;
+        <span class="prize__text"><small>${skinById(id) ? tr`Färg till Vex` : tr`Lack till vapnen`}</small><b>${look.name}</b><span>${how}</span>${meter(share)}</span></button>`;
     };
     const tiles: string[] = [];
     if (day) {
       const left = day.day - d.unlockedLoginDays;
       const ready = storyRewards.canClaimLoginDay(day.day);
-      tiles.push(tile(lookIn(day.looks)!, 'login', `${day.day}`, ready, ready ? 'Öppna kistan nu' : left === 1 ? 'I morgon' : `Om ${left} dagar`, Math.min(1, d.unlockedLoginDays / day.day)));
+      tiles.push(tile(lookIn(day.looks)!, 'login', `${day.day}`, ready, ready ? tr`Öppna kistan nu` : left === 1 ? 'I morgon' : tr`Om ${left} dagar`, Math.min(1, d.unlockedLoginDays / day.day)));
     }
     if (depth) {
       const ready = storyRewards.canClaimMilestone(depth.id);
-      tiles.push(tile(lookIn(depth.looks)!, 'milestone', depth.id, ready, ready ? 'Öppna kistan nu' : `${num(Math.ceil(depth.depthReq - d.bestDepth))} m djupare än ditt rekord`, Math.min(1, d.bestDepth / depth.depthReq)));
+      tiles.push(tile(lookIn(depth.looks)!, 'milestone', depth.id, ready, ready ? tr`Öppna kistan nu` : tr`${num(Math.ceil(depth.depthReq - d.bestDepth))} m djupare än ditt rekord`, Math.min(1, d.bestDepth / depth.depthReq)));
     }
     return tiles.length ? `<section class="prizes">${tiles.join('')}</section>` : '';
   }
@@ -65,21 +66,21 @@ export class RewardsView extends LabView {
     return `
       <div class="rewards scroll" data-keep="rewards">
         <section class="plate rewards__all${total ? ' is-ready' : ''}">
-          <p>${total ? `<b class="num">${total}</b> ${total === 1 ? 'belöning väntar' : 'belöningar väntar'}` : 'Allt är hämtat. Dyk djupare för nästa kista.'}</p>
-          ${total ? '<button type="button" class="btn btn--gold" data-act="all" data-nav="claim-all"><span>Hämta allt</span></button>' : ''}
+          <p>${total ? `<b class="num">${total}</b> ${total === 1 ? tr`belöning väntar` : tr`belöningar väntar`}` : tr`Allt är hämtat. Dyk djupare för nästa kista.`}</p>
+          ${total ? `<button type="button" class="btn btn--gold" data-act="all" data-nav="claim-all"><span>${tr`Hämta allt`}</span></button>` : ''}
         </section>
         ${this.prizes()}
         <section>
-          ${heading(art('tab_daily'), saveStore.data.weeks ? `Vecka ${saveStore.data.weeks + 1}` : 'Veckans kistor', claimedDays.length > 6 ? 'En ny vecka börjar i morgon' : 'En ny varje dag du spelar')}
+          ${heading(art('tab_daily'), saveStore.data.weeks ? tr`Vecka ${saveStore.data.weeks + 1}` : tr`Veckans kistor`, claimedDays.length > 6 ? tr`En ny vecka börjar i morgon` : tr`En ny varje dag du spelar`)}
           <ol class="week">${DAILY_LOGIN_REWARDS.map((d) => {
             const done = claimedDays.includes(d.day);
             const ready = storyRewards.canClaimLoginDay(d.day);
             return `<li><button type="button" class="day${done ? ' is-done' : ''}${ready ? ' is-ready' : ''}" style="--accent:${CHEST_COLOR[d.chestTier]}" data-act="login" data-arg="${d.day}" data-nav="day-${d.day}"${ready ? '' : ' aria-disabled="true"'}>
-              <small>Dag ${d.day}</small><span class="day__art">${chestArt(d.chestTier, done)}${this.lookOn(d.looks, done)}</span><b>${done ? 'Hämtad' : d.title}</b>${loot(d.gold, d.shards, d.grantsBlueprint)}</button></li>`;
+              <small>${tr`Dag ${d.day}`}</small><span class="day__art">${chestArt(d.chestTier, done)}${this.lookOn(d.looks, done)}</span><b>${done ? tr`Hämtad` : d.title}</b>${loot(d.gold, d.shards, d.grantsBlueprint)}</button></li>`;
           }).join('')}</ol>
         </section>
         <section>
-          ${heading(art('record'), 'Djupkistor', `Ditt rekord är ${num(best)} m`)}
+          ${heading(art('record'), tr`Djupkistor`, tr`Ditt rekord är ${num(best)} m`)}
           <ol class="road scroll scroll--x" data-keep="road">${MILESTONE_CHEST_NODES.map((m, i) => {
             const done = claimedMs.includes(m.id);
             const ready = storyRewards.canClaimMilestone(m.id);
@@ -90,8 +91,8 @@ export class RewardsView extends LabView {
         </section>
         <section class="plate trophies-line">
           ${art('tab_trophies')}
-          <div><h4>Troféer</h4><p>${achievements.unlocked.size} av ${ACHIEVEMENTS.length} hittade</p>${meter(achievements.unlocked.size / ACHIEVEMENTS.length)}</div>
-          <button type="button" class="btn" data-act="trophies" data-nav="trophies"><span>Öppna arkivet</span>${icon('next')}</button>
+          <div><h4>${tr`Troféer`}</h4><p>${tr`${achievements.unlocked.size} av ${ACHIEVEMENTS.length} hittade`}</p>${meter(achievements.unlocked.size / ACHIEVEMENTS.length)}</div>
+          <button type="button" class="btn" data-act="trophies" data-nav="trophies"><span>${tr`Öppna arkivet`}</span>${icon('next')}</button>
         </section>
       </div>`;
   }
@@ -104,8 +105,8 @@ export class RewardsView extends LabView {
     const payload =
       act === 'all' ? claimEverything() : act === 'login' ? claimLogin(Number(arg)) : act === 'milestone' ? claimMilestone(arg) : null;
     if (!payload) {
-      if (act === 'login') this.host.refuse('Kistan öppnar en annan dag');
-      else if (act === 'milestone') this.host.refuse('Nå djupet först');
+      if (act === 'login') this.host.refuse(tr`Kistan öppnar en annan dag`);
+      else if (act === 'milestone') this.host.refuse(tr`Nå djupet först`);
       return;
     }
     this.refresh();

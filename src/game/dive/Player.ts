@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
@@ -220,7 +221,7 @@ function keepStep(sim: GameSimulation, stats: Stats): number {
   p.steps = sim.time - p.landedAt < BEAT ? Math.min(4, p.steps + 1) : 0;
   if (!p.steps) return 1;
   fx.spawnShockwave(p.x, p.y + p.r, '#2ef79f', 46 + p.steps * 16, 0.24);
-  fx.spawnText(p.x, p.y - 34, `Takt ${p.steps}`, '#2ef79f', 13 + p.steps * 1.5);
+  fx.spawnText(p.x, p.y - 34, tr`Takt ${p.steps}`, '#2ef79f', 13 + p.steps * 1.5);
   return 1 + p.steps * 0.05;
 }
 

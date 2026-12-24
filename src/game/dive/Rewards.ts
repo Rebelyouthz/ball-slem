@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -60,7 +61,7 @@ export function spawnMitosisClone(sim: GameSimulation): void {
     p.cloneVx = -p.facing * 210;
     p.cloneVy = -260;
     fx.spawnShockwave(p.x, p.y, '#2ef79f', 110);
-    fx.spawnText(p.x, p.y - 38, 'Kloner', '#2ef79f', 17);
+    fx.spawnText(p.x, p.y - 38, tr`Kloner`, '#2ef79f', 17);
     sfx.playSquish(1.35, 0.28, p.x);
   }
 }
@@ -79,7 +80,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#38e8ff', 145);
     fx.spawnParticles(p.x, p.y, 24, '#38e8ff', 320, 4.5, 220, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 52, 'x5: +15 kristaller', '#38e8ff', 19);
+    fx.spawnText(p.x, p.y - 52, tr`x5: +15 kristaller`, '#38e8ff', 19);
     bus.emit('combat:milestone', { combo: c, label: 'x5', color: '#38e8ff' });
   }
   if (c >= 10 && sim.comboMilestoneTier < 2) {
@@ -95,7 +96,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#ffbe3b', 180);
     fx.spawnParticles(p.x, p.y, 32, '#ffbe3b', 360, 5, 240, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 54, `x10: +${SHARDS.combo} skärvor`, '#ffbe3b', 20);
+    fx.spawnText(p.x, p.y - 54, tr`x10: +${SHARDS.combo} skärvor`, '#ffbe3b', 20);
     bus.emit('combat:milestone', { combo: c, label: 'x10', color: '#ffbe3b' });
   }
   if (c >= 18 && sim.comboMilestoneTier < 3) {
@@ -126,7 +127,7 @@ export function checkComboMilestones(sim: GameSimulation): void {
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#f0abfc', 260);
     fx.spawnParticles(p.x, p.y, 55, '#fde047', 460, 6, 260, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 60, 'x25: full hälsa', '#fde047', 23);
+    fx.spawnText(p.x, p.y - 60, tr`x25: full hälsa`, '#fde047', 23);
     bus.emit('combat:milestone', { combo: c, label: 'x25', color: '#f0abfc' });
   }
   bus.emit('hud:dirty', undefined);
@@ -183,7 +184,7 @@ export function evaluateActiveContracts(sim: GameSimulation): void {
         fx.spawnText(
           sim.player.x,
           sim.player.y - 54,
-          `Kontrakt klart: ${done.title}`,
+          tr`Kontrakt klart: ${done.title}`,
           '#2ef79f',
           18
         );
@@ -212,7 +213,7 @@ export function levelUp(sim: GameSimulation): void {
   sfx.playSkillUnlock();
   cam.kickZoom(1.06);
   fx.spawnShockwave(sim.player.x, sim.player.y, '#2ef79f', 125);
-  fx.spawnText(sim.player.x, sim.player.y - 40, `Nivå ${rpg.level}`, '#2ef79f', 19);
+  fx.spawnText(sim.player.x, sim.player.y - 40, tr`Nivå ${rpg.level}`, '#2ef79f', 19);
   // One draft per level. The UI queues them and rolls the cards when each one opens.
   feel(sim, 'triumph', 1.1);
   bus.emit('levelup:draft', { level: rpg.level });

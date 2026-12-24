@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { cam } from '../../rendering/Camera2D';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { hitDamage } from '../../rpg/Vitality';
@@ -142,7 +143,7 @@ export function updateStrikes(sim: GameSimulation, list: Strike[], floorY: numbe
     }
     if (s.kind === 'wave' && Math.random() < 40 * dt) fx.spawnParticles(s.x, s.y - 4, 1, '#cbd5e1', 120, 3, 420, false, -Math.PI / 2, 1);
     if (s.spent || p.invulnTimer > 0 || p.dashTimer > 0 || !strikeHits(s, p.x, p.y, p.r)) continue;
-    damagePlayer(sim, hitDamage(s.dmg * 1.2, sim.depth) * might * (1 - sim.stats.hazardRes * 0.5), s.kind === 'pool' ? 0 : -300, { by: sim.activeBoss?.name ?? 'Bossen' });
+    damagePlayer(sim, hitDamage(s.dmg * 1.2, sim.depth) * might * (1 - sim.stats.hazardRes * 0.5), s.kind === 'pool' ? 0 : -300, { by: sim.activeBoss?.name ?? tr`Bossen` });
     if (s.kind !== 'pool') s.spent = true;
   }
 }

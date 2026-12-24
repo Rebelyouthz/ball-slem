@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
@@ -34,7 +35,7 @@ export function summonBoss(sim: GameSimulation, a: Arena): void {
   const info = BOSS_ROSTER[a.tier];
   const mind = MINDS[a.tier];
   const hp = Math.round(info.hp * storyRewards.getDifficulty().enemyHpMult * a.scale);
-  const name = a.endless ? `${info.name}, uppväckt` : info.name;
+  const name = a.endless ? tr`${info.name}, uppväckt` : info.name;
   const clone = () => ({ x: W / 2, y: 0, alive: false });
   sim.activeBoss = {
     tier: a.tier, name, x: W / 2, y: -200, vx: 0, vy: 0, r: mind.r, hp, maxHp: hp, phase: 1,
@@ -180,7 +181,7 @@ function turnPhase(sim: GameSimulation, a: Arena, b: BossEntity): void {
   cam.triggerShockwave(b.x, b.y);
   fx.spawnShockwave(b.x, b.y, '#ff3358', 240);
   fx.spawnParticles(b.x, b.y, 30, '#ff5a72', 420, 5, 200, false, null, PI * 2, true);
-  fx.spawnText(b.x, b.y - b.r - 40, phase === 3 ? 'Sista krafterna' : 'Nu blir den arg', '#ff3358', 22);
+  fx.spawnText(b.x, b.y - b.r - 40, phase === 3 ? tr`Sista krafterna` : tr`Nu blir den arg`, '#ff3358', 22);
   // A breather before it goes on: something to heal with, and energy to shoot with.
   sim.pickups.push({ x: W / 2 + (random() - 0.5) * SHAFT_W * 0.4, y: a.floor.y - 190, kind: 'heal', anim: 0, vx: 0, vy: 0 });
   rpg.addPlasma(40);
@@ -273,7 +274,7 @@ function acid(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): void 
   const p = sim.player;
   if (b.acidLevel < 8 || p.y + p.r < a.floor.y - b.acidLevel) return;
   const likesIt = saveStore.data.selectedClass === 'myco';
-  if (!likesIt && p.invulnTimer <= 0) damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - stats.hazardRes), 0, { by: 'Syran' });
+  if (!likesIt && p.invulnTimer <= 0) damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran` });
   if (p.vy > -100) throwUp(sim, stats.jumpVel * 1.15);
 }
 
@@ -305,7 +306,7 @@ function mirages(sim: GameSimulation, b: BossEntity, stats: Stats): void {
     sfx.playCrystalBreak(c.x);
     fx.spawnParticles(c.x, c.y, 24, '#e879f9', 280, 4.5, 320, false, null, PI * 2, true);
     fx.spawnShockwave(c.x, c.y, '#f0abfc', 100);
-    fx.spawnText(c.x, c.y - 36, 'Fel spegelbild', '#e879f9', 16);
+    fx.spawnText(c.x, c.y - 36, tr`Fel spegelbild`, '#e879f9', 16);
   });
 }
 

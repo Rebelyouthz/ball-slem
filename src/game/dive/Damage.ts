@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -41,7 +42,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     p.invulnTimer = 0.9;
     sfx.playArmorClang(p.x);
     fx.spawnShockwave(p.x, p.y, '#fbbf24', 120);
-    fx.spawnText(p.x, p.y - 30, 'Skrotet tog smällen', '#fbbf24', 16);
+    fx.spawnText(p.x, p.y - 30, tr`Skrotet tog smällen`, '#fbbf24', 16);
     return;
   }
 
@@ -55,7 +56,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     cam.flash('#e879f9', 0.22);
     cam.chroma = 0.7;
     fx.spawnShockwave(p.x, p.y, '#e879f9', 170);
-    fx.spawnText(p.x, p.y - 30, 'Reflekterat', '#e879f9', 17);
+    fx.spawnText(p.x, p.y - 30, tr`Reflekterat`, '#e879f9', 17);
     for (const e of sim.enemies) {
       if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 170) {
         e.hp -= 85;
@@ -111,7 +112,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       if (sim.side) sim.side.grace = 1.8;
       if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-      fx.spawnText(p.x, p.y - 44, 'Reservkärnan gick åt', '#ffbe3b', 20);
+      fx.spawnText(p.x, p.y - 44, tr`Reservkärnan gick åt`, '#ffbe3b', 20);
     } else {
       rpg.hp = 0;
       sim.mode = 'gameover';
@@ -140,7 +141,7 @@ function breakFilm(sim: GameSimulation): void {
   fx.spawnShockwave(p.x, p.y, '#ff5a78', 150, 0.34);
   fx.spawnShockwave(p.x, p.y, '#ffffff', 84, 0.2);
   fx.spawnGibs(p.x, p.y, 9, '#7dffcf', '#1fae78');
-  fx.spawnText(p.x, p.y - 58, 'Hinnan sprack', '#ff8c9c', 21);
+  fx.spawnText(p.x, p.y - 58, tr`Hinnan sprack`, '#ff8c9c', 21);
 }
 
 /** What a spare core wakes Vex with. A better one brings back all of it. */

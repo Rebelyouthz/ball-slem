@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+
 /** Parts for the weapons. Bought once at the forge, then fitted to any weapon and taken off again for free. */
 export type ModSlot = 'barrel' | 'ammo' | 'grip';
 
@@ -21,21 +23,21 @@ export interface WeaponModDef {
 
 /** Each slot opens with a level of the forge. */
 export const MOD_SLOTS: readonly { id: ModSlot; name: string; level: number }[] = [
-  { id: 'barrel', name: 'Pipa', level: 1 },
+  { id: 'barrel', name: tr`Pipa`, level: 1 },
   { id: 'ammo', name: 'Ammo', level: 2 },
-  { id: 'grip', name: 'Handtag', level: 3 },
+  { id: 'grip', name: tr`Handtag`, level: 3 },
 ];
 
 export const WEAPON_MODS: readonly WeaponModDef[] = [
-  { id: 'mod_long', slot: 'barrel', name: 'Lång pipa', short: 'Längre och hårdare', gain: '+15 % skada, skotten når längre', loss: '6 % långsammare', color: '#9fdcf4', shards: 14 },
-  { id: 'mod_flare', slot: 'barrel', name: 'Tratt', short: 'Skott åt sidorna', gain: 'Ett svagt skott extra åt varje sida', loss: '12 % mindre skada rakt fram', color: '#ffb04a', shards: 18 },
-  { id: 'mod_cool', slot: 'barrel', name: 'Kylmantel', short: 'Skjuter fortare', gain: 'Skjuter 18 % fortare', color: '#5fd9f5', shards: 24 },
-  { id: 'mod_fire', slot: 'ammo', name: 'Brandammo', short: 'Sätter eld', gain: 'Målet brinner, och elden hoppar vidare', color: '#ff7a3c', shards: 28 },
-  { id: 'mod_acid', slot: 'ammo', name: 'Syraammo', short: 'Löser upp', gain: 'Målet tar 30 % mer skada, och sköldar fräts igenom', color: '#b6e34a', shards: 28 },
-  { id: 'mod_shard', slot: 'ammo', name: 'Splitter', short: 'Spricker i träffen', gain: 'Varje träff spricker i tre skärvor', loss: '10 % mindre skada i själva träffen', color: '#d7a6ff', shards: 32 },
-  { id: 'mod_kick', slot: 'grip', name: 'Kickkolv', short: 'Lyfter högre', gain: 'Rekylen lyfter 45 % högre', color: '#ff7a86', shards: 30 },
-  { id: 'mod_steady', slot: 'grip', name: 'Stabil kolv', short: 'Siktar bättre', gain: '+10 % kritisk chans, siktet drar hårdare mot målet', loss: '25 % mindre rekyllyft', color: '#7dffcf', shards: 34 },
-  { id: 'mod_feed', slot: 'grip', name: 'Bandmatare', short: 'Billigare skott', gain: 'Skotten kostar 35 % mindre plasma', color: '#ffd257', shards: 30 },
+  { id: 'mod_long', slot: 'barrel', name: tr`Lång pipa`, short: tr`Längre och hårdare`, gain: tr`+15 % skada, skotten når längre`, loss: tr`6 % långsammare`, color: '#9fdcf4', shards: 22 },
+  { id: 'mod_flare', slot: 'barrel', name: tr`Tratt`, short: tr`Skott åt sidorna`, gain: tr`Ett svagt skott extra åt varje sida`, loss: tr`12 % mindre skada rakt fram`, color: '#ffb04a', shards: 28 },
+  { id: 'mod_cool', slot: 'barrel', name: tr`Kylmantel`, short: tr`Skjuter fortare`, gain: tr`Skjuter 18 % fortare`, color: '#5fd9f5', shards: 38 },
+  { id: 'mod_fire', slot: 'ammo', name: tr`Brandammo`, short: tr`Sätter eld`, gain: tr`Målet brinner, och elden hoppar vidare`, color: '#ff7a3c', shards: 44 },
+  { id: 'mod_acid', slot: 'ammo', name: tr`Syraammo`, short: tr`Löser upp`, gain: tr`Målet tar 30 % mer skada, och sköldar fräts igenom`, color: '#b6e34a', shards: 44 },
+  { id: 'mod_shard', slot: 'ammo', name: tr`Splitter`, short: tr`Spricker i träffen`, gain: tr`Varje träff spricker i tre skärvor`, loss: tr`10 % mindre skada i själva träffen`, color: '#d7a6ff', shards: 52 },
+  { id: 'mod_kick', slot: 'grip', name: tr`Kickkolv`, short: tr`Lyfter högre`, gain: tr`Rekylen lyfter 45 % högre`, color: '#ff7a86', shards: 48 },
+  { id: 'mod_steady', slot: 'grip', name: tr`Stabil kolv`, short: tr`Siktar bättre`, gain: tr`+10 % kritisk chans, siktet drar hårdare mot målet`, loss: tr`25 % mindre rekyllyft`, color: '#7dffcf', shards: 54 },
+  { id: 'mod_feed', slot: 'grip', name: tr`Bandmatare`, short: tr`Billigare skott`, gain: tr`Skotten kostar 35 % mindre plasma`, color: '#ffd257', shards: 48 },
 ];
 
 export const modById = (id: string | undefined): WeaponModDef | undefined => WEAPON_MODS.find((m) => m.id === id);
