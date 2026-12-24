@@ -17,10 +17,11 @@ export interface PoseInput {
   trickDir: number;
 }
 
-/** How far through its turns a move is. Always 0 at the start and 1 at the end. */
+/** How far through its turns a move is. 0 at the start and 1 at the end, except for the one that turns back. */
 export function easeTrick(ease: TrickEase, t: number): number {
   const c = Math.max(0, Math.min(1, t));
   if (ease === 'snap') return 1 - Math.pow(1 - c, 1.9);
+  if (ease === 'there') return Math.sin(c * Math.PI);
   if (ease === 'hang') return c + (0.72 / TAU) * Math.sin(TAU * c);
   return c;
 }
@@ -120,6 +121,9 @@ export class VexPose {
         return Math.cos(2 * a) * -6.4 * this.strength;
       case 'disc':
         return Math.cos(2 * a) * 6.8 * this.strength;
+      case 'kite':
+        // Laid out flat along the way it flies.
+        return Math.cos(2 * (a + this.angle - Math.atan2(vy, vx))) * 7.4 * this.strength;
       case 'comet': {
         const behind = -Math.cos(a + this.angle - Math.atan2(vy, vx));
         return (behind > 0 ? behind * behind * behind * 14 : behind * 1.5) * this.strength;

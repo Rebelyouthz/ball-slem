@@ -1,0 +1,65 @@
+/* TTGames, before anything else. */
+#ident {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #030305;
+  touch-action: none;
+}
+/* The start screen is there now, and only the last of the intro is left to run off. */
+#ident.is-gone {
+  background: none;
+  pointer-events: none;
+}
+#ident.is-gone button {
+  visibility: hidden;
+}
+#ident canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Lower than the middle is the floor, where the logo is seen once more. */
+.ident__logo {
+  width: min(94vw, 106vh, 1500px);
+  aspect-ratio: 3 / 2;
+  margin-bottom: 11vh;
+}
+.ident__logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+/* Without WebGL the painting itself is shown. */
+.is-flat .ident__logo img {
+  opacity: 1;
+  transition: opacity 0.6s;
+}
+#ident button {
+  position: absolute;
+  right: calc(1.2rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 99px;
+  font: 700 1rem/1 var(--font-body);
+  color: rgb(255 255 255 / 0.72);
+  background: rgb(255 255 255 / 0.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ident button {
+    animation: ident-late 0.4s 1.4s both;
+  }
+  @keyframes ident-late {
+    from {
+      opacity: 0;
+    }
+  }
+}

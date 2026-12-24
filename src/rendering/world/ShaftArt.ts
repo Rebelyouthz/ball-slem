@@ -1,7 +1,8 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W, ZONES } from '../../core/Constants';
+import { tr } from '../../i18n';
 import type { SecretWallRoom } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
-import { drawSmears, WallSpot } from './Goo';
+import { drawSmears, WallSpot } from '../goo/Stains';
 import { layStrip } from './PlatformArt';
 import { BAKE, drawStanding, makeCanvas, WORLD_FONT, worldArt, WorldPicture, rrect } from './WorldArt';
 
@@ -128,8 +129,8 @@ export class ShaftArt {
     return pair;
   }
 
-  renderDecals(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[]): void {
-    drawSmears(ctx, spots, SHAFT_L - 3, SHAFT_R + 3);
+  renderDecals(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[], except = ''): void {
+    drawSmears(ctx, spots, SHAFT_L - 3, SHAFT_R + 3, except);
   }
 
   renderSecrets(ctx: CanvasRenderingContext2D, secrets: readonly SecretWallRoom[], time: number): void {
@@ -187,7 +188,7 @@ export class ShaftArt {
         ctx.font = `800 22px ${WORLD_FONT}`;
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(255,222,226,${(0.65 + 0.35 * pulse).toFixed(2)})`;
-        ctx.fillText('Sågtaket är nära, dyk nedåt', W / 2, UPRIGHT ? (bossBar ? 205 : 118) : 184);
+        ctx.fillText(tr`Sågtaket är nära, dyk nedåt`, W / 2, UPRIGHT ? (bossBar ? 205 : 118) : 184);
       }
     }
 

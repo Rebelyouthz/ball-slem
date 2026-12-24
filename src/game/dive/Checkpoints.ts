@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { BRIDGE_LINE, H, W, ZONES } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -14,6 +15,7 @@ import { BOSS_ROSTER } from '../../world/Entities';
 import { PLATFORM_CLEARANCE } from '../../world/PlatformLayout';
 import type { GameSimulation } from '../GameSimulation';
 import { clearRoomsBelow, storyDepth } from '../rooms/Rooms';
+import { lumpAhead } from './Lump';
 import { levelUp } from './Rewards';
 
 export function retractBridgeAndDrop(sim: GameSimulation, overloadRisk = false): void {
@@ -31,10 +33,10 @@ export function retractBridgeAndDrop(sim: GameSimulation, overloadRisk = false):
     W / 2,
     sim.bridge.y - 38,
     wasLab
-      ? 'Schakt 9 är öppet'
+      ? tr`Schakt 9 är öppet`
       : overloadRisk
-      ? 'Riskdyk: dubbelt guld'
-      : 'Bron dras undan',
+      ? tr`Riskdyk: dubbelt guld`
+      : tr`Bron dras undan`,
     overloadRisk ? '#ff3358' : '#ffbe3b',
     20
   );
@@ -74,11 +76,11 @@ export function triggerCheckpointBridge(sim: GameSimulation): void {
   clearWorldBelow(sim, deckY - 70);
   sim.lastSpawnY = deckY + 130;
   sim.enemies = sim.enemies.filter((e) => e.y < BRIDGE_LINE * 0.69);
-  fx.spawnText(W / 2, BRIDGE_LINE * 0.69, 'Utpostens bro fälls ut', '#2ef79f', 22);
+  fx.spawnText(W / 2, BRIDGE_LINE * 0.69, tr`Utpostens bro fälls ut`, '#2ef79f', 22);
   bus.emit('comms:show', {
     speaker: 'Dr Kaelen',
     avatar: 'DK',
-    text: 'Landa på bron. Där finns läkning, nycklar och reliker.',
+    text: tr`Landa på bron. Där finns läkning, nycklar och reliker.`,
     dur: 4.5,
     tone: 'kaelen',
   });
@@ -133,6 +135,8 @@ function dockAt(sim: GameSimulation, depth: number): void {
   sim.secrets = [];
   sim.depth = depth;
   sim.travel = depth * 26;
+  sim.startDepth = depth;
+  sim.lump = lumpAhead(depth);
   sim.storyAt = storyDepth(depth);
   sim.rooms.nextAt = Math.max(sim.rooms.nextAt, depth + 60);
   rpg.lastRegenDepth = Math.floor(depth / 100);

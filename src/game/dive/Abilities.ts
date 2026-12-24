@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -40,7 +41,7 @@ export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): voi
     input.rumble(0.95, 0.7, 260);
     fx.spawnShockwave(p.x, p.y, '#ff3358', 210);
     fx.spawnParticles(p.x, p.y, 38, '#ff3358', 360, 5.5, 420);
-    fx.spawnText(p.x, p.y - 40, 'Utbrytning', '#ff3358', 20);
+    fx.spawnText(p.x, p.y - 40, tr`Utbrytning`, '#ff3358', 20);
     for (const e of sim.enemies) {
       if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
         e.hp -= 160;
@@ -66,7 +67,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     sfx.playExplosion(p.x, false);
     cam.addTrauma(0.5);
     fx.spawnShockwave(p.x, p.y, '#fbbf24', 175);
-    fx.spawnText(p.x, p.y - 34, 'Splitterstorm', '#fbbf24', 18);
+    fx.spawnText(p.x, p.y - 34, tr`Splitterstorm`, '#fbbf24', 18);
   } else if (rpg.usePlasma(28)) {
     p.chronoFieldTimer = 2.6;
     sfx.playSkillUnlock();
@@ -91,9 +92,9 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
       sim.freeze(0.07);
       feel(sim, 'cool', 0.9);
-      fx.spawnText(p.x, p.y - 44, parried > 1 ? `Parerat x${parried}` : 'Parerat', '#fde047', 20);
+      fx.spawnText(p.x, p.y - 44, parried > 1 ? tr`Parerat x${parried}` : tr`Parerat`, '#fde047', 20);
     } else {
-      fx.spawnText(p.x, p.y - 34, 'Tiden saktar in', '#fde047', 16);
+      fx.spawnText(p.x, p.y - 34, tr`Tiden saktar in`, '#fde047', 16);
     }
     bus.emit('hud:dirty', undefined);
   }
@@ -159,17 +160,10 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
 }
 
 /** Straight down with force enough to break cracked floors. */
-export function stompDown(sim: GameSimulation, dt: number, stats: Stats): void {
+export function stompDown(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
-  if (p.stompLockNoticeCd > 0) p.stompLockNoticeCd -= dt;
   if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam')) {
-    if (stats.stompDashTier <= 0) {
-      if (p.stompLockNoticeCd <= 0) {
-        p.stompLockNoticeCd = 2.0;
-        sfx.playArmorClang(p.x);
-        fx.spawnText(p.x, p.y - 24, 'Lås upp stomp-dash i basen', '#94a3b8', 14);
-      }
-    } else if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
+    if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
       p.meteorSlamActive = true;
       p.dashTimer = 0;
       p.grappleActive = false;

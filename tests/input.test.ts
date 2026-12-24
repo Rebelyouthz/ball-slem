@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InputManager } from '../src/input/InputManager';
+import { TwinPull } from '../src/input/TwinPull';
 import { DEAD, VirtualStick } from '../src/input/VirtualStick';
+import { Whirl } from '../src/input/Whirl';
 
 describe('a stick on the glass', () => {
   const held = (dx: number, dy: number) => {
@@ -34,10 +36,68 @@ describe('a stick on the glass', () => {
     expect(s.x).toBe(0);
   });
 
+  it('never wanders off over the rest of the screen', () => {
+    const s = new VirtualStick(50);
+    s.tie(100, 700, 20, 10);
+    s.press(1, 105, 640, 0);
+    expect(s.baseY).toBe(690);
+    s.move(160, 200, 16);
+    s.move(300, 100, 32);
+    expect([s.baseX, s.baseY]).toEqual([120, 690]);
+    expect(Math.hypot(s.x, s.y)).toBeCloseTo(1, 5);
+  });
+
   it('is at rest after it is let go', () => {
     const s = held(50, 0);
     s.release();
     expect([s.x, s.y, s.pointer]).toEqual([0, 0, null]);
+  });
+});
+
+describe('whirling the aim', () => {
+  /** Turns at `speed` radians a second for a while and tells how often it went off, and which way. */
+  const turn = (speed: number, seconds: number, wobble = 0) => {
+    const w = new Whirl();
+    const hits: number[] = [];
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      const a = speed * t + Math.sin(t * 9) * wobble;
+      const hit = w.update(1 / 60, Math.cos(a), Math.sin(a), true);
+      if (hit) hits.push(hit);
+    }
+    return hits;
+  };
+
+  it('goes off for a quick lap either way, once per lap', () => {
+    // A thumb takes about six tenths of a second for a lap.
+    expect(turn(10.4, 0.62)).toEqual([1]);
+    expect(turn(8, 0.85)).toEqual([1]);
+    expect(turn(13, 0.62)).toEqual([1]);
+    expect(turn(-13, 0.62)).toEqual([-1]);
+    expect(turn(13, 1.2).length).toBe(2);
+  });
+
+  it('does not go off while following a target, or for a flick across', () => {
+    expect(turn(2.6, 6)).toEqual([]);
+    expect(turn(0, 4, 1.4)).toEqual([]);
+    expect(turn(16, 0.25)).toEqual([]);
+  });
+});
+
+describe('both sticks down', () => {
+  const pull = (steps: [number, number][]): number => {
+    const twin = new TwinPull();
+    return steps.filter(([l, r]) => twin.update(0.05, 0, l, 0, r)).length;
+  };
+
+  it('counts once when they go together, also a little apart', () => {
+    expect(pull([[0, 0], [1, 1], [1, 1], [1, 1]])).toBe(1);
+    expect(pull([[0, 0], [1, 0], [1, 0.2], [1, 1], [1, 1]])).toBe(1);
+    expect(pull([[1, 1], [0, 0], [1, 1]])).toBe(2);
+  });
+
+  it('is not the same as diving with one and aiming down with the other later', () => {
+    expect(pull([...Array.from({ length: 12 }, (): [number, number] => [1, 0]), [1, 1], [1, 1]])).toBe(0);
+    expect(pull([[1, 0], [1, 0], [0, 1], [0, 1]])).toBe(0);
   });
 });
 
@@ -67,6 +127,14 @@ describe('the flick that jumps', () => {
     const s = new VirtualStick(50);
     s.press(1, 100, 100, 0);
     s.move(150, 60, 16);
+    expect(s.update(0.016)).toBe(false);
+  });
+
+  it('does not go off for a thumb that lands over the middle', () => {
+    const s = new VirtualStick(50);
+    s.tie(100, 100, 10, 5);
+    s.press(1, 100, 62, 0);
+    s.move(100, 40, 16);
     expect(s.update(0.016)).toBe(false);
   });
 

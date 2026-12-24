@@ -5,6 +5,7 @@ import type { Fork } from '../../game/rooms/Fork';
 import type { Stall, WareKind } from '../../game/rooms/Stall';
 import { STONE_COLORS, STONE_H, Vault } from '../../game/rooms/Vault';
 import { WARE_NAME } from '../../game/rooms/Stall';
+import { tr } from '../../i18n';
 import { rpg } from '../../rpg/Progression';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { WALL_ART } from './ShaftArt';
@@ -202,7 +203,7 @@ export class RoomArt {
     g.textAlign = 'center';
     g.font = `800 ${UPRIGHT ? 18 : 21}px ${WORLD_FONT}`;
     g.fillStyle = color;
-    g.fillText(color === '#ff5a4a' ? 'Guldådran' : 'Lugna vägen', w / 2, h / 2 + 7);
+    g.fillText(color === '#ff5a4a' ? tr`Guldådran` : tr`Lugna vägen`, w / 2, h / 2 + 7);
     return c;
   }
 

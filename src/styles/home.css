@@ -93,46 +93,97 @@
   height: 78%;
 }
 
-/* One button for whatever stands closest, in the middle where both thumbs reach. */
-.home-deed {
-  left: 50%;
-  bottom: 1.6em;
-  translate: -50% 0;
+/* The sign over whatever stands closest turns into a button. Far above the sticks, where nothing covers it. */
+#deeds {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  font-size: max(2cqh, min(10.5px, 1.8cqw));
+  pointer-events: none;
+}
+.menu-open #deeds {
+  visibility: hidden;
+}
+.deed {
+  position: absolute;
+  left: 0;
+  top: 0;
   display: flex;
   align-items: center;
   gap: 0.85em;
   min-width: 15em;
-  padding: 0.55em 1.3em 0.55em 0.95em;
-  border-radius: 0.55em;
+  min-height: 44px;
+  padding: 0.6em 1.1em 0.6em 0.95em;
+  border-radius: 0.6em;
   background:
     radial-gradient(120% 140% at 50% -50%, color-mix(in oklab, var(--accent) 55%, white 10%), transparent 65%),
-    linear-gradient(180deg, color-mix(in oklab, var(--accent) 42%, #13202a), color-mix(in oklab, var(--accent) 16%, #0b1318));
+    linear-gradient(180deg, color-mix(in oklab, var(--accent) 46%, #13202a), color-mix(in oklab, var(--accent) 20%, #0b1318));
   box-shadow: inset 0 0 0 0.14em color-mix(in oklab, var(--accent) 85%, white), inset 0 0.12em 0 rgb(255 255 255 / 0.35), 0 0.25em 0 #05080b, 0 0.9em 2em rgb(0 0 0 / 0.5);
   color: #fff;
   text-align: left;
+  white-space: nowrap;
   pointer-events: auto;
   touch-action: manipulation;
 }
-.home-deed[hidden] {
+/* A corner that points at what it is about. */
+.deed::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tip, 0px));
+  top: calc(100% - 0.1em);
+  width: 1.5em;
+  height: 0.85em;
+  translate: -50% 0;
+  background: color-mix(in oklab, var(--accent) 85%, white);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+/* A hand that taps, for as long as nobody has. */
+.deed__tap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  color: color-mix(in oklab, var(--accent) 30%, white);
+}
+.deed__tap .ico {
+  width: 1.8em;
+  height: 1.8em;
+}
+.deed__tap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0.16em solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+}
+.deed[hidden] {
   display: none;
 }
-.home-deed > .ico {
+.deed > .ico {
   width: 2.1em;
   height: 2.1em;
 }
-.home-deed > span:not(.badge, .home-deed__cost) {
+.deed > span:not(.badge, .deed__cost) {
   display: grid;
   margin-right: auto;
 }
-.home-deed small {
+.deed small {
   font: 700 0.95em/1.05 var(--font-body);
   color: color-mix(in oklab, var(--accent) 45%, white);
 }
-.home-deed b {
+.deed b {
   font: 900 1.6em/1 var(--font-display);
   white-space: nowrap;
 }
-.home-deed__cost {
+.deed em {
+  margin-top: 0.3em;
+  font: 600 0.88em/1.1 var(--font-body);
+  color: rgb(255 255 255 / 0.78);
+  white-space: nowrap;
+}
+.deed__cost {
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
@@ -141,24 +192,14 @@
   background: rgb(4 8 11 / 0.55);
   font: 800 1.25em/1 var(--font-display);
 }
-.home-deed__cost.is-poor {
+.deed__cost.is-poor {
   color: #ff9aa5;
 }
-.home-deed:active {
-  translate: -50% 0.15em;
+.deed:active {
+  scale: 0.95;
+  filter: brightness(1.2);
 }
 
-/* A tip leaves room for the button. */
-.at-home:not(.menu-open) .coach--shaft {
-  bottom: calc(4vh + 4.6rem);
-}
-/* A low screen has no room between Vex and the button. */
-@media (max-height: 560px) {
-  .at-home:not(.menu-open) .coach--shaft {
-    top: 5.2rem;
-    bottom: auto;
-  }
-}
 /* Up under the panel on a phone: further down it would lie on top of Vex. */
 .is-upright.at-home:not(.menu-open) .coach--shaft {
   top: calc(env(safe-area-inset-top, 0px) + 7.4rem);
@@ -395,8 +436,23 @@
   #home-hud {
     transition: opacity 0.3s ease-out;
   }
-  .home-deed.is-new {
+  .deed.is-new {
     animation: deed-in 0.32s var(--ease-pop);
+  }
+  .deed__tap .ico {
+    animation: deed-tap 1.5s ease-in-out infinite;
+  }
+  .deed__tap::before {
+    animation: deed-ring 1.5s ease-out infinite;
+  }
+  @keyframes deed-tap {
+    0%, 55%, 100% { transform: translateY(0) scale(1); }
+    28% { transform: translateY(0.16em) scale(0.84); }
+  }
+  @keyframes deed-ring {
+    0%, 26% { opacity: 0; transform: scale(0.4); }
+    34% { opacity: 0.9; }
+    80%, 100% { opacity: 0; transform: scale(1.25); }
   }
   @keyframes deed-in {
     from { opacity: 0; transform: translateY(1.2em) scale(0.94); }
@@ -428,6 +484,237 @@
   }
 }
 
+/* ---------------------------------------------------------------- What grows in the tank */
+.popup--growth[open] {
+  width: min(66rem, calc(100vw - 2rem));
+}
+.growth {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem 1.6rem 1.6rem;
+}
+.growth::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(60% 80% at 50% 110%, rgb(46 247 159 / 0.3), transparent);
+  pointer-events: none;
+}
+.growth > * {
+  position: relative;
+}
+.growth__head {
+  display: grid;
+  grid-template-columns: 6.4rem 1fr;
+  align-items: center;
+  gap: 1.2rem;
+}
+.growth__face {
+  width: 6.4rem;
+  height: 6.4rem;
+  border-radius: var(--r-m);
+  object-fit: cover;
+  box-shadow: 0 0 0 0.16rem #2ef79f, 0 0 1.6rem rgb(46 247 159 / 0.35);
+}
+.growth h1,
+.pack h1 {
+  font: 900 2.3rem/1 var(--font-display);
+}
+.growth__head p {
+  margin-top: 0.35rem;
+  color: var(--text-2);
+}
+.growth__ask b {
+  color: var(--slime);
+}
+.growth__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.trait {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.6rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem 0.9rem 0.9rem;
+  border-radius: var(--r-m);
+  background: radial-gradient(90% 60% at 50% 22%, rgb(46 247 159 / 0.26), transparent), linear-gradient(180deg, #17302c, #0c1517);
+  box-shadow: inset 0 0 0 0.12rem rgb(125 255 198 / 0.4), 0 0.8rem 1.6rem rgb(0 0 0 / 0.45);
+  text-align: center;
+}
+.trait:hover,
+.trait.is-focus {
+  background: radial-gradient(90% 60% at 50% 22%, rgb(46 247 159 / 0.44), transparent), linear-gradient(180deg, #21463f, #10201f);
+  box-shadow: inset 0 0 0 0.16rem #7dffc6, 0 0.8rem 1.8rem rgb(46 247 159 / 0.2);
+}
+.trait__art {
+  width: 8.4rem;
+  height: 8.4rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0.6rem 0.8rem rgb(0 0 0 / 0.55));
+}
+.trait__text {
+  display: grid;
+  gap: 0.3rem;
+}
+.trait__text b {
+  font: 800 1.5rem/1.05 var(--font-display);
+}
+.trait__text strong {
+  color: var(--slime);
+}
+.trait__text small {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: var(--text-2);
+}
+.trait .pips {
+  align-self: end;
+}
+.growth.is-done .trait:not(.is-picked) {
+  opacity: 0.25;
+}
+.trait.is-picked {
+  box-shadow: inset 0 0 0 0.2rem #d8ffee, 0 0 3rem rgb(46 247 159 / 0.7);
+}
+
+/* ---------------------------------------------------------------- The crate by the shaft */
+.popup--pack[open] {
+  width: min(58rem, calc(100vw - 2rem));
+}
+.pack {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem 1.6rem 1.4rem;
+}
+.pack__head {
+  padding-right: 3.4rem;
+}
+.pack__head p {
+  margin-top: 0.3rem;
+  color: var(--text-2);
+}
+.pack__items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.packed {
+  display: grid;
+  grid-template-columns: 4rem 1fr 2.2rem;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  height: 100%;
+  min-height: 5rem;
+  padding: 0.5rem 0.8rem 0.5rem 0.6rem;
+  border-radius: var(--r-m);
+  background: linear-gradient(180deg, #1c2b35, #0f181e);
+  box-shadow: inset 0 0 0 1px var(--line-hi);
+  text-align: left;
+}
+.packed__art {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+}
+.packed b {
+  display: block;
+  font: 800 1.3rem/1.05 var(--font-display);
+}
+.packed small {
+  font-size: 0.95rem;
+  line-height: 1.25;
+  color: var(--text-2);
+}
+.packed__tick {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.16rem var(--line-hi);
+}
+.packed[aria-pressed='true'] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 34%, #1c2b35), #10191e);
+  box-shadow: inset 0 0 0 0.16rem var(--accent);
+}
+.packed[aria-pressed='true'] .packed__tick {
+  background: var(--accent);
+  color: #06110d;
+  box-shadow: none;
+}
+.packed.is-locked {
+  background: rgb(5 9 12 / 0.45);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+}
+.packed.is-locked .packed__art {
+  filter: brightness(0.28) saturate(0.3);
+}
+.packed.is-locked .ico {
+  width: 1.5rem;
+  height: 1.5rem;
+  justify-self: center;
+  opacity: 0.6;
+}
+.pack__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.pack__room {
+  display: flex;
+  gap: 0.5rem;
+}
+.pack__room i {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: var(--r-s);
+  background: rgb(5 9 12 / 0.6);
+  box-shadow: inset 0 0 0 0.12rem var(--line-hi);
+}
+.pack__room .art {
+  width: 3rem;
+  height: 3rem;
+}
+.pack__foot .btn {
+  min-width: 12rem;
+  min-height: 3.4rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .growth__cards > li {
+    animation: trait-in 0.42s calc(0.08s + var(--i) * 0.08s) var(--ease-pop) backwards;
+  }
+  .growth.is-done .trait {
+    transition: opacity 0.25s, box-shadow 0.25s;
+  }
+  .trait.is-picked {
+    animation: trait-grow 0.55s var(--ease-pop);
+  }
+  @keyframes trait-in {
+    from {
+      opacity: 0;
+      transform: translateY(2.4rem) scale(0.9);
+    }
+  }
+  @keyframes trait-grow {
+    35% {
+      transform: scale(0.94, 1.05);
+    }
+    65% {
+      transform: scale(1.09, 0.97);
+    }
+  }
+}
+
 /* ---------------------------------------------------------------- Low and upright screens */
 @media (max-height: 520px) {
   .talk__face {
@@ -449,6 +736,41 @@
   }
   .house__art .art {
     height: 11rem;
+  }
+  .growth,
+  .pack {
+    gap: 0.55rem;
+    padding: 0.8rem 1.1rem 0.9rem;
+  }
+  .growth__head {
+    grid-template-columns: 4.4rem 1fr;
+  }
+  .growth__face {
+    width: 4.4rem;
+    height: 4.4rem;
+  }
+  .trait {
+    grid-template-columns: 5rem 1fr;
+    justify-items: start;
+    text-align: left;
+    gap: 0.2rem 0.7rem;
+    padding: 0.6rem 0.7rem;
+  }
+  .trait__art {
+    width: 5rem;
+    height: 5rem;
+  }
+  .trait .pips {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .packed {
+    min-height: 3.9rem;
+    grid-template-columns: 3.2rem 1fr 2rem;
+  }
+  .packed__art {
+    width: 3.2rem;
+    height: 3.2rem;
   }
 }
 .is-upright .home-goal,
@@ -484,10 +806,10 @@
   width: max(4.4em, 44px);
   height: max(4.4em, 44px);
 }
-.is-upright .home-deed {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 31 * var(--pad));
-  min-width: 21em;
-  min-height: 4.8em;
+.is-upright .deed {
+  min-width: 20em;
+  min-height: max(5em, 48px);
+  font-size: 1.08em;
 }
 .is-upright .popup--talk {
   width: calc(100vw - 1.4rem);
@@ -539,4 +861,38 @@
 /* The way in comes first under the thumb. */
 .is-upright .house__foot .btn--go {
   order: 1;
+}
+.is-upright .growth__cards,
+.is-upright .pack__items {
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-upright .growth {
+  padding: 1.1rem;
+}
+.is-upright .growth__head {
+  grid-template-columns: 5rem 1fr;
+}
+.is-upright .growth__face {
+  width: 5rem;
+  height: 5rem;
+}
+.is-upright .trait {
+  grid-template-columns: 6rem 1fr;
+  justify-items: start;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+}
+.is-upright .trait__art {
+  grid-row: 1 / 3;
+  width: 6rem;
+  height: 6rem;
+}
+.is-upright .pack {
+  padding: 1.1rem;
+}
+.is-upright .pack__foot .btn {
+  flex: 1;
+  min-width: 0;
 }

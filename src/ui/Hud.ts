@@ -1,29 +1,40 @@
 import { H, W, ZONES } from '../core/Constants';
 import { GameEvents } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
+import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import { cam } from '../rendering/Camera2D';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
-import { storyGoal, talkWaiting } from '../rpg/Story';
+import { storyGoal, storyHouse, talkWaiting } from '../rpg/Story';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import { slimeware } from '../slimeware/SlimewareSystem';
-import { BOSS_ROSTER } from '../world/Entities';
+import { nextTarget, TargetKind } from '../game/dive/Targets';
+import { doorHere, doorX } from '../game/rooms/Door';
+import { wayOut } from '../game/side/Run';
+import { buildingDef } from '../rpg/Settlement';
 import { art } from './Art';
 import { artUrl } from '../assets/artFiles';
+import type { DeedButton } from './DeedButton';
+import { buildingOffer } from './LabEconomy';
 import { num, weaponMk, weaponName } from './html';
 import { bossPortrait, vexPortrait } from './Portraits';
 import { FILM, hasFilm, HP } from '../rpg/Vitality';
 import { SHARDS } from '../rpg/Economy';
 
 const COMBO_GOALS: readonly { at: number; text: string }[] = [
-  { at: 5, text: '+15 kristaller' },
-  { at: 10, text: `+${SHARDS.combo} skärvor` },
+  { at: 5, text: tr`+15 kristaller` },
+  { at: 10, text: tr`+${SHARDS.combo} skärvor` },
   { at: 18, text: `+${HP.combo} HP` },
-  { at: 25, text: 'Full hälsa' },
+  { at: 25, text: tr`Full hälsa` },
 ];
 
-const FLOW_NAMES = ['Flyt', 'Varm', 'Het', 'I zonen'] as const;
+/** The door of a story has a line of its own, and a boss is shown by its face. */
+export const TARGET_ART: Record<Exclude<TargetKind, 'boss'>, string> = { lump: 'st_remains', record: 'record', outpost: 'shop_heal', story: 'sd_door' };
+/** From the ledge to the sign over a door. */
+const DOOR_UP = 152;
+
+const FLOW_NAMES = [tr`Flyt`, tr`Varm`, tr`Het`, 'I zonen'] as const;
 
 /** Room around Vex, in scene units, that has to stay clear. */
 const VEX_CLEAR = 34;
@@ -50,12 +61,12 @@ export class Hud {
   private stage = new DOMRect();
   private frame = 0;
 
-  constructor(private sim: GameSimulation) {
+  constructor(private sim: GameSimulation, private deed: DeedButton) {
     this.root.innerHTML = `
       <section class="hud-vitals">
-        <div class="hud-level" data-ref="level" title="Nivå"><b class="num" data-ref="levelNum">1</b></div>
+        <div class="hud-level" data-ref="level" title="${tr`Nivå`}"><b class="num" data-ref="levelNum">1</b></div>
         <div class="hud-bars">
-          <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><u class="hud-hp__film"></u><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b><em class="hud-film" data-ref="film">1 träff kvar</em></div>
+          <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><u class="hud-hp__film"></u><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b><em class="hud-film" data-ref="film">${tr`1 träff kvar`}</em></div>
           <div class="hud-plasma" data-ref="plasma" title="Plasma"><i></i></div>
           <div class="hud-fever" data-ref="fever" title="Overdrive"><i></i></div>
         </div>
@@ -66,7 +77,7 @@ export class Hud {
       <section class="hud-depth">
         <p class="hud-depth__num num"><b data-ref="depth">0</b><span>m</span></p>
         <p class="hud-depth__zone" data-ref="zone"></p>
-        <div class="hud-goal" data-ref="goal"><i></i><span data-ref="goalText"></span></div>
+        <div class="hud-goal" data-ref="goal"><i></i><span><img alt="" data-ref="goalPic"><b data-ref="goalText"></b></span></div>
         <p class="hud-overdrive" data-ref="overdrive">Overdrive</p>
       </section>
       <section class="hud-boss" data-ref="boss">
@@ -75,16 +86,16 @@ export class Hud {
       </section>
 
       <section class="hud-purse">
-        <span title="Guld">${art('cur_gold')}<b class="num" data-ref="gold">0</b></span>
-        <span title="Nycklar">${art('cur_key')}<b class="num" data-ref="keys">0</b></span>
-        <span title="Kristaller">${art('cur_gems')}<b class="num" data-ref="gems">0</b></span>
-        <button type="button" class="hud-pause" id="btn-pause" data-act="pause" aria-label="Pausa">${art('btn_pause')}</button>
+        <span title="${tr`Guld`}">${art('cur_gold')}<b class="num" data-ref="gold">0</b></span>
+        <span title="${tr`Nycklar`}">${art('cur_key')}<b class="num" data-ref="keys">0</b></span>
+        <span title="${tr`Kristaller`}">${art('cur_gems')}<b class="num" data-ref="gems">0</b></span>
+        <button type="button" class="hud-pause" id="btn-pause" data-act="pause" aria-label="${tr`Pausa`}">${art('btn_pause')}</button>
       </section>
       <section class="hud-weapon"><span data-ref="weaponArt"></span><p><b data-ref="weaponName"></b><small data-ref="weaponMk"></small></p></section>
       <section class="hud-flow" data-ref="flow">
         <p class="hud-flow__move" data-ref="flowMove"><span data-ref="flowTrick"></span><b class="num" data-ref="flowPts"></b></p>
         <div class="hud-flow__bar"><i data-ref="flowBar"></i></div>
-        <p class="hud-flow__name" data-ref="flowName">Flyt</p>
+        <p class="hud-flow__name" data-ref="flowName">${tr`Flyt`}</p>
       </section>
       <section class="hud-combo" data-ref="combo">
         <p class="hud-combo__num num"><small>x</small><b data-ref="comboNum">0</b></p>
@@ -109,6 +120,7 @@ export class Hud {
   show(on: boolean): void {
     document.documentElement.classList.toggle('in-run', on);
     if (!on) this.hideComms();
+    this.deed.hide();
   }
 
   // ---------------------------------------------------------------- Writers that skip unchanged values
@@ -173,9 +185,11 @@ export class Hud {
     this.flag('film', 'on', torn && rpg.hp > 0);
     this.ratio('level', rpg.xp / rpg.xpNext);
     this.count('levelNum', rpg.level);
-    if (this.last.livesN !== rpg.lives) {
+    const { bags } = this.sim.player;
+    if (this.last.livesN !== rpg.lives || this.last.bags !== bags) {
       this.last.livesN = rpg.lives;
-      this.ref.lives.innerHTML = rpg.lives > 4 ? `${art('cur_life')}<b class="num">${rpg.lives}</b>` : art('cur_life').repeat(Math.max(0, rpg.lives));
+      this.last.bags = bags;
+      this.ref.lives.innerHTML = (rpg.lives > 4 ? `${art('cur_life')}<b class="num">${rpg.lives}</b>` : art('cur_life').repeat(Math.max(0, rpg.lives))) + (bags > 0 ? art('fall_bag') : '');
     }
     const zone = ZONES[this.sim.zoneIdx];
     this.text('zone', zone.name);
@@ -203,17 +217,28 @@ export class Hud {
       const door = sim.rooms.doors.some((d) => d.step === step);
       this.flag('quest', 'on', true);
       this.flag('quest', 'done', door);
-      this.text('questTitle', door ? `Dörren är här: ${step.door!.name}` : step.title);
-      this.text('questProg', sim.depth < step.depth ? `${num(Math.ceil(step.depth - sim.depth))} m kvar` : '');
+      this.text('questTitle', door ? tr`Dörren är här: ${step.door!.name}` : step.title);
+      this.text('questProg', sim.depth < step.depth ? tr`${num(Math.ceil(step.depth - sim.depth))} m kvar` : '');
       this.ratio('quest', sim.depth / step.depth);
+      return;
+    }
+    const house = storyHouse();
+    if (house) {
+      const cost = buildingOffer(house).price?.gold ?? 0;
+      const gold = Math.floor(saveStore.data.gold);
+      this.flag('quest', 'on', true);
+      this.flag('quest', 'done', gold >= cost);
+      this.text('questTitle', tr`Bygg ${buildingDef(house).name}`);
+      this.text('questProg', gold >= cost ? tr`Guldet räcker` : tr`${num(gold)}/${num(cost)} guld`);
+      this.ratio('quest', gold / Math.max(1, cost));
       return;
     }
     const news = talkWaiting();
     if (news && news.id !== 'intro') {
       this.flag('quest', 'on', true);
       this.flag('quest', 'done', true);
-      this.text('questTitle', 'Nyheter till Randen');
-      this.text('questProg', 'Berätta hemma');
+      this.text('questTitle', tr`Nyheter till Randen`);
+      this.text('questProg', tr`Berätta hemma`);
       this.ratio('quest', 1);
       return;
     }
@@ -223,7 +248,7 @@ export class Hud {
     const value = q.metric === 'best_depth' ? Math.max(saveStore.data.bestDepth, Math.floor(this.sim.depth)) : storyRewards.getMetricValue(q.metric);
     const done = value >= q.target;
     this.flag('quest', 'done', done);
-    this.text('questTitle', done ? `${q.title}: klart` : q.objectiveText);
+    this.text('questTitle', done ? tr`${q.title}: klart` : q.objectiveText);
     this.text('questProg', done ? '' : `${num(Math.min(value, q.target))}/${num(q.target)}`);
     this.ratio('quest', value / q.target);
   }
@@ -248,6 +273,8 @@ export class Hud {
     this.flag('fever', 'on', overdrive);
     this.flag('overdrive', 'on', overdrive);
     this.flag('shell', 'fever', overdrive, this.shell);
+
+    this.way();
 
     const { tricks } = sim;
     this.flag('flow', 'on', tricks.flow >= 8);
@@ -276,7 +303,7 @@ export class Hud {
         this.ref.comboNum.textContent = String(combo);
         this.pulse(this.ref.comboNum);
         const goal = COMBO_GOALS.find((g) => combo < g.at);
-        this.ref.comboGoal.textContent = goal ? `x${goal.at} ger ${goal.text}` : 'Högsta kedjan';
+        this.ref.comboGoal.textContent = goal ? tr`x${goal.at} ger ${goal.text}` : tr`Högsta kedjan`;
         this.ref.combo.dataset.rank = combo >= 18 ? '3' : combo >= 10 ? '2' : combo >= 5 ? '1' : '0';
       }
       this.ratio('comboBar', sim.comboTimer / this.comboDur);
@@ -306,14 +333,26 @@ export class Hud {
 
   private syncGoal(): void {
     const { sim } = this;
-    const boss = BOSS_ROSTER[sim.nextBossRosterIdx];
-    const outpost = sim.nextCheckpointDepth;
-    const isBoss = !!boss && boss.depth < outpost + 80;
-    const at = isBoss ? boss.depth : outpost;
-    const from = Math.max(0, at - 280);
-    this.ratio('goal', (sim.depth - from) / Math.max(1, at - from));
-    this.text('goalText', isBoss ? `${boss.name} ${num(at)} m` : `Utpost ${num(at)} m`);
-    this.flag('goal', 'is-boss', isBoss);
+    const t = nextTarget(sim);
+    if (!t) return;
+    const from = Math.max(0, t.at - 280);
+    const left = Math.max(0, Math.ceil(t.at - sim.depth));
+    this.ratio('goal', (sim.depth - from) / Math.max(1, t.at - from));
+    this.text('goalText', left ? tr`${t.name} om ${num(left)} m` : t.name);
+    if (this.last.goalKind === t.kind) return;
+    this.last.goalKind = t.kind;
+    this.ref.goal.dataset.kind = t.kind;
+    (this.ref.goalPic as HTMLImageElement).src = t.kind === 'boss' ? bossPortrait(t.tier) : artUrl(TARGET_ART[t.kind]);
+  }
+
+  /** The button by a door, and by the way out of what is behind it. */
+  private way(): void {
+    const { sim, deed } = this;
+    const d = doorHere(sim);
+    const up = input.device === 'kb' ? tr`Eller rulla rakt in` : tr`Eller ${input.device === 'touch' ? tr`gröna` : tr`vänster`} spaken rakt upp`;
+    if (d) deed.show('door', { verb: tr`Gå in`, tap: tr`gå in`, name: d.name, icon: 'next', color: d.item ? '#ffcb52' : '#ffb35c', also: up }, doorX(d) + cam.offX, d.floor.y - DOOR_UP + cam.offY);
+    else if (wayOut(sim)) deed.show('out', { verb: tr`Gå ut`, tap: tr`gå ut`, name: tr`Ut i schaktet`, icon: 'next', color: '#7dffc6', also: up }, sim.side!.exitX + cam.offX, sim.side!.floor - DOOR_UP - 24 + cam.offY);
+    else deed.hide();
   }
 
   // ---------------------------------------------------------------- Boss, radio, milestones
@@ -327,7 +366,7 @@ export class Hud {
 
   updateBoss(p: { hp: number; maxHp: number; phase: number }): void {
     this.ratio('bossBar', p.hp / p.maxHp);
-    this.text('bossPhase', `Fas ${p.phase}`);
+    this.text('bossPhase', tr`Fas ${p.phase}`);
   }
 
   hideBoss(): void {

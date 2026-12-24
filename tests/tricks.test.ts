@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FLOW_TIERS, LADDER, TRICKS, TrickDirector, TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
+import { lineFor } from '../src/game/dive/AirTricks';
+import { CLEAN, FLOW_TIERS, LADDER, LINES, TRICKS, TrickDirector, type TrickLine, type TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
 import { saveStore } from '../src/rpg/SaveStore';
 
 const TRIGGERS: TrickTrigger[] = ['stomp', 'perfect', 'bounce', 'double', 'wall', 'release', 'dash', 'roll'];
@@ -8,6 +9,8 @@ describe('tricks', () => {
   it('turns whole turns, so Vex always ends upright', () => {
     // Half a turn in all three directions at once is the same as none at all.
     for (const t of TRICKS) {
+      // Out and back again ends where it began, however far that was.
+      if (t.ease === 'there') continue;
       const part = [t.roll, t.twist, t.tumble].map((n) => Math.abs(n) % 1);
       expect(part.every((n) => n === 0) || part.every((n) => n === 0.5), t.id).toBe(true);
     }
@@ -63,6 +66,8 @@ describe('tricks', () => {
     expect(d.start('dash', 1)).toBeNull();
     d.flow = FLOW_TIERS[1];
     for (const t of TRIGGERS) expect(d.start(t, 1), t).not.toBeNull();
+    // It has been paid for, so something always has to happen.
+    expect(new TrickDirector().start('whirl', 1)).not.toBeNull();
   });
 
   it('does not show the same move twice in a row when there is a choice', () => {
@@ -110,6 +115,54 @@ describe('tricks', () => {
     d.land();
     for (let i = 0; i < 20; i++) d.update(1 / 120, true);
     expect(d.current).toBeNull();
+  });
+
+  it('goes one step further along the line for every press, but only as far as the flow allows', () => {
+    const run = (d: TrickDirector, line: TrickLine) => {
+      const seen: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        d.current = null;
+        seen.push(d.ask(line, 1)!.trick.id);
+      }
+      return seen;
+    };
+    for (const line of Object.keys(LINES) as TrickLine[]) {
+      const warm = new TrickDirector();
+      warm.flow = 100;
+      expect(run(warm, line).slice(0, LINES[line].length)).toEqual(LINES[line]);
+      const cold = new TrickDirector();
+      expect(cold.ask(line, 1)!.trick.tier).toBe(0);
+      const tiers = LINES[line].map((id) => TRICKS.find((t) => t.id === id)!.tier);
+      for (let i = 1; i < tiers.length; i++) expect(tiers[i]).toBeGreaterThanOrEqual(tiers[i - 1]);
+    }
+  });
+
+  it('pays for what was finished before the ground, and takes it all when the last one was not', () => {
+    const d = new TrickDirector(() => 0);
+    d.flow = 60;
+    d.ask('front', 1);
+    expect(d.ask('front', 1)).toBeNull();
+    while (d.progress < 0.62) d.update(1 / 120, false);
+    expect(d.ask('front', 1)!.trick.id).toBe('screw');
+    expect(d.air.count).toBe(2);
+    const flow = d.flow;
+    expect(d.land()).toBe(false);
+    d.spoil();
+    expect(d.air.count).toBe(0);
+    expect(d.flow).toBeLessThan(flow * 0.6);
+    d.current = null;
+    d.ask('spin', 1);
+    while (d.progress < CLEAN) d.update(1 / 120, false);
+    expect(d.land()).toBe(true);
+    expect(d.air.points).toBeGreaterThan(0);
+  });
+
+  it('reads the left stick: up for the weapon, down or against for backwards, to the side for forwards', () => {
+    expect(lineFor(0, 0, 200)).toBe('spin');
+    expect(lineFor(0.1, -0.9, 200)).toBe('grab');
+    expect(lineFor(0.8, 0, 200)).toBe('front');
+    expect(lineFor(-0.8, 0, 200)).toBe('back');
+    expect(lineFor(0, 0.9, 0)).toBe('back');
   });
 
   it('rewards letting go of the line on the way up', () => {

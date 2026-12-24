@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
 import { stepsDone, storyStep } from '../../../rpg/Story';
@@ -25,25 +26,25 @@ export class QuestsView extends LabView {
       <div class="quests scroll" data-keep="quests">
         <section class="act plate" style="--art:url('${artUrl(`act_${1 + Math.min(5, Math.floor((done * 6) / STORY.length))}`)}')">
           <div class="act__text">
-            <p>${step ? `Kapitel ${done + 1} av ${STORY.length}` : 'Randen är räddad'}</p>
-            <h2>${step ? step.title : 'Under kartan'}</h2>
-            <p class="act__synopsis">${step ? `${step.goal}. ${step.door ? 'Leta efter en dörr med gyllene skylt i schaktets vägg.' : ''}` : 'Alla är hemma och Overseer-9 är tyst. Men något där nere drar fortfarande i sågarna.'}</p>
-            ${step ? `<div class="act__next"><span>Djupt nog vid ${num(step.depth)} m</span><b class="num">${num(best)} m</b>${meter(best / step.depth)}</div>` : ''}
+            <p>${step ? tr`Kapitel ${done + 1} av ${STORY.length}` : tr`Randen är räddad`}</p>
+            <h2>${step ? step.title : tr`Under kartan`}</h2>
+            <p class="act__synopsis">${step ? `${step.goal}. ${step.door ? tr`Leta efter en dörr med gyllene skylt i schaktets vägg.` : ''}` : tr`Alla är hemma och Overseer-9 är tyst. Men något där nere drar fortfarande i sågarna.`}</p>
+            ${step ? `<div class="act__next"><span>${tr`Djupt nog vid ${num(step.depth)} m`}</span><b class="num">${num(best)} m</b>${meter(best / step.depth)}</div>` : ''}
           </div>
           <ol class="chapters">${STORY.map((s, i) => this.chapter(s, i, done)).join('')}</ol>
         </section>
-        ${main ? `<section>${heading(art('record'), 'Milstolpe')}${this.quest(main, true)}</section>` : ''}
+        ${main ? `<section>${heading(art('record'), tr`Milstolpe`)}${this.quest(main, true)}</section>` : ''}
         <section>
-          ${heading(art('tab_quests'), 'Sidouppdrag')}
-          <div class="cards3">${storyRewards.getActiveSideQuests().map((q) => this.quest(q, false)).join('') || '<p class="note">Alla sidouppdrag är klara.</p>'}</div>
+          ${heading(art('tab_quests'), tr`Sidouppdrag`)}
+          <div class="cards3">${storyRewards.getActiveSideQuests().map((q) => this.quest(q, false)).join('') || `<p class="note">${tr`Alla sidouppdrag är klara.`}</p>`}</div>
         </section>
         <section>
-          ${heading(art('contract'), 'Kontrakt', 'Betalas ut direkt i dyket')}
+          ${heading(art('contract'), tr`Kontrakt`, tr`Betalas ut direkt i dyket`)}
           <div class="cards3">${
             saveStore
               .getActiveContracts()
               .map((c) => `<article class="quest plate">${art('contract')}<div><h4>${c.title}</h4><p>${c.desc}</p>${loot(c.rewardGold, c.rewardShards, c.grantsBlueprint)}</div></article>`)
-              .join('') || '<p class="note">Alla kontrakt är uppfyllda.</p>'
+              .join('') || `<p class="note">${tr`Alla kontrakt är uppfyllda.`}</p>`
           }</div>
         </section>
       </div>`;
@@ -53,7 +54,7 @@ export class QuestsView extends LabView {
   private chapter(s: (typeof STORY)[number], i: number, done: number): string {
     const state = i < done ? 'is-done' : i === done ? 'is-now' : 'is-dark';
     const picture = art(s.who ? PEOPLE[s.who].face : s.door ? s.door.item : PEOPLE.overseer.face);
-    return `<li class="${state}"${i === done ? ' aria-current="step"' : ''}>${picture}<span><b>${i > done ? 'Okänt' : s.title}</b><small class="num">${num(s.depth)} m</small></span>${i < done ? icon('check') : ''}</li>`;
+    return `<li class="${state}"${i === done ? ' aria-current="step"' : ''}>${picture}<span><b>${i > done ? tr`Okänt` : s.title}</b><small class="num">${num(s.depth)} m</small></span>${i < done ? icon('check') : ''}</li>`;
   }
 
   private quest(q: QuestDef, main: boolean): string {
@@ -67,7 +68,7 @@ export class QuestsView extends LabView {
         ${main && q.storyQuote ? `<blockquote>${q.storyQuote}</blockquote>` : ''}
         ${
           ready
-            ? `<button type="button" class="btn btn--gold btn--wide" data-act="claim" data-arg="${q.id}" data-nav="quest-${q.id}"><span>Öppna kistan</span></button>`
+            ? `<button type="button" class="btn btn--gold btn--wide" data-act="claim" data-arg="${q.id}" data-nav="quest-${q.id}"><span>${tr`Öppna kistan`}</span></button>`
             : `<div class="quest__prog">${meter(value / q.target)}<b class="num">${num(value)}/${num(q.target)}</b></div>${loot(q.rewardGold, q.rewardShards, q.grantsBlueprint)}`
         }
       </div></article>`;

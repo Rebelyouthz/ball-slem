@@ -1,5 +1,6 @@
 import { DEPTH_LINE } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { saveStore } from '../../rpg/SaveStore';
 import { radio, storyGoal } from '../../rpg/Story';
 import { BOSS_ROSTER } from '../../world/Entities';
@@ -114,7 +115,7 @@ export function scrollRooms(sim: GameSimulation, step: number): void {
   if (rooms.vaults.some(past)) rooms.vaults = rooms.vaults.filter((v) => !past(v));
   if (rooms.stalls.some(past)) rooms.stalls = rooms.stalls.filter((s) => !past(s));
   if (rooms.doors.some(past)) {
-    if (rooms.doors.some((d) => past(d) && d.item && !d.used)) radio('kaelen', `Du missade dörren. Det finns en väg in till, ungefär ${AGAIN} meter ner.`);
+    if (rooms.doors.some((d) => past(d) && d.item && !d.used)) radio('kaelen', tr`Du missade dörren. Det finns en väg in till, ungefär ${AGAIN} meter ner.`);
     rooms.doors = rooms.doors.filter((d) => !past(d));
   }
 }

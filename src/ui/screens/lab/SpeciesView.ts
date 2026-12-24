@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { SLIME_CLASSES, SlimeClassDef } from '../../../rpg/catalog/Species';
 import { getClassStatLines } from '../../../rpg/StatLines';
@@ -8,9 +9,11 @@ import { icon } from '../../Icons';
 import { Outcome, speciesOffer, useSpecies } from '../../LabEconomy';
 import { speciesPortrait } from '../../Portraits';
 import { CatalogView } from './CatalogView';
+import { Page, PagesView } from './PagesView';
+import { SkinView } from './SkinView';
 
 /** The sleeping siblings. Each one shows up in the tank before it is woken. */
-export class SpeciesView extends CatalogView<SlimeClassDef> {
+class KindsView extends CatalogView<SlimeClassDef> {
   enter(): void {
     this.host.doll.setMode('species', '#b98cff');
   }
@@ -24,16 +27,16 @@ export class SpeciesView extends CatalogView<SlimeClassDef> {
   }
 
   protected listTitle(): string {
-    return heading(art('bld_pods'), 'Arter', `${saveStore.data.unlockedClasses.length}/${SLIME_CLASSES.length} väckta`, 2);
+    return heading(art('bld_pods'), tr`Arter`, tr`${saveStore.data.unlockedClasses.length}/${SLIME_CLASSES.length} väckta`, 2);
   }
 
   protected row(c: SlimeClassDef): string {
     const offer = speciesOffer(c);
     const state =
       offer.action === 'none'
-        ? `<span class="row__state is-worn">${icon('check')}Vald</span>`
+        ? `<span class="row__state is-worn">${icon('check')}${tr`Vald`}</span>`
         : offer.action === 'equip'
-          ? '<span class="row__state">Väckt</span>'
+          ? `<span class="row__state">${tr`Väckt`}</span>`
           : offer.action === 'blocked'
             ? `<span class="row__state num">${icon('lock')}${num(c.minDepth)} m</span>`
             : `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${price(offer.price!)}</span>`;
@@ -55,7 +58,7 @@ export class SpeciesView extends CatalogView<SlimeClassDef> {
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${c.desc}</p>${statList(getClassStatLines(c))}</div>
       <footer class="detail__foot">
-        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}Kapseln öppnar vid ${c.minDepth} m och efter ${c.minRuns} dyk.</p>` : ''}
+        ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}${tr`Kapseln öppnar vid ${c.minDepth} m och efter ${c.minRuns} dyk.`}</p>` : ''}
         ${offerButton(offer, 'use', c.id, 'use')}
       </footer>`;
   }
@@ -84,4 +87,12 @@ export class SpeciesView extends CatalogView<SlimeClassDef> {
   leave(): void {
     this.host.doll.previewSpecies(saveStore.data.selectedClass, false);
   }
+}
+
+/** The pods: who Vex is, and in what colour. */
+export class SpeciesView extends PagesView {
+  protected pages: readonly Page[] = [
+    { id: 'kinds', label: tr`Arter`, view: new KindsView(this.host, this.refresh), buy: () => false },
+    { id: 'skins', label: tr`Färger`, view: new SkinView(this.host, this.refresh), buy: () => false },
+  ];
 }

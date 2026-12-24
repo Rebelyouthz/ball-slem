@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -12,6 +13,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
 import { sprayAround } from './Slime';
+import { endDive } from './Lump';
 import { bite, FILM, hasFilm, hpAfter } from '../../rpg/Vitality';
 
 export interface HitKind {
@@ -19,6 +21,8 @@ export interface HitKind {
   inner?: boolean;
   /** From the ceiling or a gear: takes all there is, however much that was. */
   saw?: boolean;
+  /** Share that gets through, after everything else. */
+  ease?: number;
   /** Whose fault it was, for the report. */
   by?: string;
 }
@@ -38,7 +42,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     p.invulnTimer = 0.9;
     sfx.playArmorClang(p.x);
     fx.spawnShockwave(p.x, p.y, '#fbbf24', 120);
-    fx.spawnText(p.x, p.y - 30, 'Skrotet tog smällen', '#fbbf24', 16);
+    fx.spawnText(p.x, p.y - 30, tr`Skrotet tog smällen`, '#fbbf24', 16);
     return;
   }
 
@@ -52,7 +56,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     cam.flash('#e879f9', 0.22);
     cam.chroma = 0.7;
     fx.spawnShockwave(p.x, p.y, '#e879f9', 170);
-    fx.spawnText(p.x, p.y - 30, 'Reflekterat', '#e879f9', 17);
+    fx.spawnText(p.x, p.y - 30, tr`Reflekterat`, '#e879f9', 17);
     for (const e of sim.enemies) {
       if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 170) {
         e.hp -= 85;
@@ -65,17 +69,21 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   sim.lastHurt = kind.by ?? sim.lastHurt;
   const before = rpg.hp;
   const wanted = rawAmount * stats.sw.damageTakenMult;
-  rpg.hp = hpAfter(before, wanted, kind.saw ? Infinity : bite(sim.depth));
+  // The saws take what they take. Everything else can be softened, also the hardest hits.
+  const ease = (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
+  rpg.hp = hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);
+  p.sinceHurt = 0;
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
-  p.invulnTimer = filmBroke ? SAFE_FILM : SAFE;
+  p.invulnTimer = (filmBroke ? SAFE_FILM : SAFE) * (stats.perks.mode.body === 'bm_reflex' ? 1.5 : 1);
   // 4x [Krono] TIME-LORD Set-Bonus: Taking damage triggers 1.4s free Witch-Time.
   if (stats.setTimeLord) {
     p.chronoFieldTimer = Math.max(p.chronoFieldTimer, 1.4);
   }
   p.hurtAnim = 0.48;
   sim.tricks.hurt();
-  feel(sim, 'dizzy', 1.35);
+  // First it hurts, then Vex either sees stars or wants to get even.
+  feel(sim, kind.saw || amount > 30 ? 'dizzy' : 'angry', 1.35);
   cam.addTrauma(0.68);
   cam.flash('#ff2a55', 0.28);
   cam.chroma = 1.0;
@@ -104,7 +112,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       if (sim.side) sim.side.grace = 1.8;
       if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-      fx.spawnText(p.x, p.y - 44, 'Reservkärnan gick åt', '#ffbe3b', 20);
+      fx.spawnText(p.x, p.y - 44, tr`Reservkärnan gick åt`, '#ffbe3b', 20);
     } else {
       rpg.hp = 0;
       sim.mode = 'gameover';
@@ -112,6 +120,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       achievements.clearSuspendedRun();
       saveStore.data.runsPlayed++;
       saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
+      endDive(sim, true);
       saveStore.save();
       bus.emit('screen:changed', { top: 'gameover' });
     }
@@ -132,7 +141,7 @@ function breakFilm(sim: GameSimulation): void {
   fx.spawnShockwave(p.x, p.y, '#ff5a78', 150, 0.34);
   fx.spawnShockwave(p.x, p.y, '#ffffff', 84, 0.2);
   fx.spawnGibs(p.x, p.y, 9, '#7dffcf', '#1fae78');
-  fx.spawnText(p.x, p.y - 58, 'Hinnan sprack', '#ff8c9c', 21);
+  fx.spawnText(p.x, p.y - 58, tr`Hinnan sprack`, '#ff8c9c', 21);
 }
 
 /** What a spare core wakes Vex with. A better one brings back all of it. */
@@ -142,7 +151,11 @@ export function spareCoreHp(): number {
 
 /** Leave from the pause menu. A save from the last outpost, if there is one, can still be resumed. */
 export function abandonRun(sim: GameSimulation): void {
-  if (!achievements.loadSuspendedRun()) saveStore.data.runsPlayed++;
+  // With a save from an outpost the dive is not over, so nothing stays behind either.
+  if (!achievements.loadSuspendedRun()) {
+    saveStore.data.runsPlayed++;
+    endDive(sim, false);
+  }
   saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
   saveStore.save();
   sfx.isPlaying = false;

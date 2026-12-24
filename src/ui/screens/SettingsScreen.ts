@@ -1,4 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
+import { lang, tr } from '../../i18n';
+import { chooseLang, type Lang } from '../../i18n/choice';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { ControllerProfileOverride, input } from '../../input/InputManager';
@@ -11,31 +13,41 @@ import { Screen, UiHost } from '../Screen';
 import { coach } from '../TutorialCoach';
 
 const PROFILES: readonly { id: ControllerProfileOverride; label: string }[] = [
-  { id: 'auto', label: 'Automatiskt' },
-  { id: 'kb', label: 'Tangentbord' },
+  { id: 'auto', label: tr`Automatiskt` },
+  { id: 'kb', label: tr`Tangentbord` },
   { id: 'ally', label: 'ROG Ally' },
   { id: 'ps', label: 'PlayStation' },
   { id: 'ipega_std', label: 'iPega X' },
   { id: 'ipega_hid', label: 'iPega HID' },
 ];
 
+/** Said in both languages, for whoever ended up in the wrong one. */
+const LANGUAGE = 'Språk / Language';
+const LANGS: readonly { v: Lang; label: string }[] = [
+  { v: 'en', label: 'English' },
+  { v: 'sv', label: 'Svenska' },
+];
+
 const SHAKE: readonly { v: number; label: string }[] = [
   { v: 1, label: 'Full' },
-  { v: 0.4, label: 'Låg' },
-  { v: 0, label: 'Av' },
+  { v: 0.4, label: tr`Låg` },
+  { v: 0, label: tr`Av` },
 ];
 
 const CONTROLS: readonly [string, string][] = [
-  ['move', 'Rulla och styr dashen'],
-  ['aim', 'Sikta, vapen och blick följer med'],
-  ['fire', 'Skjut, rekylen lyfter dig'],
-  ['jump', 'Hoppa, håll för högre'],
-  ['dash', 'Dasha åt valfritt håll'],
-  ['slam', 'Stomp-dash rakt ner'],
-  ['grapple', 'Lina: svinga, släpp på väg upp'],
-  ['chrono', 'Parera skott'],
-  ['interact', 'Öppna och använd'],
-  ['pause', 'Paus'],
+  ['move', tr`Rulla och styr dashen`],
+  ['aim', tr`Sikta, vapen och blick följer med`],
+  ['fire', tr`Skjut, rekylen lyfter dig`],
+  ['jump', tr`Hoppa, håll för högre`],
+  ['dash', tr`Dasha åt valfritt håll`],
+  ['land', tr`Precis när du landar: hopp rakt upp, rullning snett`],
+  ['slam', tr`Markslag`],
+  ['whirl', tr`Skjut runt dig åt alla håll`],
+  ['jump', tr`I luften: trick, spaken väljer vilket`],
+  ['grapple', tr`Lina: svinga, släpp på väg upp`],
+  ['chrono', tr`Parera skott`],
+  ['interact', tr`Öppna och använd`],
+  ['pause', tr`Paus`],
 ];
 
 export class SettingsScreen extends Screen {
@@ -48,6 +60,11 @@ export class SettingsScreen extends Screen {
     document.addEventListener('fullscreenchange', () => {
       if (this.el.classList.contains('show')) this.repaint();
     });
+  }
+
+  /** A dive cannot be put back together after the page has loaded again. */
+  private get diving(): boolean {
+    return this.host.sim.mode === 'paused' && !this.host.sim.home;
   }
 
   startFocus(): string {
@@ -64,44 +81,45 @@ export class SettingsScreen extends Screen {
         .join('')}</div></div>`;
     const slider = (id: 'musicVolume' | 'effectsVolume', label: string) => {
       const v = Math.round(s[id] * 100);
-      return `<div class="set-row"><label for="set-${id}"><b>${label}</b></label><div class="volume"><input type="range" id="set-${id}" class="range" min="0" max="100" step="10" value="${v}" style="--control-value:${v}" aria-valuetext="${v} procent" data-id="${id}" data-nav="${id}"${s.soundOn ? '' : ' disabled'}><output class="num" for="set-${id}">${v}</output></div></div>`;
+      return `<div class="set-row"><label for="set-${id}"><b>${label}</b></label><div class="volume"><input type="range" id="set-${id}" class="range" min="0" max="100" step="10" value="${v}" style="--control-value:${v}" aria-valuetext="${tr`${v} procent`}" data-id="${id}" data-nav="${id}"${s.soundOn ? '' : ' disabled'}><output class="num" for="set-${id}">${v}</output></div></div>`;
     };
     const pad = input.detectedGamepadName;
 
     this.el.innerHTML = `
       <header class="lab-bar">
-        <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="Tillbaka">${icon('back')}</button>
-        <h1 class="lab-bar__title">Inställningar</h1>
+        <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="${tr`Tillbaka`}">${icon('back')}</button>
+        <h1 class="lab-bar__title">${tr`Inställningar`}</h1>
       </header>
       <main class="settings scroll">
         <div class="settings__col">
           <section class="plate">
-            ${heading(art('set_sound'), 'Ljud', '', 2)}
-            ${toggle('sound', 'Allt ljud', s.soundOn)}
-            ${slider('musicVolume', 'Musik')}
-            ${slider('effectsVolume', 'Effekter')}
+            ${heading(art('set_sound'), tr`Ljud`, '', 2)}
+            ${toggle('sound', tr`Allt ljud`, s.soundOn)}
+            ${slider('musicVolume', tr`Musik`)}
+            ${slider('effectsVolume', tr`Effekter`)}
           </section>
           <section class="plate">
-            ${heading(art('set_screen'), 'Bild', '', 2)}
-            ${fullscreen.available ? toggle('fullscreen', 'Helskärm', fullscreen.on) : ''}
-            ${toggle('flash', 'Blixtar', s.flashEnabled, 'Stäng av om du är känslig för blinkande ljus')}
-            ${choice('shake', 'Skärmskakning', SHAKE, s.shakeScale)}
+            ${heading(art('set_screen'), tr`Bild`, '', 2)}
+            ${fullscreen.available ? toggle('fullscreen', tr`Helskärm`, fullscreen.on) : ''}
+            ${toggle('flash', tr`Blixtar`, s.flashEnabled, tr`Stäng av om du är känslig för blinkande ljus`)}
+            ${choice('shake', tr`Skärmskakning`, SHAKE, s.shakeScale)}
           </section>
           <section class="plate">
-            ${heading(art('set_help'), 'Hjälp', '', 2)}
-            ${toggle('tutorial', 'Tips under spelet', s.tutorialEnabled !== false)}
-            <div class="set-row"><div><b>Visa alla tips igen</b><span>Börjar om guiden från början</span></div><button type="button" class="btn" data-act="reset" data-nav="reset"><span>Visa igen</span></button></div>
-            ${saveStore.hasOld ? '<div class="set-row"><div><b>Byt sparfil</b><span>Den från före historien ligger kvar. Du kan byta fram och tillbaka.</span></div><button type="button" class="btn" data-act="swap" data-nav="swap"><span>Byt</span></button></div>' : ''}
+            ${heading(art('set_help'), tr`Hjälp`, '', 2)}
+            ${this.diving ? `<div class="set-row"><div><b>${LANGUAGE}</b><span>${tr`Går att byta när dyket är slut`}</span></div></div>` : choice('language', LANGUAGE, LANGS, lang)}
+            ${toggle('tutorial', tr`Tips under spelet`, s.tutorialEnabled !== false)}
+            <div class="set-row"><div><b>${tr`Visa alla tips igen`}</b><span>${tr`Börjar om guiden från början`}</span></div><button type="button" class="btn" data-act="reset" data-nav="reset"><span>${tr`Visa igen`}</span></button></div>
+            ${saveStore.hasOld ? `<div class="set-row"><div><b>${tr`Byt sparfil`}</b><span>${tr`Den från före historien ligger kvar. Du kan byta fram och tillbaka.`}</span></div><button type="button" class="btn" data-act="swap" data-nav="swap"><span>${tr`Byt`}</span></button></div>` : ''}
           </section>
         </div>
         <section class="plate">
-          ${heading(art('set_pad'), 'Styrning', '', 2)}
-          ${choice('profile', 'Kontroll', PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, `Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
+          ${heading(art('set_pad'), tr`Styrning`, '', 2)}
+          ${choice('profile', tr`Kontroll`, PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, tr`Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
           ${toggle('haptics', 'Vibration', s.hapticsEnabled)}
           <ul class="controls">${CONTROLS.map(([k, label]) => `<li>${key(k)}<span>${label}</span></li>`).join('')}</ul>
         </section>
       </main>
-      ${hints(['nav', 'Välj'], ['confirm', 'Ändra'], ['back', 'Tillbaka'])}`;
+      ${hints(['nav', tr`Välj`], ['confirm', tr`Ändra`], ['back', tr`Tillbaka`])}`;
   }
 
   /** Follows the thumb without rebuilding the page under it. */
@@ -109,7 +127,7 @@ export class SettingsScreen extends Screen {
     const id = el.dataset.id;
     if (id !== 'musicVolume' && id !== 'effectsVolume') return;
     el.style.setProperty('--control-value', el.value);
-    el.setAttribute('aria-valuetext', `${el.value} procent`);
+    el.setAttribute('aria-valuetext', tr`${el.value} procent`);
     el.nextElementSibling!.textContent = el.value;
     saveStore.data.settings[id] = Number(el.value) / 100;
     applySettings();
@@ -127,7 +145,7 @@ export class SettingsScreen extends Screen {
         s.soundOn = !s.soundOn;
         break;
       case 'fullscreen':
-        void fullscreen.toggle().then((ok) => ok || this.host.refuse('Klicka på knappen med musen eller fingret'));
+        void fullscreen.toggle().then((ok) => ok || this.host.refuse(tr`Klicka på knappen med musen eller fingret`));
         return;
       case 'flash':
         s.flashEnabled = !s.flashEnabled;
@@ -145,17 +163,25 @@ export class SettingsScreen extends Screen {
         s.tutorialEnabled = s.tutorialEnabled === false;
         if (!s.tutorialEnabled) coach.completeCurrent(false);
         break;
+      case 'language':
+        if (arg === lang) return;
+        // Names and texts are made while the game loads, so it loads again, without the logo.
+        chooseLang(arg as Lang);
+        saveStore.flush();
+        sessionStorage.setItem('abyssal_no_ident', '1');
+        location.reload();
+        return;
       case 'swap':
         saveStore.bringBack();
         achievements.clearSuspendedRun();
         rpg.reset();
         applySettings();
-        this.host.toasts.push({ title: `Sparfil bytt, rekord ${saveStore.data.bestDepth} m`, art: 'record' });
+        this.host.toasts.push({ title: tr`Sparfil bytt, rekord ${saveStore.data.bestDepth} m`, art: 'record' });
         this.repaint();
         return;
       case 'reset':
         coach.resetAllTutorials();
-        this.host.toasts.push({ title: 'Tipsen visas igen', art: 'set_help' });
+        this.host.toasts.push({ title: tr`Tipsen visas igen`, art: 'set_help' });
         break;
       default:
         return;

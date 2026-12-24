@@ -1,13 +1,16 @@
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { TIER_COLORS } from '../../rendering/vex/shared';
-import type { Platform } from '../../world/Entities';
+import { rpg } from '../../rpg/Progression';
+import type { Enemy, Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
-import { anchorCost, letGo, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
+import { anchorCost, letGo, LINE_REACH, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
+import { payTricks } from './AirTricks';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { checkComboMilestones } from './Rewards';
@@ -26,13 +29,14 @@ export function findAnchor(sim: GameSimulation): boolean {
   const p = sim.player;
   const push = input.moveX;
   const way = Math.abs(push) > 0.2 ? Math.sign(push) : Math.abs(p.vx) > 60 ? Math.sign(p.vx) : p.facing;
+  const reach = LINE_REACH * sim.stats.perks.reach;
   let best = Infinity;
   aimPoint.found = false;
   const offer = (x: number, y: number, plat: Platform | null, bonus: number) => {
     if (y < roofOf(sim) + 22) return;
     // Not straight back to where the line just let go.
     const again = p.lineRest > 0 && Math.hypot(x - p.grappleX, y - p.grappleY) < 46;
-    const cost = anchorCost(p, { x, y }, way) - bonus + (again ? 260 : 0);
+    const cost = anchorCost(p, { x, y }, way, reach) - bonus + (again ? 260 : 0);
     if (cost >= best) return;
     best = cost;
     aimPoint.x = x;
@@ -49,6 +53,70 @@ export function findAnchor(sim: GameSimulation): boolean {
   return aimPoint.found;
 }
 
+const swingFor = (stats: Stats): number => SWING_SECONDS * (stats.perks.mode.rope === 'rm_twin' ? 1.5 : 1);
+
+/** Radians around the aim where the hook finds a head, and how fast it pulls. */
+const HOOK = { cone: 0.5, speed: 980, seconds: 0.6 } as const;
+
+/** Aimed at an enemy, the line takes hold of it and pulls Vex to its head. */
+function hookOn(sim: GameSimulation): boolean {
+  const p = sim.player;
+  if (!input.hasManualAim) return false;
+  const reach = LINE_REACH * sim.stats.perks.reach;
+  const aim = Math.atan2(input.aimY, input.aimX);
+  let best: Enemy | null = null;
+  let least: number = HOOK.cone;
+  for (const e of sim.enemies) {
+    if (e.dead || e.isHoloDummy || Math.hypot(e.x - p.x, e.y - p.y) > reach) continue;
+    let off = Math.atan2(e.y - p.y, e.x - p.x) - aim;
+    off = Math.abs(off - Math.round(off / TAU) * TAU);
+    if (off >= least) continue;
+    least = off;
+    best = e;
+  }
+  if (!best) return false;
+  payTricks(sim);
+  p.hooked = best;
+  p.hookTimer = HOOK.seconds;
+  p.meteorSlamActive = false;
+  p.cling = 0;
+  p.hop = false;
+  p.onGround = false;
+  p.coyoteTimer = 0;
+  sfx.playSquish(1.5, 0.3, p.x);
+  sfx.playSwoosh(0.7, p.x);
+  input.rumble(0.3, 0.5, 80);
+  impulseSquish(sim, 0.66, 1.4);
+  fx.spawnShockwave(best.x, best.y, '#c8f04f', 70, 0.24);
+  return true;
+}
+
+/** In along the hook, and down on the head from right above it. */
+export function reelIn(sim: GameSimulation, dt: number): void {
+  const p = sim.player;
+  const e = p.hooked!;
+  p.hookTimer -= dt;
+  const dx = e.x - p.x;
+  const dy = e.y - e.r - p.r * 0.9 - p.y;
+  const d = Math.hypot(dx, dy);
+  const there = d < HOOK.speed * dt * 1.5 + 6;
+  if (e.dead || there || p.hookTimer <= 0 || p.y - p.r < roofOf(sim) + 20) {
+    p.hooked = null;
+    p.dashTimer = 0;
+    p.drop = 0;
+    if (there && !e.dead) p.vx = 0;
+    p.vy = there && !e.dead ? 260 : p.vy * 0.5;
+    return;
+  }
+  // A dash that somebody else steers: no gravity, and nothing hurts on the way.
+  p.dashTimer = 0.05;
+  p.dashAngle = Math.atan2(dy, dx);
+  p.vx = (dx / d) * HOOK.speed;
+  p.vy = (dy / d) * HOOK.speed;
+  p.invulnTimer = Math.max(p.invulnTimer, 0.12);
+  if (Math.abs(dx) > 8) p.facing = Math.sign(dx);
+}
+
 /** The rope button: takes over an enemy with the parasite, or throws the line. */
 export function throwRope(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
@@ -63,17 +131,25 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
         achievements.unlock('ach_parasite');
         sfx.playRipperSurgery();
         fx.spawnShockwave(p.x, p.y, '#ff3358', 135);
-        fx.spawnText(p.x, p.y - 36, 'Kapad', '#ff3358', 19);
+        fx.spawnText(p.x, p.y - 36, tr`Kapad`, '#ff3358', 19);
         return;
       }
     }
   }
+  if (stats.perks.mode.rope === 'rm_hook' && hookOn(sim)) return;
   if (!findAnchor(sim)) return;
+  payTricks(sim);
+  // Two lines: from one to the next without losing a step.
+  if (stats.perks.mode.rope === 'rm_twin' && p.lineRest > 0 && !p.onGround) {
+    p.vx *= 1.16;
+    p.vy *= 1.16;
+    fx.spawnShockwave(p.x, p.y, '#c8f04f', 70, 0.24);
+  }
   p.grappleActive = true;
   throwLine(p, aimPoint.x, aimPoint.y);
   p.anchorTo = aimPoint.plat;
   p.anchorOff = aimPoint.plat ? aimPoint.x - aimPoint.plat.x : 0;
-  p.grappleTimer = SWING_SECONDS;
+  p.grappleTimer = swingFor(stats);
   p.swingDir = 0;
   p.swept = 0;
   p.flung = 0;
@@ -128,7 +204,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
     fx.spawnParticles(p.x - p.vx * 0.03, p.y - p.vy * 0.03, 1, '#b9ffe2', 60, 2.2, 0, false, Math.atan2(-p.vy, -p.vx), 0.3, true);
   }
 
-  const age = SWING_SECONDS - p.grappleTimer;
+  const age = swingFor(stats) - p.grappleTimer;
   const jump = p.jumpBuffer > 0;
   const landed = p.onGround && age > 0.3;
   if (!jump && !landed && !pl?.broken && input.isHeld('grapple') && p.grappleTimer > 0 && p.grappleY > roofOf(sim) + 14) return;
@@ -142,12 +218,13 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   p.anchorTo = null;
   p.lineRest = 0.6;
   p.jumpBuffer = 0;
-  p.wallKicked = false;
-  p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
-  const perfect = letGo(p, stats.jumpVel, stats.moveSpeed);
+  p.kicks = 0;
+  p.airLeft = stats.airJumps;
+  const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, stats.perks.mode.rope === 'rm_sling' ? 1.14 : 1);
   const speed = Math.hypot(p.vx, p.vy);
-  p.flung = perfect ? FLIGHT.perfect : FLIGHT.plain;
+  p.flung = (perfect ? FLIGHT.perfect : FLIGHT.plain) * stats.perks.flight;
   p.flungMoves = perfect ? 2 : speed > 620 ? 1 : 0;
+  if (perfect && stats.perks.reel) rpg.addPlasma(stats.perks.reel);
   dropLine(sim, perfect);
   p.onGround = false;
   p.coyoteTimer = 0;

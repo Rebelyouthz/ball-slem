@@ -7,7 +7,7 @@ import { SeededRNG } from '../core/SeededRNG';
 import { SlimeRenderState, softSlime } from '../physics/SoftBodySlime';
 import { achievements } from '../platform/Achievements';
 import { cam } from '../rendering/Camera2D';
-import type { WallSpot } from '../rendering/world/Goo';
+import type { WallSpot } from '../rendering/goo/Stains';
 import type { Mood } from '../rendering/vex/Face';
 import { vexRadius } from '../rendering/vex/gel';
 import type { Stop } from '../rpg/Lift';
@@ -34,11 +34,13 @@ import { updatePlayer } from './dive/Player';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
 import { evaluateActiveContracts } from './dive/Rewards';
+import { Ending, LumpHere, lumpAhead } from './dive/Lump';
+import { bringNova } from './dive/Rewards';
 import { resetSlime, spill, updateSlime } from './dive/Slime';
 import { scrollWorld } from './dive/Scroll';
 import { showTips } from './dive/Tips';
 import type { Projectile, RailBeam, Stats } from './dive/Types';
-import { burnAndRecharge, callStorm, coolCombo, healWithDepth } from './dive/Vitals';
+import { burnAndRecharge, callStorm, coolCombo, healWithDepth, lookAfter } from './dive/Vitals';
 
 export class GameSimulation {
   mode: SimMode = 'title';
@@ -46,6 +48,12 @@ export class GameSimulation {
   isDailyRun = false;
 
   depth = 0;
+  /** Where this dive began: the top, or a stop of the lift. */
+  startDepth = 0;
+  /** The lump from an earlier dive, as long as it can still be reached. */
+  lump: LumpHere | null = null;
+  /** How the dive ended, once it has. */
+  ending: Ending | null = null;
   scrollSpeed = 0;
   score = 0;
   displayedScore = 0;
@@ -108,18 +116,30 @@ export class GameSimulation {
     sinceJump: 1,
     /** px Vex has fallen since something last caught the fall. */
     drop: 0,
+    /** A landing on time that goes straight up again: how good it was, or 0. */
+    spring: 0,
+    /** Seconds left of shooting all around, and how that goes. */
+    ring: 0,
+    ringTime: 0,
+    ringTurns: 1,
+    ringFrom: 0,
+    ringShots: 0,
+    ringDamage: 1,
+    /** Seconds until the aim can be whirled again. */
+    whirlCd: 0,
+    /** Somebody else decides where Vex walks: -1 or 1. */
+    led: 0,
     /** Seconds left flat on the ground after a crash. */
     stun: 0,
     /** Standing or swimming in water. */
     wet: false,
-    doubleJumpsLeft: 0,
+    airLeft: 0,
     dashTimer: 0,
     dashCdTimer: 0,
     dashAngle: 0,
     waveDashWindow: 0,
     invulnTimer: 0,
     meteorSlamActive: false,
-    stompLockNoticeCd: 0,
     chronoFieldTimer: 0,
     grappleActive: false,
     grappleX: 0,
@@ -162,11 +182,31 @@ export class GameSimulation {
     /** Just touched a wall in the air: which side, and for how much longer a kick counts. */
     wallTouch: 0,
     wallTouchTimer: 0,
-    wallKicked: false,
+    /** Kicks off a wall since the ground. */
+    kicks: 0,
+    /** Hops in time, one right after the other, and when Vex last touched down. */
+    steps: 0,
+    landedAt: 0,
+    /** Seconds a long jump still carries. */
+    leap: 0,
+    /** Speed to bounce up with once the ground has been dealt with, or 0. */
+    rebound: 0,
+    /** Floating down like a feather. */
+    gliding: false,
+    /** Airbags left. */
+    bags: 0,
+    /** The enemy the line is pulling Vex to, and for how much longer it tries. */
+    hooked: null as Enemy | null,
+    hookTimer: 0,
+    /** Seconds since the last hit, and until the reflexes work again. */
+    sinceHurt: 0,
+    reflexCd: 0,
     nucleusX: 0,
     nucleusY: 0,
     // Wetware states: Mitosis Clone, Parasite Mech-Hijack, Katamari Scrap Armor, Mirror Shield
     mitosisTimer: 0,
+    /** It is Nova who shoots along, and not a copy of Vex. */
+    nova: false,
     cloneX: W / 2,
     cloneY: 340,
     cloneVx: 0,
@@ -220,11 +260,14 @@ export class GameSimulation {
     this.isDailyRun = daily;
     this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
-    rpg.reset();
+    rpg.reset(daily);
     fx.clearAll();
     resetSlime();
 
     this.depth = 0;
+    this.startDepth = 0;
+    this.lump = daily ? null : lumpAhead(0);
+    this.ending = null;
     this.travel = 0;
     this.scrollSpeed = 0;
     this.score = 0;
@@ -297,6 +340,7 @@ export class GameSimulation {
     p.dashCdTimer = 0;
     p.flipTimer = 0;
     p.mitosisTimer = 0;
+    p.nova = false;
     p.hijackTimer = 0;
     p.katamariStacks = 0;
     p.mirrorShieldCd = 0;
@@ -306,7 +350,14 @@ export class GameSimulation {
     p.squishVy = 0;
     p.mood = null;
     p.wallTouchTimer = 0;
-    p.wallKicked = false;
+    p.kicks = 0;
+    p.steps = 0;
+    p.leap = 0;
+    p.rebound = 0;
+    p.bags = Math.min(1, saveStore.getMetaLevel('fall_bag'));
+    p.hooked = null;
+    p.sinceHurt = 0;
+    p.reflexCd = 0;
     this.tricks.reset();
 
     this.platforms = [];
@@ -361,6 +412,8 @@ export class GameSimulation {
     this.lastSpawnY = y;
 
     this.mode = 'playing';
+    if (rpg.brings('pods')) bringNova(this);
+    if (rpg.brings('genelab')) bus.emit('levelup:draft', { level: 0 });
     sfx.init();
     sfx.isPlaying = true;
     sfx.zone = 0;
@@ -417,6 +470,7 @@ export class GameSimulation {
     meetBosses(this);
     enterZones(this);
     healWithDepth(this);
+    lookAfter(this, dt, stats);
     coolCombo(this, dt, sw);
     callStorm(this, dt, stats);
     passRecord(this);
@@ -569,20 +623,25 @@ export class GameSimulation {
     s.hp = rpg.hp / rpg.maxHp;
     s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
     s.sick = p.onGround && !!p.groundPlat && (p.groundPlat.type === 'poison' || (p.groundPlat.patch?.kind === 'poison' && onPatch(p.groundPlat, p.x))) && s.species !== 'myco';
+    s.wet = p.wet;
+    s.ringing = p.ring > 0;
+    s.cold = p.onGround && p.groundPlat?.type === 'ice';
     s.nucleusX = p.nucleusX;
     s.nucleusY = p.nucleusY;
-    s.grappleActive = p.grappleActive;
-    s.grappleX = p.grappleX;
-    s.grappleY = p.grappleY;
+    // The hook is a line too, with an enemy at the other end.
+    s.grappleActive = p.grappleActive || !!p.hooked;
+    s.grappleX = p.hooked ? p.hooked.x : p.grappleX;
+    s.grappleY = p.hooked ? p.hooked.y - p.hooked.r * 0.5 : p.grappleY;
     s.katamariStacks = p.katamariStacks;
     s.mirrorShieldReady = p.mirrorShieldCd <= 0;
     s.nearestEnemyX = bestE ? bestE.x : null;
     s.nearestEnemyY = bestE ? bestE.y : null;
     s.species = saveStore.data.selectedClass;
+    s.skin = saveStore.data.skin;
     s.aiming = p.aiming;
     s.inShaft = true;
     s.ceiling = p.cling > 0 && p.clingTo ? p.clingTo.y + p.clingTo.h - ry : undefined;
-    s.fear = p.onGround ? 0 : dropDanger(p.drop);
+    s.fear = p.onGround ? 0 : dropDanger(p.drop, this.stats.perks.fallReach);
     s.touching = p.wallTouchTimer > 0 && !p.onGround ? p.wallTouch : 0;
     s.flying = p.flung > 0;
     const floor = p.onGround ? p.groundPlat : null;

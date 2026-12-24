@@ -185,6 +185,7 @@ export class LightRig {
         case 'chest_cyber': this.push(pr.x, pr.y - 8, 60, 175, CYAN, 0.85); break;
         case 'chest_gold': this.push(pr.x, pr.y - 8, 60, 170, GOLD, 0.85); break;
         case 'tnt': if (pr.lit) this.push(pr.x, pr.y - 10, 64, 195, FUSE, 1.1); break;
+        case 'remains': this.push(pr.x, pr.y - 8, 60, 185, GOLD, 0.8); break;
         case 'crystal': this.push(pr.x, pr.y, 55, 145, CYAN, 0.72); break;
         case 'autodoc': this.push(pr.x, pr.y, 60, 170, CLINIC, 0.82); break;
       }

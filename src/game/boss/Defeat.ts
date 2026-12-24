@@ -1,9 +1,11 @@
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
+import { earnGrowth } from '../../rpg/Growth';
 import { rpg } from '../../rpg/Progression';
 import { STORY } from '../../rpg/catalog/Story';
 import { finishStep, stepsDone } from '../../rpg/Story';
@@ -65,7 +67,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   if (blueprint) rpg.runBlueprintsFound.push(blueprint.name);
   saveStore.save();
 
-  fx.spawnText(b.x, b.y - 32, `${b.name} besegrad`, '#fde047', 21);
+  fx.spawnText(b.x, b.y - 32, tr`${b.name} besegrad`, '#fde047', 21);
   bus.emit('boss:defeated', undefined);
 
   bus.emit('hud:dirty', undefined);
@@ -77,7 +79,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
     bus.emit('comms:show', {
       speaker: 'Dr Kaelen',
       avatar: 'DK',
-      text: 'Snyggt, Vex! Vid nästa utpost väntar en relik till.',
+      text: tr`Snyggt, Vex! Vid nästa utpost väntar en relik till.`,
       dur: 5.5,
       tone: 'kaelen',
     });
@@ -146,5 +148,6 @@ function blowUp(sim: GameSimulation, b: BossEntity): void {
   // Without the code he only builds himself another body.
   if (step) bus.emit('story:found', { id: step.id });
   else if (stepsDone() < STORY.length) bus.emit('story:found', { id: 'not-yet' });
+  sim.ending = { left: 0, grew: earnGrowth(sim.depth - sim.startDepth), short: 0 };
   bus.emit('screen:changed', { top: 'victory' });
 }

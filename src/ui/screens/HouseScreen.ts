@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { celebrateHouse, layHouse } from '../../game/home/Home';
+import { tr } from '../../i18n';
 import { HOUSE_ART } from '../../rendering/world/HomeArt';
 import { saveStore } from '../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from '../../rpg/Settlement';
@@ -50,20 +51,20 @@ export class HouseScreen extends DialogScreen {
     this.el.style.setProperty('--accent', b.color);
     this.el.innerHTML = `
       <div class="house plate plate--riveted">
-        <button type="button" class="btn btn--icon house__close" data-act="back" data-nav="back" aria-label="Stäng">${icon('close')}</button>
+        <button type="button" class="btn btn--icon house__close" data-act="back" data-nav="back" aria-label="${tr`Stäng`}">${icon('close')}</button>
         <div class="house__art${open && level ? '' : ' is-dark'}">${art(HOUSE_ART[b.id])}</div>
         <div class="house__text">
           <h1 id="house-name">${b.name}</h1>
           ${open ? pips(level, BUILDING_MAX_LEVEL) : ''}
-          <p>${open ? b.desc : step?.who ? `Här är det mörkt. ${PEOPLE[step.who].name} har nyckeln och är kvar i schaktet.` : 'Dörren är låst.'}</p>
+          <p>${open ? b.desc : step?.who ? tr`Här är det mörkt. ${PEOPLE[step.who].name} har nyckeln och är kvar i schaktet.` : tr`Dörren är låst.`}</p>
           ${
             open
               ? `<ul class="build__bonus">
-                  <li>${icon(level ? 'check' : 'dot')}<span>Nu</span><b>${level ? b.bonus(level * b.perLevel) : 'Inte byggd än'}</b></li>
-                  ${max ? '' : `<li class="is-next">${icon('up')}<span>Nivå ${level + 1}</span><b>${b.bonus((level + 1) * b.perLevel)}</b></li>`}
+                  <li>${icon(level ? 'check' : 'dot')}<span>${tr`Nu`}</span><b>${level ? b.bonus(level * b.perLevel) : tr`Inte byggd än`}</b></li>
+                  ${max ? '' : `<li class="is-next">${icon('up')}<span>${tr`Nivå ${level + 1}`}</span><b>${b.bonus((level + 1) * b.perLevel)}</b></li>`}
                 </ul>
-                ${done && !max ? `<div class="house__laid"><span>Inlagt</span>${meter(done)}<b class="num">${Math.round(done * 100)} %</b></div>` : ''}`
-              : `<p class="house__need">${icon('lock')}<span>${step ? `${step.goal}, ${step.depth} meter ner.` : ''}</span></p>`
+                ${done && !max ? `<div class="house__laid"><span>${tr`Inlagt`}</span>${meter(done)}<b class="num">${Math.round(done * 100)} %</b></div>` : ''}`
+              : `<p class="house__need">${icon('lock')}<span>${step ? tr`${step.goal}, ${step.depth} meter ner.` : ''}</span></p>`
           }
         </div>
         <p class="house__trouble" role="status">${this.trouble}</p>
@@ -71,13 +72,13 @@ export class HouseScreen extends DialogScreen {
           ${wallet()}
           ${
             lay
-              ? `<button type="button" class="btn btn--gold btn--wide" data-act="lay" data-nav="build"><span>Lägg in ${num(gold)} guld</span><span class="btn__cost">${num(offer.price!.gold!)} kvar</span></button>`
+              ? `<button type="button" class="btn btn--gold btn--wide" data-act="lay" data-nav="build"><span>${tr`Lägg in ${num(gold)} guld`}</span><span class="btn__cost">${tr`${num(offer.price!.gold!)} kvar`}</span></button>`
               : open ? offerButton(offer, 'build', b.id, 'build') : ''
           }
-          ${b.room && open && level ? `<button type="button" class="btn btn--go" data-act="enter" data-nav="enter" autofocus><span>Gå in</span>${icon('next')}</button>` : ''}
+          ${b.room && open && level ? `<button type="button" class="btn btn--go" data-act="enter" data-nav="enter" autofocus><span>${tr`Gå in`}</span>${icon('next')}</button>` : ''}
         </footer>
       </div>
-      ${hints(['nav', 'Välj'], ['confirm', 'Tryck'], ['back', 'Stäng'])}`;
+      ${hints(['nav', tr`Välj`], ['confirm', tr`Tryck`], ['back', tr`Stäng`])}`;
   }
 
   act(act: string): void {

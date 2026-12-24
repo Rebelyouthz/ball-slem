@@ -2,7 +2,7 @@ import { ZONES } from '../../core/Constants';
 import type { Platform, PlatformType } from '../../world/Entities';
 import { drawGlow, flicker } from '../GlowSprites';
 import type { GelPalette } from '../vex/gel';
-import { drawSheet, drawSpots } from './Goo';
+import { drawSheet, drawSpots } from '../goo/Stains';
 import { PatchArt } from './PatchArt';
 import { BAKE, makeCanvas, worldArt, WorldPicture, rrect } from './WorldArt';
 
@@ -113,13 +113,13 @@ export class PlatformArt {
   private patches = new PatchArt();
 
   /** The ground of a tunnel is drawn as one piece of rock. Here comes only what lies on it. */
-  private onRock(ctx: CanvasRenderingContext2D, pl: Platform, time: number, gel: GelPalette): void {
+  private onRock(ctx: CanvasRenderingContext2D, pl: Platform, time: number, gel: GelPalette | null): void {
     if (pl.rock === 'roof') return;
     ctx.save();
     ctx.translate(pl.x + pl.w / 2, pl.y + pl.h / 2);
     if (pl.patch) this.patches.draw(ctx, pl, pl.w / 2, pl.h / 2, time);
     drawSpots(ctx, pl.spots, -pl.w / 2, -pl.h / 2);
-    if (pl.sheet) {
+    if (pl.sheet && gel) {
       ctx.translate(-pl.w / 2, -pl.h / 2);
       drawSheet(ctx, pl.sheet, gel);
     }
@@ -131,7 +131,7 @@ export class PlatformArt {
     this.patches.front(ctx, pl, time);
   }
 
-  draw(ctx: CanvasRenderingContext2D, pl: Platform, zone: number, time: number, gel: GelPalette): void {
+  draw(ctx: CanvasRenderingContext2D, pl: Platform, zone: number, time: number, gel: GelPalette | null): void {
     const look = LOOKS[pl.type];
     const hw = pl.w / 2;
     const hh = pl.h / 2;
@@ -164,7 +164,7 @@ export class PlatformArt {
     this.drawLive(ctx, pl, look, hw, hh, time);
     if (pl.patch) this.patches.draw(ctx, pl, hw, hh, time);
     drawSpots(ctx, pl.spots, -hw, -hh);
-    if (pl.sheet) {
+    if (pl.sheet && gel) {
       ctx.translate(-hw, -hh);
       drawSheet(ctx, pl.sheet, gel);
     }

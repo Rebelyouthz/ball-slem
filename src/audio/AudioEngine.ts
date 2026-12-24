@@ -633,6 +633,67 @@ export class AudioEngine {
     });
   }
 
+  /** Metal on stone, or on other metal. `hard` is how fast it came down, 0..1. */
+  playCoin(hard: number, pitch = 1): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const base = 2350 * pitch * (0.92 + Math.random() * 0.2);
+    const vol = 0.016 + hard * 0.05;
+    // The overtones of a disc are not in tune with each other. That is what makes it sound like a coin.
+    for (const [k, v, d] of [[1, 1, 0.16], [1.58, 0.7, 0.1], [2.83, 0.45, 0.05]] as const) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(base * k, t);
+      g.gain.setValueAtTime(vol * v, t);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + d);
+      o.connect(g);
+      g.connect(this.sfxBus);
+      o.start(t);
+      o.stop(t + d + 0.01);
+    }
+  }
+
+  /** One more in the purse: every one a little higher than the last. */
+  playCount(share: number): void {
+    if (!this.ctx || this.muted || !this.sfxBus) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(660 * 2 ** (Math.round(share * 14) / 12), t);
+    g.gain.setValueAtTime(0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.09);
+    o.connect(g);
+    g.connect(this.sfxBus);
+    o.start(t);
+    o.stop(t + 0.1);
+  }
+
+  /** A chest that lands, jumps with whatever is inside, or flies open. */
+  playChest(what: 'land' | 'rattle' | 'open', heavy = 0.5): void {
+    if (!this.ctx || this.muted || !this.impactBus) return;
+    if (what === 'rattle') {
+      this.playNoise(0.05, 900 + Math.random() * 500, 0.12 + heavy * 0.08, 'bandpass');
+      for (let i = 0; i < 3; i++) this.playCoin(0.25 + Math.random() * 0.3, 0.8);
+      return;
+    }
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    const from = what === 'land' ? 130 - heavy * 45 : 190;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(from * 0.3, t + 0.22);
+    g.gain.setValueAtTime(what === 'land' ? 0.4 + heavy * 0.2 : 0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g);
+    g.connect(this.impactBus);
+    o.start(t);
+    o.stop(t + 0.3);
+    this.playNoise(what === 'land' ? 0.12 : 0.3, what === 'land' ? 420 : 2600, what === 'land' ? 0.3 : 0.16, what === 'land' ? 'lowpass' : 'highpass');
+  }
+
   playFeverFanfare(): void {
     if (!this.ctx || this.muted || !this.impactBus) return;
     this.duckMusic(0.3, 0.5);

@@ -34,6 +34,11 @@ export const HOUSES: readonly House[] = [
   { id: 'pods', x: 2770, size: 350, roofs: [[0, 146, 330]] },
 ];
 
+/** How tall they stand. Vex is about 45. */
+export const TALL: Partial<Record<Speaker, number>> = { kaelen: 142, ripper: 140, smith: 156, radio: 130, engineer: 132, nova: 40 };
+/** How tall the cage of the lift is. */
+export const CAGE = 178;
+
 /** Where people stand when they are home. */
 export const PEOPLE_AT: readonly { who: Speaker; x: number }[] = [
   { who: 'engineer', x: 775 },
@@ -46,6 +51,10 @@ export const PEOPLE_AT: readonly { who: Speaker; x: number }[] = [
 
 /** The notice board: contracts and chests to pick up. */
 export const BOARD_X = 1890;
+/** The chest of the day stands in the light from the tank until it has been opened. */
+export const DAILY_X = 1806;
+/** The crate by the lift: one thing from every house goes down with the next dive. */
+export const CRATE_X = 1514;
 
 /** Planks to hop between the houses on: x of the middle, up from the ground, width. */
 export const LEDGES: readonly (readonly [number, number, number])[] = [

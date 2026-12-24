@@ -1,5 +1,6 @@
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
@@ -33,7 +34,7 @@ export class HintArt {
       ctx.strokeRect(pl.x - 3, pl.y - 4, pl.w + 6, pl.h + 8);
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
-      drawSign(ctx, 'Krossbar', '#dbe3ff', pl.x + pl.w / 2, pl.y - 10, 16);
+      drawSign(ctx, tr`Krossbar`, '#dbe3ff', pl.x + pl.w / 2, pl.y - 10, 16);
     }
   }
 
@@ -68,7 +69,7 @@ export class HintArt {
     ctx.lineWidth = spot ? 4.6 : now || hard ? 3.6 : 2;
     ctx.stroke();
     ctx.lineCap = 'butt';
-    if (hard || shell === 'open') drawSign(ctx, hard ? 'Pansar' : 'Krossa', hard ? '#ffc2cb' : '#a9ffd8', e.x, e.y - 44, 17);
+    if (hard || shell === 'open') drawSign(ctx, hard ? tr`Pansar` : tr`Krossa`, hard ? '#ffc2cb' : '#a9ffd8', e.x, e.y - 44, 17);
   }
 
   /**
@@ -77,7 +78,7 @@ export class HintArt {
    */
   landing(ctx: CanvasRenderingContext2D, sim: GameSimulation, rx: number, ry: number): void {
     const p = sim.player;
-    const danger = dropDanger(p.drop);
+    const danger = dropDanger(p.drop, sim.stats.perks.fallReach);
     if (sim.mode !== 'playing' || danger <= 0 || p.vy <= 0) return;
     const hot = danger >= 1;
     ctx.save();
@@ -104,12 +105,12 @@ export class HintArt {
     }
     if (!floor) return;
     // Will it be far enough by then to need the button?
-    if (p.drop + (floor.y - ry - p.r) < DROP.soft || floor.patch?.kind === 'water') return;
+    if (p.drop + (floor.y - ry - p.r) < DROP.soft * sim.stats.perks.fallReach || floor.patch?.kind === 'water') return;
     const left = timeToHit(floor.y - ry - p.r, p.vy);
     if (left > 0.5) return;
     const near = 1 - left / 0.5;
     const spot = left <= SPOT_ON;
-    const now = left <= sim.stats.timedWindow;
+    const now = left <= sim.stats.landWindow;
     const color = spot ? GRADES[3].color : now ? GRADES[2].color : '#ff5a78';
     const y = floor.y - 2;
     const gap = p.r * 0.8 + (1 - near) * 78;
@@ -129,7 +130,7 @@ export class HintArt {
     ctx.lineWidth = now ? 5.4 : 3.4;
     ctx.stroke();
     ctx.lineCap = 'butt';
-    if (now) drawSign(ctx, 'Nu!', '#fff3cf', rx, y - 44, 24);
+    if (now) drawSign(ctx, tr`Nu!`, '#fff3cf', rx, y - 44, 24);
   }
 
   /** Where the line would hold if it was thrown now. */
@@ -187,33 +188,33 @@ export class HintArt {
       case 'tut_lab_fire_recoil': {
         const e = sim.enemies.find((o) => !o.dead && seen(o));
         if (!e) return;
-        if (step === 'tut_lab_move_jump') this.pointAt(ctx, sim.time, e.x, e.y, `Hoppa på mig: ${input.glyph('jump')}`, GREEN);
-        else this.pointAt(ctx, sim.time, e.x, e.y, `Skjut: ${input.glyph('fire')}`, '#fb923c');
+        if (step === 'tut_lab_move_jump') this.pointAt(ctx, sim.time, e.x, e.y, tr`Hoppa på mig: ${input.glyph('jump')}`, GREEN);
+        else this.pointAt(ctx, sim.time, e.x, e.y, tr`Skjut: ${input.glyph('fire')}`, '#fb923c');
         return;
       }
       case 'tut_chest_wood': {
         const c = sim.worldProps.find((o) => !o.broken && !o.opened && o.type === 'chest_wood' && seen(o));
-        if (c) this.pointAt(ctx, sim.time, c.x, c.y, 'Öppna kistan', YELLOW);
+        if (c) this.pointAt(ctx, sim.time, c.x, c.y, tr`Öppna kistan`, YELLOW);
         return;
       }
       case 'tut_key_pickup': {
         const k = sim.pickups.find((o) => o.kind === 'key' && seen(o));
-        if (k) this.pointAt(ctx, sim.time, k.x, k.y, 'Ta nyckeln', YELLOW);
+        if (k) this.pointAt(ctx, sim.time, k.x, k.y, tr`Ta nyckeln`, YELLOW);
         return;
       }
       case 'tut_chest_locked': {
         const c = sim.worldProps.find((o) => !o.broken && !o.opened && (o.type === 'chest_gold' || o.type === 'chest_cyber') && seen(o));
-        if (c) this.pointAt(ctx, sim.time, c.x, c.y, rpg.keys > 0 ? 'Öppna kistan' : 'Kräver en nyckel', c.type === 'chest_cyber' ? CYAN : YELLOW);
+        if (c) this.pointAt(ctx, sim.time, c.x, c.y, rpg.keys > 0 ? tr`Öppna kistan` : tr`Kräver en nyckel`, c.type === 'chest_cyber' ? CYAN : YELLOW);
         return;
       }
       case 'tut_shaft_beetle': {
         const e = sim.enemies.find((o) => !o.dead && o.type === 'beetle' && seen(o));
-        if (e) this.pointAt(ctx, sim.time, e.x, e.y, `Vält den med ${input.glyph('slam')}`, '#ffbe3b');
+        if (e) this.pointAt(ctx, sim.time, e.x, e.y, tr`Vält den med ett markslag`, '#ffbe3b');
         return;
       }
       case 'tut_shaft_secret': {
         const s = sim.secrets.find((o) => !o.crackedOpen && seen(o));
-        if (s) this.pointAt(ctx, sim.time, s.side === 'L' ? SHAFT_L + 16 : SHAFT_R - 16, s.y + s.h / 2, `Lönnrum, dasha med ${input.glyph('dash')}`, GREEN);
+        if (s) this.pointAt(ctx, sim.time, s.side === 'L' ? SHAFT_L + 16 : SHAFT_R - 16, s.y + s.h / 2, tr`Lönnrum, dasha med ${input.glyph('dash')}`, GREEN);
       }
     }
   }

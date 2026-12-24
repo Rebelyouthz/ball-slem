@@ -207,6 +207,29 @@ html.is-upright {
   scroll-snap-align: center;
   background: rgb(120 160 175 / 0.1);
 }
+.is-upright .catalog > .shelves {
+  grid-column: 1 / -1;
+}
+.is-upright .catalog:has(.shelves):has(.catalog__foot) > .shelves {
+  grid-column: 1 / 2;
+}
+/* Next to the switch there is only room for what a drawing costs. */
+.is-upright .catalog:has(.shelves) > .catalog__foot .btn > span:not(.btn__cost) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.is-upright .catalog:has(.shelves) > .catalog__foot .btn > .ico {
+  display: block;
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.is-upright .catalog:has(.shelves) > .catalog__foot .btn {
+  min-height: calc(max(2.7rem, 44px) + 6px);
+}
+/* The shelf already says what is on it, and the card which slot it goes in. */
+.is-upright .catalog__group {
+  display: none;
+}
 .is-upright .catalog__list .row.is-on {
   background: linear-gradient(180deg, rgb(61 242 160 / 0.07), rgb(61 242 160 / 0.26));
   box-shadow: inset 0 0 0 1px rgb(61 242 160 / 0.4), inset 0 -3px 0 var(--slime);
@@ -306,58 +329,6 @@ html.is-upright {
   display: none;
 }
 
-/* Genetics: Vex and the numbers side by side, one gene per row below. */
-.is-upright .lab-split {
-  grid-template: 15rem minmax(0, 1fr) / minmax(0, 1fr);
-  gap: 0.6rem;
-}
-.is-upright .stage--slim {
-  grid-template: minmax(0, 1fr) / 41% minmax(0, 1fr);
-}
-.is-upright .stage--slim .sheet {
-  align-content: center;
-  padding: 0.4rem 0.8rem 0.4rem 0.3rem;
-  background: none;
-}
-.is-upright .stage--slim .sheet li {
-  grid-template-columns: 1.7rem 1fr auto;
-  min-height: 1.78rem;
-  font-size: 0.93rem;
-}
-.is-upright .stage--slim .sheet .art {
-  width: 1.7rem;
-  height: 1.7rem;
-}
-.is-upright .stage--slim .sheet__note {
-  display: block;
-  min-height: 3.7em;
-  font-size: 0.86rem;
-  line-height: 1.22;
-}
-.is-upright .gene {
-  grid-template: none / minmax(0, 1fr);
-  grid-auto-rows: max-content;
-  gap: 1rem;
-}
-.is-upright .gene__col {
-  grid-row: auto;
-  grid-template-rows: none;
-  gap: 0.45rem;
-}
-.is-upright .gene-card {
-  grid-template-columns: 4.4rem minmax(0, 1fr);
-  padding: 0.5rem 0.9rem 0.5rem 0.5rem;
-}
-.is-upright .gene-card .art {
-  width: 4.4rem;
-  height: 4.4rem;
-}
-.is-upright .gene-card__price .art,
-.is-upright .gene-card__price .ico {
-  width: 1.15em;
-  height: 1.15em;
-}
-
 /* ---------------------------------------------------------------- Quests and rewards */
 .is-upright .quests,
 .is-upright .rewards {
@@ -406,6 +377,29 @@ html.is-upright {
 .is-upright .day .loot .ico {
   width: 1.25em;
   height: 1.25em;
+}
+.is-upright .prize {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem 0.8rem;
+  background:
+    radial-gradient(8rem 6rem at 50% 3.6rem, color-mix(in oklab, var(--accent) 42%, transparent), transparent),
+    linear-gradient(180deg, #18242d, #0e161b);
+  text-align: center;
+}
+.is-upright .prize .art {
+  width: 5.6rem;
+  height: 5.6rem;
+}
+.is-upright .prize__text {
+  width: 100%;
+}
+.is-upright .day__look {
+  right: -0.7rem;
+  width: 2.7rem;
+  height: 2.7rem;
 }
 .is-upright .rewards__all {
   padding: 0.6rem 0.6rem 0.6rem 1rem;
@@ -611,7 +605,10 @@ html.is-upright {
 }
 
 .is-upright .reward__art {
-  width: min(16rem, 27dvh);
+  height: min(17rem, 28dvh);
+}
+.is-upright .reward.has-chest .reward__art {
+  height: min(25rem, 38dvh);
 }
 .is-upright .reward__title {
   font-size: 2.9rem;

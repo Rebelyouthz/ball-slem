@@ -387,6 +387,81 @@
   line-height: 1;
   font-weight: 800;
 }
+/* The shaft on its side: lit as far as this dive went, dark after that. */
+.track {
+  display: grid;
+  gap: 0.35rem;
+}
+.track__next {
+  color: var(--text-2);
+}
+.track__next b {
+  font: 900 1.5rem/1 var(--font-display);
+  color: var(--gold);
+}
+.track__shaft {
+  position: relative;
+  height: 6rem;
+}
+.track__shaft::before,
+.track__done,
+.track__old {
+  content: '';
+  position: absolute;
+  top: 1.6rem;
+  height: 0.9rem;
+}
+.track__shaft::before {
+  inset-inline: 0;
+  border-radius: 99px;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.09) 0 2px, transparent 2px 1.4rem), #060b0f;
+  box-shadow: inset 0 0.12rem 0.3rem #000, 0 0 0 1px var(--line);
+}
+.track__done {
+  left: 0;
+  width: var(--here);
+  border-radius: 99px;
+  background: linear-gradient(180deg, #8dffd0, #1fcf82 45%, #0c7d50);
+  box-shadow: 0 0 1.2rem rgb(46 247 159 / 0.45);
+  transform-origin: 0 50%;
+}
+.track__old {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--gold);
+}
+.track__pin {
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+}
+.track__pin img {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0.3rem 0.4rem rgb(0 0 0 / 0.7));
+}
+.track__pin b {
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.track__pin.is-next b {
+  color: var(--gold);
+}
+.track__pin--vex {
+  z-index: 1;
+}
+.track__pin--vex b {
+  color: var(--slime);
+}
+.track__pin:not(.is-next, .track__pin--vex) img {
+  opacity: 0.8;
+}
 .report__notes {
   display: grid;
   gap: 0.4rem;
@@ -402,6 +477,39 @@
   margin: -0.2rem 0;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .report:not(.report--pause) .track__done {
+    animation: track-fill 0.9s var(--ease-out);
+  }
+  .report:not(.report--pause) .track__pin--vex {
+    animation: track-run 0.9s var(--ease-out);
+  }
+  .report:not(.report--pause) .track__pin:not(.track__pin--vex) {
+    animation: track-pop 0.4s calc(0.7s + var(--i) * 0.09s) var(--ease-pop) backwards;
+  }
+  .track__pin.is-next img {
+    animation: track-want 1.6s 1.4s ease-in-out infinite;
+  }
+  @keyframes track-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes track-run {
+    from {
+      left: 0;
+    }
+  }
+  @keyframes track-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+  @keyframes track-want {
+    50% {
+      transform: translateY(-0.3rem) scale(1.08);
+    }
+  }
   .outpost,
   .report {
     transition: translate 0.36s var(--ease-out);
@@ -454,6 +562,26 @@
   .report__medal {
     width: 4rem;
     height: 4rem;
+  }
+  .report__notes {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.4rem;
+  }
+  .report__stats .art {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .report__stats > div {
+    grid-template-columns: 2.6rem 1fr;
+    padding: 0.35rem 0.7rem;
+  }
+  .report__foot {
+    position: sticky;
+    bottom: -0.8rem;
+    z-index: 2;
+    margin: 0 -1.2rem -0.8rem;
+    padding: 0.5rem 1.2rem 0.8rem;
+    background: linear-gradient(180deg, transparent, #101a21 38%);
   }
   .report__head {
     grid-template-columns: 4rem 1fr auto;

@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { tr } from '../../i18n';
 import { GOLD } from '../../rpg/Economy';
 import { W, ZONES, ZONE_LORE } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -69,6 +70,6 @@ export function passRecord(sim: GameSimulation): void {
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#fde047', 190);
     fx.spawnParticles(p.x, p.y, 34, '#fde047', 340, 5, 220, false, null, Math.PI * 2, true);
-    fx.spawnText(p.x, p.y - 48, `Nytt djuprekord: +${GOLD.record} guld`, '#fde047', 21);
+    fx.spawnText(p.x, p.y - 48, tr`Nytt djuprekord: +${GOLD.record} guld`, '#fde047', 21);
   }
 }

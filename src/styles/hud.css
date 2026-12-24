@@ -239,8 +239,9 @@
   color: var(--zone);
 }
 .hud-goal {
+  --goal: var(--slime);
   position: relative;
-  height: 1.3em;
+  height: 1.55em;
   margin-top: 0.3em;
   border-radius: 0.2em;
   overflow: hidden;
@@ -248,16 +249,35 @@
   box-shadow: inset 0 0 0 0.08em rgb(255 255 255 / 0.1);
 }
 .hud-goal i {
-  background: linear-gradient(90deg, color-mix(in oklab, var(--slime) 22%, transparent), color-mix(in oklab, var(--slime) 60%, transparent));
+  background: linear-gradient(90deg, color-mix(in oklab, var(--goal) 22%, transparent), color-mix(in oklab, var(--goal) 62%, transparent));
 }
-.hud-goal.is-boss i {
-  background: linear-gradient(90deg, rgb(255 90 106 / 0.22), rgb(255 90 106 / 0.68));
+.hud-goal[data-kind='boss'] {
+  --goal: #ff5a6a;
+}
+.hud-goal[data-kind='lump'],
+.hud-goal[data-kind='record'] {
+  --goal: #ffcb52;
 }
 .hud-goal span {
   position: relative;
-  font-size: 0.82em;
-  line-height: 1.6;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 100%;
+  padding: 0 0.35em;
+  font-size: 0.84em;
   font-weight: 700;
+  white-space: nowrap;
+}
+.hud-goal img {
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  object-fit: contain;
+}
+.hud-goal b {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hud-overdrive {
   display: none;
@@ -633,12 +653,12 @@
 .is-touch.in-run:not(.menu-open) #touch-controls {
   display: block;
 }
-/* Wherever a thumb lands in its half, that is where the stick is. */
+/* The stick leans towards a thumb that lands close to it. Everything above is free to tap. */
 .touch-zone {
   position: absolute;
   bottom: 0;
-  width: 42%;
-  height: 80%;
+  width: 20.5em;
+  height: 19.5em;
   pointer-events: auto;
   touch-action: none;
 }
@@ -736,12 +756,11 @@
     transition: scale 0.07s ease-out;
   }
 }
-/* Around the right stick, in reach of the same thumb. */
+/* Around the right stick, in reach of the same thumb. The rope is at nine o'clock, a short slide inwards. */
 .touch-btn--jump { right: 1em; bottom: 20.4em; width: 9em; height: 9em; }
-.touch-btn--grapple { right: 11em; bottom: 19.6em; width: 7.8em; height: 7.8em; }
+.touch-btn--grapple { right: 18.6em; bottom: 5.4em; width: 7.8em; height: 7.8em; }
 .touch-btn--dash { right: 1.8em; bottom: 30.8em; }
 .touch-btn--chrono { left: 1.2em; bottom: 20.4em; }
-.touch-btn--slam { left: 9.4em; bottom: 20em; }
 /* Easy to hit with a thumb, however small the shaft is on the screen. */
 .is-touch .hud-pause {
   position: relative;
@@ -830,7 +849,9 @@
   right: 0.7em;
   top: var(--row3);
   margin: 0;
-  text-align: center;
+}
+.is-upright .hud-goal span {
+  justify-content: center;
 }
 .is-upright .hud-overdrive {
   left: 0;
@@ -920,14 +941,13 @@
   background: linear-gradient(180deg, transparent, rgb(3 7 9 / 0.62) 55%, rgb(3 7 9 / 0.78));
 }
 .is-upright .touch-zone {
-  width: 50%;
-  height: 46em;
+  width: 22em;
+  height: 18.5em;
 }
 .is-upright .touch-btn--jump { right: 1.4em; bottom: 18.9em; }
-.is-upright .touch-btn--grapple { right: 14.6em; bottom: 15.6em; }
+.is-upright .touch-btn--grapple { right: 18em; bottom: 5.6em; }
 .is-upright .touch-btn--dash { left: 1.7em; right: auto; bottom: 18.8em; width: 7.8em; height: 7.8em; }
 .is-upright .touch-btn--chrono { left: 14.1em; bottom: 16em; }
-.is-upright .touch-btn--slam { left: 50%; bottom: 3.6em; margin-left: -3.5em; }
 
 /* ---------------------------------------------------------------- Toasts */
 #toasts {

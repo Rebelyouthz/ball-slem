@@ -1,4 +1,7 @@
 import { SlimeActor } from '../rendering/SlimeActor';
+import { drawWeapon } from '../rendering/SlimeGear';
+import { skinById } from '../rpg/catalog/Looks';
+import { fitOf } from '../rpg/Mods';
 import { drawPortrait } from '../rendering/world/CreatureArt';
 import { saveStore } from '../rpg/SaveStore';
 import type { SlimeClassId } from '../rpg/catalog/Species';
@@ -8,21 +11,26 @@ import type { EnemyType } from '../world/Entities';
 /** Pictures of creatures and of Vex for the menus, drawn by the same code as in the shaft. */
 const cache = new Map<string, string>();
 const SIZE = 192;
+/** For the one that is held up in the light of a chest. */
+const LARGE = 640;
 
 /** Trimmed to what is drawn, so a small bat and a wide boss fill their frame equally. */
 function creature(key: string, who: EnemyType | number): string {
+  return trimmed(key, typeof who === 'number' ? 1.9 : 3.6, (s) => drawPortrait(s, who));
+}
+
+/** `draw` answers false while something it needs is still on its way. Then nothing is kept. */
+function trimmed(key: string, k: number, draw: (s: CanvasRenderingContext2D) => boolean, size = SIZE): string {
   const known = cache.get(key);
   if (known !== undefined) return known;
-  const room = SIZE * 2.5;
+  const room = size * 2.5;
   const src = document.createElement('canvas');
   src.width = src.height = room;
   const s = src.getContext('2d', { willReadFrequently: true })!;
   s.imageSmoothingQuality = 'high';
   s.translate(room / 2, room / 2);
-  const k = typeof who === 'number' ? 1.9 : 3.6;
-  s.scale(k, k);
-  // Not kept while the picture is still on its way.
-  if (!drawPortrait(s, who)) return '';
+  s.scale((k * size) / SIZE, (k * size) / SIZE);
+  if (!draw(s)) return '';
   const px = s.getImageData(0, 0, room, room).data;
   let x0 = room, y0 = room, x1 = 0, y1 = 0;
   for (let y = 0; y < room; y++) {
@@ -36,12 +44,12 @@ function creature(key: string, who: EnemyType | number): string {
   }
   const w = Math.max(1, x1 - x0 + 1);
   const h = Math.max(1, y1 - y0 + 1);
-  const fit = Math.min(SIZE / w, SIZE / h) * 0.94;
+  const fit = Math.min(size / w, size / h) * 0.94;
   const out = document.createElement('canvas');
-  out.width = out.height = SIZE;
+  out.width = out.height = size;
   const g = out.getContext('2d')!;
   g.imageSmoothingQuality = 'high';
-  g.drawImage(src, x0, y0, w, h, (SIZE - w * fit) / 2, (SIZE - h * fit) / 2, w * fit, h * fit);
+  g.drawImage(src, x0, y0, w, h, (size - w * fit) / 2, (size - h * fit) / 2, w * fit, h * fit);
   const url = out.toDataURL();
   cache.set(key, url);
   return url;
@@ -55,16 +63,19 @@ export function bossPortrait(tier: number): string {
   return creature(`boss${tier}`, tier % 6);
 }
 
-function drawVex(key: string, species?: SlimeClassId): string {
+function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE): string {
   const known = cache.get(key);
   if (known) return known;
   const actor = new SlimeActor();
   actor.sync();
-  if (species) actor.state.species = species;
+  if (species) {
+    actor.state.species = species;
+    actor.state.skin = skin;
+  }
   actor.update(1 / 60);
   const c = document.createElement('canvas');
-  c.width = c.height = SIZE;
-  actor.draw(c.getContext('2d')!, SIZE / 2, SIZE * 0.84, SIZE / 64);
+  c.width = c.height = size;
+  actor.draw(c.getContext('2d')!, size / 2, size * 0.84, size / 64);
   const url = c.toDataURL();
   cache.set(key, url);
   return url;
@@ -72,7 +83,27 @@ function drawVex(key: string, species?: SlimeClassId): string {
 
 /** Vex as they look right now, for the radio and the report. */
 export function vexPortrait(): string {
-  return drawVex(`vex:${saveStore.data.selectedClass}:${Object.values(slimeware.equipped).join()}`);
+  return drawVex(`vex:${saveStore.data.selectedClass}:${saveStore.data.skin}:${JSON.stringify(fitOf(slimeware.equipped.weapon))}:${Object.values(slimeware.equipped).join()}`);
+}
+
+/** Vex in another colour, as the species they are now. */
+export function skinPortrait(id: string, size = SIZE): string {
+  const species = saveStore.data.selectedClass;
+  return drawVex(`skin:${species}:${id}:${size}`, species, id === 'skin_none' ? '' : id, size);
+}
+
+/** Whatever a chest can hold of colours and paint. */
+export const lookPortrait = (id: string, large = false): string => (skinById(id) ? skinPortrait : weaponPortrait)(id, large ? LARGE : SIZE);
+
+/** The weapon in the hand, painted. */
+export function weaponPortrait(paint: string, size = SIZE): string {
+  const def = slimeware.getEquipped('weapon');
+  return trimmed(`gun:${def.id}:${paint}:${slimeware.getLevel(def.id)}:${size}`, 7, (s) => {
+    s.rotate(-0.35);
+    s.translate(-17, 0);
+    drawWeapon(s, def.weaponKind ?? 'pistol', def.color, slimeware.getLevel(def.id), 1, 0, 0.4, { paint });
+    return true;
+  }, size);
 }
 
 export function speciesPortrait(id: SlimeClassId): string {

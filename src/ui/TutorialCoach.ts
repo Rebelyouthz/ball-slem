@@ -1,4 +1,5 @@
 import { sfx } from '../audio/AudioEngine';
+import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import { saveStore } from '../rpg/SaveStore';
 import { art } from './Art';
@@ -13,13 +14,14 @@ export type TutorialStepId =
   | 'tut_chest_locked'
   | 'tut_levelup_draft'
   | 'tut_outpost_station'
-  | 'tut_gameover_to_lab'
   | 'tut_lab_meta_gold'
   | 'tut_lab_ripper_tab'
   | 'tut_shaft_grapple_slam'
   | 'tut_shaft_beetle'
   | 'tut_shaft_landing'
   | 'tut_shaft_gear'
+  | 'tut_air_trick'
+  | 'tut_whirl'
   | 'tut_shaft_secret'
   | 'tut_home_pit'
   | 'tut_shaft_door';
@@ -37,135 +39,141 @@ interface Step {
 
 const STEPS: Record<TutorialStepId, Step> = {
   tut_lab_move_jump: {
-    title: 'Rulla och studsa',
+    title: tr`Rulla och studsa`,
     art: 'npc_kaelen',
     min: 0.4,
     max: 20,
-    text: () => `Styr med ${key('move')} och hoppa med ${key('jump')}. Landa på fiendernas huvuden för en flip och högre combo.`,
+    text: () => tr`Styr med ${key('move')} och hoppa med ${key('jump')}. Landa på fiendernas huvuden för en flip och högre combo.`,
   },
   tut_lab_fire_recoil: {
-    title: 'Skjut neråt',
+    title: tr`Skjut neråt`,
     art: 'wpn_pistol',
     min: 0.4,
     max: 18,
-    text: () => `Skjut med ${key('fire')}. Rekylen lyfter dig, så ett skott neråt är nästan ett extra hopp.`,
+    text: () => tr`Skjut med ${key('fire')}. Rekylen lyfter dig, så ett skott neråt är nästan ett extra hopp.`,
   },
   tut_lab_dash: {
-    title: 'Dasha',
+    title: tr`Dasha`,
     art: 'thr_tendons',
     min: 0.4,
     max: 18,
-    text: () => `Tryck ${key('dash')} för ett snabbt ryck. Det tar dig genom lådor, kistor och faror.`,
+    text: () => tr`Tryck ${key('dash')} för ett snabbt ryck. Det tar dig genom lådor, kistor och faror.`,
   },
   tut_chest_wood: {
-    title: 'En träkista',
+    title: tr`En träkista`,
     art: 'chest_wood',
     min: 0.5,
     max: 11,
-    text: () => 'Rulla in i den, hoppa på den eller skjut den. Guldet är ditt för alltid.',
+    text: () => tr`Rulla in i den, hoppa på den eller skjut den. Guldet är ditt för alltid.`,
   },
   tut_key_pickup: {
-    title: 'En gruvnyckel',
+    title: tr`En gruvnyckel`,
     art: 'cur_key',
     min: 0.5,
     max: 11,
-    text: () => 'Ta den. Med en nyckel öppnar du guldkistor och cyberkistor längre ner.',
+    text: () => tr`Ta den. Med en nyckel öppnar du guldkistor och cyberkistor längre ner.`,
   },
   tut_chest_locked: {
-    title: 'Den här är låst',
+    title: tr`Den här är låst`,
     art: 'chest_gold',
     min: 0.5,
     max: 12,
-    text: () => 'Den kräver en nyckel. Guldkistor ger reliker och cyberkistor ger ritningar till nya vapen och implantat.',
+    text: () => tr`Den kräver en nyckel. Guldkistor ger reliker och cyberkistor ger ritningar till nya vapen och implantat.`,
   },
   tut_levelup_draft: {
-    title: 'Nivå upp',
+    title: tr`Nivå upp`,
     art: 'cur_xp',
     target: '#levelup-grid',
     min: 0.5,
     max: 25,
-    text: () => 'Välj ett kort. Mutationen gäller resten av dyket, och grönt betyder bättre.',
+    text: () => tr`Välj ett kort. Mutationen gäller resten av dyket, och grönt betyder bättre.`,
   },
   tut_outpost_station: {
-    title: 'En trygg plats',
+    title: tr`En trygg plats`,
     art: 'shop_heal',
     target: '#outpost-shop-grid',
     min: 0.5,
     max: 25,
-    text: () => 'Sågtaket väntar här. Kristallerna gäller bara i det här dyket, så handla innan du öppnar luckan.',
-  },
-  tut_gameover_to_lab: {
-    title: 'Du behåller bytet',
-    art: 'tab_base',
-    target: '#btn-go-lab',
-    min: 0.5,
-    max: 30,
-    text: () => 'Allt guld och alla skärvor följer med hem. Bygg eller köp något, så kommer du längre nästa gång.',
+    text: () => tr`Sågtaket väntar här. Kristallerna gäller bara i det här dyket, så handla innan du öppnar luckan.`,
   },
   tut_lab_meta_gold: {
-    title: 'Starkare för alltid',
+    title: tr`Starkare för alltid`,
     art: 'tab_genetics',
     target: '#lab-meta-grid',
     min: 0.5,
     max: 25,
-    text: () => 'Guld köper uppgraderingar som gäller i alla dyk. Peka på en så visar Vex vad den gör.',
+    text: () => tr`Guld får trädet att växa, och det som har vuxit gäller i alla dyk. Tryck på en kapsel så visar Vex vad den gör.`,
   },
   tut_lab_ripper_tab: {
-    title: 'Skarvs operationssal',
+    title: tr`Skarvs operationssal`,
     art: 'npc_kaelen',
     target: '#implant-list',
     min: 0.5,
     max: 25,
-    text: () => 'Välj en kroppsdel på Vex och sedan vad som ska sitta där. Nya ritningar finns i cyberkistor och hos bossar.',
+    text: () => tr`Välj en kroppsdel på Vex och sedan vad som ska sitta där. Nya ritningar finns i cyberkistor och hos bossar.`,
   },
   tut_shaft_grapple_slam: {
-    title: 'Fler rörelser',
+    title: tr`Fler rörelser`,
     art: 'thr_microjets',
     min: 0.8,
     max: 12,
-    text: () => `${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} krossar golv när du köpt stomp-dash.`,
+    text: () => tr`${key('grapple')} svingar i lyktor, släpp på väg upp. ${key('chrono')} parerar skott och ${key('slam')} ger ett markslag.`,
   },
   tut_shaft_landing: {
-    title: 'Du faller för långt',
+    title: tr`Du faller för långt`,
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => `Tryck ${key('jump')} precis när du tar mark, så rullar du ut fallet. Missar du kraschar du. Rep, studs och dash åt sidan bryter också fallet.`,
+    text: () => tr`${key('land')} precis när du tar mark räddar dig. Rakt upp: du hoppar vidare. Snett: du rullar. Missar du kraschar du.`,
   },
   tut_shaft_gear: {
-    title: 'Kugghjul',
+    title: tr`Kugghjul`,
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => 'De går fram och tillbaka längs skenan. Vänta tills hjulet vänder och släpp dig förbi. Ett bett tar nästan allt du har.',
+    text: () => tr`De går fram och tillbaka längs skenan. Vänta tills hjulet vänder och släpp dig förbi. Ett bett tar nästan allt du har.`,
+  },
+  tut_air_trick: {
+    title: tr`Trick i luften`,
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => tr`${key('jump')} en gång till i luften. Spaken framåt, bakåt, upp eller i mitten väljer trick. Landa med tricket klart så får du plasma.`,
+  },
+  tut_whirl: {
+    title: tr`Kulsnurr`,
+    art: 'npc_kaelen',
+    min: 0.8,
+    max: 12,
+    text: () => tr`${key('whirl')} ett helt varv, så skjuter du åt alla håll på en gång.`,
   },
   tut_shaft_beetle: {
-    title: 'Taggar på ryggen',
+    title: tr`Taggar på ryggen`,
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => `Landa tungt bredvid skalbaggen, eller använd ${key('slam')}, så välter den. Sedan går den att studsa på.`,
+    text: () => tr`Landa tungt bredvid skalbaggen, eller gör ett markslag (${key('slam')}), så välter den. Sedan går den att studsa på.`,
   },
   tut_home_pit: {
-    title: 'Schakt 9',
+    title: tr`Schakt 9`,
     art: 'npc_kaelen',
     min: 0.8,
     max: 14,
-    text: () => 'Hoppa ner i det gröna hålet när du är redo. Husen och folket finns kvar när du kommer hem.',
+    text: () => tr`Hoppa ner i det gröna hålet när du är redo. Husen och folket finns kvar när du kommer hem.`,
   },
   tut_shaft_door: {
-    title: 'En dörr med gyllene skylt',
+    title: tr`En dörr in i berget`,
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => 'Gå in i öppningen i väggen. Där inne finns det du letar efter, och sågarna följer efter.',
+    text: () => tr`${input.device === 'kb' ? tr`Tryck ${key('interact')} vid dörren eller rulla rakt in` : tr`Tryck på knappen över dörren, eller håll vänster spak rakt upp`}. Där inne finns bytet, men sågarna följer efter.`,
   },
   tut_shaft_secret: {
-    title: 'En spricka i väggen',
+    title: tr`En spricka i väggen`,
     art: 'chest_cyber',
     min: 0.8,
     max: 12,
-    text: () => `Dasha in i den gröna sprickan med ${key('dash')} eller spräng den med dynamit.`,
+    text: () => tr`Dasha in i den gröna sprickan med ${key('dash')} eller spräng den med dynamit.`,
   },
 };
 

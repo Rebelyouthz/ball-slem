@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+
 export type DifficultyId = 'standard' | 'hard' | 'very_hard';
 
 export interface DifficultyConfig {
@@ -25,9 +27,9 @@ export const DIFFICULTY_MODES: Record<DifficultyId, DifficultyConfig> = {
   standard: {
     id: 'standard',
     name: 'Standard',
-    reward: 'Normal belöning',
+    reward: tr`Normal belöning`,
     color: '#2ef79f',
-    desc: 'Sågtaket och plattformarna blir snabbare ju djupare du kommer.',
+    desc: tr`Sågtaket och plattformarna blir snabbare ju djupare du kommer.`,
     scrollSpeedMult: 1.0,
     platSpeedMult: 1.0,
     crumbleTimeMult: 1.0,
@@ -44,10 +46,10 @@ export const DIFFICULTY_MODES: Record<DifficultyId, DifficultyConfig> = {
   },
   hard: {
     id: 'hard',
-    name: 'Svår',
-    reward: '+35 % guld, +40 % skärvor',
+    name: tr`Svår`,
+    reward: tr`+35 % guld, +40 % skärvor`,
     color: '#ffbe3b',
-    desc: 'Snabbare sågtak, golv som rasar fortare och fler elitfiender.',
+    desc: tr`Snabbare sågtak, golv som rasar fortare och fler elitfiender.`,
     scrollSpeedMult: 1.22,
     platSpeedMult: 1.35,
     crumbleTimeMult: 0.76,
@@ -65,9 +67,9 @@ export const DIFFICULTY_MODES: Record<DifficultyId, DifficultyConfig> = {
   very_hard: {
     id: 'very_hard',
     name: 'Brutal',
-    reward: '+80 % guld, +75 % skärvor',
+    reward: tr`+80 % guld, +75 % skärvor`,
     color: '#ff3358',
-    desc: 'Nästan dubbelt så snabbt, täta lasrar och elitpatruller. Större chans på ritningar.',
+    desc: tr`Nästan dubbelt så snabbt, täta lasrar och elitpatruller. Större chans på ritningar.`,
     scrollSpeedMult: 1.44,
     platSpeedMult: 1.72,
     crumbleTimeMult: 0.56,

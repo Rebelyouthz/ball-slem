@@ -1,4 +1,5 @@
 import { bus } from '../core/EventBus';
+import { tr } from '../i18n';
 import {
   CyberWeaponKind,
   IMPLANT_CATALOG,
@@ -147,12 +148,12 @@ export class SlimewareManager {
 
   equipOrBuy(def: ImplantDef, gemsAvailable: number): { ok: boolean; spent: number; reason?: string } {
     if (!this.canEquip(def)) {
-      return { ok: false, spent: 0, reason: 'Går över 150 MW belastning' };
+      return { ok: false, spent: 0, reason: tr`Går över 150 MW belastning` };
     }
     let spent = 0;
     if (!this.unlocked.has(def.id)) {
       if (gemsAvailable < def.costGems) {
-        return { ok: false, spent: 0, reason: `Kräver ${def.costGems} kristaller` };
+        return { ok: false, spent: 0, reason: tr`Kräver ${def.costGems} kristaller` };
       }
       spent = def.costGems;
       this.unlocked.add(def.id);

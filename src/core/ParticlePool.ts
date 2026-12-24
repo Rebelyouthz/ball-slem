@@ -194,6 +194,8 @@ export class ParticlePool {
     // each other: move on until the line is free, downwards when there is no room above.
     this.tlife[idx] = 0;
     const half = text.length * size * 0.3;
+    // Long words by the wall would lose their ends on an upright phone.
+    if (half * 2 < SHAFT_R - SHAFT_L) x = Math.max(SHAFT_L + half, Math.min(SHAFT_R - half, x));
     for (let tries = 0; tries <= TEXTS_AT_ONCE; tries++) {
       let busy = false;
       for (let i = 0; i < MAX_TEXTS && !busy; i++) {

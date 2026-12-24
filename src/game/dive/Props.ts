@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -33,6 +34,7 @@ import { throwUp } from './HeadBounce';
 import { feel, trick } from './Moves';
 import { addFever, awardGold, checkComboMilestones, gainXP, spawnGoldCoins } from './Rewards';
 import { HP, hazardDamage } from '../../rpg/Vitality';
+import { takeLump } from './Lump';
 
 export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number): void {
   const p = sim.player;
@@ -54,7 +56,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         p.x < pl.x + pl.w - 12 &&
         Math.abs(p.y - (pl.y - 26)) < 24
       ) {
-        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: 'En lasergrind' });
+        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: tr`En lasergrind` });
       }
     }
 
@@ -160,9 +162,13 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         rpg.gems += 18;
         sfx.playRipperSurgery();
         fx.spawnShockwave(pr.x, pr.y, '#2ef79f', 120);
-        fx.spawnText(pr.x, pr.y - 34, `Autodoc: +${HP.autodoc} HP, +18 kristaller`, '#2ef79f', 16);
+        fx.spawnText(pr.x, pr.y - 34, tr`Autodoc: +${HP.autodoc} HP, +18 kristaller`, '#2ef79f', 16);
         bus.emit('hud:dirty', undefined);
       }
+      continue;
+    }
+    if (pr.type === 'remains') {
+      if (Math.hypot(p.x - pr.x, p.y - pr.y) < p.r + 30) takeLump(sim, pr);
       continue;
     }
     if (pr.lockNoticeCd && pr.lockNoticeCd > 0) pr.lockNoticeCd -= dt;
@@ -172,7 +178,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
           pr.lit = true;
           pr.fuse = 0.38;
           sfx.playVoiceComms('overseer');
-          fx.spawnText(pr.x, pr.y - 26, 'Tänd', '#f97316', 15);
+          fx.spawnText(pr.x, pr.y - 26, tr`Tänd`, '#f97316', 15);
           if (p.vy > 40) {
             throwUp(sim, 500);
             trick(sim, 'bounce');
@@ -206,9 +212,9 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
           sfx.playSkillUnlock();
           cam.triggerShockwave(sx, sc.y + 40);
           fx.spawnShockwave(sx, sc.y + 40, '#c074ff', 150);
-          if (!rel) fx.spawnText(sx, sc.y, '+40 kristaller', '#c074ff', 18);
+          if (!rel) fx.spawnText(sx, sc.y, tr`+40 kristaller`, '#c074ff', 18);
           if (rel) {
-            announceRelic(rel, 'Hemligt altare');
+            announceRelic(rel, tr`Hemligt altare`);
           } else {
             rpg.gems += 40;
           }
@@ -239,7 +245,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       ic.y += ic.vy * wDt;
       if (Math.hypot(p.x - ic.x, p.y - ic.y) < p.r + 14) {
         ic.broken = true;
-        damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - sim.stats.hazardRes), 120, { by: 'En istapp' });
+        damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - sim.stats.hazardRes), 120, { by: tr`En istapp` });
         sfx.playCrystalBreak(ic.x);
         fx.spawnParticles(ic.x, ic.y, 12, '#a5f3fc', 210, 4, 380);
         continue;
@@ -272,7 +278,7 @@ export function tryCrackSecretWall(sim: GameSimulation, side: 'L' | 'R', y: numb
       sfx.playExplosion(wx, false);
       cam.addTrauma(0.5);
       fx.spawnGibs(wx, sc.y + sc.h * 0.5, 12, '#334155', '#38e8ff');
-      fx.spawnText(wx + (side === 'L' ? 90 : -90), sc.y + 20, 'Lönnrum', '#38e8ff', 18);
+      fx.spawnText(wx + (side === 'L' ? 90 : -90), sc.y + 20, tr`Lönnrum`, '#38e8ff', 18);
     }
   }
 }
@@ -295,7 +301,7 @@ export function detonateTNT(sim: GameSimulation, prop: WorldProp): void {
   fx.spawnSlash(prop.x, prop.y, '#fde047', 180);
   fx.spawnParticles(prop.x, prop.y, 44, '#f97316', 370, 6.5, 420);
   fx.spawnGibs(prop.x, prop.y, 10, '#dc2626', '#1e293b');
-  fx.spawnText(prop.x, prop.y - 24, 'Kedjeexplosion', '#ffbe3b', 20);
+  fx.spawnText(prop.x, prop.y - 24, tr`Kedjeexplosion`, '#ffbe3b', 20);
 
   if (prop.x < SHAFT_L + 160) tryCrackSecretWall(sim, 'L', prop.y);
   if (prop.x > SHAFT_R - 160) tryCrackSecretWall(sim, 'R', prop.y);
@@ -330,8 +336,18 @@ export function detonateTNT(sim: GameSimulation, prop: WorldProp): void {
   }
 }
 
+/** What a chest pays. With luck it is twice as much. */
+function chestGold(sim: GameSimulation, pr: WorldProp, base: number): number {
+  const lucky = Math.random() < sim.stats.perks.luck;
+  if (lucky) {
+    fx.spawnText(pr.x, pr.y - 52, tr`Tur! Dubbelt guld`, '#ffe28a', 18);
+    fx.spawnShockwave(pr.x, pr.y, '#ffd257', 120, 0.34);
+  }
+  return awardGold(sim, base * (lucky ? 2 : 1));
+}
+
 export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
-  if (pr.broken || pr.opened) return;
+  if (pr.broken || pr.opened || pr.type === 'remains') return;
   const stats = rpg.getStats();
   const diff = storyRewards.getDifficulty();
   if (stats.sw.wetwareKind === 'katamari') {
@@ -366,7 +382,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
   } else if (pr.type === 'chest_wood') {
     // Every chest gets its own reward screen, the wooden ones too.
     pr.opened = true;
-    feel(sim, 'joy', 0.9);
+    feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
     saveStore.data.totalChestsOpened = (saveStore.data.totalChestsOpened || 0) + 1;
@@ -375,9 +391,9 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     sfx.playGem(pr.x);
     cam.addTrauma(0.22);
     fx.spawnParticles(pr.x, pr.y - 10, 14, '#fde047', 200, 4, 240, false, null, Math.PI * 2, true);
-    const bonusGold = awardGold(sim, GOLD.woodChest(sim.depth));
+    const bonusGold = chestGold(sim, pr, GOLD.woodChest(sim.depth));
     const bonusGems = Math.max(3, Math.round(3 * stats.gemMult));
-    const gotKey = Math.random() < 0.24;
+    const gotKey = Math.random() < (stats.perks.mode.pocket === 'pm_chest' ? 0.5 : 0.24);
     if (gotKey) rpg.keys += 1;
     rpg.gems += bonusGems;
     rpg.heal(HP.woodChest);
@@ -392,13 +408,13 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       if (!pr.lockNoticeCd || pr.lockNoticeCd <= 0) {
         pr.lockNoticeCd = 1.25;
         sfx.playArmorClang(pr.x);
-        fx.spawnText(pr.x, pr.y - 28, reqKeys > 1 ? `Låst: kräver ${reqKeys} nycklar` : 'Låst: kräver en nyckel', '#ffcb52', 16);
+        fx.spawnText(pr.x, pr.y - 28, reqKeys > 1 ? tr`Låst: kräver ${reqKeys} nycklar` : tr`Låst: kräver en nyckel`, '#ffcb52', 16);
       }
       return;
     }
     rpg.keys -= reqKeys;
     pr.opened = true;
-    feel(sim, 'joy', 0.9);
+    feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
     rpg.runLockedChestsOpened++;
@@ -414,7 +430,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     addFever(sim, pr.type === 'chest_mythic' ? 35 : 20);
 
     if (pr.type === 'chest_gold') {
-      const bonusGold = awardGold(sim, GOLD.goldChest(sim.depth));
+      const bonusGold = chestGold(sim, pr, GOLD.goldChest(sim.depth));
       rpg.heal(HP.chest);
       const rel = rpg.grantRandomRelic();
       announceGoldChest({ gold: bonusGold, hp: HP.chest, relic: rel });
@@ -423,7 +439,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       const shards = Math.max(SHARDS.mythicChest, Math.round(SHARDS.mythicChest * stats.sw.shardRewardMult * diff.shardMult));
       sim.runShardsEarned += shards;
       saveStore.addCoreShards(shards);
-      const bonusGold = awardGold(sim, GOLD.mythicChest);
+      const bonusGold = chestGold(sim, pr, GOLD.mythicChest);
       const rel = rpg.grantRandomRelic();
       rpg.heal(rpg.maxHp);
       saveStore.save();
@@ -435,7 +451,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       const shards = Math.max(SHARDS.cyberChest, Math.round(SHARDS.cyberChest * stats.sw.shardRewardMult * diff.shardMult));
       sim.runShardsEarned += shards;
       saveStore.addCoreShards(shards);
-      const bonusGold = awardGold(sim, GOLD.cyberChest);
+      const bonusGold = chestGold(sim, pr, GOLD.cyberChest);
       saveStore.save();
       if (bp) {
         rpg.runBlueprintsFound.push(bp.name);
@@ -457,9 +473,9 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     rpg.gems += 15;
     gainXP(sim, 80);
     addFever(sim, 25);
-    if (!rel) fx.spawnText(pr.x, pr.y - 26, '+30 kristaller', '#fde047', 17);
+    if (!rel) fx.spawnText(pr.x, pr.y - 26, tr`+30 kristaller`, '#fde047', 17);
     if (rel) {
-      announceRelic(rel, 'Relikkapsel');
+      announceRelic(rel, tr`Relikkapsel`);
     } else {
       rpg.gems += 15;
     }

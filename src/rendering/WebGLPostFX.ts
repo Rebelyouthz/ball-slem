@@ -9,6 +9,9 @@ import {
 } from 'pixi.js';
 import { W, H } from '../core/Constants';
 import { BloomChain, quadGeometry, quadVertex } from './BloomChain';
+import { rgbOf } from './GlowSprites';
+import { GOO_SHADE, GOO_UNIFORMS, GooPass } from './goo/GooPass';
+import type { GelPalette } from './vex/gel';
 
 /**
  * Lights the finished scene and puts it on screen in a single pass: surface relief from the
@@ -51,7 +54,7 @@ uniform vec3 uPlayerMask; // xy = player UV, z = player UV radius
 uniform float uLightCount;
 uniform vec4 uLightPos[16]; // x = uvX, y = uvY, z = zNorm, w = radiusNorm
 uniform vec4 uLightCol[16]; // rgb = color, w = intensity (negative w = player light with anti-self-glow!)
-
+${GOO_UNIFORMS}
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
@@ -121,21 +124,25 @@ void main() {
     albedo.b = texture(uTexture, clamp(uv - dir * ca, 0.001, 0.999)).b;
   }
 
+  // 4b. Loose slime lies over everything else as a wet layer of its own.
+${GOO_SHADE}
   // 5. Surface relief: brightness as height. Forward differences need two reads instead of four.
   vec2 texel = 1.0 / uStage;
-  float hC = luma(albedo);
+  float hC = luma(texture(uTexture, uv).rgb);
   float dX = (hC - luma(texture(uTexture, uv + vec2(texel.x * 1.5, 0.0)).rgb)) * 1.7;
   float dY = (hC - luma(texture(uTexture, uv + vec2(0.0, texel.y * 1.5)).rgb)) * 1.7;
 
   // Mask normal bump on Vex's interior so Vex's face & eyes stay ultra-clean and readable.
   float pDist = length((uv - uPlayerMask.xy) * aspect);
   float playerBodyProtect = smoothstep(uPlayerMask.z * 0.85, uPlayerMask.z * 1.55, pDist);
-  float bumpScale = mix(0.45, 2.85, playerBodyProtect);
+  float bumpScale = mix(0.45, 2.85, playerBodyProtect) * (1.0 - wet * 0.9);
   vec3 normal = normalize(vec3(dX * bumpScale, dY * bumpScale, 1.0));
 
   // Sample 2D Shadow Occlusion (R = shadow visibility 0..1, GBA = soft emissive bounce)
   vec4 shadowSample = texture(uShadowTex, uv);
   float shadowVis = mix(1.0, shadowSample.a, playerBodyProtect);
+  // Gel keeps its colour in the dark, but lamps still tint it.
+  playerBodyProtect *= 1.0 - wet * 0.55;
 
   // 6. Custom Multi-Point 3D Normal-Mapped Lighting (Lambertian Diffuse + Blinn-Phong Specular!)
   // Rich atmospheric base illumination so colors stay crisp & deep
@@ -184,7 +191,7 @@ void main() {
 
   // Physically shaded color: Albedo * (Ambient + 3D Normal-Mapped Diffuse) + Crisp Bevel Specular.
   // Notice: Vex (where playerBodyProtect == 0) keeps 100% pure crisp un-washed sprite colors.
-  vec3 litScene = albedo * mix(vec3(1.0), ambient + diffuseAccum * 0.88, playerBodyProtect) + specAccum * 0.42;
+  vec3 litScene = albedo * mix(vec3(1.0), ambient + diffuseAccum * 0.88, playerBodyProtect) + specAccum * 0.42 + gleam;
 
   // 7. Subtle Volumetric Diagonal Cavern Shaft God-Rays (background atmosphere only, masked off Vex!)
   float rayCoord = uv.x * 3.6 - uv.y * 1.15 + sin(uTime * 0.35) * 0.12;
@@ -225,6 +232,9 @@ export class WebGLPostFX {
   private quad: Mesh<Geometry, Shader> | null = null;
   private sceneSource: CanvasSource | null = null;
   private shadowSource: CanvasSource | null = null;
+  private gooSource: CanvasSource | null = null;
+  private goo: GooPass | null = null;
+  private gelShown = '';
   private uniforms: UniformGroup | null = null;
   private lightPosData = new Float32Array(MAX_GPU_LIGHTS * 4);
   private lightColData = new Float32Array(MAX_GPU_LIGHTS * 4);
@@ -244,7 +254,8 @@ export class WebGLPostFX {
   init(
     displayCanvas: HTMLCanvasElement,
     sceneCanvas: HTMLCanvasElement,
-    shadowCanvas: HTMLCanvasElement
+    shadowCanvas: HTMLCanvasElement,
+    gooCanvas: HTMLCanvasElement
   ): boolean {
     if (this.enabled || this.initializing) return true;
     this.initializing = true;
@@ -272,6 +283,8 @@ export class WebGLPostFX {
           scaleMode: 'linear',
         });
 
+        this.gooSource = new CanvasSource({ resource: gooCanvas, scaleMode: 'linear' });
+
         this.uniforms = new UniformGroup({
           uTime: { value: 0, type: 'f32' },
           uChroma: { value: 0, type: 'f32' },
@@ -283,6 +296,10 @@ export class WebGLPostFX {
           uStage: { value: new Float32Array([W, H]), type: 'vec2<f32>' },
           uWave: { value: new Float32Array([0.5, 0.5, 0]), type: 'vec3<f32>' },
           uPlayerMask: { value: new Float32Array([0.5, 0.5, 0.032]), type: 'vec3<f32>' },
+          uGelHi: { value: new Float32Array(3), type: 'vec3<f32>' },
+          uGelMid: { value: new Float32Array(3), type: 'vec3<f32>' },
+          uGelDeep: { value: new Float32Array(3), type: 'vec3<f32>' },
+          uGelLine: { value: new Float32Array(3), type: 'vec3<f32>' },
           uLightCount: { value: 0, type: 'f32' },
           uLightPos: { value: this.lightPosData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
           uLightCol: { value: this.lightColData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
@@ -307,9 +324,11 @@ export class WebGLPostFX {
     this.quad?.shader?.destroy();
     this.quad?.destroy();
     this.chain?.destroy();
+    this.goo?.destroy();
     const scene = this.sceneSource!;
     const shadow = this.shadowSource!;
     this.chain = new BloomChain(scene);
+    this.goo = new GooPass(this.gooSource!);
     const shader = new Shader({
       glProgram: GlProgram.from({ vertex: quadVertex(true), fragment: FRAGMENT, name: 'abyssal-light', preferredFragmentPrecision: 'highp' }),
       resources: {
@@ -320,6 +339,8 @@ export class WebGLPostFX {
         uBloomTexSampler: this.chain.output.source.style,
         uShadowTex: shadow,
         uShadowTexSampler: shadow.style,
+        uGoo: this.goo.output.source,
+        uGooSampler: this.goo.output.source.style,
       },
     });
     this.quad = new Mesh({ geometry: quadGeometry, shader });
@@ -339,10 +360,23 @@ export class WebGLPostFX {
     this.renderer.resize(W, H, resolution);
     if (!reshaped) return;
     this.shadowSource!.resize(W / 2, H / 2, 1);
+    this.gooSource!.resize(this.gooSource!.resource.width, this.gooSource!.resource.height, 1);
     const size = (this.uniforms!.uniforms as { uStage: Float32Array }).uStage;
     size[0] = W;
     size[1] = H;
     this.build();
+  }
+
+  /** The colour of the slime. */
+  tint(gel: GelPalette): void {
+    if (!this.uniforms || this.gelShown === gel.hi) return;
+    this.gelShown = gel.hi;
+    const u = this.uniforms.uniforms as Record<string, Float32Array>;
+    const set = (name: string, hex: string) => rgbOf(hex).forEach((v, i) => (u[name][i] = v / 255));
+    set('uGelHi', gel.hi);
+    set('uGelMid', gel.mid);
+    set('uGelDeep', gel.deep);
+    set('uGelLine', gel.outline);
   }
 
   present(
@@ -367,6 +401,7 @@ export class WebGLPostFX {
 
     this.sceneSource.update();
     this.shadowSource.update();
+    this.gooSource!.update();
 
     const u = this.uniforms.uniforms as any;
     u.uTime = time;
@@ -404,6 +439,7 @@ export class WebGLPostFX {
 
     this.uniforms.update();
     if (this.bloom > 0.01) this.chain?.render(this.renderer);
+    this.goo?.render(this.renderer);
     this.renderer.render({ container: this.quad });
   }
 }

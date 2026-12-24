@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { GOLD, SHARDS } from '../../rpg/Economy';
@@ -10,6 +11,7 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { ENEMY_INFO, type Enemy } from '../../world/Entities';
 import { MATTER } from '../../world/Foes';
+import { softness } from './Ammo';
 import type { GameSimulation } from '../GameSimulation';
 import { updateWreck } from '../boss/Defeat';
 import { updateFight } from '../boss/Fight';
@@ -55,7 +57,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       if (dist < p.r + e.r && p.vy > 20) {
         headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: 1.05 });
         rpg.addPlasma(30);
-        fx.spawnText(e.x, e.y - 34, `${Math.round(stats.stompDmg * 1.7)} skada`, '#38e8ff', 16);
+        fx.spawnText(e.x, e.y - 34, tr`${Math.round(stats.stompDmg * 1.7)} skada`, '#38e8ff', 16);
       }
       continue;
     }
@@ -169,7 +171,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
     if (dist < p.r + e.r) {
       if (e.type === 'leech' && !e.latched && p.dashTimer <= 0 && p.vy <= 30) {
         e.latched = true;
-        fx.spawnText(p.x, p.y - 28, 'Dasha för att lossna', '#c074ff', 15);
+        fx.spawnText(p.x, p.y - 28, tr`Dasha för att lossna`, '#c074ff', 15);
         continue;
       }
 
@@ -183,7 +185,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         achievements.unlock('ach_parasite');
         sfx.playRipperSurgery();
         fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-        fx.spawnText(p.x, p.y - 36, 'Kapad', '#ff3358', 19);
+        fx.spawnText(p.x, p.y - 36, tr`Kapad`, '#ff3358', 19);
         continue;
       }
 
@@ -205,14 +207,14 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         throwUp(sim, stats.jumpVel * 0.85);
         sfx.playArmorClang(e.x);
         fx.spawnParticles(e.x, e.y - 14, 10, '#38e8ff', 190, 3.5, 300);
-        fx.spawnText(e.x, e.y - 32, 'Pansar: skjut eller vält den', '#38e8ff', 14);
+        fx.spawnText(e.x, e.y - 32, tr`Pansar: skjut eller vält den`, '#38e8ff', 14);
         continue;
       }
 
       if (!isStomp && e.type === 'mech' && Math.sign(p.x - e.x) === Math.sign(e.vx) && !p.meteorSlamActive) {
         sfx.playArmorClang(e.x);
         p.vx = Math.sign(p.x - e.x) * 320;
-        fx.spawnText(e.x, e.y - 30, 'Sköld: ta den bakifrån', '#38e8ff', 14);
+        fx.spawnText(e.x, e.y - 30, tr`Sköld: ta den bakifrån`, '#38e8ff', 14);
         continue;
       }
 
@@ -223,9 +225,9 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         const timedFlip = hit.grade >= 2;
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
-        e.hp -= stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 : 1) * (droneParry ? 2.5 : 1);
+        e.hp -= softness(e) * stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
-        if (droneParry) fx.spawnText(e.x, e.y - 62, 'Parerat', '#fde047', 20);
+        if (droneParry) fx.spawnText(e.x, e.y - 62, tr`Parerat`, '#fde047', 20);
 
         if (sw.wetwareKind === 'mitosis' && timedFlip) spawnMitosisClone(sim);
         if (timedFlip && (sw.hasSandevistan || saveStore.data.selectedClass === 'chronozero')) {
@@ -274,7 +276,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   if (e.dead) return;
   if (e.isHoloDummy) {
     e.hp = 9999;
-    fx.spawnText(e.x, e.y - 26, 'Träff', '#38e8ff', 15);
+    fx.spawnText(e.x, e.y - 26, tr`Träff`, '#38e8ff', 15);
     return;
   }
   e.dead = true;

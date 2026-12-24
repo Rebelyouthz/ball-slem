@@ -1,4 +1,6 @@
+import { tr } from '../../i18n';
 import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/Entities';
+import { coinGlint, drawCoin } from '../Coin';
 import { drawGlow, flicker, glowSprite } from '../GlowSprites';
 import { BAKE, drawSign, drawStamp, drawStanding, worldArt, WorldPicture } from './WorldArt';
 
@@ -9,11 +11,11 @@ const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: strin
   chrono: { art: 'pk_chrono', size: 42, glow: '#c074ff' },
   shield: { art: 'pk_shield', size: 44, glow: '#38e8ff' },
   shard: { art: 'cur_shards', size: 42, glow: '#2ef79f' },
-  gold: { art: 'cur_gold', size: 32, glow: '#ffcb52' },
+  gold: { art: 'cur_gold', size: 27, glow: '#ffcb52' },
   key: { art: 'cur_key', size: 46, glow: '#ffcb52' },
 };
 
-const CHESTS = {
+export const CHESTS = {
   chest_wood: { open: 'chest_wood_open', glow: '#ffb04a', idle: 0.12 },
   chest_gold: { open: 'chest_gold_open', glow: '#ffcb52', idle: 0.42 },
   chest_cyber: { open: 'chest_cyber_open', glow: '#38e8ff', idle: 0.42 },
@@ -86,21 +88,22 @@ export class PropArt {
       const def = PICKUPS[pk.kind];
       const y = pk.y + (pk.fromY === undefined ? 0 : (pk.fromY - pk.y) * back) + Math.sin(time * 4.5 + pk.x) * 4;
       drawGlow(ctx, def.glow, x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
+      if (pk.kind === 'gold') {
+        // Thrown out of something it tumbles, and hanging in the air it turns slowly.
+        const fast = Math.min(1, Math.hypot(pk.vx ?? 0, pk.vy ?? 0) / 260);
+        const turn = time * (3.4 + fast * 9) + pk.x * 0.02 + (pk.anim ?? 0);
+        drawCoin(ctx, x, y, def.size, turn, fast * Math.sin(time * 7 + (pk.anim ?? 0)) * 0.8);
+        const glint = coinGlint(turn);
+        if (glint > 0.1) drawGlow(ctx, '#fffbe0', x - 5, y - 6, 15, glint);
+        continue;
+      }
       const s = worldArt.stamp(def.art, def.size);
       if (!s) continue;
       const w = s.width / BAKE;
       const h = s.height / BAKE;
-      if (pk.kind === 'gold') {
-        // A coin turning on its edge: narrow it, and let a glint pass when it faces us.
-        const turn = Math.cos(time * 5.2 + pk.x * 0.21);
-        const cw = Math.max(0.16, Math.abs(turn)) * w;
-        ctx.drawImage(s, x - cw / 2, y - h / 2, cw, h);
-        if (Math.abs(turn) > 0.94) drawGlow(ctx, '#ffffff', x - 5, y - 6, 11, (Math.abs(turn) - 0.94) * 14);
-      } else {
-        ctx.drawImage(s, x - w / 2, y - h / 2, w, h);
-        const wink = Math.sin(time * 2.3 + pk.x * 0.7);
-        if (wink > 0.9) drawGlow(ctx, '#ffffff', x - w * 0.18, y - h * 0.24, 13, (wink - 0.9) * 9);
-      }
+      ctx.drawImage(s, x - w / 2, y - h / 2, w, h);
+      const wink = Math.sin(time * 2.3 + pk.x * 0.7);
+      if (wink > 0.9) drawGlow(ctx, '#ffffff', x - w * 0.18, y - h * 0.24, 13, (wink - 0.9) * 9);
     }
   }
 
@@ -121,6 +124,22 @@ export class PropArt {
           }
           drawStanding(ctx, 'pr_tnt', 52, 0, FOOT);
           drawGlow(ctx, '#ffc247', 1, -FOOT - 8, pr.lit ? 20 : 11, 0.5 + 0.5 * flicker(time * 3, pr.x));
+          break;
+        }
+        case 'remains': {
+          // It still breathes, a little.
+          const b = 1 + 0.045 * Math.sin(time * 2.4);
+          drawGlow(ctx, '#2ef79f', 0, 0, 76, 0.4 + 0.12 * Math.sin(time * 2.4));
+          drawGlow(ctx, '#ffcb52', 0, -14, 34, 0.35 + 0.15 * Math.sin(time * 5));
+          ctx.save();
+          ctx.translate(0, FOOT);
+          ctx.scale(2 - b, b);
+          drawStanding(ctx, 'st_remains', 74, 0, 0);
+          ctx.restore();
+          for (let i = 0; i < 3; i++) {
+            const wink = Math.sin(time * 3.1 + i * 2.1);
+            if (wink > 0.8) drawGlow(ctx, '#fff3c4', (i - 1) * 15, -8 - (i % 2) * 7, 12, (wink - 0.8) * 4.5);
+          }
           break;
         }
         case 'crystal':
@@ -180,7 +199,7 @@ export class PropArt {
     } else if (type !== 'chest_wood') {
       const need = type === 'chest_mythic' ? 2 : 1;
       const ok = keys >= need;
-      if (!pr.free) drawSign(ctx, ok ? 'Öppna' : need > 1 ? `${need} nycklar` : 'Nyckel', ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
+      if (!pr.free) drawSign(ctx, ok ? tr`Öppna` : need > 1 ? tr`${need} nycklar` : tr`Nyckel`, ok ? '#7dffc6' : '#ffdc8a', 0, -46 + Math.sin(time * 6) * 2.5);
     }
   }
 }

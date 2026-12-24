@@ -1,0 +1,91 @@
+/* The first question of all: which language. */
+#language {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: max(1rem, env(safe-area-inset-top)) 1.2rem max(1rem, env(safe-area-inset-bottom));
+  overflow: auto;
+  color: #eafff6;
+  background:
+    radial-gradient(55% 38% at 50% 40%, rgb(46 247 159 / 0.2), transparent),
+    radial-gradient(90% 40% at 50% 108%, rgb(46 247 159 / 0.14), transparent),
+    #04080a;
+}
+#language[open] {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1.6rem;
+}
+#language img {
+  width: min(58vmin, 21rem);
+  height: auto;
+  filter: drop-shadow(0 1rem 1.4rem rgb(0 0 0 / 0.55));
+}
+.language__choices {
+  display: grid;
+  align-self: center;
+  grid-template-columns: repeat(2, minmax(0, max(13rem, 170px)));
+  gap: 0.9rem;
+}
+.language__choices button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  min-height: max(5.6rem, 76px);
+  padding: 0.9rem 1.8rem 1rem;
+  border-radius: 1.5rem 1.7rem 1.4rem 1.8rem;
+  color: inherit;
+  background: linear-gradient(180deg, #1b2c35, #0d171c);
+  box-shadow: inset 0 0 0 2px rgb(150 200 190 / 0.25), 0 0.5rem 1.2rem rgb(0 0 0 / 0.5);
+}
+.language__choices small {
+  font: 700 max(1.05rem, 15px)/1 var(--font-body);
+  color: #8ff5c8;
+}
+.language__choices b {
+  font: 900 max(1.8rem, 25px)/1 var(--font-display);
+}
+.language__choices button:hover,
+.language__choices button:focus {
+  outline: none;
+  color: #03150d;
+  background: linear-gradient(180deg, #86ffcb, #27cf86);
+  box-shadow: inset 0 0.18rem 0 rgb(255 255 255 / 0.6), 0 0 2rem rgb(46 247 159 / 0.35);
+}
+.language__choices button:is(:hover, :focus) small {
+  color: #0a4a30;
+}
+.language__choices button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+/* A phone that lies down. */
+@media (max-height: 520px) and (min-aspect-ratio: 1) {
+  #language[open] {
+    grid-auto-flow: column;
+    gap: 2rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #language {
+    transition: opacity 0.25s;
+  }
+  #language.is-leaving {
+    opacity: 0;
+  }
+  #language img {
+    transform-origin: 50% 90%;
+    animation: language-breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes language-breathe {
+    50% { scale: 1.035 0.965; }
+  }
+}

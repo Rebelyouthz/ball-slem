@@ -2,6 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
@@ -13,19 +14,41 @@ import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
 import { shootDevice } from '../boss/Devices';
 import { damageBoss } from '../boss/Fight';
+import { infect, softness, tickAmmo } from './Ammo';
 import { damagePlayer } from './Damage';
 import { killEnemy } from './Enemies';
 import { throwUp } from './HeadBounce';
 import { trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { addFever, awardGold, gainXP } from './Rewards';
-import type { Stats } from './Types';
+import type { Enemy } from '../../world/Entities';
+import type { Projectile, Stats } from './Types';
 import { fireChainLightning } from './Weapons';
 import { hasFilm, heartHeal } from '../../rpg/Vitality';
+
+/** Off an enemy and on to the next one, or just up and away when there is none. */
+function glance(sim: GameSimulation, pj: Projectile): void {
+  const speed = Math.hypot(pj.vx, pj.vy);
+  let best: Enemy | null = null;
+  let least = 300;
+  for (const e of sim.enemies) {
+    if (e.dead || e === pj.last) continue;
+    const d = Math.hypot(e.x - pj.x, e.y - pj.y);
+    if (d >= least) continue;
+    least = d;
+    best = e;
+  }
+  if (best && least > 1) {
+    pj.vx = ((best.x - pj.x) / least) * speed;
+    pj.vy = ((best.y - pj.y) / least) * speed;
+  } else pj.vy *= -1;
+  pj.life = Math.max(pj.life, 0.5);
+}
 
 export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
   const jumpHeld = input.isHeld('jump');
+  tickAmmo(sim, wDt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
     const pj = sim.projectiles[i];
@@ -100,6 +123,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       if (pj.fromPlayer) tryCrackSecretWall(sim, pj.x < W / 2 ? 'L' : 'R', pj.y);
       if (pj.bounces > 0) {
         pj.bounces--;
+        pj.last = undefined;
         pj.vx *= -1;
         pj.x = Math.max(SHAFT_L + pj.r, Math.min(SHAFT_R - pj.r, pj.x));
       } else {
@@ -111,17 +135,18 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     if (pj.fromPlayer) {
       let hit = false;
       for (const e of sim.enemies) {
-        if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
+        if (!e.dead && e !== pj.last && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
           // Riot Mech blocks front pellets unless Graviton/Saw/flanked.
-          if (e.type === 'mech' && pj.kind === 'pellet' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
+          if (e.type === 'mech' && pj.kind === 'pellet' && pj.ammo !== 'mod_acid' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
             sfx.playArmorClang(e.x);
             fx.spawnParticles(pj.x, pj.y, 6, '#38e8ff', 165, 2.8, 220);
-            fx.spawnText(e.x, e.y - 26, 'Sköld', '#38e8ff', 12);
+            fx.spawnText(e.x, e.y - 26, tr`Sköld`, '#38e8ff', 12);
             hit = true;
             break;
           }
           const wasHighDmg = pj.dmg >= stats.weaponDmg * 1.45;
-          e.hp -= pj.dmg;
+          const bite = pj.dmg * softness(e);
+          e.hp -= bite;
           e.hurtTimer = 0.18;
           if (e.plat) {
             e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
@@ -134,23 +159,34 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             fx.spawnText(
               e.x + (Math.random() - 0.5) * 14,
               e.y - 24,
-              `${Math.round(pj.dmg)}`,
+              `${Math.round(bite)}`,
               wasHighDmg ? '#fde047' : '#f8fafc',
               wasHighDmg ? 14 : 12
             );
           }
+          infect(sim, e, pj.ammo, pj.dmg, pj.x, pj.y, hitAng);
           if (e.hp <= 0) killEnemy(sim, e, false);
+          if (pj.pierce && pj.kind !== 'graviton') {
+            // Straight on, with less force. What it bounces off comes after that.
+            pj.pierce--;
+            pj.last = e;
+            pj.dmg *= 0.8;
+            break;
+          }
           if (pj.kind !== 'graviton' && pj.bounces <= 0) {
             hit = true;
             break;
           } else if (pj.bounces > 0) {
             pj.bounces--;
-            pj.vy *= -1;
+            pj.last = e;
+            glance(sim, pj);
+            break;
           }
         }
       }
-      if (!hit && sim.activeBoss && Math.hypot(sim.activeBoss.x - pj.x, sim.activeBoss.y - pj.y) < sim.activeBoss.r + pj.r) {
+      if (!hit && sim.activeBoss && !(pj.shard && pj.last === sim.activeBoss) && Math.hypot(sim.activeBoss.x - pj.x, sim.activeBoss.y - pj.y) < sim.activeBoss.r + pj.r) {
         damageBoss(sim, pj.dmg);
+        if (pj.kind !== 'graviton' && sim.activeBoss) infect(sim, sim.activeBoss, pj.ammo, pj.dmg, pj.x, pj.y, Math.atan2(-pj.vy, -pj.vx));
         if (pj.kind !== 'graviton') hit = true;
       }
       if (!hit && shootDevice(sim, pj.x, pj.y, pj.r)) hit = true;
@@ -183,10 +219,10 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           sim.comboTimer = stats.comboDur;
           sfx.playCrystalBreak(pj.x);
           fx.spawnParticles(pj.x, pj.y, 12, '#67e8f9', 200, 4, 300);
-          fx.spawnText(pj.x, pj.y - 24, `Isstuds x${sim.combo}`, '#67e8f9', 16);
+          fx.spawnText(pj.x, pj.y - 24, tr`Isstuds x${sim.combo}`, '#67e8f9', 16);
           sim.projectiles.splice(i, 1);
         } else {
-          damagePlayer(sim, pj.dmg, -190, { by: 'Ett skott' });
+          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott` });
           sim.projectiles.splice(i, 1);
         }
       }
@@ -237,7 +273,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         cam.kickZoom(1.04);
         fx.spawnShockwave(pk.x, pk.y, '#fde047', 95);
         fx.spawnParticles(pk.x, pk.y, 14, '#fde047', 200, 4.0, 180, false, null, Math.PI * 2, true);
-        fx.spawnText(pk.x, pk.y - 22, '+1 nyckel', '#fde047', 17);
+        fx.spawnText(pk.x, pk.y - 22, tr`+1 nyckel`, '#fde047', 17);
       } else if (pk.kind === 'gem') {
         const amt = Math.max(1, Math.round(1 * stats.gemMult));
         rpg.gems += amt;
@@ -260,25 +296,25 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         saveStore.addCoreShards(amt);
         rpg.gems += 6;
         sfx.playCrystalBreak(pk.x);
-        fx.spawnText(pk.x, pk.y - 18, amt > 1 ? `+${amt} skärvor` : '+1 skärva', '#c074ff', 16);
+        fx.spawnText(pk.x, pk.y - 18, amt > 1 ? tr`+${amt} skärvor` : tr`+1 skärva`, '#c074ff', 16);
       } else if (pk.kind === 'heal') {
         const mends = !hasFilm(rpg.hp);
         const gain = heartHeal(rpg.hp);
         rpg.heal(gain);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 16, mends ? `Hinnan är hel, +${gain} HP` : `+${gain} HP`, '#fb7185', 16);
+        fx.spawnText(pk.x, pk.y - 16, mends ? tr`Hinnan är hel, +${gain} HP` : `+${gain} HP`, '#fb7185', 16);
         if (mends) fx.spawnShockwave(p.x, p.y, '#7dffcf', 110, 0.3);
       } else if (pk.kind === 'chrono') {
         p.chronoFieldTimer = 3.2;
         rpg.addPlasma(45);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 18, 'Slowmotion', '#fbbf24', 16);
+        fx.spawnText(pk.x, pk.y - 18, tr`Slowmotion`, '#fbbf24', 16);
       } else if (pk.kind === 'shield') {
         p.mirrorShieldCd = 0;
         p.invulnTimer = Math.max(p.invulnTimer, 2.5);
         rpg.addPlasma(40);
         sfx.playSkillUnlock();
-        fx.spawnText(pk.x, pk.y - 18, 'Sköld laddad', '#e879f9', 16);
+        fx.spawnText(pk.x, pk.y - 18, tr`Sköld laddad`, '#e879f9', 16);
       }
       sim.pickups.splice(i, 1);
       bus.emit('hud:dirty', undefined);

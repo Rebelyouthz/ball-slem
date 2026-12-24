@@ -3,6 +3,7 @@ import { letGo, stepSwing, Swinger, throwLine } from '../src/game/Swing';
 import { TRICKS } from '../src/game/Tricks';
 import { MOODS, Mood, VexFace } from '../src/rendering/vex/Face';
 import { IdleLife } from '../src/rendering/vex/Idle';
+import { faceOf } from '../src/rendering/vex/pickMood';
 import { easeTrick, VexPose } from '../src/rendering/vex/Pose';
 
 const DT = 1 / 120;
@@ -18,6 +19,14 @@ describe('face', () => {
         expect(Math.abs(face.value('eye'))).toBeLessThan(1.6);
       }
     }
+  });
+});
+
+describe('faces for moves', () => {
+  it('gives the moves many different ones', () => {
+    const seen = new Set(TRICKS.map(faceOf));
+    expect(seen.size).toBeGreaterThan(9);
+    for (const m of seen) expect(MOODS[m], m).toBeDefined();
   });
 });
 
@@ -56,6 +65,7 @@ describe('pose', () => {
       expect(easeTrick(ease, 1)).toBeCloseTo(1);
       for (let t = 0; t < 1; t += 0.01) expect(easeTrick(ease, t + 0.01)).toBeGreaterThanOrEqual(easeTrick(ease, t));
     }
+    expect([0, 0.5, 1].map((t) => Math.round(easeTrick('there', t) * 1000) / 1000)).toEqual([0, 1, 0]);
     const pose = new VexPose();
     const s = { x: 600, y: 400, vx: 0, vy: 0, onGround: false, grappleActive: false, grappleX: 0, grappleY: 0, trickDir: -1 };
     for (const trick of TRICKS) {

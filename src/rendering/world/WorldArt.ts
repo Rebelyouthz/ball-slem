@@ -41,6 +41,7 @@ const SHARED = [
   'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics',
   'chest_wood', 'chest_gold', 'chest_cyber', 'chest_mythic',
   'chest_wood_open', 'chest_gold_open', 'chest_cyber_open', 'chest_mythic_open',
+  'pk_clinic', 'pk_forge', 'pk_genelab', 'pk_mast', 'pk_refinery', 'pk_pods', 'pk_vault',
 ] as const;
 
 const WORLD = [
@@ -54,7 +55,7 @@ const WORLD = [
   'gear', 'sd_door', 'sd_hook', 'sd_tube', 'zone-tunnel', 'zone-surface',
   'hs_clinic', 'hs_forge', 'hs_genelab', 'hs_pods', 'hs_radio', 'hs_refinery', 'hs_vault', 'hs_tower', 'hs_lift',
   'nb_kaelen', 'nb_ripper', 'nb_smith', 'nb_radio', 'nb_engineer',
-  'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code',
+  'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code', 'st_remains', 'st_memory',
   'pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5',
 ] as const;
 

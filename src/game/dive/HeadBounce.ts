@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
@@ -10,6 +11,7 @@ import { GRAVITY, HOP_SPEED, throwSpeed, type Ride } from '../Gravity';
 import { roofOf } from '../side/Tunnel';
 import { GRADES, Grade, gradeHit } from '../Timing';
 import type { TrickResult } from '../Tricks';
+import { payTricks } from './AirTricks';
 import { feel, impulseSquish, trick } from './Moves';
 import { addFever, checkComboMilestones } from './Rewards';
 import { burstRing } from './Slime';
@@ -70,17 +72,18 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   const g = GRADES[grade];
   const timed = grade >= 2;
 
-  p.doubleJumpsLeft = stats.hasDoubleJump ? 1 : 0;
+  p.airLeft = stats.airJumps;
   p.meteorSlamActive = false;
-  p.wallKicked = false;
+  p.kicks = 0;
   p.jumpBuffer = 0;
   p.onGround = false;
   p.invulnTimer = Math.max(p.invulnTimer, head.big ? 0.42 : 0.25);
 
+  payTricks(sim);
   const move = trick(sim, timed ? 'perfect' : 'stomp', timed, g.climb);
   const row = sim.tricks.climb;
   // Every head in a row throws a little higher, so there is air for the bigger flips.
-  throwUp(sim, stats.jumpVel * g.up * head.spring * (1 + Math.min(8, row - 1) * 0.025));
+  throwUp(sim, stats.jumpVel * g.up * head.spring * (timed ? stats.perks.spring : 1) * (1 + Math.min(8, row - 1) * 0.025));
 
   saveStore.data.totalFlips = (saveStore.data.totalFlips || 0) + 1;
   sim.combo += g.combo;
@@ -116,7 +119,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
     cam.triggerShockwave(head.x, top);
   }
   const name = move ? move.trick.name : g.name;
-  const said = grade === 3 ? `Klockren ${name}` : name;
+  const said = grade === 3 ? tr`Klockren ${name}` : name;
   fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
 
   result.grade = grade;

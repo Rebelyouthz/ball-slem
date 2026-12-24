@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { tilts } from '../../world/Ground';
@@ -56,7 +57,7 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
       if (e.dead || e.plat !== pl || Math.abs(e.x - p.x) > e.r + 34) continue;
       e.flippedTimer = 3.2;
       e.vy = -190;
-      fx.spawnText(e.x, e.y - 26, 'Underifrån', '#38e8ff', 14);
+      fx.spawnText(e.x, e.y - 26, tr`Underifrån`, '#38e8ff', 14);
     }
     return;
   }

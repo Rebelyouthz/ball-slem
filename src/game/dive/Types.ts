@@ -1,3 +1,4 @@
+import type { ModId } from '../../rpg/catalog/WeaponMods';
 import { rpg } from '../../rpg/Progression';
 import type { Moves } from '../../world/Entities';
 
@@ -13,6 +14,13 @@ export interface Projectile extends Moves {
   fromPlayer: boolean;
   kind: 'pellet' | 'smart' | 'graviton' | 'saw' | 'cryo' | 'laser_orb';
   bounces: number;
+  /** What it bounced off last, so it does not hit the same one again. */
+  last?: unknown;
+  /** Enemies it still goes through. */
+  pierce?: number;
+  /** What it is loaded with, and whether it is a splinter of another shot. */
+  ammo?: ModId;
+  shard?: boolean;
 }
 
 export interface RailBeam {

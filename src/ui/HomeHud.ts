@@ -1,35 +1,37 @@
 import type { GameSimulation } from '../game/GameSimulation';
+import { signUp } from '../game/home/Guide';
 import type { Spot } from '../game/home/Home';
+import { tr } from '../i18n';
 import { input } from '../input/InputManager';
+import { growthOffer } from '../rpg/Growth';
 import { saveStore } from '../rpg/SaveStore';
 import { liftStop } from '../rpg/Lift';
+import { packable, packedNow, packRoom } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
 import { PEOPLE } from '../rpg/catalog/Story';
-import { houseOpen, storyStep } from '../rpg/Story';
+import { houseOpen, storyHouse, storyStep } from '../rpg/Story';
 import { storyRewards } from '../rpg/StoryAndRewards';
 import { art } from './Art';
-import { badge, key, num } from './html';
-import { icon, IconName } from './Icons';
+import type { Deed, DeedButton } from './DeedButton';
+import { badge, num } from './html';
+import { icon } from './Icons';
 import { buildingOffer } from './LabEconomy';
-
-interface Deed {
-  verb: string;
-  name: string;
-  icon: IconName;
-  color: string;
-}
 
 /** What the button does at a spot. */
 function deedAt(s: Spot, caller: boolean): Deed {
-  if (s.kind === 'person') return { verb: caller ? 'Prata' : 'Småprata', name: PEOPLE[s.who].name, icon: 'talk', color: PEOPLE[s.who].color };
-  if (s.kind === 'lift') return { verb: 'Ta hissen', name: `Ner till ${num(liftStop()?.depth ?? 0)} m`, icon: 'down', color: '#7dffc6' };
-  if (s.kind === 'board') return { verb: 'Läs', name: 'Anslagstavlan', icon: 'quest', color: '#ffd59a' };
+  if (s.kind === 'person') return { verb: caller ? tr`Prata` : tr`Småprata`, tap: tr`prata`, name: PEOPLE[s.who].name, icon: 'talk', color: PEOPLE[s.who].color };
+  if (s.kind === 'lift') return { verb: tr`Ta hissen`, tap: tr`åka hiss`, name: tr`Ner till ${num(liftStop()?.depth ?? 0)} m`, icon: 'down', color: '#7dffc6' };
+  if (s.kind === 'board') return { verb: tr`Läs`, tap: tr`läsa`, name: tr`Anslagstavlan`, icon: 'quest', color: '#ffd59a', extra: badge(storyRewards.countTotalUnclaimedRewards()) };
+  if (s.kind === 'daily') return { verb: tr`Öppna`, tap: tr`öppna`, name: tr`Kista, dag ${storyRewards.nextLoginDay()?.day ?? 1} av 7`, icon: 'calendar', color: '#ffcb52' };
+  if (s.kind === 'crate') return { verb: tr`Packa`, tap: tr`packa`, name: tr`Packlådan`, icon: 'down', color: '#7dffc6', extra: badge(Math.max(0, Math.min(packRoom(), packable().length) - packedNow().length)) };
   const b = buildingDef(s.id);
-  if (!houseOpen(b.id)) return { verb: 'Låst', name: b.name, icon: 'lock', color: '#8da2ab' };
+  if (!houseOpen(b.id)) return { verb: tr`Låst`, tap: tr`titta`, name: b.name, icon: 'lock', color: '#8da2ab' };
   const level = saveStore.getBuildingLevel(b.id);
-  if (!level) return { verb: 'Bygg', name: b.name, icon: 'hammer', color: b.color };
-  return { verb: b.room ? 'Gå in' : 'Titta', name: b.name, icon: b.icon, color: b.color };
+  if (!level) return { verb: tr`Bygg`, tap: tr`bygga`, name: b.name, icon: 'hammer', color: b.color };
+  return { verb: b.room ? tr`Gå in` : tr`Titta`, tap: b.room ? tr`gå in` : tr`titta`, name: b.name, icon: b.icon, color: b.color };
 }
+
+const priceOf = (s: Spot, d: Deed): number => (s.kind === 'lift' ? liftStop()?.fare : s.kind === 'house' && d.verb === tr`Bygg` ? buildingOffer(s.id).price?.gold : 0) ?? 0;
 
 /** What is on the screen at home: the purse, what to do next, and one button for whatever is close. */
 export class HomeHud {
@@ -37,15 +39,14 @@ export class HomeHud {
   private ref: Record<string, HTMLElement> = {};
   private last: Record<string, string> = {};
 
-  constructor(private sim: GameSimulation) {
+  constructor(private sim: GameSimulation, private deed: DeedButton) {
     this.root.innerHTML = `
       <section class="home-goal"><span data-ref="goalIcon"></span><p><small data-ref="goalHead"></small><b data-ref="goal"></b></p></section>
       <section class="home-purse">
-        <span title="Guld">${art('cur_gold')}<b class="num" data-ref="gold"></b></span>
-        <span title="Kärnskärvor">${art('cur_shards')}<b class="num" data-ref="shards"></b></span>
-        <button type="button" class="hud-pause" data-act="menu" aria-label="Till startskärmen">${art('btn_pause')}</button>
-      </section>
-      <button type="button" class="home-deed" data-act="use" data-ref="deed" hidden></button>`;
+        <span title="${tr`Guld`}">${art('cur_gold')}<b class="num" data-ref="gold"></b></span>
+        <span title="${tr`Kärnskärvor`}">${art('cur_shards')}<b class="num" data-ref="shards"></b></span>
+        <button type="button" class="hud-pause" data-act="menu" aria-label="${tr`Till startskärmen`}">${art('btn_pause')}</button>
+      </section>`;
     this.root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => (this.ref[el.dataset.ref!] = el));
     input.onDeviceChange(() => (this.last = {}));
   }
@@ -53,13 +54,13 @@ export class HomeHud {
   show(on: boolean): void {
     document.documentElement.classList.toggle('at-home', on);
     this.last = {};
+    this.deed.hide();
   }
 
-  private set(name: string, html: string): boolean {
-    if (this.last[name] === html) return false;
+  private set(name: string, html: string): void {
+    if (this.last[name] === html) return;
     this.last[name] = html;
     this.ref[name].innerHTML = html;
-    return true;
   }
 
   update(): void {
@@ -69,34 +70,37 @@ export class HomeHud {
     this.set('shards', num(saveStore.data.coreShards));
     this.goal();
 
-    const near = h.near;
-    const id = near ? `${near.kind}${near.kind === 'house' ? near.id : near.kind === 'person' ? near.who : ''}` : '';
-    this.ref.deed.hidden = !near;
-    if (!near) return;
+    const { near } = h;
+    // Whoever is talking has a bubble over the head already.
+    if (!near || (near.kind === 'person' && h.say?.who === near.who)) return this.deed.hide();
     const d = deedAt(near, near.kind === 'person' && near.who === h.caller);
-    const price = near.kind === 'lift' ? liftStop()?.fare : near.kind === 'house' && d.verb === 'Bygg' ? buildingOffer(near.id).price?.gold : 0;
-    const poor = !!price && saveStore.data.gold < price;
-    const extra = near.kind === 'board' ? badge(storyRewards.countTotalUnclaimedRewards()) : price ? `<span class="home-deed__cost num${poor ? ' is-poor' : ''}">${icon('coin')}${num(price)}</span>` : '';
-    this.ref.deed.style.setProperty('--accent', d.color);
-    if (this.set('deed', `${input.device === 'touch' ? icon(d.icon) : key('interact')}<span><small>${d.verb}</small><b>${d.name}</b></span>${extra}`) && this.last.spot !== id) {
-      this.last.spot = id;
-      this.ref.deed.classList.remove('is-new');
-      void this.ref.deed.offsetWidth;
-      this.ref.deed.classList.add('is-new');
-    }
+    const price = priceOf(near, d);
+    if (price) d.extra = `<span class="deed__cost num${saveStore.data.gold < price ? ' is-poor' : ''}">${icon('coin')}${num(price)}</span>`;
+    this.deed.show(`${near.kind}${near.kind === 'house' ? near.id : near.kind === 'person' ? near.who : ''}`, d, h.left + near.x, h.floor - signUp(near, h.caller));
   }
 
+  /** One thing to do next, always: somebody to talk to, a house to build, or a door to find. */
   private goal(): void {
     const { caller } = this.sim.home!;
     const step = storyStep();
-    if (caller) {
-      this.set('goalHead', 'Någon vill prata');
-      this.set('goal', `Gå till ${PEOPLE[caller].name}`);
-      this.set('goalIcon', icon('talk'));
-      return;
+    const house = storyHouse();
+    if (growthOffer()) {
+      this.say(tr`Kaelen har öppnat tanken`, tr`Välj vad som växer`, icon('dna'));
+    } else if (caller) {
+      this.say(tr`Någon vill prata`, tr`Gå till ${PEOPLE[caller].name}`, icon('talk'));
+    } else if (house) {
+      const b = buildingDef(house);
+      const cost = buildingOffer(house).price?.gold ?? 0;
+      const gold = Math.floor(saveStore.data.gold);
+      this.say(tr`Bygg ${b.name}`, gold >= cost ? tr`Guldet räcker, gå dit och bygg` : tr`${num(gold)} av ${num(cost)} guld`, icon('hammer'));
+    } else {
+      this.say(step ? step.title : tr`Randen är räddad`, step ? step.goal : tr`Hur djupt går schaktet?`, art(step?.door ? step.door.item : step ? 'record' : 'medal_gold', '', 'skull'));
     }
-    this.set('goalHead', step ? step.title : 'Randen är räddad');
-    this.set('goal', step ? step.goal : 'Hur djupt går schaktet?');
-    this.set('goalIcon', art(step?.door ? step.door.item : step ? 'record' : 'medal_gold', '', 'skull'));
+  }
+
+  private say(head: string, text: string, picture: string): void {
+    this.set('goalHead', head);
+    this.set('goal', text);
+    this.set('goalIcon', picture);
   }
 }

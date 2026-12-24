@@ -204,32 +204,42 @@ export class SlimeDrops {
     }
   }
 
-  /** `back`: seconds before the latest step that the picture shows. `lag`: how far things that scroll are drawn below. */
-  draw(ctx: CanvasRenderingContext2D, gel: GelPalette, back: number, bodyX: number, bodyY: number, jelly: JellyBody | null): void {
-    if (this.alive === 0 && !this.sOn.includes(1)) return;
+  /** Whether there is anything to draw. */
+  get any(): boolean {
+    return this.alive > 0 || this.sOn.includes(1);
+  }
+
+  /** Adds every drop, thread and strand to the current path, each `e` wider than it is. `back`: seconds before the latest step that the picture shows. */
+  shapes(ctx: CanvasRenderingContext2D, e: number, back: number, bodyX: number, bodyY: number, jelly: JellyBody | null): void {
     const { x, y, vx, vy, r, life, link, capacity } = this;
+    for (let i = 0; i < capacity; i++) {
+      if (life[i] <= 0) continue;
+      const px = x[i] - vx[i] * back;
+      const py = y[i] - vy[i] * back;
+      const size = r[i] * Math.min(1, life[i] * 5);
+      drop(ctx, px, py, size + e, vx[i], vy[i]);
+      const o = link[i];
+      if (o < 0 || life[o] <= 0) continue;
+      const ox = x[o] - vx[o] * back;
+      const oy = y[o] - vy[o] * back;
+      const far = Math.hypot(ox - px, oy - py);
+      if (far < 2) continue;
+      // Thick while they are close, a hair just before it breaks.
+      const thin = 1 - far / (5 + (r[i] + r[o]) * 3);
+      limb(ctx, px, py, size * 0.9 + e, ox, oy, r[o] * 0.9 + e, 0.4 + Math.min(size, r[o]) * Math.max(0, thin) * 1.1 + e);
+    }
+    if (jelly) for (let i = 0; i < STRANDS; i++) if (this.sOn[i]) this.drawStrand(ctx, i, e, bodyX, bodyY, jelly);
+  }
+
+  /** Painted straight on to the scene, for screens without a graphics card. */
+  draw(ctx: CanvasRenderingContext2D, gel: GelPalette, back: number, bodyX: number, bodyY: number, jelly: JellyBody | null): void {
+    if (!this.any) return;
+    const { x, y, vx, vy, r, life, capacity } = this;
     ctx.save();
     for (let pass = 0; pass < 2; pass++) {
-      const e = pass === 0 ? DARK : 0;
       ctx.fillStyle = pass === 0 ? gel.outline : gel.hi;
       ctx.beginPath();
-      for (let i = 0; i < capacity; i++) {
-        if (life[i] <= 0) continue;
-        const px = x[i] - vx[i] * back;
-        const py = y[i] - vy[i] * back;
-        const size = r[i] * Math.min(1, life[i] * 5);
-        drop(ctx, px, py, size + e, vx[i], vy[i]);
-        const o = link[i];
-        if (o < 0 || life[o] <= 0) continue;
-        const ox = x[o] - vx[o] * back;
-        const oy = y[o] - vy[o] * back;
-        const far = Math.hypot(ox - px, oy - py);
-        if (far < 2) continue;
-        // Thick while they are close, a hair just before it breaks.
-        const thin = 1 - far / (5 + (r[i] + r[o]) * 3);
-        limb(ctx, px, py, size * 0.9 + e, ox, oy, r[o] * 0.9 + e, 0.4 + Math.min(size, r[o]) * Math.max(0, thin) * 1.1 + e);
-      }
-      if (jelly) for (let i = 0; i < STRANDS; i++) if (this.sOn[i]) this.drawStrand(ctx, i, e, bodyX, bodyY, jelly);
+      this.shapes(ctx, pass === 0 ? DARK : 0, back, bodyX, bodyY, jelly);
       ctx.fill();
     }
     if (jelly) this.sheen(ctx, gel, bodyX, bodyY, jelly);

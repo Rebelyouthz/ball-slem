@@ -1,8 +1,13 @@
 import type { RewardShowcasePayload } from '../core/EventBus';
+import { listed, midway, tr } from '../i18n';
 import { achievements } from '../platform/Achievements';
 import { levelPrice } from '../rpg/Economy';
+import { type Fit, fitOf, modSlotOpen, ownsMod } from '../rpg/Mods';
+import { pack, packedNow, packRoom } from '../rpg/Pack';
 import { saveStore } from '../rpg/SaveStore';
-import { META_UPGRADES, MetaUpgradeDef } from '../rpg/catalog/MetaUpgrades';
+import { PaintDef, paintById, SkinDef, skinById } from '../rpg/catalog/Looks';
+import { MOD_SLOTS, modById, WEAPON_MODS, WeaponModDef } from '../rpg/catalog/WeaponMods';
+import { META_UPGRADES, MetaUpgradeDef, upgradeById } from '../rpg/catalog/MetaUpgrades';
 import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
 import { compareImplantStats, getClassStatLines } from '../rpg/StatLines';
 import { BuildingRoom, BUILDINGS, BuildingId } from '../rpg/Settlement';
@@ -50,26 +55,46 @@ function pay(p: Price): void {
 export function shortfall(p: Price): string {
   const gold = (p.gold ?? 0) - saveStore.data.gold;
   const shards = (p.shards ?? 0) - saveStore.data.coreShards;
-  if (gold > 0) return `Saknar ${gold} guld`;
-  if (shards > 0) return `Saknar ${shards} skärvor`;
+  if (gold > 0) return tr`Saknar ${gold} guld`;
+  if (shards > 0) return tr`Saknar ${shards} skärvor`;
   return '';
 }
 
 // ---------------------------------------------------------------- Genetics
 export function metaOffer(def: MetaUpgradeDef): Offer {
-  if (saveStore.getMetaLevel(def.id) >= def.maxLevel) return { action: 'none', label: 'Max', affordable: true };
+  if (saveStore.getMetaLevel(def.id) >= def.maxLevel) {
+    if (!def.mode) return { action: 'none', label: tr`Fullvuxen`, affordable: true };
+    return { action: 'equip', label: saveStore.modeOf(def.branch) === def.id ? tr`Stäng av` : tr`Slå på`, affordable: true };
+  }
+  if (!saveStore.metaOpen(def)) return { action: 'blocked', label: tr`Låst`, affordable: false };
   const price = { gold: saveStore.getMetaCost(def) };
-  return { action: 'upgrade', label: 'Köp', price, affordable: canPay(price) };
+  return { action: 'upgrade', label: def.mode ? tr`Lär dig` : saveStore.getMetaLevel(def.id) ? tr`Höj` : tr`Odla`, price, affordable: canPay(price) };
+}
+
+/** "Kräver Tjockare sula 1 och Marknära känsla 1", or nothing when it can grow. */
+export function metaMissing(def: MetaUpgradeDef): string {
+  const left = def.needs.filter(([id, level]) => saveStore.getMetaLevel(id) < level).map(([id, level]) => `${upgradeById(id)!.name}${upgradeById(id)!.maxLevel > 1 ? tr` nivå ${level}` : ''}`);
+  return left.length ? tr`Kräver ${listed(left)}` : '';
 }
 
 export function buyMeta(id: string): Outcome {
-  const def = META_UPGRADES.find((m) => m.id === id);
+  const def = upgradeById(id);
   if (!def) return fail('');
   const offer = metaOffer(def);
-  if (offer.action === 'none') return fail('Redan på högsta nivån');
+  if (offer.action === 'blocked') return fail(metaMissing(def));
+  if (offer.action === 'equip') {
+    const { modes } = saveStore.data;
+    if (saveStore.modeOf(def.branch) === def.id) delete modes[def.branch];
+    else modes[def.branch] = def.id;
+    saveStore.save();
+    return { ok: true };
+  }
+  if (offer.action === 'none') return fail(tr`Redan på högsta nivån`);
   if (!offer.affordable) return fail(shortfall(offer.price!));
   pay(offer.price!);
   saveStore.data.metaLevels[def.id] = saveStore.getMetaLevel(def.id) + 1;
+  // What was just learned is what somebody wants to try.
+  if (def.mode) saveStore.data.modes[def.branch] = def.id;
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   saveStore.save();
   return { ok: true };
@@ -90,18 +115,18 @@ function upgradePrice(def: ImplantDef): Price {
 }
 
 export function implantOffer(def: ImplantDef): Offer {
-  if (!slimeware.hasBlueprint(def.id)) return { action: 'blocked', label: 'Ritning saknas', affordable: false };
+  if (!slimeware.hasBlueprint(def.id)) return { action: 'blocked', label: tr`Ritning saknas`, affordable: false };
   const equipped = slimeware.equipped[def.slot] === def.id;
   if (equipped) {
-    if (def.chromeLoad === 0 && def.id !== 'wpn_pistol') return { action: 'none', label: 'Används', affordable: true };
-    if (slimeware.getLevel(def.id) >= IMPLANT_MAX_MK) return { action: 'none', label: 'Fulltrimmad', affordable: true };
+    if (def.chromeLoad === 0 && def.id !== 'wpn_pistol') return { action: 'none', label: tr`Används`, affordable: true };
+    if (slimeware.getLevel(def.id) >= IMPLANT_MAX_MK) return { action: 'none', label: tr`Fulltrimmad`, affordable: true };
     const price = upgradePrice(def);
-    return { action: 'upgrade', label: `Trimma till MK ${slimeware.getLevel(def.id) + 1}`, price, affordable: canPay(price) };
+    return { action: 'upgrade', label: tr`Trimma till MK ${slimeware.getLevel(def.id) + 1}`, price, affordable: canPay(price) };
   }
-  if (!slimeware.canEquip(def)) return { action: 'blocked', label: 'För tung belastning', affordable: false };
-  if (slimeware.unlocked.has(def.id)) return { action: 'equip', label: 'Utrusta', affordable: true };
+  if (!slimeware.canEquip(def)) return { action: 'blocked', label: tr`För tung belastning`, affordable: false };
+  if (slimeware.unlocked.has(def.id)) return { action: 'equip', label: tr`Utrusta`, affordable: true };
   const price = unlockPrice(def);
-  return { action: 'unlock', label: def.slot === 'weapon' ? 'Bygg vapnet' : 'Operera in', price, affordable: canPay(price) };
+  return { action: 'unlock', label: def.slot === 'weapon' ? tr`Bygg vapnet` : tr`Operera in`, price, affordable: canPay(price) };
 }
 
 export function useImplant(id: string): Outcome {
@@ -109,7 +134,7 @@ export function useImplant(id: string): Outcome {
   if (!def) return fail('');
   const offer = implantOffer(def);
   if (offer.action === 'blocked') {
-    return fail(offer.label === 'Ritning saknas' ? 'Hitta ritningen i en cyberkista eller hos en boss' : 'Över gränsen på 150 MW');
+    return fail(offer.label === tr`Ritning saknas` ? tr`Hitta ritningen i en cyberkista eller hos en boss` : tr`Över gränsen på 150 MW`);
   }
   if (offer.action === 'none') return fail(offer.label);
   if (offer.price && !offer.affordable) return fail(shortfall(offer.price));
@@ -127,9 +152,9 @@ export function useImplant(id: string): Outcome {
       return {
         ok: true,
         ceremony: {
-          category: 'Ny eldform',
-          title: mk === 5 ? 'Guldmagnum' : 'Dubbelpistol',
-          subtitle: mk === 5 ? 'Tre skott i varje salva' : 'Två skott i varje salva',
+          category: tr`Ny eldform`,
+          title: mk === 5 ? tr`Guldmagnum` : tr`Dubbelpistol`,
+          subtitle: mk === 5 ? tr`Tre skott i varje salva` : tr`Två skott i varje salva`,
           art: def.id,
           accentColor: mk === 5 ? '#ffcb52' : '#5fd9f5',
           tier: 'iconic',
@@ -152,9 +177,9 @@ export function useImplant(id: string): Outcome {
   return {
     ok: true,
     ceremony: {
-      category: def.slot === 'weapon' ? 'Nytt vapen' : 'Nytt implantat',
+      category: def.slot === 'weapon' ? tr`Nytt vapen` : tr`Nytt implantat`,
       title: def.name,
-      subtitle: `${RARITY_LABELS[def.rarity]}, ${SLOT_LABELS[def.slot].title.toLowerCase()}`,
+      subtitle: `${RARITY_LABELS[def.rarity]}, ${midway(SLOT_LABELS[def.slot].title)}`,
       art: def.id,
       accentColor: def.color,
       tier: def.rarity === 'iconic' ? 'iconic' : 'epic',
@@ -170,8 +195,8 @@ function unknownBlueprints(scope: ScanScope): ImplantDef[] {
 export function scanOffer(scope: ScanScope): Offer & { left: number } {
   const left = unknownBlueprints(scope).length;
   const price = { gold: SCAN_COST[scope] };
-  if (left === 0) return { action: 'none', label: 'Alla ritningar hittade', affordable: true, left };
-  return { action: 'unlock', label: 'Skanna fram en ritning', price, affordable: canPay(price), left };
+  if (left === 0) return { action: 'none', label: tr`Alla ritningar hittade`, affordable: true, left };
+  return { action: 'unlock', label: tr`Skanna fram en ritning`, price, affordable: canPay(price), left };
 }
 
 export function scanBlueprint(scope: ScanScope): Outcome {
@@ -186,9 +211,9 @@ export function scanBlueprint(scope: ScanScope): Outcome {
   return {
     ok: true,
     ceremony: {
-      category: 'Ny ritning',
+      category: tr`Ny ritning`,
       title: bp.name,
-      subtitle: scope === 'weapon' ? 'Kan nu byggas i vapensmedjan' : 'Kan nu opereras in hos ripperdoc',
+      subtitle: scope === 'weapon' ? tr`Kan nu byggas i vapensmedjan` : tr`Kan nu opereras in hos ripperdoc`,
       art: bp.id,
       accentColor: bp.color,
       tier: bp.rarity === 'iconic' ? 'iconic' : 'epic',
@@ -197,21 +222,104 @@ export function scanBlueprint(scope: ScanScope): Outcome {
   };
 }
 
+// ---------------------------------------------------------------- Parts, paint and colours
+export function modOffer(def: WeaponModDef): Offer {
+  const worn = fitOf(slimeware.equipped.weapon)[def.slot] === def.id;
+  if (ownsMod(def.id)) return { action: 'equip', label: worn ? tr`Ta av` : tr`Sätt på`, affordable: true };
+  if (!modSlotOpen(def.slot)) return { action: 'blocked', label: tr`Låst`, affordable: false };
+  const price = { shards: def.shards };
+  return { action: 'unlock', label: tr`Tillverka`, price, affordable: canPay(price) };
+}
+
+/** What sits on the weapon in the hand from now on. */
+function refit(change: Partial<Fit>): void {
+  const id = slimeware.equipped.weapon;
+  saveStore.data.fits[id] = { ...saveStore.data.fits[id], ...change };
+  saveStore.save();
+}
+
+export function useMod(id: string): Outcome {
+  const def = modById(id);
+  if (!def) return fail('');
+  const offer = modOffer(def);
+  if (offer.action === 'blocked') return fail(tr`Bygg ut vapensmedjan till nivå ${MOD_SLOTS.find((s) => s.id === def.slot)!.level}`);
+  if (offer.price) {
+    if (!offer.affordable) return fail(shortfall(offer.price));
+    pay(offer.price);
+    saveStore.data.mods.push(def.id);
+  }
+  refit({ [def.slot]: offer.label === tr`Ta av` ? undefined : def.id });
+  return { ok: true };
+}
+
+/** The look a weapon was made with, and the gel a species was born with: first on each shelf, and free. */
+export const FACTORY: PaintDef = { id: 'paint_none', name: tr`Fabriksnytt`, body: ['#080d12', '#26343f', '#526874', '#b4c7cf'], parts: ['#080c11', '#1a242d', '#34454f', '#8299a5'] };
+export const OWN_GEL: SkinDef = { id: 'skin_none', name: tr`Egen gel`, short: tr`Följer arten`, color: '#2ef79f', desc: tr`Färgen du föddes med.`, pattern: '' };
+
+function lookOffer(owned: boolean, on: boolean, gold: number | undefined): Offer {
+  if (on) return { action: 'none', label: tr`Används`, affordable: true };
+  if (owned) return { action: 'equip', label: tr`Använd`, affordable: true };
+  if (gold === undefined) return { action: 'blocked', label: tr`Går bara att vinna`, affordable: false };
+  return { action: 'unlock', label: tr`Köp`, price: { gold }, affordable: canPay({ gold }) };
+}
+
+export function paintOffer(def: PaintDef): Offer {
+  const on = (fitOf(slimeware.equipped.weapon).paint ?? FACTORY.id) === def.id;
+  return lookOffer(def.id === FACTORY.id || saveStore.data.paints.includes(def.id), on, def.gold);
+}
+
+export function usePaint(id: string): Outcome {
+  const def = id === FACTORY.id ? FACTORY : paintById(id);
+  if (!def) return fail('');
+  const offer = paintOffer(def);
+  if (offer.action === 'blocked') return fail(tr`Vinns: ${midway(def.from!)}`);
+  if (offer.action === 'none') return fail('');
+  if (offer.price) {
+    if (!offer.affordable) return fail(shortfall(offer.price));
+    pay(offer.price);
+    saveStore.data.paints.push(def.id);
+  }
+  refit({ paint: def.id === FACTORY.id ? undefined : def.id });
+  return { ok: true };
+}
+
+export function skinOffer(def: SkinDef): Offer {
+  const d = saveStore.data;
+  return lookOffer(def.id === OWN_GEL.id || d.skins.includes(def.id), (d.skin || OWN_GEL.id) === def.id, def.gold);
+}
+
+export function useSkin(id: string): Outcome {
+  const def = id === OWN_GEL.id ? OWN_GEL : skinById(id);
+  if (!def) return fail('');
+  const offer = skinOffer(def);
+  if (offer.action === 'blocked') return fail(tr`Vinns: ${midway(def.from!)}`);
+  if (offer.action === 'none') return fail('');
+  const d = saveStore.data;
+  if (offer.price) {
+    if (!offer.affordable) return fail(shortfall(offer.price));
+    pay(offer.price);
+    d.skins.push(def.id);
+  }
+  d.skin = def.id === OWN_GEL.id ? '' : def.id;
+  saveStore.save();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------- Species
 export function speciesOffer(def: SlimeClassDef): Offer {
   const d = saveStore.data;
-  if (d.selectedClass === def.id) return { action: 'none', label: 'Vald', affordable: true };
-  if (d.unlockedClasses.includes(def.id)) return { action: 'equip', label: 'Välj', affordable: true };
+  if (d.selectedClass === def.id) return { action: 'none', label: tr`Vald`, affordable: true };
+  if (d.unlockedClasses.includes(def.id)) return { action: 'equip', label: tr`Välj`, affordable: true };
   if (d.runsPlayed < def.minRuns || d.bestDepth < def.minDepth) {
     const left = def.minRuns - d.runsPlayed;
     return {
       action: 'blocked',
-      label: d.bestDepth < def.minDepth ? `Nå ${def.minDepth} m först` : `${left} dyk kvar`,
+      label: d.bestDepth < def.minDepth ? tr`Nå ${def.minDepth} m först` : tr`${left} dyk kvar`,
       affordable: false,
     };
   }
   const price = { shards: def.unlockShards };
-  return { action: 'unlock', label: 'Väck klonen', price, affordable: canPay(price) };
+  return { action: 'unlock', label: tr`Väck klonen`, price, affordable: canPay(price) };
 }
 
 export function useSpecies(id: string): Outcome {
@@ -231,7 +339,7 @@ export function useSpecies(id: string): Outcome {
   return {
     ok: true,
     ceremony: {
-      category: 'Ny art väckt',
+      category: tr`Ny art väckt`,
       title: def.name,
       subtitle: def.title,
       art: 'bld_pods',
@@ -244,19 +352,19 @@ export function useSpecies(id: string): Outcome {
 
 // ---------------------------------------------------------------- The base
 export function buildingOffer(id: BuildingId): Offer {
-  if (!houseOpen(id)) return { action: 'blocked', label: 'Låst', affordable: false };
+  if (!houseOpen(id)) return { action: 'blocked', label: tr`Låst`, affordable: false };
   const level = saveStore.getBuildingLevel(id);
   const cost = saveStore.getBuildingCost(id);
-  if (cost === null) return { action: 'none', label: 'Färdigbyggd', affordable: true };
+  if (cost === null) return { action: 'none', label: tr`Färdigbyggd`, affordable: true };
   const price = { gold: cost };
-  const label = saveStore.getBuildingDone(id) > 0 ? 'Bygg klart' : level === 0 ? 'Bygg' : `Bygg ut till nivå ${level + 1}`;
+  const label = saveStore.getBuildingDone(id) > 0 ? tr`Bygg klart` : level === 0 ? tr`Bygg` : tr`Bygg ut till nivå ${level + 1}`;
   return { action: 'upgrade', label, price, affordable: canPay(price) };
 }
 
 /** Not enough for the whole of it: what there is goes into the walls, so every dive leaves a mark. */
 export function layGold(id: BuildingId): Outcome {
-  if (!houseOpen(id)) return fail(stepOf(id)?.goal ?? 'Låst');
-  return saveStore.layGold(id) ? { ok: true } : fail('Inget guld kvar');
+  if (!houseOpen(id)) return fail(stepOf(id)?.goal ?? tr`Låst`);
+  return saveStore.layGold(id) ? { ok: true } : fail(tr`Inget guld kvar`);
 }
 
 export function build(id: BuildingId): Outcome {
@@ -265,6 +373,7 @@ export function build(id: BuildingId): Outcome {
   if (offer.action === 'none') return fail(offer.label);
   if (!offer.affordable) return fail(shortfall(offer.price!));
   if (!saveStore.upgradeBuilding(id)) return fail('');
+  if (saveStore.getBuildingLevel(id) === 1 && packedNow().length < packRoom()) pack(id);
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   return { ok: true };
 }
@@ -284,7 +393,7 @@ export function affordableCount(room: 'base' | 'meta' | 'armory' | 'ripper' | 'c
     case 'meta':
       return META_UPGRADES.filter((m) => can(metaOffer(m))).length;
     case 'armory':
-      return IMPLANT_CATALOG.filter((i) => i.slot === 'weapon' && can(implantOffer(i))).length;
+      return IMPLANT_CATALOG.filter((i) => i.slot === 'weapon' && can(implantOffer(i))).length + WEAPON_MODS.filter((m) => can(modOffer(m))).length;
     case 'ripper':
       return IMPLANT_CATALOG.filter((i) => i.slot !== 'weapon' && can(implantOffer(i))).length;
     case 'classes':

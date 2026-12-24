@@ -7,7 +7,7 @@ export const CELL = 8;
 const MOST_CELLS = 96;
 /** Thinner than this it does not move any more. */
 const FILM = 0.9;
-const THICKEST = 9;
+const THICKEST = 12;
 /** Cells with more grain than this grow a finger down the front. */
 const FINGER = 0.6;
 
@@ -39,11 +39,14 @@ export class SlimeSheet {
     this.run.fill(0);
     this.endAmount.fill(0);
     this.endRun.fill(0);
-    let last = 0;
+    // Fingers stand at uneven distances and never side by side, where they would only look like one wide one.
+    let next = 1 + Math.floor(this.random() * 2);
     for (let i = 0; i < this.n; i++) {
-      // Never two fingers side by side, they would only look like one wide one.
-      const g = last > FINGER ? this.random() * FINGER : this.random();
-      this.grain[i] = last = g;
+      const g = this.random();
+      if (i === next) {
+        this.grain[i] = FINGER + 0.02 + g * (1 - FINGER);
+        next += 2 + Math.floor(this.random() * this.random() * 7);
+      } else this.grain[i] = g * FINGER;
     }
     this.awake = 0;
     this.revision++;
@@ -107,12 +110,12 @@ export class SlimeSheet {
       const full = Math.max(0, h[i] - 1.3) * (0.4 + grain[i]) * 7.5;
       if (full > run[i]) {
         // Quick at first, then slower the thinner the thread gets.
-        const more = Math.min(30, full) - run[i];
+        const more = Math.min(12 + (grain[i] - FINGER) * 85, full) - run[i];
         const grow = Math.max(0, more) * 1.7 * dt;
         run[i] += grow;
         h[i] -= grow * 0.09;
       }
-      if (run[i] > 19 && h[i] > 2.4) {
+      if (run[i] > 12 + grain[i] * 11 && h[i] > 2.4) {
         drip(((i + 0.5) / n) * this.width, run[i] + 5, 2.2 + grain[i] * 1.3);
         run[i] -= 7;
         h[i] -= 1.1;

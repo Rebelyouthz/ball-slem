@@ -572,7 +572,7 @@ export class Pilot {
   private land(): void {
     const { sim, habits } = this;
     const p = sim.player;
-    if (p.drop < DROP.soft - 90 || p.vy <= 0) {
+    if (p.drop < DROP.soft * sim.stats.perks.fallReach - 90 || p.vy <= 0) {
       if (p.onGround) this.ground = null;
       return;
     }

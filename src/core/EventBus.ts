@@ -13,7 +13,7 @@ export interface RewardShowcasePayload {
   category: string;
   title: string;
   subtitle: string;
-  /** Id of the picture in `src/assets/art`. */
+  /** Id of the picture in `src/assets/art`, or a portrait as a data URL. */
   art: string;
   /** Opens this chest before the content is shown. */
   chest?: RewardChestTier;

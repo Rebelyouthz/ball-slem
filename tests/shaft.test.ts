@@ -2,6 +2,7 @@ import '../tools/balance/browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
 import { SeededRNG } from '../src/core/SeededRNG';
+import { LINES } from '../src/game/Tricks';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { crashDamage, DROP, dropDanger, gradeLanding } from '../src/game/Landing';
 import { anchorCost, stepSwing, throwLine, type Swinger } from '../src/game/Swing';
@@ -84,6 +85,147 @@ describe('falling', () => {
       if (timed) expect(rpg.hp).toBeGreaterThanOrEqual(before);
       else expect(rpg.hp).toBeLessThan(before);
     }
+  });
+});
+
+describe('a landing on time', () => {
+  /** Falls five rows with the stick held, presses on time, and tells how it went on. */
+  const land = (moveX: number, moveY: number, aimY = 0) => {
+    const sim = empty();
+    const floor = deck(SHAFT_L, 700, SHAFT_R - SHAFT_L);
+    sim.platforms.push(floor);
+    Object.assign(sim.player, { x: 500, y: 130, onGround: false });
+    input.aimFromStick = aimY !== 0;
+    input.aimY = aimY;
+    let up = 0;
+    let rolled = false;
+    run(sim, 1.5, () => {
+      const p = sim.player;
+      const gap = floor.y - p.y - p.r;
+      if (sim.landings === 0 && !p.onGround && p.vy > 0 && gap / p.vy < 0.05 && p.sinceJump > 0.4) {
+        input.moveX = moveX;
+        input.moveY = moveY;
+        keys.justPressedFrame.jump = true;
+      }
+      if (sim.landings > 0) up = Math.max(up, -p.vy);
+      if (sim.tricks.current?.on.includes('roll')) rolled = true;
+    });
+    input.aimFromStick = false;
+    expect(sim.landings).toBe(1);
+    return { up, rolled };
+  };
+
+  it('jumps on with the stick up, higher with both, and rolls with it to the side', () => {
+    const one = land(0, -1);
+    const both = land(0, -1, -1);
+    const side = land(0.9, -0.4);
+    expect(one.rolled).toBe(false);
+    expect(one.up).toBeGreaterThan(500);
+    expect(both.up).toBeGreaterThan(one.up * 1.1);
+    expect(side.rolled).toBe(true);
+    expect(side.up).toBeLessThan(60);
+  });
+});
+
+describe('shooting all around', () => {
+  it('hits every enemy near Vex, wherever they are, and has to rest after', () => {
+    for (const weapon of ['wpn_pistol']) {
+      const sim = empty();
+      const spots = Array.from({ length: 9 }, (_, i) => (i / 9) * Math.PI * 2 + 0.17);
+      sim.platforms.push(deck(SHAFT_L, 2000, SHAFT_R - SHAFT_L));
+      Object.assign(sim.player, { x: (SHAFT_L + SHAFT_R) / 2, y: 420, onGround: false });
+      sim.enemies = spots.map((a) => ({ x: sim.player.x + Math.cos(a) * 170, y: 420 + Math.sin(a) * 170, r: 16, vx: 0, vy: 0, hp: 1e4, maxHp: 1e4, type: 'drone', dead: false, hurtTimer: 0, t: 0 }) as unknown as GameSimulation['enemies'][number]);
+      const before = sim.enemies.map((e) => e.hp);
+      const at = sim.enemies.map((e) => ({ x: e.x, y: e.y }));
+      rpg.plasma = rpg.maxPlasma;
+      input.whirlDir = 1;
+      keys.justPressedFrame.whirl = true;
+      run(sim, 0.9, () => {
+        sim.enemies.forEach((e, i) => Object.assign(e, at[i], { vx: 0, vy: 0 }));
+        Object.assign(sim.player, { y: 420, vy: 0, vx: 0, invulnTimer: 1 });
+      });
+      sim.enemies.forEach((e, i) => expect(e.hp, `${weapon} ${i}`).toBeLessThan(before[i]));
+      expect(sim.player.whirlCd).toBeGreaterThan(1);
+      const { serial } = sim.tricks;
+      keys.justPressedFrame.whirl = true;
+      sim.fixedUpdate(STEP);
+      expect(sim.tricks.serial).toBe(serial);
+    }
+  });
+});
+
+describe('a move in the air', () => {
+  const leap = (press: (sim: GameSimulation) => boolean, height: number, push = 0) => {
+    const sim = empty();
+    input.moveX = push;
+    const floor = deck(SHAFT_L, 700, SHAFT_R - SHAFT_L);
+    sim.platforms.push(floor);
+    sim.player.airLeft = 0;
+    Object.assign(sim.player, { x: 600, y: 700 - height, onGround: false });
+    sim.score = 0;
+    sim.tricks.flow = 40;
+    let asked = 0;
+    run(sim, 1.4, () => {
+      sim.player.airLeft = 0;
+      if (!sim.player.onGround && press(sim)) {
+        keys.justPressedFrame.jump = true;
+        asked++;
+      }
+    });
+    return { sim, asked, flow: sim.tricks.flow };
+  };
+
+  it('pays when it is landed, and costs flow when the ground comes first', () => {
+    const good = leap((s) => s.tricks.air.count === 0 && s.player.vy > 60 && s.player.vy < 90, 190);
+    expect(good.asked).toBe(1);
+    expect(good.sim.score).toBeGreaterThan(30);
+    // Fast already, so there is time to begin the move but not to finish it.
+    const bad = leap((s) => s.tricks.air.count === 0 && s.player.vy > 480, 260, 0.9);
+    expect(bad.asked).toBeGreaterThan(0);
+    expect(bad.sim.tricks.air.count).toBe(0);
+    expect(bad.flow).toBeLessThan(good.flow * 0.75);
+  });
+});
+
+describe('the stick picks the move', () => {
+  it('always, whichever way it points and however Vex is flying', () => {
+    const ways = [
+      [0, 0, 'spin'],
+      [0, -1, 'grab'],
+      [0, 1, 'back'],
+      [1, 0, 'front'],
+      [-1, 0, 'back'],
+    ] as const;
+    for (const [mx, my, line] of ways) {
+      for (const vy of [-520, -260, 0, 180, 420]) {
+        const sim = empty();
+        sim.platforms.push(deck(SHAFT_L, 1500, SHAFT_R - SHAFT_L));
+        Object.assign(sim.player, { x: 600, y: 420, vx: 190, vy, onGround: false, airLeft: 0 });
+        input.moveX = mx;
+        input.moveY = my;
+        keys.justPressedFrame.jump = true;
+        sim.fixedUpdate(STEP);
+        const name = `${line} at ${vy}`;
+        expect(sim.tricks.air.count, name).toBe(1);
+        expect(LINES[line], name).toContain(sim.tricks.current?.id);
+      }
+    }
+    input.moveX = input.moveY = 0;
+  });
+});
+
+describe('the ground pound', () => {
+  it('is there from the start, and only a stronger one goes through floors', () => {
+    const sim = empty();
+    const floor = deck(SHAFT_L, 600, SHAFT_R - SHAFT_L, { type: 'crumble' } as Partial<Platform>);
+    sim.platforms.push(floor);
+    Object.assign(sim.player, { x: 600, y: 400, onGround: false });
+    keys.justPressedFrame.slam = true;
+    run(sim, STEP * 2);
+    expect(sim.player.meteorSlamActive).toBe(true);
+    run(sim, 0.3);
+    expect(sim.player.onGround).toBe(true);
+    expect(floor.broken).toBe(false);
   });
 });
 

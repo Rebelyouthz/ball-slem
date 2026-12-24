@@ -1,0 +1,326 @@
+/**
+ * What the logo is lit with. The painting stays as it is: the shaders add what a painting cannot do, light that
+ * moves over metal, heat that fades, and a wet floor underneath.
+ */
+
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+`;
+
+const NOISE = `
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+`;
+
+/** A photographer's studio: a soft box above, a tall lamp that wanders, and warm light from the floor. */
+const STUDIO = `
+uniform float uLamp;
+vec3 studio(vec3 r) {
+  float top = smoothstep(.18, .85, r.y);
+  float lamp = exp(-pow((r.x - uLamp) * 4.2, 2.)) * smoothstep(-.75, .1, r.y);
+  float edge = exp(-pow((r.x - uLamp - .34) * 13., 2.)) * .55;
+  float low = smoothstep(-.05, -.8, r.y);
+  return vec3(.035, .04, .05) + vec3(.62, .66, .74) * top + vec3(1.9, 1.72, 1.42) * (lamp + edge) + vec3(.6, .22, .08) * low;
+}
+`;
+
+export const SCREEN_VS = `${HEAD}
+out vec2 vUv;
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0, 1); }`;
+
+/** Smoke, the rays behind the logo, and the wet floor with the logo in it. */
+export const ROOM_FS = `${HEAD}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uLogo;
+uniform vec2 uRes; uniform vec4 uBox; uniform float uFloor, uScale, uTime, uGlow, uLit, uFlash;
+uniform vec4 uRings[8];
+${NOISE}
+void main() {
+  vec2 p = vec2(vUv.x, 1. - vUv.y) * uRes;
+  vec2 c = uBox.xy + uBox.zw * .5;
+  float unit = uBox.z;
+  bool wet = p.y > uFloor;
+  float down = wet ? p.y - uFloor : 0.;
+  // The floor is seen at a flat angle, so a ring in it is an ellipse.
+  vec2 bend = vec2(0); float shine = 0.;
+  if (wet) {
+    for (int i = 0; i < 8; i++) {
+      vec4 g = uRings[i];
+      if (g.w <= 0.) continue;
+      vec2 q = vec2(p.x - g.x, (p.y - g.y) * 3.4);
+      float r = length(q), at = g.z * unit * .42, off = (r - at) / (unit * .012);
+      float w = sin(off * 1.9) * exp(-off * off * .09) * g.w * exp(-g.z * 1.7);
+      bend += (q / max(r, 1.)) * w; shine += max(0., w);
+    }
+    bend += vec2(noise(p * .035 + uTime * .5) - .5, noise(p * vec2(.02, .09) - uTime * .4) - .5) * (.35 + down / unit * 5.);
+  }
+  vec2 s = wet ? vec2(p.x, uFloor - down) + bend * unit * .012 : p;
+  vec2 d = (s - c) / unit;
+  float r = length(d * vec2(1., 1.35));
+  float smoke = fbm(d * 3.1 + vec2(uTime * .05, uTime * -.11));
+  smoke *= fbm(d * 6.3 - vec2(uTime * .08, uTime * .05) + 4.7) * 1.7;
+  vec3 warm = vec3(1., .33, .1);
+  vec3 col = vec3(.003, .0024, .0032) + warm * .022 * exp(-r * r * 4.) * (.35 + uLit);
+  col += (warm * (.085 * uLit + .8 * uGlow) + vec3(.8, .62, .45) * uFlash) * smoke * smoke * 1.5 * exp(-r * 2.6);
+  float a = atan(d.y, d.x);
+  float rays = noise(vec2(a * 5.5 + uTime * .13, uTime * .2)) * noise(vec2(a * 13. - uTime * .1, 3.));
+  col += vec3(1., .55, .25) * rays * exp(-r * 1.9) * smoothstep(.08, .5, r) * (.045 * uLit + .6 * uGlow + .75 * uFlash);
+  if (wet) {
+    vec2 uv = (s - c) / (uBox.zw * uScale) + .5;
+    float far = down / uBox.w;
+    vec4 m = vec4(0);
+    if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) m = textureLod(uLogo, uv, 1.6 + far * 9.);
+    vec3 mirror = m.rgb * m.rgb * (.95 * uLit) + (m.a * .12 + dot(m.rgb, vec3(.5, .9, .2))) * vec3(1., .3, .06) * uGlow * .9;
+    col = col * .5 + mirror * exp(-far * 3.1) * .7;
+    col += vec3(1., .62, .34) * shine * (.1 + .3 * uGlow) * exp(-far * 1.5);
+    col += warm * .05 * exp(-down / (unit * .012)) * (.3 + uLit + uGlow * 2.);
+  }
+  o = vec4(col, 1);
+}`;
+
+export const LOGO_VS = `${HEAD}
+uniform vec2 uRes; uniform vec4 uBox; uniform float uScale; uniform vec2 uTilt, uShift;
+out vec2 vUv;
+void main() {
+  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 1.16 - .08;
+  vUv = q;
+  vec3 p = vec3((q - .5) * uBox.zw * uScale, 0);
+  float cy = cos(uTilt.x), sy = sin(uTilt.x), cx = cos(uTilt.y), sx = sin(uTilt.y);
+  p = vec3(p.x * cy, p.y, p.x * sy);
+  p = vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);
+  float w = 1. + p.z / (uBox.z * 1.9);
+  vec2 at = (uBox.xy + uBox.zw * .5 + uShift) / uRes * 2. - 1.;
+  gl_Position = vec4(at.x * w + p.x / uRes.x * 2., -(at.y * w + p.y / uRes.y * 2.), 0, w);
+}`;
+
+export const LOGO_FS = `${HEAD}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uLogo, uMap;
+uniform vec2 uTilt; uniform float uTime, uSince, uTrace, uFill, uPulse, uLit, uRelief;
+uniform vec4 uDrips[14]; uniform float uSag[14];
+${NOISE}
+${STUDIO}
+vec3 ember(float t) {
+  return vec3(1., .075, .008) * smoothstep(.04, .42, t) * .8 + vec3(1., .3, .035) * smoothstep(.34, .78, t) * 1.5 + vec3(1., .74, .36) * smoothstep(.74, 1.2, t) * 1.7;
+}
+void main() {
+  vec2 uv = vUv;
+  // The painted drips are real: they sag, let go and spring back.
+  for (int i = 0; i < 14; i++) {
+    vec4 d = uDrips[i];
+    float side = abs(uv.x - d.x) / d.y;
+    if (side > 1.9 || uv.y < d.z) continue;
+    float len = d.w - d.z, s = uSag[i] * smoothstep(1.9, .95, side) * smoothstep(d.w + len * .9, d.w + len * .35, uv.y);
+    uv.y = d.z + (uv.y - d.z) / (1. + s);
+  }
+  float h = texture(uMap, uv).b;
+  uv += vec2(uTilt.x, -uTilt.y) * (h - .45) * .055 * uRelief;
+  vec4 t = texture(uLogo, uv);
+  float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
+  float al = t.a * inside;
+  if (al < .003) { o = vec4(0); return; }
+  vec3 c = t.rgb / max(t.a, .004);
+  vec3 m = texture(uMap, uv).rgb;
+  vec2 slope = (m.rg * 2. - 1.) * uRelief;
+  vec3 n = normalize(vec3(slope.x + sin(uTilt.x), -slope.y - sin(uTilt.y), 1.06 - min(1., dot(slope, slope)) * .55));
+  float top = max(c.r, max(c.g, c.b)), sat = (top - min(c.r, min(c.g, c.b))) / (top + .02), warm = c.g / (c.r + .02);
+  float red = smoothstep(.5, .78, sat) * (1. - smoothstep(.27, .43, warm)) * smoothstep(.07, .2, top);
+  float gold = smoothstep(.3, .55, sat) * smoothstep(.36, .5, warm);
+  float steel = max(0., 1. - red - gold);
+  vec3 base = c * c;
+  // The enamel is poured in from below.
+  float wave = .004 * sin(uv.x * 46. + uTime * 7.) + .003 * sin(uv.x * 91. - uTime * 9.);
+  float level = uv.y + wave - uFill, full = smoothstep(-.004, .004, level);
+  vec3 r = reflect(vec3(0, 0, -1), n);
+  vec3 env = studio(r);
+  float bright = dot(base, vec3(.3, .6, .1));
+  float worn = mix(.3, 1., smoothstep(.01, .22, bright));
+  float up = max(0., dot(n, normalize(vec3(uLamp * .8, .55, .75))));
+  vec3 col = base * (.36 + .62 * up);
+  col += env * (gold * vec3(1., .66, .22) * (.1 + base * .85) + steel * vec3(.62, .64, .68) * .24) * worn;
+  // Red glass: colour from within and a clear coat on top.
+  float coat = .05 + .8 * pow(1. - n.z, 3.);
+  vec3 glass = base * (.75 + .6 * up) + env * coat + vec3(1.2, .02, .03) * base.r * uPulse * 1.6;
+  glass = mix(vec3(.012, .002, .003) + env * .02, glass, full);
+  glass += vec3(1.6, .22, .1) * exp(-abs(level) * 150.) * step(.02, uFill) * step(uFill, .985);
+  col = mix(col, glass, red);
+  col *= uLit;
+  // Before the blow only the edges are there, drawn by something that burns.
+  float edge = smoothstep(.12, .75, length(slope)) + (1. - smoothstep(.2, .95, al)) * .8;
+  float q = abs(uv.x - .5) * 1.25 + abs(uv.y - .46) * .55;
+  float lead = exp(-pow((q - uTrace) * 17., 2.)), drawn = smoothstep(uTrace, uTrace - .22, q);
+  float dark = 1. - smoothstep(0., .1, uSince);
+  float flick = .75 + .5 * noise(uv * 60. + uTime * 5.);
+  col += (vec3(1., .32, .05) * lead * 4.4 + vec3(1., .1, .014) * drawn * (.1 + .75 * pow(noise(uv * vec2(9., 7.) + uTime * vec2(1.3, -2.1)), 2.))) * edge * flick * dark;
+  // White hot from the blow. The middle and the grooves hold the heat the longest.
+  if (uSince > 0.) {
+    float away = length((uv - vec2(.5, .47)) * vec2(1.7, 1.25));
+    float groove = 1. - m.b;
+    float heat = exp(-uSince * (1.05 + away * 1.5)) * 1.28 + (noise(uv * vec2(34., 22.) + uTime * .3) - .5) * .22 * exp(-uSince * .9);
+    heat += groove * .16 * exp(-uSince * .8) - .02;
+    heat *= mix(1., .62, steel) * mix(1., .35, red * full);
+    col = mix(col, col * .35, clamp(heat, 0., .8)) + ember(heat) * (.16 + .95 * worn * (.35 + .65 * smoothstep(.05, .75, bright + gold * .3)));
+  }
+  o = vec4(col * al, al);
+}`;
+
+export const SPECK_VS = `${HEAD}
+layout(location = 0) in vec4 aPlace; layout(location = 1) in vec4 aColor; layout(location = 2) in vec2 aKind;
+uniform vec2 uRes;
+out vec2 vAt; out vec4 vColor; flat out vec2 vKind;
+void main() {
+  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
+  vec2 half_ = aPlace.z * (aKind.x < .5 ? vec2(1. + aKind.y, 1.) : aKind.x < 1.5 ? vec2(1.1 + aKind.y, 1.15) : vec2(1));
+  float s = sin(aPlace.w), c = cos(aPlace.w);
+  vec2 l = q * half_, p = aPlace.xy + vec2(l.x * c - l.y * s, l.x * s + l.y * c);
+  vAt = aKind.x > .5 && aKind.x < 1.5 ? l / aPlace.z : q; vColor = aColor; vKind = aKind;
+  gl_Position = vec4(p.x / uRes.x * 2. - 1., 1. - p.y / uRes.y * 2., 0, 1);
+}`;
+
+export const SPECK_FS = `${HEAD}
+in vec2 vAt; in vec4 vColor; flat in vec2 vKind; out vec4 o;
+${STUDIO}
+void main() {
+  if (vKind.x < .5) {
+    // A spark: hot at the front, thin at the back.
+    float a = exp(-vAt.y * vAt.y * 7.) * smoothstep(-1., .8, vAt.x) * smoothstep(1., .72, vAt.x);
+    o = vec4(vColor.rgb * a * vColor.a, 0);
+  } else if (vKind.x < 1.5) {
+    // A drop of thick paint, round in front and drawn out behind.
+    float st = vKind.y, cx = st * .5, x = vAt.x - cx;
+    float back = clamp((vAt.x + 1. + st * .5) / (1. + st), 0., 1.);
+    float wide = x > 0. ? sqrt(max(0., 1. - x * x)) : mix(pow(back, 1.6), sqrt(max(0., 1. - x * x)), step(st, .01));
+    float y = vAt.y / max(wide, .02), aa = fwidth(vAt.y) / max(wide, .05);
+    float al = (1. - smoothstep(1. - aa * 1.5, 1., abs(y))) * smoothstep(0., .04, wide);
+    if (al <= 0.) discard;
+    vec2 xy = vec2(x > 0. ? x : x * .35, y * (x > 0. ? wide : 1.));
+    vec3 n = normalize(vec3(xy, sqrt(max(.03, 1. - dot(xy, xy)))));
+    // Falling is along x here, so the light has to be turned with it: up is backwards.
+    vec3 w = vec3(-n.y, -n.x, n.z), r = reflect(vec3(0, 0, -1), w), env = studio(r);
+    float metal = step(.5, vColor.g / vColor.r), rim = pow(1. - n.z, 3.);
+    vec3 b = vColor.rgb;
+    vec3 col = metal > .5 ? b * (.3 + .5 * n.z) + env * vec3(1., .7, .28) * .85 : b * (.25 + 1.1 * n.z * n.z) + env * (.07 + .7 * rim);
+    col += vec3(1., .96, .9) * pow(max(0., dot(w, normalize(vec3(-.45, .62, .7)))), 60.) * 2.4;
+    o = vec4(col * vColor.a, vColor.a) * al;
+  } else if (vKind.x < 2.5) {
+    // A glint on a lens: a core and a long thin cross.
+    float d = dot(vAt, vAt);
+    float core = exp(-d * 60.) + .16 * exp(-d * 9.);
+    float ray = exp(-abs(vAt.y) * 95.) * exp(-abs(vAt.x) * 3.6) + exp(-abs(vAt.x) * 120.) * exp(-abs(vAt.y) * 6.5) * .6;
+    o = vec4(vColor.rgb * (core + ray) * smoothstep(1., .55, sqrt(d)) * vColor.a, 0);
+  } else {
+    float a = exp(-dot(vAt, vAt) * 4.5) * smoothstep(1., .6, length(vAt)) * vColor.a;
+    o = vec4(vColor.rgb * a, a * .6);
+  }
+}`;
+
+export const DOWN_FS = `${HEAD}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uTexel; uniform float uKnee;
+void main() {
+  vec3 c = (texture(uTex, vUv + uTexel * vec2(-1, -1)).rgb + texture(uTex, vUv + uTexel * vec2(1, -1)).rgb + texture(uTex, vUv + uTexel * vec2(-1, 1)).rgb + texture(uTex, vUv + uTexel * vec2(1, 1)).rgb) * .25;
+  float l = max(c.r, max(c.g, c.b));
+  if (uKnee > 0.) c *= smoothstep(uKnee * .5, uKnee * 1.6, l);
+  o = vec4(min(c, vec3(12)), 1);
+}`;
+
+export const UP_FS = `${HEAD}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uTexel;
+void main() {
+  vec2 t = uTexel;
+  vec3 c = texture(uTex, vUv).rgb * 4.;
+  c += (texture(uTex, vUv + vec2(t.x, 0)).rgb + texture(uTex, vUv - vec2(t.x, 0)).rgb + texture(uTex, vUv + vec2(0, t.y)).rgb + texture(uTex, vUv - vec2(0, t.y)).rgb) * 2.;
+  c += texture(uTex, vUv + t).rgb + texture(uTex, vUv - t).rgb + texture(uTex, vUv + vec2(t.x, -t.y)).rgb + texture(uTex, vUv + vec2(-t.x, t.y)).rgb;
+  o = vec4(c / 16., 1);
+}`;
+
+/** The lens: glow, the ring of pressure from the blow, a little colour fringe, film curve, dark corners and grain. */
+const LENS = `
+uniform sampler2D uScene, uBloom;
+uniform vec2 uRes, uHit; uniform float uRing, uFringe, uTime, uFade, uUnit;
+vec3 film(vec3 x) { x *= .92; return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+vec3 lens(vec2 uv) {
+  vec2 px = uv * uRes, d = px - uHit;
+  float r = length(d), off = (r - uRing * uUnit * 1.25) / (uUnit * .085);
+  float push = uRing > 0. ? exp(-off * off) * sin(off * 2.4) * exp(-uRing * 2.6) * .026 : 0.;
+  uv += d / max(r, 1.) * push * vec2(uRes.y / uRes.x, 1);
+  vec2 f = (uv - .5) * uFringe * .011;
+  vec3 c = uFringe > .01 ? vec3(texture(uScene, uv + f).r, texture(uScene, uv).g, texture(uScene, uv - f).b) : texture(uScene, uv).rgb;
+  c += texture(uBloom, uv).rgb * .2;
+  vec2 v = uv - .5;
+  c *= 1. - dot(v, v) * .72;
+  c = pow(film(c), vec3(1. / 2.2));
+  float g = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
+  return (c + (g - .5) * .022) * uFade;
+}
+`;
+
+export const LENS_FS = `${HEAD}
+in vec2 vUv; out vec4 o;
+${LENS}
+void main() { o = vec4(lens(vUv), 1); }`;
+
+/** Slime runs down over the glass. What is behind it bends and turns green, until there is nothing behind it. */
+export const SLIME_FS = `${HEAD}
+in vec2 vUv; out vec4 o;
+${LENS}
+uniform float uFront, uBack, uCovered;
+${NOISE}
+float fingers(float x, float seed, float reach) {
+  float n = max(6., floor(uRes.x / 92. + .5)), u = x / uRes.x * n + seed * 5., sum = 0.;
+  float i = floor(u);
+  // A round tip on a wide neck, one for every step along the edge.
+  for (float k = -1.; k <= 1.; k++) {
+    float id = i + k, long_ = .16 + .84 * pow(hash(vec2(id, seed)), 1.4), at = .5 + (hash(vec2(id, seed + 7.)) - .5) * .5;
+    float d = (u - id - at) / (.3 + .2 * hash(vec2(id, seed + 3.)));
+    sum = max(sum, long_ * exp(-d * d * 1.6) + 0.) ;
+  }
+  return sin(x / uRes.x * 4.1 + seed) * .03 * uRes.y + sum * reach;
+}
+float thick(vec2 p) {
+  float reach = .24 * uRes.y;
+  return min(uFront + fingers(p.x, .4, reach) - p.y, p.y - uBack - fingers(p.x, 1.3, reach * .8));
+}
+float bulge(vec2 p) {
+  float d = thick(p);
+  float swell = 1. - exp(-max(0., d) / (uUnit * .03));
+  float k = 900. / uUnit;
+  float flow = noise(vec2(p.x * .016, (p.y - uFront * .55) * .0045) * k + 3.) * .7 + noise(vec2(p.x * .043, (p.y - uFront * .8) * .011) * k) * .3 + noise(vec2(p.x * .1, (p.y - uFront * .7) * .035) * k + 9.) * .022;
+  return swell * (.72 + flow * .95);
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1. - vUv.y) * uRes;
+  float d = thick(p);
+  vec4 behind = uCovered > .5 ? vec4(0) : vec4(lens(vUv), 1);
+  float al = smoothstep(-1., 1., d);
+  if (al <= 0.) { o = behind; return; }
+  float e = max(1.5, uUnit * .0035), h = bulge(p);
+  vec2 g = vec2(bulge(p + vec2(e, 0)) - h, bulge(p + vec2(0, e)) - h) / e * uUnit * .062;
+  // Bubbles ride along inside.
+  float bub = 0.; vec2 cell = vec2(uUnit * .13); vec2 bp = p - vec2(0, uFront * .62);
+  vec2 id = floor(bp / cell), fr = fract(bp / cell) - .5;
+  float rnd = hash(id), br = .035 + .2 * pow(fract(rnd * 7.7), 2.5);
+  vec2 bo = fr - (vec2(fract(rnd * 13.1), fract(rnd * 29.7)) - .5) * .45;
+  float bd = length(bo) / br;
+  if (rnd > .4 && d > uUnit * .05) { bub = smoothstep(1., .82, bd); g += bo / br * bub * smoothstep(.2, 1., bd) * 1.5; }
+  vec3 n = normalize(vec3(-g.x, g.y, 1.));
+  vec3 deep = vec3(.002, .06, .032), body = vec3(.009, .3, .125), lit = vec3(.32, 1., .6);
+  float see = exp(-h * 1.5) * (1. - uCovered);
+  vec3 col = mix(body, deep, .72 * smoothstep(.75, 1.75, h)) + lit * .16 * pow(1. - n.z, 1.4);
+  col *= .82 + .36 * n.y;
+  col += lit * .3 * exp(-max(0., d) / (uUnit * .018));
+  col = mix(col, col * 1.3 + lit * .06, bub);
+  if (see > .01) { vec3 b = lens(vUv + vec2(n.x, n.y) * -.055); col += b * b * vec3(.3, 1., .6) * see * 1.4; }
+  float hi = pow(max(0., dot(n, normalize(vec3(-.42, .5, .76)))), 70.) + .6 * pow(max(0., dot(n, normalize(vec3(.5, .22, .84)))), 120.), wide = pow(max(0., dot(n, normalize(vec3(-.3, .6, .74)))), 12.);
+  float box = smoothstep(.34, .42, n.y) * smoothstep(.72, .6, n.y) * smoothstep(-.5, -.1, -abs(n.x) + .1);
+  col += vec3(.95, 1., .97) * (hi * 2.4 + box * .3) + lit * wide * .3;
+  col = pow(film(col), vec3(1. / 2.2));
+  o = vec4(mix(behind.rgb, col, al), max(behind.a, al));
+  if (uCovered > .5) o = vec4(col * al, al);
+}`;

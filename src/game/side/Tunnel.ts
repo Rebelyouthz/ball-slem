@@ -1,6 +1,6 @@
 import { CEIL_SPIKE_H, CLEAR_H, H, UPRIGHT, W } from '../../core/Constants';
 import type { Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../../world/Entities';
-import type { WallSpot } from '../../rendering/world/Goo';
+import type { WallSpot } from '../../rendering/goo/Stains';
 import type { GameSimulation } from '../GameSimulation';
 import type { Projectile, RailBeam } from '../dive/Types';
 import type { Door } from '../rooms/Door';
@@ -75,6 +75,8 @@ export interface Tunnel {
   grace: number;
   prize: Prize;
   exitX: number;
+  /** Vex is on the way out alone, after the button. */
+  leaving: boolean;
   /** Vex has reached the last room, and nothing hunts any more. */
   calm: boolean;
   /** px moved in the latest step. */

@@ -4,6 +4,7 @@ import { LYING, SHAFT_L, setStage, W } from '../src/core/Constants';
 import { bus } from '../src/core/EventBus';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
+import { sendTo, spotAt } from '../src/game/home/Guide';
 import { callLift } from '../src/game/home/Home';
 import { HOUSES, LENGTH, LIFT_X, PEOPLE_AT, PIT } from '../src/game/home/Layout';
 import { outpostAfter } from '../src/game/dive/Checkpoints';
@@ -13,7 +14,7 @@ import { liftStop, payLift, Stop } from '../src/rpg/Lift';
 import { rpg } from '../src/rpg/Progression';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 import { BUILDINGS } from '../src/rpg/Settlement';
-import { chatWith, finishStep, houseOpen, isHome, newStory, stepsDone, storyGoal, storyStep, talkHeld, talkWaiting, wakeLine } from '../src/rpg/Story';
+import { chatWith, finishStep, houseOpen, isHome, newStory, stepsDone, storyGoal, storyHouse, storyStep, talkHeld, talkWaiting, wakeLine } from '../src/rpg/Story';
 import { CHATS, INTRO, NOT_YET, PEOPLE, STORY } from '../src/rpg/catalog/Story';
 import { BOSS_ROSTER } from '../src/world/Entities';
 
@@ -200,6 +201,38 @@ describe('Randen', () => {
     }
   });
 
+  it('takes Vex to whatever is tapped, also over the hole and down from a roof', () => {
+    for (const shape of SHAPES) {
+      setStage(shape);
+      const sim = new GameSimulation();
+      sim.goHome();
+      run(sim, 1.2);
+      const h = sim.home!;
+      const go = (kind: string, id?: string) => {
+        const s = h.spots.find((o) => o.kind === kind && (!id || (o as { id?: string }).id === id))!;
+        h.arrived = null;
+        sendTo(h, s);
+        run(sim, 6.5, () => {
+          if (h.arrived) input.moveX = 0;
+        });
+        expect(sim.home, `${kind} ${id}`).toBe(h);
+        expect(h.arrived, `${kind} ${id}`).toBe(s);
+        expect(h.near, `${kind} ${id}`).not.toBeNull();
+      };
+      go('board');
+      go('house', 'forge');
+      go('house', 'clinic');
+      const clinic = HOUSES.find((o) => o.id === 'clinic')!;
+      Object.assign(sim.player, { y: h.floor - clinic.roofs[0][1] - 40, vy: 0, onGround: false, groundPlat: null });
+      run(sim, 0.5);
+      expect(sim.player.y).toBeLessThan(h.floor - 200);
+      go('house', 'clinic');
+      expect(spotAt(h, h.left + clinic.x, h.floor - 100)).toMatchObject({ kind: 'house', id: 'clinic' });
+      expect(spotAt(h, h.left + PIT.x + 40, h.floor - 420)).toBeNull();
+    }
+    setStage(LYING);
+  });
+
   it('starts a dive for whoever jumps into the hole', () => {
     const sim = new GameSimulation();
     sim.goHome();
@@ -241,7 +274,20 @@ describe('a dive', () => {
     const sim = new GameSimulation();
     sim.startRun('NEWS');
     expect(sim.storyAt).toBe(Infinity);
-    talkHeld('key');
+    expect(talkWaiting()?.id).toBe('key');
+    expect(talkHeld('key')).toBe(0);
+    // Skarv is home. Now there has to be a clinic to tell the next thing in.
+    expect(storyGoal()).toBeNull();
+    expect(storyHouse()).toBe('clinic');
+    expect(talkWaiting()).toBeNull();
+    saveStore.data.settlement.clinic = 1;
+    expect(storyHouse()).toBeNull();
+    expect(talkWaiting()?.id).toBe('key+');
+    const shards = saveStore.data.coreShards;
+    const gift = talkHeld('key+');
+    expect(gift).toBeGreaterThan(0);
+    expect(saveStore.data.coreShards).toBe(shards + gift);
+    expect(talkHeld('key+')).toBe(0);
     sim.startRun('NEWS');
     expect(storyGoal()?.id).toBe('smith');
     expect(sim.storyAt).toBe(300);
@@ -250,7 +296,11 @@ describe('a dive', () => {
 
 describe('the lift', () => {
   /** That far into the story, with everything told at home. */
-  const at = (step: number) => (saveStore.data.story = { step, told: ['intro', ...STORY.slice(0, step).map((s) => s.id)], chats: {} });
+  const at = (step: number) => {
+    const done = STORY.slice(0, step);
+    for (const s of done) if (s.house) saveStore.data.settlement[s.house] = 1;
+    return (saveStore.data.story = { step, told: ['intro', ...done.flatMap((s) => [s.id, `${s.id}+`])], chats: {} });
+  };
 
   it('goes to the deepest place somebody was found, once the radio works', () => {
     const stops = STORY.map((_, i) => (at(i), liftStop()?.depth ?? 0));

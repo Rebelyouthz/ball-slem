@@ -1,6 +1,7 @@
 import { TRICKS, TrickDef } from '../game/Tricks';
 import { drawGlow } from '../rendering/GlowSprites';
 import { SlimeActor } from '../rendering/SlimeActor';
+import { faceOf } from '../rendering/vex/pickMood';
 import { TIER_COLORS } from '../rendering/vex/shared';
 import { VexTrail } from '../rendering/vex/Trail';
 
@@ -45,7 +46,7 @@ export class TrickStage {
 
   private restart(): void {
     const on = this.trick.on[0];
-    this.setting = on === 'wall' ? 'wall' : on === 'release' || on === 'swing' ? 'line' : on === 'dash' || on === 'roll' ? 'ground' : 'jump';
+    this.setting = on === 'wall' ? 'wall' : on === 'release' || on === 'swing' || on === 'loop' ? 'line' : on === 'dash' || on === 'roll' ? 'ground' : 'jump';
     this.t = 0;
     this.went = false;
     this.done = false;
@@ -74,7 +75,7 @@ export class TrickStage {
     // Off the wall and off the line the stage carries Vex to the left.
     const left = this.setting === 'wall' || this.trick.on[0] === 'release';
     this.vex.perform(this.trick.id, left ? -1 : 1);
-    this.vex.feel(this.trick.tier >= 2 ? 'stars' : 'joy', this.trick.time);
+    this.vex.feel(faceOf(this.trick), this.trick.time);
   }
 
   update(dt: number): void {
@@ -101,7 +102,7 @@ export class TrickStage {
       if (p >= 1 && t > REST + 1.2) this.finish();
     } else {
       // Two passes on the line, then either a twirl at the turn or a throw upwards.
-      const stays = this.trick.on[0] === 'swing';
+      const stays = this.trick.on[0] === 'swing' || this.trick.on[0] === 'loop';
       const letGoAt = 1.32;
       const angle = Math.sin(Math.min(t, stays ? 9 : letGoAt) * 3.6 - 1.2) * 0.95;
       if (stays || t < letGoAt) {

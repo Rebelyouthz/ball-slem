@@ -1,12 +1,16 @@
 import type { ControllerProfileOverride } from '../input/InputManager';
 import { NAKED_STARTER_EQUIP, NAKED_STARTER_UNLOCKED, STARTER_KNOWN_BLUEPRINTS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
+import { GrowthSave, newGrowth } from './Growth';
+import type { Fit } from './Mods';
+import type { Lump } from './Remains';
 import { newStory, StorySave } from './Story';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from './Settlement';
 import { levelPrice } from './Economy';
 import { CONTRACT_CHAIN, ContractDef } from './catalog/Contracts';
-import { META_UPGRADES, MetaUpgradeDef } from './catalog/MetaUpgrades';
+import { BranchId, META_UPGRADES, MetaUpgradeDef } from './catalog/MetaUpgrades';
 import type { SlimeClassId } from './catalog/Species';
+import type { ModId } from './catalog/WeaponMods';
 
 export interface PersistentSaveData {
   version: number;
@@ -24,6 +28,8 @@ export interface PersistentSaveData {
   selectedClass: SlimeClassId;
   unlockedClasses: SlimeClassId[];
   metaLevels: Record<string, number>;
+  /** Which tip is on in each branch of the tree. */
+  modes: Partial<Record<BranchId, string>>;
   foundBlueprints: string[];
   unlockedImplants: string[];
   equippedImplants: Record<string, string>;
@@ -51,6 +57,21 @@ export interface PersistentSaveData {
   laid: Partial<Record<BuildingId, number>>;
   /** Who has been brought home, and what has been said. */
   story: StorySave;
+  /** What the tank has added, dive by dive. */
+  growth: GrowthSave;
+  /** What lies in the shaft from the last time, with gold in it. */
+  remains: Lump | null;
+  /** What Vex takes along from the crate by the shaft. */
+  pack: BuildingId[];
+  /** Parts that have been made at the forge, and what sits on each weapon. */
+  mods: ModId[];
+  fits: Record<string, Fit>;
+  paints: string[];
+  /** Colours for Vex that are owned, and the one that is worn. Empty is the gel's own. */
+  skins: string[];
+  skin: string;
+  /** Weeks of seven days that have been finished. */
+  weeks: number;
   tutorialsSeen: string[];
   settings: {
     soundOn: boolean;
@@ -91,6 +112,7 @@ export const newSave = (): PersistentSaveData => ({
     selectedClass: 'vex01',
     unlockedClasses: ['vex01'],
     metaLevels: {},
+    modes: {},
     foundBlueprints: [...STARTER_KNOWN_BLUEPRINTS],
     unlockedImplants: [...NAKED_STARTER_UNLOCKED],
     equippedImplants: { ...NAKED_STARTER_EQUIP },
@@ -113,6 +135,15 @@ export const newSave = (): PersistentSaveData => ({
     settlement: {},
     laid: {},
     story: newStory(),
+    growth: newGrowth(),
+    remains: null,
+    pack: [],
+    mods: [],
+    fits: {},
+    paints: [],
+    skins: [],
+    skin: '',
+    weeks: 0,
     tutorialsSeen: [],
     settings: {
       soundOn: true,
@@ -139,6 +170,7 @@ export class SaveManager {
           ...this.data,
           ...parsed,
           story: { ...newStory(), ...(parsed.story || {}) },
+          growth: { ...newGrowth(), ...(parsed.growth || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
         if (!parsed.story) this.keepRooms();
@@ -241,6 +273,17 @@ export class SaveManager {
     return levelPrice(def.baseCostGold, def.costGrowth, this.getMetaLevel(def.id));
   }
 
+  /** Everything this one grows from is there. */
+  metaOpen(def: MetaUpgradeDef): boolean {
+    return def.needs.every(([id, level]) => this.getMetaLevel(id) >= level);
+  }
+
+  /** The tip that is on in a branch, or ''. */
+  modeOf(branch: BranchId): string {
+    const id = this.data.modes[branch];
+    return id && this.getMetaLevel(id) > 0 ? id : '';
+  }
+
   getBuildingLevel(id: BuildingId): number {
     return Math.min(BUILDING_MAX_LEVEL, this.data.settlement?.[id] || 0);
   }
@@ -290,7 +333,7 @@ export class SaveManager {
 
   canAffordAnyLabUpgrade(): boolean {
     for (const m of META_UPGRADES) {
-      if (this.getMetaLevel(m.id) < m.maxLevel && this.data.gold >= this.getMetaCost(m)) return true;
+      if (this.getMetaLevel(m.id) < m.maxLevel && this.metaOpen(m) && this.data.gold >= this.getMetaCost(m)) return true;
     }
     return false;
   }

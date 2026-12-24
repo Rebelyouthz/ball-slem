@@ -2,17 +2,21 @@ import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Cons
 import { fx } from '../core/ParticlePool';
 import { slime } from '../core/SlimeDrops';
 import { BRIDGE_DECK } from '../game/dive/Deck';
+import { doorHere } from '../game/rooms/Door';
 import type { GameSimulation } from '../game/GameSimulation';
+import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import { softSlime } from '../physics/SoftBodySlime';
 import { rpg } from '../rpg/Progression';
-import { saveStore } from '../rpg/SaveStore';
 import type { BossEntity, Enemy, Moves } from '../world/Entities';
 import { cam } from './Camera2D';
 import { drawGlow, rgba } from './GlowSprites';
 import { LightRig } from './LightRig';
 import { WebGLPostFX } from './WebGLPostFX';
+import { GooField } from './goo/GooField';
+import { drawSheet } from './goo/Stains';
 import { gelOf } from './vex/gel';
+import { vexGel } from '../rpg/Looks';
 import { TIER_COLORS } from './vex/shared';
 import { VexTrail } from './vex/Trail';
 import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
@@ -20,7 +24,6 @@ import { ArenaArt } from './world/ArenaArt';
 import { BossArt } from './world/BossArt';
 import { RoomArt } from './world/RoomArt';
 import { CreatureArt } from './world/CreatureArt';
-import { drawSheet } from './world/Goo';
 import { GearArt } from './world/GearArt';
 import { HazardArt } from './world/HazardArt';
 import { HomeArt } from './world/HomeArt';
@@ -57,6 +60,7 @@ export class WorldRenderer {
   private ctx = this.canvas.getContext('2d')!;
   private rig = new LightRig();
   private postFx = new WebGLPostFX();
+  private goo = new GooField();
   private fallback: CanvasRenderingContext2D | null = null;
   private backdrop = new Backdrop();
   private platforms = new PlatformArt();
@@ -86,7 +90,7 @@ export class WorldRenderer {
     worldArt.load(ZONE_PICTURES);
     this.tunnel.guest = this.home.person.bind(this.home);
     const gl = typeof WebGL2RenderingContext !== 'undefined';
-    if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas)) this.fallback = display.getContext('2d');
+    if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas, this.goo.canvas)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
     this.fit();
   }
@@ -109,6 +113,7 @@ export class WorldRenderer {
   /** The stage has a new shape: every canvas and everything baked to its width follows. */
   reshape(): void {
     this.rig.resize();
+    this.goo.resize();
     worldArt.rebake();
     this.fit();
   }
@@ -163,7 +168,7 @@ export class WorldRenderer {
     const seen = (sim.travel - lag) / 26;
     const t = sim.time;
     const fever = rpg.feverTimer > 0;
-    this.gel = gelOf(saveStore.data.selectedClass);
+    this.gel = vexGel();
 
     if (this.surroundZone !== sim.zoneIdx && this.surround) {
       const url = blurredZone(sim.zoneIdx);
@@ -180,9 +185,15 @@ export class WorldRenderer {
     ctx.rotate(cam.rot);
     ctx.translate(-W / 2 + cam.offX, -H / 2 + cam.offY);
 
+    /** With a graphics card the slime is a layer of its own, otherwise it is painted with the rest. */
+    const goo = this.postFx.enabled ? this.goo : null;
+    goo?.begin(ctx.getTransform(), this.resolution);
+    this.postFx.tint(this.gel);
+
     if (!side && !home) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
     ctx.save();
     ctx.translate(lagX, lag);
+    goo?.ctx.translate(lagX, lag);
     if (home) this.home.back(ctx, sim, home, t, lagX);
     else if (side) this.tunnel.back(ctx, sim, side, t, lagX);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
@@ -195,11 +206,12 @@ export class WorldRenderer {
       if (pl.y < -70 || pl.y > H + 70 || pl.broken || pl.x > W + 60) continue;
       const dx = this.behindX(pl);
       if (dx) ctx.translate(dx, 0);
-      this.platforms.draw(ctx, pl, sim.zoneIdx, t, this.gel);
+      this.platforms.draw(ctx, pl, sim.zoneIdx, t, goo ? null : this.gel);
+      if (goo && pl.sheet) goo.sheet(pl.sheet, pl.x + dx, pl.y, pl.h, pl.angle);
       if (dx) ctx.translate(-dx, 0);
     }
     this.tunnel.prepare(sim);
-    this.tunnel.doors(ctx, sim.rooms.doors, t);
+    this.tunnel.doors(ctx, sim.rooms.doors, doorHere(sim), t);
     this.rooms.draw(ctx, sim, t);
     this.hints.breakable(ctx, sim, wx, wy);
     this.hazards.icicles(ctx, sim.icicles, t);
@@ -236,8 +248,13 @@ export class WorldRenderer {
     this.shots.beams(ctx, sim.beams);
     this.shots.projectiles(ctx, sim.projectiles, t, back);
     this.trails(wx, wy, frame);
-    slime.draw(ctx, this.gel, sim.stepTime * back, wx, wy, softSlime.jelly);
+    if (goo) {
+      if (sim.wallDecals.length) goo.walls(sim.wallDecals, SHAFT_L - 3, SHAFT_R + 3, this.gel.hi);
+      goo.drops(slime, sim.stepTime * back, wx, wy, softSlime.jelly);
+      goo.behind(wx, wy, softSlime.jelly);
+    } else slime.draw(ctx, this.gel, sim.stepTime * back, wx, wy, softSlime.jelly);
     this.vex(wx, wy);
+    if (goo && p.onGround && p.groundPlat && !p.wet) goo.footing({ x: wx, y: wy + p.r, r: p.r, vx: p.vx, left: p.groundPlat.x, right: p.groundPlat.x + p.groundPlat.w }, softSlime.jelly);
     if (sim.gears.length) this.gears.wheels(ctx, wheel(false), t, back);
     for (const pl of sim.platforms) {
       if (pl.patch?.kind !== 'water' || pl.broken || pl.y < -70 || pl.y > H + 70) continue;
@@ -257,7 +274,7 @@ export class WorldRenderer {
     ctx.save();
     ctx.translate(0, lag);
     this.shaft.renderSecrets(ctx, sim.secrets, t);
-    this.shaft.renderDecals(ctx, sim.wallDecals);
+    this.shaft.renderDecals(ctx, sim.wallDecals, goo ? this.gel.hi : '');
     ctx.restore();
     if (sim.checkpointPhase !== 'lab_intro' && !side && !home) this.shaft.renderCrusher(ctx, ry, t, !!boss);
     ctx.save();
@@ -318,7 +335,7 @@ export class WorldRenderer {
     ctx.lineWidth = 6;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(4,8,11,0.9)';
-    const text = `Ditt rekord ${sim.prevBestDepthAtRunStart} m`;
+    const text = tr`Ditt rekord ${sim.prevBestDepthAtRunStart} m`;
     ctx.strokeText(text, SHAFT_L + 26, y - 9);
     ctx.fillText(text, SHAFT_L + 26, y - 9);
   }
@@ -356,7 +373,8 @@ export class WorldRenderer {
     ctx.restore();
 
     if (sim.checkpointPhase === 'retracting') return;
-    if (BRIDGE_DECK.sheet) {
+    if (BRIDGE_DECK.sheet && this.postFx.enabled) this.goo.sheet(BRIDGE_DECK.sheet, SHAFT_L, y);
+    else if (BRIDGE_DECK.sheet) {
       ctx.translate(SHAFT_L, y);
       drawSheet(ctx, BRIDGE_DECK.sheet, this.gel);
       ctx.translate(-SHAFT_L, -y);
@@ -374,7 +392,7 @@ export class WorldRenderer {
     }
     standing('pr_autodoc', 116, W / 2 + aside, GREEN);
     drawSign(ctx, `Ripperdoc  ${input.glyph('interact')}`, '#a9ffd8', W / 2 + aside, y - 126 + bob, 22);
-    drawSign(ctx, `Öppna luckan  ${input.glyph('leave')}`, '#ffdc8a', W / 2, y + 74 + bob, 24);
+    drawSign(ctx, tr`Öppna luckan  ${input.glyph('leave')}`, '#ffdc8a', W / 2, y + 74 + bob, 24);
   }
 
   // ---------------------------------------------------------------- Creatures
@@ -457,7 +475,10 @@ export class WorldRenderer {
     if (p.mitosisTimer > 0) {
       state.x = p.cloneX;
       state.y = p.cloneY;
+      const own = state.species;
+      if (p.nova) state.species = 'nova';
       softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, true);
+      state.species = own;
       state.x = rx;
       state.y = ry;
     }

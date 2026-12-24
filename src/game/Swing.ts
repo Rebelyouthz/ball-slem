@@ -73,14 +73,14 @@ export function stepSwing(p: Swinger, dt: number, push: number): number {
   return along;
 }
 
-/** Lets go. Vex leaves along the arc with all the speed, and good timing adds a lot to it. */
-export function letGo(p: Swinger, jumpVel: number, moveSpeed: number): boolean {
-  const perfect = releaseIsPerfect(p.x - p.grappleX, p.y - p.grappleY, p.vx, p.vy);
-  const more = perfect ? 1.28 : 1.08;
+/** Lets go. Vex leaves along the arc with all the speed, and good timing adds a lot to it. `ease` forgives, `sling` throws harder. */
+export function letGo(p: Swinger, jumpVel: number, moveSpeed: number, ease = 0, sling = 1): boolean {
+  const perfect = releaseIsPerfect(p.x - p.grappleX, p.y - p.grappleY, p.vx, p.vy, ease);
+  const more = (perfect ? 1.28 : 1.08) * sling;
   p.vx *= more;
   p.vy = Math.min(p.vy * more, -jumpVel * (perfect ? 1.08 : 0.8));
   if (perfect) p.vx = Math.sign(p.vx) * Math.max(Math.abs(p.vx), moveSpeed * 1.5);
-  p.vx = Math.max(-1080, Math.min(1080, p.vx));
+  p.vx = Math.max(-1080 * sling, Math.min(1080 * sling, p.vx));
   return perfect;
 }
 
@@ -90,11 +90,11 @@ export interface Anchor {
 }
 
 /** How good a place is to throw the line to, lower is better: near, above, and the way Vex is heading. */
-export function anchorCost(p: { x: number; y: number }, a: Anchor, way: number): number {
+export function anchorCost(p: { x: number; y: number }, a: Anchor, way: number, reach = LINE_REACH): number {
   const dx = a.x - p.x;
   const dy = a.y - p.y;
   const d = Math.hypot(dx, dy);
-  if (d > LINE_REACH || d < 30 || dy > -22) return Infinity;
+  if (d > reach || d < 30 || dy > -22) return Infinity;
   // Best is up at an angle: straight above there is nothing to swing from.
   const ahead = way ? (dx * way) / d : Math.abs(dx) / d;
   return Math.abs(d - 170) * 0.7 - ahead * 150 + (dy > -60 ? 60 : 0);

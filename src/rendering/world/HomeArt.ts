@@ -1,7 +1,9 @@
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT } from '../../game/home/Layout';
+import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
+import { tr } from '../../i18n';
+import { packable, packedNow, packRoom, PACKS } from '../../rpg/Pack';
 import { saveStore } from '../../rpg/SaveStore';
 import { BUILDING_MAX_LEVEL, buildingDef, BuildingId } from '../../rpg/Settlement';
 import { PEOPLE, Speaker } from '../../rpg/catalog/Story';
@@ -9,9 +11,10 @@ import { houseOpen, isHome } from '../../rpg/Story';
 import type { Platform } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { SlimeActor } from '../SlimeActor';
+import { CHESTS } from './PropArt';
 import { WALL_ART } from './ShaftArt';
 import type { TunnelArt } from './TunnelArt';
-import { BAKE, drawSign, drawStamp, makeCanvas, rrect, worldArt, type WorldPicture } from './WorldArt';
+import { BAKE, drawSign, drawStamp, drawStanding, makeCanvas, rrect, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 const { sin, cos, min, max, PI, exp, abs } = Math;
@@ -21,14 +24,10 @@ export const HOUSE_ART: Record<BuildingId, WorldPicture> = {
   clinic: 'hs_clinic', forge: 'hs_forge', genelab: 'hs_genelab', pods: 'hs_pods', mast: 'hs_radio', refinery: 'hs_refinery', vault: 'hs_vault',
 };
 const BODY: Partial<Record<Speaker, WorldPicture>> = { kaelen: 'nb_kaelen', ripper: 'nb_ripper', smith: 'nb_smith', radio: 'nb_radio', engineer: 'nb_engineer' };
-/** How tall they stand. Vex is about 45. */
-const TALL: Partial<Record<Speaker, number>> = { kaelen: 142, ripper: 140, smith: 156, radio: 130, engineer: 132, nova: 40 };
 
 /** Share of the ground's speed the far cavern moves at. */
 const FAR = 0.2;
 const TOWER = 460;
-/** How tall the cage of the lift is. */
-const CAGE = 178;
 /** Nobody has lit this house yet. */
 const UNLIT = 'rgba(7,12,17,0.8)';
 const BUILD_TIME = 1.1;
@@ -58,6 +57,8 @@ export class HomeArt {
     this.tower(ctx, h, time);
     for (const o of HOUSES) if (abs(h.left + o.x - W / 2) < W / 2 + o.size * 0.6) this.house(ctx, h, o, time);
     this.board(ctx, h, time);
+    this.crate(ctx, h, time);
+    this.daily(ctx, h, time);
     this.hole(ctx, h, time);
     if (h.lift) this.lift(ctx, h, h.lift, time);
     this.tunnel.ground(ctx, { floor: h.floor, gone: -h.left, pits: [{ x: h.left + PIT.x, w: PIT.w }] }, 0);
@@ -197,7 +198,8 @@ export class HomeArt {
     const near = h.near?.kind === 'lift';
     drawGlow(ctx, '#ffc875', x, y - CAGE * 0.62, 92, 0.34 + 0.1 * flicker(time, 11) + (near ? 0.16 : 0));
     this.standing(ctx, 'hs_lift', CAGE, x + sway, y + 13);
-    if (!h.ride) drawSign(ctx, 'Hissen', near ? '#ffe9ae' : '#ffd59a', x, y - CAGE - 6 - (near ? 6 + 2 * sin(time * 4) : 0), (UPRIGHT ? 27 : 20) * (near ? 1.12 : 1));
+    // Close to something its sign turns into a button, see `HomeHud`.
+    if (!h.ride && !near) drawSign(ctx, tr`Hissen`, '#ffd59a', x, y - CAGE - 6, UPRIGHT ? 27 : 20);
   }
 
   private house(ctx: Ctx, h: Home, o: House, time: number): void {
@@ -247,9 +249,9 @@ export class HomeArt {
 
     // Name and level over the roof, so nobody has to guess what it is.
     const near = h.near?.kind === 'house' && h.near.id === o.id;
-    const sy = y - o.size * 0.9 - (near ? 6 + 2 * sin(time * 4) : 0);
-    const size = (UPRIGHT ? 27 : 20) * (near ? 1.12 : 1);
-    drawSign(ctx, def.name, lit ? def.color : near ? '#dfe9ec' : '#8da2ab', x, sy, size);
+    const sy = y - o.size * 0.9;
+    const size = UPRIGHT ? 27 : 20;
+    if (!near) drawSign(ctx, def.name, lit ? def.color : '#8da2ab', x, sy, size);
     if (!open) this.lock(ctx, x, sy + size * 0.95, size * 0.42);
     else for (let i = 0; i < BUILDING_MAX_LEVEL; i++) {
       const px = x + (i - 1) * size * 0.72;
@@ -361,7 +363,53 @@ export class HomeArt {
       ctx.fill();
       ctx.restore();
     }
-    if (near) drawSign(ctx, 'Anslagstavlan', '#ffe7ad', x, y - 142, UPRIGHT ? 26 : 19);
+    if (!near) drawSign(ctx, tr`Anslag`, '#ffd59a', x, y - 138, UPRIGHT ? 22 : 16);
+  }
+
+  /** The chest of the day hops to be noticed, and stands there empty once it has been opened. */
+  private daily(ctx: Ctx, h: Home, time: number): void {
+    const d = h.daily;
+    const x = h.left + DAILY_X;
+    if (!d || x < -90 || x > W + 90) return;
+    const y = h.floor + 3;
+    const open = d.opened >= 0;
+    const near = h.near?.kind === 'daily';
+    const glow = CHESTS[`chest_${d.tier}`].glow;
+    const t = open ? min(1, d.opened / 0.32) : 0;
+    const burst = open ? sin(min(1, d.opened / 0.55) * PI) : 0;
+    drawGlow(ctx, '#000000', x, y, 50, 0.75, 9);
+    drawGlow(ctx, glow, x, y - 30, 82 + burst * 80, open ? 0.24 + burst * 0.7 : (near ? 0.62 : 0.46) + sin(time * 3) * 0.08);
+    const hop = open ? 0 : max(0, sin(time * 2.1) - 0.86) * 7;
+    ctx.save();
+    ctx.translate(x, y - hop * 9);
+    if (open) ctx.scale(1 + burst * 0.14, 1 - burst * 0.08 + sin(t * 9) * 0.05 * (1 - t));
+    else ctx.rotate(sin(time * 40) * 0.05 * hop);
+    drawStanding(ctx, t > 0.3 ? CHESTS[`chest_${d.tier}`].open : `chest_${d.tier}`, t > 0.3 ? 72 : 65, 0, 0);
+    ctx.restore();
+    if (!open && !near) drawSign(ctx, tr`Dagens kista`, '#ffdc8a', x, y - 80 - hop * 9, UPRIGHT ? 22 : 16);
+  }
+
+  /** What goes along on the next dive sticks up out of the crate. */
+  private crate(ctx: Ctx, h: Home, time: number): void {
+    const x = h.left + CRATE_X;
+    if (x < -90 || x > W + 90 || !h.spots.some((s) => s.kind === 'crate')) return;
+    const y = h.floor + 3;
+    const near = h.near?.kind === 'crate';
+    const packed = packedNow();
+    drawGlow(ctx, '#000000', x, y, 46, 0.7, 8);
+    drawGlow(ctx, '#7dffc6', x, y - 40, 74, near ? 0.42 : 0.2);
+    packed.forEach((id, i) => {
+      const at = (i - (packed.length - 1) / 2) * 25;
+      ctx.save();
+      ctx.translate(x + at, y - 58 + sin(time * 2.2 + i * 1.7) * 2.5);
+      ctx.rotate(at * 0.012);
+      drawStamp(ctx, PACKS[id].art as WorldPicture, 40, 0, 0);
+      ctx.restore();
+    });
+    drawStanding(ctx, 'pr_crate', 62, x, y);
+    if (near) return;
+    const room = packed.length < Math.min(packRoom(), packable().length);
+    drawSign(ctx, room ? tr`Packa` : tr`Packat`, room ? '#b9ffe2' : '#8fb3a6', x, y - (packed.length ? 92 : 74), UPRIGHT ? 22 : 16);
   }
 
   /** The mouth of the shaft: green light from far below, and saws that can be heard. */
@@ -401,7 +449,7 @@ export class HomeArt {
     }
     ctx.globalAlpha = 1;
     ctx.lineCap = 'butt';
-    drawSign(ctx, 'Schakt 9', '#b9ffe2', way, y - 34, UPRIGHT ? 30 : 23);
+    drawSign(ctx, tr`Schakt 9`, '#b9ffe2', way, y - 34, UPRIGHT ? 30 : 23);
   }
 
   // ---------------------------------------------------------------- People
@@ -412,7 +460,6 @@ export class HomeArt {
       if (!isHome(o.who) || x < -90 || x > W + 90) continue;
       this.person(ctx, o.who, x, h.floor + 4, sim.player.x > x, time, h.say?.who === o.who);
       const tall = TALL[o.who] ?? 130;
-      if (h.near?.kind === 'person' && h.near.who === o.who && !h.say) drawSign(ctx, PEOPLE[o.who].name, PEOPLE[o.who].color, x, h.floor - tall - (h.caller === o.who ? 66 : 16), UPRIGHT ? 27 : 20);
       if (h.caller === o.who) this.mark(ctx, x, h.floor - tall - 30, time);
     }
   }

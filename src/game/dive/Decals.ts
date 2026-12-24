@@ -39,5 +39,5 @@ export function addWallDecal(sim: GameSimulation, side: 'L' | 'R', y: number, co
     }
   }
   if (sim.wallDecals.length > 60) sim.wallDecals.shift();
-  sim.wallDecals.push({ side, y, h: 20 + Math.random() * 16, run: run * (0.5 + Math.random()), color });
+  sim.wallDecals.push({ side, y, h: 20 + Math.random() * 16, run: run * (0.5 + Math.random()), grain: Math.random(), color });
 }

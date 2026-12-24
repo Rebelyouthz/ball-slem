@@ -3,7 +3,7 @@ import type { SlimeSheet } from '../../world/SlimeSheet';
 import { rgbOf } from '../GlowSprites';
 import type { GelPalette } from '../vex/gel';
 import { limb } from '../vex/ooze';
-import { BAKE, makeCanvas } from './WorldArt';
+import { BAKE, makeCanvas } from '../world/WorldArt';
 
 /**
  * Wet spots on platforms and walls: slime, blood, oil and acid. Drawn once per colour, then a
@@ -136,9 +136,22 @@ interface SheetShape {
   light: Path2D;
 }
 const shapes = new WeakMap<SlimeSheet, SheetShape>();
+const wet = new WeakMap<SlimeSheet, { revision: number; path: Path2D }>();
+
+/** The outline of a sheet for the liquid layer, with the top left corner of its platform at (0, 0). */
+export function sheetPath(sheet: SlimeSheet): Path2D {
+  let shape = wet.get(sheet);
+  if (!shape || shape.revision !== sheet.revision) {
+    shape = { revision: sheet.revision, path: new Path2D() };
+    trace(shape.path, sheet, 1.9);
+    wet.set(sheet, shape);
+  }
+  return shape.path;
+}
+
 let sheetPaint: { ctx: CanvasRenderingContext2D; hi: string; fill: CanvasGradient } | null = null;
 
-/** Draws a sheet with the top left corner of its platform at (0, 0). */
+/** For screens without a graphics card. Draws a sheet with the top left corner of its platform at (0, 0). */
 export function drawSheet(ctx: CanvasRenderingContext2D, sheet: SlimeSheet, gel: GelPalette): void {
   let shape = shapes.get(sheet);
   if (!shape || shape.revision !== sheet.revision) {
@@ -213,8 +226,9 @@ function trace(path: Path2D, sheet: SlimeSheet, e: number): void {
   for (let i = 0; i < n; i++) {
     if (run[i] < 1.5) continue;
     const x = (i + 0.5) * cell + (grain[i] - 0.8) * 9;
-    const bulb = 1.7 + Math.min(1, run[i] / 16) * 1.5;
-    limb(path, x, 1, 4.6 + e, x, 3 + run[i], bulb + e, Math.max(1.1, 2.7 - run[i] * 0.05) + e);
+    const fat = 0.72 + (grain[i] - 0.6) * 1.5;
+    const bulb = (1.7 + Math.min(1, run[i] / 16) * 1.6) * fat;
+    limb(path, x, 1, 4.6 * fat + e, x, 3 + run[i], bulb + e, Math.max(0.9, 2.6 * fat - run[i] * 0.045) + e);
   }
   for (let end = 0; end < 2; end++) {
     const long = sheet.endRun[end];
@@ -256,11 +270,15 @@ export interface WallSpot {
   h: number;
   /** How much further down it still has to run. */
   run: number;
+  /** 0..1, what makes this one look unlike the next. */
+  grain: number;
   color: string;
 }
 
-export function drawSmears(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[], left: number, right: number): void {
+/** `except`: a colour the liquid layer already shows. */
+export function drawSmears(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[], left: number, right: number, except = ''): void {
   for (const s of spots) {
+    if (s.color === except) continue;
     const g = goo(s.color);
     if (s.side === 'L') ctx.drawImage(g.smear, left - 1, s.y - s.h / 2, SMEAR_W, s.h);
     else {
