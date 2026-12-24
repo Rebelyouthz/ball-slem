@@ -2,6 +2,7 @@ import '../tools/balance/browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
 import { GameSimulation } from '../src/game/GameSimulation';
+import { goHome } from '../src/game/home/Home';
 import { fallTime } from '../src/game/Gravity';
 import { crashShare, DROP, dropDanger, HAMMER, judgeLanding, LANDINGS, LandingHands, rankOf, tightness, type Hands } from '../src/game/Landing';
 import { paceOf, TrickDirector, TRICKS } from '../src/game/Tricks';
@@ -202,6 +203,16 @@ describe('coming down in the shaft', () => {
     }
     expect(slowest).toBeLessThan(0.6);
     expect(sim.lesson).toBeGreaterThan(0.95);
+  });
+});
+
+describe('back home after a deadly fall', () => {
+  it('has a whole body again', () => {
+    const { sim } = fall(1600, 'nothing');
+    expect(sim.burst).not.toBeNull();
+    goHome(sim);
+    expect(sim.burst).toBeNull();
+    expect(sim.player.stance).toBeNull();
   });
 });
 
