@@ -10,6 +10,7 @@ import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
+import { mustLand } from './Falls';
 import { feel, impulseSquish, trick } from './Moves';
 import { spawnMitosisClone } from './Rewards';
 import { sprayAround } from './Slime';
@@ -163,6 +164,8 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
 export function stompDown(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
   if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam')) {
+    // Down with the stick to catch the ground, while the other one happened to be down as well.
+    if (mustLand(sim) && sim.hands.up < 1) return;
     if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
       p.meteorSlamActive = true;
       p.dashTimer = 0;

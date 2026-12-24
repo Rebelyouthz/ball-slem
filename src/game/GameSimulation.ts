@@ -17,7 +17,9 @@ import { storyRewards } from '../rpg/StoryAndRewards';
 import type { SimMode } from '../ui/RunFlow';
 import { chunkDirector, makePlatform } from '../world/ChunkGenerator';
 import { onPatch } from '../world/Ground';
-import { dropDanger } from './Landing';
+import { dropDanger, LandingHands } from './Landing';
+import { lessonPace, mustLand } from './dive/Falls';
+import type { StanceId } from '../rendering/vex/Stances';
 import { type Burst, updateBurst } from './dive/Burst';
 import { updateHeartbeat } from './dive/Heartbeat';
 import { newChase, updateGripen } from './dive/Gripen';
@@ -114,9 +116,17 @@ export class GameSimulation {
     lastWallDir: 0,
     coyoteTimer: 0,
     jumpBuffer: 0,
-    /** What is left of the latest press as a try to land well, and how long ago it was. */
-    brace: 0,
-    sinceJump: 1,
+    /** Seconds until the verdict over a landing falls, and what it is about: how far, where, and how. */
+    judge: 0,
+    judged: 0,
+    judgedAt: 0,
+    judgedSlam: false,
+    judgedMoss: false,
+    /** The acting after a landing, 0..1 through it, the way it faces and which faces go with it. */
+    stance: null as StanceId | null,
+    stanceT: 0,
+    stanceDir: 1,
+    stanceFace: 0,
     /** px Vex has fallen since something last caught the fall. */
     drop: 0,
     /** A landing on time that goes straight up again: how good it was, or 0. */
@@ -222,6 +232,14 @@ export class GameSimulation {
   };
 
   readonly tricks = new TrickDirector();
+  /** When the sticks did what on the way down. */
+  readonly hands = new LandingHands();
+  /** Where Vex is about to come down: the ledge, in how many seconds, and how many times too far it is. */
+  readonly ahead = { floor: null as Platform | null, left: Infinity, height: 0 };
+  /** How fast time goes while the first long falls are practised. */
+  lesson = 1;
+  /** Long falls in a row that hurt. */
+  botched = 0;
 
   platforms: Platform[] = [];
   enemies: Enemy[] = [];
@@ -330,8 +348,11 @@ export class GameSimulation {
     p.wallStick = 0;
     p.coyoteTimer = 0;
     p.jumpBuffer = 0;
-    p.brace = 0;
-    p.sinceJump = 1;
+    p.judge = p.stanceT = 0;
+    p.stance = null;
+    this.hands.clear();
+    this.lesson = 1;
+    this.botched = 0;
     p.drop = 0;
     p.stun = 0;
     p.wet = false;
@@ -447,6 +468,7 @@ export class GameSimulation {
     if (this.mode === 'title') return this.idleOnTitle(dt);
     if (this.mode === 'gameover') return updateBurst(this, dt);
     if (this.mode !== 'playing') return;
+    dt *= lessonPace(this, dt);
 
     if (this.displayedScore < this.score) {
       this.displayedScore += Math.ceil((this.score - this.displayedScore) * Math.min(1, dt * 14));
@@ -611,6 +633,11 @@ export class GameSimulation {
     s.trick = this.tricks.current;
     s.trickT = this.tricks.progress;
     s.trickDir = this.tricks.dir;
+    s.stance = p.stance;
+    s.stanceT = p.stanceT;
+    s.stanceDir = p.stanceDir;
+    // Only while it is about the ground: reaching up, or down for the catch.
+    s.reaching = p.judge > 0 || (!p.onGround && mustLand(this) && this.hands.up < 1) ? (this.hands.done || p.judge > 0 ? 2 : 1) : 0;
     s.flow = this.tricks.flow / 100;
     // The look only changes between dives, so twice a second is plenty.
     if (Math.abs(this.time - this.evolution.at) > 0.5) {

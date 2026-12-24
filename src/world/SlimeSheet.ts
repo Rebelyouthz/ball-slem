@@ -68,7 +68,7 @@ export class SlimeSheet {
     for (let i = from; i <= to; i++) sum += share(i - at, reach);
     if (sum <= 0) return;
     for (let i = from; i <= to; i++) {
-      this.height[i] = Math.min(THICKEST, this.height[i] + ((amount / CELL) * share(i - at, reach)) / sum);
+      this.height[i] = Math.min(THICKEST, this.height[i] + (((amount / CELL) * share(i - at, reach)) / sum) * (1 - (0.75 * this.height[i]) / THICKEST));
     }
     // Whatever lands past the last stone hangs over the end at once.
     if (rx < spread * 0.6) this.endAmount[0] += amount * 0.22;

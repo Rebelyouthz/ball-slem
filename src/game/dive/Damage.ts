@@ -24,6 +24,8 @@ export interface HitKind {
   saw?: boolean;
   /** Share that gets through, after everything else. */
   ease?: number;
+  /** The ground did it. No film holds for that: from high enough up it is the end. */
+  fall?: boolean;
   /** Whose fault it was, for the report. */
   by?: string;
 }
@@ -32,9 +34,9 @@ export interface HitKind {
 const SAFE = 1.05;
 const SAFE_FILM = 1.5;
 
-export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, kind: HitKind = {}): void {
+export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, kind: HitKind = {}): boolean {
   const p = sim.player;
-  if (p.invulnTimer > 0 || sim.mode !== 'playing' || sim.home) return;
+  if (p.invulnTimer > 0 || sim.mode !== 'playing' || sim.home) return false;
   const stats = rpg.getStats();
 
   // Katamari Scrap-Armor absorbs 1 hit per 3 stacks.
@@ -44,7 +46,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     sfx.playArmorClang(p.x);
     fx.spawnShockwave(p.x, p.y, '#fbbf24', 120);
     fx.spawnText(p.x, p.y - 30, tr`Skrotet tog smällen`, '#fbbf24', 16);
-    return;
+    return false;
   }
 
   // Reactive Mirror-Chrome Implant reflects hit every 12s.
@@ -64,7 +66,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
         if (e.hp <= 0) killEnemy(sim, e, true);
       }
     }
-    return;
+    return false;
   }
 
   sim.lastHurt = kind.by ?? sim.lastHurt;
@@ -72,7 +74,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   const wanted = rawAmount * stats.sw.damageTakenMult;
   // The saws take what they take. Everything else can be softened, also the hardest hits.
   const ease = (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
-  rpg.hp = hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);
+  rpg.hp = kind.fall ? Math.max(0, Math.round(before - wanted * ease)) : hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);
   p.sinceHurt = 0;
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
@@ -81,10 +83,10 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   if (stats.setTimeLord) {
     p.chronoFieldTimer = Math.max(p.chronoFieldTimer, 1.4);
   }
-  p.hurtAnim = 0.48;
+  p.hurtAnim = kind.fall ? 0.22 : 0.48;
   sim.tricks.hurt();
   // First it hurts, then Vex either sees stars or wants to get even.
-  feel(sim, kind.saw || amount > 30 ? 'dizzy' : 'angry', 1.35);
+  if (!kind.fall) feel(sim, kind.saw || amount > 30 ? 'dizzy' : 'angry', 1.35);
   cam.addTrauma(0.68);
   cam.flash('#ff2a55', 0.28);
   cam.chroma = 1.0;
@@ -96,7 +98,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   impulseSquish(sim, 1.5, 0.56);
   sprayAround(sim, 18, 300, 3.4);
   fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);
-  fx.spawnText(p.x, p.y - 26, `−${Math.round(Math.min(amount, before))}`, '#ff3358', 17);
+  fx.spawnText(p.x, p.y - (kind.fall ? 72 : 26), `−${Math.round(Math.min(amount, before))}`, '#ff3358', 17);
   if (knockY !== 0) p.vy = knockY;
   if (filmBroke) breakFilm(sim);
 
@@ -128,6 +130,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     }
   }
   bus.emit('hud:dirty', undefined);
+  return true;
 }
 
 /** All that is left is a sliver. The world holds its breath so there is time to see it. */
@@ -135,7 +138,7 @@ function breakFilm(sim: GameSimulation): void {
   const p = sim.player;
   sim.freeze(0.13);
   sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.42);
-  feel(sim, 'scared', 1.5);
+  if (!sim.player.stance) feel(sim, 'scared', 1.5);
   cam.kickZoom(1.09);
   cam.triggerShockwave(p.x, p.y);
   sfx.playCrystalBreak(p.x);

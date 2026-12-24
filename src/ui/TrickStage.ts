@@ -1,4 +1,4 @@
-import { TRICKS, TrickDef } from '../game/Tricks';
+import { paceOf, TRICKS, TrickDef } from '../game/Tricks';
 import { drawGlow } from '../rendering/GlowSprites';
 import { SlimeActor } from '../rendering/SlimeActor';
 import { faceOf } from '../rendering/vex/pickMood';
@@ -50,7 +50,7 @@ export class TrickStage {
     this.t = 0;
     this.went = false;
     this.done = false;
-    this.air = this.trick.time + 0.16;
+    this.air = paceOf(this.trick).calm + 0.16;
     this.x = 0;
     this.vex.settle();
     this.trail.clear();
@@ -75,7 +75,7 @@ export class TrickStage {
     // Off the wall and off the line the stage carries Vex to the left.
     const left = this.setting === 'wall' || this.trick.on[0] === 'release';
     this.vex.perform(this.trick.id, left ? -1 : 1);
-    this.vex.feel(faceOf(this.trick), this.trick.time);
+    this.vex.feel(faceOf(this.trick), paceOf(this.trick).calm);
   }
 
   update(dt: number): void {
@@ -95,7 +95,7 @@ export class TrickStage {
     } else if (this.setting === 'ground') {
       const speed = this.trick.on[0] === 'dash' ? 460 : 300;
       const run = 260 / speed;
-      const p = Math.max(0, Math.min(1, (t - REST) / Math.max(run, this.trick.time)));
+      const p = Math.max(0, Math.min(1, (t - REST) / Math.max(run, paceOf(this.trick).calm)));
       if (t > REST) this.go();
       this.x = -115 + p * 230;
       s.dashTimer = p > 0 && p < 1 && speed > 400 ? 0.1 : 0;
@@ -121,7 +121,7 @@ export class TrickStage {
         }
         this.x -= 55 * dt;
       }
-      if (t > (stays ? 2.1 : letGoAt + this.trick.time + 1.3)) this.finish();
+      if (t > (stays ? 2.1 : letGoAt + paceOf(this.trick).calm + 1.3)) this.finish();
     }
     s.vx = dt > 0 ? (this.x - beforeX) / dt : 0;
     if (Math.abs(s.vx) > 900) s.vx = 0;

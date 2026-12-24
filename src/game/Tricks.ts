@@ -15,8 +15,8 @@ export type TrickLine = 'spin' | 'front' | 'back' | 'grab';
 /** What the gel does to its outline during the move. */
 export type TrickShape = 'none' | 'ball' | 'star' | 'drill' | 'disc' | 'comet' | 'kite';
 
-/** snap: explodes out of the start. hang: hesitates at the top. steady: even all the way. there: out and back again. */
-export type TrickEase = 'snap' | 'hang' | 'steady' | 'there';
+/** snap: explodes out of the start. flow: gathers speed and lets go of it softly. hang: hesitates at the top. steady: even all the way. there: out and back again. */
+export type TrickEase = 'snap' | 'flow' | 'hang' | 'steady' | 'there';
 
 /** grab: both hands on it. toss: up in the air and caught again. twirl: around the finger. whirl: it leads the turn. */
 export type GunMove = 'grab' | 'toss' | 'twirl' | 'whirl';
@@ -52,7 +52,23 @@ const def = (
   shape: TrickShape = 'none',
   ease: TrickEase = 'snap',
   gun?: GunMove
-): TrickDef => ({ id, name, tier, on, time, roll, twist, tumble, shape, ease, gun });
+): TrickDef => ({
+  id, name, tier, on, time, roll, twist, tumble, shape, gun,
+  // More than a turn and a half has to be followed with the eye, so it turns evenly instead of in one jerk.
+  ease: ease === 'snap' && Math.max(Math.abs(roll), Math.abs(twist), Math.abs(tumble)) >= 1.5 ? 'flow' : ease,
+});
+
+/**
+ * How long a move takes when there is time for it, and how short it can be cut. It follows from how much
+ * Vex turns: the eye has to keep up with a 720, and a hop has no room for one.
+ */
+export function paceOf(t: TrickDef): { calm: number; fast: number } {
+  const turns = [Math.abs(t.roll), Math.abs(t.twist), Math.abs(t.tumble)].sort((a, b) => b - a);
+  const calm = Math.max(t.time * 1.05, (0.3 + (turns[0] + (turns[1] + turns[2]) * 0.35) * 0.32) * (t.gun === 'grab' || t.gun === 'toss' ? 1.2 : 1));
+  return { calm, fast: calm * 0.68 };
+}
+/** Moves on the ground and on the line keep their own time. */
+const OWN_TIME: readonly TrickTrigger[] = ['roll', 'dash', 'swing', 'loop'];
 
 /**
  * From head to head without landing: one simple flip first, then backwards, then sideways, and from
@@ -184,6 +200,13 @@ export class TrickDirector {
   climb = 0;
   readonly last: TrickResult = { trick: TRICKS[0], points: 0, variety: 1, perfect: false };
 
+  /** Seconds the current move takes from start to end, as things look now. */
+  span = 0;
+  /** Seconds in the air there are for the next move. */
+  room = Infinity;
+  /** The tempo is set and stays, because shots are timed to it. */
+  locked = false;
+
   private rushing = false;
   private grounded = 0;
   private recent: string[] = [];
@@ -217,11 +240,12 @@ export class TrickDirector {
    * by itself, so there is always something to reach for. Null while the last one is still turning.
    */
   ask(line: TrickLine, dir: number): TrickResult | null {
-    if (this.current && this.progress < (this.chosen ? 0.6 : 0.3)) return null;
+    if (this.current && this.progress < (this.chosen ? 0.55 : 0.3)) return null;
     const ids = LINES[line];
     const open = this.air.count > 0 ? this.tier + 1 : this.tier;
     let step = Math.min(this.air.count, ids.length - 1);
     while (step > 0 && BY_ID.get(ids[step])!.tier > open) step--;
+    while (step > 0 && !this.fits(BY_ID.get(ids[step])!)) step--;
     if (this.current?.id === ids[step] && step > 0) step--;
     const res = this.begin(BY_ID.get(ids[step])!, dir, false, 1);
     this.chosen = true;
@@ -248,6 +272,18 @@ export class TrickDirector {
     return this.begin(pick, dir, perfect, head ? 1 + Math.min(15, this.climb - 1) * 0.1 : 1);
   }
 
+  /** Is there air enough to see all of it? */
+  private fits(t: TrickDef, ease = 1): boolean {
+    return paceOf(t).fast * ease <= this.room;
+  }
+
+  /** The time a move gets when `left` seconds of air remain for the part of it that is not done. */
+  private paceFor(t: TrickDef, left: number): number {
+    if (left === Infinity || t.on.some((o) => OWN_TIME.includes(o))) return t.time;
+    const { calm, fast } = paceOf(t);
+    return Math.max(fast, Math.min(calm, (left - 0.07) / Math.max(0.05, 1 - this.progress)));
+  }
+
   private begin(pick: TrickDef, dir: number, perfect: boolean, streak: number): TrickResult {
     const repeated = this.recent.includes(pick.id);
     const variety = repeated ? 0.5 : this.seen.has(pick.id) ? 1 : 1.5;
@@ -264,7 +300,8 @@ export class TrickDirector {
 
     this.current = pick;
     this.progress = 0;
-    this.rushing = false;
+    this.rushing = this.locked = false;
+    this.span = this.paceFor(pick, this.room);
     this.chosen = false;
     this.dir = dir < 0 ? -1 : 1;
     this.serial++;
@@ -273,8 +310,13 @@ export class TrickDirector {
 
   /** Step by step up the ladder. At the top the biggest flips take turns. */
   private nextFlip(): TrickDef {
-    if (this.climb <= LADDER.length) return LADDER[this.climb - 1];
-    for (let i = LADDER.length - 1; i >= 0; i--) if (!this.recent.includes(LADDER[i].id)) return LADDER[i];
+    const top = Math.min(this.climb, LADDER.length) - 1;
+    // Off a low bounce the big ones do not fit. Then the best one that does, and not the same again.
+    const last = this.recent[this.recent.length - 1];
+    if (this.climb <= LADDER.length && this.fits(LADDER[top], 0.8)) return LADDER[top];
+    for (let i = top; i >= 0; i--) if (!this.recent.includes(LADDER[i].id) && this.fits(LADDER[i], 0.8)) return LADDER[i];
+    for (let i = top; i >= 0; i--) if (LADDER[i].id !== last && this.fits(LADDER[i], 0.8)) return LADDER[i];
+    if (this.room < Infinity) return LADDER[last === LADDER[0].id ? 1 : 0];
     return LADDER[LADDER.length - 1];
   }
 
@@ -287,7 +329,7 @@ export class TrickDirector {
       if (t.tier > open || !t.on.includes(trigger)) continue;
       const age = this.recent.lastIndexOf(t.id);
       const stale = age < 0 ? 0 : age === this.recent.length - 1 ? 9 : 2 + (age + 1) / REMEMBER;
-      const score = t.tier - stale + this.random() * 0.9;
+      const score = t.tier - stale + this.random() * 0.9 - (this.fits(t) || t.on.some((o) => OWN_TIME.includes(o)) ? 0 : 6);
       if (score > bestScore) {
         best = t;
         bestScore = score;
@@ -321,14 +363,16 @@ export class TrickDirector {
     this.progress = 0;
   }
 
-  update(dt: number, onGround: boolean): void {
+  /** `air` is how many seconds are left in the air, so a move is as slow as the jump allows and still gets done. */
+  update(dt: number, onGround: boolean, air = Infinity): void {
     this.grounded = onGround ? this.grounded + dt : 0;
     // A touch in passing is forgiven.
     if (this.grounded > 0.12) this.climb = 0;
     const fade = onGround ? (this.grounded > 0.8 ? 15 : 0) : 3.5;
     this.flow = Math.max(0, this.flow - fade * dt);
     if (!this.current) return;
-    this.progress += (dt / this.current.time) * (this.rushing ? 4 : 1);
+    if (!this.locked && !this.rushing && !onGround && air < Infinity) this.span += (this.paceFor(this.current, air) - this.span) * Math.min(1, dt * 9);
+    this.progress += this.rushing ? (dt / this.current.time) * 4 : dt / this.span;
     if (this.progress >= 1) {
       this.current = null;
       this.progress = 0;

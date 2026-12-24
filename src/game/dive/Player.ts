@@ -14,13 +14,13 @@ import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { airTrick, shootAround, whirl } from './AirTricks';
 import { moveClone, settleBody } from './Body';
-import { brace, countDrop, groundBelow, rebound, springUp } from './Falls';
+import { actStance, awaitLanding, countDrop, feelHands, groundBelow, mustLand, rebound, springUp } from './Falls';
 import { WADE, WET_JUMP, wade } from './Ground';
 import { brakeUnderSaws } from './HeadBounce';
 import { hold } from './Cling';
 import { hitCeiling, moveAndCollide, standOn } from './Collide';
 import { RUN_TOP, accelerate } from './Motion';
-import { impulseSquish, trick } from './Moves';
+import { airTime, impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
 import { fly, reelIn, swing, throwRope } from './Rope';
 import { jumpStrands, loseSlime, sprayDown, wallStrands } from './Slime';
@@ -44,13 +44,14 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (p.hijackTimer > 0) return rideHijacked(sim, dt, stats);
 
-  if (input.consumePress('jump')) {
-    p.jumpBuffer = stats.timedWindow;
-    brace(sim, stats.landWindow);
-  }
-  if (input.consumePress('catch')) brace(sim, stats.landWindow);
+  const pressed = input.consumePress('jump');
+  if (pressed) p.jumpBuffer = stats.timedWindow;
+  feelHands(sim, dt, pressed);
+  if (p.judge > 0) p.jumpBuffer = 0;
+  // The stick went up for the ground: that is no jump in the air and no trick.
+  if (pressed && input.moveY < -0.5 && mustLand(sim) && !headBelow(sim)) p.jumpBuffer = 0;
   // Flat on the ground after a crash there is nothing to steer with.
-  const moveX = p.stun > 0 ? 0 : p.led || input.moveX;
+  const moveX = p.stun > 0 || p.judge > 0 ? 0 : p.led || input.moveX;
   const { moveY } = input;
   if (Math.abs(moveX) > 0.1) p.facing = moveX > 0 ? 1 : -1;
   updateAimAngle(sim);
@@ -77,10 +78,12 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   if (p.jumpBuffer > 0 && p.stun <= 0) jump(sim, stats);
 
   standOn(sim, dt, stats, moveAndCollide(sim, dt, stats, moveX));
+  awaitLanding(sim, dt, stats);
   springUp(sim, stats);
   rebound(sim, stats);
   hitCeiling(sim);
   moveClone(sim, dt);
+  actStance(sim, dt);
   settleBody(sim, dt);
   loseSlime(sim, dt);
 
@@ -90,7 +93,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   p.wallTouchTimer = Math.max(0, p.wallTouchTimer - dt);
   if (p.mood && (p.moodTimer -= dt) <= 0) p.mood = null;
   sim.tricks.warm(sim.combo);
-  sim.tricks.update(dt, p.onGround);
+  sim.tricks.update(dt, p.onGround, sim.tricks.current && !p.onGround && !p.grappleActive ? airTime(sim) : Infinity);
 }
 
 /** Speed sideways, on the ground, in the air and during a dash. */

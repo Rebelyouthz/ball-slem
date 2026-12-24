@@ -8,6 +8,7 @@ import { TIER_COLORS } from '../../rendering/vex/shared';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
 import type { GameSimulation } from '../GameSimulation';
+import { fallTime } from '../Gravity';
 import type { TrickResult, TrickTrigger } from '../Tricks';
 
 export function impulseSquish(sim: GameSimulation, sx: number, sy: number): void {
@@ -19,9 +20,25 @@ export function impulseSquish(sim: GameSimulation, sx: number, sy: number): void
   softSlime.jelly.squash(sx, sy);
 }
 
-/** Something happened that a move fits. Picks one, pays for it and shows its name. */
-export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = false, steps = 1): TrickResult | null {
+const ON_HAND: readonly TrickTrigger[] = ['roll', 'dash', 'swing', 'loop'];
+
+/** Seconds until Vex comes down on something, if nothing more happens. */
+export function airTime(sim: GameSimulation, vy = sim.player.vy): number {
   const p = sim.player;
+  // Where the jump is going, more or less.
+  const x = p.x + p.vx * 0.3;
+  let top = Infinity;
+  for (const o of sim.platforms) {
+    if (o.broken || o.slack || o.y < p.y + p.r - 4 || x < o.x - p.r || x > o.x + o.w + p.r) continue;
+    if (o.y < top) top = o.y;
+  }
+  return top === Infinity ? 1.3 : fallTime(top - p.y - p.r, vy);
+}
+
+/** Something happened that a move fits. Picks one, pays for it and shows its name. */
+export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = false, steps = 1, room = ON_HAND.includes(trigger) ? Infinity : airTime(sim)): TrickResult | null {
+  const p = sim.player;
+  sim.tricks.room = room;
   const res = sim.tricks.start(trigger, Math.abs(p.vx) > 40 ? p.vx : p.facing, perfect, steps);
   if (!res) return null;
   const { trick } = res;

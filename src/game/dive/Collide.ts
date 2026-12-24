@@ -21,12 +21,12 @@ import { damagePlayer } from './Damage';
 import { BRIDGE_DECK } from './Deck';
 import { addWallDecal } from './Decals';
 import { killEnemy } from './Enemies';
-import { touchDown } from './Falls';
+import { strike, touchDown } from './Falls';
 import { feelGround } from './Ground';
 import { findFooting, impactOf, shiftTo } from './Motion';
 import { throwUp } from './HeadBounce';
 import { landTricks } from './AirTricks';
-import { feel, impulseSquish, trick } from './Moves';
+import { impulseSquish, trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { kickOff } from './Rope';
 import { gelColor, landSplash, wallSplash } from './Slime';
@@ -275,9 +275,9 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               // Coming in fast and sideways, Vex rolls and keeps the speed.
               const rolls = !far && p.vy > 300 && Math.abs(p.vx) > 200 && trick(sim, 'roll') !== null;
               if (rolls) p.vx *= 1.12;
-              else if (p.vy > 620 && !p.mood) feel(sim, 'strain', 0.24);
               if (far) landSplash(sim, pl, surfY, 1.3);
               else splat(sim, pl, surfY, impact);
+              if (!far && !rolls && !p.stance && impact > 0.5 && Math.abs(p.vx) < 130) strike(sim, 'squat');
               if (impact > 0.45) {
                 cam.kickDir(0, impact * 7);
                 input.rumble(0.12 + impact * 0.2, 0.15, 55);

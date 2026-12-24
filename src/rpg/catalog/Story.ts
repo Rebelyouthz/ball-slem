@@ -340,7 +340,7 @@ export interface Chat {
 export const CHATS: readonly Chat[] = [
   { who: 'kaelen', from: 0, text: tr`Guldet du hittar kan jag göra till muskler. Kom in i genlabbet.` },
   { who: 'kaelen', from: 0, to: 3, text: tr`En dörr i väggen med en gyllene skylt är alltid värd en omväg.` },
-  { who: 'kaelen', from: 0, text: tr`Tryck hopp precis när du tar mark, så rullar du ut fallet. Annars blir du en fläck.` },
+  { who: 'kaelen', from: 0, text: tr`Sträck dig upp strax före marken och slå ner i samma stund som du tar emot. Annars blir du en fläck.` },
   { who: 'kaelen', from: 1, text: tr`Jag sparar alltid en klick av dig. Den bor i ett sylttburk. Säg inget till Skarv.` },
   { who: 'kaelen', from: 4, text: tr`Jag räknade fel på dig. Du skulle bli ett vapen. Du blev en granne.` },
   { who: 'kaelen', from: 5, text: tr`Två av er. Jag borde ha letat bättre.` },

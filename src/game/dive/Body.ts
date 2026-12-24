@@ -1,4 +1,5 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import { along, STANCES, type StanceId } from '../../rendering/vex/Stances';
 import type { GameSimulation } from '../GameSimulation';
 
 /** The clone from mitosis wetware mirrors Vex across the shaft. */
@@ -28,6 +29,8 @@ interface Squashed {
   squishVx: number;
   squishVy: number;
   onGround: boolean;
+  stance?: StanceId | null;
+  stanceT?: number;
 }
 
 /**
@@ -35,9 +38,11 @@ interface Squashed {
  * width. Standing, it sinks a little under its own weight.
  */
 export function settleSquash(p: Squashed, dt: number): void {
-  const restY = p.onGround ? 0.91 : 1;
+  const acts = p.onGround && p.stance ? along(STANCES[p.stance].sink, p.stanceT ?? 0) : 0;
+  const restY = acts || (p.onGround ? 0.91 : 1);
   const flat = p.squishY < restY;
-  p.squishVy += ((restY - p.squishY) * (flat ? RISE : GIVE) - p.squishVy * THICK) * dt;
+  // Acting, the body goes where the act wants it, and only quivers a little on the way.
+  p.squishVy += ((restY - p.squishY) * (acts ? 340 : flat ? RISE : GIVE) - p.squishVy * (acts ? 24 : THICK)) * dt;
   p.squishY = Math.max(0.36, Math.min(1.75, p.squishY + p.squishVy * dt));
   const wide = Math.pow(p.squishY, -0.86);
   p.squishVx += ((wide - p.squishX) * GIVE * 1.6 - p.squishVx * THICK * 1.5) * dt;

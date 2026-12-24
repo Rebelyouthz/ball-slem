@@ -1,6 +1,7 @@
 import type { TrickDef } from '../../game/Tricks';
 import { SIZE } from './gel';
 import { TAU } from './shared';
+import { along, STANCES, type StanceId } from './Stances';
 
 export const PALM = 4.9 * SIZE;
 
@@ -32,9 +33,14 @@ export interface HandInput {
   /** A wall right beside Vex in the air. */
   touching?: number;
   flying?: boolean;
+  flow?: number;
+  stance?: StanceId | null;
+  stanceT?: number;
+  /** 1 reaching up before the ground, 2 down for it. */
+  reaching?: number;
 }
 
-export type Gesture = 'rest' | 'run' | 'rope' | 'ceiling' | 'plant' | 'wall' | 'tuck' | 'spread' | 'flail' | 'steady' | 'trail' | 'up' | 'out';
+export type Gesture = 'rest' | 'run' | 'rope' | 'ceiling' | 'plant' | 'wall' | 'tuck' | 'spread' | 'flail' | 'steady' | 'trail' | 'up' | 'out' | 'act' | 'raise' | 'catch';
 
 /**
  * The free hand. The other one carries the weapon and goes where the aim goes; this one shows what
@@ -52,6 +58,9 @@ export class FreeHand {
   /** Radians around the body where the arm grows out. */
   root = Math.PI;
 
+  /** How far in front of the body it is, below zero behind it. */
+  depth = 1;
+
   private vx = 0;
   private vy = 0;
   private stride = 0;
@@ -59,10 +68,11 @@ export class FreeHand {
   /** The side of the body the hand belongs on: across from the weapon. Changes with a little patience. */
   private side = -1;
 
-  update(dt: number, s: HandInput, weaponX: number, weaponY: number, reach: (a: number) => number): void {
+  update(dt: number, s: HandInput, weaponX: number, weaponY: number, reach: (a: number) => number, spin?: (x: number, y: number) => readonly [number, number, number]): void {
     this.time += dt;
     this.stride += s.vx * dt * 0.055;
-    if (Math.abs(weaponX) > 7) this.side = weaponX > 0 ? -1 : 1;
+    // In a turn and in the acting after it the hands do not change sides.
+    if (Math.abs(weaponX) > 7 && !s.trick && !s.stance && !s.reaching) this.side = weaponX > 0 ? -1 : 1;
     const { side, time } = this;
 
     let a = side > 0 ? 0.5 : Math.PI - 0.5;
@@ -71,6 +81,7 @@ export class FreeHand {
     let point = Math.PI / 2;
     let stiff = 760;
     let soft = 40;
+    let depth = 1;
     let tx: number | null = null;
     let ty = 0;
 
@@ -113,15 +124,46 @@ export class FreeHand {
       case 'tuck':
       case 'spread': {
         const t = s.trick!;
-        const turn = t.roll * s.trickT * TAU * s.trickDir;
-        a = (side > 0 ? -0.35 : Math.PI + 0.35) + turn;
-        far = reach(a) + (g === 'tuck' ? 0.5 : 9);
+        // Fixed to the body, so it goes along in every flip and every spin, also around the back.
+        const from = side > 0 ? -0.35 : Math.PI + 0.35;
+        const open = Math.sin(Math.min(1, s.trickT) * Math.PI);
+        far = s.r + (g === 'tuck' ? 2 : 4 + (6 + (s.flow ?? 0) * 5) * open) * (t.shape === 'star' ? 1.25 : 1);
+        if (spin) {
+          const [sx, sy, sz] = spin(Math.cos(from) * far, Math.sin(from) * far);
+          tx = sx;
+          ty = sy;
+          depth = sz / far;
+          a = Math.atan2(sy, sx);
+        } else a = from;
         point = a;
         grip = g === 'tuck' ? 0.9 : 0;
         stiff = 2000;
         soft = 76;
         break;
       }
+      case 'act': {
+        const st = STANCES[s.stance!];
+        const k = s.stanceT ?? 0;
+        const sh = st.shake && k > 0.5 ? Math.sin(time * 42) * st.shake : 0;
+        tx = side * s.r * (along(st.freeX, k) + sh);
+        ty = s.r * along(st.freeY, k);
+        point = Math.atan2(ty, tx);
+        // Flat on the rock the fingers point outwards.
+        if (ty > s.r * 0.7) point = side > 0 ? 0.5 : Math.PI - 0.5;
+        grip = st.grip;
+        stiff = 2200;
+        soft = 80;
+        break;
+      }
+      case 'raise':
+      case 'catch':
+        tx = side * s.r * (g === 'raise' ? 0.95 : 1.05);
+        ty = s.r * (g === 'raise' ? -1.25 : 0.98);
+        point = g === 'raise' ? -Math.PI / 2 : Math.PI / 2;
+        grip = 0;
+        stiff = 2600;
+        soft = 86;
+        break;
       case 'trail':
         a = Math.atan2(-s.vy, -s.vx) + side * 0.35;
         far = reach(a) + 8;
@@ -178,6 +220,7 @@ export class FreeHand {
       tx = Math.cos(a) * far;
       ty = Math.sin(a) * far;
     }
+    this.depth = depth;
     // On a floor the hand stays above it.
     if (s.onGround && g !== 'plant') ty = Math.min(ty, s.r - PALM - 0.5);
     this.vx += ((tx - this.x) * stiff - this.vx * soft) * dt;
@@ -202,6 +245,8 @@ export class FreeHand {
   private choose(s: HandInput): Gesture {
     if (s.ceiling !== undefined) return 'ceiling';
     if (s.grappleActive) return 'rope';
+    if (s.stance && s.onGround && !s.trick) return 'act';
+    if (s.reaching && !s.onGround) return s.reaching === 1 ? 'raise' : 'catch';
     if (s.trick) {
       if (s.trick.gun === 'grab' || s.trick.gun === 'whirl') return 'steady';
       if (s.trick.gun === 'toss') return 'up';

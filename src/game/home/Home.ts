@@ -73,7 +73,10 @@ export function goHome(sim: GameSimulation): void {
     depth: 0, scrollSpeed: 0, scrolled: 0, combo: 0, comboTimer: 0, hitstop: 0, slowMoTimer: 0, zoneIdx: 0, checkpointPhase: 'none', riskOverloadActive: false,
     activeBoss: null, wreck: null, arena: null, rooms: emptyRooms(), enemies: [], projectiles: [], beams: [], worldProps: [], icicles: [], gears: [], secrets: [], pickups: [], wallDecals: [],
   });
+  // Whole again after a death. While this is set the body is not drawn.
+  sim.burst = null;
   sim.tricks.reset();
+  sim.hands.clear();
   openWalls(true);
   sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, daily: null, goal: null, walked: 0, arrived: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
   lay(sim, TANK_X);
@@ -82,7 +85,8 @@ export function goHome(sim: GameSimulation): void {
   // Out of the tank with a splash.
   p.vx = -60;
   p.vy = -430;
-  p.hurtAnim = 0;
+  p.hurtAnim = p.judge = p.stun = 0;
+  p.stance = null;
   sprayAround(sim, 16, 330, 3.6);
   drench(3.4);
   sfx.playSquish(1.1, 0.3, p.x);

@@ -1,4 +1,4 @@
-import { TRICKS } from '../game/Tricks';
+import { paceOf, TRICKS } from '../game/Tricks';
 import type { Mood } from './vex/Face';
 import { vexRadius } from './vex/gel';
 import { SoftBodySlimeRenderer, SlimeRenderState } from '../physics/SoftBodySlime';
@@ -174,7 +174,7 @@ export class SlimeActor {
     s.nucleusY = Math.sin(this.time * 1.7) * 1.3 - this.stretch * 10;
     s.weaponRecoil = Math.max(0, s.weaponRecoil - dt * 5);
     if (s.trick) {
-      s.trickT += dt / s.trick.time;
+      s.trickT += dt / paceOf(s.trick).calm;
       if (s.trick.gun === 'whirl') s.aimAngle = s.trickDir * Math.min(1, s.trickT) * s.trick.roll * Math.PI * 2;
       if (s.trickT >= 1) s.trick = null;
     }
