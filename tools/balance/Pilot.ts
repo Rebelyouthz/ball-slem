@@ -2,7 +2,6 @@ import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../src/core/Constants';
 import type { GameSimulation } from '../../src/game/GameSimulation';
 import { ActionName, input } from '../../src/input/InputManager';
 import { rpg } from '../../src/rpg/Progression';
-import { DROP } from '../../src/game/Landing';
 import { Door, doorX } from '../../src/game/rooms/Door';
 import { timeToHit } from '../../src/game/Timing';
 import type { BossEntity, Enemy, Gear, Platform } from '../../src/world/Entities';
@@ -69,7 +68,10 @@ export class Pilot {
   private pressed = false;
   /** The ledge at the end of a long fall, and when to press for it. */
   private ground: Platform | null = null;
-  private landAt = 0;
+  private landAt = NaN;
+  /** What the left stick is doing for the landing, -1 up and 1 down, and for how much longer. */
+  private stick = 0;
+  private stickFor = 0;
   /** Dangers that were overlooked. Not noticed once means not noticed at all. */
   private readonly missed = new WeakMap<object, boolean>();
   private readonly passedBy = new WeakMap<object, boolean>();
@@ -100,12 +102,12 @@ export class Pilot {
       this.think();
     }
     this.hit();
-    this.land();
+    this.land(dt);
     const dx = this.goalX - p.x;
     // A door only opens for whoever leans on it.
     const door = this.sim.rooms.doors.find((d) => d === this.door && d.floor === p.groundPlat && !d.used);
     input.moveX = door && Math.abs(p.x - doorX(door)) < 40 ? door.side : Math.abs(dx) < 7 ? 0 : clamp(dx / 40, -1, 1);
-    input.moveY = this.dive ? 1 : 0;
+    input.moveY = this.stick || (this.dive ? 1 : 0);
     hands.held.jump = this.jumpFor > 0;
     hands.held.fire = this.shoot;
   }
@@ -568,28 +570,29 @@ export class Pilot {
     this.pressAt = 0.055 + off;
   }
 
-  /** The press that turns a long fall into a roll. Once for every ledge, well or badly timed. */
-  private land(): void {
+  /** Up before the ground and down on it. Once for every ledge, well or badly timed. */
+  private land(dt: number): void {
     const { sim, habits } = this;
-    const p = sim.player;
-    if (p.drop < DROP.soft * sim.stats.perks.fallReach - 90 || p.vy <= 0) {
-      if (p.onGround) this.ground = null;
-      return;
-    }
-    let under: Platform | null = null;
-    for (const o of sim.platforms) {
-      if (o.broken || o.slack || o.y < p.y || p.x < o.x - p.r || p.x > o.x + o.w + p.r) continue;
-      if (!under || o.y < under.y) under = o;
-    }
-    if (!under) return;
-    if (under !== this.ground) {
-      this.ground = under;
+    const { ahead, player: p } = sim;
+    if (this.stick !== 0 && (this.stickFor -= dt) <= 0) this.stick = 0;
+    if (p.onGround && p.judge <= 0 && this.stick <= 0) this.ground = null;
+    if (ahead.height <= 1 || !ahead.floor) {
+      if (this.stick < 0 && p.judge <= 0) this.stick = 0;
+    } else if (ahead.floor !== this.ground) {
+      this.ground = ahead.floor;
       const tries = this.dice() < habits.timing + 0.2;
-      this.landAt = tries ? 0.07 + (this.dice() + this.dice() - 1) * (1 - habits.timing) * 0.3 : -1;
+      this.landAt = tries ? (this.dice() + this.dice() - 1) * (1 - habits.timing) * 0.5 : NaN;
     }
-    if (this.landAt < 0 || timeToHit(under.y - p.y - p.r, p.vy) > this.landAt) return;
-    this.landAt = -1;
-    this.press('jump');
+    if (Number.isNaN(this.landAt) || !this.ground) return;
+    const left = p.judge > 0 ? p.judge - 0.11 : ahead.left;
+    if (left <= this.landAt) {
+      this.landAt = NaN;
+      this.stick = 1;
+      this.stickFor = 0.1;
+    } else if (this.stick === 0 && left < this.landAt + 0.24) {
+      this.stick = -1;
+      this.stickFor = 0.6;
+    }
   }
 
   private hit(): void {

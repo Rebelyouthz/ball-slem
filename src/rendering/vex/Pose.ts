@@ -1,5 +1,6 @@
 import type { TrickDef, TrickEase, TrickShape } from '../../game/Tricks';
 import { TAU, TIER_COLORS } from './shared';
+import { along, STANCES, type StanceId } from './Stances';
 
 /** The part of Vex's state that decides how the body is held. */
 export interface PoseInput {
@@ -15,12 +16,16 @@ export interface PoseInput {
   /** 0..1 through the trick. */
   trickT: number;
   trickDir: number;
+  stance?: StanceId | null;
+  stanceT?: number;
+  stanceDir?: number;
 }
 
 /** How far through its turns a move is. 0 at the start and 1 at the end, except for the one that turns back. */
 export function easeTrick(ease: TrickEase, t: number): number {
   const c = Math.max(0, Math.min(1, t));
   if (ease === 'snap') return 1 - Math.pow(1 - c, 1.9);
+  if (ease === 'flow') return c * 0.62 + c * c * (3 - 2 * c) * 0.38;
   if (ease === 'there') return Math.sin(c * Math.PI);
   if (ease === 'hang') return c + (0.72 / TAU) * Math.sin(TAU * c);
   return c;
@@ -45,6 +50,10 @@ export class VexPose {
   strength = 0;
   /** Seconds since the line was thrown. */
   lineAge = 0;
+
+  /** The part of the turn and the lean that is acting. */
+  private actTurn = 0;
+  private actLean = 0;
 
   private lean = 0;
   private leanSpeed = 0;
@@ -76,7 +85,13 @@ export class VexPose {
     this.lean += this.leanSpeed * dt;
 
     const shear = s.onGround ? Math.max(-0.17, Math.min(0.17, s.vx * 0.00045)) + sway * 0.16 : 0;
-    this.shear += (shear - this.shear) * (1 - Math.exp(-dt * 13));
+    const act = s.stance && s.onGround ? STANCES[s.stance] : null;
+    const at = s.stanceT ?? 0;
+    const way = s.stanceDir ?? 1;
+    const quick = 1 - Math.exp(-dt * 26);
+    this.actTurn += ((act ? along(act.turn, at) * way : 0) - this.actTurn) * quick;
+    this.actLean += ((act ? along(act.lean, at) * way : 0) - this.actLean) * quick;
+    this.shear += (shear + this.actLean - this.shear) * (1 - Math.exp(-dt * (act ? 30 : 13)));
 
     const cut = this.trick !== null && this.lastT < 0.97 && (s.trick !== this.trick || s.trickT < this.lastT - 0.05);
     if (cut) {
@@ -99,8 +114,8 @@ export class VexPose {
       this.shape = s.trick.shape;
       this.strength = Math.min(1, Math.sin(s.trickT * Math.PI) * 1.7);
     } else {
-      this.angle = this.lean + this.restRoll;
-      this.twist = settled(this.restTwist);
+      this.angle = this.lean + this.restRoll + settled(this.actTurn);
+      this.twist = settled(this.restTwist) + (act?.twist ? wrap(along(act.twist, at) * TAU * way) : 0);
       this.tumble = settled(this.restTumble);
       this.strength = 0;
       this.shape = 'none';

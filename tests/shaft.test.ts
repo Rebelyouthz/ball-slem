@@ -4,7 +4,6 @@ import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
 import { SeededRNG } from '../src/core/SeededRNG';
 import { LINES } from '../src/game/Tricks';
 import { GameSimulation } from '../src/game/GameSimulation';
-import { crashDamage, DROP, dropDanger, gradeLanding } from '../src/game/Landing';
 import { anchorCost, stepSwing, throwLine, type Swinger } from '../src/game/Swing';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
@@ -55,76 +54,6 @@ beforeEach(() => {
   input.moveX = input.moveY = 0;
   input.clearPresses();
   for (const k in keys.held) keys.held[k] = false;
-});
-
-describe('falling', () => {
-  it('costs nothing for three rows, stings after that and kills from far up', () => {
-    expect(crashDamage(DROP.soft, 100)).toBe(0);
-    expect(crashDamage(DROP.soft + 10, 0)).toBeGreaterThan(20);
-    expect(crashDamage(DROP.soft + 200, 0)).toBeGreaterThan(100);
-    expect(dropDanger(DROP.warn)).toBe(0);
-    expect(dropDanger(DROP.soft)).toBe(1);
-  });
-
-  it('is taken by a press at the last moment and by no other', () => {
-    expect(gradeLanding(0, 0.14)).toBe(0);
-    expect(gradeLanding(0.14, 0.14)).toBe(3);
-    expect(gradeLanding(0.03, 0.14)).toBe(2);
-    for (const timed of [false, true]) {
-      const sim = empty();
-      const floor = deck(SHAFT_L, 660, SHAFT_R - SHAFT_L);
-      sim.platforms.push(floor);
-      Object.assign(sim.player, { x: 600, y: 120, onGround: false });
-      const before = rpg.hp;
-      run(sim, 1.4, () => {
-        const p = sim.player;
-        const gap = floor.y - p.y - p.r;
-        if (timed && !p.onGround && p.vy > 0 && gap / p.vy < 0.05 && p.sinceJump > 0.4) keys.justPressedFrame.jump = true;
-      });
-      expect(sim.landings).toBe(timed ? 1 : 0);
-      if (timed) expect(rpg.hp).toBeGreaterThanOrEqual(before);
-      else expect(rpg.hp).toBeLessThan(before);
-    }
-  });
-});
-
-describe('a landing on time', () => {
-  /** Falls five rows with the stick held, presses on time, and tells how it went on. */
-  const land = (moveX: number, moveY: number, aimY = 0) => {
-    const sim = empty();
-    const floor = deck(SHAFT_L, 700, SHAFT_R - SHAFT_L);
-    sim.platforms.push(floor);
-    Object.assign(sim.player, { x: 500, y: 130, onGround: false });
-    input.aimFromStick = aimY !== 0;
-    input.aimY = aimY;
-    let up = 0;
-    let rolled = false;
-    run(sim, 1.5, () => {
-      const p = sim.player;
-      const gap = floor.y - p.y - p.r;
-      if (sim.landings === 0 && !p.onGround && p.vy > 0 && gap / p.vy < 0.05 && p.sinceJump > 0.4) {
-        input.moveX = moveX;
-        input.moveY = moveY;
-        keys.justPressedFrame.jump = true;
-      }
-      if (sim.landings > 0) up = Math.max(up, -p.vy);
-      if (sim.tricks.current?.on.includes('roll')) rolled = true;
-    });
-    input.aimFromStick = false;
-    expect(sim.landings).toBe(1);
-    return { up, rolled };
-  };
-
-  it('jumps on with the stick up, higher with both, and rolls with it to the side', () => {
-    const one = land(0, -1);
-    const both = land(0, -1, -1);
-    const side = land(0.9, -0.4);
-    expect(one.rolled).toBe(false);
-    expect(one.up).toBeGreaterThan(500);
-    expect(both.up).toBeGreaterThan(one.up * 1.1);
-    expect(side.rolled).toBe(true);
-    expect(side.up).toBeLessThan(60);
-  });
 });
 
 describe('shooting all around', () => {

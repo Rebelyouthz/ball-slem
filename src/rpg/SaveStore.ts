@@ -42,6 +42,8 @@ export interface PersistentSaveData {
   totalTntDetonated: number;
   totalSecretsCracked: number;
   highestBossCleared: number;
+  /** Long falls that were landed whole. The help on the way down gets less with every one. */
+  landed: number;
   claimedQuests: string[];
   claimedMilestones: string[];
   claimedAchievementRewards: string[];
@@ -127,6 +129,7 @@ export const newSave = (): PersistentSaveData => ({
     totalTntDetonated: 0,
     totalSecretsCracked: 0,
     highestBossCleared: 0,
+    landed: 0,
     claimedQuests: [],
     claimedMilestones: [],
     claimedAchievementRewards: [],

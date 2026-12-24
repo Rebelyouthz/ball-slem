@@ -25,6 +25,7 @@ import { FreeHand } from '../rendering/vex/Hands';
 import { VexPose } from '../rendering/vex/Pose';
 import { FEAR_LINE, pickMood } from '../rendering/vex/pickMood';
 import { TAU } from '../rendering/vex/shared';
+import { along, STANCES, type StanceId } from '../rendering/vex/Stances';
 
 /** Radians. The weapon is carried beside the body and not through the floor. */
 const LOWEST_CARRY = 0.42;
@@ -100,6 +101,12 @@ export interface SlimeRenderState {
   ceiling?: number;
   /** 0..2, how dangerous the fall is. */
   fear?: number;
+  /** The acting after a landing and how far through it is. */
+  stance?: StanceId | null;
+  stanceT?: number;
+  stanceDir?: number;
+  /** The hands are on the landing: 1 reaching up, 2 down for the ground. */
+  reaching?: number;
   /** A wall right beside Vex in the air. */
   touching?: number;
   /** Thrown by the line. */
@@ -178,7 +185,8 @@ export class SoftBodySlimeRenderer {
     this.handSpeed += (turn * 620 - this.handSpeed * 30) * dt;
     this.handAngle += this.handSpeed * dt;
     this.reachOut(s);
-    this.free.update(dt, s, this.handX, this.handY, this.reach);
+    this.orbit(dt, s);
+    this.free.update(dt, s, this.handX, this.handY, this.reach, this.spin);
     const out = 0.62 * WEAPON_SCALE * 18;
     this.muzzleX = this.handX + Math.cos(s.aimAngle) * out;
     this.muzzleY = this.handY + Math.sin(s.aimAngle) * out;
@@ -211,6 +219,78 @@ export class SoftBodySlimeRenderer {
     if (s.ceiling !== undefined) {
       this.handX = -this.free.sideOf() * s.r * 0.8;
       this.handY = s.ceiling + HAND_R * 0.8;
+    }
+  }
+
+  /** 0..1, how much the weapon goes around with the body instead of staying where it aims. */
+  private ride = 0;
+  private rideFrom = 0;
+  private ridden: TrickDef | null = null;
+  /** How far in front of the middle the weapon is, below zero behind it. */
+  private gunDepth = 0;
+  /** 0..1, how much the weapon hand acts out a landing, and where it is around the middle. */
+  private act = 0;
+  private actX = 0;
+  private actY = 0;
+
+  /** Where a point of the body that was at (x, y) is after all the turns. The third number is how far in front. */
+  private spin = (x: number, y: number): readonly [number, number, number] => {
+    const { angle, twist, tumble } = this.pose;
+    const cu = Math.cos(tumble);
+    const su = Math.sin(tumble);
+    const cw = Math.cos(twist);
+    const sw = Math.sin(twist);
+    const ty = y * cu;
+    const tz = -y * su;
+    const wx = x * cw + tz * sw;
+    const wz = -x * sw + tz * cw;
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    SPUN[0] = wx * ca - ty * sa;
+    SPUN[1] = wx * sa + ty * ca;
+    SPUN[2] = wz;
+    return SPUN;
+  };
+
+  /** Takes the weapon hand along in a flip or a spin, and through the acting after a landing. */
+  private orbit(dt: number, s: SlimeRenderState): void {
+    const { jelly } = this;
+    const t = s.trick;
+    if (t && t !== this.ridden) {
+      // Held out to the side it aimed at, so it sweeps around in a spin just as in a flip.
+      const way = -this.free.sideOf();
+      const slope = Math.sin(this.handAngle) * 0.45;
+      this.rideFrom = way > 0 ? slope : Math.PI - slope;
+    }
+    this.ridden = t;
+    // Whoever shoots aims. Otherwise the arm is part of the body.
+    const goes = t && !s.firing && !s.ringing && !s.grappleActive && t.gun !== 'grab' && t.gun !== 'whirl' && s.ceiling === undefined;
+    this.ride += ((goes ? 1 : 0) - this.ride) * (1 - Math.exp(-dt * (goes ? 20 : 13)));
+    this.gunDepth = 1;
+    if (this.ride > 0.01 && t) {
+      // Thrown out by the turn: further for the moves that are laid out, close for those that are tucked.
+      const out = t.shape === 'ball' || t.shape === 'drill' ? 0.5 : t.shape === 'star' || t.shape === 'kite' ? 9 : 5;
+      const far = s.r + 3 + (out + s.flow * 4) * this.pose.strength;
+      const [x, y, z] = this.spin(Math.cos(this.rideFrom) * far, Math.sin(this.rideFrom) * far);
+      this.gunDepth = z / far;
+      this.handX += (jelly.midX + x - this.handX) * this.ride;
+      this.handY += (jelly.midY + y - this.handY) * this.ride;
+    }
+    const st = s.stance && s.onGround ? STANCES[s.stance] : null;
+    const reach = !st && !!s.reaching && !s.onGround;
+    const wants = (st || reach) && !s.firing;
+    this.act += ((wants ? 1 : 0) - this.act) * (1 - Math.exp(-dt * 24));
+    if (st || reach) {
+      const side = -this.free.sideOf();
+      const k = s.stanceT ?? 0;
+      const sh = st?.shake && k < 0.7 ? Math.sin(this.idle.clock * 46) * st.shake * 0.5 : 0;
+      this.actX = side * s.r * (st ? along(st.gunX, k) + sh : 0.95);
+      this.actY = s.r * (st ? along(st.gunY, k) : s.reaching === 1 ? -1.15 : 0.95);
+    }
+    if (this.act > 0.01) {
+      this.handX += (this.actX - this.handX) * this.act;
+      this.handY += (this.actY - this.handY) * this.act;
+      if (s.onGround) this.handY = Math.min(this.handY, s.r - HAND_R - 1);
     }
   }
 
@@ -532,9 +612,10 @@ export class SoftBodySlimeRenderer {
     const shoulder = jelly.reach(carry);
     const { handX, handY, free } = this;
     const handR = HAND_R;
-    const grown = (extra: number) => {
+    const grown = (extra: number, only: 'all' | 'front' | 'back' = 'all') => {
       ctx.beginPath();
-      limb(
+      const takes = (back: boolean) => only === 'all' || (only === 'back') === back;
+      if (takes(behind)) limb(
         ctx,
         midX + Math.cos(carry) * (shoulder - 7),
         midY + Math.sin(carry) * (shoulder - 7),
@@ -545,12 +626,15 @@ export class SoftBodySlimeRenderer {
         3.9 + extra
       );
       if (isClone) return;
+      if (takes(freeBehind)) {
       const from = jelly.reach(free.root);
       const cx = Math.cos(free.root);
       const cy = Math.sin(free.root);
       const long = Math.hypot(free.x, free.y) - from;
       // Stretched far, the arm gets thin in the middle, like gum.
       limb(ctx, midX + cx * (from - 7), midY + cy * (from - 7), 6.4 + extra, free.x, free.y, HAND_R * 0.8 + extra, Math.max(2.3, 4 - Math.max(0, long) * 0.1) + extra);
+      }
+      if (only === 'back') return;
       for (let i = 0; i < HANGING; i++) {
         const m = Math.min(1, jelly.dropSize[i]);
         if (m <= 0.05) continue;
@@ -572,7 +656,9 @@ export class SoftBodySlimeRenderer {
       }
     };
     const hug = this.hug(s);
-    const behind = hug > 0.4 && sideways < -0.05;
+    const rides = this.ride > 0.35 && s.trick !== null;
+    const behind = (hug > 0.4 && sideways < -0.05) || (rides && this.gunDepth < -0.12);
+    const freeBehind = !isClone && free.depth < -0.12;
     const gun = () => {
       const flight = this.gunFlight(s);
       // Nova has nothing to shoot with. The weapon points exactly where the shot goes, and is never upside down.
@@ -580,8 +666,26 @@ export class SoftBodySlimeRenderer {
       ctx.translate(handX, handY - flight.up);
       if (hug > 0.4) ctx.scale(keepWide(sideways) * (Math.cos(s.aimAngle) < 0 ? -1 : 1), 1);
       else {
-        ctx.rotate(s.aimAngle);
-        if (Math.cos(s.aimAngle) < 0) ctx.scale(1, -1);
+        if (rides) {
+          // The weapon turns the way the whole body does.
+          const turn = pose.angle - Math.round(pose.angle / TAU) * TAU;
+          ctx.rotate(turn * this.ride);
+          ctx.scale(1 + (keepWide(sideways) - 1) * this.ride, 1 + (keepWide(upright) - 1) * this.ride);
+        }
+        const show = s.stance && s.onGround ? along(STANCES[s.stance].show, s.stanceT ?? 0) * this.act : 0;
+        if (show > 0.01) {
+          // Held up for everyone to see.
+          let to = (handX < 0 ? -Math.PI * 0.72 : -Math.PI * 0.28) - s.aimAngle;
+          to -= Math.round(to / TAU) * TAU;
+          ctx.rotate(to * show);
+        }
+        let points = s.aimAngle;
+        if (rides) {
+          const to = this.rideFrom - points;
+          points += (to - Math.round(to / TAU) * TAU) * this.ride;
+        }
+        ctx.rotate(points);
+        if (Math.cos(points) < 0) ctx.scale(1, -1);
       }
       if (flight.turn !== 0) ctx.rotate(-flight.turn * TAU);
       ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
@@ -589,10 +693,20 @@ export class SoftBodySlimeRenderer {
       if (s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time, fitOf(wpnImp.id));
       ctx.restore();
     };
-    if (behind) gun();
     grown(1.7);
     ctx.fillStyle = cOutline;
     ctx.fill();
+    if (behind || freeBehind) {
+      // On the far side of the body right now, so all of it is painted before the body is.
+      grown(0, 'back');
+      ctx.fillStyle = cMid;
+      ctx.fill();
+      if (freeBehind) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
+      if (behind) {
+        gun();
+        if (hug <= 0.4) this.hand(ctx, handX, handY, handR, s.aimAngle, cHi, cMid, cOutline);
+      }
+    }
 
     ctx.save();
     onSkin();
@@ -693,7 +807,7 @@ export class SoftBodySlimeRenderer {
     ctx.lineWidth = 3.4;
     ctx.strokeStyle = cOutline;
     ctx.stroke();
-    grown(0);
+    grown(0, 'front');
     ctx.fillStyle = cMid;
     ctx.fill();
     tracePath();
@@ -727,10 +841,10 @@ export class SoftBodySlimeRenderer {
 
     // Holding under the barrel, the free hand is behind the weapon.
     const steadies = free.gesture === 'steady';
-    if (!isClone && steadies && !behind) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
+    if (!isClone && steadies && !behind && !freeBehind) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
     if (!behind) gun();
     if (!behind) this.hand(ctx, handX, handY, handR, s.aimAngle, cHi, cMid, cOutline);
-    if (!isClone && !steadies) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
+    if (!isClone && !steadies && !freeBehind) free.draw(ctx, free.x, free.y, cHi, cMid, cOutline);
 
     // The face travels around the body in a twist or a tumble and is gone while it is behind.
     if (sideways * upright > 0.06) {
@@ -1018,6 +1132,7 @@ export class SoftBodySlimeRenderer {
 }
 
 /** Gear turned edge-on keeps a little width, so it never flickers out of sight. */
+const SPUN: [number, number, number] = [0, 0, 0];
 const keepWide = (c: number) => (c < 0 ? Math.min(-0.16, c) : Math.max(0.16, c));
 
 export const softSlime = new SoftBodySlimeRenderer();

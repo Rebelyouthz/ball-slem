@@ -124,7 +124,7 @@ const STEPS: Record<TutorialStepId, Step> = {
     art: 'npc_kaelen',
     min: 0.8,
     max: 12,
-    text: () => tr`${key('land')} precis när du tar mark räddar dig. Rakt upp: du hoppar vidare. Snett: du rullar. Missar du kraschar du.`,
+    text: () => tr`${key('land')} strax före marken, och ${key('catch')} i samma stund som du slår i. Båda spakarna upp vid marken går också. Hoppknappen räddar bara hälften.`,
   },
   tut_shaft_gear: {
     title: tr`Kugghjul`,

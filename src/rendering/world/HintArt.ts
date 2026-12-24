@@ -1,4 +1,6 @@
-import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import { LEARNED } from '../../game/dive/Falls';
+import { saveStore } from '../../rpg/SaveStore';
 import type { GameSimulation } from '../../game/GameSimulation';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
@@ -6,8 +8,8 @@ import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import { aimPoint, findAnchor } from '../../game/dive/Rope';
 import { GRADES, SPOT_ON, timeToHit } from '../../game/Timing';
-import { DROP, dropDanger } from '../../game/Landing';
-import type { BossEntity, Platform } from '../../world/Entities';
+import { dropDanger, leadTime, tightness } from '../../game/Landing';
+import type { BossEntity } from '../../world/Entities';
 import { drawGlow } from '../GlowSprites';
 import { drawSign, WORLD_FONT, rrect } from './WorldArt';
 
@@ -73,8 +75,9 @@ export class HintArt {
   }
 
   /**
-   * The end of a long fall: streaks past Vex while it gets dangerous, and two brackets on the ledge
-   * below that close on the clock. When they turn orange it is time to press.
+   * The end of a long fall: streaks past Vex while it gets dangerous, and two brackets on the ledge below
+   * that close on the clock. Green: the stick goes up. When they meet, it goes down. The first times a
+   * bubble shows how.
    */
   landing(ctx: CanvasRenderingContext2D, sim: GameSimulation, rx: number, ry: number): void {
     const p = sim.player;
@@ -98,23 +101,24 @@ export class HintArt {
     ctx.stroke();
     ctx.restore();
 
-    let floor: Platform | null = null;
-    for (const o of sim.platforms) {
-      if (o.broken || o.slack || o.y < ry || rx < o.x - p.r || rx > o.x + o.w + p.r) continue;
-      if (!floor || o.y < floor.y) floor = o;
-    }
-    if (!floor) return;
-    // Will it be far enough by then to need the button?
-    if (p.drop + (floor.y - ry - p.r) < DROP.soft * sim.stats.perks.fallReach || floor.patch?.kind === 'water') return;
-    const left = timeToHit(floor.y - ry - p.r, p.vy);
-    if (left > 0.5) return;
-    const near = 1 - left / 0.5;
-    const spot = left <= SPOT_ON;
-    const now = left <= sim.stats.landWindow;
-    const color = spot ? GRADES[3].color : now ? GRADES[2].color : '#ff5a78';
+    const { ahead } = sim;
+    const { floor, left, height } = ahead;
+    if (!floor || height <= 1) return;
+    const window = sim.stats.landWindow * tightness(height);
+    const lead = leadTime(height);
+    const learns = saveStore.data.settings.tutorialEnabled && (saveStore.data.landed < LEARNED || sim.botched > 1);
+    if (learns && left < 1.15) this.landingBubble(ctx, sim, rx, ry, left, lead, window);
+    if (left > 0.8) return;
+
+    // Brackets on the ledge that close on the clock and meet when Vex touches it.
+    const { hands } = sim;
+    const raised = hands.up < 1 && !hands.done;
+    const near = 1 - left / 0.8;
+    const color = left <= window * 0.42 ? '#ff7ad9' : left <= window ? '#ffbe3b' : left <= lead ? '#2ef79f' : '#ff5a78';
     const y = floor.y - 2;
-    const gap = p.r * 0.8 + (1 - near) * 78;
-    drawGlow(ctx, color, rx, y, gap + 34, now ? 0.85 : 0.5, now ? 20 : 13);
+    const gap = p.r * 0.8 + (1 - near) * 96;
+    const open = left <= lead;
+    drawGlow(ctx, color, rx, y, gap + 34, open ? 0.85 : 0.5, open ? 20 : 13);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -124,13 +128,145 @@ export class HintArt {
       ctx.lineTo(rx + s * (gap + 26), y - 2);
     }
     ctx.strokeStyle = 'rgba(3,6,9,0.6)';
-    ctx.lineWidth = now ? 9 : 6.5;
+    ctx.lineWidth = open ? 9 : 6.5;
     ctx.stroke();
     ctx.strokeStyle = color;
-    ctx.lineWidth = now ? 5.4 : 3.4;
+    ctx.lineWidth = open ? 5.4 : 3.4;
     ctx.stroke();
     ctx.lineCap = 'butt';
-    if (now) drawSign(ctx, tr`Nu!`, '#fff3cf', rx, y - 44, 24);
+    // What is next: up first, and then down on the ground.
+    if (open && !hands.done) this.chevron(ctx, rx, y - 40, raised ? 1 : -1, raised ? '#ffbe3b' : '#d9fff0', 11 + near * 4);
+  }
+
+  private chevron(ctx: CanvasRenderingContext2D, x: number, y: number, way: number, color: string, size: number): void {
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const o of [0, size * 0.85]) {
+      ctx.moveTo(x - size, y + way * (o - size * 0.8));
+      ctx.lineTo(x, y + way * o);
+      ctx.lineTo(x + size, y + way * (o - size * 0.8));
+    }
+    ctx.strokeStyle = 'rgba(3,6,9,0.7)';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4.6;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+
+  /**
+   * The bubble next to Vex that shows the whole landing: which way the stick goes first, which way
+   * after that, and a clock that runs towards the ground through the place for each of them.
+   */
+  private landingBubble(ctx: CanvasRenderingContext2D, sim: GameSimulation, rx: number, ry: number, left: number, lead: number, window: number): void {
+    const { hands, player: p } = sim;
+    // Bigger on an upright phone, where the whole shaft is drawn small.
+    const big = W < H ? 1.42 : 1.08;
+    const w = 184;
+    const h = 122;
+    const side = rx < (SHAFT_L + SHAFT_R) / 2 ? 1 : -1;
+    const cx = Math.max(SHAFT_L + (w * big) / 2 + 6, Math.min(SHAFT_R - (w * big) / 2 - 6, rx + side * (p.r + (w / 2 + 24) * big)));
+    const cy = Math.max(CEIL_SPIKE_H + (h * big) / 2 + 46, ry - 40 * big);
+    const up = hands.up < lead + 0.3 && hands.up < Infinity;
+    const down = up && hands.done;
+    const appear = Math.min(1, (1.15 - left) / 0.12);
+    ctx.save();
+    ctx.translate(cx, cy);
+    const pop = big * (0.8 + 0.2 * appear * (2 - appear));
+    ctx.scale(pop, pop);
+    ctx.globalAlpha = appear;
+
+    // Paper-white with a tail towards Vex.
+    ctx.beginPath();
+    rrect(ctx, -w / 2, -h / 2, w, h, 20);
+    ctx.moveTo(-side * (w / 2 - 2), 8);
+    ctx.lineTo(-side * (w / 2 + 17), 34);
+    ctx.lineTo(-side * (w / 2 - 2), 33);
+    ctx.closePath();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = '#fbfffd';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+
+    this.step(ctx, -44, -19, -1, tr`Upp`, up ? 2 : left <= lead ? 1 : 0, sim.time);
+    this.step(ctx, 44, -19, 1, tr`Ner`, down ? 2 : up ? 1 : 0, sim.time);
+    ctx.strokeStyle = '#a9bdb6';
+    ctx.lineWidth = 3;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-5, -30);
+    ctx.lineTo(4, -21);
+    ctx.lineTo(-5, -12);
+    ctx.stroke();
+
+    // The clock: the marker runs to the ground, which is the right end.
+    const from = -w / 2 + 16;
+    const long = w - 32;
+    const at = (seconds: number) => from + long * (1 - Math.min(1, Math.max(0, seconds) / 1));
+    const by = h / 2 - 18;
+    const bar = (a: number, b: number, color: string) => {
+      ctx.beginPath();
+      rrect(ctx, a, by - 5, Math.max(4, b - a), 10, 5);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    bar(from, from + long, '#dbe7e2');
+    bar(at(lead), at(window), up ? '#a6e8cb' : '#2ecf8d');
+    bar(at(window * 0.72), from + long, down ? '#f3c4e2' : '#ff5fc4');
+    ctx.fillStyle = '#10201b';
+    ctx.beginPath();
+    const mx = at(left);
+    ctx.moveTo(mx, by + 2);
+    ctx.lineTo(mx - 7, by - 11);
+    ctx.lineTo(mx + 7, by - 11);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** One half of the move: a stick, or a key, that goes the way it should. `state` 0 waits, 1 now, 2 done. */
+  private step(ctx: CanvasRenderingContext2D, x: number, y: number, way: number, label: string, state: 0 | 1 | 2, time: number): void {
+    const color = state === 2 ? '#2ecf8d' : state === 1 ? (way < 0 ? '#12a86b' : '#ea3fae') : '#93a8a0';
+    const push = state === 1 ? 0.5 + 0.5 * Math.sin(time * 16) : state === 2 ? 1 : 0.25;
+    ctx.save();
+    ctx.translate(x, y);
+    if (state === 1) {
+      const s = 1.06 + push * 0.05;
+      ctx.scale(s, s);
+    }
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = '#e8f3ee';
+    ctx.textAlign = 'center';
+    if (input.device === 'kb') {
+      const dy = state === 1 ? push * 4 : 0;
+      ctx.beginPath();
+      rrect(ctx, -17, -22 + dy, 34, 32, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = `900 21px ${WORLD_FONT}`;
+      ctx.fillText(input.glyph(way < 0 ? 'land' : 'catch'), 0, 1 + dy);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, -6, 21, 0, TWO_PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -6 + way * push * 15, 12, 0, TWO_PI);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(-3.5, -10 + way * push * 15, 3, 0, TWO_PI);
+      ctx.fill();
+    }
+    ctx.fillStyle = state === 0 ? '#6d817a' : color;
+    ctx.font = `900 ${state === 1 ? 20 : 18}px ${WORLD_FONT}`;
+    ctx.fillText(label, 0, 35);
+    ctx.restore();
   }
 
   /** Where the line would hold if it was thrown now. */

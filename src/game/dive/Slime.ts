@@ -34,6 +34,24 @@ export function spill(plat: Pick<Platform, 'x' | 'w' | 'spots' | 'sheet'>, wx: n
   else addSurfaceDecal(plat, wx, color);
 }
 
+// ---------------------------------------------------------------- How much
+
+/**
+ * How much loose slime there is on Vex, 0..1. Every splash takes some and it comes back by itself. So
+ * the first one is always a proper one, while ten in a row do not bury the ledge.
+ */
+let loose = 1;
+/** Drops thrown that would empty it, and what comes back in a second. */
+const PLENTY = 70;
+const REFILL = 0.5;
+
+/** How many of `count` drops are thrown right now. */
+function ration(count: number): number {
+  const n = Math.max(Math.min(2, count), Math.round(count * (0.4 + 0.6 * loose)));
+  loose = Math.max(0, loose - n / PLENTY);
+  return n;
+}
+
 // ---------------------------------------------------------------- Bursts
 
 /**
@@ -41,6 +59,7 @@ export function spill(plat: Pick<Platform, 'x' | 'w' | 'spots' | 'sheet'>, wx: n
  * fingers: a heavy drop first, thinner and slower ones after it on the same thread.
  */
 function burst(x: number, y: number, angle: number, fan: number, count: number, speed: number, size: number, carryX = 0, carryY = 0): void {
+  count = ration(count);
   let head = -1;
   let tail = 0;
   let a = 0;
@@ -69,15 +88,17 @@ function burst(x: number, y: number, angle: number, fan: number, count: number, 
 export function landSplash(sim: GameSimulation, plat: Wettable, y: number, impact: number): void {
   const p = sim.player;
   const out = p.r * (1.1 + impact * 0.5);
+  // The heap follows the same rule as the drops.
+  const much = 0.45 + 0.55 * loose;
   for (const side of [-1, 1]) {
     const x = p.x + side * out * 0.8;
     // Drops only fly where there was a floor to hit.
     if (x < plat.x - 12 || x > plat.x + plat.w + 12) continue;
     burst(x, y - 2, side < 0 ? -PI * 0.82 : -PI * 0.18, 0.95, 3 + Math.round(impact * 7), 130 + impact * 235, 2.3 + impact * 2.8, p.vx * 0.3);
-    pour(plat, p.x + side * out, 16 + impact * 46, 11 + impact * 8);
+    pour(plat, p.x + side * out, (16 + impact * 46) * much, 11 + impact * 8);
   }
   if (impact > 0.4) burst(p.x, y - 4, -PI / 2, 1.5, 2 + Math.round(impact * 4), 190 + impact * 190, 2.6 + impact * 1.6, p.vx * 0.3);
-  pour(plat, p.x, 30 + impact * 95, p.r + impact * 12);
+  pour(plat, p.x, (30 + impact * 95) * much, p.r + impact * 12);
   if (impact > 0.55) for (let i = impact > 1 ? 2 : 1; i > 0; i--) hitBack(sim, p.x + spread(46 + impact * 40), y - 24 - random() * 46, 9 + impact * 9 + random() * 5);
 }
 
@@ -214,6 +235,7 @@ let plop = 0;
 /** What Vex loses on the way: swinging, dashing, spinning, running and sliding. */
 export function loseSlime(sim: GameSimulation, dt: number): void {
   const p = sim.player;
+  loose = Math.min(1, loose + REFILL * dt);
   const speed = Math.hypot(p.vx, p.vy);
   const move = sim.tricks.current;
   const spins = move ? Math.abs(move.roll) + Math.abs(move.twist) * 0.6 + Math.abs(move.tumble) * 0.6 : 0;
@@ -239,10 +261,12 @@ export function loseSlime(sim: GameSimulation, dt: number): void {
   if (p.grappleActive) rate = 4 + speed / 34;
   else if (p.dashTimer > 0) rate = 62;
   else if (p.meteorSlamActive) rate = 46;
-  else if (spins > 0 && !p.onGround) rate = 7 + spins * 9;
+  else if (spins > 0 && !p.onGround) rate = Math.min(26, 6 + (spins * 9 * 0.6) / Math.max(0.4, sim.tricks.span));
   else if (p.onGround && Math.abs(p.vx) > 90) rate = Math.abs(p.vx) / 48;
   else if (p.cling > 0) rate = 5;
-  else if (!p.onGround) rate = speed / 210;
+  else if (!p.onGround) rate = 0.8 + speed / 300;
+  // Never quite dry: standing still, a drop runs down and lands by the feet now and then.
+  else if (p.onGround) rate = 0.45;
   if (soaked > 0) {
     soaked -= dt;
     rate += Math.min(1, soaked) * 13;
@@ -373,6 +397,7 @@ const drip = (rx: number, down: number, r: number): void => {
 };
 
 export function resetSlime(): void {
+  loose = 1;
   slime.clear();
   backSplats.clear();
   soaked = 0;

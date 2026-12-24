@@ -48,6 +48,9 @@ export class IdleLife {
   /** 0..1 through throwing the weapon up and catching it again. */
   toss = 0;
 
+  /** Seconds this Vex has lived, for everything that shakes. */
+  clock = 0;
+
   private wait = FIRST;
   private awake = 0;
   private startled = 0;
@@ -56,6 +59,7 @@ export class IdleLife {
   constructor(private random: () => number = Math.random) {}
 
   update(dt: number, resting: boolean): void {
+    this.clock += dt;
     this.startled = Math.max(0, this.startled - dt);
     if (!resting || !this.enabled) {
       if (this.act === 'doze' && this.t > 0.08) this.startled = 0.4;

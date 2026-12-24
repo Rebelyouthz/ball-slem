@@ -4,7 +4,7 @@ import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
 import { damagePlayer } from '../src/game/dive/Damage';
 import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
 import { GameSimulation } from '../src/game/GameSimulation';
-import { crashDamage, DROP, dropDanger } from '../src/game/Landing';
+import { crashShare, DROP, dropDanger } from '../src/game/Landing';
 import { anchorCost } from '../src/game/Swing';
 import { releaseIsPerfect } from '../src/game/Tricks';
 import { input } from '../src/input/InputManager';
@@ -72,6 +72,8 @@ beforeEach(() => {
   input.clearPresses();
   for (const k in keys.held) keys.held[k] = false;
   grow({});
+  // The first falls go slower while the tips are on.
+  saveStore.data.settings.tutorialEnabled = false;
 });
 
 describe('the tree', () => {
@@ -147,7 +149,7 @@ describe('falling with the branch grown', () => {
     // Just past the limit it stings without a thicker sole, and is nothing with one.
     expect(missed({}, 275)).toBeGreaterThan(15);
     expect(missed({ fall_far: 2 }, 275)).toBe(0);
-    expect(crashDamage(DROP.soft * 1.4, 0, 1.4)).toBe(0);
+    expect(crashShare(DROP.soft * 1.4, 1.4)).toBe(0);
     expect(dropDanger(DROP.soft, 1.4)).toBeLessThan(1);
     const before = rpg.getStats();
     grow({ fall_time: 3 });

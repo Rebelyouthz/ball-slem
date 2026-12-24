@@ -9,8 +9,10 @@ import { coach } from '../../ui/TutorialCoach';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { throwUp } from './HeadBounce';
-import { crashDamage, DROP, dropDanger, gradeLanding, HAMMER } from '../Landing';
-import { timeToHit } from '../Timing';
+import { FALL_SPEED, fallTime } from '../Gravity';
+import { crashShare, DROP, dropDanger, heightOf, judgeLanding, LATE, rankOf, type LandingGrade, type Verdict } from '../Landing';
+import { STANCE_OF, STANCES, type StanceId } from '../../rendering/vex/Stances';
+import { saveStore } from '../../rpg/SaveStore';
 import { damagePlayer } from './Damage';
 import { RUN_TOP } from './Motion';
 import { feel, impulseSquish, trick } from './Moves';
@@ -23,29 +25,78 @@ const STOMP_REACH = 1.5;
 const ANCHOR_REACH = 2.4;
 /** The ball saves a miss from this much further than the limit. */
 const BALL_REACH = 1.55;
+/** So close to the ground, in seconds, everything the hands do is meant for the landing. */
+const CLOSE = 0.66;
+/** Long falls that are landed whole before the help steps back. */
+export const LEARNED = 6;
 
-/** A press of the jump button. One that comes too soon after the last is hammering, and no timing. */
-export function brace(sim: GameSimulation, window: number): void {
+/** How many times shorter a fall counts, for whoever comes down with a stomp. */
+function stompReach(sim: GameSimulation): number {
+  return !sim.player.meteorSlamActive ? 1 : sim.stats.perks.mode.fall === 'fm_anchor' ? ANCHOR_REACH : STOMP_REACH;
+}
+
+/** Where Vex is about to come down, how soon, and from how high. Kept up to date for everything that asks. */
+function lookDown(sim: GameSimulation): void {
+  const { ahead, player: p } = sim;
+  ahead.floor = null;
+  ahead.left = Infinity;
+  ahead.height = 0;
+  if (p.onGround || p.vy <= 0 || p.drop <= 0) return;
+  let floor: Platform | null = null;
+  for (const o of sim.platforms) {
+    if (o.broken || o.slack || o.y < p.y || p.x < o.x - p.r || p.x > o.x + o.w + p.r) continue;
+    if (!floor || o.y < floor.y) floor = o;
+  }
+  if (!floor) return;
+  const gap = Math.max(0, floor.y - p.y - p.r);
+  ahead.floor = floor;
+  ahead.left = fallTime(gap, p.vy, Math.max(p.vy, FALL_SPEED));
+  // These take any fall by themselves.
+  if (floor.type === 'arena' || floor.type === 'bounce' || floor.type === 'moss' || floor.patch?.kind === 'water') return;
+  ahead.height = heightOf((p.drop + gap) / stompReach(sim), sim.stats.perks.fallReach);
+}
+
+/** The ground is near and Vex comes from far up: this one has to be landed. */
+export const mustLand = (sim: GameSimulation): boolean => sim.ahead.height > 1 && sim.ahead.left < CLOSE;
+
+/** Follows the hands on the way down. `pressed`: the jump button went down just now. */
+export function feelHands(sim: GameSimulation, dt: number, pressed: boolean): void {
   const p = sim.player;
-  p.brace = p.sinceJump >= HAMMER ? window : 0;
-  p.sinceJump = 0;
+  const { hands } = sim;
+  const before = hands.serial;
+  // On the ground a second press changes nothing any more.
+  hands.feel(dt, input.moveY, input.aimFromStick && input.aimY < -0.6, pressed && !(p.judge > 0 && hands.button < 1));
+  if (before === hands.serial || !(mustLand(sim) || p.judge > 0)) return;
+  // Every half of the move is felt in the body and heard at once, whatever comes of it.
+  const caught = hands.down === 0;
+  impulseSquish(sim, caught ? 1.16 : 0.74, caught ? 0.86 : 1.34);
+  sfx.playSquish(caught ? 1.15 : 1.9, 0.2, p.x);
+  input.rumble(0.1, 0.3, 30);
+  if (p.judge <= 0) feel(sim, caught ? 'grit' : 'focus', 0.4);
+  fx.spawnParticles(p.x, p.y + (caught ? p.r : -p.r), 5, caught ? '#ffbe3b' : '#d9fff0', 150, 2.6, 60, false, caught ? Math.PI / 2 : -Math.PI / 2, 0.9, true);
+}
+
+/** The first long falls go slower near the ground, for Vex too, so there is time to see what to do. */
+export function lessonPace(sim: GameSimulation, dt: number): number {
+  const wants = sim.ahead.height > 1 && sim.ahead.left < 0.85 && saveStore.data.landed < 3 && saveStore.data.settings.tutorialEnabled;
+  sim.lesson += ((wants || (sim.player.judge > 0 && sim.lesson < 0.8) ? 0.5 : 1) - sim.lesson) * Math.min(1, dt * 14);
+  return sim.lesson > 0.99 ? 1 : sim.lesson;
 }
 
 /** Keeps count of how far Vex has dropped since something last caught the fall, and shows when it gets dangerous. */
 export function countDrop(sim: GameSimulation, dt: number): void {
   const p = sim.player;
-  p.sinceJump += dt;
-  if (p.brace > 0) p.brace -= dt;
   const caught =
     p.onGround || p.grappleActive || p.wallStick !== 0 || p.vy < DROP.calm || (p.dashTimer > 0 && Math.sin(p.dashAngle) < 0.6);
   // Whoever is on the way to a boss falls for as long as it takes, and lands on their feet.
   if (caught || sim.arena || sim.side || sim.checkpointPhase === 'active_bridge') {
     p.drop = 0;
-    return;
+    return lookDown(sim);
   }
   const reach = sim.stats.perks.fallReach;
   const before = dropDanger(p.drop, reach);
   p.drop += p.vy * dt;
+  lookDown(sim);
   const danger = dropDanger(p.drop, reach);
   if (danger <= 0) return;
   if (before <= 0) sfx.playFall(p.x);
@@ -53,7 +104,7 @@ export function countDrop(sim: GameSimulation, dt: number): void {
     feel(sim, 'scared', 1.2);
     cam.kickZoom(1.035);
     input.rumble(0.15, 0.4, 90);
-    if (coach.tryTrigger('tut_shaft_landing')) sim.slowMoTimer = Math.max(sim.slowMoTimer, 1.1);
+    coach.tryTrigger('tut_shaft_landing');
   }
   cam.tremble(danger * 0.15);
   if (Math.random() < danger * 46 * dt) {
@@ -64,110 +115,239 @@ export function countDrop(sim: GameSimulation, dt: number): void {
 
 /** The ground is so close that a press is for the landing, and not for a jump in the air. */
 export function groundBelow(sim: GameSimulation): boolean {
-  const p = sim.player;
-  if (p.drop < DROP.warn * sim.stats.perks.fallReach) return false;
-  return sim.platforms.some(
-    (o) => !o.broken && !o.slack && p.x > o.x - p.r && p.x < o.x + o.w + p.r && o.y > p.y && timeToHit(o.y - p.y - p.r, p.vy) <= p.jumpBuffer + 0.03
-  );
+  return sim.ahead.height > 1 && sim.ahead.left <= sim.player.jumpBuffer + 0.03;
 }
 
-/** Vex comes down on a ledge. Returns true if it was far enough to need the button, whether it was pressed or not. */
+/**
+ * Vex comes down on a ledge. Returns true if it was far enough to have to be landed. The verdict falls
+ * at once when the hands are done, or a moment later, so catching the ground a hair late still counts.
+ */
 export function touchDown(sim: GameSimulation, pl: Platform, y: number, stats: Stats): boolean {
   const p = sim.player;
-  const { fallReach, mode } = stats.perks;
-  const drop = p.meteorSlamActive ? p.drop / (mode.fall === 'fm_anchor' ? ANCHOR_REACH : STOMP_REACH) : p.drop;
+  const { fallReach } = stats.perks;
+  const drop = p.drop / stompReach(sim);
   p.drop = 0;
   if (drop <= DROP.soft * fallReach || pl.type === 'arena') return false;
-  if (pl.type === 'moss' && p.brace <= 0) {
+  if (pl.type === 'moss' && sim.hands.up > 1) {
     // Moss takes it all. Whoever times it anyway gets paid for that.
     sfx.playSquish(0.7, 0.4, p.x);
     fx.spawnParticles(p.x, y, 16, '#a7fff0', 190, 3.4, 60, false, -Math.PI / 2, 2.6, true);
+    strike(sim, 'squat');
     return false;
   }
-  const grade = gradeLanding(p.brace, stats.landWindow);
-  p.brace = 0;
   p.jumpBuffer = 0;
-  if (grade >= 2) rollOut(sim, y, grade === 3, drop, stats);
-  else if (mode.fall === 'fm_ball' && drop <= DROP.soft * fallReach * BALL_REACH && !p.meteorSlamActive) ballOff(sim, y, drop, stats);
-  else crash(sim, y, drop, stats);
+  p.judged = drop;
+  p.judgedAt = y;
+  p.judgedSlam = p.meteorSlamActive;
+  p.judgedMoss = pl.type === 'moss';
+  p.judge = LATE;
+  impulseSquish(sim, 1.6, 0.5);
   return true;
 }
 
-/** The stick is up, and not to the side: out of the landing and straight into a jump. */
-const upwards = (): boolean => input.moveY < -0.45 && Math.abs(input.moveX) < 0.45;
+/** The moment between hitting the ground and knowing how it went. */
+export function awaitLanding(sim: GameSimulation, dt: number, stats: Stats): void {
+  const p = sim.player;
+  if (p.judge <= 0) return;
+  p.judge -= dt;
+  p.jumpBuffer = 0;
+  const { hands } = sim;
+  if (p.judge > 0 && !hands.done) return;
+  const since = LATE - Math.max(0, p.judge);
+  p.judge = 0;
+  const seen = { up: hands.up - since, down: hands.down - since, both: hands.both - since, button: hands.button - since };
+  hands.clear();
+  const height = heightOf(p.judged, stats.perks.fallReach);
+  const verdict = judgeLanding(seen, height, stats.landWindow);
+  if (p.judgedMoss) {
+    verdict.pain = 0;
+    if (rankOf(verdict.grade) < rankOf('good')) verdict.grade = 'good';
+  }
+  const y = p.judgedAt;
+  if (rankOf(verdict.grade) >= rankOf('good')) landWhole(sim, y, verdict, p.judged, stats);
+  else if (p.bags > 0 && verdict.pain > 0.3) popBag(sim, y);
+  else if (stats.perks.mode.fall === 'fm_ball' && height <= BALL_REACH && !p.judgedSlam) ballOff(sim, y, verdict, stats);
+  else landHurt(sim, y, verdict, stats);
+}
 
-/** Out of a landing on time with the stick up. Both sticks up throw higher. */
+/** Starts the acting that goes with a landing. Never the same faces twice in a row. */
+export function strike(sim: GameSimulation, id: StanceId): void {
+  const p = sim.player;
+  const { faces } = STANCES[id];
+  p.stance = id;
+  p.stanceT = 0;
+  p.stanceDir = Math.abs(p.vx) > 30 ? Math.sign(p.vx) : p.facing;
+  p.stanceFace = (p.stanceFace + 1 + Math.floor(Math.random() * (faces.length - 1))) % faces.length;
+}
+
+/** One step of the acting. It ends as soon as Vex has somewhere to be. */
+export function actStance(sim: GameSimulation, dt: number): void {
+  const p = sim.player;
+  if (!p.stance) return;
+  const s = STANCES[p.stance];
+  p.stanceT += dt / s.time;
+  const faces = s.faces[p.stanceFace % s.faces.length];
+  if (p.stanceT >= 1 || !p.onGround || p.dashTimer > 0 || (Math.abs(p.vx) > 190 && p.stanceT > 0.16)) {
+    // The last face stays for a moment, wherever Vex is off to.
+    if (p.hurtAnim <= 0) feel(sim, faces[faces.length - 1], 0.45);
+    p.stance = null;
+    return;
+  }
+  // The first face is only the hit itself.
+  const at = p.stanceT < 0.24 ? 0 : faces.length > 2 && p.stanceT < 0.6 ? 1 : faces.length - 1;
+  feel(sim, faces[at], 0.2);
+}
+
+/** Up out of a landing with both sticks up. */
 export function springUp(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
   if (!p.spring) return;
-  const both = input.aimFromStick && input.aimY < -0.5;
-  throwUp(sim, stats.jumpVel * (p.spring === 3 ? 1.24 : 1.08) * (both ? 1.2 : 1) * stats.perks.spring);
+  throwUp(sim, stats.jumpVel * (p.spring === 3 ? 1.46 : 1.26) * stats.perks.spring);
   p.spring = 0;
   p.onGround = false;
   p.groundPlat = null;
   p.coyoteTimer = 0;
   p.airLeft = stats.airJumps;
+  p.stance = null;
   trick(sim, 'bounce', true);
   impulseSquish(sim, 0.6, 1.56);
   jumpStrands(sim, null);
-  sprayDown(sim, both ? 16 : 10, 300);
-  sfx.playJump(both ? 1.5 : 1.35, p.x);
-  if (both) fx.spawnText(p.x, p.y - 58, tr`Superhopp`, '#ff7ad9', 19);
+  sprayDown(sim, 16, 300);
+  sfx.playJump(1.5, p.x);
+  fx.spawnText(p.x, p.y - 58, tr`Superhopp`, '#ff7ad9', 19);
 }
 
-/** Right on time: the fall turns into a roll, or a jump, and the speed is kept. */
-function rollOut(sim: GameSimulation, y: number, spotOn: boolean, drop: number, stats: Stats): void {
-  const p = sim.player;
-  const color = spotOn ? '#ff7ad9' : '#2ef79f';
-  const metres = Math.round(drop / 26);
-  if (Math.abs(input.moveX) > 0.2) {
-    p.vx = Math.sign(input.moveX) * Math.max(Math.abs(p.vx), stats.moveSpeed * RUN_TOP * (spotOn ? 1.35 : 1.16));
+interface Prize {
+  color: string;
+  plasma: number;
+  fever: number;
+  /** Points per metre. */
+  score: number;
+  freeze: number;
+  slow: number;
+  kick: number;
+  zoom: number;
+  ring: number;
+  sparks: number;
+  combo: number;
+  heal: number;
+  /** Times the running speed when Vex rolls on. */
+  speed: number;
+  size: number;
+}
+
+/** What a landing without harm gives and how much of the screen it gets. */
+const PRIZES: Record<'good' | 'great' | 'perfect' | 'amazing', Prize> = {
+  good: { color: '#2ef79f', plasma: 10, fever: 6, score: 10, freeze: 0.025, slow: 0, kick: 7, zoom: 1.02, ring: 92, sparks: 8, combo: 0, heal: 0, speed: 1.1, size: 17 },
+  great: { color: '#5fd9f5', plasma: 18, fever: 10, score: 16, freeze: 0.045, slow: 0.08, kick: 9, zoom: 1.035, ring: 118, sparks: 13, combo: 0, heal: 0, speed: 1.2, size: 19 },
+  perfect: { color: '#ffbe3b', plasma: 28, fever: 18, score: 26, freeze: 0.085, slow: 0.22, kick: 13, zoom: 1.07, ring: 156, sparks: 22, combo: 1, heal: HP.landing, speed: 1.35, size: 23 },
+  amazing: { color: '#ff7ad9', plasma: 45, fever: 28, score: 42, freeze: 0.13, slow: 0.4, kick: 17, zoom: 1.11, ring: 196, sparks: 34, combo: 2, heal: HP.landing * 2, speed: 1.5, size: 27 },
+};
+
+export const landingName = (g: LandingGrade): string =>
+  ({
+    dead: tr`Falldöd`,
+    awful: tr`Kraschlandning`,
+    bad: tr`Dålig landning`,
+    okay: tr`Okej landning`,
+    good: tr`Bra landning`,
+    great: tr`Riktigt bra landning`,
+    perfect: tr`Perfekt landning`,
+    amazing: tr`Magisk landning`,
+  })[g];
+
+/** What to do better next time. */
+function advice(v: Verdict): string {
+  switch (v.slip) {
+    case 'early':
+      return tr`Lite för tidigt`;
+    case 'late':
+      return tr`Lite för sent`;
+    case 'uncaught':
+      return tr`Fånga marken: ner!`;
+    case 'button':
+      return tr`Knappen räddar bara hälften`;
+    case 'untried':
+      return tr`Upp och ner med spaken`;
+    default:
+      return '';
   }
-  p.invulnTimer = Math.max(p.invulnTimer, spotOn ? 0.3 : 0.16);
-  if (upwards()) p.spring = spotOn ? 3 : 2;
-  else trick(sim, 'roll', spotOn);
-  feel(sim, spotOn ? 'stars' : 'cocky', 0.6);
-  impulseSquish(sim, 1.5, 0.54);
-  rpg.addPlasma(spotOn ? 26 : 14);
-  addFever(sim, spotOn ? 16 : 8);
-  sim.score += metres * (spotOn ? 24 : 12);
+}
+
+/** Not a scratch. The better it was, the longer the world holds its breath. */
+function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, stats: Stats): void {
+  const p = sim.player;
+  const prize = PRIZES[v.grade as keyof typeof PRIZES];
+  const { color } = prize;
+  const top = rankOf(v.grade) >= rankOf('perfect');
+  const metres = Math.round(drop / 26);
+  const runs = Math.abs(input.moveX) > 0.4;
+  p.invulnTimer = Math.max(p.invulnTimer, top ? 0.3 : 0.16);
+  if (runs) p.vx = Math.sign(input.moveX) * Math.max(Math.abs(p.vx), stats.moveSpeed * RUN_TOP * prize.speed);
+  else p.vx *= 0.25;
+  strike(sim, STANCE_OF[v.grade]);
+  if (v.spring) p.spring = top ? 3 : 2;
+  else if (runs) trick(sim, 'roll', top);
+  impulseSquish(sim, top ? 1.85 : 1.6, top ? 0.36 : 0.48);
+  rpg.addPlasma(prize.plasma);
+  addFever(sim, prize.fever);
+  sim.score += metres * prize.score;
   sim.landings++;
-  if (sim.combo > 0) sim.comboTimer = stats.comboDur;
-  if (spotOn) {
-    rpg.heal(HP.landing);
-    sim.combo++;
-    sim.comboTimer = stats.comboDur;
+  sim.botched = 0;
+  if (saveStore.data.landed < 999) saveStore.data.landed++;
+  if (prize.heal) rpg.heal(prize.heal);
+  if (prize.combo) {
+    sim.combo += prize.combo;
     sim.maxCombo = Math.max(sim.maxCombo, sim.combo);
     checkComboMilestones(sim);
-    sim.freeze(0.06);
-    sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.14);
+  }
+  if (sim.combo > 0) sim.comboTimer = stats.comboDur;
+  sim.freeze(prize.freeze);
+  if (prize.slow) sim.slowMoTimer = Math.max(sim.slowMoTimer, prize.slow);
+  if (top) {
     cam.triggerShockwave(p.x, y);
-    cam.chroma = Math.max(cam.chroma, 0.5);
-  } else sim.freeze(0.03);
-  cam.kickDir(0, spotOn ? 12 : 8);
-  cam.kickZoom(spotOn ? 1.06 : 1.03);
-  input.rumble(0.4, spotOn ? 0.9 : 0.6, 100);
-  sfx.playLanding(true, spotOn, p.x);
-  burstRing(p.x, y - 4, spotOn ? 14 : 9, spotOn ? 300 : 230);
-  fx.spawnShockwave(p.x, y, color, spotOn ? 150 : 104, 0.3);
-  fx.spawnParticles(p.x, y, spotOn ? 22 : 12, color, 260, 3.8, 320, false, -Math.PI / 2, 2.7, true);
-  fx.spawnText(p.x, y - 64, spotOn ? tr`Klockren landning ${metres} m` : tr`Snygg landning ${metres} m`, color, spotOn ? 20 : 17);
+    cam.chroma = Math.max(cam.chroma, v.grade === 'amazing' ? 0.7 : 0.45);
+    fx.spawnShockwave(p.x, y, '#ffffff', prize.ring * 0.55, 0.2);
+    // Dust thrown out along the floor, both ways.
+    for (const side of [0, Math.PI]) fx.spawnParticles(p.x, y - 3, 9, '#fff3cf', 420, 3.4, 40, false, side, 0.22, true);
+  }
+  if (v.grade === 'amazing') {
+    cam.flash(color, 0.16);
+    fx.spawnShockwave(p.x, y - 20, '#ffe36b', prize.ring * 1.25, 0.5);
+    fx.spawnParticles(p.x, y, 16, '#ffe36b', 430, 4.2, 420, false, -Math.PI / 2, 0.9, true);
+  }
+  cam.kickDir(0, prize.kick);
+  cam.kickZoom(prize.zoom);
+  input.rumble(0.3 + prize.kick * 0.03, 0.5 + prize.kick * 0.025, 60 + prize.kick * 6);
+  sfx.playLanding(rankOf(v.grade) - rankOf('good') + 1, p.x);
+  burstRing(p.x, y - 4, 6 + Math.round(prize.sparks * 0.35), 190 + prize.kick * 9);
+  fx.spawnShockwave(p.x, y, color, prize.ring, 0.3);
+  fx.spawnParticles(p.x, y, prize.sparks, color, 260, 3.8, 320, false, -Math.PI / 2, 2.7, true);
+  fx.spawnText(p.x, y - 118, `${landingName(v.grade)} ${metres} m`, color, prize.size);
 }
 
-/** Too far, and no button: flat against the rock. */
-function crash(sim: GameSimulation, y: number, drop: number, stats: Stats): void {
+/** Too far, and the hands were not there: it costs what is left of the fall. All of it from high up is the end. */
+function landHurt(sim: GameSimulation, y: number, v: Verdict, stats: Stats): void {
   const p = sim.player;
-  if (p.bags > 0) return popBag(sim, y);
-  p.vx *= 0.15;
-  p.stun = 0.34;
-  impulseSquish(sim, 1.95, 0.32);
-  sfx.playLanding(false, false, p.x);
-  cam.kickDir(0, 18);
-  burstRing(p.x, y - 4, 20, 340);
-  fx.spawnShockwave(p.x, y, '#ff3358', 150, 0.34);
-  fx.spawnGibs(p.x, y, 8, '#94a3b8', '#475569');
-  fx.spawnText(p.x, y - 74, tr`Kraschlandning`, '#ff5a78', 21);
-  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: tr`En kraschlandning`, ease: stats.perks.fallPain });
+  const share = crashShare(p.judged, stats.perks.fallReach) * v.pain;
+  const harm = share * rpg.maxHp * stats.perks.fallPain;
+  const soft = v.grade === 'okay';
+  sim.botched++;
+  p.vx *= soft ? 0.4 : 0.15;
+  p.stun = soft ? 0.12 : v.grade === 'bad' ? 0.26 : 0.4;
+  strike(sim, STANCE_OF[v.grade]);
+  sfx.playLanding(0, p.x);
+  cam.kickDir(0, 8 + v.pain * 12);
+  burstRing(p.x, y - 4, 6 + Math.round(v.pain * 14), 200 + v.pain * 150);
+  if (!soft) {
+    fx.spawnShockwave(p.x, y, '#ff3358', 100 + v.pain * 60, 0.34);
+    fx.spawnGibs(p.x, y, 3 + Math.round(v.pain * 6), '#94a3b8', '#475569');
+  }
+  const hurt = damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
+  const died = hurt && sim.mode !== 'playing';
+  fx.spawnText(p.x, y - 128, landingName(died ? 'dead' : v.grade), soft ? '#ffd27a' : '#ff5a78', soft ? 18 : 21);
+  if (!died) fx.spawnText(p.x, y - 152, advice(v), '#fff3cf', 15);
+  impulseSquish(sim, soft ? 1.6 : 1.95, soft ? 0.5 : 0.36);
 }
 
 /** The airbag takes this one: a bubble of gel that bursts under Vex. */
@@ -179,7 +359,7 @@ function popBag(sim: GameSimulation, y: number): void {
   feel(sim, 'whee', 0.9);
   impulseSquish(sim, 1.6, 0.5);
   sfx.playSquish(0.62, 0.55, p.x);
-  sfx.playLanding(true, false, p.x);
+  sfx.playLanding(1, p.x);
   cam.kickDir(0, 10);
   cam.kickZoom(1.04);
   sim.freeze(0.04);
@@ -191,10 +371,11 @@ function popBag(sim: GameSimulation, y: number): void {
 }
 
 /** A near miss: it hurts half as much, and Vex bounces on. */
-function ballOff(sim: GameSimulation, y: number, drop: number, stats: Stats): void {
+function ballOff(sim: GameSimulation, y: number, v: Verdict, stats: Stats): void {
   const p = sim.player;
   p.spring = 0;
-  damagePlayer(sim, crashDamage(drop, sim.depth, stats.perks.fallReach), 0, { inner: true, by: tr`En kraschlandning`, ease: stats.perks.fallPain * 0.5 });
+  const harm = crashShare(p.judged, stats.perks.fallReach) * v.pain * rpg.maxHp * stats.perks.fallPain * 0.5;
+  damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
   if (sim.mode !== 'playing') return;
   p.rebound = stats.jumpVel * 1.02;
   impulseSquish(sim, 1.7, 0.44);

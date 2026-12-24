@@ -13,6 +13,9 @@ const TRICK_NOTES = [440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
 /** Areas whose lead sings instead of plucks: glow, frost, town, crystal and heart. */
 const SOFT_ZONES = new Set([1, 2, 4, 6, 9]);
 
+/** Notes of a landing, from good to the best there is. */
+const LANDED = [[440, 659], [494, 740, 988], [523, 784, 1047, 1568], [587, 880, 1175, 1760, 2349]] as const;
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private limiter: DynamicsCompressorNode | null = null;
@@ -394,11 +397,11 @@ export class AudioEngine {
     this.playNoise(0.22 + fast * 0.12, 620 + fast * 900, 0.08 + fast * 0.15, 'bandpass', x, true);
   }
 
-  /** The end of a long fall: a roll with two bright notes, or flat against the rock. */
-  playLanding(good: boolean, spotOn: boolean, x = W / 2): void {
+  /** The end of a long fall: 0 is flat against the rock, 1 to 4 a chord that gets longer and brighter. */
+  playLanding(level: number, x = W / 2): void {
     if (!this.ctx || this.muted || !this.sfxBus) return;
     const t = this.ctx.currentTime;
-    if (!good) {
+    if (level <= 0) {
       this.playNoise(0.26, 260, 0.62, 'lowpass', x, true);
       this.playNoise(0.12, 1500, 0.26, 'bandpass', x);
       this.playSquish(0.5, 0.34, x);
@@ -406,7 +409,9 @@ export class AudioEngine {
     }
     const dest = this.panNode(x, this.sfxBus);
     this.playNoise(0.14, 520, 0.24, 'bandpass', x);
-    (spotOn ? [523, 784, 1175] : [440, 659]).forEach((hz, i) => {
+    // The weight of the body under the notes.
+    if (level >= 3) this.playNoise(0.3, 150, 0.5, 'lowpass', x, true);
+    LANDED[Math.min(3, level - 1)].forEach((hz, i) => {
       const at = t + i * 0.055;
       const o = this.ctx!.createOscillator();
       const g = this.ctx!.createGain();

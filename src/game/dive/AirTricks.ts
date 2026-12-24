@@ -11,7 +11,8 @@ import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
 import { timeToHit } from '../Timing';
 import type { TrickLine, TrickResult } from '../Tricks';
-import { feel, impulseSquish, trick } from './Moves';
+import { airTime, feel, impulseSquish, trick } from './Moves';
+import { strike } from './Falls';
 import { addFever, checkComboMilestones } from './Rewards';
 import { sprayAround } from './Slime';
 import type { Stats } from './Types';
@@ -19,7 +20,7 @@ import { fireEquippedCyberWeapon, type WeaponKind } from './Weapons';
 
 const TAU = Math.PI * 2;
 /** Closer to the ground than this a press is for the landing, not for a move that cannot be finished. */
-const TOO_LATE = 0.2;
+const TOO_LATE = 0.26;
 
 /** Shots around in one turn. The heavy weapons fill the circle with fewer. */
 const RING: Record<WeaponKind, number> = { pistol: 14, shotgun: 8, smart: 7, railgun: 8, graviton: 4, monowire: 3, saw: 8 };
@@ -48,6 +49,7 @@ export function airTrick(sim: GameSimulation, stats: Stats): void {
   if (p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
   const line = lineFor(input.moveX, input.moveY, p.vx);
   const first = sim.tricks.air.count === 0;
+  sim.tricks.room = airTime(sim);
   const res = sim.tricks.ask(line, Math.abs(p.vx) > 40 ? p.vx : p.facing);
   if (!res) return;
   p.jumpBuffer = 0;
@@ -75,11 +77,16 @@ export function landTricks(sim: GameSimulation): void {
   const { tricks } = sim;
   const clean = tricks.land();
   if (tricks.air.count === 0) return;
-  if (clean) return payTricks(sim);
+  if (clean) {
+    // The better the moves, the bigger the bow.
+    const { count, top } = tricks.air;
+    strike(sim, top >= 3 || count > 3 ? 'hero' : top >= 1 || count > 1 ? 'handplant' : 'squat');
+    return payTricks(sim);
+  }
   const p = sim.player;
   tricks.spoil();
   p.vx *= 0.45;
-  feel(sim, 'crosseyed', 0.8);
+  strike(sim, 'faceplant');
   impulseSquish(sim, 1.7, 0.46);
   sfx.playSquish(0.7, 0.5, p.x);
   cam.addTrauma(0.2);
@@ -140,7 +147,7 @@ export function whirl(sim: GameSimulation, stats: Stats, dir: number): void {
   achievements.unlock('ach_whirl');
   impulseSquish(sim, 1.3, 0.78);
   sprayAround(sim, 12, 260, 3);
-  feel(sim, 'evil', res.trick.time + 0.2);
+  feel(sim, 'evil', sim.tricks.span + 0.2);
   sfx.playSwoosh(0.9, p.x);
   cam.kickZoom(1.03);
   cam.chroma = Math.max(cam.chroma, 0.4);
@@ -155,7 +162,8 @@ function startRing(sim: GameSimulation, stats: Stats, res: TrickResult, damage: 
   if (move.gun === 'toss') return;
   const turns = Math.max(1, Math.round(Math.abs(move.roll) + Math.abs(move.twist)));
   if (move.gun !== 'whirl' && !rpg.usePlasma(WHIRL.cost * 0.6)) return;
-  p.ring = p.ringTime = move.time * 0.92;
+  sim.tricks.locked = true;
+  p.ring = p.ringTime = sim.tricks.span * 0.92;
   p.ringTurns = Math.min(2, turns);
   p.ringFrom = p.aimAngle;
   p.ringShots = 0;

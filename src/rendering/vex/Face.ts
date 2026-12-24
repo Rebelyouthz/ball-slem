@@ -80,6 +80,13 @@ export const MOODS = {
   angry: mood({ brow: 1, tilt: 1, lid: 0.3, pupil: 0.8, smile: -0.7, open: 0.34, width: 1.05, teeth: 1, blush: 0.4 }),
   shock: mood({ brow: 1, raise: 1, eye: 1.34, pupil: 0.4, smile: 0, open: 1.35, round: 0.85, width: 0.8 }),
   sob: mood({ brow: 1, tilt: -1, squint: 0.45, eye: 1.05, smile: -1, open: 0.6, width: 1, tear: 1 }),
+  dazed: mood({ brow: 0.7, raise: 0.4, tilt: -0.5, eye: 1.14, dizzy: 1, smile: 0.1, open: 0.34, width: 0.95, lick: 1, sweat: 0.6 }),
+  wince: mood({ brow: 1, tilt: -0.6, wink: 1, squint: 0.55, teeth: 1, open: 0.42, smile: -0.35, width: 1.15, tear: 0.5 }),
+  phew: mood({ brow: 0.8, raise: 0.7, tilt: -0.35, squint: 0.96, open: 0.42, round: 1, smile: 0, width: 0.5, sweat: 1, blush: 0.4 }),
+  smug: mood({ brow: 1, raise: 0.35, arch: 1, lid: 0.5, smile: 1, open: 0.2, width: 1.35, teeth: 0.7, skew: 0.8, blush: 0.25 }),
+  starry: mood({ brow: 0.8, raise: 1, eye: 1.36, star: 1, smile: 0.5, open: 1.2, round: 0.5, width: 1.1, tongue: 0.6, blush: 0.6 }),
+  goofy: mood({ brow: 0.7, raise: 0.9, arch: 0.6, eye: 1.26, pupil: 0.85, cross: 1, smile: 1, open: 0.6, width: 1.45, teeth: 1, blush: 0.5 }),
+  bliss: mood({ brow: 0.5, raise: 0.8, squint: 1, smile: 1, open: 0.7, width: 1.25, tongue: 0.9, lick: 0.7, blush: 1 }),
   yum: mood({ brow: 0.5, raise: 0.6, squint: 0.35, smile: 1, width: 1.1, lick: 1, blush: 0.4 }),
 } satisfies Record<string, Float32Array>;
 export type Mood = keyof typeof MOODS;

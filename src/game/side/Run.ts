@@ -231,7 +231,7 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
   if (p.x > end) {
     p.x = end;
     if (p.vx > 260) {
-      sfx.playLanding(false, false, p.x);
+      sfx.playLanding(0, p.x);
       sprayAround(sim, 10, 260, 3.4);
       p.squishX = 0.62;
       p.squishY = 1.36;

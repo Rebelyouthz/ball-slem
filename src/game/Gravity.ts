@@ -60,3 +60,19 @@ export function throwSpeed(speed: number, y: number, ceiling: number, ride: Ride
   }
   return low;
 }
+
+/** Seconds until something moving down at `vy` (up is negative) has come `gap` further down. */
+export function fallTime(gap: number, vy: number, top = FALL_SPEED): number {
+  let t = 0;
+  if (vy < 0) {
+    t = -vy / GRAVITY;
+    gap += (vy * vy) / (2 * GRAVITY);
+    vy = 0;
+  }
+  if (gap <= 0) return t;
+  const pull = GRAVITY * FALL_PULL;
+  const speeding = Math.max(0, top - vy) / pull;
+  const way = vy * speeding + (pull * speeding * speeding) / 2;
+  if (way >= gap) return t + (Math.sqrt(vy * vy + 2 * pull * gap) - vy) / pull;
+  return t + speeding + (gap - way) / Math.max(top, vy);
+}
