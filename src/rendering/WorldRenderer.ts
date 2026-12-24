@@ -1,6 +1,8 @@
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Constants';
 import { fx } from '../core/ParticlePool';
 import { slime } from '../core/SlimeDrops';
+import { HITS } from '../game/dive/Gripen';
+import { pulseOf } from '../game/dive/Heartbeat';
 import { BRIDGE_DECK } from '../game/dive/Deck';
 import { doorHere } from '../game/rooms/Door';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -14,6 +16,8 @@ import { drawGlow, rgba } from './GlowSprites';
 import { LightRig } from './LightRig';
 import { WebGLPostFX } from './WebGLPostFX';
 import { GooField } from './goo/GooField';
+import { drawBackSplats } from './goo/SplatArt';
+import { drawEyes } from './vex/Eyes';
 import { drawSheet } from './goo/Stains';
 import { gelOf } from './vex/gel';
 import { vexGel } from '../rpg/Looks';
@@ -191,9 +195,12 @@ export class WorldRenderer {
     this.postFx.tint(this.gel);
 
     if (!side && !home) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
+    const beat = pulseOf(sim);
+    if (beat > 0.02) drawGlow(ctx, '#ffe08a', W / 2, H * 0.96, W * (0.42 + beat * 0.22), beat * 0.34, H * (0.3 + beat * 0.2));
     ctx.save();
     ctx.translate(lagX, lag);
     goo?.ctx.translate(lagX, lag);
+    if (!side && !home) drawBackSplats(ctx, this.gel);
     if (home) this.home.back(ctx, sim, home, t, lagX);
     else if (side) this.tunnel.back(ctx, sim, side, t, lagX);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
@@ -251,10 +258,11 @@ export class WorldRenderer {
     if (goo) {
       if (sim.wallDecals.length) goo.walls(sim.wallDecals, SHAFT_L - 3, SHAFT_R + 3, this.gel.hi);
       goo.drops(slime, sim.stepTime * back, wx, wy, softSlime.jelly);
-      goo.behind(wx, wy, softSlime.jelly);
+      if (!sim.burst) goo.behind(wx, wy, softSlime.jelly);
     } else slime.draw(ctx, this.gel, sim.stepTime * back, wx, wy, softSlime.jelly);
-    this.vex(wx, wy);
-    if (goo && p.onGround && p.groundPlat && !p.wet) goo.footing({ x: wx, y: wy + p.r, r: p.r, vx: p.vx, left: p.groundPlat.x, right: p.groundPlat.x + p.groundPlat.w }, softSlime.jelly);
+    if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
+    else this.vex(wx, wy);
+    if (goo && !sim.burst && p.onGround && p.groundPlat && !p.wet) goo.footing({ x: wx, y: wy + p.r, r: p.r, vx: p.vx, left: p.groundPlat.x, right: p.groundPlat.x + p.groundPlat.w }, softSlime.jelly);
     if (sim.gears.length) this.gears.wheels(ctx, wheel(false), t, back);
     for (const pl of sim.platforms) {
       if (pl.patch?.kind !== 'water' || pl.broken || pl.y < -70 || pl.y > H + 70) continue;
@@ -276,7 +284,7 @@ export class WorldRenderer {
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals, goo ? this.gel.hi : '');
     ctx.restore();
-    if (sim.checkpointPhase !== 'lab_intro' && !side && !home) this.shaft.renderCrusher(ctx, ry, t, !!boss);
+    if (sim.checkpointPhase !== 'lab_intro' && !side && !home) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
     fx.renderTexts(ctx);
@@ -300,7 +308,7 @@ export class WorldRenderer {
         t,
         cam.chroma,
         cam.glitch,
-        sim.zoneIdx,
+        ZONES[sim.zoneIdx].shaderMode,
         fever,
         p.chronoFieldTimer > 0,
         cam.waveUvX,
@@ -409,8 +417,9 @@ export class WorldRenderer {
     this.creatures.enemy(ctx, e, sim.time, rx);
     if (e.dead) return;
     const shelled = e.type === 'beetle' || e.elite === 'shielded';
-    this.hints.stomp(ctx, sim, e, rx, ry, !shelled ? 'none' : e.flippedTimer > 0 ? 'open' : 'hard');
-    if (e.hp < e.maxHp) this.creatures.health(ctx, e.x, e.y - 38, 42, e.hp / e.maxHp);
+    this.hints.stomp(ctx, sim, e, rx, ry, e.type === 'jelly' && e.stateTimer > 0 ? 'live' : !shelled ? 'none' : e.flippedTimer > 0 ? 'open' : 'hard');
+    if (e.type === 'gripen') this.creatures.pips(ctx, e.x, e.y - 58, sim.gripen.left, HITS);
+    else if (e.hp < e.maxHp) this.creatures.health(ctx, e.x, e.y - 38, 42, e.hp / e.maxHp);
   }
 
   private boss(b: BossEntity): void {

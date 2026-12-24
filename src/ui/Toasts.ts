@@ -51,7 +51,7 @@ export class Toasts {
     }
     if (hold) return;
     if (this.queue.length === 0) return;
-    const most = document.documentElement.matches('.is-upright.in-run:not(.menu-open)') ? MAX_UPRIGHT : MAX_VISIBLE;
+    const most = document.documentElement.matches('.is-upright.in-run:not(.menu-open), .is-touch.in-run:not(.menu-open), .in-side') ? MAX_UPRIGHT : MAX_VISIBLE;
     while (this.queue.length > 0 && this.live.length < most) this.show(this.queue.shift()!);
   }
 

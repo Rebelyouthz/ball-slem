@@ -31,7 +31,7 @@ const MOTES = 90;
 const FADE_TIME = 1.8;
 
 export const zonePicture = (idx: number): WorldPicture => `zone-${ZONE_FILE[idx] ?? 'mine'}`;
-const ZONE_FILE = ['mine', 'frost', 'acid', 'magma', 'crystal', 'core'] as const;
+const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart'] as const;
 export const ZONE_PICTURES = ZONE_FILE.map((z) => `zone-${z}`);
 
 /** How far the steelwork along a wall reaches into the shaft. */

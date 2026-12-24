@@ -1,4 +1,4 @@
-import { SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W } from '../core/Constants';
+import { SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W, zoneAt, ZONES } from '../core/Constants';
 import { SeededRNG } from '../core/SeededRNG';
 import { DIFFICULTY_MODES, DifficultyId } from '../rpg/catalog/Difficulty';
 import type {
@@ -22,6 +22,13 @@ import { DROP_GAP, PLATFORM_GAP, settlePlatforms } from './PlatformLayout';
 
 /** Metres before the first enemy is put out, below the picture. The dive starts with a screenful of ledges. */
 const MOUTH = 6;
+
+/** Colour of the lamps. Everywhere else they are plain mining lanterns. */
+const LAMP: Record<string, string> = {
+  glow: '#5eead4', frost: '#67e8f9', city: '#8fc2ff', magma: '#f97316', crystal: '#f97316', core: '#f97316', root: '#ffc64a', heart: '#34f5a0',
+};
+/** Who lives in one area only, and how often it is them who stands on a ledge. */
+const LOCALS: Record<string, readonly [EnemyType, number]> = { glow: ['puff', 0.5], root: ['thorn', 0.42], heart: ['thorn', 0.3] };
 
 export function makePlatform(
   rng: SeededRNG,
@@ -121,6 +128,7 @@ export class ChunkDirector {
     this.chunkCounter++;
     const roll = rng.next();
     const diff = DIFFICULTY_MODES[diffId] || DIFFICULTY_MODES.standard;
+    const zone = ZONES[zoneAt(depth)].id;
 
     // Secret Cracked Wall Street-Autodoc / Cursed Altar every 7 chunks.
     if (depth > 110 && this.chunkCounter % 7 === 0) {
@@ -141,7 +149,7 @@ export class ChunkDirector {
       for (let i = 0; i < 5; i++) {
         const y = startY + i * 76;
         const x = W / 2 + Math.sin(i * 0.85) * SHAFT_W * 0.227 * dir;
-        const eType: EnemyType = depth > 800 && depth < 1350 ? 'spore' : 'bat';
+        const eType: EnemyType = zone === 'acid' || zone === 'glow' ? 'spore' : 'bat';
         enemies.push(this.makeEnemy(eType, x, y, depth, diffId, null, rng));
         pickups.push({ x, y: y - 34, kind: i === 4 ? 'shard' : 'gem', anim: rng.range(0, 16) });
       }
@@ -258,7 +266,8 @@ export class ChunkDirector {
     // Two side by side leave a hole that Vex really fits through, not one that only looks like it.
     const air = count === 3 ? DROP_GAP + 6 : PLATFORM_GAP;
 
-    if (rng.chance(0.42)) {
+    // Down among the roots there is more to swing from than to stand on.
+    if (rng.chance(zone === 'root' ? 0.78 : 0.42)) {
       // Hangs in the open column between this level and the one above, clear of every platform.
       lanterns.push({
         ax: SHAFT_L + (skipIdx + rng.range(0.35, 0.65)) * segW,
@@ -266,7 +275,7 @@ export class ChunkDirector {
         len: rng.range(34, 46),
         angle: rng.range(-0.22, 0.22),
         angVel: 0,
-        color: depth > 1350 ? '#f97316' : depth > 350 && depth < 800 ? '#67e8f9' : '#fbbf24',
+        color: LAMP[zone] ?? '#fbbf24',
       });
     }
 
@@ -351,7 +360,9 @@ export class ChunkDirector {
     if (depth > 65 && rng.chance(Math.min(0.52, 0.15 + depth * 0.00024 + diff.eliteBonus * 0.4))) {
       let aType: EnemyType = 'bat';
       const r = rng.next();
-      if (depth > 2200 && r < 0.36) aType = 'leech';
+      if (zone === 'city' && r < 0.62) aType = 'jelly';
+      else if (zone === 'heart' && r < 0.4) aType = 'jelly';
+      else if (depth > 2200 && r < 0.36) aType = 'leech';
       else if (depth > 1850 && r < 0.45) aType = 'prism';
       else if (depth > 1200 && r < 0.55) aType = 'drone';
       else if (depth > 750 && depth < 1400 && r < 0.45) aType = 'spore';
@@ -380,7 +391,9 @@ export class ChunkDirector {
   ): void {
     let type: EnemyType = 'spider';
     const r = rng.next();
-    if (depth > 1700 && r < 0.20) type = 'mimic';
+    const local = LOCALS[ZONES[zoneAt(depth)].id];
+    if (local && r < local[1]) type = local[0];
+    else if (depth > 1700 && r < 0.20) type = 'mimic';
     else if (depth > 950 && r < 0.34) type = 'mech';
     else if (depth > 340 && depth < 950 && r < 0.28) type = 'turret';
     else if (depth > 360 && r < 0.52) type = 'crawler';
@@ -419,6 +432,10 @@ export class ChunkDirector {
       leech: 30,
       prism: 66,
       mimic: 86,
+      puff: 40,
+      jelly: 52,
+      thorn: 84,
+      gripen: 1,
     };
     const hp = Math.round(baseHp[type] * scale);
     const depthSpdScale = (1 + Math.min(0.46, depth * 0.00016) + Math.max(0, depth - 3000) * 0.00005) * diff.enemySpdMult;
@@ -435,6 +452,10 @@ export class ChunkDirector {
       leech: 155,
       prism: 65,
       mimic: 0,
+      puff: 54,
+      jelly: 46,
+      thorn: 70,
+      gripen: 0,
     };
     return {
       type,

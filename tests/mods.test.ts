@@ -1,3 +1,4 @@
+import { STORY } from '../src/rpg/catalog/Story';
 import '../tools/balance/browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
@@ -213,7 +214,7 @@ describe('prizes', () => {
   });
 
   it('are all somewhere to be won', () => {
-    const inChests = [...DAILY_LOGIN_REWARDS, ...MILESTONE_CHEST_NODES].flatMap((c) => c.looks ?? []);
+    const inChests = [...DAILY_LOGIN_REWARDS, ...MILESTONE_CHEST_NODES].flatMap((c) => c.looks ?? []).concat(STORY.flatMap((s) => s.look ?? []));
     expect(inChests.sort()).toEqual([...SKINS, ...PAINTS].filter((l) => l.from).map((l) => l.id).sort());
   });
 

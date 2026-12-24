@@ -10,6 +10,8 @@ export type PlatformType =
   | 'poison'
   | 'lava'
   | 'crumble'
+  /** Soft: takes any fall. */
+  | 'moss'
   | 'rail'
   | 'bridge'
   | 'arena';
@@ -191,7 +193,11 @@ export type EnemyType =
   | 'mech'
   | 'leech'
   | 'prism'
-  | 'mimic';
+  | 'mimic'
+  | 'puff'
+  | 'jelly'
+  | 'thorn'
+  | 'gripen';
 
 export type EliteAffix = 'none' | 'overclocked' | 'vampiric' | 'shielded';
 
@@ -207,6 +213,10 @@ export const ENEMY_INFO: Record<EnemyType, { name: string; role: string; counter
   leech:   { name: tr`Tomrumsigel`,      role: tr`Suger ut Overdrive`,             counter: tr`Dasha så släpper den` },
   prism:   { name: tr`Prismaskytt`,      role: tr`Snabba laserklot`,               counter: tr`Parera skotten tillbaka` },
   mimic:   { name: tr`Kristallmimik`,    role: tr`Ser ut som en skatt`,            counter: tr`Krossa den för dubbla kristaller` },
+  puff:    { name: tr`Sursvamp`,         role: tr`Trampar runt och surar`,         counter: tr`Hatten är mjuk och kastar dig högt` },
+  jelly:   { name: tr`Glödmanet`,        role: tr`Slår på strömmen med jämna mellanrum`, counter: tr`Landa på den när den är mörk` },
+  thorn:   { name: tr`Rotkrypare`,       role: tr`Kryper ihop och kastar sig fram`, counter: tr`Hoppa när ögat blinkar till` },
+  gripen:  { name: tr`Gripen`,           role: tr`Flyr med något som är ditt`,     counter: tr`Tre träffar, sedan släpper den ett minne` },
 };
 
 export interface Enemy extends Moves {

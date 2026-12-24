@@ -1,4 +1,4 @@
-import { DEPTH_LINE } from '../../core/Constants';
+import { DEPTH_LINE, zoneAt, ZONES } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { saveStore } from '../../rpg/SaveStore';
@@ -10,6 +10,7 @@ import { Door, buildDoor, updateDoor } from './Door';
 import { Fork, buildFork } from './Fork';
 import { Stall, buildStall, updateStall } from './Stall';
 import { Vault, buildVault, updateVault } from './Vault';
+import { Waterfall, buildWaterfall, updateFalls } from './Waterfall';
 
 /**
  * Places that are built by hand and set between the random ledges: a fork with two ways down, a vault
@@ -22,6 +23,9 @@ export interface Rooms {
   vaults: Vault[];
   stalls: Stall[];
   doors: Door[];
+  falls: Waterfall[];
+  /** Depth of the next waterfall, in the one area that has them. */
+  fallAt: number;
   /** Depth of the next one. */
   nextAt: number;
   /** What is left of this round. */
@@ -33,6 +37,7 @@ type Kind = 'fork' | 'vault' | 'stall' | 'door';
 const BUILD = { fork: buildFork, vault: buildVault, stall: buildStall, door: buildDoor } as const;
 /** Metres each of them needs to itself. */
 const LENGTH: Record<Kind, number> = { fork: 62, vault: 18, stall: 16, door: 14 };
+const FALL_LENGTH = 24;
 const FIRST = 85;
 /** Metres until the story's door turns up once more, for whoever missed it. */
 const AGAIN = 240;
@@ -43,7 +48,7 @@ export function storyDepth(depth: number): number {
   return step?.door ? Math.max(step.depth, depth + 40) : Infinity;
 }
 
-export const emptyRooms = (): Rooms => ({ dividers: [], forks: [], vaults: [], stalls: [], doors: [], nextAt: FIRST, bag: [] });
+export const emptyRooms = (): Rooms => ({ dividers: [], forks: [], vaults: [], stalls: [], doors: [], falls: [], fallAt: 0, nextAt: FIRST, bag: [] });
 
 /** Builds one at `y` if it is time for it, and returns where the shaft goes on. */
 export function buildRoom(sim: GameSimulation, y: number): number | null {
@@ -51,11 +56,16 @@ export function buildRoom(sim: GameSimulation, y: number): number | null {
   const depth = sim.depth + (y - DEPTH_LINE) / 26;
   // The door the story is about does not wait for its turn.
   const step = depth >= sim.storyAt ? storyGoal() : null;
-  if (!step && depth < rooms.nextAt) return null;
+  const falls = !step && ZONES[zoneAt(depth)].id === 'city' && depth >= rooms.fallAt;
+  if (!step && !falls && depth < rooms.nextAt) return null;
+  if (falls) {
+    if (stopAhead(sim) - depth < FALL_LENGTH + 14) return null;
+    rooms.fallAt = depth + FALL_LENGTH + rng.range(16, 34);
+    return buildWaterfall(sim, rng, y, depth, saveStore.data.difficulty || 'standard');
+  }
   if (!rooms.bag.length) rooms.bag = shuffled(sim);
   const kind = step ? 'door' : rooms.bag[0];
-  const boss = BOSS_ROSTER[sim.nextBossRosterIdx]?.depth ?? sim.nextEndlessBossDepth;
-  const stop = Math.min(sim.nextCheckpointDepth, boss);
+  const stop = stopAhead(sim);
   // The stop is measured where Vex is, but it clears everything below the screen.
   if (stop - depth < LENGTH[kind] + 14 && stop > sim.depth) return null;
   if (step) sim.storyAt = depth + AGAIN;
@@ -64,6 +74,10 @@ export function buildRoom(sim: GameSimulation, y: number): number | null {
   const diff = saveStore.data.difficulty || 'standard';
   return step ? buildDoor(sim, rng, y, depth, diff, step) : BUILD[kind](sim, rng, y, depth, diff);
 }
+
+/** Metres where the next outpost or boss is. */
+export const stopAhead = (sim: GameSimulation): number =>
+  Math.min(sim.nextCheckpointDepth, BOSS_ROSTER[sim.nextBossRosterIdx]?.depth ?? sim.nextEndlessBossDepth);
 
 function shuffled(sim: GameSimulation): Kind[] {
   const kinds: Kind[] = ['fork', 'vault', 'stall', 'door'];
@@ -89,7 +103,7 @@ const busy = (sim: GameSimulation, r: Vault | Stall | Door): boolean =>
 
 export function updateRooms(sim: GameSimulation, dt: number): void {
   const { rooms } = sim;
-  if (!rooms.dividers.length && !rooms.vaults.length && !rooms.stalls.length && !rooms.doors.length) return;
+  if (!rooms.dividers.length && !rooms.vaults.length && !rooms.stalls.length && !rooms.doors.length && !rooms.falls.length) return;
   const p = sim.player;
   for (const v of rooms.vaults) {
     if (p.onGround && p.groundPlat === v.floor) v.calm -= dt;
@@ -103,6 +117,7 @@ export function updateRooms(sim: GameSimulation, dt: number): void {
     if (p.onGround && p.groundPlat === d.floor) d.calm -= dt;
     updateDoor(sim, d, dt);
   }
+  updateFalls(sim, dt);
   keepSides(sim, rooms.dividers);
 }
 
@@ -110,6 +125,8 @@ export function scrollRooms(sim: GameSimulation, step: number): void {
   const { rooms } = sim;
   for (const d of rooms.dividers) d.y -= step;
   for (const f of rooms.forks) f.y -= step;
+  for (const f of rooms.falls) f.y -= step;
+  if (rooms.falls.some((f) => f.y + f.h < -60)) rooms.falls = rooms.falls.filter((f) => f.y + f.h >= -60);
   if (rooms.dividers.some(gone)) rooms.dividers = rooms.dividers.filter((d) => !gone(d));
   if (rooms.forks.some((f) => f.y < -160)) rooms.forks = rooms.forks.filter((f) => f.y >= -160);
   if (rooms.vaults.some(past)) rooms.vaults = rooms.vaults.filter((v) => !past(v));
@@ -130,6 +147,8 @@ export function clearRoomsBelow(sim: GameSimulation, y: number): void {
   rooms.stalls = rooms.stalls.filter((s) => s.floor.y < y);
   rooms.doors = rooms.doors.filter((d) => d.floor.y < y);
   rooms.forks = rooms.forks.filter((f) => f.y < y);
+  rooms.falls = rooms.falls.filter((f) => f.y < y - 60);
+  for (const f of rooms.falls) f.h = Math.min(f.h, y - f.y);
   rooms.dividers = rooms.dividers.filter((d) => d.y < y - 60 && (d.kind === 'rock' || rooms.vaults.some((v) => v.door === d)));
   for (const d of rooms.dividers) d.h = Math.min(d.h, y - 40 - d.y);
 }
@@ -151,6 +170,7 @@ export function breakRooms(sim: GameSimulation): void {
   rooms.doors = [];
   rooms.forks = [];
   rooms.dividers = [];
+  rooms.falls = [];
 }
 
 /** The phone was turned. `across` maps an old place in the shaft to the new one. */
@@ -161,6 +181,10 @@ export function reshapeRooms(sim: GameSimulation, across: (x: number) => number,
     d.y += lower;
   }
   for (const f of rooms.forks) f.y += lower;
+  for (const f of rooms.falls) {
+    f.x = across(f.x);
+    f.y += lower;
+  }
   for (const v of rooms.vaults) for (const s of v.stones) s.x = across(s.x);
   for (const s of rooms.stalls) {
     s.keeperX = across(s.keeperX);

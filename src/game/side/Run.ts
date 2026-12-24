@@ -9,6 +9,7 @@ import { cam } from '../../rendering/Camera2D';
 import type { StoryStep } from '../../rpg/catalog/Story';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
+import { giveLook } from '../../rpg/Looks';
 import { finishStep } from '../../rpg/Story';
 import { ceilingDamage, hitDamage } from '../../rpg/Vitality';
 import { makePlatform } from '../../world/ChunkGenerator';
@@ -106,7 +107,8 @@ function enter(sim: GameSimulation, door: Door): void {
   buildTunnel(sim, t, door.beats ?? pickBeats(sim.rng, sim.depth), sim.depth, diff);
   settle(sim, 96, floor - sim.player.r - 2, 1);
   sim.scrollSpeed = 0;
-  fx.spawnText(W / 2, roof + 158, door.name, door.item ? '#ffd97a' : '#bfe9ff', 30);
+  // On the rock over the roof, not in the way of the first jump.
+  fx.spawnText(W / 2, roof - 26, door.name, door.item ? '#ffd97a' : '#bfe9ff', 30);
   bus.emit('hud:dirty', undefined);
 }
 
@@ -297,6 +299,7 @@ function inPit(sim: GameSimulation, t: Tunnel, pit: Pit): void {
 /** What a finished step pays. The hearts are for the way on: whoever has come this far deserves them. */
 export function rewardStep(sim: GameSimulation, step: StoryStep): void {
   sim.storyAt = storyDepth(sim.depth);
+  if (step.look) giveLook(step.look);
   awardGold(sim, step.gold);
   sim.runShardsEarned += step.shards;
   saveStore.addCoreShards(step.shards);

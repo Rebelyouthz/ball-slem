@@ -21,9 +21,14 @@ interface Mix {
 export const MIXES: readonly Mix[] = [
   { until: 55, of: { normal: 82, moving: 18 }, patches: { spikes: 1 } },
   {
-    until: 350,
+    until: 180,
     of: { normal: 32, moving: 19, crumble: 13, tipping: 10, rail: 9, spikes: 7, water: 7, lava: 3, poison: 3, bounce: 1.5 },
     patches: { spikes: 6, water: 2, lava: 1 },
+  },
+  {
+    until: 350,
+    of: { moss: 22, normal: 20, moving: 16, crumble: 11, tipping: 9, spikes: 9, poison: 6, water: 5, rail: 5, bounce: 1.5 },
+    patches: { poison: 5, spikes: 5 },
   },
   {
     until: 800,
@@ -31,9 +36,14 @@ export const MIXES: readonly Mix[] = [
     patches: { spikes: 6, water: 3 },
   },
   {
-    until: 1350,
+    until: 1080,
     of: { normal: 14, poison: 17, moving: 18, crumble: 12, water: 11, tipping: 9, spikes: 9, icetilt: 4, lava: 4, bounce: 1.5 },
     patches: { poison: 6, spikes: 3, water: 2 },
+  },
+  {
+    until: 1350,
+    of: { water: 17, normal: 15, moving: 17, crumble: 16, spikes: 12, tipping: 9, rail: 8, poison: 5, bounce: 1.5 },
+    patches: { spikes: 6, water: 4 },
   },
   {
     until: 1950,
@@ -41,9 +51,19 @@ export const MIXES: readonly Mix[] = [
     patches: { lava: 6, spikes: 3 },
   },
   {
-    until: Infinity,
+    until: 3000,
     of: { moving: 21, spikes: 14, crumble: 13, lava: 11, normal: 11, rail: 9, icetilt: 9, poison: 6, tipping: 6, water: 3, bounce: 1.5 },
     patches: { spikes: 5, lava: 4, poison: 2 },
+  },
+  {
+    until: 3900,
+    of: { crumble: 20, moving: 18, spikes: 15, poison: 11, tipping: 11, normal: 10, moss: 8, icetilt: 4, bounce: 1.5 },
+    patches: { spikes: 6, poison: 3 },
+  },
+  {
+    until: Infinity,
+    of: { moving: 21, poison: 14, spikes: 14, crumble: 12, normal: 10, moss: 9, lava: 8, icetilt: 6, water: 3, tipping: 5, bounce: 1.5 },
+    patches: { poison: 5, spikes: 5 },
   },
 ];
 

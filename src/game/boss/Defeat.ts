@@ -147,7 +147,7 @@ function blowUp(sim: GameSimulation, b: BossEntity): void {
   sim.mode = 'victory';
   // Without the code he only builds himself another body.
   if (step) bus.emit('story:found', { id: step.id });
-  else if (stepsDone() < STORY.length) bus.emit('story:found', { id: 'not-yet' });
+  else if (stepsDone() <= STORY.findIndex((s) => s.id === 'overseer')) bus.emit('story:found', { id: 'not-yet' });
   sim.ending = { left: 0, grew: earnGrowth(sim.depth - sim.startDepth), short: 0 };
   bus.emit('screen:changed', { top: 'victory' });
 }

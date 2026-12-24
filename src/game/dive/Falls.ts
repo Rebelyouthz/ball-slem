@@ -78,6 +78,12 @@ export function touchDown(sim: GameSimulation, pl: Platform, y: number, stats: S
   const drop = p.meteorSlamActive ? p.drop / (mode.fall === 'fm_anchor' ? ANCHOR_REACH : STOMP_REACH) : p.drop;
   p.drop = 0;
   if (drop <= DROP.soft * fallReach || pl.type === 'arena') return false;
+  if (pl.type === 'moss' && p.brace <= 0) {
+    // Moss takes it all. Whoever times it anyway gets paid for that.
+    sfx.playSquish(0.7, 0.4, p.x);
+    fx.spawnParticles(p.x, y, 16, '#a7fff0', 190, 3.4, 60, false, -Math.PI / 2, 2.6, true);
+    return false;
+  }
   const grade = gradeLanding(p.brace, stats.landWindow);
   p.brace = 0;
   p.jumpBuffer = 0;

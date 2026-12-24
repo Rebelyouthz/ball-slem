@@ -6,7 +6,7 @@ import { drawSmears, WallSpot } from '../goo/Stains';
 import { layStrip } from './PlatformArt';
 import { BAKE, drawStanding, makeCanvas, WORLD_FONT, worldArt, WorldPicture, rrect } from './WorldArt';
 
-export const WALL_ART: readonly WorldPicture[] = ['wl_mine', 'wl_frost', 'wl_acid', 'wl_magma', 'wl_crystal', 'wl_crystal'];
+export const WALL_ART: readonly WorldPicture[] = ['wl_mine', 'wl_glow', 'wl_frost', 'wl_acid', 'wl_city', 'wl_magma', 'wl_crystal', 'wl_crystal', 'wl_root', 'wl_heart'];
 
 /** How far the wall reaches outside the canvas, for shake and zoom. */
 const OUT = 34;
@@ -174,7 +174,7 @@ export class ShaftArt {
 
   // ---------------------------------------------------------------- Crusher
 
-  renderCrusher(ctx: CanvasRenderingContext2D, playerY: number, time: number, bossBar: boolean): void {
+  renderCrusher(ctx: CanvasRenderingContext2D, playerX: number, playerY: number, time: number, bossBar: boolean): void {
     this.sync();
     const danger = Math.max(0, 1 - (playerY - CEIL_SPIKE_H) / 165);
     ctx.drawImage(this.shade(), SHAFT_L, 0, SHAFT_W, 150);
@@ -188,7 +188,12 @@ export class ShaftArt {
         ctx.font = `800 22px ${WORLD_FONT}`;
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(255,222,226,${(0.65 + 0.35 * pulse).toFixed(2)})`;
-        ctx.fillText(tr`Sågtaket är nära, dyk nedåt`, W / 2, UPRIGHT ? (bossBar ? 205 : 118) : 184);
+        // Vex is right here by now, so the words go in the other half of the shaft, on two short lines.
+        const x = W / 2 + (playerX < W / 2 ? 1 : -1) * SHAFT_W * 0.25;
+        const y = UPRIGHT ? (bossBar ? 205 : 118) : 184;
+        const [what, act] = tr`Sågtaket är nära, dyk nedåt`.split(', ');
+        ctx.fillText(what, x, y);
+        ctx.fillText(act, x, y + 25);
       }
     }
 

@@ -8,7 +8,7 @@ import { sendTo, spotAt } from '../src/game/home/Guide';
 import { callLift } from '../src/game/home/Home';
 import { HOUSES, LENGTH, LIFT_X, PEOPLE_AT, PIT } from '../src/game/home/Layout';
 import { outpostAfter } from '../src/game/dive/Checkpoints';
-import { buildRoom } from '../src/game/rooms/Rooms';
+import { buildRoom, stopAhead } from '../src/game/rooms/Rooms';
 import { input } from '../src/input/InputManager';
 import { liftStop, payLift, Stop } from '../src/rpg/Lift';
 import { rpg } from '../src/rpg/Progression';
@@ -43,7 +43,7 @@ const run = (sim: GameSimulation, seconds: number, step?: () => void) => {
 };
 
 describe('the story', () => {
-  it('goes one step at a time, in order, all the way to Overseer-9', () => {
+  it('goes one step at a time, in order, all the way down to the heart', () => {
     expect(finishStep('smith')).toBeNull();
     for (const [i, s] of STORY.entries()) {
       expect(storyStep()).toBe(s);
@@ -52,7 +52,8 @@ describe('the story', () => {
       expect(stepsDone()).toBe(i + 1);
     }
     expect(storyStep()).toBeNull();
-    expect(STORY.at(-1)!.id).toBe('overseer');
+    expect(STORY.at(-1)!.id).toBe('mother');
+    expect(STORY.findIndex((s) => s.id === 'overseer')).toBe(7);
   });
 
   it('goes deeper and pays better for every chapter, and none of them lies where a boss stands', () => {
@@ -304,9 +305,10 @@ describe('the lift', () => {
 
   it('goes to the deepest place somebody was found, once the radio works', () => {
     const stops = STORY.map((_, i) => (at(i), liftStop()?.depth ?? 0));
-    expect(stops).toEqual([0, 0, 0, 620, 1000, 1500, 2050, 2650]);
+    // Overseer-9 has no door to stop at, so the chapter after it starts where the one before did.
+    expect(stops).toEqual([0, 0, 0, 620, 1000, 1500, 2050, 2650, 2650, 3350, 3850]);
     at(STORY.length);
-    expect(liftStop()?.depth).toBe(2650);
+    expect(liftStop()?.depth).toBe(4350);
   });
 
   it('costs gold, and nothing when there is not enough', () => {
@@ -367,7 +369,8 @@ describe('the lift', () => {
       expect(rpg.level).toBe(1 + stop.levels);
       expect(rpg.gems).toBe(stop.gems);
       expect(sim.checkpointPhase).toBe('active_bridge');
-      expect(BOSS_ROSTER[sim.nextBossRosterIdx].depth).toBeGreaterThan(stop.depth);
+      expect(stopAhead(sim)).toBeGreaterThanOrEqual(stop.depth);
+      expect(BOSS_ROSTER[sim.nextBossRosterIdx]?.depth ?? sim.nextEndlessBossDepth).toBeGreaterThan(stop.depth);
       expect(BOSS_ROSTER[sim.nextBossRosterIdx - 1].depth).toBeLessThanOrEqual(stop.depth);
       run(sim, 1);
       expect(sim.depth).toBeCloseTo(stop.depth, 0);

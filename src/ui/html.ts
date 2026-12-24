@@ -37,7 +37,7 @@ export function meter(value: number, cls = ''): string {
 }
 
 export function loot(gold: number, shards: number, blueprint = false): string {
-  return `<span class="loot num"><span>${icon('coin')}${num(gold)}</span><span>${icon('shard')}${num(shards)}</span>${
+  return `<span class="loot num">${gold || !shards ? `<span>${icon('coin')}${num(gold)}</span>` : ''}<span>${icon('shard')}${num(shards)}</span>${
     blueprint ? `<span title="${tr`Ritning`}">${icon('blueprint')}</span>` : ''
   }</span>`;
 }

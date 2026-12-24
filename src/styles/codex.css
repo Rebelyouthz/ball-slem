@@ -247,3 +247,60 @@
   width: 1.4rem;
   height: 1.4rem;
 }
+
+/* ---------------------------------------------------------------- Memories */
+.memories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr));
+  gap: 0.8rem;
+}
+.memory {
+  display: grid;
+  grid-template-columns: 3.8rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1.1rem 0.8rem 0.9rem;
+  border-left: 0.22rem solid var(--accent);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 9rem;
+}
+.memory > .art {
+  width: 100%;
+  height: 5.6rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 0.6rem rgb(183 124 255 / 0.55));
+}
+.memory__where {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.93rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.memory h4 {
+  font: 800 1.25rem/1.12 var(--font-display);
+}
+.memory h4 + p {
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  line-height: 1.38;
+  color: var(--text-2);
+}
+.memory.is-unseen > .art {
+  filter: brightness(0) invert(0.2);
+}
+.memory.is-unseen h4 {
+  color: var(--text-2);
+}
+.is-upright .memories {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tab {
+  position: relative;
+}
+.tab .shelf__dot {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+}

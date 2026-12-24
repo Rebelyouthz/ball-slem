@@ -27,8 +27,8 @@ export class QuestsView extends LabView {
         <section class="act plate" style="--art:url('${artUrl(`act_${1 + Math.min(5, Math.floor((done * 6) / STORY.length))}`)}')">
           <div class="act__text">
             <p>${step ? tr`Kapitel ${done + 1} av ${STORY.length}` : tr`Randen är räddad`}</p>
-            <h2>${step ? step.title : tr`Under kartan`}</h2>
-            <p class="act__synopsis">${step ? `${step.goal}. ${step.door ? tr`Leta efter en dörr med gyllene skylt i schaktets vägg.` : ''}` : tr`Alla är hemma och Overseer-9 är tyst. Men något där nere drar fortfarande i sågarna.`}</p>
+            <h2>${step ? step.title : tr`Någon väntar längst ner`}</h2>
+            <p class="act__synopsis">${step ? `${step.goal}. ${step.door ? tr`Leta efter en dörr med gyllene skylt i schaktets vägg.` : ''}` : tr`Alla är hemma, och berget vet vad ni heter. Dyk så djupt du vill. Hon håller i.`}</p>
             ${step ? `<div class="act__next"><span>${tr`Djupt nog vid ${num(step.depth)} m`}</span><b class="num">${num(best)} m</b>${meter(best / step.depth)}</div>` : ''}
           </div>
           <ol class="chapters">${STORY.map((s, i) => this.chapter(s, i, done)).join('')}</ol>

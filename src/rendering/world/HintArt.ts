@@ -42,13 +42,13 @@ export class HintArt {
    * Brackets that close on the clock, not on the distance: when they meet it is time to press. Orange
    * while a press is perfect, pink in the last moment where it is spot on.
    */
-  stomp(ctx: CanvasRenderingContext2D, sim: GameSimulation, e: { x: number; y: number; r: number }, rx: number, ry: number, shell: 'none' | 'hard' | 'open' = 'none'): void {
+  stomp(ctx: CanvasRenderingContext2D, sim: GameSimulation, e: { x: number; y: number; r: number }, rx: number, ry: number, shell: 'none' | 'hard' | 'live' | 'open' = 'none'): void {
     const p = sim.player;
     if (p.vy <= 55 || ry >= e.y || Math.abs(rx - e.x) >= e.r + 48) return;
     const left = timeToHit(e.y - e.r * 0.4 - ry - p.r, p.vy);
     if (left > 0.42) return;
     const near = 1 - left / 0.42;
-    const hard = shell === 'hard' && !p.meteorSlamActive;
+    const hard = shell === 'live' || (shell === 'hard' && !p.meteorSlamActive);
     const spot = left <= SPOT_ON;
     const now = left <= sim.stats.timedWindow;
     const r = e.r + 6 + (1 - near) * 30;
@@ -69,7 +69,7 @@ export class HintArt {
     ctx.lineWidth = spot ? 4.6 : now || hard ? 3.6 : 2;
     ctx.stroke();
     ctx.lineCap = 'butt';
-    if (hard || shell === 'open') drawSign(ctx, hard ? tr`Pansar` : tr`Krossa`, hard ? '#ffc2cb' : '#a9ffd8', e.x, e.y - 44, 17);
+    if (hard || shell === 'open') drawSign(ctx, shell === 'live' ? tr`Ström` : hard ? tr`Pansar` : tr`Krossa`, hard ? '#ffc2cb' : '#a9ffd8', e.x, e.y - 44, 17);
   }
 
   /**

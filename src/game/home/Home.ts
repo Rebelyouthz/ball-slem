@@ -21,7 +21,7 @@ import { fitDeck } from '../dive/Deck';
 import { feel } from '../dive/Moves';
 import { updatePlayer } from '../dive/Player';
 import { updateProjectilesAndPickups } from '../dive/Projectiles';
-import { resetSlime, spill, sprayAround, updateSlime } from '../dive/Slime';
+import { drench, resetSlime, spill, sprayAround, updateSlime } from '../dive/Slime';
 import type { GameSimulation } from '../GameSimulation';
 import { emptyRooms } from '../rooms/Rooms';
 import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
@@ -84,6 +84,7 @@ export function goHome(sim: GameSimulation): void {
   p.vy = -430;
   p.hurtAnim = 0;
   sprayAround(sim, 16, 330, 3.6);
+  drench(3.4);
   sfx.playSquish(1.1, 0.3, p.x);
   feel(sim, 'joy', 1.4);
   refreshHome(sim);

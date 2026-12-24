@@ -26,5 +26,9 @@ export const MATTER: Record<EnemyType, Matter> = {
   mech: { spill: OIL, spray: OIL, sparks: '#ffb35c', gibs: ['#475569', '#f97316'] },
   leech: { spill: '#b01fc4', spray: '#d946ef', sparks: null, gibs: ['#e879f9', '#86198f'] },
   prism: { spill: null, spray: '#d8b4fe', sparks: '#f0abfc', gibs: ['#e9d5ff', '#a855f7'] },
+  puff: { spill: '#1fb6a6', spray: '#5eead4', sparks: null, gibs: ['#f472b6', '#5eead4'] },
+  jelly: { spill: '#1d6fd1', spray: '#60a5fa', sparks: '#fef08a', gibs: ['#93c5fd', '#fef08a'] },
+  thorn: { spill: '#b7791f', spray: '#fbbf24', sparks: null, gibs: ['#d6c6a5', '#7c5a2c'] },
+  gripen: { spill: OIL, spray: OIL, sparks: '#ffd75e', gibs: ['#facc15', '#1f2937'] },
   mimic: { spill: BLOOD, spray: '#dc2626', sparks: '#9bf3ff', gibs: ['#7ff0ff', '#64748b'] },
 };

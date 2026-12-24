@@ -583,6 +583,7 @@
 #toasts {
   opacity: var(--veil, 1);
 }
+#coach-bubble.is-over-vex,
 #hud > .is-over-vex,
 #toasts.is-over-vex {
   --veil: 0.22;
@@ -777,7 +778,29 @@
   translate: -50% -50%;
 }
 .is-touch .hud-comms {
-  bottom: 17em;
+  top: 10.4em;
+  bottom: auto;
+}
+/* The corner belongs to the right thumb during a dive. */
+.is-touch.in-run:not(.menu-open, .is-upright) #toasts {
+  top: 28vh;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* Behind a door the way ahead fills the middle of the screen. Under its floor there is only rock. */
+.in-side:not(.is-upright) .hud-comms {
+  inset: auto 0 0.8em;
+  width: max-content;
+  margin-inline: auto;
+}
+.in-side:not(.is-upright).in-run:not(.menu-open) #toasts {
+  right: auto;
+  left: 50%;
+  top: auto;
+  bottom: 1rem;
+  transform: translateX(-50%);
 }
 
 /* ---------------------------------------------------------------- Upright */
@@ -1079,7 +1102,7 @@
   cursor: pointer;
 }
 .coach.show:not(.is-waiting) {
-  opacity: 1;
+  opacity: var(--veil, 1);
   visibility: visible;
   pointer-events: auto;
 }
@@ -1101,7 +1124,11 @@
   border-color: #a79f86;
   color: #1a2126;
 }
+/* During a dive it looks and behaves like the radio, whose place it takes. */
 .coach--shaft {
+  background: linear-gradient(90deg, rgb(8 14 18 / 0.93), rgb(8 14 18 / 0.78));
+  color: var(--text, #eef4f2);
+  box-shadow: inset 0.22em 0 0 #f3efe2, 0 0.5em 1.6em rgb(0 0 0 / 0.5);
   left: 50%;
   top: auto;
   bottom: 4vh;
@@ -1111,6 +1138,28 @@
 .is-upright .coach--shaft {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 28 * var(--pad));
   max-width: 92vw;
+}
+/* A phone on its side has little height to give away. */
+.is-touch:not(.is-upright) .coach--shaft {
+  grid-template-columns: 2.4rem 1fr;
+  gap: 0.6rem;
+  max-width: 20rem;
+  padding: 0.35rem 0.8rem 0.4rem 0.5rem;
+}
+.is-touch.in-side:not(.is-upright) .coach--shaft {
+  max-width: 29.5rem;
+}
+.is-touch:not(.is-upright) .coach--shaft > .art {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.is-touch:not(.is-upright) .coach--shaft kbd .art {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.is-touch:not(.is-upright) .coach--shaft p {
+  font-size: 0.8rem;
+  line-height: 1.25;
 }
 .is-coached {
   outline: 3px solid #f3efe2;

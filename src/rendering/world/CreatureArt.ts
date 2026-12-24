@@ -30,6 +30,10 @@ const REST: Partial<Record<Enemy['type'], Rest>> = {
   crawler: { size: 60, feet: true },
   spider: { size: 40 },
   bat: { size: 38 },
+  puff: { size: 62, feet: true },
+  thorn: { size: 72, feet: true },
+  jelly: { size: 66 },
+  gripen: { size: 84 },
 };
 
 /** Enemies stand with their middle this far above the floor. */
@@ -61,7 +65,7 @@ export class CreatureArt {
       ctx.scale(1 + ring, 1 - ring);
     }
 
-    const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret';
+    const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret' || e.type === 'puff' || e.type === 'thorn';
     const looks = e.type === 'mimic' || e.type === 'leech';
     const dir = looks ? (vexX < e.x ? -1 : 1) : walks ? (e.vx < 0 ? -1 : 1) : 1;
     const flipped = e.flippedTimer > 0 && !e.dead && e.type !== 'bat' && e.type !== 'spore' && e.type !== 'prism' && e.type !== 'drone';
@@ -83,6 +87,8 @@ export class CreatureArt {
       case 'drone': this.drone(ctx, e, time, tint); break;
       case 'leech': this.leech(ctx, e, time, tint); break;
       case 'prism': this.prism(ctx, e, time, tint); break;
+      case 'gripen': this.gripen(ctx, e, time, tint); break;
+      case 'jelly': this.jelly(ctx, e, time, tint); break;
       case 'spore': {
         const breath = Math.sin(time * 3.1 + e.baseY);
         ctx.rotate(Math.sin(time * 1.3 + e.baseY) * 0.12);
@@ -116,6 +122,28 @@ export class CreatureArt {
           part(ctx, 'en_mimic', rest.size, 0.5, 1, tint);
         }
         break;
+      case 'puff': {
+        // Waddles, and the cap wobbles after.
+        const step = e.x * 0.16;
+        ctx.rotate(Math.sin(step) * 0.1);
+        ctx.translate(0, -Math.abs(Math.sin(step)) * 4);
+        const puff = Math.sin(time * 5.2 + e.baseY) * 0.035;
+        ctx.scale(1 + puff, 1 - puff);
+        glow(ctx, '#5eead4', 0, -rest.size * 0.55, 46, 0.34);
+        part(ctx, 'en_puff', rest.size, 0.5, 1, tint);
+        break;
+      }
+      case 'thorn': {
+        // Draws itself together before it throws itself forwards.
+        const coil = e.telegraphTimer > 0 ? 1 : 0;
+        const step = e.x * 0.18;
+        ctx.translate(coil ? Math.sin(time * 60) * 1.4 : 0, -Math.abs(Math.sin(step)) * 2);
+        ctx.scale(1 + coil * 0.12, 1 - coil * 0.22);
+        ctx.rotate(Math.sin(step) * 0.05);
+        part(ctx, 'en_thorn', rest.size, 0.5, 1, tint);
+        glow(ctx, '#ffb02e', 0, -rest.size * 0.32, coil ? 34 : 18, coil ? 0.95 : 0.4);
+        break;
+      }
       case 'mech':
       case 'beetle':
       case 'crawler': {
@@ -280,6 +308,70 @@ export class CreatureArt {
     ctx.restore();
     part(ctx, 'en_drone', 44, 0.5, 0.5, tint);
     if (aims) glow(ctx, '#ff2a55', 0, 0, 22, 0.9);
+  }
+
+  /** Hits that are left, as dots. */
+  pips(ctx: Ctx, x: number, y: number, left: number, of: number): void {
+    for (let i = 0; i < of; i++) {
+      const px = x + (i - (of - 1) / 2) * 15;
+      ctx.beginPath();
+      ctx.arc(px, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = i < left ? '#ffd75e' : 'rgba(12,16,22,0.75)';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = i < left ? '#5c3d02' : 'rgba(255,215,94,0.5)';
+      ctx.stroke();
+    }
+  }
+
+  /** The claw drone, tilting into its turns, with what it stole hanging in its grip. */
+  private gripen(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
+    const size = REST.gripen!.size;
+    const dizzy = e.telegraphTimer > 0;
+    ctx.rotate(Math.max(-0.5, Math.min(0.5, e.vx * 0.0011)) + (dizzy ? Math.sin(time * 34) * 0.24 : Math.sin(time * 3.4) * 0.05));
+    ctx.translate(0, Math.sin(time * 5) * 2);
+    // Jets: the one that pushes burns longer.
+    for (const s of [-1, 1]) {
+      const push = Math.max(0, -s * e.vx) / 300;
+      glow(ctx, '#7cc6ff', s * size * 0.5, -size * 0.09, 15 + push * 20 + Math.sin(time * 47 + s) * 3, 0.75, 10);
+    }
+    if (e.stateTimer > 0 || isPortrait()) {
+      const pod = e.stateTimer !== 2;
+      ctx.save();
+      ctx.translate(0, size * 0.22);
+      ctx.rotate(Math.sin(time * 4.1) * 0.12 - e.vx * 0.0007);
+      glow(ctx, '#b67cff', 0, 20, 46, 0.6 + Math.sin(time * 6) * 0.14);
+      part(ctx, pod ? 'gr_pod' : 'st_memory', pod ? 56 : 48, 0.5, 0.06, tint);
+      ctx.restore();
+    }
+    part(ctx, 'en_gripen', size, 0.5, 0.42, tint);
+    glow(ctx, dizzy ? '#fff2a8' : '#ff3a3a', 0, -size * 0.1, dizzy ? 24 : 14 + Math.sin(time * 9) * 3, 0.85);
+  }
+
+  /** Swims in beats. Dark it can be stood on, lit it cannot. */
+  private jelly(ctx: Ctx, e: Enemy, time: number, tint?: string): void {
+    const live = e.stateTimer > 0;
+    const warns = e.telegraphTimer > 0;
+    const beat = Math.sin(time * 3.4 + e.baseY);
+    ctx.scale(1 + beat * 0.09, 1 - beat * 0.1);
+    glow(ctx, live ? '#fff59a' : '#4b9dff', 0, 0, live ? 66 : warns ? 52 : 42, live ? 0.95 : warns ? 0.45 + Math.sin(time * 40) * 0.3 : 0.3);
+    part(ctx, 'en_jelly', REST.jelly!.size, 0.5, 0.42, tint);
+    if (!live || isPortrait()) return;
+    const tick = Math.floor(time * 26);
+    ctx.strokeStyle = '#fffbd0';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      let a = flicker(tick * 1.3, i * 4.7) * Math.PI * 4 + i * 1.6;
+      for (let k = 0; k < 5; k++) {
+        const r = 26 + flicker(tick * 2.1 + k, i) * 16;
+        if (k) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        a += 0.34;
+      }
+    }
+    ctx.stroke();
   }
 
   /** Drawn in slices, each a little behind the last, which makes the body swim. */

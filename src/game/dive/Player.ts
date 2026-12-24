@@ -1,3 +1,4 @@
+import { beatLift } from './Heartbeat';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -244,7 +245,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   if (p.coyoteTimer > 0 || p.onGround) {
     jumpStrands(sim, p.onGround ? p.groundPlat : null);
     const isWaveDash = sw.thrusterMode === 'wavedash' && p.waveDashWindow > 0;
-    p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0) * (p.wet ? WET_JUMP : 1) * keepStep(sim, stats);
+    p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0) * (p.wet ? WET_JUMP : 1) * keepStep(sim, stats) * beatLift(sim);
     if (isWaveDash) {
       achievements.unlock('ach_wavedash');
       p.vx = p.facing * stats.moveSpeed * 1.9;

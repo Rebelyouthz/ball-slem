@@ -70,20 +70,36 @@ export interface ZoneDef {
   shaderMode: number; // 0: mine, 1: frost, 2: acid, 3: magma-heat, 4: crystal-prism, 5: void-core
 }
 
+/** From the top down. Everything that is made for an area is found by its place in here or by its id. */
 export const ZONES: readonly ZoneDef[] = [
-  { id: 'shaft9',  min: 0,    name: tr`Gruvmynningen`, sector: tr`Schakt 9`,           bgTop: '#070d18', bgBot: '#131f33', accent: '#38e8ff', fogColor: 'rgba(56,232,255,0.06)',  shaderMode: 0 },
-  { id: 'frost',   min: 350,  name: tr`Frostvalven`, sector: tr`Sektor B`,      bgTop: '#041322', bgBot: '#0b2d48', accent: '#67e8f9', fogColor: 'rgba(103,232,249,0.08)', shaderMode: 1 },
-  { id: 'acid',    min: 800,  name: tr`Syrasumpen`, sector: tr`Sektor C`,         bgTop: '#07170d', bgBot: '#122f17', accent: '#84cc16', fogColor: 'rgba(132,204,22,0.08)',  shaderMode: 2 },
-  { id: 'magma',   min: 1350, name: tr`Magmasmedjan`, sector: tr`Sektor D`,       bgTop: '#210906', bgBot: '#3b1008', accent: '#f97316', fogColor: 'rgba(249,115,22,0.10)',  shaderMode: 3 },
-  { id: 'crystal', min: 1950, name: tr`Kristallkatedralen`, sector: tr`Sektor E`,  bgTop: '#0d102b', bgBot: '#1f1650', accent: '#e879f9', fogColor: 'rgba(232,121,249,0.09)', shaderMode: 4 },
-  { id: 'core',    min: 2550, name: tr`Abyssala kärnan`, sector: tr`Sektor Ω`,      bgTop: '#150524', bgBot: '#05010c', accent: '#c074ff', fogColor: 'rgba(192,116,255,0.12)', shaderMode: 5 },
+  { id: 'shaft9',  min: 0,    name: tr`Gruvmynningen`, sector: tr`Schakt 9`, bgTop: '#070d18', bgBot: '#131f33', accent: '#38e8ff', fogColor: 'rgba(56,232,255,0.06)', shaderMode: 0 },
+  { id: 'glow',    min: 180,  name: tr`Lyseskogen`, sector: tr`Sektor A`, bgTop: '#04161a', bgBot: '#0c2f33', accent: '#5eead4', fogColor: 'rgba(94,234,212,0.08)', shaderMode: 0 },
+  { id: 'frost',   min: 350,  name: tr`Frostvalven`, sector: tr`Sektor B`, bgTop: '#041322', bgBot: '#0b2d48', accent: '#67e8f9', fogColor: 'rgba(103,232,249,0.08)', shaderMode: 1 },
+  { id: 'acid',    min: 800,  name: tr`Syrasumpen`, sector: tr`Sektor C`, bgTop: '#07170d', bgBot: '#122f17', accent: '#84cc16', fogColor: 'rgba(132,204,22,0.08)', shaderMode: 2 },
+  { id: 'city',    min: 1080, name: tr`Sjunkna staden`, sector: tr`Gamla Randen`, bgTop: '#040f24', bgBot: '#0b2347', accent: '#5b9dff', fogColor: 'rgba(91,157,255,0.09)', shaderMode: 0 },
+  { id: 'magma',   min: 1350, name: tr`Magmasmedjan`, sector: tr`Sektor D`, bgTop: '#210906', bgBot: '#3b1008', accent: '#f97316', fogColor: 'rgba(249,115,22,0.10)', shaderMode: 3 },
+  { id: 'crystal', min: 1950, name: tr`Kristallkatedralen`, sector: tr`Sektor E`, bgTop: '#0d102b', bgBot: '#1f1650', accent: '#e879f9', fogColor: 'rgba(232,121,249,0.09)', shaderMode: 4 },
+  { id: 'core',    min: 2550, name: tr`Abyssala kärnan`, sector: tr`Sektor Ω`, bgTop: '#150524', bgBot: '#05010c', accent: '#c074ff', fogColor: 'rgba(192,116,255,0.12)', shaderMode: 5 },
+  { id: 'root',    min: 3000, name: tr`Rötterna`, sector: tr`Under kartan`, bgTop: '#140e06', bgBot: '#2c2010', accent: '#fbbf24', fogColor: 'rgba(251,191,36,0.08)', shaderMode: 0 },
+  { id: 'heart',   min: 3900, name: tr`Hjärtat`, sector: tr`Längst ner`, bgTop: '#03150d', bgBot: '#07331f', accent: '#34f5a0', fogColor: 'rgba(52,245,160,0.10)', shaderMode: 0 },
 ];
+
+/** Place of an area in the list. */
+export const zoneAt = (depth: number): number => {
+  let i = ZONES.length - 1;
+  while (i > 0 && depth < ZONES[i].min) i--;
+  return i;
+};
 
 export const ZONE_LORE: readonly [string, string, string, 'kaelen' | 'overseer' | 'vex'][] = [
   ['Dr Kaelen', 'DK', tr`Jag hör dig, Vex. Studsa på det du kan, skjut nedåt för att lyfta och stanna inte för länge.`, 'kaelen'],
+  ['Dr Kaelen', 'DK', tr`Lyseskogen. Mossan är mjuk, där kan du landa hur högt ifrån som helst.`, 'kaelen'],
   ['Overseer-9', 'AI', tr`Objekt Vex-01 i Frostvalven. Istapparna släpper när du går under dem.`, 'overseer'],
   ['Dr Kaelen', 'DK', tr`Syrasumpen. Svinga i lyktorna och håll utkik efter sprickor i väggen.`, 'kaelen'],
+  ['Dr Kaelen', 'DK', tr`Här bodde vi förut. Åk med vattenfallen, de bär dig ner utan att det gör ont.`, 'kaelen'],
   ['Overseer-9', 'AI', tr`Magmasmedjan är öppen. Golven håller inte länge. Det är meningen.`, 'overseer'],
   ['Dr Kaelen', 'DK', tr`Kristallerna bryter ljuset här nere. Lita inte på allt som glittrar.`, 'kaelen'],
   ['Vex', 'VX', tr`Det sjunger här nere. Jag var aldrig ett experiment. Jag var på väg hem.`, 'vex'],
+  ['Dr Kaelen', 'DK', tr`Vex? Kartan är slut. Jag ser bara … rötter. Svinga dig fram, golven är få.`, 'kaelen'],
+  ['Vex', 'VX', tr`Det slår. Hela berget slår. Hoppar jag på slaget bär det mig högre.`, 'vex'],
 ];

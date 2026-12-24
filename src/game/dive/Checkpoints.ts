@@ -1,5 +1,6 @@
+import { AFTER_LIFT } from './Gripen';
 import { sfx } from '../../audio/AudioEngine';
-import { BRIDGE_LINE, H, W, ZONES } from '../../core/Constants';
+import { BRIDGE_LINE, H, W, zoneAt, ZONES } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -125,6 +126,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
 
 /** startRun() built the mouth of the shaft. The deck of an outpost at `depth` replaces it, with Vex on it. */
 function dockAt(sim: GameSimulation, depth: number): void {
+  sim.gripen.at = depth + AFTER_LIFT;
   sim.platforms = [];
   sim.worldProps = [];
   sim.enemies = [];
@@ -156,7 +158,11 @@ export function rideDown(sim: GameSimulation, stop: Stop): void {
   dockAt(sim, stop.depth);
   sim.nextBossRosterIdx = BOSS_ROSTER.filter((b) => b.depth <= stop.depth).length;
   sim.nextCheckpointDepth = stop.depth;
-  sim.zoneIdx = ZONES.filter((z) => z.min <= stop.depth).length - 1;
+  while (sim.nextEndlessBossDepth <= stop.depth) {
+    sim.nextEndlessBossDepth += 600;
+    sim.endlessLoopCount++;
+  }
+  sim.zoneIdx = zoneAt(stop.depth);
   sfx.zone = sim.zoneIdx;
   for (let i = 0; i < stop.levels; i++) levelUp(sim);
   rpg.hp = rpg.maxHp;
@@ -173,9 +179,14 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   sim.score = snap.score;
   sim.displayedScore = snap.score;
   sim.kills = snap.kills;
-  sim.zoneIdx = snap.zoneIdx;
+  // Areas have been added since some of these were saved.
+  sim.zoneIdx = zoneAt(snap.depth);
   sim.nextCheckpointDepth = snap.nextCheckpointDepth;
   sim.nextBossRosterIdx = snap.nextBossRosterIdx;
+  while (sim.nextEndlessBossDepth <= snap.depth) {
+    sim.nextEndlessBossDepth += 600;
+    sim.endlessLoopCount++;
+  }
 
   rpg.level = snap.level;
   rpg.xp = snap.xp;

@@ -72,6 +72,9 @@ export interface PersistentSaveData {
   skin: string;
   /** Weeks of seven days that have been finished. */
   weeks: number;
+  /** What Gripen has let go of, by memory id, and how many of them have been read. */
+  memories: string[];
+  memoriesRead: number;
   tutorialsSeen: string[];
   settings: {
     soundOn: boolean;
@@ -144,6 +147,8 @@ export const newSave = (): PersistentSaveData => ({
     skins: [],
     skin: '',
     weeks: 0,
+    memories: [],
+    memoriesRead: 0,
     tutorialsSeen: [],
     settings: {
       soundOn: true,

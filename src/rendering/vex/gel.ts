@@ -34,6 +34,7 @@ const SKIN_GEL: Record<string, GelPalette> = {
   skin_circuit: { hi: '#46f0da', mid: '#0c5f62', deep: '#04262c', outline: '#010f12', rim: '#b0fff2' },
   skin_galaxy: { hi: '#a37bff', mid: '#3c2391', deep: '#140b3c', outline: '#060316', rim: '#ff9df0' },
   skin_gold: { hi: '#ffe27a', mid: '#cb8d12', deep: '#64390a', outline: '#221103', rim: '#fff6cc' },
+  skin_mother: { hi: '#3ff0a4', mid: '#0a7a52', deep: '#02301f', outline: '#010f0a', rim: '#ffe9a0' },
   skin_abyss: { hi: '#ff4a5e', mid: '#2b0d18', deep: '#0c0408', outline: '#030102', rim: '#ff9aa6' },
 };
 

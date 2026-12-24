@@ -107,7 +107,7 @@ export class Hud {
         <img alt="" data-ref="commsImg"><div><b data-ref="commsName"></b><p data-ref="commsText"></p></div>
       </section>`;
     this.root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => (this.ref[el.dataset.ref!] = el));
-    for (const el of [...this.root.children, document.getElementById('toasts')!]) this.covers.push({ el, box: this.stage, over: false });
+    for (const el of [...this.root.children, document.getElementById('toasts')!, document.getElementById('coach-bubble')!]) this.covers.push({ el, box: this.stage, over: false });
     input.onDeviceChange(() => this.syncDevice());
     this.syncDevice();
   }
@@ -373,9 +373,14 @@ export class Hud {
     this.flag('boss', 'on', false);
   }
 
+  /** True while somebody talks on the radio. */
+  get onAir(): boolean {
+    return this.commsLeft > 0;
+  }
+
   comms(p: GameEvents['comms:show']): void {
     const img = this.ref.commsImg as HTMLImageElement;
-    img.src = p.avatar === 'VX' ? vexPortrait() : artUrl(p.avatar === 'AI' ? 'npc_overseer' : 'npc_kaelen');
+    img.src = p.avatar === 'VX' ? vexPortrait() : artUrl(p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen');
     this.ref.commsName.textContent = p.speaker;
     this.ref.commsText.textContent = p.text;
     this.ref.comms.classList.remove('on');

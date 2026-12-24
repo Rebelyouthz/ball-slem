@@ -1,6 +1,7 @@
 import { H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, ZONES } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Divider } from '../../game/rooms/Divider';
+import type { Waterfall } from '../../game/rooms/Waterfall';
 import type { Fork } from '../../game/rooms/Fork';
 import type { Stall, WareKind } from '../../game/rooms/Stall';
 import { STONE_COLORS, STONE_H, Vault } from '../../game/rooms/Vault';
@@ -19,29 +20,109 @@ const WARE_ART: Record<WareKind, WorldPicture> = {
 };
 /** Room beside a wall for its shadow. */
 const CAST = 30;
+/** Height of the piece of water that repeats. */
+const FALL_TILE = 300;
 
 /** Forks, vaults and merchants: what stands between the ledges. */
 export class RoomArt {
   private walls = new Map<string, HTMLCanvasElement>();
   private board: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
   private awning: HTMLCanvasElement | null = null;
+  private water: HTMLCanvasElement | null = null;
   private revision = -1;
 
   private sync(): void {
     if (this.revision === worldArt.revision) return;
     this.revision = worldArt.revision;
     this.walls.clear();
-    this.board = this.awning = null;
+    this.board = this.awning = this.water = null;
   }
 
   /** Behind everything that moves. */
   draw(ctx: Ctx, sim: GameSimulation, time: number): void {
     const { rooms } = sim;
     this.sync();
+    for (const f of rooms.falls) if (f.y < H + 60) this.fall(ctx, f, time);
     for (const s of rooms.stalls) if (s.floor.y < H + 260) this.stall(ctx, s, time);
     for (const v of rooms.vaults) if (v.floor.y < H + 180) this.vault(ctx, v, time);
     for (const d of rooms.dividers) if (d.kind === 'rock' && d.y < H + 60) this.rock(ctx, d, sim.zoneIdx);
     for (const f of rooms.forks) if (f.y < H + 60) this.signs(ctx, f, time);
+  }
+
+  // ---------------------------------------------------------------- Water
+
+  /** Streaks that repeat downwards. Two of them at different speeds make water. */
+  private streaks(): HTMLCanvasElement {
+    if (this.water) return this.water;
+    const w = 104;
+    const h = FALL_TILE;
+    const [c, g] = makeCanvas(w * BAKE, h * BAKE);
+    g.scale(BAKE, BAKE);
+    g.lineCap = 'round';
+    for (let i = 0; i < 74; i++) {
+      const x = 5 + flicker(i, 1.7) * (w - 10);
+      const y = flicker(i, 5.3) * h;
+      const len = 26 + flicker(i, 9.1) * 96;
+      const edge = 1 - abs(x / w - 0.5) * 1.5;
+      g.lineWidth = 0.8 + flicker(i, 3.3) * 2.6;
+      g.strokeStyle = `rgba(${i % 3 ? '190,225,255' : '255,255,255'},${(0.1 + flicker(i, 7.7) * 0.4 * edge).toFixed(3)})`;
+      // Whatever runs out at the bottom comes in again at the top.
+      for (const at of [y, y - h]) {
+        g.beginPath();
+        g.moveTo(x, at);
+        g.lineTo(x + sin(i) * 2, at + len);
+        g.stroke();
+      }
+    }
+    return (this.water = c);
+  }
+
+  private fall(ctx: Ctx, f: Waterfall, time: number): void {
+    const top = max(-30, f.y);
+    const end = min(H + 40, f.y + f.h);
+    if (end <= top) return;
+    const x = f.x - f.half;
+    const w = f.half * 2;
+    const tile = this.streaks();
+    drawGlow(ctx, '#5b9dff', f.x, (top + end) / 2, f.half + 58, 0.34, (end - top) / 2 + 40);
+    ctx.save();
+    ctx.beginPath();
+    // It spreads a little on its way down.
+    ctx.moveTo(x + 9, top);
+    ctx.lineTo(x + w - 9, top);
+    ctx.lineTo(x + w + 3, end);
+    ctx.lineTo(x - 3, end);
+    ctx.closePath();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(58,118,196,0.42)';
+    ctx.fillRect(x - 4, top, w + 8, end - top);
+    for (const [pace, alpha, wide] of [[430, 0.75, 1.12], [690, 1, 1]] as const) {
+      ctx.globalAlpha = alpha;
+      const tw = w * wide + 6;
+      for (let y = f.y - FALL_TILE + ((time * pace) % FALL_TILE); y < end; y += FALL_TILE) {
+        if (y + FALL_TILE > top) ctx.drawImage(tile, f.x - tw / 2, y, tw, FALL_TILE);
+      }
+    }
+    ctx.restore();
+    // The lip it runs over, and the foam where it lands.
+    if (f.y > -40) {
+      ctx.fillStyle = 'rgba(226,241,255,0.85)';
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y + 2, f.half - 5, 6 + sin(time * 7) * 1.2, 0, 0, PI * 2);
+      ctx.fill();
+    }
+    if (f.y + f.h > H + 40) return;
+    for (let i = 0; i < 9; i++) {
+      const k = (time * 1.5 + i * 0.37) % 1;
+      const side = (flicker(i, 2.9) - 0.5) * 2;
+      ctx.globalAlpha = (1 - k) * 0.6;
+      ctx.fillStyle = '#eaf5ff';
+      ctx.beginPath();
+      ctx.arc(f.x + side * (f.half + k * 26), end - 3 - sin(k * PI) * 15, 4 + (1 - k) * 7, 0, PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    drawGlow(ctx, '#cfe6ff', f.x, end - 4, f.half + 34, 0.5, 22);
   }
 
   // ---------------------------------------------------------------- The wall between two ways
