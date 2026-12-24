@@ -18,6 +18,7 @@ import { updateFight } from '../boss/Fight';
 import { damagePlayer } from './Damage';
 import { addSurfaceDecal } from './Decals';
 import { enemyStays, prune } from './Lists';
+import { catchGripen, touchGripen } from './Gripen';
 import { headBounce, throwUp } from './HeadBounce';
 import { shiftTo } from './Motion';
 import { smashWorldProp } from './Props';
@@ -59,6 +60,12 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         rpg.addPlasma(30);
         fx.spawnText(e.x, e.y - 34, tr`${Math.round(stats.stompDmg * 1.7)} skada`, '#38e8ff', 16);
       }
+      continue;
+    }
+
+    if (e.type === 'gripen') {
+      if (dist < p.r + e.r + 4) touchGripen(sim, e, stats);
+      if (e.hp <= 0) killEnemy(sim, e, true);
       continue;
     }
 
@@ -109,6 +116,22 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         e.x += Math.cos(ang) * 135 * wDt;
         e.y += Math.sin(ang) * 135 * wDt;
       }
+    } else if (e.type === 'jelly') {
+      // Glowworm of a jellyfish: dark, then a flicker of warning, then nobody should touch it.
+      e.x += (e.vx + Math.sign(dx) * 26) * wDt;
+      e.y = e.baseY + Math.sin(sim.time * 1.7 + e.r) * 16;
+      if (e.x < SHAFT_L + 34 || e.x > SHAFT_R - 34) e.vx = Math.abs(e.vx) * (e.x < SHAFT_L + 34 ? 1 : -1);
+      if (e.stateTimer > 0) e.stateTimer -= wDt;
+      else if (e.telegraphTimer > 0) {
+        e.telegraphTimer -= wDt;
+        if (e.telegraphTimer <= 0) {
+          e.stateTimer = 0.8;
+          if (dist < 420) sfx.playNoise(0.16, 3800, 0.12, 'highpass', e.x);
+        }
+      } else if ((e.attackTimer -= wDt) <= 0) {
+        e.attackTimer = 1.5;
+        e.telegraphTimer = 0.45;
+      }
     } else if (e.type === 'prism') {
       // Prism-Sniper: floats & fires fast laser orbs.
       e.x += e.vx * wDt;
@@ -136,7 +159,22 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
           e.attackTimer = 0.5;
           e.x += Math.sign(dx) * 145 * wDt;
         }
+      } else if (e.type === 'thorn' && e.telegraphTimer > 0) {
+        // Coiled up, and then off in one go.
+        e.telegraphTimer -= wDt;
+        if (e.telegraphTimer <= 0) {
+          e.vx = Math.sign(dx || 1) * 360;
+          e.stateTimer = 0.42;
+          sfx.playSwoosh(0.6, e.x);
+        }
       } else if (e.flippedTimer <= 0) {
+        if (e.type === 'thorn') {
+          if (e.stateTimer > 0 && (e.stateTimer -= wDt) <= 0) e.vx = Math.sign(e.vx) * 70;
+          else if (e.stateTimer <= 0 && dist < 210 && Math.abs(dy) < 50 && e.attackTimer <= 0) {
+            e.attackTimer = 1.9;
+            e.telegraphTimer = 0.42;
+          }
+        }
         // Spider leap telegraph.
         if (e.type === 'spider' && dist < 135 && Math.abs(dy) < 40 && e.attackTimer <= 0) {
           e.attackTimer = 1.6;
@@ -193,7 +231,8 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       const isDashKill = p.dashTimer > 0 && (stats.hasPhantomDash || isRazorCut);
       // A stomp has to land on the upper half, coming from above.
       const isMarioHeadStomp = p.vy > 12 && p.y + p.r * 0.38 <= e.y + 6;
-      const isStomp = isMarioHeadStomp || p.meteorSlamActive || isDashKill;
+      const live = e.type === 'jelly' && e.stateTimer > 0;
+      const isStomp = !live && (isMarioHeadStomp || p.meteorSlamActive || isDashKill);
 
       // Shells and shields turn some of the hits away.
       if (
@@ -221,7 +260,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       if (isStomp) {
         const slam = p.meteorSlamActive;
         shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
-        const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: e.type === 'spore' ? 1.3 : 1 });
+        const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1 });
         const timedFlip = hit.grade >= 2;
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
@@ -279,6 +318,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
     fx.spawnText(e.x, e.y - 26, tr`Träff`, '#38e8ff', 15);
     return;
   }
+  if (e.type === 'gripen') return catchGripen(sim, e);
   e.dead = true;
   e.deadTimer = 0.55;
   sim.kills++;

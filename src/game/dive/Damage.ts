@@ -12,6 +12,7 @@ import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
+import { burstApart } from './Burst';
 import { sprayAround } from './Slime';
 import { endDive } from './Lump';
 import { bite, FILM, hasFilm, hpAfter } from '../../rpg/Vitality';
@@ -122,7 +123,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
       endDive(sim, true);
       saveStore.save();
-      bus.emit('screen:changed', { top: 'gameover' });
+      // The report comes when there is nothing left to see.
+      burstApart(sim);
     }
   }
   bus.emit('hud:dirty', undefined);

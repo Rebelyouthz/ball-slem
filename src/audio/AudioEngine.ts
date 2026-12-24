@@ -10,6 +10,9 @@ import { W } from '../core/Constants';
 /** A minor pentatonic, so any run of them sounds right over the music. */
 const TRICK_NOTES = [440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
 
+/** Areas whose lead sings instead of plucks: glow, frost, town, crystal and heart. */
+const SOFT_ZONES = new Set([1, 2, 4, 6, 9]);
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private limiter: DynamicsCompressorNode | null = null;
@@ -137,11 +140,15 @@ export class AudioEngine {
     if (this.schedulerId !== null) clearInterval(this.schedulerId);
     const SCALES = [
       [55, 65.41, 73.42, 82.41, 98, 110],         // 0: Shaft 9 (Cyber-Industrial A minor pent)
+      [65.41, 73.42, 82.41, 98, 110, 130.81],     // Glowing forest (warm C major pent)
       [73.42, 87.31, 98, 110, 130.81, 146.83],    // 1: Frost Vaults (Crystalline D Dorian)
       [61.74, 65.41, 77.78, 92.5, 98, 123.47],    // 2: Acid Mire (Bio-Phrygian B)
+      [58.27, 69.3, 77.78, 87.31, 103.83, 116.54], // Sunken town (Bb minor, slow water)
       [41.2, 49.0, 55, 61.74, 65.41, 82.41],      // 3: Magma Forge (Heavy Industrial E)
       [65.41, 77.78, 98, 116.54, 130.81, 155.56], // 4: Crystal Cathedral (Harmonic C minor9)
       [55, 58.27, 73.42, 77.78, 92.5, 110],       // 5: Abyssal Core (Omega Locrian/Dark Synth)
+      [48.99, 58.27, 65.41, 73.42, 87.31, 97.99],  // Roots (G minor, low wood)
+      [51.91, 65.41, 77.78, 87.31, 103.83, 116.54], // The heart (Ab major, a lullaby)
     ];
 
     this.schedulerId = window.setInterval(() => {
@@ -207,7 +214,7 @@ export class AudioEngine {
     if (s % 2 === 1 || inten > 0.32) {
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
-      o.type = fever ? 'square' : this.zone === 1 || this.zone === 4 ? 'sine' : 'triangle';
+      o.type = fever ? 'square' : SOFT_ZONES.has(this.zone) ? 'sine' : 'triangle';
       const note = scale[(s * 2 + Math.floor(s / 12)) % scale.length] * (fever ? 6 : inten > 0.65 ? 4 : 3);
       o.frequency.setValueAtTime(note, t);
       g.gain.setValueAtTime(fever ? 0.055 : 0.036 + inten * 0.042, t);

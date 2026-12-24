@@ -1,6 +1,7 @@
 import { bus } from '../core/EventBus';
 import { saveStore } from './SaveStore';
 import type { BuildingId } from './Settlement';
+import { ASIDES } from './catalog/Memories';
 import { CHATS, INTRO, Line, NOT_YET, PEOPLE, Speaker, STORY, StoryStep, WAKE } from './catalog/Story';
 
 /** How far the story has come. It has nothing to do with how deep Vex has been. */
@@ -89,7 +90,10 @@ export function talkWaiting(): Talk | null {
   // Only the latest house has news in it. The ones before have said theirs long ago.
   const last = STORY[Math.min(step, STORY.length) - 1];
   if (last?.built && last.house && !told.includes(inHouse(last)) && saveStore.getBuildingLevel(last.house) > 0) return { id: inHouse(last), lines: last.built, from: last };
-  return null;
+  // What the memories have stirred up can wait until there is nothing to build.
+  if (storyHouse()) return null;
+  const aside = ASIDES.find((a) => !told.includes(a.id) && step >= (a.from ?? 0) && step <= (a.to ?? Infinity) && a.needs.every((id) => saveStore.data.memories.includes(id)));
+  return aside ? { id: aside.id, lines: aside.lines } : null;
 }
 
 /** Remembers that it has been said. In a new house there is a gift too: returns the shards. */

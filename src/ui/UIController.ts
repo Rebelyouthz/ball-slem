@@ -14,7 +14,9 @@ import { SurfaceScene } from '../rendering/SurfaceScene';
 import { liftStop, payLift } from '../rpg/Lift';
 import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
-import { chatWith, foundLines, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { SHARDS } from '../rpg/Economy';
+import { MEMORIES } from '../rpg/catalog/Memories';
+import { chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
 import { growthOffer } from '../rpg/Growth';
 import { PACKS } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
@@ -169,6 +171,11 @@ export class UIController implements UiHost {
     bus.on('outpost:arrived', () => this.enqueueRunScreen({ kind: 'outpost' }));
     bus.on('screen:changed', ({ top }) => {
       if (top === 'gameover' || top === 'victory') this.enqueueRunScreen({ kind: 'end', result: top });
+    });
+    bus.on('memory:found', ({ id }) => {
+      const m = MEMORIES.find((o) => o.id === id)!;
+      this.toasts.push({ title: m.title, body: tr`Ett nytt minne i Arkivet.`, art: 'st_memory', color: '#c79bff', aside: loot(0, SHARDS.memory), seconds: 5 });
+      radio('vex', m.text, 9);
     });
     bus.on('story:found', ({ id }) => this.enqueueRunScreen({ kind: 'talk', id }));
     bus.on('home:dive', (stop) => {
@@ -547,7 +554,7 @@ export class UIController implements UiHost {
   private stepDone(id: string): void {
     const step = STORY.find((s) => s.id === id);
     if (step) {
-      const who = step.who ? tr`${PEOPLE[step.who].name} är på väg hem.` : tr`Den är på väg hem i rörposten.`;
+      const who = step.who === 'mother' ? tr`Hon har hittat er.` : step.who ? tr`${PEOPLE[step.who].name} är på väg hem.` : tr`Den är på väg hem i rörposten.`;
       this.toasts.push({ title: step.title, body: step.door ? tr`${who} Du är helt läkt.` : '', art: step.door?.item ?? 'record', color: '#ffcb52', aside: loot(step.gold, step.shards), seconds: 5 });
     }
     this.closeRunScreen();
@@ -647,8 +654,16 @@ export class UIController implements UiHost {
     this.age += rawDt;
     this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
     const blocking = this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
-    this.toasts.update(rawDt, blocking);
-    coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen);
+    // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
+    const root = document.documentElement;
+    const inside = !!this.sim.side;
+    if (root.classList.contains('in-side') !== inside) {
+      root.classList.toggle('in-side', inside);
+      coach.leavePlace();
+    }
+    const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
+    this.toasts.update(rawDt, blocking || spoken);
+    coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
 
     if (this.ceremony.isOpen) {
       this.ceremony.update(rawDt);

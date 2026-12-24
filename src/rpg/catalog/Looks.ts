@@ -29,6 +29,7 @@ export const SKINS: readonly SkinDef[] = [
   { id: 'skin_gold', name: tr`Guldgelé`, short: tr`Guldflagor`, color: '#ffd257', desc: tr`Flagor av rent guld som aldrig sjunker.`, pattern: 'flakes', from: tr`Djupkistan vid 800 m` },
   { id: 'skin_abyss', name: tr`Avgrund`, short: tr`Sprickor`, color: '#ff4a5e', desc: tr`Sprickorna lyser. Något tittar ut.`, pattern: 'cracks', from: tr`Djupkistan vid 1 950 m` },
   { id: 'skin_aurora', name: tr`Norrsken`, short: tr`Skiftar färg`, color: '#6effc4', desc: tr`Byter färg hela tiden, som himlen gjorde förr.`, pattern: 'swirl', from: tr`Andra veckans sjunde dag` },
+  { id: 'skin_mother', name: tr`Modersgelé`, short: tr`Guldstjärnor`, color: '#1fd68a', desc: tr`Djupgrön, med samma ljus i sig som hon har.`, pattern: 'stars', from: tr`Längst ner, i Hjärtat` },
 ];
 
 export const skinById = (id: string | undefined): SkinDef | undefined => SKINS.find((s) => s.id === id);

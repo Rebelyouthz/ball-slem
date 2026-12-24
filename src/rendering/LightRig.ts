@@ -173,8 +173,12 @@ export class LightRig {
     }
     for (const b of sim.beams) this.push((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, 65, 240, BEAM, 1.15);
 
+    if (sim.gripen.foe) this.push(sim.gripen.foe.x, sim.gripen.foe.y + 18, 66, 230, MYTHIC, 1.05);
+    for (const e of sim.enemies) if (e.type === 'jelly' && !e.dead) this.push(e.x, e.y, 56, e.stateTimer > 0 ? 250 : 165, LANTERN_BLUE, e.stateTimer > 0 ? 1.3 : 0.7);
+    for (const f of sim.rooms.falls) for (let y = f.y + 80; y < f.y + f.h; y += 170) this.push(f.x, y, 60, 190, LANTERN_BLUE, 0.6);
+
     for (const lt of sim.lanterns) {
-      const c = lt.color === '#38e8ff' || lt.color === '#67e8f9' ? LANTERN_BLUE : lt.color === '#2ef79f' ? LANTERN_GREEN : LANTERN_WARM;
+      const c = lt.color === '#38e8ff' || lt.color === '#67e8f9' || lt.color === '#8fc2ff' ? LANTERN_BLUE : lt.color === '#2ef79f' || lt.color === '#5eead4' || lt.color === '#34f5a0' ? LANTERN_GREEN : LANTERN_WARM;
       this.push(lt.ax + Math.sin(lt.angle) * lt.len, lt.ay + Math.cos(lt.angle) * lt.len, 68, 235, c, 0.95);
     }
 

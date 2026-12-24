@@ -28,6 +28,7 @@ const LOOKS: Record<PlatformType, Look> = {
   ice: { art: 'pl_ice', tall: 34, over: 1, edge: '#f2feff', plain: ['#67e8f9', '#155e75'] },
   tipping: { art: 'pl_tipping', tall: 30, over: 1, edge: '#ffc56b', plain: ['#d97706', '#451a03'] },
   bounce: { art: 'pl_bounce', tall: 32, over: 3, edge: '#ff9dfa', plain: ['#c026d3', '#4a044e'] },
+  moss: { art: 'pl_moss', tall: 38, over: 5, edge: '#a7fff0', plain: ['#2dd4bf', '#134e4a'] },
   rail: { art: 'pl_rail', tall: 28, over: 1, edge: '#7deaff', plain: ['#0284c7', '#0f172a'] },
   lava: { art: 'pl_lava', tall: 34, over: 3, edge: '#ffe08a', plain: ['#f97316', '#290707'] },
   poison: { art: 'pl_poison', tall: 34, over: 3, edge: '#e6ff8a', plain: ['#84cc16', '#1a2e05'] },
@@ -35,7 +36,7 @@ const LOOKS: Record<PlatformType, Look> = {
   bridge: { art: 'pl_bridge', tall: 34, over: 1, edge: '#8dffd8', plain: ['#0f766e', '#042f2e'] },
 };
 
-const DECKS: readonly WorldPicture[] = ['pl_mine', 'pl_frost', 'pl_acid', 'pl_magma', 'pl_crystal', 'pl_crystal'];
+const DECKS: readonly WorldPicture[] = ['pl_mine', 'pl_glow', 'pl_frost', 'pl_acid', 'pl_city', 'pl_magma', 'pl_crystal', 'pl_crystal', 'pl_root', 'pl_heart'];
 
 const FLOORS: readonly WorldPicture[] = ['pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5'];
 

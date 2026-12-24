@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { backSplats } from '../../core/BackSplats';
 import { slime, SlimeWorld } from '../../core/SlimeDrops';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { vexGel } from '../../rpg/Looks';
@@ -77,6 +78,7 @@ export function landSplash(sim: GameSimulation, plat: Wettable, y: number, impac
   }
   if (impact > 0.4) burst(p.x, y - 4, -PI / 2, 1.5, 2 + Math.round(impact * 4), 190 + impact * 190, 2.6 + impact * 1.6, p.vx * 0.3);
   pour(plat, p.x, 30 + impact * 95, p.r + impact * 12);
+  if (impact > 0.55) for (let i = impact > 1 ? 2 : 1; i > 0; i--) hitBack(sim, p.x + spread(46 + impact * 40), y - 24 - random() * 46, 9 + impact * 9 + random() * 5);
 }
 
 /** Vex takes off and the floor does not want to let go. */
@@ -118,6 +120,8 @@ export function wallSplash(sim: GameSimulation, side: number, hard: number): voi
 export function sprayAround(sim: GameSimulation, count: number, speed: number, size: number): void {
   const p = sim.player;
   burst(p.x, p.y, -PI / 2, PI * 2, count, speed, size, p.vx * 0.3, p.vy * 0.2 - 40);
+  // Hurt, not only shaken.
+  if (count >= 14) for (let i = 0; i < 2; i++) hitBack(sim, p.x + spread(52), p.y + spread(38), 11 + random() * 9);
 }
 
 /** Pressed out flat to every side, where Vex hits a head. */
@@ -147,7 +151,60 @@ export function dropLine(sim: GameSimulation, perfect: boolean): void {
   burst(p.x + Math.cos(back) * p.r, p.y + Math.sin(back) * p.r, back, 1.5, perfect ? 12 : 7, 150, 3, p.vx * 0.35, p.vy * 0.35);
 }
 
+/** What is thrown so hard that it reaches the rock behind. Indoors and at home there is nothing there to hit. */
+function hitBack(sim: GameSimulation, x: number, y: number, r: number): void {
+  if (sim.home || sim.side || sim.arena) return;
+  backSplats.add(Math.max(SHAFT_L + 24, Math.min(SHAFT_R - 24, x)), y, r);
+}
+
+/** All of Vex at once: everywhere, on everything. */
+export function splashAll(sim: GameSimulation): void {
+  const p = sim.player;
+  burst(p.x, p.y, -PI / 2, PI * 2, 44, 420, 5.4, p.vx * 0.25, -70);
+  burst(p.x, p.y, -PI / 2, 1.7, 26, 620, 4.2, p.vx * 0.2, -40);
+  hitBack(sim, p.x, p.y, 40);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * PI * 2 + random();
+    const far = 60 + random() * 90;
+    hitBack(sim, p.x + Math.cos(a) * far, p.y + Math.sin(a) * far * 0.8, 10 + random() * 14);
+  }
+  for (const pl of sim.platforms) {
+    if (pl.broken || pl.y < p.y || pl.y > p.y + 170 || p.x < pl.x - 30 || p.x > pl.x + pl.w + 30) continue;
+    pour(pl, p.x, 420, 62);
+    break;
+  }
+}
+
+/** Straight out of the tank, or up out of a heap: for a while it runs off Vex. */
+export function drench(seconds: number): void {
+  soaked = Math.max(soaked, seconds);
+}
+
+/** Every step sticks a little and leaves a lump behind. */
+function footfalls(on: Platform, p: { x: number; y: number; r: number; vx: number }, dt: number): void {
+  const speed = Math.abs(p.vx);
+  if (speed < 30) return;
+  stride += speed * dt;
+  if (stride < STRIDE) return;
+  stride = 0;
+  foot = -foot;
+  const way = Math.sign(p.vx);
+  const x = p.x - way * p.r * 0.55 + foot * 3;
+  if (x < on.x || x > on.x + on.w) return;
+  pour(on, x, 11, 9);
+  slime.strand(x, on.y, PI / 2 + way * 0.55, 1.9 + random() * 1.1, 24 + random() * 20 + speed * 0.03, on);
+  if (speed > 170) slime.spawn(x, on.y - 2, -way * (30 + random() * 60), -90 - random() * 80, 1.3 + random() * 1.3, -1, 0.8);
+  sfx.playSquish(foot > 0 ? 2.05 : 2.4, 0.022 + Math.min(0.03, speed * 0.00008), x);
+}
+
 // ---------------------------------------------------------------- Every step
+
+/** Pixels between two footfalls. */
+const STRIDE = 34;
+let stride = 0;
+let foot = 1;
+let soaked = 0;
+
 
 let flung = 0;
 let flungLast = -1;
@@ -163,6 +220,8 @@ export function loseSlime(sim: GameSimulation, dt: number): void {
 
   const on = p.onGround ? p.groundPlat : null;
   if (on) {
+    footfalls(on, p, dt);
+    if (soaked > 0) pour(on, p.x + spread(p.r * 0.8), 70 * dt * Math.min(1, soaked), 9);
     if (Math.abs(p.vx) > 20) {
       on.sheet ??= borrowSheet(on.w);
       on.sheet.smear(p.x - on.x - Math.sign(p.vx) * 6, 2.3);
@@ -182,13 +241,18 @@ export function loseSlime(sim: GameSimulation, dt: number): void {
   else if (p.meteorSlamActive) rate = 46;
   else if (spins > 0 && !p.onGround) rate = 7 + spins * 9;
   else if (p.onGround && Math.abs(p.vx) > 90) rate = Math.abs(p.vx) / 48;
+  else if (p.cling > 0) rate = 5;
   else if (!p.onGround) rate = speed / 210;
+  if (soaked > 0) {
+    soaked -= dt;
+    rate += Math.min(1, soaked) * 13;
+  }
   flung = Math.min(3, flung + rate * dt);
   if (rate === 0) flungLast = -1;
   while (flung >= 1) {
     flung--;
     const size = 1.2 + random() * random() * 2.8;
-    if (p.onGround && p.dashTimer <= 0) {
+    if (p.onGround && p.dashTimer <= 0 && Math.abs(p.vx) > 20) {
       // Kicked up by the heel.
       const back = -Math.sign(p.vx);
       slime.spawn(p.x + back * p.r * 0.9, p.y + p.r - 3, p.vx * 0.25 + back * random() * 60, -50 - random() * 100, size * 0.8, -1, 0.9);
@@ -255,6 +319,7 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
   world.wallR = SHAFT_R;
   plop -= dt;
   slime.update(dt, world);
+  backSplats.update(dt);
   slime.pull(dt, p.x + p.slipX, p.y + p.slipY, softSlime.jelly);
 
   for (const pl of sim.platforms) {
@@ -309,6 +374,8 @@ const drip = (rx: number, down: number, r: number): void => {
 
 export function resetSlime(): void {
   slime.clear();
+  backSplats.clear();
+  soaked = 0;
   BRIDGE_DECK.sheet = undefined;
   wasOn = null;
   flung = 0;

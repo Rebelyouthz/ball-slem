@@ -6,7 +6,7 @@ import type { BuildingId } from '../Settlement';
  * The story: Overseer-9 tore half of Randen down into the shaft. Vex brings the people home one by one,
  * from behind doors further and further down, and each of them gets a house going again.
  */
-export type Speaker = 'kaelen' | 'ripper' | 'smith' | 'radio' | 'engineer' | 'nova' | 'overseer' | 'vex';
+export type Speaker = 'kaelen' | 'ripper' | 'smith' | 'radio' | 'engineer' | 'nova' | 'overseer' | 'mother' | 'gripen' | 'vex';
 
 export interface Person {
   name: string;
@@ -24,6 +24,8 @@ export const PEOPLE: Record<Speaker, Person> = {
   engineer: { name: tr`Lut`, role: tr`Ingenjör`, face: 'npc_engineer', color: '#b6e04a' },
   nova: { name: 'Nova', role: tr`Din syster`, face: 'npc_nova', color: '#c79bff' },
   overseer: { name: 'Overseer-9', role: tr`Gruvans maskin`, face: 'npc_overseer', color: '#ff5a5a' },
+  gripen: { name: tr`Gripen`, role: tr`Hämtar och lämnar`, face: 'en_gripen', color: '#facc15' },
+  mother: { name: tr`Mor`, role: tr`Hon som håller i`, face: 'npc_mother', color: '#ffe08a' },
   vex: { name: 'Vex', role: '', face: '', color: '#3df2a0' },
 };
 
@@ -44,6 +46,8 @@ export interface StoryStep {
   house?: BuildingId;
   gold: number;
   shards: number;
+  /** A colour for Vex that comes with it. */
+  look?: string;
   /** Said on the spot. */
   found: readonly Line[];
   /** Said at home, the next time Vex is there: who is back, and what has to be built. */
@@ -251,6 +255,70 @@ export const STORY: readonly StoryStep[] = [
       ['radio', tr`Eh. Jag har. Sågarna gick igång igen i morse. Signalen kommer från en plats under Overseer-9. Långt under.`],
       ['kaelen', tr`Hur långt?`],
       ['radio', tr`Kartan tar slut före.`],
+      ['kaelen', tr`Då börjar vi med det sista som står på den. Rotvalvet, 3 350 meter. Ingen vet varför det heter så.`],
+    ],
+  },
+  {
+    id: 'roots',
+    title: tr`Under kartan`,
+    goal: tr`Hitta det som lyser i Rotvalvet`,
+    depth: 3350,
+    door: { name: tr`Rotvalvet`, item: 'st_seed', beats: ['swing', 'chasm', 'pendulums', 'lift', 'spikes', 'balloons', 'swing'] },
+    gold: 600,
+    shards: 90,
+    found: [
+      ['gripen', tr`BZZT. HÄR ÄR GRIPEN. INTE ARG. TRÖTT.`],
+      ['vex', tr`Du har väntat på mig hela tiden.`],
+      ['gripen', tr`FRÖET ÄR HENNES. DU ÄR HENNES. BÄR DET NEDÅT. GRIPEN HAR SLUT PÅ BATTERI.`],
+    ],
+    home: [
+      ['nova', tr`Gripen! Ni tog med Gripen! Den sover. Får den sova hos mig?`],
+      ['engineer', tr`Fröet är varmt. Det slår, som ett hjärta. Tre slag, paus, två slag.`],
+      ['radio', tr`Samma takt som signalen. Den kommer från Sångbrunnen, 3 850 meter. Det är ingen maskin, Vex. Någon nynnar.`],
+    ],
+  },
+  {
+    id: 'song',
+    title: tr`Någon nynnar`,
+    goal: tr`Följ sången till Sångbrunnen`,
+    depth: 3850,
+    door: { name: tr`Sångbrunnen`, item: 'st_song', beats: ['pool', 'pendulums', 'balloons', 'chasm', 'seesaw', 'lift', 'swing', 'pillars'] },
+    gold: 800,
+    shards: 110,
+    found: [
+      ['vex', tr`Jag kan den här. Jag har alltid kunnat den.`],
+      ['mother', tr`… nio … tio … och en som fattas …`],
+      ['vex', tr`Två. Två som fattas.`],
+      ['mother', tr`Du svarar. Så länge sedan någon svarade. Kom ner. Det gör inte ont.`],
+    ],
+    home: [
+      ['kaelen', tr`Det var hon som höll i Kvarnens gata när marken gav vika. Och vi hällde syra på henne.`],
+      ['smith', tr`Sågarna drar inte neråt för att döda. De drar för att någon håller emot. Hon håller uppe hela byn.`],
+      ['nova', tr`Hon är inte arg. Hon räknar bara. Hjärtat, 4 350 meter. Säg att vi är två.`],
+    ],
+  },
+  {
+    id: 'mother',
+    title: tr`Den elfte droppen`,
+    goal: tr`Ta dig till Hjärtat, längst ner`,
+    depth: 4350,
+    door: { name: tr`Hjärtat`, item: 'st_heart', beats: ['saws', 'swing', 'pendulums', 'chasm', 'lift', 'balloons', 'pillars', 'spikes', 'swing'] },
+    who: 'mother',
+    gold: 1200,
+    shards: 160,
+    look: 'skin_mother',
+    found: [
+      ['mother', tr`Där är du. Så liten du var när de bar dig härifrån. Så mycket du har spruckit, och ändå hel.`],
+      ['vex', tr`Är du … min mamma?`],
+      ['mother', tr`Jag är berget. Och ja.`],
+      ['mother', tr`Elva droppar. Nu kan jag sova utan att tappa taget. Gå hem till dem där uppe, och kom ner när du vill.`],
+    ],
+    home: [
+      ['kaelen', tr`Sågarna går långsammare. Hon andas ut, tror jag. För första gången på hundra år.`],
+      ['radio', tr`Och jag har slutat höra brus. Det var aldrig brus.`],
+      ['nova', tr`Vi har en mamma som är ett berg! Vem har det?`],
+      ['vex', tr`Vi.`],
+      ['kaelen', tr`Schaktet är öppet, Vex. Inte för att du måste. Utan för att någon väntar längst ner.`],
     ],
   },
 ];
@@ -276,7 +344,9 @@ export const CHATS: readonly Chat[] = [
   { who: 'kaelen', from: 1, text: tr`Jag sparar alltid en klick av dig. Den bor i ett sylttburk. Säg inget till Skarv.` },
   { who: 'kaelen', from: 4, text: tr`Jag räknade fel på dig. Du skulle bli ett vapen. Du blev en granne.` },
   { who: 'kaelen', from: 5, text: tr`Två av er. Jag borde ha letat bättre.` },
-  { who: 'kaelen', from: 8, text: tr`Under kartan, Vex. Ingen har någonsin varit där. Packa lätt.` },
+  { who: 'kaelen', from: 9, text: tr`Gripen byggde jag själv. Jag gav den bara en order: hämta det som gruvan har tappat. Den lydde bättre än jag.` },
+  { who: 'kaelen', from: 11, text: tr`Hon skickade upp en rot i natt. Med en blomma på. Jag har ställt den i fönstret.` },
+  { who: 'kaelen', from: 8, to: 8, text: tr`Under kartan, Vex. Ingen har någonsin varit där. Packa lätt.` },
 
   { who: 'ripper', from: 0, to: 0, text: tr`Min klinik. Min stol. Mina knivar. Allt på fel sida om dörren. Nyckeln ligger på 130 meter, och titta inte på mig så.` },
   { who: 'ripper', from: 0, to: 0, text: tr`Jag har opererat i mörker, i vatten och en gång i en hiss. Men jag kan inte operera utan nyckel.` },
@@ -297,6 +367,10 @@ export const CHATS: readonly Chat[] = [
 
   { who: 'nova', from: 5, text: tr`Kaelen säger att jag är fem dagar gammal. Du är nio. Du är jättegammal.` },
   { who: 'nova', from: 5, text: tr`Jag provade att dyka. En meter. Det var högt!` },
+  { who: 'nova', from: 9, text: tr`Gripen snarkar. BZZT, säger den. BZZT. NEDÅT. BZZT.` },
+  { who: 'nova', from: 11, text: tr`Jag nynnar för henne på kvällarna. Hon nynnar tillbaka. Golvet skakar lite.` },
+  { who: 'radio', from: 9, text: tr`Signalen har en melodi. Jag har spelat in den. Skarv grät. Han skyller på löken.` },
+  { who: 'smith', from: 10, text: tr`Städet mitt klingade när du kom hem. Ingen hade rört det.` },
   { who: 'nova', from: 8, text: tr`Du lovade att komma hem, och du kom hem.` },
 ];
 

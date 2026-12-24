@@ -178,6 +178,8 @@ const STEPS: Record<TutorialStepId, Step> = {
 };
 
 const GAP = 14;
+/** Said together before the first dive, one after the other. Every other tip about the shaft waits for the next time it fits. */
+const IN_ORDER: readonly TutorialStepId[] = ['tut_lab_move_jump', 'tut_home_pit'];
 
 /** How much it matters that a tip leaves this part of a page free. A locked room can wait. */
 function weightOf(e: Element): number {
@@ -194,6 +196,8 @@ export class TutorialCoachManager {
   private el: HTMLElement | null = null;
   private target: HTMLElement | null = null;
   private placed = '';
+  /** Somebody talks on the radio, in the same spot. */
+  private hushed = false;
 
   init(): void {
     this.el = document.getElementById('coach-bubble');
@@ -208,9 +212,16 @@ export class TutorialCoachManager {
   tryTrigger(id: TutorialStepId): boolean {
     if (saveStore.data.settings.tutorialEnabled === false) return false;
     if (this.hasSeen(id) || this.activeStep === id || this.queue.includes(id)) return false;
-    // A tip about the menu in front of the player goes before one about the shaft.
-    if (this.activeStep && !STEPS[id].target) this.queue.push(id);
-    else this.showStep(id);
+    // A tip about the menu in front of the player goes before one about the shaft. In the shaft
+    // there is one voice at a time, and a tip that had to wait would come when the thing is gone.
+    if (!STEPS[id].target) {
+      if (this.activeStep && IN_ORDER.includes(id)) {
+        this.queue.push(id);
+        return true;
+      }
+      if (this.activeStep || (this.hushed && !IN_ORDER.includes(id))) return false;
+    }
+    this.showStep(id);
     return true;
   }
 
@@ -244,8 +255,32 @@ export class TutorialCoachManager {
       this.target = document.querySelector<HTMLElement>(step.target);
       this.target?.classList.add('is-coached');
     }
-    if (!step.target) this.el.style.transform = '';
-    this.place();
+    this.el.style.cssText = '';
+    if (step.target) this.place();
+    else this.settle();
+  }
+
+  /** Where the radio talks: that spot is kept clear of the way ahead on every screen. */
+  private settle(): void {
+    const radio = document.querySelector<HTMLElement>('.hud-comms');
+    if (!this.el || !radio || document.documentElement.classList.contains('at-home')) return;
+    const r = radio.getBoundingClientRect();
+    const low = r.top > innerHeight / 2;
+    const spot = `${low ? innerHeight - r.bottom : r.top} ${low}`;
+    if (spot === this.placed) return;
+    this.placed = spot;
+    const side = document.documentElement.matches('.is-upright, .in-side') ? '' : `${radio.offsetParent!.getBoundingClientRect().left + radio.offsetLeft}px`;
+    Object.assign(this.el.style, {
+      top: low ? 'auto' : `${r.top}px`,
+      bottom: low ? `${innerHeight - r.bottom}px` : 'auto',
+      left: side,
+      transform: side && 'none',
+    });
+  }
+
+  /** Vex went through a door: a tip about the place behind means nothing any more. */
+  leavePlace(): void {
+    if (this.activeStep && !STEPS[this.activeStep].target) this.completeCurrent(false);
   }
 
   /** Next to the thing it talks about, wherever it hides the least. */
@@ -336,18 +371,20 @@ export class TutorialCoachManager {
   }
 
   /** `ceremony` is true while a reward is shown on top of everything else. */
-  update(dt: number, menuOpen: boolean, ceremony = false): void {
+  update(dt: number, menuOpen: boolean, ceremony = false, radio = false): void {
+    this.hushed = radio;
     if (!this.activeStep || !this.el) return;
     const step = STEPS[this.activeStep];
-    const waiting = ceremony || (menuOpen && !step.target);
+    const waiting = ceremony || ((menuOpen || radio) && !step.target);
     this.el.classList.toggle('is-waiting', waiting);
     if (waiting) return;
-    this.timer += dt;
+    // With Vex behind it the tip is see-through and hard to read: that time hardly counts.
+    this.timer += this.el.classList.contains('is-over-vex') ? dt * 0.3 : dt;
     if (step.target) {
       // A screen that repainted has a new element with the same id.
       if (!this.target?.isConnected) this.refreshActiveContent();
       this.place();
-    }
+    } else this.settle();
     if (this.timer >= step.max) this.completeCurrent(false);
   }
 }

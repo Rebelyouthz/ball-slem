@@ -56,6 +56,7 @@ const WORLD = [
   'hs_clinic', 'hs_forge', 'hs_genelab', 'hs_pods', 'hs_radio', 'hs_refinery', 'hs_vault', 'hs_tower', 'hs_lift',
   'nb_kaelen', 'nb_ripper', 'nb_smith', 'nb_radio', 'nb_engineer',
   'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code', 'st_remains', 'st_memory',
+  'en_gripen', 'gr_pod', 'en_puff', 'en_jelly', 'en_thorn', 'pl_glow', 'pl_city', 'pl_root', 'pl_heart', 'pl_moss', 'wl_glow', 'wl_city', 'wl_root', 'wl_heart', 'st_seed', 'st_song', 'st_heart',
   'pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5',
 ] as const;
 

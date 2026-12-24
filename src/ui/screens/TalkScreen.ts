@@ -19,7 +19,7 @@ export interface TalkPlan {
 const PACE = 52;
 /** Seconds before a question can be answered. */
 const THINK = 0.45;
-const voiceOf = (who: Speaker) => (who === 'overseer' ? 'overseer' : who === 'vex' ? 'vex' : who === 'ripper' ? 'ripper' : 'kaelen');
+const voiceOf = (who: Speaker) => (who === 'overseer' || who === 'gripen' ? 'overseer' : who === 'vex' ? 'vex' : who === 'ripper' ? 'ripper' : 'kaelen');
 
 /** Two people talking, one line at a time. */
 export class TalkScreen extends DialogScreen {

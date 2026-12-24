@@ -16,6 +16,9 @@ export const GOLD = {
   secret: 8,
   outpost: 6,
   record: 12,
+  /** Catching Gripen: with a memory, and when the area has none left. */
+  memory: 4,
+  gripen: 3,
   /** More of everything, per level of the gene. */
   gene: 0.08,
 } as const;
@@ -31,6 +34,7 @@ export const SHARDS = {
   noBlueprint: 3,
   mythicChest: 9,
   secret: 3,
+  memory: 2,
 } as const;
 
 /** Each level costs so many times more than the one before. Always an even five. */

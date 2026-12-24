@@ -18,6 +18,9 @@ import type { SimMode } from '../ui/RunFlow';
 import { chunkDirector, makePlatform } from '../world/ChunkGenerator';
 import { onPatch } from '../world/Ground';
 import { dropDanger } from './Landing';
+import { type Burst, updateBurst } from './dive/Burst';
+import { updateHeartbeat } from './dive/Heartbeat';
+import { newChase, updateGripen } from './dive/Gripen';
 import type { BossEntity, Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform, SecretWallRoom, WorldProp } from '../world/Entities';
 import { TrickDirector } from './Tricks';
 import { Arena, updateArena } from './boss/Arena';
@@ -238,6 +241,10 @@ export class GameSimulation {
   arena: Arena | null = null;
   /** Forks, vaults and merchants on the way down. */
   rooms = emptyRooms();
+  /** The claw with the other pod, and when it turns up next. */
+  gripen = newChase();
+  /** Vex has just burst for the last time in this dive. */
+  burst: Burst | null = null;
   /** The tunnel Vex is in, while the shaft waits. */
   side: Tunnel | null = null;
   /** Metres where the door the story waits for turns up next. */
@@ -301,6 +308,8 @@ export class GameSimulation {
     closeTunnel(this);
     leaveHome(this);
     this.rooms = emptyRooms();
+    this.gripen = newChase();
+    this.burst = null;
     // Everyone gets the same shaft on the day's dive, so the story has to wait.
     this.storyAt = daily ? Infinity : storyDepth(0);
     bus.emit('boss:defeated', undefined);
@@ -436,6 +445,7 @@ export class GameSimulation {
 
     if (this.home) return updateHome(this, dt, this.home);
     if (this.mode === 'title') return this.idleOnTitle(dt);
+    if (this.mode === 'gameover') return updateBurst(this, dt);
     if (this.mode !== 'playing') return;
 
     if (this.displayedScore < this.score) {
@@ -480,10 +490,12 @@ export class GameSimulation {
     scrollWorld(this, dt, worldScale);
     updateWorldObjects(this, dt, wDt);
     updateRooms(this, dt);
+    updateHeartbeat(this, dt);
     updateGears(this, wDt);
     updateArena(this, dt, wDt);
     updatePlayer(this, dt, stats);
     updateTunnel(this, dt);
+    updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);
 

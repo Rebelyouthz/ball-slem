@@ -1,8 +1,11 @@
 import { sfx } from '../../audio/AudioEngine';
+import { ZONES } from '../../core/Constants';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
 import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { saveStore } from '../../rpg/SaveStore';
+import { hasMemory, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
+import { MEMORIES } from '../../rpg/catalog/Memories';
 import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
 import { getRelicStatLines } from '../../rpg/StatLines';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -22,6 +25,7 @@ const TABS: readonly { id: CodexTab; label: string; art: string }[] = [
   { id: 'tricks', label: tr`Trick`, art: 'tab_tricks' },
   { id: 'bestiary', label: tr`Fiender`, art: 'tab_beasts' },
   { id: 'relics', label: tr`Reliker`, art: 'tab_relics' },
+  { id: 'memories', label: tr`Minnen`, art: 'st_memory' },
 ];
 
 const BOSS_TIPS: readonly string[] = [
@@ -94,13 +98,13 @@ export class CodexScreen extends Screen {
         <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="${tr`Tillbaka`}">${icon('back')}</button>
         ${key('tabPrev')}
         <nav class="tabs" role="tablist" aria-label="${tr`Arkiv`}">${TABS.map(
-          (t) => `<button type="button" class="tab${t.id === this.current ? ' is-on' : ''}" role="tab" aria-selected="${t.id === this.current}" data-act="tab" data-arg="${t.id}" data-nav="tab-${t.id}"><span class="tab__art">${art(t.art)}</span><span class="tab__label">${t.label}</span></button>`
+          (t) => `<button type="button" class="tab${t.id === this.current ? ' is-on' : ''}" role="tab" aria-selected="${t.id === this.current}" data-act="tab" data-arg="${t.id}" data-nav="tab-${t.id}"><span class="tab__art">${art(t.art)}</span><span class="tab__label">${t.label}</span>${t.id === 'memories' && this.current !== t.id && memoriesUnread() ? '<i class="shelf__dot"></i>' : ''}</button>`
         ).join('')}</nav>
         ${key('tabNext')}
         <h1 class="lab-bar__title">${tr`Arkivet`}</h1>
       </header>
       <main class="codex__body scroll" role="tabpanel">${
-        this.current === 'trophies' ? this.trophies() : this.current === 'tricks' ? this.tricks() : this.current === 'bestiary' ? this.bestiary() : this.relics()
+        this.current === 'trophies' ? this.trophies() : this.current === 'tricks' ? this.tricks() : this.current === 'bestiary' ? this.bestiary() : this.current === 'relics' ? this.relics() : this.memories()
       }</main>
       ${hints(['nav', tr`Bläddra`], ['tabNext', tr`Nästa flik`], ['back', tr`Tillbaka`])}`;
     if (this.current === 'tricks') this.stage.mount(this.el.querySelector<HTMLElement>('.tricks__stage')!);
@@ -192,6 +196,21 @@ export class CodexScreen extends Screen {
       <div class="relics">${RELIC_CATALOG.map(
         (r) => `<article class="relic plate" style="--accent:${r.color}" tabindex="-1" data-nav="r-${r.id}">${art(r.id)}<div><h4>${r.name}</h4><p class="relic__tags">${[...new Set(r.tags)].map((t) => tagArt(t)).join('')}${[...new Set(r.tags)].map(word).join(', ')}</p>${statList(getRelicStatLines(r).filter((l) => !l.text.includes('/4')))}</div></article>`
       ).join('')}</div>`;
+  }
+
+  /** What Gripen has let go of, in the order it happened. The gaps say where to look. */
+  private memories(): string {
+    const found = memoriesFound().length;
+    readMemories();
+    return `
+      ${heading(art('st_memory'), tr`${found} av ${MEMORIES.length} minnen`, tr`Jaga Gripen i schaktet. Tre träffar, så släpper den ett.`)}
+      <div class="memories">${MEMORIES.map((m, i) => {
+        const zone = ZONES.find((z) => z.id === m.zone)!;
+        const got = hasMemory(m.id);
+        return `<article class="memory plate${got ? '' : ' is-unseen'}" style="--accent:${zone.accent}" tabindex="-1" data-nav="m-${m.id}">
+          ${art('st_memory')}<div><p class="memory__where"><b class="num">${i + 1}</b>${saveStore.data.bestDepth >= zone.min ? zone.name : tr`${num(zone.min)} m ner`}</p>
+          <h4>${got ? m.title : tr`Inte hittat än`}</h4>${got ? `<p>${m.text}</p>` : ''}</div></article>`;
+      }).join('')}</div>`;
   }
 
   act(act: string, arg: string): void {
