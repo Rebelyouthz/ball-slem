@@ -1,4 +1,7 @@
 import '../tools/balance/browser';
+import { bus } from "../src/core/EventBus";
+import { sfx } from "../src/audio/AudioEngine";
+import { vi } from "vitest";
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -272,5 +275,39 @@ describe('the tempo of a move', () => {
       expect(done, String(total)).toBeGreaterThan(total * 0.6);
       expect(done).toBeLessThan(total);
     }
+  });
+});
+
+describe('Kaelen on the radio',()=>{
+  it('only guides three ordinary attempts, with one up and down per catch',()=>{
+    const d=saveStore.data;
+    d.settings.tutorialEnabled=true;
+    d.guidedFalls=0;
+    const calls=vi.spyOn(sfx,'speak');
+    const reports:string[]=[];
+    const off=bus.on('comms:show',m=>{if(m.tip)reports.push(m.tip)});
+    try {
+      fall(420,'catch');
+      fall(500,'nothing');
+      fall(520,'catch');
+      fall(520,'catch');
+      expect(calls.mock.calls.flat()).toEqual(['up','down','up','up','down']);
+      expect(reports).toEqual(['fine','guide','fine']);
+      expect(d.guidedFalls).toBe(3);
+    } finally {calls.mockRestore();off();delete d.guidedFalls;}
+  });
+  it('skips safe ledges, daily dives and disabled hints',()=>{
+    const d=saveStore.data;
+    const calls=vi.spyOn(sfx,'speak');
+    d.guidedFalls=0;
+    try {
+      fall(500,'catch');
+      d.settings.tutorialEnabled=true;
+      fall(240,'nothing');
+      const sim=above(430);sim.isDailyRun=true;
+      for(let i=0;i<240;i++)sim.fixedUpdate(STEP);
+      expect(calls).not.toHaveBeenCalled();
+      expect(d.guidedFalls).toBe(0);
+    } finally {calls.mockRestore();delete d.guidedFalls;}
   });
 });

@@ -47,7 +47,7 @@ describe('building the base', () => {
 
   it('refuses without enough gold and says how much is missing', () => {
     saveStore.data.gold = BUILDINGS[0].costs[0] - 1;
-    expect(build(BUILDINGS[0].id)).toEqual({ ok: false, reason: 'Saknar 1 guld' });
+    expect(build(BUILDINGS[0].id)).toEqual({ ok: false, reason: '1 gold short' });
     expect(saveStore.getBuildingLevel(BUILDINGS[0].id)).toBe(0);
   });
 
@@ -110,8 +110,8 @@ describe('shop', () => {
   });
 
   it('names what is missing, gold first', () => {
-    expect(shortfall({ gold: 3, shards: 2 })).toBe('Saknar 3 guld');
-    expect(shortfall({ shards: 2 })).toBe('Saknar 2 skärvor');
+    expect(shortfall({ gold: 3, shards: 2 })).toBe('3 gold short');
+    expect(shortfall({ shards: 2 })).toBe('2 shards short');
     expect(shortfall({})).toBe('');
   });
 });

@@ -1,5 +1,5 @@
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
-import { LEARNED } from '../../game/dive/Falls';
+import { guidedFall, LEARNED } from '../../game/dive/Falls';
 import { saveStore } from '../../rpg/SaveStore';
 import type { GameSimulation } from '../../game/GameSimulation';
 import { tr } from '../../i18n';
@@ -82,7 +82,13 @@ export class HintArt {
   landing(ctx: CanvasRenderingContext2D, sim: GameSimulation, rx: number, ry: number): void {
     const p = sim.player;
     const danger = dropDanger(p.drop, sim.stats.perks.fallReach);
-    if (sim.mode !== 'playing' || danger <= 0 || p.vy <= 0) return;
+    if (sim.mode !== 'playing' || p.vy <= 0) return;
+    if (danger<=0) {
+      const {height,left}=sim.ahead;
+      if(guidedFall(sim) && height>1 && left<1.15 && !p.meteorSlamActive)
+        this.landingBubble(ctx,sim,rx,ry,left,leadTime(height),sim.stats.landWindow*tightness(height));
+      return;
+    }
     const hot = danger >= 1;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -106,7 +112,7 @@ export class HintArt {
     if (!floor || height <= 1) return;
     const window = sim.stats.landWindow * tightness(height);
     const lead = leadTime(height);
-    const learns = saveStore.data.settings.tutorialEnabled && (saveStore.data.landed < LEARNED || sim.botched > 1);
+    const learns = saveStore.data.settings.tutorialEnabled && (guidedFall(sim) || saveStore.data.landed < LEARNED || sim.botched > 1);
     if (learns && left < 1.15) this.landingBubble(ctx, sim, rx, ry, left, lead, window);
     if (left > 0.8) return;
 
@@ -162,12 +168,12 @@ export class HintArt {
   private landingBubble(ctx: CanvasRenderingContext2D, sim: GameSimulation, rx: number, ry: number, left: number, lead: number, window: number): void {
     const { hands, player: p } = sim;
     // Bigger on an upright phone, where the whole shaft is drawn small.
-    const big = W < H ? 1.42 : 1.08;
+    const big = W < H ? 1.42 : 1.26;
     const w = 184;
     const h = 122;
     const side = rx < (SHAFT_L + SHAFT_R) / 2 ? 1 : -1;
     const cx = Math.max(SHAFT_L + (w * big) / 2 + 6, Math.min(SHAFT_R - (w * big) / 2 - 6, rx + side * (p.r + (w / 2 + 24) * big)));
-    const cy = Math.max(CEIL_SPIKE_H + (h * big) / 2 + 46, ry - 40 * big);
+    const cy = Math.max((W < H ? CEIL_SPIKE_H+116 : 224) + (h * big) / 2, ry - 40 * big);
     const up = hands.up < lead + 0.3 && hands.up < Infinity;
     const down = up && hands.done;
     const appear = Math.min(1, (1.15 - left) / 0.12);
@@ -177,7 +183,7 @@ export class HintArt {
     ctx.scale(pop, pop);
     ctx.globalAlpha = appear;
 
-    // Paper-white with a tail towards Vex.
+    // Keep a dark surface under bright text, even in the bloom pass.
     ctx.beginPath();
     rrect(ctx, -w / 2, -h / 2, w, h, 20);
     ctx.moveTo(-side * (w / 2 - 2), 8);
@@ -187,12 +193,15 @@ export class HintArt {
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 14;
     ctx.shadowOffsetY = 5;
-    ctx.fillStyle = '#fbfffd';
+    ctx.fillStyle = '#09172a';
     ctx.fill();
     ctx.shadowColor = 'transparent';
 
+    ctx.lineWidth=2;
+    ctx.strokeStyle=up?'#c16fbc':'#4db194';
+    ctx.stroke();
     this.step(ctx, -44, -19, -1, tr`Upp`, up ? 2 : left <= lead ? 1 : 0, sim.time);
-    this.step(ctx, 44, -19, 1, tr`Ner`, down ? 2 : up ? 1 : 0, sim.time);
+    this.step(ctx, 44, -19, 1, tr`Ner`, down ? 2 : up && left<=.105 ? 1 : 0, sim.time);
     ctx.strokeStyle = '#a9bdb6';
     ctx.lineWidth = 3;
     ctx.lineCap = ctx.lineJoin = 'round';
@@ -213,10 +222,10 @@ export class HintArt {
       ctx.fillStyle = color;
       ctx.fill();
     };
-    bar(from, from + long, '#dbe7e2');
+    bar(from, from + long, '#2a4057');
     bar(at(lead), at(window), up ? '#a6e8cb' : '#2ecf8d');
     bar(at(window * 0.72), from + long, down ? '#f3c4e2' : '#ff5fc4');
-    ctx.fillStyle = '#10201b';
+    ctx.fillStyle = '#fff6db';
     ctx.beginPath();
     const mx = at(left);
     ctx.moveTo(mx, by + 2);
@@ -228,7 +237,7 @@ export class HintArt {
 
   /** One half of the move: a stick, or a key, that goes the way it should. `state` 0 waits, 1 now, 2 done. */
   private step(ctx: CanvasRenderingContext2D, x: number, y: number, way: number, label: string, state: 0 | 1 | 2, time: number): void {
-    const color = state === 2 ? '#2ecf8d' : state === 1 ? (way < 0 ? '#12a86b' : '#ea3fae') : '#93a8a0';
+    const color = state === 2 ? '#2ecf8d' : state === 1 ? (way < 0 ? '#63f4b0' : '#ff86d0') : '#93a8a0';
     const push = state === 1 ? 0.5 + 0.5 * Math.sin(time * 16) : state === 2 ? 1 : 0.25;
     ctx.save();
     ctx.translate(x, y);
@@ -238,7 +247,7 @@ export class HintArt {
     }
     ctx.lineWidth = 3;
     ctx.strokeStyle = color;
-    ctx.fillStyle = '#e8f3ee';
+    ctx.fillStyle = '#122943';
     ctx.textAlign = 'center';
     if (input.device === 'kb') {
       const dy = state === 1 ? push * 4 : 0;
@@ -263,8 +272,8 @@ export class HintArt {
       ctx.arc(-3.5, -10 + way * push * 15, 3, 0, TWO_PI);
       ctx.fill();
     }
-    ctx.fillStyle = state === 0 ? '#6d817a' : color;
-    ctx.font = `900 ${state === 1 ? 20 : 18}px ${WORLD_FONT}`;
+    ctx.fillStyle = state === 0 ? '#9aafc9' : color;
+    ctx.font = `900 ${state === 1 ? 24 : 21}px ${WORLD_FONT}`;
     ctx.fillText(label, 0, 35);
     ctx.restore();
   }

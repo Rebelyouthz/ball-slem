@@ -98,7 +98,7 @@ describe('the tree', () => {
     saveStore.data.gold = 5000;
     const far = upgradeById('fall_far')!;
     expect(metaOffer(far).action).toBe('blocked');
-    expect(buyMeta('fall_far')).toEqual({ ok: false, reason: 'Kräver Mjuk landning nivå 1' });
+    expect(buyMeta('fall_far')).toEqual({ ok: false, reason: 'Needs Soft landing level 1' });
     expect(saveStore.data.gold).toBe(5000);
     expect(buyMeta('fall_soft').ok).toBe(true);
     expect(metaMissing(far)).toBe('');

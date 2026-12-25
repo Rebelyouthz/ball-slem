@@ -52,6 +52,7 @@ export interface PersistentSaveData {
   highestBossCleared: number;
   /** Long falls that were landed whole. The help on the way down gets less with every one. */
   landed: number;
+  guidedFalls?: number;
   claimedQuests: string[];
   claimedMilestones: string[];
   claimedAchievementRewards: string[];
@@ -97,6 +98,7 @@ export interface PersistentSaveData {
     flashEnabled: boolean;
     hapticsEnabled: boolean;
     tutorialEnabled: boolean;
+    narration?: boolean;
     padDeadzone: number;
     touchTravel: number;
     flickJump: boolean;

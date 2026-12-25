@@ -1,18 +1,12 @@
 import hello from '../assets/brand/vex-hello.webp';
-import { chooseLang, guessLang, type Lang } from '../i18n/choice';
+import { chooseLang, chosenLang, type Lang } from '../i18n/choice';
 
 const CHOICES: readonly { lang: Lang; hi: string; name: string }[] = [
   { lang: 'en', hi: 'Hi!', name: 'English' },
   { lang: 'sv', hi: 'Hej!', name: 'Svenska' },
 ];
 
-/** Scripts that drive the game while it is built go straight in. */
-export const asksForLanguage = (): boolean => !(import.meta.env.DEV && navigator.webdriver && !location.search.includes('language'));
-
-/**
- * Asked once, before anything of the game is loaded. The press is also what lets the page make sound, so the
- * logo that comes next is heard. It can be changed in the settings.
- */
+/** Optional explicit language picker. */
 export function askLanguage(): Promise<void> {
   return new Promise((done) => {
     const box = document.createElement('dialog');
@@ -20,7 +14,7 @@ export function askLanguage(): Promise<void> {
     box.setAttribute('aria-label', 'Language / Språk');
     box.innerHTML = `
       <img src="${hello}" alt="" width="640" height="640" fetchpriority="high">
-      <div class="language__choices">${CHOICES.map((c) => `<button type="button" lang="${c.lang}" data-lang="${c.lang}"${c.lang === guessLang() ? ' autofocus' : ''}><small aria-hidden="true">${c.hi}</small><b>${c.name}</b></button>`).join('')}</div>`;
+      <div class="language__choices">${CHOICES.map((c) => `<button type="button" lang="${c.lang}" data-lang="${c.lang}"${c.lang === (chosenLang() ?? 'en') ? ' autofocus' : ''}><small aria-hidden="true">${c.hi}</small><b>${c.name}</b></button>`).join('')}</div>`;
     document.body.append(box);
     const buttons = [...box.querySelectorAll('button')];
     let gone = false;

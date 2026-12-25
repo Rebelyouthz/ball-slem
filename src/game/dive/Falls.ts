@@ -1,3 +1,6 @@
+import { bus } from '../../core/EventBus';
+import { feedback, type Tip } from '../../audio/Lines';
+import { leadTime } from '../Landing';
 import { post } from './Letters';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { landHeart } from './Combinations';
@@ -80,10 +83,34 @@ export function feelHands(sim: GameSimulation, dt: number, pressed: boolean): vo
   fx.spawnParticles(p.x, p.y + (caught ? p.r : -p.r), 5, caught ? '#ffbe3b' : '#d9fff0', 150, 2.6, 60, false, caught ? Math.PI / 2 : -Math.PI / 2, 0.9, true);
 }
 
+export function guidedFall(sim:GameSimulation):boolean {
+  const d=saveStore.data;
+  return !sim.isDailyRun && !sim.race && !sim.side && !sim.home && !sim.arena &&
+    d.settings.tutorialEnabled && (d.guidedFalls ?? Math.min(3,d.landed))<3;
+}
+
+/** Give the thumb time to react. Never call down if up was missed or both sticks already caught it. */
+function callLanding(sim:GameSimulation):void {
+  const {ahead,hands,player}=sim;
+  if(ahead.height<=1 || player.meteorSlamActive || hands.done || hands.both<1)return;
+  const lead=leadTime(ahead.height);
+  if(ahead.left>lead)return;
+  if(sim.fallCue==='ready' && ahead.left>.19){
+    sim.fallCue='up';
+    if(hands.up>lead)void sfx.speak('up');
+  }
+  if(sim.fallCue!=='down' && hands.up<=lead && ahead.left<=.105 && ahead.left>.034){
+    sim.fallCue='down';
+    void sfx.speak('down');
+  }
+}
+
 /** The first long falls go slower near the ground, for Vex too, so there is time to see what to do. */
 export function lessonPace(sim: GameSimulation, dt: number): number {
-  const wants = sim.ahead.height > 1 && sim.ahead.left < 0.85 && saveStore.data.landed < 3 && saveStore.data.settings.tutorialEnabled;
-  sim.lesson += ((wants || (sim.player.judge > 0 && sim.lesson < 0.8) ? 0.5 : 1) - sim.lesson) * Math.min(1, dt * 14);
+  const guided=guidedFall(sim);
+  const wants = sim.ahead.height > 1 && sim.ahead.left < 0.85 && (guided || (saveStore.data.landed < 3 && saveStore.data.settings.tutorialEnabled));
+  const slow=guided ? .34 : .5;
+  sim.lesson += ((wants || (sim.player.judge > 0 && sim.lesson < 0.8) ? slow : 1) - sim.lesson) * Math.min(1, dt * 14);
   return sim.lesson > 0.99 ? 1 : sim.lesson;
 }
 
@@ -94,6 +121,7 @@ export function countDrop(sim: GameSimulation, dt: number): void {
     p.onGround || p.grappleActive || p.wallStick !== 0 || p.vy < DROP.calm || (p.dashTimer > 0 && Math.sin(p.dashAngle) < 0.6);
   // Whoever is on the way to a boss falls for as long as it takes, and lands on their feet.
   if (caught || sim.arena || sim.side || sim.checkpointPhase === 'active_bridge') {
+    if(p.judge<=0) sim.fallCue='ready';
     p.drop = 0;
     return lookDown(sim);
   }
@@ -101,6 +129,7 @@ export function countDrop(sim: GameSimulation, dt: number): void {
   const before = dropDanger(p.drop, reach);
   p.drop += p.vy * dt;
   lookDown(sim);
+  if(guidedFall(sim)) callLanding(sim);
   const danger = dropDanger(p.drop, reach);
   if (danger <= 0) return;
   if (before <= 0) sfx.playFall(p.x);
@@ -108,7 +137,7 @@ export function countDrop(sim: GameSimulation, dt: number): void {
     feel(sim, 'scared', 1.2);
     cam.kickZoom(1.035);
     input.rumble(0.15, 0.4, 90);
-    coach.tryTrigger('tut_shaft_landing');
+    if(!guidedFall(sim) && !saveStore.data.guidedFalls)coach.tryTrigger('tut_shaft_landing');
   }
   cam.tremble(danger * 0.15);
   if (Math.random() < danger * 46 * dt) {
@@ -168,10 +197,20 @@ export function awaitLanding(sim: GameSimulation, dt: number, stats: Stats): voi
     if (rankOf(verdict.grade) < rankOf('good')) verdict.grade = 'good';
   }
   const y = p.judgedAt;
+  const report=guidedFall(sim) && !p.judgedMoss && !p.judgedSlam;
+  sim.fallCue='ready';
   if (rankOf(verdict.grade) >= rankOf('good')) landWhole(sim, y, verdict, p.judged, stats);
   else if (p.bags > 0 && verdict.pain > 0.3) popBag(sim, y);
   else if (stats.perks.mode.fall === 'fm_ball' && height <= BALL_REACH && !p.judgedSlam) ballOff(sim, y, verdict, stats);
   else landHurt(sim, y, verdict, stats);
+  if(report && sim.mode==='playing' && !sim.burst) {
+    const d=saveStore.data;
+    const take=(d.guidedFalls??0)+1;
+    d.guidedFalls=take;
+    saveStore.save();
+    const tip:Tip=verdict.slip==='none'?'fine':verdict.slip==='button'?'jump':verdict.slip==='uncaught'?'miss':verdict.slip==='untried'?'guide':verdict.slip;
+    bus.emit('comms:show',{speaker:'Dr Kaelen · '+take+'/3',avatar:'KA',text:feedback[tip],dur:3.6,tip});
+  }
 }
 
 /** Starts the acting that goes with a landing. Never the same faces twice in a row. */
@@ -361,7 +400,7 @@ function landHurt(sim: GameSimulation, y: number, v: Verdict, stats: Stats): voi
   const hurt = damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
   const died = hurt && sim.mode !== 'playing';
   fx.spawnText(p.x, y - 128, landingName(died ? 'dead' : v.grade), soft ? '#ffd27a' : '#ff5a78', soft ? 18 : 21);
-  if (!died) fx.spawnText(p.x, y - 152, advice(v), '#fff3cf', 15);
+  if (!died && (!guidedFall(sim) || p.judgedSlam)) fx.spawnText(p.x, y - 152, advice(v), '#fff3cf', 15);
   impulseSquish(sim, soft ? 1.6 : 1.95, soft ? 0.5 : 0.36);
 }
 

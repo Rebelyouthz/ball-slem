@@ -165,7 +165,9 @@ export class UIController implements UiHost {
     bus.on('hud:dirty', () => this.hud.sync());
     bus.on('slimeware:updated', () => this.hud.sync());
     bus.on('comms:show', (p) => {
+      if(p.tip && (this.hud.onAir || this.isScreenOpen()))return;
       this.hud.comms(p);
+      if(p.tip){void sfx.speak(p.tip);return;}
       sfx.playVoiceComms(p.tone ?? 'kaelen');
     });
     bus.on('boss:spawn', (p) => this.hud.showBoss(p, this.sim.activeBoss?.tier ?? 0));
@@ -215,6 +217,7 @@ export class UIController implements UiHost {
       return;
     }
     this.close();
+    sfx.stopLine();
     this.current = screen;
     this.age = 0;
     screen.paint();

@@ -18,9 +18,18 @@ import './styles/run.css';
 import './styles/reward.css';
 import './styles/language.css';
 import './styles/upright.css';
-import { chosenLang } from './i18n/choice';
-import { askLanguage, asksForLanguage } from './ui/LanguageGate';
+import { chooseLang } from './i18n/choice';
 
-/** The very first time, the language comes before everything else: every text is made while the game loads. */
-if (!chosenLang() && asksForLanguage()) await askLanguage();
+// English on a fresh install. An explicit link can also select a language for an existing profile.
+const params=new URLSearchParams(location.search);
+const requested=params.get('lang');
+if (requested==='en'||requested==='sv') {
+  chooseLang(requested);
+  params.delete('lang');
+  const search=params.toString();
+  history.replaceState(history.state,'',location.pathname+(search?'?'+search:'')+location.hash);
+} else if (params.has('language')) {
+  const { askLanguage }=await import('./ui/LanguageGate');
+  await askLanguage();
+}
 (await import('./boot')).bootstrap();

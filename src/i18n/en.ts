@@ -1,5 +1,13 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Upp strax före marken. Ner när du landar.": "Up just before the ground. Down as you land.",
+  "Snyggt! Alla organ kvar.": "Nice! All organs accounted for.",
+  "Lite för tidigt. Vänta in marken.": "A little early. Wait for the ground.",
+  "Lite sent. Börja rörelsen tidigare.": "A little late. Start moving sooner.",
+  "Bra början! Dra ner när du landar.": "Good start! Pull down as you land.",
+  "Hopp räddar bara halva smällen.": "Jumping only halves the impact.",
+  "Talade repliker och tips": "Spoken dialogue and tips",
+  "Texten syns även utan tal.": "Text stays on when speech is off.",
   "Fånga ditt öga!": "Catch your eye!",
   "Båda med hem?": "Both eyes home?",
   "Hoppa efter ögat": "Jump after the eye",

@@ -98,6 +98,7 @@ export class SettingsScreen extends Screen {
             ${slider('musicVolume', tr`Musik`)}
             ${slider('effectsVolume', tr`Effekter`)}
             ${slider('voiceVolume', tr`Vex och röster`)}
+            ${toggle('narration',tr`Talade repliker och tips`,s.narration!==false,tr`Texten syns även utan tal.`)}
           </section>
           <section class="plate">
             ${heading(art('set_screen'), tr`Bild`, '', 2)}
@@ -146,6 +147,11 @@ export class SettingsScreen extends Screen {
       case 'back':
         this.back();
         return;
+      case 'narration':
+        s.narration=s.narration===false;
+        applySettings();
+        if(s.narration) void sfx.speak('guide');
+        break;
       case 'sound':
         s.soundOn = !s.soundOn;
         break;

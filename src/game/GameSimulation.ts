@@ -253,6 +253,7 @@ export class GameSimulation {
   readonly ahead = { floor: null as Platform | null, left: Infinity, height: 0 };
   /** How fast time goes while the first long falls are practised. */
   lesson = 1;
+  fallCue: 'ready'|'up'|'down' = 'ready';
   /** Long falls in a row that hurt. */
   botched = 0;
 
@@ -374,6 +375,10 @@ export class GameSimulation {
     p.stance = null;
     this.hands.clear();
     this.lesson = 1;
+    this.fallCue='ready';
+    this.ahead.height=0;
+    this.ahead.left=Infinity;
+    this.ahead.floor=null;
     this.botched = 0;
     p.drop = 0;
     p.stun = 0;

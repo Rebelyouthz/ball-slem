@@ -1,3 +1,6 @@
+import type { VoiceLine } from './Lines';
+import { lang } from '../i18n';
+const lineRoot='lines/'+lang+'/';
 import { W } from '../core/Constants';
 
 import type { Mood } from '../rendering/vex/Face';
@@ -36,6 +39,78 @@ export class AudioEngine {
   public hasBoss = false;
 
   private voiceVolume = 1;
+  private narration = true;
+  private speech?: { source:AudioBufferSourceNode; fade:GainNode; name:VoiceLine };
+  private request = 0;
+  private readonly loading = new Map<string,Promise<AudioBuffer|undefined>>();
+  private backing?: GainNode;
+
+  setNarration(on:boolean) {
+    this.narration=on;
+    if (!on) this.stopLine();
+  }
+
+  /** No speech queue. Leaving a screen, skipping a line or muting invalidates an in-flight decode. */
+  stopLine() {
+    this.request++;
+    const active=this.speech;
+    this.speech=undefined;
+    if(!active || !this.ctx)return;
+    const now=this.ctx.currentTime;
+    active.fade.gain.setTargetAtTime(0,now,.008);
+    active.source.stop(now+.04);
+    this.backing?.gain.setTargetAtTime(1,now,.14);
+  }
+
+  private lineClip(name:VoiceLine) {
+    const key=lineRoot+name;
+    const ready=this.clips.get(key);
+    if(ready)return Promise.resolve(ready);
+    const pending=this.loading.get(key);
+    if(pending)return pending;
+    const task=fetch('./audio/'+key+'.mp3').then(async response=>{
+      if(!response.ok || !this.ctx)return;
+      const buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      this.clips.set(key,buffer);
+      return buffer;
+    }).catch(()=>undefined).finally(()=>this.loading.delete(key));
+    this.loading.set(key,task);
+    return task;
+  }
+
+  warmLine(name:VoiceLine) {
+    if(this.ctx && this.narration && !this.muted)void this.lineClip(name);
+  }
+
+  async speak(name:VoiceLine):Promise<boolean> {
+    const ctx=this.ctx;
+    if(!ctx || !this.voiceBus || this.muted || !this.narration || this.voiceVolume<=.01)return false;
+    const timely=name==='up'||name==='down';
+    // A direction arriving after contact teaches the wrong timing. Never wait for the network.
+    if(timely && !this.clips.has(lineRoot+name))return false;
+    this.stopLine();
+    const token=this.request;
+    const started=performance.now();
+    const clip=this.clips.get(lineRoot+name) ?? await this.lineClip(name);
+    if(!clip || token!==this.request || ctx.state!=='running' || document.hidden ||
+      performance.now()-started>(name.startsWith('talk')?3500:650))return false;
+    const source=ctx.createBufferSource();
+    source.buffer=clip;
+    const fade=ctx.createGain();
+    fade.gain.value=1.38;
+    source.connect(fade).connect(this.voiceBus);
+    this.speech={source,fade,name};
+    this.backing?.gain.setTargetAtTime(.32,ctx.currentTime,.028);
+    source.onended=()=>{
+      source.disconnect();fade.disconnect();
+      if(this.speech?.source!==source)return;
+      this.speech=undefined;
+      this.backing?.gain.setTargetAtTime(1,ctx.currentTime,.14);
+    };
+    source.start();
+    return true;
+  }
+
   private readonly clips = new Map<string,AudioBuffer>();
   private readonly played = new Map<string,number>();
   private readonly takes = new Map<Sound,number>();
@@ -72,7 +147,8 @@ export class AudioEngine {
 
     this.musicBus = this.ctx.createGain();
     this.musicBus.gain.value = 0.72;
-    this.musicBus.connect(this.master);
+    this.backing=this.ctx.createGain();
+    this.musicBus.connect(this.backing).connect(this.master);
 
     this.impactBus = this.ctx.createGain();
     this.impactBus.gain.value = 0.95;
@@ -87,12 +163,16 @@ export class AudioEngine {
     this.voiceBus.connect(this.master);
 
     this.setVolumes(this.musicVolume, this.effectsVolume, this.voiceVolume);
+    this.warmLine('up');
+    this.warmLine('down');
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden)this.stopLine(); });
     void this.load();
     window.setInterval(() => this.score(), 280);
   }
 
   setMuted(m: boolean): void {
     this.muted = m;
+    if(m)this.stopLine();
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(m ? 0 : 0.48, this.ctx.currentTime, 0.035);
     }
@@ -102,6 +182,7 @@ export class AudioEngine {
     this.musicVolume = music;
     this.effectsVolume = effects;
     this.voiceVolume = voice;
+    if(voice<=.01)this.stopLine();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     const m = AudioEngine.loudness(music);
@@ -202,7 +283,7 @@ export class AudioEngine {
 
   react(mood: Mood, x=W/2): void {
     const voice = reactions[mood];
-    if (!this.ctx || !voice || this.ctx.currentTime - this.lastVoice < 1.65) return;
+    if (this.speech || !this.ctx || !voice || this.ctx.currentTime - this.lastVoice < 1.65) return;
     this.lastVoice = this.ctx.currentTime;
     this.hit(voice,x,.59,.9 + (names.indexOf(mood) % 9) * .058,.5,this.voiceBus);
   }

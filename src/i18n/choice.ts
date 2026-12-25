@@ -22,8 +22,3 @@ export function chooseLang(lang: Lang): void {
     // Storage is shut. The game then asks again next time.
   }
 }
-
-/** What the browser is set to, which decides what is suggested first. */
-export function guessLang(): Lang {
-  return navigator.languages?.some((l) => /^sv\b/i.test(l)) ? 'sv' : 'en';
-}

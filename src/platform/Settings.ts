@@ -6,6 +6,7 @@ import { saveStore } from '../rpg/SaveStore';
 /** Hands the saved choices to the parts of the game that use them. */
 export function applySettings(): void {
   const s = saveStore.data.settings;
+  sfx.setNarration(s.narration!==false);
   sfx.setMuted(!s.soundOn);
   sfx.setVolumes(s.musicVolume, s.effectsVolume, s.voiceVolume);
   cam.shakeScale = s.shakeScale;

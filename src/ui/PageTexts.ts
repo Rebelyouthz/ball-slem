@@ -1,6 +1,6 @@
 import { lang, tr } from '../i18n';
 
-/** The page itself is written in Swedish. This puts its few texts in the language that was chosen. */
+/** The initial page is in English. This puts its few texts in the language that was chosen. */
 export function dressPage(): void {
   document.documentElement.lang = lang;
   const label = (id: string, text: string) => document.getElementById(id)?.setAttribute('aria-label', text);

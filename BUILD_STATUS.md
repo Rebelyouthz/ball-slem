@@ -98,3 +98,9 @@ Det första vanliga dyket från toppen efter uppdateringen börjar med ett öga 
 Avsluten använder den befintliga tiden på 0,55 sekunder, med samma skada, poäng och fynd som tidigare. De använder ljud från spelets ElevenLabs-bank.
 
 [Se ögat och de tre avsluten i slow motion](https://rebelyouthz.github.io/ball-slem/avslut.mp4). Stående klipp i 720 × 1280, renderat från spelmotorn. Fienderna placerades ut för filmen och de dödande träffarna utlöstes direkt. Ljudet är klippt till slow motion med musik och effekter ur spelet.
+
+## English audio and assisted landings
+
+English is the default on a fresh install. Settings keeps Swedish available. Open with `?lang=en` to select English on a previously Swedish profile. A saved language choice survives reopening.
+
+Dr Kaelen calls “Up!” as the landing window opens, then “Down!” just before impact if you have raised the stick. The first three guided landings you survive get short spoken feedback with subtitles. Existing players can select Settings → Show all tips again. Turning off spoken dialogue keeps text and creature noises. Audio is generated for the game and served locally with no speech API at play time. Generation IDs are in the credits files under public/audio/lines.

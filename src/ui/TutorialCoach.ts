@@ -355,6 +355,7 @@ export class TutorialCoachManager {
 
   resetAllTutorials(): void {
     saveStore.data.tutorialsSeen = [];
+    saveStore.data.guidedFalls = 0;
     saveStore.data.settings.tutorialEnabled = true;
     saveStore.save();
     this.queue = [];
