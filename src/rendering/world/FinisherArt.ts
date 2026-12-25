@@ -23,7 +23,55 @@ export function finishArt(c:Ctx,e:Enemy,t:number,paint:()=>void) {
   c.lineCap='round';
   c.globalAlpha*=Math.min(1,4*(1-t));
   const d=cut.dir;
-  if(cut.kind==='saw'){
+  if(cut.kind==='letter'){
+    // An open envelope catches the body. The flap shuts just too late for the eyes.
+    const tuck=Math.min(1,t/.42);
+    const shut=Math.max(0,Math.min(1,(t-.24)/.21));
+    const sent=Math.max(0,(t-.45)/.55);
+    const stamp=Math.min(1,sent*4);
+    c.rotate(d*(t*1.1-.18));
+    c.lineJoin='round';
+    const flap=(height:number,color:string)=>{
+      c.beginPath();c.moveTo(-26,-13);c.lineTo(0,-13+height);c.lineTo(26,-13);
+      c.closePath();c.fillStyle=color;c.fill();c.strokeStyle=dark;c.lineWidth=2;c.stroke();
+    };
+    c.save();
+    c.translate(0,24*(1-tuck));
+    c.fillStyle='#956848';c.fillRect(-26,-13,52,32);
+    if(shut<.5)flap(40*shut-20,'#c79f6d');
+    c.restore();
+    if(tuck<1){
+      c.save();
+      const squeeze=Math.pow(tuck,2);
+      c.translate(0,-11*Math.sin(tuck*Math.PI)+squeeze*5);
+      c.scale(1-.48*squeeze,1-.94*squeeze);
+      paint();
+      c.restore();
+    }
+    c.save();
+    c.translate(0,24*(1-tuck));
+    c.beginPath();c.moveTo(-26,-13);c.lineTo(0,4);c.lineTo(26,-13);
+    c.lineTo(26,19);c.lineTo(-26,19);c.closePath();
+    c.fillStyle='#f9d59e';c.fill();c.strokeStyle=dark;c.lineWidth=2.6;c.stroke();
+    line(-25,18,-5,1,'#b08156',2);line(25,18,5,1,'#b08156',2);
+    if(shut>=.5)flap(42*shut-21,rim);
+    if(sent>0){
+      // A red wax skull hits the seam. The eyes leave in opposite directions.
+      c.save();
+      c.translate(0,6);c.scale(1.6-.6*stamp,1.6-.6*stamp);
+      oval(0,0,10,10,dark);oval(0,0,8.5,8.5,'#ef345a');
+      oval(0,-1,5.5,4.7,rim);c.fillStyle=rim;c.fillRect(-3,1,6,4);
+      for(const side of sides)oval(side*2.2,-1,1.6,1.9,dark);
+      c.restore();
+      for(const side of sides){
+        const x=side*(11+sent*(24+cut.speed*14));
+        const y=-14-(102+side*25)*sent+92*sent*sent;
+        if(sent<.42)line(side*12,-8,x,y,ink,3.8-8*sent);
+        oval(x,y,7,8,dark);oval(x,y,5.6,6.6,rim);oval(x-side*2,y+2,2.7,3,dark);
+      }
+    }
+    c.restore();
+  }else if(cut.kind==='saw'){
     // Two pieces rotate separately as the last strand stretches and tears.
     const gap=t*(27+cut.speed*21);
     c.rotate(-.27*d);

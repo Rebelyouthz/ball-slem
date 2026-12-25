@@ -44,6 +44,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       const before=e.deadTimer;
       e.deadTimer -= dt;
       if(e.finish){
+        if(e.finish.kind==='letter' && before>.3025 && e.deadTimer<=.3025) sfx.playSquish(1.15,.16,e.x);
         if(e.finish.kind==='press' && before>.2475 && e.deadTimer<=.2475) sfx.playSquish(.7,.12,e.x);
         if(e.finish.kind==='bite' && before>.38 && e.deadTimer<=.38) sfx.playArmorClang(e.x);
       }

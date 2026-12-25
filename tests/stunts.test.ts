@@ -8,7 +8,8 @@ import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach, expect, it } from 'vitest';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { stompStunts } from '../src/game/dive/Stunts';
-import { dash } from '../src/game/dive/Abilities';
+import { rpg } from '../src/rpg/Progression';
+import { dash, parry } from '../src/game/dive/Abilities';
 import { headBounce } from '../src/game/dive/HeadBounce';
 import { beatLift } from '../src/game/dive/Heartbeat';
 import { CEIL_SPIKE_H, ZONES } from '../src/core/Constants';
@@ -200,4 +201,59 @@ it('rejects a catch if the projectile arrives after landing', () => {
   sim.tricks.endFlight();
   advanceShots();
   expect(saveStore.data.stunts?.catch).toBeUndefined();
+});
+
+function goldSwing(speed=480) {
+  Object.assign(sim.player,{onGround:false,x:400,y:400,vx:speed,vy:-speed,grappleX:300,grappleY:300,
+    grappleActive:true,grappleTimer:2,anchorTo:null,lineLength:Math.SQRT2*100,lineTarget:Math.SQRT2*100});
+  const held=vi.spyOn(input,'isHeld').mockReturnValue(false);
+  try { swing(sim,1/120,sim.stats,0); } finally { held.mockRestore(); }
+}
+
+it('counts Head Office only on the next bounce after a perfect release',()=>{
+  goldSwing(80);
+  expect(hit({})?.badge).toBeUndefined();
+  goldSwing();
+  sim.tricks.endFlight();
+  expect(hit({})?.badge).toBeUndefined();
+  goldSwing();
+  sim.tricks.hurt();
+  expect(hit({})?.badge).toBeUndefined();
+  goldSwing();
+  expect(hit({})?.badge?.id).toBe('office');
+  hit({});
+  expect(saveStore.data.stunts?.office).toBe(1);
+});
+
+function sendBack(hanging:boolean,damageable=true) {
+  Object.assign(sim.player,{x:380,y:380,onGround:false,grappleActive:hanging});
+  rpg.plasma=60;
+  const target={x:490,y:380,r:20,hp:1,maxHp:1,type:'crawler',elite:'none',isHoloDummy:!damageable} as Enemy;
+  sim.enemies=[target];
+  sim.projectiles=[{x:430,y:380,vx:-330,vy:0,r:5,dmg:2,color:'#ff0000',life:1,kind:'pellet',fromPlayer:false,bounces:0}];
+  parry(sim,sim.stats);
+  advanceShots();
+  return target;
+}
+
+it('can chain Hanging Jury into Dead Letter on the same reflected round',()=>{
+  const enemy=sendBack(true);
+  expect(enemy.finish?.kind).toBe('letter');
+  expect(sim.kills).toBe(1);
+  expect(saveStore.data.stunts).toEqual({jury:1,letter:1});
+  const merit=profile().merit;
+  sendBack(true);
+  expect(profile().merit).toBe(merit);
+  expect(saveStore.data.stunts).toEqual({jury:2,letter:2});
+});
+
+it('ignores a dry parry, a practice dummy and daily stunt credit',()=>{
+  Object.assign(sim.player,{grappleActive:true,onGround:false});
+  rpg.plasma=60;
+  parry(sim,sim.stats);
+  expect(sendBack(false,false).finish).toBeUndefined();
+  expect(saveStore.data.stunts).toBeUndefined();
+  sim.isDailyRun=true;
+  expect(sendBack(true).finish?.kind).toBe('letter');
+  expect(saveStore.data.stunts).toBeUndefined();
 });

@@ -13,6 +13,7 @@ export interface Projectile extends Moves {
   color: string;
   life: number;
   fromPlayer: boolean;
+  reflected?: boolean;
   kind: 'pellet' | 'smart' | 'graviton' | 'saw' | 'cryo' | 'laser_orb';
   bounces: number;
   /** What it bounced off last, so it does not hit the same one again. */

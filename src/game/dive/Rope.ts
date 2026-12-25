@@ -86,6 +86,7 @@ function hookOn(sim: GameSimulation): boolean {
   if (!best) return false;
   payTricks(sim);
   sim.tricks.flight.yoyo.clear();
+  sim.tricks.flight.goldenRelease = false;
   p.hooked = best;
   sim.tricks.flight.hooked = best;
   sim.tricks.flight.hookUntil = sim.time + HOOK.seconds + .12;
@@ -160,6 +161,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   }
   sim.gear.wind=0;
   sim.tricks.flight.yoyo.clear(p.x);
+  sim.tricks.flight.goldenRelease = false;
   p.grappleActive = true;
   if (sim.tricks.flight.escaped) {
     sim.tricks.flight.escaped = false;
@@ -255,6 +257,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, stats.perks.mode.rope === 'rm_sling' ? 1.14 : 1);
   const speed = Math.hypot(p.vx, p.vy);
   p.flung = (perfect ? FLIGHT.perfect : FLIGHT.plain) * stats.perks.flight;
+  sim.tricks.flight.goldenRelease = perfect && eligible(sim);
   p.flungMoves = perfect ? 2 : speed > 620 ? 1 : 0;
   sim.mutations.slamUntil = perfect && grown('word') ? sim.time + grown('word') / 1000 : -1;
   sim.gear.release(sim);

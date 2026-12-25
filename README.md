@@ -18,7 +18,7 @@ In English, the villagers also speak during side conversations. In **Quests**, u
 
 ## Try a stunt
 
-Bounce on three different heads without touching the ground for **Hat trick**. Watch Vex's cheeks on the second bounce. **The Archive → Tricks** lists eight stunts for regular dives and your best head streak. Each first completion earns one profile point. For **Yo-yo**, swing over an enemy, let go at the gold ring near the turn and steer back onto that same head. For **Negligent discharge**, hold up and perform two air tricks. Fire within 0.65 seconds of catching the gun and hit before landing.
+Bounce on three different heads without touching the ground for **Hat trick**. Watch Vex's cheeks on the second bounce. **The Archive → Tricks** lists eleven stunts for regular dives and your best head streak. Each first completion earns one profile point. For **Head Office**, release the golden rope and bounce on a head before landing, taking a hit or latching on again. For **Hanging Jury**, parry a shot while swinging. Finish an enemy with a reflected shot for **Dead Letter**. You can earn both from a single parry. For **Yo-yo**, swing over an enemy, let go at the gold ring near the turn and steer back onto that same head. For **Negligent discharge**, hold up and perform two air tricks. Fire within 0.65 seconds of catching the gun and hit before landing.
 
 English is the default for new players. Use `?lang=en` or `?lang=sv` to set the language of an existing profile. The game saves locally in the browser. Weekly Depth Rush rankings use a separate service. Training runs stay local.
 

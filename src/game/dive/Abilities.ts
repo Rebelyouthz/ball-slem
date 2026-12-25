@@ -97,6 +97,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     for (const pj of sim.projectiles) {
       if (reflectable(pj, p.x, p.y)) {
         pj.fromPlayer = true;
+        pj.reflected = true;
         pj.vx *= -1.8;
         pj.vy *= -1.8;
         pj.dmg = stats.weaponDmg * (rpg.hasRelic('rel_chrono_re') ? 3.5 : 2.2);
@@ -110,7 +111,9 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
       sim.freeze(0.07);
       feel(sim, 'cool', 0.9);
-      fx.spawnText(p.x, p.y - 44, parried > 1 ? tr`Parerat x${parried}` : tr`Parerat`, '#fde047', 20);
+      const badge = p.grappleActive && !p.onGround ? awardStunt(sim, 'jury', p.x, p.y) : undefined;
+      const title = badge?.name ?? tr`Parerat`;
+      fx.spawnText(p.x, p.y - 44, parried > 1 ? `${title} x${parried}` : title, badge?.color ?? '#fde047', 20);
     } else {
       fx.spawnText(p.x, p.y - 34, tr`Tiden saktar in`, '#fde047', 16);
     }

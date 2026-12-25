@@ -252,3 +252,7 @@ Twelve original edits from the game's ElevenLabs recordings share a single 42 Ki
 ## Timing cues on the rope and incoming shots
 
 The gel strand turns gold and gains a small star during the perfect release window. Its beads accelerate downhill along the rope, slow on a level strand and reverse with a short lag. Gold brackets highlight just the closest approaching projectile when Parry can send it back. The ability still reflects every nearby hostile shot. Tests cover direction changes at 30, 60 and 120 Hz, interpolated player positions, plasma limits, fever, scrap volleys, hijacking and the bridge.
+
+## Head Office, Hanging Jury and Dead Letter
+
+Three new discoveries in The Archive → Tricks. A perfect swing sets up a head bounce. Reflect a shot while swinging, then let that round land the killing blow for a two-stunt combination. Dead Letter folds the defeated creature into an envelope with a skull seal. Its eyes miss the post. Each new discovery grants one profile point in regular dives. No extra damage or change to competitive scoring. Tests cover a complete parry and kill, missed attempts, repeat credit, flight resets, dummies and daily dives.

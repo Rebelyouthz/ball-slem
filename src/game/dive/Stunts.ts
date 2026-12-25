@@ -12,6 +12,9 @@ export const stunts = [
   { id: 'shave', name: tr`Gratis frisyr`, goal: tr`Dasha nedåt inom en kroppslängd från sågtaket.`, color: '#ffac79', mood: 'wince' },
   { id: 'blade', name: tr`Returporto`, goal: tr`Volt-9 + Krokben + Orbitala sågar. Träffa på återvägen efter ett perfekt linsläpp.`, color: '#d3a7ff', mood: 'smug' },
   { id: 'pulse', name: tr`Hjärtstartare`, goal: tr`Hoppa på ett hjärtslag och landa på en fiende.`, color: '#ff93bf', mood: 'stars' },
+  { id: 'office', name: tr`Huvudkontoret`, goal: tr`Släpp den gyllene linan och studsa på ett huvud innan du landar, tar skada eller fäster en ny lina.`, color: '#fff090', mood: 'triumph' },
+  { id: 'jury', name: tr`Hängande jury`, goal: tr`Parera ett skott medan du svingar i linan.`, color: '#b5c5ff', mood: 'cool' },
+  { id: 'letter', name: tr`Dött brev`, goal: tr`Fäll en fiende med ett skott du parerat.`, color: '#ffacac', mood: 'evil' },
 ] as const;
 export type Stunt = typeof stunts[number]['id'];
 
@@ -43,6 +46,8 @@ export function stompStunts(sim: GameSimulation, target: object, x: number, y: n
     saveStore.saveSoon();
   }
   let badge;
+  if (air.goldenRelease) badge = awardStunt(sim, 'office', x, y);
+  air.goldenRelease = false;
   if (air.hooked === target && sim.time <= air.hookUntil) badge = awardStunt(sim, 'hook', x, y);
   if (air.wall) badge = awardStunt(sim, 'wall', x, y);
   if (air.pulse) badge = awardStunt(sim, 'pulse', x, y);

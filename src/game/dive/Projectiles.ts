@@ -1,4 +1,4 @@
-import { catchHit } from './Stunts';
+import { awardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -17,7 +17,7 @@ import { shootDevice } from '../boss/Devices';
 import { damageBoss } from '../boss/Fight';
 import { infect, softness, tickAmmo } from './Ammo';
 import { damagePlayer } from './Damage';
-import { killEnemy } from './Enemies';
+import { finishEnemy, killEnemy } from './Enemies';
 import { throwUp } from './HeadBounce';
 import { trick } from './Moves';
 import { smashWorldProp, tryCrackSecretWall } from './Props';
@@ -178,7 +178,17 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             );
           }
           infect(sim, e, pj.ammo, pj.dmg, pj.x, pj.y, hitAng);
-          if (e.hp <= 0) killEnemy(sim, e, false);
+          if (e.hp <= 0 && pj.reflected) {
+            finishEnemy(sim, e, false, 'letter', Math.hypot(pj.vx,pj.vy));
+            if (e.finish?.kind === 'letter') {
+              const badge = awardStunt(sim, 'letter', e.x, e.y);
+              if (badge) {
+                sim.player.mood = badge.mood;
+                sim.player.moodTimer = .75;
+                fx.spawnText(e.x,e.y-56,badge.name,badge.color,17);
+              }
+            }
+          } else if (e.hp <= 0) killEnemy(sim, e, false);
           if (pj.coffin && e.dead && e.r<=32 && e.elite==='none') {
             pj.coffin=false;
             pj.cargo={body:e,hit:new Set()};

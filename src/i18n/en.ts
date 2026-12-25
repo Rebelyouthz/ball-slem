@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Huvudkontoret": "Head Office",
+  "Släpp den gyllene linan och studsa på ett huvud innan du landar, tar skada eller fäster en ny lina.": "Release the golden rope and bounce on a head before landing, getting hit or latching on again.",
+  "Hängande jury": "Hanging Jury",
+  "Parera ett skott medan du svingar i linan.": "Reflect a shot while swinging on the rope.",
+  "Dött brev": "Dead Letter",
+  "Fäll en fiende med ett skott du parerat.": "Finish an enemy with a shot you reflected.",
   "Djupmärke": "Depth pin",
   "Bästa verifierade dyk · {0} m": "Verified best · {0} m",
   "Nå 1 m i en verifierad tävling.": "Reach 1 m in a verified dive.",
@@ -731,7 +737,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Bossen': 'The boss',
   'Utbrytning': 'Breakout',
   'Splitterstorm': 'Shrapnel storm',
-  'Parerat x{0}': 'Parried x{0}',
   'Parerat': 'Parried',
   'Tiden saktar in': 'Time slows down',
   'Slarvig landning': 'Sloppy landing',
