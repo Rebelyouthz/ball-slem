@@ -762,6 +762,8 @@ export class GameSimulation {
     s.stance = p.stance;
     s.stanceT = p.stanceT;
     s.farewell = this.farewell?.age;
+    s.cloneGrudge = !p.nova && p.mitosisTimer>0 && this.chains.muteUntil>this.time ?
+      1-(this.chains.muteUntil-this.time) : undefined;
     s.stanceDir = p.stanceDir;
     // Only while it is about the ground: reaching up, or down for the catch.
     s.reaching = p.judge > 0 || (!p.onGround && mustLand(this) && this.hands.up < 1) ? (this.hands.done || p.judge > 0 ? 2 : 1) : 0;

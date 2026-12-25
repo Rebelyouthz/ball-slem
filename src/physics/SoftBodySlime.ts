@@ -114,6 +114,7 @@ export interface SlimeRenderState {
   /** The hands are on the landing: 1 reaching up, 2 down for the ground. */
   reaching?: number;
   farewell?: number;
+  cloneGrudge?: number;
   /** A wall right beside Vex in the air. */
   touching?: number;
   /** Thrown by the line. */
@@ -152,6 +153,7 @@ export class SoftBodySlimeRenderer {
   private lastAim = 0;
   private aimIdle = 9;
   readonly face = new VexFace();
+  private readonly sitterFace = new VexFace();
   readonly pose = new VexPose();
   readonly free = new FreeHand();
   readonly idle = new IdleLife();
@@ -380,6 +382,10 @@ export class SoftBodySlimeRenderer {
     }
     const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, idle.mood);
     if (face.current !== mood && this === softSlime && sfx.isPlaying) sfx.react(mood, s.x);
+    if (s.cloneGrudge !== undefined) {
+      const age = s.cloneGrudge;
+      this.sitterFace.update(dt, age < .17 ? 'wince' : age < .67 ? 'grit' : 'weary', 0, -.85, 2);
+    }
     face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : 1);
   }
 
@@ -535,13 +541,18 @@ export class SoftBodySlimeRenderer {
     }
 
     // ---------------------------------------------------------------- Body
-    const { pose, face } = this;
+    const pose = this.pose;
+    const grudge = isClone ? s.cloneGrudge : undefined;
+    const face = grudge !== undefined ? this.sitterFace : this.face;
     ctx.save();
     if (isClone) ctx.globalAlpha = 0.78;
     else if (s.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0 && s.hurtAnim <= 0) ctx.globalAlpha = 0.58;
 
     ctx.translate(s.x, s.y);
-    if (isClone) ctx.scale(0.78, 0.78);
+    if (isClone) {
+      const squash = grudge === undefined ? 0 : .42*Math.exp(-10*grudge)*Math.cos(25*grudge);
+      ctx.scale(.78*(1+squash),.78/(1+squash));
+    }
 
     // Thruster exhaust when dashing
     if (s.dashTimer > 0 || s.meteorSlamActive) {

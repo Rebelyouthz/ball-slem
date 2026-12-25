@@ -39,16 +39,10 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
     watch(ctx, x, p.y - p.r - 9 + Math.sin(t * 5) * 2, left / freeSeconds(rpg.variant('v11')), left <= 1);
   }
   const gear=sim.gear;
-  const {blade,muteUntil}=sim.chains;
+  const {blade}=sim.chains;
   if (blade) drawSawBlade(ctx,blade.x,blade.y,16,t*23,'#63ffc8');
   drawDelivery(ctx,sim);
   drawEcho(ctx,sim);
-  if (p.mitosisTimer>0 && t<muteUntil) {
-    ctx.save();ctx.translate(p.cloneX+18,p.cloneY-28);ctx.rotate(-.18);
-    ctx.fillStyle='#feeac2';ctx.fillRect(0,-29,26,34);
-    ctx.fillStyle='#6d3027';for(let i=0;i<4;i++)ctx.fillRect(4,-23+5*i,i%2?17:12,2);
-    ctx.fillStyle='#de4f3a';ctx.fillRect(13,-6,9,7);ctx.restore();
-  }
   if (sim.stats.fit.barrel==='mod_hic' || slimeware.equipped.weapon==='wpn_coffin') {
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.aimAngle);
     for(let i=0;i<4;i++) {

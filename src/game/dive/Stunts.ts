@@ -20,6 +20,7 @@ export const stunts = [
   { id: 'letter', name: tr`Dött brev`, goal: tr`Fäll en fiende med ett skott du parerat.`, color: '#ffacac', mood: 'evil' },
   { id: 'grin', name: tr`Gapa stort`, goal: tr`Käftsmäll · Fånga löständerna i luften efter bettet, innan du landar eller fäster en ny lina.`, color: '#ff91a9', mood: 'cheeky' },
   { id: 'train', name: tr`Spöktåget`, goal: tr`Fäst linan i tre olika lyktor i schaktet. Släpp perfekt nära en fiende så spöktåget träffar.`, color: '#78ffdc', mood: 'evil' },
+  { id: 'sitter', name: tr`Betalt och klart`, goal: tr`Vårdnadstvist · Studsa på din klon och fånga den kastade räkningen innan du landar.`, color: '#ffc796', mood: 'phew' },
   { id: 'late', name: tr`Förseningsavgift`, goal: tr`Lånad framtid · Träffa en fiende med ekot efter att skottet passerat guldstrecket.`, color: '#ccb0ff', mood: 'smug' },
   { id: 'haul', name: tr`Stortrålarn`, goal: tr`Bläckfisk · Dra in två föremål med samma kast. De får nå dig efter släppet.`, color: '#62f5cc', mood: 'rich' },
   { id: 'twins', name: tr`Delad grav`, goal: tr`Efterskalv · Träffa två fiender med samma andra våg.`, color: '#ffac64', mood: 'evil' },
@@ -83,7 +84,7 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
     saveStore.save();
     bus.emit('slimeware:updated',undefined);
   }
-  const medal = id==='late' ? 'rel_chrono_re' : id==='train' ? 'pr_lantern' : blueprint || id==='grin' ? 'wet_chatter' : stuntCard(id) ? 'medal_' + id : undefined;
+  const medal = id==='sitter' ? 'wet_mitosis' : id==='late' ? 'rel_chrono_re' : id==='train' ? 'pr_lantern' : blueprint || id==='grin' ? 'wet_chatter' : stuntCard(id) ? 'medal_' + id : undefined;
   if (blueprint || target || (medal && first)) {
     bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first,medal,target,blueprint});
   }

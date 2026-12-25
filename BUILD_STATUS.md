@@ -430,3 +430,7 @@ Myco can now defer Death rattle on a rope takeover as well as a dash in a regula
 ## Borrowed Future and Late Fee
 
 Chrono-Zero's echo now winds up on a pocket watch. The guide shows the saved direction, gold range threshold and the time until firing. In ordinary dives hits use the first contact along the path and only the part of a step after 0.7s. Late Fee rewards hits beyond the gold mark. Checked at 30, 60 and 120 Hz, on a room change, on a miss and against two targets in reverse order.
+
+## Custody Battle and Paid in Full
+
+The sitter gets its own squash, wince, glare and weary expression while the player keeps control. A bouncing clone holds up a bill and throws it into the air. Catch it before landing for Paid in Full. Observed the delivery and stamped receipt in the game renderer. Tests cover no XP, plasma or gems, the full firing penalty, one credit, ground contact and Nova.

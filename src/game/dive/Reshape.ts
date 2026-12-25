@@ -62,6 +62,7 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
     for (const s of pl.spots) s.rx *= k;
     for (const i of pl.icicles) i.rx *= k;
   }
+  if (sim.chains.bill) shift(sim.chains.bill);
   if (sim.chains.ghost) shift(sim.chains.ghost);
   if (sim.chains.runner) shift(sim.chains.runner);
   if (sim.wheel) {

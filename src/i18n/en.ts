@@ -1,5 +1,9 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Betalt och klart": "Paid in Full",
+  "Vårdnadstvist · Studsa på din klon och fånga den kastade räkningen innan du landar.": "Custody Battle · Bounce on your clone and catch the flying bill before you land.",
+  "Barnvakt": "Sitter",
+  "Betald": "Paid",
   "Förseningsavgift": "Late Fee",
   "Lånad framtid · Träffa en fiende med ekot efter att skottet passerat guldstrecket.": "Borrowed Future · Hit an enemy with the echo after the shot passes the gold mark.",
   "Eko missade": "Echo missed",

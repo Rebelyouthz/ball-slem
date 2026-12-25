@@ -209,3 +209,40 @@ it('does not count builds at home, in the lab intro or during challenges', () =>
   }
   expect(saveStore.data.wild).toBeUndefined();
 });
+
+function bounceOnClone() {
+  rpg.unlockedSkills.add('e6');
+  sim.stats.sw.wetwareKind='mitosis';
+  Object.assign(sim.player,{x:300,y:480,cloneX:300,cloneY:510,vy:350,onGround:false,mitosisTimer:3,nova:false});
+  sim.chains.babysitter=true;
+  sim.chains.bounce(sim);
+}
+
+it('only stamps a released bill once and keeps the full firing penalty',()=>{
+  const {chains:c,player:p}=sim;
+  const before=[rpg.xp,rpg.plasma,rpg.gems];
+  bounceOnClone();
+  p.x=c.bill!.x; p.y=c.bill!.y;
+  c.update(sim,.2);
+  expect(sim.stuntLog.sitter).toBeUndefined();
+  p.x=40;
+  for(let i=0;i<24;i++)c.update(sim,1/120);
+  p.x=c.bill!.x; p.y=c.bill!.y;
+  for(let i=0;i<65;i++)c.update(sim,1/120);
+  expect(sim.stuntLog.sitter?.count).toBe(1);
+  expect(c.bill).toBeUndefined();
+  expect(c.muteUntil).toBe(sim.time+1);
+  expect([rpg.xp,rpg.plasma,rpg.gems]).toEqual(before);
+});
+
+it('cancels the unpaid bill on landing and never asks Nova for a receipt',()=>{
+  bounceOnClone();
+  sim.player.onGround=true;
+  sim.chains.update(sim,.01);
+  expect(sim.chains.bill).toBeUndefined();
+  Object.assign(sim.player,{onGround:false,nova:true,vy:350});
+  sim.chains.babysitter=true;
+  sim.chains.bounce(sim);
+  expect(sim.chains.bill).toBeUndefined();
+  expect(sim.player.vy).toBe(350);
+});

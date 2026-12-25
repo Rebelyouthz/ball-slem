@@ -1,3 +1,4 @@
+import { drawBill } from './Bill';
 import { exitCue } from './Delivery';
 import { drawSnap } from './PairFx';
 import { drawLooseEye } from './vex/LooseEyeArt';
@@ -503,6 +504,7 @@ export class WorldRenderer {
       state.x = rx;
       state.y = ry;
     }
+    if (sim.chains.bill) drawBill(ctx, sim);
     if (p.hijackTimer > 0) {
       drawGlow(ctx, RED, rx, ry, 64, 0.5);
       this.creatures.ride(ctx, rx, ry, p.facing, Math.abs(p.vx) > 30 ? rx * 0.13 : 0);

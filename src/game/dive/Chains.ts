@@ -31,6 +31,7 @@ export const deliveryTime = 4 * strideTime;
 export const deliveryX = (x:number, side:number, elapsed = 0) => inside(x + side * 260 * (deliveryTime - elapsed));
 
 export class Chains {
+  bill?: {x:number; y:number; side:number; age:number; paid:number; room:GameSimulation['side']};
   babysitter = false;
   muteUntil = 0;
   acidHeld = false;
@@ -48,12 +49,19 @@ export class Chains {
     discoverBuild(sim, 'custody');
     this.babysitter=false;
     this.muteUntil=sim.time+1;
+    if (eligible(sim)) {
+      const side = p.cloneX > SHAFT_R - 145 ? -1 : p.cloneX < SHAFT_L + 145 ? 1 : (p.facing || 1);
+      this.bill={x:p.cloneX+side*25,y:p.cloneY-26,side,age:0,paid:0,room:sim.side};
+      sfx.playSquish(.8,.21,p.cloneX);
+      sfx.react('wince',p.cloneX);
+      fx.spawnParticles(p.cloneX,p.cloneY-7,10,'#98ffe6',193,3,480);
+    }
     p.cloneVy=310;
     p.meteorSlamActive=false;
     throwUp(sim,sim.stats.jumpVel);
     feel(sim,'cheeky',.5);
     fx.spawnShockwave(p.cloneX,p.cloneY,'#96fedd',64);
-    fx.spawnText(p.cloneX,p.cloneY+40,tr`Vårdnadstvist`,'#dca1ff',18);
+    fx.spawnText(p.cloneX,p.cloneY+102,tr`Vårdnadstvist`,'#dca1ff',18);
   }
 
   arm(sim?: GameSimulation) {
@@ -137,7 +145,45 @@ export class Chains {
     }
   }
 
+  private passBill(sim:GameSimulation,dt:number) {
+    const bill = this.bill;
+    if (!bill) return;
+    const p = sim.player;
+    if (bill.room !== sim.side || sim.burst || !eligible(sim)) { this.bill = undefined; return; }
+    bill.y -= sim.scrolled;
+    if (bill.paid > 0) {
+      bill.paid -= dt;
+      if (bill.paid <= 0) this.bill = undefined;
+      return;
+    }
+    const before = bill.age;
+    bill.age += dt;
+    if (p.onGround || bill.age >= 1.65) { this.bill = undefined; return; }
+    if (bill.age < .22) {
+      if (p.mitosisTimer>0) {
+        bill.x=p.cloneX+bill.side*25;
+        bill.y=p.cloneY-26;
+      }
+      return;
+    }
+    if (before < .22) sfx.playTear(bill.x);
+    // Initial kick, then air drag and a fluttering descent.
+    const t = bill.age-.22;
+    const step = Math.min(t,dt);
+    bill.x = inside(bill.x + bill.side * (268*Math.exp(-3.2*t)+34*Math.sin(13*t))*step);
+    bill.y += (115-500*Math.exp(-3.4*t))*step;
+    if (t < .08 || Math.hypot(p.x-bill.x,p.y-bill.y)>p.r+15) return;
+    bill.paid = .48;
+    const stunt = awardStunt(sim,'sitter',bill.x,bill.y);
+    if (stunt) {
+      sfx.playCoin(1,1.14);
+      feel(sim,'phew',.5);
+      fx.spawnText(bill.x,bill.y-48,stunt.name,stunt.color,17);
+    }
+  }
+
   update(sim:GameSimulation,dt:number) {
+    this.passBill(sim,dt);
     this.bounce(sim);
     const p=sim.player,b=this.blade,r=this.runner,g=this.ghost;
     if (b) {
