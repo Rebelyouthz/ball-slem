@@ -1,0 +1,88 @@
+import { sfx } from '../../audio/AudioEngine';
+import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
+import { chosen, letters } from '../../rpg/Letters';
+import { completeScene, scenes, type Scene } from '../../rpg/Scenes';
+import { radio } from '../../rpg/Story';
+import type { GameSimulation } from '../GameSimulation';
+import type { Tunnel } from './Tunnel';
+export const BEAT=1.25;
+export const NEAR=.13;
+
+export interface SceneRun {
+  id: Scene; pick: number; pads:number[]; hits:number[]; struck:number[]; done:boolean;
+  grounded:boolean; clock:number; still:number; last:number; finishedAt:number;
+}
+
+export function startScene(id:Scene):SceneRun {
+  const pick=chosen(id)?.pick??0;
+  const pads=id==='tale_weight'?[406,696,986]:id==='tale_echo'?(pick?[652]:[426,808]):[];
+  radio(letters[id].who,scenes[id].tips[pick],6);
+  return {id,pick,pads,hits:[],struck:[],done:false,grounded:true,clock:0,still:0,last:-1,finishedAt:0};
+}
+
+function solved(sim:GameSimulation,s:SceneRun) {
+  const reply=completeScene(s.id,s.pick);
+  s.done=true;
+  s.finishedAt=s.clock;
+  const p=sim.player;
+  sfx.playSkillUnlock();
+  fx.spawnParticles(p.x,p.y,25,scenes[s.id].color,210,4,410);
+  p.mood=s.id==='tale_echo' && s.pick?'doze':'triumph';
+  p.moodTimer=1.6;
+  if (reply) {
+    radio(letters[s.id].who,reply,6);
+    sim.mail=tr`Scenen är klar · Brev från Randen`;
+  }
+}
+
+/** The first full beat belongs to the one who chose to start. */
+export function myBeat(s:SceneRun,beat:number) {
+  return beat>0 && beat%2!==s.pick;
+}
+export function answerBeat(sim:GameSimulation,s:SceneRun) {
+  const beat=Math.round(s.clock/BEAT);
+  if (s.done || !myBeat(s,beat) || beat===s.last || Math.abs(s.clock-beat*BEAT)>NEAR) return false;
+  s.last=beat;
+  s.hits.push(beat);
+  sfx.playRune(7,sim.player.x);
+  return true;
+}
+
+export function playScene(sim:GameSimulation,t:Tunnel,dt:number) {
+  const s=t.scene!;
+  const prev=s.clock;
+  s.clock+=dt;
+  if (s.done) return;
+  const p=sim.player;
+  if (s.id==='tale_answer') {
+    const beat=Math.floor(s.clock/BEAT);
+    if (beat>Math.floor(prev/BEAT) && !myBeat(s,beat)) {
+      sfx.playRune(3,p.x+90);
+      if (s.hits.length>=2) solved(sim,s);
+    }
+    return;
+  }
+  const landed=p.onGround && !s.grounded;
+  s.grounded=p.onGround;
+  const x=p.x+t.gone;
+  const nap=s.id==='tale_echo' && s.pick===1;
+  const index=s.pads.findIndex(at=>Math.abs(x-at)<(nap?130:88));
+  if (!p.onGround || index<0 || Math.abs(t.floor-p.y-p.r)>5) {
+    s.still=0;
+    return;
+  }
+  if (nap) {
+    s.still=Math.abs(p.vx)<8?s.still+dt:0;
+    if (s.still<1.6) return;
+  } else if (!landed) return;
+  if (s.hits.includes(index)) return;
+  s.hits.push(index);
+  s.struck[index]=s.clock;
+  const color=scenes[s.id].color;
+  fx.spawnShockwave(p.x,t.floor,color,92,.35);
+  fx.spawnText(p.x,t.floor-70,`${s.hits.length}/${s.pads.length}`,color,21);
+  if (s.id==='tale_weight' && s.pick===0) sfx.playSquish(.7,.5,p.x);
+  else sfx.playRune(index*3,p.x);
+  if (s.hits.length===s.pads.length) solved(sim,s);
+}

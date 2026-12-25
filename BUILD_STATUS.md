@@ -66,3 +66,9 @@ Svara på Två kapslar i Brev från Randen och gå genom den lila dörren i ett 
 Spara 18 syraskada genom att hålla ned med Frätande sporsäck, Dödsrossel och Gravtal. Den gröna ringen räknar ner sex sekunder. Ett stamp mot golv, fiende eller boss tömmer urnan en gång. Bossar tar 9. Håll utkik efter prästen.
 
 Dag 7 visar förbättringar som blir möjliga med varje bonus. Valet ger resurserna utan att spendera dem. När alla sju kistorna öppnats syns märket Sju liv senare bland Troféer. Missade dagar raderar inga kistor.
+
+## Spelbara brev
+
+När du svarat på Spraks eko, Byns tyngd eller Två svar kan du välja Spela scenen under Uppdrag → Brev från Randen. Nästa lediga sidogång får en stjärna i ett vanligt dyk. Huvuduppdraget har förtur. Du kan gå tillbaka i rummet, lämna åt höger och prova igen senare. I Spraks eko avgör svaret om du ska landa på två isplattor eller spela död. I Byns tyngd landar du på tre olika rötter. I Två svar turas du om med Nova. Hoppa två gånger på dina gröna slag. Varje slag ger en chans inom 130 ms åt vardera hållet.
+
+Scenen är ett andra sätt att slutföra brevet. Den ursprungliga kistan kan hämtas en gång. Gamla avslutade brev går att spela om. Dagens dyk och Djupjakten har inga sådana dörrar.

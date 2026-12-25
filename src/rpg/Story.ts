@@ -9,6 +9,7 @@ import { CHATS, INTRO, Line, NOT_YET, PEOPLE, Speaker, STORY, StoryStep, WAKE } 
 export interface StorySave {
   /** Steps done. */
   step: number;
+  stage?: import('./Scenes').StageBooking;
   cinema?: import('./Nova').Cinema;
   decisions?: Record<string,import('./Letters').Decision>;
   /** Talks at home that have been held. */

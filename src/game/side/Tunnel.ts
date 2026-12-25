@@ -57,6 +57,7 @@ export interface Prize {
 
 /** A level that runs sideways through the rock. */
 export interface Tunnel {
+  scene?: import('./Scene').SceneRun;
   take?: import('./Nova').Take;
   door: Door;
   shelf: Shelf;

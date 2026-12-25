@@ -1,3 +1,4 @@
+import { bookedScene, bookScene, scenes, isScene } from '../../../rpg/Scenes';
 import { nextFilm, scripts, requestFilm } from '../../../rpg/Nova';
 import { filmPortrait } from '../../Portraits';
 import { day, goals, swapGoal } from '../../../rpg/Profile';
@@ -120,6 +121,9 @@ export class QuestsView extends LabView {
           <p>${path?.complete ? path.reply : letter.ask}</p>
           ${path ? `<b style="color:${who.color}">${path.label} · ${path.complete?tr`Färdigt`:path.progress+'/'+path.target}</b>
             ${path.complete?'':`<p>${path.goal}</p>${meter(path.progress/path.target)}`}` : ''}
+          ${path && isScene(q.id)?`<p>${scenes[q.id].tips[path.pick]}</p>
+            <button class="btn${bookedScene()===q.id?' btn--go':''}" data-nav="scene-${q.id}" data-act="scene" data-arg="${q.id}">${bookedScene()===q.id?tr`★ Vald · avboka`:saveStore.data.story.stage?.finished?.[q.id]?tr`Spela scenen igen`:tr`Spela scenen`}</button>
+            ${bookedScene()===q.id?`<p>${tr`Följ stjärnan i nästa vanliga dyk. Du kan gå tillbaka i rummet eller lämna genom utgången.`}</p>`:''}`:''}
           ${q.id==='tale_twins' && path?this.studio():''}
           ${path?.complete?'':letter.options.map((o,i)=>path?.pick===i?'':`<button class="btn" data-act="letter" data-nav="letter-${q.id}-${i}" data-arg="${q.id}.${i}">${path?tr`Byt väg`:tr`Svara`} · ${o.label}</button>`).join('')}
         </div></article>`;
@@ -127,6 +131,11 @@ export class QuestsView extends LabView {
   }
 
   act(act: string, arg: string): void {
+    if (act==='scene' && isScene(arg)) {
+      bookScene(arg);
+      this.refresh();
+      return;
+    }
     if (act==='film') {
       requestFilm(arg==='1'?1:0);
       this.refresh();

@@ -28,6 +28,7 @@ export function nextFilm(): Route | undefined {
 export function requestFilm(route:Route) {
   const s=saveStore.data.story;
   if (!s.decisions?.tale_twins || (route!==0 && route!==1)) return;
+  if (s.stage) delete s.stage.next;
   (s.cinema??={films:{}}).queue=route;
   saveStore.save();
 }

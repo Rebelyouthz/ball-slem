@@ -1,0 +1,88 @@
+import { wipeDisk } from '../tools/balance/browser';
+import { beforeEach,expect,it } from 'vitest';
+import { GameSimulation } from '../src/game/GameSimulation';
+import { newSave,saveStore } from '../src/rpg/SaveStore';
+import { buildRoom } from '../src/game/rooms/Rooms';
+import { startPassage,updatePassage,slide } from '../src/game/side/Run';
+import { BEAT,playScene } from '../src/game/side/Scene';
+import { beatLift } from '../src/game/dive/Heartbeat';
+import { bookScene,bookedScene,type Scene } from '../src/rpg/Scenes';
+import { chosen } from '../src/rpg/Letters';
+
+let sim:GameSimulation;
+beforeEach(()=>{
+  wipeDisk();
+  saveStore.data=newSave();
+  sim=new GameSimulation();
+  sim.startRun('stage');
+  sim.storyAt=Infinity;
+  sim.rooms.nextAt=0;
+  sim.nextCheckpointDepth=1000;
+  sim.passage=null;
+});
+
+function enter(id:Scene,pick:0|1=0){
+  saveStore.data.story.decisions={[id]:{pick,progress:0}};
+  bookScene(id);
+  buildRoom(sim,1200);
+  const door=sim.rooms.doors.at(-1)!;
+  expect(door.scene).toBe(id);
+  startPassage(sim,door,'in');
+  updatePassage(sim,.4);
+  return sim.side!;
+}
+
+it('registers landings once per root, including after scrolling backwards',()=>{
+  const t=enter('tale_weight');
+  const p=sim.player;
+  const gold=saveStore.data.gold;
+  for(const x of [986,696,696,406]){
+    slide(sim,t,x-260-t.gone);
+    p.x=260;p.y=t.floor-p.r;
+    p.onGround=false;playScene(sim,t,.1);
+    p.onGround=true;playScene(sim,t,.1);
+  }
+  expect(t.scene?.hits).toEqual([2,1,0]);
+  expect(t.scene?.done).toBe(true);
+  expect(bookedScene()).toBeUndefined();
+  saveStore.load();
+  expect(saveStore.data.story.stage?.finished?.tale_weight).toBe(true);
+  expect(chosen('tale_weight')?.complete).toBe(true);
+  expect(saveStore.data.gold).toBe(gold);
+});
+it('requires a continuous nap on the ice',()=>{
+  const t=enter('tale_echo',1);
+  Object.assign(sim.player,{x:652,y:t.floor-sim.player.r,onGround:true,vx:0});
+  playScene(sim,t,1.3);
+  sim.player.vx=50;playScene(sim,t,.2);
+  sim.player.vx=0;playScene(sim,t,.6);
+  expect(t.scene?.done).toBe(false);
+  playScene(sim,t,1.1);
+  expect(t.scene?.done).toBe(true);
+});
+for (const pick of [0,1] as const) it('alternates with Nova and counts each beat only once '+pick,()=>{
+  const t=enter('tale_answer',pick);
+  const s=t.scene!;
+  for(const beat of [pick+1,pick+3]){
+    s.clock=beat*BEAT-.15;
+    expect(beatLift(sim)).toBe(1);
+    s.clock+=.1;
+    expect(beatLift(sim)).toBe(1.17);
+    expect(beatLift(sim)).toBe(1);
+    s.clock+=BEAT;
+    expect(beatLift(sim)).toBe(1);
+    playScene(sim,t,.1);
+  }
+  expect(s.done).toBe(true);
+});
+it('cancels the booking, keeps it out of the daily run and makes a missed door retryable',()=>{
+  saveStore.data.story.decisions={tale_echo:{pick:1,progress:0}};
+  bookScene('tale_echo');bookScene('tale_echo');
+  expect(bookedScene()).toBeUndefined();
+  bookScene('tale_echo');
+  sim.isDailyRun=true;
+  sim.rooms.bag=['door'];
+  buildRoom(sim,1200);
+  expect(sim.rooms.doors.at(-1)?.scene).toBeUndefined();
+  expect(bookedScene()).toBe('tale_echo');
+});

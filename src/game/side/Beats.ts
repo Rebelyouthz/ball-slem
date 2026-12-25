@@ -1,3 +1,4 @@
+import { startScene } from './Scene';
 import { ledges } from './Nova';
 import type { SeededRNG } from '../../core/SeededRNG';
 import type { DifficultyId } from '../../rpg/catalog/Difficulty';
@@ -258,6 +259,14 @@ const BUILD: Record<Beat, (m: Mason) => void> = {
 /** Builds all of it, from the door Vex comes through to the one at the other end. */
 export function buildTunnel(sim: GameSimulation, t: Tunnel, beats: readonly Beat[], depth: number, diff: DifficultyId): void {
   const m = new Mason(sim, t, sim.rng, depth, diff);
+  if (t.door.scene) {
+    t.scene=startScene(t.door.scene);
+    t.calm=true;
+    m.ground(2900);
+    t.exitX=t.length=1590;
+    t.prize.x=1290;
+    return;
+  }
   if (t.door.film!==undefined) {
     t.take={done:false,perfect:false,miss:false,swing:false};
     t.calm=true;

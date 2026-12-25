@@ -1,3 +1,5 @@
+import { paintScene } from './StageArt';
+import { scenes } from '../../rpg/Scenes';
 import { balloon, ledges, pendulum, stop } from '../../game/side/Nova';
 import { H, SHAFT_L, SHAFT_R, UPRIGHT, W, ZONES } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
@@ -75,6 +77,7 @@ export class TunnelArt {
     for (const pit of t.pits) if (pit.x < W + 60) this.pit(ctx, t, pit, time);
     this.roof(ctx, t, zone);
     this.ground(ctx, t, zone);
+    if (t.scene) paintScene(ctx,t);
     if (t.take) this.film(ctx,t,sim.time);
     this.ending(ctx, t, zone, sim.player.x, time);
   }
@@ -610,7 +613,7 @@ export class TunnelArt {
       if (y < -40 || y > H + 220) continue;
       const x = doorX(d);
       const gold = !!d.item && !d.used;
-      const col = d.film!==undefined ? '#d790ff' : gold ? '#ffd97a' : '#ffb35c';
+      const col = d.scene ? scenes[d.scene].color : d.film!==undefined ? '#d790ff' : gold ? '#ffd97a' : '#ffb35c';
       drawGlow(ctx, '#000000', x, y + 2, 80, 0.8, 10);
       drawGlow(ctx, col, x, y - 66, gold ? 150 : 110, d.used ? 0.12 : 0.34 + 0.1 * sin(time * 3));
       drawStanding(ctx, 'sd_door', DOOR * 0.86, x, y + 3);
@@ -639,6 +642,16 @@ export class TunnelArt {
       }
       const bob = sin(time * 3) * 2;
       this.wayIn(ctx, d, x, col, time);
+      if (d.scene) {
+        ctx.save();ctx.translate(x,y-72+bob);
+        ctx.beginPath();
+        for (let k=0;k<10;k++){
+          const a=k*PI/5-PI/2,r=k%2?11:25;
+          ctx.lineTo(cos(a)*r,sin(a)*r);
+        }
+        ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#182038';ctx.lineWidth=3;ctx.stroke();
+        ctx.restore();
+      }
       if (gold) drawStamp(ctx, d.item as WorldPicture, 42, x, y - 60 + bob * 1.6);
       // The button on the screen says the same thing.
       if (d === near) continue;
@@ -650,7 +663,7 @@ export class TunnelArt {
       ctx.lineWidth = 6;
       ctx.strokeStyle = 'rgba(4,8,11,0.9)';
       ctx.strokeText(d.name, tx, y - DOOR * 0.86 - 10 + bob);
-      ctx.fillStyle = d.film!==undefined ? '#efc3ff' : gold ? '#ffe7ad' : '#ffd9a8';
+      ctx.fillStyle = d.scene ? col : d.film!==undefined ? '#efc3ff' : gold ? '#ffe7ad' : '#ffd9a8';
       ctx.fillText(d.name, tx, y - DOOR * 0.86 - 10 + bob);
     }
   }

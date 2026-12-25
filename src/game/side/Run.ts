@@ -1,3 +1,4 @@
+import { playScene } from './Scene';
 import { playTake } from './Nova';
 import { sfx } from '../../audio/AudioEngine';
 import { H, openWalls, W } from '../../core/Constants';
@@ -143,6 +144,13 @@ export function scrollTunnel(sim: GameSimulation, t: Tunnel, dt: number, worldSc
   // While it is calm the picture only follows, and never past the door.
   const waiting = t.pits.some((o) => o.wait && o.x - p.x < 320 && o.x + o.w > p.x);
   const pace = t.grace > 0 || calm ? 0 : Math.min(waiting ? 84 : Infinity, sawPace(sim.depth) * hurry(sim));
+  // Story stages are safe to explore in either direction, including on narrow screens.
+  if ((t.scene || t.take) && p.x < W*.26 && t.gone>0) {
+    const back=Math.min(t.gone,(W*.26-p.x)*dt*8);
+    t.slid=-back;
+    slide(sim,t,-back);
+    return;
+  }
   const ahead = Math.max(0, p.x - lead()) * 7;
   const room = Math.max(0, t.exitX - W * 0.74);
   const step = Math.min(calm ? room : Infinity, Math.max(pace * worldScale, ahead) * dt);
@@ -194,6 +202,7 @@ export function slide(sim: GameSimulation, t: Tunnel, step: number): void {
   fx.scrollAll(0, step);
   slime.scroll(0, step);
 
+  if (t.take || t.scene) return;
   while (t.pits.length && t.pits[0].x + t.pits[0].w < -80) t.pits.shift();
   prune(sim.platforms, (o) => o === t.roofRock || o.x + o.w > -120);
   prune(sim.enemies, inView);
@@ -240,6 +249,7 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
     p.vx = Math.min(0, -p.vx * 0.32);
   }
 
+  if (t.scene) playScene(sim,t,dt);
   if (t.take) playTake(sim,t);
   updatePrize(sim, t, dt);
   // Nobody runs out in the middle of being thanked.

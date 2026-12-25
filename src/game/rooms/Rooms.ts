@@ -1,3 +1,4 @@
+import { bookedScene, scenes } from '../../rpg/Scenes';
 import { nextFilm, scripts } from '../../rpg/Nova';
 import { DEPTH_LINE, zoneAt, ZONES } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -29,6 +30,7 @@ export interface Rooms {
   fallAt: number;
   /** Depth of the next one. */
   nextAt: number;
+  bonusAt?: number;
   /** What is left of this round. */
   bag: Kind[];
 }
@@ -65,16 +67,27 @@ export function buildRoom(sim: GameSimulation, y: number): number | null {
     return buildWaterfall(sim, rng, y, depth, saveStore.data.difficulty || 'standard');
   }
   if (!rooms.bag.length) rooms.bag = shuffled(sim);
-  const film = !step && !sim.isDailyRun && !sim.race && !rooms.doors.some(d=>d.film!==undefined)
-    ? nextFilm() : undefined;
-  const kind = step || film!==undefined ? 'door' : rooms.bag[0];
+  const available=depth>=(rooms.bonusAt??0) && !step && !sim.isDailyRun && !sim.race && !rooms.doors.some(d=>d.film!==undefined || d.scene);
+  const scene=available?bookedScene():undefined;
+  const film=available && !scene?nextFilm():undefined;
+  const kind = step || scene || film!==undefined ? 'door' : rooms.bag[0];
   const stop = stopAhead(sim);
   // The stop is measured where Vex is, but it clears everything below the screen.
   if (stop - depth < LENGTH[kind] + 14 && stop > sim.depth) return null;
   if (step) sim.storyAt = depth + AGAIN;
-  else if (film===undefined) rooms.bag.shift();
+  else if (!scene && film===undefined) rooms.bag.shift();
   rooms.nextAt = depth + LENGTH[kind] + rng.range(34, 60);
   const diff = saveStore.data.difficulty || 'standard';
+  if (scene || film!==undefined) rooms.bonusAt=depth+AGAIN;
+  if (scene) {
+    const bottom=buildDoor(sim,rng,y,depth,diff);
+    const door=rooms.doors[rooms.doors.length-1];
+    door.name=scenes[scene].title;
+    door.scene=scene;
+    door.beats=[];
+    radio('kaelen',tr`${door.name} · Leta efter stjärnan över dörren.`);
+    return bottom;
+  }
   if (film!==undefined) {
     const bottom=buildDoor(sim,rng,y,depth,diff);
     const door=rooms.doors[rooms.doors.length-1];
