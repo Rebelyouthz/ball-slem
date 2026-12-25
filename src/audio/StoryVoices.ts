@@ -1,20 +1,51 @@
-import {lang,tr} from '../i18n';
-import { INTRO,STORY,type Line } from '../rpg/catalog/Story';
+import { lang, tr } from '../i18n';
+import { INTRO, STORY, type Line } from '../rpg/catalog/Story';
 import type { StorySave } from '../rpg/Story';
 import { timings } from './Timings';
 
-// Append new recordings at the end. IDs are shared across languages, timing is local to each take.
-export const scenes = [
-  { title:tr`Välkommen till Randen`, lines:INTRO, unlocked:()=>true },
-  ...STORY.slice(0,2).flatMap((step,i)=>[
-    { title:step.title, lines:step.found, unlocked:(d:StorySave)=>d.step>i },
-    { title:i?tr`Tillbaka vid ässjan`:tr`En arm kort`, lines:step.home, unlocked:(d:StorySave)=>d.told.includes(step.id) },
-    { title:i?tr`Slipstenen`:tr`Första stygnet`, lines:step.built!, unlocked:(d:StorySave)=>d.told.includes(step.id+'+') },
-  ])
+// Recording IDs are permanent. Adding dialogue in a later chapter must not move existing takes.
+const chapters = [
+  { id: 'key', first: 6, home: tr`En arm kort`, built: tr`Första stygnet` },
+  { id: 'smith', first: 13, home: tr`Tillbaka vid ässjan`, built: tr`Slipstenen` },
+  { id: 'radio', first: 21, home: tr`Smaken av grus`, built: tr`Tolv dagar kvar` },
+  { id: 'engineer', first: 30, home: tr`Hämta en stol`, built: tr`Något i kapseln` },
 ];
-const recordings = scenes.flatMap(s=>s.lines);
-export function recording(line:Line) {
-  const index=recordings.findIndex(([who,text])=>line[0]===who && line[1]===text);
-  if(index<0)return null;
-  return {name:`talk${index}` as const,marks:timings[lang][index]};
+
+interface Scene {
+  title: string;
+  chapter: number;
+  first: number;
+  lines: readonly Line[];
+  unlocked(save: StorySave): boolean;
+}
+
+export const scenes: Scene[] = [
+  { title: tr`Välkommen till Randen`, chapter: 0, first: 0, lines: INTRO, unlocked: () => true },
+];
+for (const part of chapters) {
+  if (part.first >= timings[lang].length) continue;
+  const i = STORY.findIndex(s => s.id === part.id);
+  const step = STORY[i];
+  const chapter = i + 1;
+  const first = part.first;
+  scenes.push(
+    { title: step.title, first, chapter, lines: step.found, unlocked: d => d.step > i },
+    { title: part.home, first: first + step.found.length, chapter, lines: step.home, unlocked: d => d.told.includes(step.id) },
+  );
+  if (step.built && part.built) {
+    scenes.push({
+      title: part.built, first: first + step.found.length + step.home.length, chapter,
+      lines: step.built, unlocked: d => d.told.includes(step.id + '+'),
+    });
+  }
+}
+
+const takes = new Map<Line, number>();
+for (const scene of scenes) scene.lines.forEach((line, i) => takes.set(line, scene.first + i));
+
+export function recording(line: Line) {
+  const index = takes.get(line);
+  if (index === undefined) return null;
+  const marks = timings[lang][index];
+  return marks ? { name: `talk${index}` as const, marks } : null;
 }

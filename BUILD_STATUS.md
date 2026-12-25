@@ -116,3 +116,7 @@ In Settings, choose Practise. Drag the green stick, move the left stick or use W
 ## English trailers
 
 [Main trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) and [portrait finisher reel](https://rebelyouthz.github.io/ball-slem/finishers.mp4) use staged in-engine captures. The main trailer includes two recorded lines from the introduction. Gameplay does not download the videos. The previous Swedish versions remain available via README.sv.md.
+
+## The mast and the refinery
+
+Static and Lye join the voiced English cast. The Archive now offers thirteen English scenes, including the rescues and both stages of the return home. A saved game that already cleared these chapters can replay the recordings immediately. The Swedish version keeps its seven recorded scenes and uses text for the remaining ones.

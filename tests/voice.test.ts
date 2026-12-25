@@ -10,7 +10,7 @@ import { newStory } from '../src/rpg/Story';
 it('keeps recordings in step with the English subtitles and both language packs', () => {
   const script = scenes.flatMap(s => s.lines);
   const ids = new Set<string>();
-  expect(script).toHaveLength(21);
+  expect(script).toHaveLength(40);
   expect(recording(['vex', 'Unrecorded'])).toBeNull();
   script.forEach((line, i) => {
     const clip = recording(line)!;
@@ -20,13 +20,14 @@ it('keeps recordings in step with the English subtitles and both language packs'
   for (const lang of ['en', 'sv'] as const) {
     const dir = `public/audio/lines/${lang}`;
     const {lines} = JSON.parse(readFileSync(dir+'/credits.json','utf8'));
-    for (const name of [...Object.keys(feedback), 'up', 'down', ...script.map((_, i) => 'talk'+i)]) {
+    const count = lang === 'en' ? script.length : 21;
+    for (const name of [...Object.keys(feedback), 'up', 'down', ...script.slice(0, count).map((_, i) => 'talk'+i)]) {
       expect(readFileSync(`${dir}/${name}.mp3`).length).toBeGreaterThan(800);
       expect(lines[name].seconds).toBeGreaterThan(0.15);
       expect(ids.has(lines[name].generation_id)).toBe(false);
       ids.add(lines[name].generation_id);
     }
-    expect(timings[lang]).toHaveLength(script.length);
+    expect(timings[lang]).toHaveLength(count);
     for (const marks of timings[lang]) {
       expect(marks[0]).toBe(0);
       expect(marks.every((n,i) => n < 1000 && (!i || n >= marks[i-1]))).toBe(true);
@@ -36,11 +37,20 @@ it('keeps recordings in step with the English subtitles and both language packs'
 
 it('reveals only the introduction and scenes reached in this save', () => {
   const story = newStory();
-  const unlocked = () => scenes.map(s=>s.unlocked(story));
-  expect(unlocked()).toEqual([true,false,false,false,false,false,false]);
+  const unlocked = () => scenes.filter(s => s.unlocked(story)).map(s => s.first);
+  expect(unlocked()).toEqual([0]);
   story.step=1;
   story.told.push('key');
-  expect(unlocked()).toEqual([true,true,true,false,false,false,false]);
+  expect(unlocked()).toEqual([0,6,8]);
   story.told.push('key+');
-  expect(unlocked()[3]).toBe(true);
+  expect(unlocked()).toEqual([0,6,8,10]);
+  story.step = 3;
+  expect(unlocked()).toContain(21);
+  expect(unlocked()).not.toContain(24);
+  story.told.push('radio');
+  expect(unlocked()).toContain(24);
+  expect(unlocked()).not.toContain(27);
+  story.told.push('radio+');
+  expect(unlocked()).toContain(27);
+  expect(unlocked()).not.toContain(30);
 });
