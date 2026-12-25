@@ -1,3 +1,4 @@
+import { kickMs } from '../../rpg/Variants';
 import { eligible } from './Stunts';
 import { post } from './Letters';
 import { beatLift } from './Heartbeat';
@@ -309,7 +310,14 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.meteorSlamActive = false;
     impulseSquish(sim, 0.7, 1.4);
     p.facing = -wDir;
-    sim.tricks.flight.wall = true;
+    const flight = sim.tricks.flight;
+    flight.wall = true;
+    if (p.dashCdTimer > 0 && !flight.kickRefunded && rpg.hasSkill('k10')) {
+      flight.kickRefunded = true;
+      p.dashCdTimer = Math.max(0, p.dashCdTimer - kickMs(rpg.variant('k10')) / 1000);
+      fx.spawnShockwave(p.x + wDir * p.r, p.y, '#38e8ff', 54);
+      fx.spawnParticles(p.x, p.y, 8, '#b8ffff', 190, 3, 180, false, wDir > 0 ? Math.PI : 0, .8, true);
+    }
     trick(sim, 'wall');
     sfx.playJump(1.18, p.x);
   } else if (p.airLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {

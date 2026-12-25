@@ -1,4 +1,4 @@
-import { bouncePlasma } from '../../rpg/Variants';
+import { bouncePlasma, skullPct } from '../../rpg/Variants';
 import { stompStunts } from './Stunts';
 import { diveGoal, post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
@@ -127,6 +127,11 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   }
   const flight = head.target && stompStunts(sim, head.target, head.x, top);
   if (flight?.fresh && flight.count === 2) feel(sim, 'puffed', .44);
+  const punch = flight?.fresh && flight.count === 3 && rpg.hasSkill('e10');
+  if (punch) {
+    fx.spawnShockwave(head.x, top, '#ffbe3b', 110, .28);
+    fx.spawnParticles(head.x, top, 12, '#ffdd6b', 310, 4, 490);
+  }
   if (flight?.fresh && flight.count === 3) {
     feel(sim, 'cheeky', .68);
     diveGoal(sim, 'hats');
@@ -142,6 +147,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
 
   result.grade = grade;
   result.crit = g.crit * (row > g.climb && rpg.hasSkill('e8') ? 1.25 : 1);
+  if (punch) result.crit *= 1 + skullPct(rpg.variant('e10')) / 100;
   result.move = move;
   return result;
 }

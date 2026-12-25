@@ -1,3 +1,4 @@
+import { refundHP } from '../../rpg/Variants';
 import { PARRY_COST, PARRY_RANGE, reflectable } from '../Parry';
 import { awardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
@@ -107,6 +108,12 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     }
     if (parried > 0) {
       sim.reflectedAt = sim.time;
+      if (rpg.hasSkill('v10') && rpg.hp < rpg.maxHp) {
+        const before = rpg.hp;
+        rpg.heal(refundHP(rpg.variant('v10')));
+        fx.spawnText(p.x, p.y + p.r + 10, `+${rpg.hp - before} HP`, '#8bffbf', 15);
+        fx.spawnParticles(p.x, p.y, 7, '#8bffbf', 115, 3, -95);
+      }
       achievements.unlock('ach_parry');
       if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
       sim.freeze(0.07);

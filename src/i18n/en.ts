@@ -1,5 +1,16 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Bakslag": "Kickback",
+  "Skallknäck": "Skull Punch",
+  "Snorprojektil": "Sling Slug",
+  "Blodåterbäring": "Blood Refund",
+  "Vägghopp kapar {0} ms från dashväntan": "Wall kicks cut Dash cooldown by {0} ms",
+  "En gång per lufttur": "Once per flight",
+  "+{0} % skada på tredje unika huvudet i luften": "+{0}% damage on the third distinct head in one flight",
+  "Perfekt repsläpp skjuter ett gratisskott": "Perfect rope releases fire a free shot",
+  "{0} % vapenskada · en studs": "{0}% weapon damage · one bounce",
+  "Läk {0} HP när du parerar skott": "Heal {0} HP when you reflect fire",
+  "En gång per parering": "Once per parry",
   "Stuntmål klart · +1 profilpoäng": "Stunt goal complete · +1 profile point",
   "Stuntmål klart": "Stunt goal complete",
   "Välj ett stunt att följa tills du klarar det.": "Select a stunt to track until you land it.",

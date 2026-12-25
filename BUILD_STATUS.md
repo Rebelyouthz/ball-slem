@@ -264,3 +264,7 @@ Two repeatable drills use the 120 Hz swing solver, release test, projectile rang
 ## Stunt goals and dive report
 
 The stunt book lets you track one optional goal. The profile stores it across sessions and clears it on a qualifying success. The dive keeps a separate record of stunt counts, first depth and discoveries, including across outpost suspends. The report reads the log without awarding anything. Daily dives, Stunt School and Depth Rush leave the goal untouched. Verified the portrait map with five upcoming targets including four separated by just one metre. Pins and metre labels stay separate.
+
+## Stunt mutations
+
+Forty mutations now enter the draft. Kickback, Skull Punch, Sling Slug and Blood Refund have painted illustrations and scaling stats. The chosen tier survives checkpoint saves. Tested repeated targets, daily isolation, missed releases, a three-shot parry, cooldown limits and checkpoint recovery. Checked the English card layouts at 393×852, 852×393 and 1280×720.

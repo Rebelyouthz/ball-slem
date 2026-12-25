@@ -1,6 +1,6 @@
 import { baseGrades } from './Grade';
 /** One roll per offer, after selecting distinct card IDs. */
-export const refinable = ['k1','e1','b1','v6','v1','k2','e6','b2','v2'] as const;
+export const refinable = ['k1','e1','b1','v6','v1','k2','e6','b2','v2','k10','e10','b10','v10'] as const;
 export type Refined = (typeof refinable)[number];
 export const canRefine = (id:string):id is Refined => refinable.some(k=>k===id);
 export function rollGrade(depth:number,boss:boolean,dry:number,dice:()=>number, floor=0):number {
@@ -29,3 +29,7 @@ export const edgeMs = (g: number) => 200 + 15 * extra('k2', g);
 export const bouncePlasma = (g: number) => 10 + 2 * extra('e6', g);
 export const hazardPct = (g: number) => 68 + 3 * extra('b2', g);
 export const magnetBonus = (g: number) => 25 * extra('v2', g);
+export const kickMs = (g: number) => 350 + 100 * extra('k10', g);
+export const skullPct = (g: number) => 60 + 20 * extra('e10', g);
+export const slugPct = (g: number) => 90 + 20 * extra('b10', g);
+export const refundHP = (g: number) => 3 + 2 * extra('v10', g);

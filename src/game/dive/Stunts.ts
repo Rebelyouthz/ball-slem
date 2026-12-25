@@ -68,12 +68,15 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
 
 /** One flight can contain several setups, but each is consumed on the next real head. */
 export function stompStunts(sim: GameSimulation, target: object, x: number, y: number) {
-  if (!eligible(sim)) return;
+  // A daily draft can grant Skull Punch. Count targets without writing to the profile.
+  const record = eligible(sim);
+  if (!record && !sim.isDailyRun) return;
   const air = sim.tricks.flight;
   const before = air.heads.size;
   air.heads.add(target);
   const count = air.heads.size;
   const fresh = count !== before;
+  if (!record) return { count, fresh, badge: undefined };
   if (count > (saveStore.data.bestHeadRun ?? 0)) {
     saveStore.data.bestHeadRun = count;
     saveStore.saveSoon();

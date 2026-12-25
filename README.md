@@ -112,3 +112,14 @@ Open **Settings → Controls → Stunt School** or **The Archive → Tricks → 
 ## Track a stunt
 
 In **The Archive → Tricks**, select any of the eleven stunts. Select it again to clear the goal, or pick another to replace it. Open **My stunt goal** on pause to see what to do. The goal stays selected between dives until you complete it in a regular dive. On pause or after the dive, expand **Stunts this dive** to see counts, the depth of the first success for each stunt in that dive and any new profile points. Repeats count toward the total. Only discoveries earn a point.
+
+### Four stunt mutations
+
+Pick the first card in a branch to make its new follow-up eligible. All four last for one dive. A higher rarity improves the number printed on the card.
+
+| Card | Trigger | Base to Mythical |
+|---|---|---|
+| Kickback | Kick off a wall while Dash is recharging, once per flight | 350–750 ms off cooldown |
+| Skull Punch | Land on a third distinct head in one flight | +60–120% damage on that hit |
+| Sling Slug | Release the rope in the gold window | One free ricochet at 90–150% weapon damage |
+| Blood Refund | Reflect at least one enemy round | 3–7 HP per successful parry |

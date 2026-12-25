@@ -1,3 +1,4 @@
+import { jump } from '../src/game/dive/Player';
 import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
 import { updateProjectilesAndPickups } from '../src/game/dive/Projectiles';
 import { vi } from "vitest";
@@ -304,4 +305,70 @@ it('restores a suspended stunt log without awarding the discovery again',()=>{
   expect(stuntRecap(sim.stuntLog)).toMatchObject({points:1,total:1});
   expect(profile().merit).toBe(base+1);
   expect(saveStore.data.stunts?.office).toBe(1);
+});
+
+it('fires one free ricochet along the perfect release and retains its tier at a checkpoint', () => {
+  rpg.unlockedSkills.add('b10');
+  rpg.cards.grades.b10 = 5;
+  sim.depth = 240;
+  saveCheckpointSuspend(sim);
+  rpg.reset();
+  expect(resumeSuspendedRun(sim)).toBe(true);
+  expect(rpg.variant('b10')).toBe(5);
+  rpg.plasma = 0;
+  goldSwing(80);
+  expect(sim.projectiles).toHaveLength(0);
+  goldSwing();
+  expect(sim.projectiles).toHaveLength(1);
+  const shot = sim.projectiles[0];
+  expect(shot).toMatchObject({ bounces: 1, fromPlayer: true });
+  expect(shot.dmg).toBeCloseTo(sim.stats.weaponDmg * 1.5);
+  expect(Math.atan2(shot.vy, shot.vx)).toBeCloseTo(Math.atan2(sim.player.vy, sim.player.vx));
+});
+
+it('heals once on a live reflection regardless of the volley size', () => {
+  rpg.unlockedSkills.add('v10');
+  rpg.plasma = 100;
+  rpg.hp = 10;
+  parry(sim, sim.stats);
+  expect(rpg.hp).toBe(10);
+  const { x, y } = sim.player;
+  sim.projectiles = [1,2,3].map(i => ({ x: x + i, y, vx: -330, vy: 0, r: 5, dmg: 2, color: '#ff0000',
+    life: 1, kind: 'pellet', fromPlayer: false, bounces: 0 }));
+  parry(sim, sim.stats);
+  expect(sim.projectiles.every(p => p.reflected)).toBe(true);
+  expect(rpg.hp).toBe(13);
+  parry(sim, sim.stats);
+  expect(rpg.hp).toBe(13);
+});
+
+it.each([true, false])('boosts only the third distinct head per flight, daily %s', daily => {
+  sim.isDailyRun = daily;
+  rpg.unlockedSkills.add('e10');
+  const bounce = (target: object) => headBounce(sim, sim.stats, { target, x: 320, y: 460, r: 20, spring: 1 }).crit;
+  const first = {}, third = {};
+  const normal = bounce(first);
+  expect(bounce(first)).toBe(normal);
+  expect(bounce({})).toBe(normal);
+  expect(bounce(third)).toBeCloseTo(normal * 1.6);
+  expect(bounce(third)).toBe(normal);
+  sim.tricks.endFlight();
+  expect(bounce({})).toBe(normal);
+  if (daily) expect(saveStore.data.stunts).toBeUndefined();
+});
+
+it('saves Kickback until Dash is cooling down and resets the benefit on landing', () => {
+  rpg.unlockedSkills.add('k10');
+  const kick = () => {
+    Object.assign(sim.player, { wallTouchTimer: .1, wallTouch: 1, kicks: 0, coyoteTimer: 0, onGround: false });
+    jump(sim, { ...sim.stats, perks: { ...sim.stats.perks, wallKicks: 1 } });
+    return sim.player.dashCdTimer;
+  };
+  sim.player.dashCdTimer = 0;
+  expect(kick()).toBe(0);
+  sim.player.dashCdTimer = .6;
+  expect(kick()).toBeCloseTo(.25);
+  expect(kick()).toBeCloseTo(.25);
+  sim.tricks.endFlight();
+  expect(kick()).toBe(0);
 });

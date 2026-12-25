@@ -1,4 +1,4 @@
-import { edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
+import { kickMs, skullPct, slugPct, refundHP, edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
 import { readSheet, sheetWithImplant } from './VexSheet';
 import { plasmaPerShot } from './Salvo';
 import { tr, word, decimals } from '../i18n';
@@ -172,6 +172,10 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
   const boost=rpg.variant(node.id);
+  if (node.id === 'k10') return [up(tr`Vägghopp kapar ${kickMs(boost)} ms från dashväntan`), fact(tr`En gång per lufttur`)];
+  if (node.id === 'e10') return [up(tr`+${skullPct(boost)} % skada på tredje unika huvudet i luften`)];
+  if (node.id === 'b10') return [up(tr`Perfekt repsläpp skjuter ett gratisskott`), fact(tr`${slugPct(boost)} % vapenskada · en studs`)];
+  if (node.id === 'v10') return [up(tr`Läk ${refundHP(boost)} HP när du parerar skott`), fact(tr`En gång per parering`)];
   if (node.id === 'k2') return [...SKILL_LINES.k2, up(tr`Hoppa upp till ${edgeMs(boost)} ms efter kanten`)];
   if (node.id === 'e6') return [up(tr`+${bouncePlasma(boost)} plasma per huvudstuds`)];
   if (node.id === 'b2') return [up(tr`${hazardPct(boost)} % mindre skada av lava, syra och laser`)];
