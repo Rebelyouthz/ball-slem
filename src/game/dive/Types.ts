@@ -3,7 +3,7 @@ import { rpg } from '../../rpg/Progression';
 import type { Moves } from '../../world/Entities';
 
 export interface Projectile extends Moves {
-  signature?: 'tooth' | 'mail' | 'slug';
+  signature?: 'tooth' | 'mail' | 'slug' | 'interest';
   volley?: object;
   x: number;
   y: number;

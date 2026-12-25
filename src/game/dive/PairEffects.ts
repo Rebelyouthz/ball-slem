@@ -371,3 +371,24 @@ export function fairyDelivery(sim:GameSimulation,pk:Pickup) {
   fx.spawnShockwave(p.x,p.y,'#8fffee',59,.19);
   sfx.playRune(8,p.x);
 }
+
+/** One payout per manual Bank Shot. No ammo, pierce, currency or further reflections. */
+export function payInterest(sim: GameSimulation, lead: Projectile, weaponDmg: number) {
+  if (!eligible(sim) || !lead.reflected || !rpg.hasSkill('k10') || !rpg.hasSkill('v10')) return;
+  const p = sim.player;
+  const direction = lead.vx || lead.vy ? Math.atan2(lead.vy, lead.vx)
+    : Math.atan2(lead.y - p.y, lead.x - p.x);
+  const speed = Math.max(510, Math.min(780, Math.hypot(lead.vx, lead.vy)));
+  const color = '#ffce77';
+  for (const sign of [-1, 1]) {
+    const angle = direction + sign * .27;
+    sim.projectiles.push({
+      x: lead.x, y: lead.y, vx: speed * Math.cos(angle), vy: speed * Math.sin(angle),
+      r: 7, dmg: weaponDmg * .5, life: .8, bounces: 0, fromPlayer: true,
+      kind: 'pellet', signature: 'interest', color,
+    });
+  }
+  credit(sim, 'interest', p.x, p.y + 84);
+  fx.spawnParticles(lead.x, lead.y, 7, color, 150, 2.8, 220, false, direction, 1.4);
+  sfx.playGem(lead.x);
+}

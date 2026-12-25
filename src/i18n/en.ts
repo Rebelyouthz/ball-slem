@@ -1,5 +1,8 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Ränta på ränta": "Compound Interest",
+  "Gör Vallskott genom att parera i luften inom en sekund efter en väggspark eller väggstuds. Två bevingade mynt följer med i returen för 50 % vapenskada var. Ett par per parering.": "Parry in midair within one second of a wall kick or rebound to land Bank Shot. Two winged coins join the return shot for 50% weapon damage each. One pair per parry.",
+  "Vallskott · {0}": "Bank Shots · {0}",
   "Sparka ifrån!": "Kick off the wall!",
   "Tryck på Hopp. Parera när de turkosa pilarna syns.": "Tap Jump. Parry when the aqua arrows appear.",
   "Vänta på pilarna": "Wait for the arrows",

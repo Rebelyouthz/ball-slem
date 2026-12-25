@@ -1,3 +1,5 @@
+import { interestCoin } from '../rendering/Interest';
+import { bankCue } from '../rendering/world/ShotArt';
 import { toothFairy } from '../rendering/Fairy';
 import { artUrl } from '../assets/artFiles';
 import { sfx } from '../audio/AudioEngine';
@@ -64,9 +66,13 @@ export class PairStage {
       if(id==='snap')sfx.playRune(7);
       if(id==='stitch')sfx.playPulse();
       if(id==='shark')sfx.playTear(W/2);
+      if(id==='interest')sfx.playJump(1.18);
     }
     if(at(1.42)){
-      if(id==='toll'||id==='stitch')sfx.playArmorClang();
+      if(id==='interest') {
+        sfx.playArmorClang();
+        sfx.playGem();
+      } else if(id==='toll'||id==='stitch')sfx.playArmorClang();
       else if(id==='snap')sfx.playDash();
       else sfx.playSquish(1.28);
       this.vex.feel(id==='stitch'?'phew':'evil',1.1);
@@ -84,8 +90,9 @@ export class PairStage {
 
   private draw(){
     const c=this.c,t=this.time,id=this.pair.id;
-    const x=id==='rain'?164:id==='snap'?84+80*clamp((t-1.42)/.26):id==='toll'?52+65*clamp((t-.18)/.56):87;
-    const y=floor-(id==='rain'||id==='fairy'?79*(1-clamp(t/.78)**3):0);
+    const jump = clamp((t - .8) / 1.47);
+    const x=id==='interest'?47+118*jump:id==='rain'?164:id==='snap'?84+80*clamp((t-1.42)/.26):id==='toll'?52+65*clamp((t-.18)/.56):87;
+    const y=floor-(id==='interest'?44*4*jump*(1-jump):id==='rain'||id==='fairy'?79*(1-clamp(t/.78)**3):0);
     const targetX=id==='rain'?270:304;
     const body={x,y:y-26,r:26};
     c.save();
@@ -101,6 +108,7 @@ export class PairStage {
       drawStamp(c,'cur_gold',24,bx,by);
       if(t>=.8) toothFairy(c,x+(bx-x)*out,by-23-46*Math.sin(out*Math.PI),t,out===1?-1:1,out===1);
     }
+    if(id==='interest') this.interest(t, x, y, targetX);
     if(id==='rain'){
       for(const start of [.78,1.22]){
         const a=t-start;
@@ -161,6 +169,47 @@ export class PairStage {
       c.restore();
     }
     c.restore();
+  }
+
+  /** The wall kick, parry signal, then a single central shot flanked by the two coins. */
+  private interest(t:number, x:number, y:number, target:number) {
+    const c=this.c;
+    c.save();
+    c.translate(18,76);
+    c.rotate(Math.PI/2);
+    drawStamp(c,'pl_mine',143,0,0);
+    c.restore();
+    const stretch=clamp((t-.8)/.39);
+    if(stretch<1){
+      for(const sign of [-1,1]){
+        c.lineWidth=7-5*stretch;
+        c.strokeStyle='#63eabb';
+        c.beginPath();
+        c.moveTo(24,93+sign*7);
+        c.quadraticCurveTo(26,100+sign*7,x-12,y-27+sign*6);
+        c.stroke();
+      }
+    }
+    if(t<.48 || t>=impact)return;
+    const returned=t>=1.42;
+    const u=clamp((t-1.42)/(impact-1.42));
+    const bx=returned ? 145+(target-145)*u : target-(target-145)*clamp((t-.48)/.94);
+    const by=61+32*(returned?u:(bx-145)/(target-145));
+    const color=returned?'#ffdf6e':'#ff3967';
+    drawGlow(c,color,bx,by,24,.82);
+    c.strokeStyle=color;c.lineWidth=6;
+    c.beginPath();c.moveTo(bx+(returned?-12:12),by+(returned?-2.4:2.4));c.lineTo(bx,by);c.stroke();
+    c.fillStyle='#fffaee';c.beginPath();c.arc(bx,by,3.8,0,tau);c.fill();
+    if(!returned && t>=1.06)bankCue(c,bx,by,9,t);
+    if(returned)for(const side of [-1,1]){
+      const angle=Math.atan2(32,target-145)+side*.27;
+      const distance=u*148;
+      c.save();
+      c.translate(145+distance*Math.cos(angle),61+distance*Math.sin(angle));
+      c.scale(1.2,1.2);
+      interestCoin(c,angle,t);
+      c.restore();
+    }
   }
 
   private target(x:number,age:number){

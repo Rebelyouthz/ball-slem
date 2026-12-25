@@ -1,7 +1,7 @@
 import { diveGoal } from './Letters';
-import { fireSnap, mendHeart } from "./PairEffects";
+import { fireSnap, mendHeart, payInterest } from "./PairEffects";
 import { refundHP } from '../../rpg/Variants';
-import { PARRY_COST, reflectable } from '../Parry';
+import { nearestIncoming, PARRY_COST, reflectable } from '../Parry';
 import { awardStunt, cardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R } from '../../core/Constants';
@@ -102,8 +102,11 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     fx.spawnShockwave(p.x, p.y, '#fde047', sim.parryRadius);
     // Chrono-Parry reflects nearby enemy projectiles with a relic bonus.
     let parried = 0;
+    // The highlighted shot leads the fan. A departing shot can also be caught.
+    let lead = sim.bankReady ? nearestIncoming(sim.projectiles, p.x, p.y, sim.parryRadius) : undefined;
     for (const pj of sim.projectiles) {
       if (reflectable(pj, p.x, p.y, sim.parryRadius)) {
+        lead ??= pj;
         pj.fromPlayer = true;
         pj.reflected = true;
         pj.banked = sim.bankReady;
@@ -137,6 +140,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
         : p.grappleActive && !p.onGround ? awardStunt(sim, 'jury', p.x, p.y) : undefined;
       sim.tricks.flight.bankUntil = -1;
       if (badge?.id === 'bank') {
+        if (lead) payInterest(sim, lead, stats.weaponDmg);
         feel(sim, badge.mood, .74);
         fx.spawnParticles(p.x, p.y, 12, badge.color, 210, 3.2, 220);
       }

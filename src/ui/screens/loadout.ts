@@ -59,6 +59,7 @@ function pairStatus(id:PairId, m:Mutations, time:number) {
     if (!m.rindUsed) return tr`Väntar på Nödhud`;
     return m.comebackUntil>=time ? tr`Väntar på parering`+' · '+Math.ceil(m.comebackUntil-time)+' s' : tr`För sent att laga`;
   }
+  if(id==='interest')return tr`Vallskott · ${m.pairHits.interest??0}`;
   if(id==='fairy')return tr`Leveranser · ${m.pairHits.fairy??0}`;
   if(id==='toll'){
     const state=m.toll===3?tr`Myntsköld klar`:tr`Mynt ${m.toll}/3`;

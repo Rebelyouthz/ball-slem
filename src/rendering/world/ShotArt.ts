@@ -1,4 +1,5 @@
 import type { Projectile, RailBeam } from '../../game/dive/Types';
+import { interestCoin } from '../Interest';
 import { drawGlow } from '../GlowSprites';
 import { drawStamp } from './WorldArt';
 
@@ -132,7 +133,8 @@ function signatureShot(ctx: CanvasRenderingContext2D, shot: Projectile, x: numbe
   drawGlow(ctx, shot.color, x, y, 22, .58);
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(Math.atan2(shot.vy, shot.vx));
+  const angle = Math.atan2(shot.vy, shot.vx);
+  ctx.rotate(angle);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = shot.color;
@@ -145,7 +147,10 @@ function signatureShot(ctx: CanvasRenderingContext2D, shot: Projectile, x: numbe
   ctx.stroke();
   ctx.strokeStyle = '#28152a';
   ctx.lineWidth = 2;
-  if (shot.signature === 'tooth') {
+  if (shot.signature === 'interest') {
+    ctx.rotate(-angle);
+    interestCoin(ctx, angle, .8 - shot.life);
+  } else if (shot.signature === 'tooth') {
     ctx.rotate(.26 * Math.sin(shot.life * 31));
     ctx.beginPath();
     ctx.moveTo(-4, -2);

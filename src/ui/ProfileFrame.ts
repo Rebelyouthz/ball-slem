@@ -62,6 +62,22 @@ function inlay(id:Exclude<Frame,'classic'>) {
       <path d="M50 10C32 3 32 16 40 29Q44 40 50 24Q56 40 60 29C68 16 68 3 50 10Z" fill="#fffbe0"/>
       <path d="M43 17L45 15L47 17M53 17L55 15L57 17M48 20Q50 23 52 20"/>
       <ellipse cx="50" cy="5" rx="11" ry="3" stroke="#ffdd70" stroke-width="3"/>`;
+    case 'interest': return `
+      <path d="M7 64Q23 88 47 82T93 66L89 87Q48 106 9 87Z" fill="#19726d"/>
+      <path d="M13 78L23 84M74 84L87 77" stroke="#9efff0" stroke-width="3"/>
+      <g fill="#ffb823">
+        <path d="M29 81H68V94H29Z"/>
+        <path d="M29 87H68M35 83V85M47 89V92M60 83V85" stroke="#9c4414"/>
+      </g>
+      <g class="interest-wings" fill="#a4ffef">
+        <path d="M41 14L10 3Q9 12 20 16L13 17Q18 25 36 24Z"/>
+        <path d="M59 14L90 3Q91 12 80 16L87 17Q82 25 64 24Z"/>
+      </g>
+      <circle cx="50" cy="17" r="15" fill="#ffb720"/>
+      <circle cx="50" cy="17" r="11.5" fill="#a14b1a" stroke="#fff38a"/>
+      <path d="M43 19C36 4 64 4 57 19L55 20V25H45V20Z" fill="#fff7b2" stroke-width="1.2"/>
+      <path d="M45 15L48 17M55 15L52 17M48 24V22M52 24V22" stroke="#521b12"/>
+      <path class="gold-glint" fill="#fffae5" stroke="none" d="M60 1L62 8L69 10L62 12L60 19L58 12L51 10L58 8Z"/>`;
     case 'toll': return `
       <path d="M5 38V17Q5 6 22 7H83L94 18V46L83 31L80 20H23L14 40Z" fill="#9e421d"/>
       <path d="M12 32L17 14H83M15 88H85" stroke="#ffba25" stroke-width="6"/>

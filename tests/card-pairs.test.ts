@@ -13,7 +13,7 @@ import { rpg } from '../src/rpg/Progression';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 import { profile } from '../src/rpg/Profile';
 import { buildPath } from '../src/rpg/Build';
-import { completesPair, pairs } from '../src/rpg/CardPairs';
+import { completedPairs, pairs } from '../src/rpg/CardPairs';
 import type { Enemy, Platform } from '../src/world/Entities';
 
 let sim: GameSimulation;
@@ -38,9 +38,9 @@ const target = (x:number,y:number) => ({x,y,hp:1000,r:15} as Enemy);
 it('tracks both prerequisites regardless of pick order',()=>{
   for (const pair of pairs) {
     const [a,b] = pair.cards;
-    expect(completesPair(a,new Set())).toBeUndefined();
-    expect(completesPair(a,new Set([b]))).toBe(pair);
-    expect(completesPair(b,new Set([a]))).toBe(pair);
+    expect(completedPairs(a,new Set())).toHaveLength(0);
+    expect(completedPairs(a,new Set([b]))).toEqual([pair]);
+    expect(completedPairs(b,new Set([a]))).toEqual([pair]);
     const route = buildPath(pair.cards);
     expect(route.map(n=>n.id)).toContain(a);
     expect(route.map(n=>n.id)).toContain(b);

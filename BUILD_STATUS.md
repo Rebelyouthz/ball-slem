@@ -514,3 +514,7 @@ Stunt School now has a fourth lesson. Select Bank Shot in the Archive for direct
 ## Air Mail
 
 A lethal Bank Shot packages the enemy in a turquoise envelope. The wax seal snaps down, bat wings unfold and the envelope flies off in the direction of the returned shot. The projectile carries its own flag so a later impact still plays the correct animation. The stamp uses the existing death timer and never pays out twice. Checked ordinary reflections and the full wall kick, parry and kill in the game renderer.
+
+## Compound Interest
+
+Kickback and Blood Refund give Bank Shot two winged coins. One fan per successful parry, even if the player sends several shots back. The Archive includes a replay, a reduced-motion still, tracking and an animated frame. The draft can show both Heart Stitch and Compound Interest on one card. Checked the pair demo and the double unlock at 320, 393, 852 and 1280 pixels.
