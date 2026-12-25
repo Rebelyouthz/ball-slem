@@ -23,7 +23,7 @@ const PROFILES: readonly { id: ControllerProfileOverride; label: string }[] = [
 ];
 
 /** Said in both languages, for whoever ended up in the wrong one. */
-const LANGUAGE = 'Språk / Language';
+const LANGUAGE = tr`Språk / Language`;
 const LANGS: readonly { v: Lang; label: string }[] = [
   { v: 'en', label: 'English' },
   { v: 'sv', label: 'Svenska' },

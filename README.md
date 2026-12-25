@@ -1,64 +1,66 @@
 # Abyssal Slime
 
-Ett vertikalt actionspel i 2D. Dyk ner i ett övergivet gruvschakt som slemmet Vex, studsa på fiender, håll dig undan sågtaket och bygg ut både Vex och basen mellan dyken.
+You’re Vex, a little ball of slime with a very forgiving health plan. Dive below the Rim, rescue the missing villagers and rebuild their homes. If the saws catch you, Dr Kaelen can grow you back. Mostly.
 
-**Spela:** https://rebelyouthz.github.io/ball-slem/
+[Play in English](https://rebelyouthz.github.io/ball-slem/?lang=en) · [Depth Rush](https://rebelyouthz.github.io/ball-slem/?lang=en&hunt=1) · [Watch the trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) · [Watch four finishers](https://rebelyouthz.github.io/ball-slem/finishers.mp4) · [Svenska](README.sv.md)
 
-## Köra lokalt
+## Try a landing
+
+Choose **Settings → Practise**. Start in slow motion. When Kaelen calls “Up!”, slide the green stick up. Pull it down as Vex hits the platform. You can also use the left stick on a controller or W and S on a keyboard. A jump alone saves at most half the damage. Switch to full speed when you can land cleanly three times in a row.
+
+**The Archive → Memories → Voices from the Rim** lets you replay the introduction and any recorded scenes you’ve unlocked. Tap the speaker to repeat one line. The first seven scenes have English and Swedish speech with captions. Later scenes use text and character sounds. Turn off spoken dialogue and tips in Settings to keep the subtitles.
+
+English is the default for new players. Use `?lang=en` or `?lang=sv` to set the language of an existing profile. The game saves locally in the browser. Weekly Depth Rush rankings use a separate service. Training runs stay local.
+
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-| Kommando | Gör |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Startar spelet med omladdning vid ändringar |
-| `npm run build` | Typkontroll och färdig version i `dist/` |
-| `npm test` | Kör testerna |
+| `npm run dev` | Start Vite with hot reload |
+| `npm run build` | Check types and build the game into `dist/` |
+| `npm test` | Run the automated tests |
+| `npm run preview` | Serve the production build locally |
 
-## Så hänger koden ihop
+## Code map
 
-| Mapp | Innehåll |
+| Location | Responsibility |
 |---|---|
-| `src/core` | Spelloop i 120 Hz, händelser, slumptal, partikelpool |
-| `src/game` | Spelregler. `GameSimulation` håller läget och ordningen, men ritar ingenting |
-| `src/game/dive` | Dykets regler, en fil per del: spelaren, rörelse, krockar, fiender, bossar, skott, föremål, belöningar |
-| `src/world` | `Entities` beskriver allt som finns i schaktet, `ChunkGenerator` bygger det, `PlatformLayout` ser till att inget krockar |
-| `src/rendering` | `WorldRenderer` ritar ett dyk, `SurfaceScene` ritar basen, `WebGLPostFX` lägger ljus och glöd |
-| `src/rendering/vex` | Vex ansikte, vilorörelser, poser och spår |
-| `src/rendering/world` | Bakgrund, väggar, plattformar, varelser, bossar, faror, slem och skott. Allt målas ihop en gång och kopieras sedan |
-| `src/rpg` | Sparfilen (`SaveStore`), dykets utveckling (`Progression`), basens hus, uppdrag och belöningar |
-| `src/rpg/catalog` | Ren data: arter, reliker, mutationer, uppgraderingar, uppdrag, kontrakt, kistor, svårighetsgrader |
-| `src/slimeware` | Implantaten (`Implants`) och vad de gör med Vex (`SlimewareSystem`) |
-| `src/platform` | Inställningar, helskärm, troféer |
-| `src/ui` | Skärmar, HUD, navigering, live-vyn av Vex |
-| `src/ui/LabEconomy.ts` | Alla priser och köp på ett ställe |
-| `src/styles` | En stilfil per del av spelet, färger och mått i `tokens.css` |
-| `src/assets/art` | Målade bilder. Filnamnet är bildens id i koden |
-| `tests` | Regler som inte får gå sönder, bland annat att varje bild som koden ber om finns |
+| `src/core` | 120 Hz game loop, events, random numbers and particle pool |
+| `src/game` | Simulation order, rules, tricks and landing judgement |
+| `src/game/dive` | Player movement, collisions, enemies, bosses, shots, items and rewards |
+| `src/world` | Entity types, chunk generation and platform layouts |
+| `src/rendering` | Dive and settlement scenes, lighting and glow |
+| `src/rendering/vex` | Faces, idle motion, poses and trails |
+| `src/rendering/world` | Cached scenery, creatures, bosses, hazards, slime and shots |
+| `src/rpg` | Saves, run progression, buildings, quests and rewards |
+| `src/rpg/catalog` | Species, relics, mutations, upgrades, contracts, chests and difficulty |
+| `src/slimeware` | Implants and their effects on Vex |
+| `src/race` and `server` | Depth Rush rules and score verification |
+| `src/audio` and `public/audio` | Mixer, dialogue timing, audio files and generation credits |
+| `src/i18n` | Language selection and the English translation table |
+| `src/platform` | Settings, fullscreen and trophies |
+| `src/ui` | Screens, HUD, navigation and live character previews |
+| `src/ui/LabEconomy.ts` | Prices and purchases |
+| `src/styles` | Screen styles and shared tokens |
+| `src/assets/art` | Painted assets indexed by filename |
+| `tests` | Gameplay, save, language, art and recording checks |
 
-## Lägga till en bild
+## Extend the game
 
-Lägg en `.webp` i `src/assets/art/items`, `cards` eller `world` och använd filnamnet som id: `art('mitt_id')` i menyer, `drawStamp(ctx, 'mitt_id', 48, x, y)` i schaktet.
+- **Artwork** — Put a WebP in `src/assets/art/items`, `cards` or `world`. Use the filename without its extension in `art('my_id')` or `drawStamp(ctx, 'my_id', 48, x, y)`.
+- **Enemies** — Add the type to `EnemyType` and `ENEMY_INFO` in `src/world/Entities.ts`. Add `en_<type>.webp` under `src/assets/art/world`. Set size and movement in `src/rendering/world/CreatureArt.ts` and behaviour in `src/game/dive/Enemies.ts`. The Archive and portraits pick it up automatically.
+- **Tricks** — Add an entry in `src/game/Tricks.ts` with an ID, name, tier from 0 to 3, trigger, duration, rotation count, shape and tempo. Higher tiers need flow or a combo. The trick book reads the same data.
+- **Dialogue** — Keep recording IDs stable. Match subtitle words to the timing data for each language. Recordings ship with the game and play without a speech service or API key.
 
-## Lägga till en fiende
+## Performance
 
-Lägg typen i `EnemyType` och `ENEMY_INFO` i `src/world/Entities.ts`, en målad bild som `en_<typ>.webp` i `src/assets/art/world`, storleken i `REST` och rörelsen i `src/rendering/world/CreatureArt.ts`, och beteendet i `src/game/dive/Enemies.ts`. Arkivet och porträtten hittar den själva.
+Reuse arrays and objects in the game loop. Cache gradients and painted layers at the scene’s resolution using `BAKE`. `WorldRenderer` reduces resolution when frame rates fall below 50 FPS. Use `saveStore.saveSoon()` for frequent changes because a synchronous save can stall a frame.
 
-## Lägga till ett trick
+## Credits
 
-Lägg en rad i `src/game/Tricks.ts`: id, namn, nivå 0–3, vad som utlöser det, längd, antal hela varv, form och tempo. Det dyker upp i spelet och i trickboken i Arkivet av sig självt. Lägre nivåer kommer alltid, högre kräver flyt eller combo.
-
-## Prestanda, att hålla fast vid
-
-- Skapa inga listor, objekt eller gradienter per bildruta. Baka till en bitmap och kopiera.
-- Bakade bilder följer scenens upplösning (`BAKE`), så att pixlar kopieras ett till ett.
-- `WorldRenderer` sänker upplösningen själv om datorn inte hinner med 50 bilder i sekunden.
-- Använd `saveStore.saveSoon()` för sådant som händer ofta. `save()` stoppar bildrutan.
-
-## Tack till
-
-- Bilder i menyer och schakt är skapade för spelet med FLUX.2-klein-4B (Black Forest Labs, Apache 2.0). Bakgrunderna i zonerna och basen är skapade i Canva.
-- Typsnitt: Barlow och Big Shoulders (SIL Open Font License).
-- Rendering: PixiJS (MIT).
+Menu and shaft art was made for this game with FLUX.2-klein-4B by Black Forest Labs (Apache 2.0). Zone backgrounds and the base were created in Canva. Fonts are Barlow and Big Shoulders (SIL Open Font License). Rendering uses PixiJS (MIT). Music, effects and voices were generated for the game with ElevenLabs. See [audio credits](public/audio/credits.json), [English recordings](public/audio/lines/en/credits.json) and [Swedish recordings](public/audio/lines/sv/credits.json).

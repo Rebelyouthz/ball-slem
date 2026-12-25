@@ -1,5 +1,6 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Språk / Language": "Language / Språk",
   "Landningsträning": "Landing practice",
   "Öva långfall utan att förlora liv.": "Practise long drops without losing health.",
   "Till träningen": "Practise",

@@ -112,3 +112,7 @@ The introduction and the first two rescues have 21 recorded lines across seven s
 ## Landing practice
 
 In Settings, choose Practise. Drag the green stick, move the left stick or use W and S. Try slow motion first, then full speed. Results show the grade, the timing of the catch in simulation milliseconds and a clean streak for the selected speed. The drill uses a fixed ledge, base timing and the regular landing judge. It does not award XP, affect records or use tutorial attempts. Leaving cancels any pending spoken feedback.
+
+## English trailers
+
+[Main trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) and [portrait finisher reel](https://rebelyouthz.github.io/ball-slem/finishers.mp4) use staged in-engine captures. The main trailer includes two recorded lines from the introduction. Gameplay does not download the videos. The previous Swedish versions remain available via README.sv.md.
