@@ -342,3 +342,55 @@ describe('deck-relative splashes', () => {
     }
   });
 });
+
+describe('sticky takeoff', () => {
+  const jelly = new JellyBody(R, dice());
+  function pull(s: SlimeDrops, dt: number, x: number, y: number) {
+    s.pull(dt, x - jelly.skinX(0), y - jelly.skinY(0), jelly);
+  }
+
+  it('lets gravity choose the break point and keeps the two pearls together at release', () => {
+    for (const sign of [-1, 1]) {
+      const s = new SlimeDrops(16);
+      s.strand(100, 200, 0, 3, 80, null);
+      for (let i = 0; i < 20; i++) pull(s, DT, 100, 200 + sign * 50);
+      pull(s, DT, 100, 200 + sign * 90);
+      expect(s.alive).toBe(2);
+      expect((s.y[0] + s.y[1]) / 2).toBeGreaterThan(200 + sign * 45);
+      expect(Math.abs(s.y[0] - s.y[1])).toBeLessThan(4);
+      expect(sign * (s.vy[1] - s.vy[0])).toBeGreaterThan(120);
+    }
+  });
+
+  it('keeps the bead continuous across a reversal and a scroll', () => {
+    const s = new SlimeDrops(8);
+    s.strand(100, 200, 0, 3, 100, null);
+    function bead(y: number, left: number) {
+      let x = 0;
+      const pen = { moveTo() {}, closePath() {}, bezierCurveTo() {}, arc(bx: number) { x = bx; } };
+      pull(s, DT, 160 - left, y);
+      s.shapes(pen as unknown as CanvasRenderingContext2D, 0, 0, 160 - left - jelly.skinX(0), y, jelly);
+      return x + left;
+    }
+    const before = bead(201, 0);
+    s.scroll(0, 37);
+    expect(Math.abs(bead(199, 37) - before)).toBeLessThan(1);
+  });
+
+  it('releases at the same place across 30, 60 and 120 Hz steps and cleans up', () => {
+    const positions = [30, 60, 120].map(hz => {
+      const s = new SlimeDrops(8);
+      s.strand(100, 200, 0, 4, 90, null);
+      for (let i = 0; i < hz / 5; i++) pull(s, 1 / hz, 160, 240);
+      pull(s, DT, 195, 240);
+      const x = s.x[0];
+      for (let i = 0; i < hz * 2; i++) {
+        pull(s, 1 / hz, 140, 180);
+        s.update(1 / hz, null);
+      }
+      expect(s.any).toBe(false);
+      return x;
+    });
+    expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1);
+  });
+});

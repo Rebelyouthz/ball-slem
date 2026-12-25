@@ -42,6 +42,10 @@ export interface SlimeWorld<P extends Landing> {
 
 const STRANDS = 18;
 
+// The centre line of limb() has control points at .36 and .72 of its span.
+const alongThread = (k: number) => k * (1.08 - .08 * k * k);
+const bow = (k: number) => 3 * k * (1 - k);
+
 export class SlimeDrops {
   readonly x: Float32Array;
   readonly y: Float32Array;
@@ -72,8 +76,10 @@ export class SlimeDrops {
   private sAge = new Float32Array(STRANDS);
   /** 0 while it holds, then 0..1 while both ends pull back. */
   private sSnap = new Float32Array(STRANDS);
-  private sBodyX = new Float32Array(STRANDS);
-  private sBodyY = new Float32Array(STRANDS);
+  private sBead = new Float32Array(STRANDS);
+  private sFlow = new Float32Array(STRANDS);
+  private sBreakX = new Float32Array(STRANDS);
+  private sBreakY = new Float32Array(STRANDS);
   private sCursor = 0;
 
   constructor(readonly capacity: number) {
@@ -126,6 +132,8 @@ export class SlimeDrops {
     this.sW[i] = width;
     this.sMax[i] = reach;
     this.sAge[i] = 0;
+    this.sBead[i] = .5;
+    this.sFlow[i] = 0;
     this.sCurve[i]=this.sRate[i]=0;
     this.sSnap[i] = 0;
   }
@@ -142,8 +150,8 @@ export class SlimeDrops {
         this.sX[i] -= left;
       }
       if (this.sSnap[i] > 0) {
-        this.sBodyY[i] -= by;
-        this.sBodyX[i] -= left;
+        this.sBreakY[i] -= by;
+        this.sBreakX[i] -= left;
       }
     }
   }
@@ -267,24 +275,41 @@ export class SlimeDrops {
       const plat = this.sPlat[i];
       const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
       const ay = plat ? sheetY(plat,this.sX[i]) : this.sY[i];
-      const bx = (this.sBodyX[i] = bodyX + jelly.skinX(this.sSkin[i]));
-      const by = (this.sBodyY[i] = bodyY + jelly.skinY(this.sSkin[i]));
-      const far = Math.hypot(bx - ax, by - ay);
-      // A slack horizontal thread droops. Tension pulls it straight before it snaps.
-      const slack=Math.max(0,1-far/this.sMax[i]);
-      const sag=Math.min(21,Math.abs(bx-ax)*.44)*Math.sqrt(slack);
-      this.sRate[i]+=(sag-this.sCurve[i])*370*dt;
-      this.sRate[i]*=Math.max(0,1-dt*20);
-      this.sCurve[i]+=this.sRate[i]*dt;
-      if (far < this.sMax[i] && this.sAge[i] < 0.6 && !plat?.broken) continue;
-      this.sSnap[i] = 0.001;
-      const w = this.sW[i];
-      const dx=bx-ax,dy=by-ay;
-      const snap=Math.min(2.6,160/Math.max(1,far));
-      const first=this.spawn(ax+dx*.4,ay+dy*.4+this.sCurve[i]*.72,
-        -dx*snap*.54,-dy*snap*.54-35,w*.62);
-      this.spawn(ax+dx*.62,ay+dy*.62+this.sCurve[i]*.7,
-        dx*snap*.66,dy*snap*.66-35,w*.5,first);
+      const bx = bodyX + jelly.skinX(this.sSkin[i]);
+      const by = bodyY + jelly.skinY(this.sSkin[i]);
+      const dx = bx - ax, dy = by - ay, far = Math.hypot(dx, dy);
+      const slack = Math.max(0, 1 - far / this.sMax[i]);
+      const sag = Math.min(21, Math.abs(dx) * .44) * Math.sqrt(slack);
+      // Exact critically damped spring for this step's target.
+      const offset = this.sCurve[i] - sag, drive = this.sRate[i] + 20 * offset;
+      const decay = Math.exp(-20 * dt);
+      this.sCurve[i] = sag + (offset + drive * dt) * decay;
+      this.sRate[i] = (this.sRate[i] - 20 * drive * dt) * decay;
+
+      // Project gravity along the local tangent. Viscous drag lets a bead
+      // coast through a change in direction and settle in the lowest part.
+      const k = this.sBead[i], scale = 1.08 - .24 * k * k;
+      const tx = dx * scale, ty = dy * scale + 3 * (1 - 2 * k) * this.sCurve[i];
+      const terminal = GRAVITY * ty / (10 * Math.max(36 ** 2, tx * tx + ty * ty));
+      const drag = Math.exp(-10 * dt), excess = this.sFlow[i] - terminal;
+      const next = k + terminal * dt + excess * (1 - drag) / 10;
+      this.sBead[i] = Math.max(.19, Math.min(.81, next));
+      this.sFlow[i] = next < .19 || next > .81 ? 0 : terminal + excess * drag;
+      if (far < this.sMax[i] && this.sAge[i] < .6 && !plat?.broken) continue;
+
+      this.sSnap[i] = .001;
+      const bead = this.sBead[i], u = alongThread(bead);
+      // Use the same inset as the drawn joint so the bead does not jump on release.
+      const x = this.sBreakX[i] = ax + (dx - .2 * (bx - bodyX)) * u;
+      const y = this.sBreakY[i] = ay + (dy - .2 * (by - bodyY)) * u + 1 - u + this.sCurve[i] * bow(bead);
+      const w = this.sW[i], split = w * .55 / Math.max(1, far);
+      const kick = Math.min(2.6, 160 / Math.max(1, far));
+      const vx = tx * this.sFlow[i] + (plat?.surfaceVx ?? 0) * (1 - u);
+      const vy = ty * this.sFlow[i] + this.sRate[i] * bow(bead) - 35;
+      const first = this.spawn(x - dx * split, y - dy * split,
+        vx - dx * kick * .54, vy - dy * kick * .54, w * .62);
+      this.spawn(x + dx * split, y + dy * split,
+        vx + dx * kick * .66, vy + dy * kick * .66, w * .5, first);
     }
   }
 
@@ -364,12 +389,14 @@ export class SlimeDrops {
       if (!this.sOn[i] || this.sSnap[i] > 0) continue;
       const plat = this.sPlat[i];
       const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
-      const ay = plat ? sheetY(plat,this.sX[i]) : this.sY[i];
-      const bx = bodyX + jelly.skinX(this.sSkin[i]) * 0.9;
-      const by = bodyY + jelly.skinY(this.sSkin[i]) * 0.9;
-      const side = this.sW[i] * 0.32;
-      ctx.moveTo(ax - side * 2 + (bx - ax) * 0.16, ay + (by - ay) * 0.16);
-      ctx.quadraticCurveTo(ax + (bx - ax) * 0.5 - side * 0.4, ay + (by - ay) * 0.5 + this.sCurve[i], ax + (bx - ax) * 0.84 - side, ay + (by - ay) * 0.84);
+      const ay = (plat ? sheetY(plat,this.sX[i]) : this.sY[i]) + 1;
+      const dx = bodyX + jelly.skinX(this.sSkin[i]) * .8 - ax;
+      const dy = bodyY + jelly.skinY(this.sSkin[i]) * .8 - ay;
+      const side = this.sW[i] * .26, sag = this.sCurve[i];
+      const u = alongThread(.15), v = alongThread(.85);
+      ctx.moveTo(ax + dx * u - side, ay + dy * u + sag * bow(.15) - side);
+      ctx.quadraticCurveTo(ax + dx * .55 - side, ay + dy * .55 + sag * 1.12 - side,
+        ax + dx * v - side, ay + dy * v + sag * bow(.85) - side);
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
@@ -390,20 +417,27 @@ export class SlimeDrops {
       const sag = this.sCurve[i];
       limb(ctx, ax, ay, w * 1.7 + e, bx, by, w + e, w * thin * 0.85 + e, 0, sag);
       // A bead that slides down the thread.
-      const travel=(this.sAge[i]*1.18)%0.64;
-      const k = by>ay ? .17+travel : .81-travel;
+      const k = this.sBead[i], u = alongThread(k);
       const s = w * (0.45 + thin * 0.3) + e;
-      const qx = ax + (bx - ax) * k;
-      const qy = ay + (by - ay) * k + sag * 3*k*(1-k);
+      const qx = ax + (bx - ax) * u;
+      const qy = ay + (by - ay) * u + sag * bow(k);
       ctx.moveTo(qx + s, qy);
       ctx.arc(qx, qy, s, 0, TAU);
       return;
     }
-    const left = (1 - t) * (1 - t) * 0.44;
-    const dx = this.sBodyX[i] - ax;
-    const dy = this.sBodyY[i] - ay;
-    limb(ctx, ax, ay, w * 1.7 * (1 - t) + e, ax + dx * left, ay + dy * left, w * 0.75 * (1 - t * 0.4) + e, w * 0.45 + e);
-    limb(ctx, bx, by, w * (1 - t) + e, bx - dx * left, by - dy * left, w * 0.7 * (1 - t * 0.4) + e, w * 0.4 + e);
+    // Both tips start where the bead tore. The short half recoils first.
+    const u = alongThread(this.sBead[i]);
+    const a = Math.max(0, 1 - t / (.42 + .65 * u));
+    const b = Math.max(0, 1 - t / (1.07 - .65 * u));
+    const x = this.sBreakX[i], y = this.sBreakY[i];
+    if (a > 0) limb(ctx, ax, ay, (w * 1.7 + e) * a,
+      ax + (x - ax) * a * a, ay + (y - ay) * a * a,
+      (w * (.55 + 1.7 * (1 - a)) + e) * a, (w * .32 + e) * a,
+      0, this.sCurve[i] * u * u * a * a);
+    if (b > 0) limb(ctx, bx, by, (w + e) * b,
+      bx + (x - bx) * b * b, by + (y - by) * b * b,
+      (w * (.48 + 1.4 * (1 - b)) + e) * b, (w * .32 + e) * b,
+      0, this.sCurve[i] * (1 - u) ** 2 * b * b);
   }
 }
 

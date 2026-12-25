@@ -482,3 +482,7 @@ Three additional daily jobs check real slam impacts, manual parries and the lamp
 ## Moving splashes
 
 Landing fans follow the deck normal and carry the actual lateral and angular motion of the hit surface. A bead can skim into a slope or get picked up by a rising edge. Secondary droplets now start on the same tick even across the end of the particle pool. Added coverage for both slope directions, moving edges, rocking decks and pool wrap.
+
+## Sticky takeoff
+
+Beads slide along the curved gel between Vex and the rock. They keep moving through reversals and split at the tear, with a shorter recoil on the shorter half. Takeoff spray follows tilted ledges. Tested gravity, reversal, scrolling, cleanup and release position at 30, 60 and 120 physics steps per second. No changes to touch controls.

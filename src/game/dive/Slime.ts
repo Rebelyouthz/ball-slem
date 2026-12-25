@@ -124,7 +124,9 @@ export function jumpStrands(sim: GameSimulation, plat: Platform | null): void {
     if (plat && (x < plat.x || x > plat.x + plat.w)) continue;
     slime.strand(x, y, PI / 2 - at * 0.95, 2.5 + random() * 2.2, 46 + random() * 58, plat);
   }
-  burst(p.x, y - 3, -PI / 2, 2.5, 6, 175, 2.4, p.vx * 0.35, -60);
+  const angle = plat?.angle ?? 0, rail = plat?.surfaceVx ?? 0;
+  const top = plat && angle ? sheetY(plat, sheetOffset(plat, p.x)) : y;
+  burst(p.x, top - 3, angle - PI / 2, 2.5, 6, 175, 2.4, rail + (p.vx - rail) * .35, -60);
   if (plat) pour(plat, p.x, 34, p.r * 0.9);
 }
 
