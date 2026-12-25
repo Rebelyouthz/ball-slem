@@ -96,3 +96,5 @@ Det första vanliga dyket från toppen efter uppdateringen börjar med ett öga 
 - Tajma ett hopp vid en dödande huvudstuds. Löständerna försöker ta en sista tugga.
 
 Avsluten använder den befintliga tiden på 0,55 sekunder, med samma skada, poäng och fynd som tidigare. De använder ljud från spelets ElevenLabs-bank.
+
+[Se ögat och de tre avsluten i slow motion](https://rebelyouthz.github.io/ball-slem/avslut.mp4). Stående klipp i 720 × 1280, renderat från spelmotorn. Fienderna placerades ut för filmen och de dödande träffarna utlöstes direkt. Ljudet är klippt till slow motion med musik och effekter ur spelet.
