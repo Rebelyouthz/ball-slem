@@ -678,3 +678,8 @@ html.is-upright {
   height: max(100%, 44px);
   translate: -50% -50%;
 }
+.is-upright .lab-catalog:has(.burst[open]) {
+  grid-template-rows:minmax(0, .6fr) minmax(0, 1.4fr) auto;
+}
+.is-upright .lab-catalog:has(.burst[open]) .stage .sheet {display:none}
+.is-upright .lab-catalog:has(.burst[open]) .stage:has(.sheet) .stage__canvas {inset:0}

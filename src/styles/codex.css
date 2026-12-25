@@ -362,3 +362,19 @@
    100% {transform:translate(4rem,-.4rem) rotate(18deg)}
  }
 }
+.burst {background:#0c1a26;border:1px solid #295567;border-radius:.65rem;color:#c6d6e5;padding:.1rem .7rem;line-height:1.35;margin:.6rem 0}
+.burst summary {font-weight:700;color:#9aeaff;padding:.7rem 0;cursor:pointer}
+.burst p {margin:.55rem 0}
+.burst-hot {color:#ff9979}
+.burst table {width:100%;font-size:.95em;text-align:right;font-variant-numeric:tabular-nums}
+.burst th:first-child {text-align:left}
+.burst tr>*:last-child {color:#8cfac4}
+.burst-target {position:relative;overflow:hidden;height:3.5rem;background:repeating-linear-gradient(90deg,transparent 0 9.5%,#39627955 9.5% 10%),linear-gradient(0deg,#224252,#082033)}
+.burst-target img {position:absolute;height:90%;right:5%;top:5%;filter:drop-shadow(0 0 .4rem #91fff8)}
+@media(prefers-reduced-motion:no-preference) {
+ .burst-target i {position:absolute;top:50%;width:13%;height:4px;background:linear-gradient(90deg,transparent,#c4ffaf);opacity:0;animation:burst-fire .14s linear}
+ @keyframes burst-fire {0%{left:-13%;opacity:1}90%{left:72%;opacity:1}100%{left:75%;transform:scale(.3,4);opacity:0}}
+}
+.burst th {overflow-wrap:anywhere;line-height:1.15}
+.burst tr>* {padding:.18rem .1rem}
+.burst[open] ~ * {display:none}

@@ -1,3 +1,4 @@
+import { FIXED_DT, FIXED_HZ } from '../core/FixedLoop';
 import type { FullPlayerStats } from './Progression';
 
 const single = [1] as const;
@@ -20,4 +21,28 @@ export function plasmaPerShot(stats: FullPlayerStats, shortCircuit: boolean): nu
   const kind = stats.sw.weaponKind;
   const base = kind === 'pistol' ? 3.2 : kind === 'railgun' ? 14 : kind === 'graviton' ? 15 : 5.5;
   return base * (shortCircuit ? 0.75 : 1) * stats.mods.plasma * (stats.perks.mode.shot === 'sm_fast' ? 0.72 : 1);
+}
+
+/** One dry, stationary reference target. Excludes crits, kills, fever and secondary effects. */
+export const heatRate = (overclock:number) => overclock>0 ? 4.5+overclock*12 : -18;
+export const plasmaRate = (regen:number, airborne:boolean) => 14*regen*(airborne?1.35:1);
+
+export function testBurst(stats:FullPlayerStats,capacity:number,discount:boolean,startHeat=0) {
+  const cost=plasmaPerShot(stats,discount);
+  const regen=plasmaRate(stats.sw.plasmaRegenMult,false);
+  const heatSpeed=heatRate(stats.sw.overclockPct);
+  let heat=startHeat, plasma=capacity, wait=0, shorts=0;
+  const shots:number[]=[];
+  for(let tick=0;tick<5*FIXED_HZ;tick++) {
+    heat=Math.max(0,heat+heatSpeed*FIXED_DT);
+    if(heat>=100){shorts++;heat=45}
+    plasma=Math.min(capacity,plasma+regen*FIXED_DT);
+    if(wait>0) wait-=FIXED_DT;
+    if(wait>0 || plasma<cost) continue;
+    plasma-=cost;
+    wait=stats.fireInterval;
+    shots.push(tick*FIXED_DT);
+  }
+  const volley=salvoDamage(stats);
+  return {volley,total:volley*shots.length,shots,plasma,heat,shorts};
 }

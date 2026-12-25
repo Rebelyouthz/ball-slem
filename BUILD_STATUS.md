@@ -56,3 +56,7 @@ I Inställningar under Styrning går det att ändra tumrörelsens längd, stäng
 ## Novas filmstudio
 
 Svara på Två kapslar i Brev från Randen och gå genom den lila dörren i ett vanligt dyk. Huvuduppdraget har förtur. Studsa på ballongen eller ta linan förbi pendeln och landa på stoppknappen. Även en miss ger en film. Under Uppdrag går det att spela om och byta scen. Arkivet visar Stuntdubbel när båda är filmade. Tre poser återskapas från sparad art, färg och utfall. Ingen video laddas upp.
+
+## Provskjut på dockan
+
+Öppna ett känt vapen eller en del i smedjan. Jämför en salva och fem sekunder från full plasma med nuvarande utrustning och det markerade valet. Modellen räknar 600 steg med samma eldtakt, värme och plasma som i ett dyk på torr mark. Den utgår från en stillastående måltavla som tar alla direkta träffar utan kritiska träffar, överdrift eller kedjeeffekter. Provskjutningen ger inga belöningar.

@@ -1,3 +1,4 @@
+import { range } from '../../Range';
 import { grade } from '../../../rpg/Grade';
 import { sfx } from '../../../audio/AudioEngine';
 import { tr } from '../../../i18n';
@@ -65,7 +66,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
         <p style="color:${grade(d.id).color}">${grade(d.id).label}${d.chromeLoad ? ` <span>${d.chromeLoad} MW</span>` : ''}</p>
         <h2>${d.name}</h2>
       </header>
-      <div class="detail__body scroll"><p class="detail__desc">${d.desc}</p>${statList(compareImplantStats(d))}</div>
+      <div class="detail__body scroll">${known && d.slot==='weapon'?range(sheetWithImplantSafe(d)):''}<p class="detail__desc">${d.desc}</p>${statList(compareImplantStats(d))}</div>
       <footer class="detail__foot">
         ${known ? '' : d.id==='wet_eulogy' ? `<p class="note">${tr`Bara genom stunt i vanliga dyk.`}</p>` : `<p class="note">${tr`Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.`}</p>`}
         ${offerButton(offer, 'use', d.id, 'use')}

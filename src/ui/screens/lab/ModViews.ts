@@ -1,3 +1,4 @@
+import { range } from '../../Range';
 import { gradeLabel } from '../../html';
 import { sfx } from '../../../audio/AudioEngine';
 import { midway, tr } from '../../../i18n';
@@ -86,7 +87,7 @@ export class PartsView extends CatalogView<WeaponModDef> {
         <p>${slot.name}</p>
         <h2>${d.name} ${gradeLabel(d.id)}</h2>
       </header>
-      <div class="detail__body scroll">${statList(lines)}</div>
+      <div class="detail__body scroll">${range(withFit(gun().id,{ ...fitOf(gun().id), [d.slot]:d.id },readSheet))}${statList(lines)}</div>
       <footer class="detail__foot">
         ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}${tr`Bygg ut vapensmedjan till nivå ${slot.level}.`}</p>` : ''}
         ${offerButton(offer, 'use', d.id, 'use')}

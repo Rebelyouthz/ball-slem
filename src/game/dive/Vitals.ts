@@ -1,3 +1,4 @@
+import { heatRate, plasmaRate } from '../../rpg/Salvo';
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
@@ -16,20 +17,19 @@ import { HP } from '../../rpg/Vitality';
 export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): void {
   const p = sim.player;
   // Bio-Plasma regeneration + Overclock Heat management.
-  const airBonus = !p.onGround ? 1.35 : 1.0;
-  rpg.addPlasma(14 * sw.plasmaRegenMult * airBonus * dt);
+  rpg.addPlasma(plasmaRate(sw.plasmaRegenMult,!p.onGround) * dt);
   if (p.mirrorShieldCd > 0) p.mirrorShieldCd = Math.max(0, p.mirrorShieldCd - dt);
 
   if (sw.overclockPct > 0 && sim.checkpointPhase === 'none') {
     // Edgerunner Overclock heats up slowly unless cooled by kills & crystals.
-    slimeware.overheat += (4.5 + sw.overclockPct * 12) * dt;
+    slimeware.overheat += heatRate(sw.overclockPct) * dt;
     if (slimeware.overheat >= 100) {
       slimeware.overheat = 45;
       fx.spawnText(p.x, p.y - 36, tr`Kortslutning`, '#f0abfc', 17);
       damagePlayer(sim, 16, -180, { inner: true, by: tr`En kortslutning` });
     }
   } else {
-    slimeware.coolOverheat(18 * dt);
+    slimeware.coolOverheat(-heatRate(0) * dt);
   }
 
   // Overdrive Fever decay

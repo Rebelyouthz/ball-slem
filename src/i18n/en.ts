@@ -1,5 +1,15 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Provskjut på dockan": "Fire at the dummy",
+  "Direktträffar": "Direct hits",
+  "Förhandsvisning": "Preview",
+  "En salva": "One volley",
+  "Salvor": "Volleys",
+  "Skada på 5 s": "5s damage",
+  "Plasma kvar": "Plasma left",
+  "Värme efter 5 s": "Heat after 5s",
+  "Kortslutning vid varm start. Vex tar skada.": "Hot start causes a short circuit. Vex takes damage.",
+  "Full plasma på marken. Alla skott träffar utan kritiska träffar eller följdeffekter. Värme påverkar Vex, inte salvans styrka.": "Full plasma, standing still. All shots hit, with no critical hits or secondary effects. Heat affects Vex but does not change volley damage.",
   "Följ den lila skylten. Ta med så många ögon du har kvar.": "Look for the purple sign. Bring as many eyes as you have left.",
   "Nätet höll. Det gjorde inte byxorna.": "The net held. The trousers didn’t.",
   "Titta in i kameran. Med det andra.": "Look into the camera. With the other one.",

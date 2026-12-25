@@ -132,3 +132,30 @@ it('delivers the delayed acid exactly once',()=>{
   for(let i=0;i<150;i++)sim.chains.update(sim,1/120);
   expect(sim.enemies.map(e=>e.hp)).toEqual([82,100]);
 });
+
+import { testBurst } from '../src/rpg/Salvo';
+import { burnAndRecharge } from '../src/game/dive/Vitals';
+it('matches a five-second burst at 120 Hz without spending ammo in the preview',()=>{
+  const stats=rpg.getStats();
+  sim.player.onGround=true;
+  const capacity=rpg.maxPlasma;
+  rpg.plasma=capacity;
+  const preview=testBurst(stats,capacity,false);
+  expect(rpg.plasma).toBe(capacity);
+  expect(sim.gear.shots).toBe(0);
+  for(let i=0;i<600;i++){
+    burnAndRecharge(sim,1/120,stats.sw);
+    if(sim.player.fireCdTimer>0) sim.player.fireCdTimer-=1/120;
+    if(sim.player.fireCdTimer<=0) fireEquippedCyberWeapon(sim,stats);
+  }
+  expect(preview.shots).toHaveLength(sim.gear.shots);
+  expect(preview.plasma).toBeCloseTo(rpg.plasma);
+});
+it('shows warm-start short circuits and respects the plasma limit',()=>{
+  const stats=rpg.getStats();
+  stats.sw.overclockPct=.25;
+  stats.sw.plasmaRegenMult=0;
+  const warm=testBurst(stats,10,false,90);
+  expect(warm.shorts).toBe(1);
+  expect(warm.shots.length).toBeLessThan(testBurst(stats,100,false).shots.length);
+});
