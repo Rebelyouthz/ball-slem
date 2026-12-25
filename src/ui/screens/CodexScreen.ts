@@ -6,7 +6,7 @@ import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { timesGrown } from '../../rpg/Growth';
 import { cycleRank, profile, title } from '../../rpg/Profile';
-import { growthNeed, RANKS, TRAITS } from '../../rpg/Growth';
+import { growthNeed, pinTrait, rankOf, RANKS, TRAITS, type TraitId } from '../../rpg/Growth';
 import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { saveStore } from '../../rpg/SaveStore';
 import { hasMemory, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
@@ -137,6 +137,10 @@ export class CodexScreen extends Screen {
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`${merit} meriter`}
         ${info.next ? ' · '+tr`${32-merit%32} kvar till ${info.next}`:''}</span></p>
         <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
+        ${growth<TRAITS.length*RANKS?`<details class="pins"><summary data-nav="favorites">${tr`Favorit i tanken`} · ${TRAITS.find(t=>t.id===d.growth.favorite)?.name??tr`Välj ett kort`}</summary>
+          <p>${tr`Favoriten kommer senast i tredje nya handen. Ett väntande val ändras aldrig.`}</p>
+          <div>${TRAITS.filter(t=>rankOf(t.id)<RANKS).map(t=>`<button class="btn${d.growth.favorite===t.id?' btn--go':''}" aria-pressed="${d.growth.favorite===t.id}" data-act="pin" data-arg="${t.id}" data-nav="pin-${t.id}">${t.name} · ${rankOf(t.id)}/10</button>`).join('')}</div>
+        </details>`:''}
         ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
       </div>
@@ -237,6 +241,10 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act==='pin') {
+      pinTrait(saveStore.data.growth.favorite===arg?undefined:arg as TraitId);
+      this.repaint();return;
+    }
     if (act === 'title') { cycleRank(); this.repaint(); return; }
     if (act === 'back') this.back();
     if (act === 'tab') {

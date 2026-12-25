@@ -174,6 +174,10 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 };
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
+  const boost=rpg.variant(node.id);
+  if (boost && node.id==='k1') return [SKILL_LINES.k1[0],up(tr`+${30+4*boost} % snabbare start och stopp`)];
+  if (boost && node.id==='e1') return [...SKILL_LINES.e1,up(tr`+${120*boost} ms combotid`)];
+  if (boost && node.id==='b1') return [SKILL_LINES.b1[0],up('+'+(30+4*boost)+' max plasma')];
   if (node.id === 'v6' && rpg.heart.grade) {
     const g = rpg.heart.grade;
     const text = [up(tr`+${heartHp(g)} max HP direkt`)];

@@ -1,3 +1,4 @@
+import { canRefine, freshCards, refinable, rollGrade } from './Variants';
 export const heartHp = (grade: number) => grade >= 4 ? 16 : grade ? 14 : 12;
 import { SeededRNG } from '../core/SeededRNG';
 import { bus } from '../core/EventBus';
@@ -89,7 +90,10 @@ export class RPGState {
   /** What came along from the crate at home. */
   heart = { grade: 0, used: 0, zone: -1, shield: 0 };
   offerDepth = 0;
-  private heartRolled = false;
+  cards=freshCards();
+  variant(id:string) {
+    return id==='v6' ? this.heart.grade : canRefine(id)?this.cards.grades[id]??0:0;
+  }
   private packed = new Set<BuildingId>();
 
   brings(id: BuildingId): boolean {
@@ -106,7 +110,7 @@ export class RPGState {
     this.packed = new Set(bare ? [] : packedNow());
 
     this.heart = { grade: 0, used: 0, zone: -1, shield: 0 };
-    this.heartRolled = false;
+    this.cards=freshCards();
     this.offerDepth = 0;
     this.level = 1;
     this.xp = 0;
@@ -179,13 +183,25 @@ export class RPGState {
     while (pool.length && hand.length < count) {
       hand.push(pool.splice(Math.floor(dice() * pool.length), 1)[0]);
     }
-    if (!redraw) this.heartRolled = false;
-    if (!this.heartRolled && hand.some(card => card.id === 'v6')) {
-      const cutoffs = this.offerDepth < 350 ? [56, 86, 97, 100] :
-        this.offerDepth < 1350 ? [38, 70, 90, 98, 100] : [24, 53, 80, 94, 99, 100];
-      const roll = dice() * 100;
-      this.heart.grade = cutoffs.findIndex(limit => roll < limit);
-      this.heartRolled = true;
+    if (!redraw) {
+      // Only a purchased grade outlives its offer. A redraw cannot improve a seen card.
+      for (const id of refinable) if (!this.hasSkill(id)) {
+        delete this.cards.grades[id];
+        if (id==='v6') this.heart.grade=0;
+      }
+    }
+    const ids=hand.map(n=>n.id).filter(canRefine);
+    const already=refinable.some(id=>!this.hasSkill(id) && this.cards.grades[id]!==undefined);
+    if (!already && ids.length) {
+      const id=ids[Math.floor(dice()*ids.length)];
+      const {dry,boss}=this.cards;
+      const g=rollGrade(this.offerDepth,!redraw && boss,this.dailyCards?0:dry,dice);
+      this.cards.grades[id]=g;
+      if (id==='v6') this.heart.grade=g;
+      if (!redraw) {
+        this.cards.boss=false;
+        if(!this.dailyCards)this.cards.dry=g>=2?0:dry+1;
+      }
     }
     return this.pendingSkillChoices = hand;
   }
@@ -349,13 +365,13 @@ export class RPGState {
     let hazardRes = sw.hasIceGrip ? 0.5 : 0;
     let recoilBoost = 1 + rRecoil;
 
-    if (this.hasSkill('k1')) { moveSpeed *= 1.18; accel *= 1.3; }
+    if (this.hasSkill('k1')) { moveSpeed *= 1.18; accel *= 1.3 + .04*this.variant('k1'); }
     if (this.hasSkill('k2')) { airControl = Math.max(airControl, 1.05); }
     if (this.hasSkill('k3')) { dashCd *= 0.68; dashDuration *= 1.15; }
     if (this.hasSkill('k4')) { moveSpeed *= 1.18; dashCd *= 0.82; }
-    if (this.hasSkill('e1')) { jumpVel *= 1.12; }
+    if (this.hasSkill('e1')) { jumpVel *= 1.12; comboDur += .12*this.variant('e1'); }
     if (this.hasSkill('e3')) { comboDur *= 1.65; }
-    if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130 + grown('core'); }
+    if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130 + grown('core') + 4*this.variant('b1'); }
     if (this.hasSkill('b2')) { hazardRes = Math.max(hazardRes, 0.68); }
     if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 250); }
     if (this.hasRelic('rel_greed')) { magnetRange *= 1.75; }

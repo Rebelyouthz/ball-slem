@@ -21,10 +21,28 @@ Spelet är spelbart från början till slut i webbläsare, med tangentbord, hand
 
 ## Speltest av Vex efter döden
 
-- Starta ett dyk och välj ett kort som öppnar en gren. Vid nästa ordinarie val ska minst en tillgänglig fortsättning finnas med. Det finns 32 mutationer för dyket och 15 permanenta egenskaper med tio steg var i tanken.
+- Starta ett dyk och välj ett kort som öppnar en gren. Vid nästa ordinarie val ska minst en tillgänglig fortsättning finnas med. Det finns 36 mutationer för dyket och 19 permanenta egenskaper med tio steg var i tanken.
 - Jämför sågtaket med en dödlig kraschlandning. Ögon och slem ska flyga åt olika håll. Vänta in glorian.
 - Håll inne hopp och vrid telefonen. Spelet ska pausa och släppa knappen. Fortsätt, byt riktning och välj ett kort i det andra skärmläget.
 - Hämta alla belöningar dag sju. Öppna spelet igen och välj en bonus. Varje intjänat val ska fungera exakt en gång.
 - Följ sidoberättelsen från Fönstret till Ljusfesten vid anslagstavlan. De tre sista uppdragen kräver att huvudberättelsen är klar.
 
-Kör `npm test` och bygg med `npm run build`. Webbläsartesterna omfattar stående och liggande mobilformat samt 1920 × 1080. Fysisk iPhone 16 och ROG Ally X återstår att testa. Testversionen använder spelets tidigare ljudbank.
+Kör `npm test` och bygg med `npm run build`. Webbläsartesterna omfattar stående och liggande mobilformat samt 1920 × 1080. Fysisk iPhone 16 och ROG Ally X återstår att testa. Den nya ljudbanken och musikens ursprung dokumenteras i `public/audio/credits.json`.
+
+## Speltest av nya funktioner
+
+- [Spela på GitHub Pages](https://rebelyouthz.github.io/ball-slem/) eller [se trailern](https://rebelyouthz.github.io/ball-slem/trailer.mp4). Videon hämtas separat.
+- I Arkivet under Troféer går det att fästa ett tankkort. Väntande val ligger kvar. Efter högst tre nya händer ska favoriten finnas med. Slemnivån kan nå 191.
+- Vid nivåval kan ett grundkort för rörelse, studs, vapen eller Stålhjärta få en högre grad. Kontrollera grader och tal i pausen. Ett omdrag höjer aldrig graden på ett redan visat kort.
+- Välj ett dagsmål att byta vid anslagstavlan. Två av tre mål ger ett märke i Arkivet. Sjudagarskistorna räknas separat.
+- Hämta kistan i Fönstret. Prata med Skarv hemma och rikta lampan. Efter ett val går uppgiften att följa under Brev från Randen. En sparfil med ett redan avklarat samtal får svara från tavlan.
+- I ett vanligt dyk kan Gravtal låsas upp med en ren långlandning, tre olika huvudstudsar och ett perfekt linsläpp. Pausen visar vilka mål som återstår. Sök sedan upp Skarv. Ritningen kräver varken skanning eller slump.
+- Testa även Likbil, Vårdnadstvist, Lånad framtid, Tandläkarskräck, Organ på avbetalning och Sista viljan. Kraven finns på de berörda korten och implantaten.
+
+## Djupjakten
+
+[Veckans schakt](https://rebelyouthz.github.io/ball-slem/?hunt=1) är ett separat sprintläge. Det byts på måndagar klockan 00.00 UTC. Alla har tre hjärtan, samma bana och högst 20 minuter. Djup bestämmer plats och lika resultat delar placering. Vila i pausen räknas fortfarande mot serverns tidsgräns. Träning sparar personbästa i webbläsaren.
+
+[Resultattjänsten](https://ball-slem-djupjakten.aquaticmulberry32.chatgpt.site) tar emot styrningen och räknar djupet genom att köra om loppet i 120 steg per sekund. Delade regler ligger i `src/race/Rules.ts`. Vid ändringar av reglerna behöver både klient och server en ny gemensam version. Kör `node server/verify.mjs` med Node 24 för databasprov och omspelningar. Lokala webbadresser har enbart träning.
+
+Tjänsten lagrar ett pseudonymt spelar-ID, genererat visningsnamn, veckonummer, bästa djup och uppgifter om senaste försöket. Den sparar inte själva rörelselistan. Webbläsaren behåller en slumpnyckel samt ett eventuellt oskickat lopp. Radera resultaten från samma webbläsare innan du rensar lokal lagring. Omspelning kontrollerar att ett djup kan uppnås med skickade rörelser. Den utesluter inte automatiserade försök.

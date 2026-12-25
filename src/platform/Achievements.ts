@@ -69,6 +69,7 @@ export interface SuspendedRunSnapshot {
   hp: number;
   maxHp: number;
   unlockedSkills: string[];
+  cards?: import('../rpg/Variants').CardState;
   hardware?: {heads:number; landed:boolean; released:boolean; shots:number; urn:boolean};
   mutations?: {reserve:boolean; huskZone:number; echo:boolean};
   heart?: { grade: number; used: number; zone: number; shield: number };

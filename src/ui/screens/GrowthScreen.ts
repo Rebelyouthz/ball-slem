@@ -53,7 +53,7 @@ export class GrowthScreen extends DialogScreen {
     const rank = rankOf(id);
     return `<li style="--i:${i}"><button type="button" class="trait" data-act="pick" data-arg="${id}" data-nav="trait-${i}"${i === 1 ? ' autofocus' : ''}>
       ${art(t.art ?? `gw_${id}`, 'trait__art')}
-      <span class="trait__text"><span class="grade-label" style="color:${grade(id).color}">${grade(id).label}</span><b>${t.name}</b><strong>${t.text(t.per)}</strong><small>${rank ? tr`Du har ${t.text(rank * t.per)}` : t.note}</small></span>
+      <span class="trait__text"><span class="grade-label" style="color:${grade(id).color}">${grade(id).label}</span><b>${t.name}</b><strong>${t.text(t.per*(rank+1))}</strong><small>${rank ? tr`Du har ${t.text(rank * t.per)}` : t.note}</small></span>
       ${pips(rank + 1, RANKS)}
     </button></li>`;
   }

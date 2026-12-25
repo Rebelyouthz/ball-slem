@@ -340,3 +340,6 @@
 .profile-log .art {flex:0 0 1.65rem;height:1.65rem}
 .profile-log b {color:#ffd697}
 .rank-line .btn {display:block;margin:.4rem 0}
+.pins summary {list-style-position:inside;cursor:pointer;min-height:2.8rem;line-height:1.35;color:#88f5c5;padding:.7rem 0}
+.pins > div {display:flex;flex-wrap:wrap;gap:.45rem}
+.pins .btn {padding:.6rem;flex:auto;min-height:2.8rem}

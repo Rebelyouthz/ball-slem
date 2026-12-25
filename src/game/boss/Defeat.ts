@@ -75,6 +75,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
     if (endsTheStory(sim, b)) return;
     rpg.rollRelicDraftChoices(3);
     if (relic) announceBossLoot(b.name, relic, shards, blueprint, life);
+    rpg.cards.boss=true;
     gainXP(sim, 180 + b.tier * 60);
     bus.emit('comms:show', {
       speaker: 'Dr Kaelen',

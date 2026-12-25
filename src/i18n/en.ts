@@ -1,5 +1,9 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "+{0} % snabbare start och stopp": "+{0}% faster starts and stops",
+  "Favorit i tanken": "Tank favourite",
+  "Välj ett kort": "Choose a card",
+  "Favoriten kommer senast i tredje nya handen. Ett väntande val ändras aldrig.": "Your favourite appears by the third new hand. Pending offers are unchanged.",
   "Vårdnadstvist": "Custody Battle",
   "Lånad framtid": "Borrowed Future",
   "Tandläkarskräck": "Fear of Dentists",

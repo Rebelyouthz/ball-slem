@@ -57,7 +57,7 @@ export class LevelUpScreen extends Screen {
   }
 
   private card(n: SkillNodeDef, i: number): string {
-    const rarity = grade(n.id, n.id === 'v6' ? rpg.heart.grade : 0);
+    const rarity = grade(n.id, rpg.variant(n.id));
 
     return `<button type="button" class="draft-card" style="--accent:${rarity.color};--i:${i}" data-act="pick" data-arg="${i}" data-nav="card-${i}">
       ${n.cell === undefined

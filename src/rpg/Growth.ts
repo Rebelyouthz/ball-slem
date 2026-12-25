@@ -51,6 +51,8 @@ export interface GrowthSave {
   ranks: Partial<Record<TraitId, number>>;
   /** What the tank has ready and nobody has chosen from yet. It does not change by looking away. */
   offer: TraitId[] | null;
+  favorite?: TraitId;
+  skipped?: number;
 }
 
 /** Hoisted, because the save and this file need each other. */
@@ -85,6 +87,11 @@ export function earnGrowth(metres: number, dice: () => number = Math.random): bo
     [left[i], left[k]] = [left[k], left[i]];
   }
   g.offer = left.slice(0, HAND);
+  const favorite=g.favorite;
+  if (favorite && left.includes(favorite)) {
+    if (!g.offer.includes(favorite) && (g.skipped??0)>=2) g.offer[0]=favorite;
+    g.skipped=g.offer.includes(favorite)?0:(g.skipped??0)+1;
+  }
   saveStore.save();
   return true;
 }
@@ -93,7 +100,16 @@ export function grow(id: TraitId): boolean {
   const g = save();
   if (!g.offer?.includes(id)) return false;
   g.ranks[id] = rankOf(id) + 1;
+  if(g.favorite===id && rankOf(id)>=RANKS){g.favorite=undefined;g.skipped=0}
   g.offer = null;
   saveStore.save();
   return true;
+}
+
+export function pinTrait(id?:TraitId) {
+  const g=save();
+  if (id===g.favorite || (id && (!TRAITS.some(t=>t.id===id) || rankOf(id)>=RANKS))) return;
+  g.favorite=id;
+  g.skipped=0;
+  saveStore.save();
 }

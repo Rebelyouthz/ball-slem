@@ -15,8 +15,8 @@ export function loadoutStrip(): string {
   if (!skills.length && !relics.length) return '';
   return `<div class="loadout">
     ${skills.length ? `<div><h4>${tr`Mutationer`}</h4><ul>${skills.map((n) => `<li class="mini mini--card" style="--accent:${n.color};${mutationArt(n)}" title="${n.name}"></li>`).join('')}</ul></div>` : ''}
-    ${skills.length ? `<details class="loadout-details"><summary>${tr`Kortens grader och effekter`}</summary>${skills.map(n=>{
-      const g=grade(n.id,n.id==='v6'?rpg.heart.grade:0);
+    ${skills.length ? `<details class="loadout-details"><summary data-nav="my-cards">${tr`Kortens grader och effekter`}</summary>${skills.map(n=>{
+      const g=grade(n.id,rpg.variant(n.id));
       return `<article><b>${n.name}</b> <span style="color:${g.color}">${g.label}</span>${statList(getSkillStatLines(n))}</article>`;
     }).join('')}</details>` : ''}
     ${relics.length ? `<div><h4>${tr`Reliker`}</h4><ul>${relics.map((r) => `<li class="mini" style="--accent:${r.color}" title="${r.name}">${art(r.id)}</li>`).join('')}</ul></div>` : ''}
