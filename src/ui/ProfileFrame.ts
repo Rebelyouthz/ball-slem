@@ -90,9 +90,9 @@ export function frameShelf(pic:Portrait) {
     <div>${choices.map(f=>{
       const locked=f.id!=='classic' && !saveStore.data.pairs?.[f.id];
       return `<button type="button" class="frame-swatch" style="--ink:${f.color}" data-nav="frame-${f.id}"
-        data-act="frame" data-arg="${f.id}" aria-pressed="${current===f.id}" aria-disabled="${locked}">
+        data-act="${locked?'pair-demo':'frame'}" data-arg="${f.id}" aria-pressed="${current===f.id}" data-locked="${locked}">
         ${framedPortrait(pic,f.id)}<b>${f.name}</b>
-        ${locked ? `<small>${icon('lock')}${tr`Låst`}</small>` : current===f.id ? `<small>✓ ${tr`Vald ram`}</small>` : ''}
+        ${locked ? `<small>${icon('lock')}${tr`Visa kortparet`}</small>` : current===f.id ? `<small>✓ ${tr`Vald ram`}</small>` : ''}
       </button>`;
     }).join('')}</div>
   </details>`;

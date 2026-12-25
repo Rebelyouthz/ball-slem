@@ -5,12 +5,17 @@ import { rpg } from '../rpg/Progression';
 import type { GameSimulation } from '../game/GameSimulation';
 
 export function pairFx(c: CanvasRenderingContext2D, sim: GameSimulation) {
-  if(sim.mutations.toll)drawToll(c,sim);
-  if (sim.mutations.stitched || (sim.mutations.comebackUntil >= sim.time && !sim.isDailyRun && rpg.hasSkill('v10'))) stitch(c,sim);
+  if(sim.mutations.toll)drawToll(c,sim.player,sim.time,sim.mutations.toll);
+  if (sim.mutations.stitched || (sim.mutations.comebackUntil >= sim.time && !sim.isDailyRun && rpg.hasSkill('v10'))) stitch(c,sim.player,sim.time,sim.mutations);
   if (sim.mutations.bait || sim.mutations.sharks.length) school(c,sim);
   for (const p of sim.mutations.pearls) {
+    pearl(c,p,p.x-(sim.side?.gone ?? 0),p.y-sim.travel,!!p.floor);
+  }
+}
+
+export function pearl(c:CanvasRenderingContext2D,p:{angle:number;age:number;vx:number;vy:number},x:number,y:number,landed:boolean) {
     c.save();
-    c.translate(p.x-(sim.side?.gone ?? 0),p.y-sim.travel);
+    c.translate(x,y);
     c.strokeStyle = '#283b0c';
     c.lineWidth = 2;
     const glow = c.createRadialGradient(0,0,1,0,0,34);
@@ -18,7 +23,7 @@ export function pairFx(c: CanvasRenderingContext2D, sim: GameSimulation) {
     glow.addColorStop(1,'#bcff5000');
     c.fillStyle = glow;
     c.fillRect(-34,-34,68,68);
-    if (p.floor) {
+    if (landed) {
       c.rotate(p.angle);
       const pulse = Math.sin(p.age*19);
       c.globalAlpha *= Math.min(1,(2-p.age)*4);
@@ -57,11 +62,10 @@ export function pairFx(c: CanvasRenderingContext2D, sim: GameSimulation) {
       c.fillStyle='#efffb3'; c.beginPath(); c.arc(-21,0,1.8,0,Math.PI*2); c.fill();
     }
     c.restore();
-  }
 }
 
 /** The tail leads the body through each stroke. Mirror vertically to keep the eye above the jaw. */
-function shark(c: CanvasRenderingContext2D, age:number, angle:number, ready:boolean) {
+export function shark(c: CanvasRenderingContext2D, age:number, angle:number, ready:boolean) {
   c.rotate(angle);
   if (Math.cos(angle)<0) c.scale(1,-1);
   const kick = Math.sin(age*24);
@@ -149,8 +153,8 @@ function school(c:CanvasRenderingContext2D, sim:GameSimulation) {
   }
 }
 
-function stitch(c:CanvasRenderingContext2D, sim:GameSimulation) {
-  const {player:p,time,mutations:m}=sim;
+type Body={x:number;y:number;r:number};
+export function stitch(c:CanvasRenderingContext2D,p:Body,time:number,m:{comebackUntil:number;stitched:boolean;mendAt:number}) {
   const left = Math.max(0,m.comebackUntil-time);
   const close = m.stitched ? Math.max(0,1-(time-m.mendAt)/.38) : 1;
   const beat = Math.sin(time*(left && left<1.6 ? 16 : 7));
@@ -235,7 +239,7 @@ export function drawSnap(c:CanvasRenderingContext2D, sim:GameSimulation) {
     c.restore();
   }
 }
-function tendon(c:CanvasRenderingContext2D,len:number,tension:number){
+export function tendon(c:CanvasRenderingContext2D,len:number,tension:number){
   const half=len*.52,w=7-5*tension,drop=9-6*tension;
   c.lineCap='round';
   for(const [color,width,y] of [['#461868',w+3,0],['#cd62ff',w,0],['#fff2ff',1.25,-w*.22]] as const){
@@ -247,7 +251,7 @@ function tendon(c:CanvasRenderingContext2D,len:number,tension:number){
     c.fillStyle='#fff4ff';c.fillRect(len*n-2,drop*2*n*(1-n)-2,3,1.4);
   }
 }
-function glob(c:CanvasRenderingContext2D,biting:number){
+export function glob(c:CanvasRenderingContext2D,biting:number){
   const gel=c.createRadialGradient(-5,-9,1,1,1,20);
   gel.addColorStop(0,'#ffd7ff');gel.addColorStop(.4,'#de72ff');gel.addColorStop(.85,'#801ecb');gel.addColorStop(1,'#4e1978');
   c.beginPath();c.arc(0,0,17,0,Math.PI*2);c.fillStyle=gel;c.fill();
@@ -264,8 +268,7 @@ function glob(c:CanvasRenderingContext2D,biting:number){
   if(biting){c.fillStyle='#ff5595';c.beginPath();c.ellipse(3,10,5,1.8,0,0,Math.PI*2);c.fill();}
 }
 
-function drawToll(c:CanvasRenderingContext2D, sim:GameSimulation) {
-  const count=sim.mutations.toll,p=sim.player,t=sim.time;
+export function drawToll(c:CanvasRenderingContext2D,p:Body,t:number,count:number) {
   const full=count===3;
   const radius=p.r+19+Math.sin(5*t)*1.8;
   c.save();

@@ -1,3 +1,4 @@
+import { PairStage } from '../PairStage';
 import { nightBook } from '../NightBook';
 import { chooseWorker } from '../../rpg/NightShift';
 import { pinLook } from '../../rpg/LastLooks';
@@ -94,6 +95,7 @@ export class CodexScreen extends Screen {
   readonly opaque = true;
   private current: CodexTab = 'trophies';
   private stage = new TrickStage();
+  private demo?:PairStage;
   private episode: number | null = null;
 
   private recordings(): string {
@@ -134,7 +136,10 @@ export class CodexScreen extends Screen {
     super(host, 'codex-screen');
   }
 
+  override leave(): void { this.demo=undefined; }
+
   setTab(tab: CodexTab): void {
+    if(this.current!==tab)this.demo=undefined;
     this.current = tab;
     if (!this.el.classList.contains('show')) return;
     this.paint();
@@ -164,6 +169,7 @@ export class CodexScreen extends Screen {
       const key = section.querySelector<HTMLElement>(':scope > summary')?.dataset.nav;
       if (key && shelves.has(key)) section.open = shelves.get(key)!;
     }
+    if(this.current==='trophies')this.demo?.mount(this.el);
     this.el.querySelector('.codex__body')!.scrollTop = scroll;
     this.host.nav.refresh();
   }
@@ -319,6 +325,7 @@ export class CodexScreen extends Screen {
 
   update(dt: number): void {
     if (this.current === 'tricks') this.stage.update(dt);
+    if (this.current === 'trophies') this.demo?.update(dt);
   }
 
   private bestiary(): string {
@@ -386,14 +393,25 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if(act==='pair-demo'){
+      const shelf=this.el.querySelector<HTMLDetailsElement>('.pair-book')!;
+      shelf.open=true;
+      const demo=this.demo??=new PairStage();
+      demo.play(this.el,arg);
+      this.host.nav.enter(this.el,'demo-'+arg);
+      this.el.querySelector(`[data-pair="${arg}"]`)?.scrollIntoView({block:'center',behavior:'instant'});
+      return;
+    }
     if (act === 'pair-track') {
       selectPair(this.el, arg);
+      this.demo?.mount(this.el);
       this.host.nav.enter(this.el, 'pair-' + arg);
       sfx.playUiMove();
       return;
     }
     if (act.startsWith('book-')) {
       useBook(this.el, act, arg);
+      if(act==='book-track')this.demo?.mount(this.el);
       this.host.nav.refresh();
       sfx.playUiMove();
       return;
@@ -404,6 +422,7 @@ export class CodexScreen extends Screen {
       changeBuild(this.el, act, saveStore.data.recentDive?.cards ?? []);
       book.outerHTML = cardBook();
       refreshPairs(this.el);
+      this.demo?.mount(this.el);
       this.el.querySelector<HTMLDetailsElement>('.card-book')!.open = expanded;
       this.host.nav.enter(this.el, act === 'build-pin' ? 'build-clear' : 'build-pin');
       sfx.playUiMove();

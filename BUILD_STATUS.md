@@ -398,3 +398,7 @@ A perfect swing with Hooked and Sling Slug primes the next dash. The glob sweeps
 ## Blood Money
 
 Tracked coins from the dash magnet through pickup, including late arrivals. Verified damage on the return, no manual parry credit, reload after spending one guard, partial charge at an outpost and no charge from other pickups or daily dives. Tested the returning shot in the renderer and all six profile frame choices across the four display sizes.
+
+## Pair previews
+
+All five pairs share one on-demand canvas in the Archive. A locked frame opens the matching preview. The stage uses a separate actor, the in-game effect drawings and the effects bus. Verified switching demos and tracking pairs after rotation without writing unlocks, gamepad navigation and refocusing, plus the compact layout at 320 × 568.

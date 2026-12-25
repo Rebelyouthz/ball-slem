@@ -255,3 +255,7 @@ Track **Hooked + Sling Slug** under **The Archive → Trophies → Card pairs**.
 ### Blood Money
 
 Pick **Snatch & Dash + Grave robber** in a regular dive. Three gold coins drawn in by your dash magnet form a guard. It sends the next enemy shot that would hit you back for 100% weapon damage. Keep the gold and collect three more to reload. Your first return earns a profile merit and a gold skull frame. The guard stays ready through manual parries, invulnerability and ice bounces.
+
+### Watch a card pair
+
+Select a locked profile frame to jump to its pair. Or go to **The Archive → Trophies → Card pairs** and press **Demo**. Replay as often as you like. Each preview uses a practice target, your current Vex and the effect from the game. With reduced motion enabled, you get a still preview. Only **Track this pair** changes your build goal.

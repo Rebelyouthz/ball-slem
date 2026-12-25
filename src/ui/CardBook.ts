@@ -1,3 +1,4 @@
+import { icon } from './Icons';
 import { pairs } from '../rpg/CardPairs';
 import { tr } from '../i18n';
 import { branches } from '../rpg/CardAlbum';
@@ -95,13 +96,16 @@ export function pairBook() {
     ${pairs.map(p=>{
       const pinned = tracking(...p.cards);
       const [a,b] = p.cards.map(id=>byId.get(id)!);
-      return `<article style="--ink:${p.color}">
+      return `<article data-pair="${p.id}" style="--ink:${p.color}">
         <div class="pair-art">${[a,b].map(n=>`<i class="mini--card" style="--accent:${n.color};${mutationArt(n)}"></i>`).join('')}</div>
         <div><h3>${d.pairs?.[p.id]?'✓ ':''}${p.name}</h3><b>${a.name} + ${b.name}</b></div>
         <p>${p.effect}</p>
+        <div class="pair-actions">
         <button type="button" class="btn" data-act="pair-track" data-nav="pair-${p.id}" data-arg="${p.id}" aria-pressed="${pinned}">
           ★ ${pinned ? tr`Sluta följa kort` : d.buildGoal?.length ? tr`Byt till kortparet` : tr`Följ kortparet`}
         </button>
+        <button type="button" class="btn pair-demo" data-act="pair-demo" data-nav="demo-${p.id}" data-arg="${p.id}" aria-label="${tr`Visa kortparet`} · ${p.name}">${icon('play')} ${tr`Demo`}</button>
+        </div>
       </article>`;
     }).join('')}
   </details>`;

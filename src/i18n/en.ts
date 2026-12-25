@@ -1,5 +1,7 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Visa kortparet": "Show pair",
+  "Demo": "Demo",
   "Blodspengar": "Blood Money",
   "Dra in tre guldmynt med dashens magnet. Behåll guldet. Skölden skickar tillbaka nästa skott för 100 % vapenskada. Fyll på med tre nya mynt.": "Pull in three gold coins with the dash magnet. Keep the gold. Your shield returns the next enemy shot for 100% weapon damage. Collect three more to reload.",
   "Myntsköld klar": "Coin guard ready",
