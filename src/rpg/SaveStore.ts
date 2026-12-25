@@ -93,6 +93,9 @@ export interface PersistentSaveData {
     flashEnabled: boolean;
     hapticsEnabled: boolean;
     tutorialEnabled: boolean;
+    padDeadzone: number;
+    touchTravel: number;
+    flickJump: boolean;
     controllerProfile: ControllerProfileOverride;
     lang: 'sv' | 'en';
   };
@@ -168,6 +171,9 @@ export const newSave = (): PersistentSaveData => ({
       flashEnabled: true,
       hapticsEnabled: true,
       tutorialEnabled: true,
+      padDeadzone: 17,
+      touchTravel: 100,
+      flickJump: true,
       controllerProfile: 'auto',
       lang: 'sv',
     },

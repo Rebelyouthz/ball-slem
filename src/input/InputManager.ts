@@ -72,6 +72,9 @@ export class InputManager {
   public device: InputDevice = 'kb';
   public profileOverride: ControllerProfileOverride = 'auto';
   public hapticsEnabled = true;
+  public padDeadzone = .17;
+  public touchTravel = 1;
+  public flickJump = true;
   public detectedGamepadName = '';
 
   // Continuous Axes
@@ -400,7 +403,7 @@ export class InputManager {
         (devType === 'ipega' && gp.mapping !== 'standard' && this.profileOverride !== 'ipega_std');
 
       // Left Analog Stick (axes 0, 1 on all XInput, PS4, ROG Ally X & iPega models)
-      const [lx, ly, lMag] = this.radialDeadzone(gp.axes[0] || 0, gp.axes[1] || 0, 0.17);
+      const [lx, ly, lMag] = this.radialDeadzone(gp.axes[0] || 0, gp.axes[1] || 0, this.padDeadzone);
 
       // Right Analog Stick: standard uses axes[2],[3]; raw DS4 / iPega HID Z-Rz often puts RY on axes[5] (or axes[3]).
       const rawRx = gp.axes[2] || 0;
@@ -410,7 +413,7 @@ export class InputManager {
         (isRawPS4 || (isIpegaHid && Math.abs(gp.axes[5] || 0) > Math.abs(gp.axes[3] || 0)))
           ? gp.axes[5] || 0
           : gp.axes[3] || 0;
-      const [rx, ry, rm] = this.radialDeadzone(rawRx, rawRy, 0.2);
+      const [rx, ry, rm] = this.radialDeadzone(rawRx, rawRy, this.padDeadzone + .03);
       rAimX = rx;
       rAimY = ry;
       rMag = rm;

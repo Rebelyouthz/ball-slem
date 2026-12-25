@@ -41,7 +41,7 @@ Kör `npm test` och bygg med `npm run build`. Webbläsartesterna omfattar ståen
 
 ## Djupjakten
 
-[Veckans schakt](https://rebelyouthz.github.io/ball-slem/?hunt=1) är ett separat sprintläge. Det byts på måndagar klockan 00.00 UTC. Alla har tre hjärtan, samma bana och högst 20 minuter. Djup bestämmer plats och lika resultat delar placering. Vila i pausen räknas fortfarande mot serverns tidsgräns. Träning sparar personbästa i webbläsaren.
+[Veckans schakt](https://rebelyouthz.github.io/ball-slem/?hunt=1) är ett separat sprintläge. Det byts på måndagar klockan 00.00 UTC. Alla har tre hjärtan, samma bana och högst 20 minuter. Djup bestämmer plats och lika resultat delar placering. Pausen stoppar speltiden. Vid veckoskiftet finns en kort frist för att skicka föregående veckas färdiga lopp. Träning sparar personbästa i webbläsaren.
 
 [Resultattjänsten](https://ball-slem-djupjakten.aquaticmulberry32.chatgpt.site) tar emot styrningen och räknar djupet genom att köra om loppet i 120 steg per sekund. Delade regler ligger i `src/race/Rules.ts`. Vid ändringar av reglerna behöver både klient och server en ny gemensam version. Kör `node server/verify.mjs` med Node 24 för databasprov och omspelningar. Lokala webbadresser har enbart träning.
 

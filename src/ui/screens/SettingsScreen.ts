@@ -116,6 +116,9 @@ export class SettingsScreen extends Screen {
         <section class="plate">
           ${heading(art('set_pad'), tr`Styrning`, '', 2)}
           ${choice('profile', tr`Kontroll`, PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, tr`Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
+          ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,120].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Kortare rörelse når full fart tidigare.`)}
+          ${toggle('flick',tr`Hoppa med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
+          ${choice('deadzone',tr`Dödzon för handkontroll`,[10,17,24].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
           ${toggle('haptics', 'Vibration', s.hapticsEnabled)}
           <ul class="controls">${CONTROLS.map(([k, label]) => `<li>${key(k)}<span>${label}</span></li>`).join('')}</ul>
         </section>
@@ -157,6 +160,15 @@ export class SettingsScreen extends Screen {
         break;
       case 'shake':
         s.shakeScale = Number(arg);
+        break;
+      case 'flick':
+        s.flickJump=!s.flickJump;
+        break;
+      case 'travel':
+        s.touchTravel=Number(arg);
+        break;
+      case 'deadzone':
+        s.padDeadzone=Number(arg);
         break;
       case 'profile':
         s.controllerProfile = arg as ControllerProfileOverride;

@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Tumrörelse på skärmen": "Touch stick travel",
+  "Kortare rörelse når full fart tidigare.": "Shorter travel reaches full speed sooner.",
+  "Hoppa med svep uppåt": "Flick up to jump",
+  "Hoppknappen fungerar alltid.": "The jump button always works.",
+  "Dödzon för handkontroll": "Controller dead zone",
+  "Öka om Vex driver. Siktspaken har 3 procentenheter extra.": "Increase if Vex drifts. The aim stick has 3 extra percentage points.",
   "+{0} % snabbare start och stopp": "+{0}% faster starts and stops",
   "Favorit i tanken": "Tank favourite",
   "Välj ett kort": "Choose a card",

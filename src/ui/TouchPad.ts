@@ -111,7 +111,7 @@ class GelStick {
     this.homeX = x;
     this.homeY = y;
     // A thumb is no longer on a tablet than on a phone.
-    this.stick.travel = Math.min(MOST_TRAVEL, TRAVEL_EM * em);
+    this.stick.travel = Math.min(MOST_TRAVEL, TRAVEL_EM * em) * input.touchTravel;
     this.stick.tie(x, y, SLACK_X * em, SLACK_Y * em);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const size = Math.round(CANVAS_EM * em * dpr);
@@ -508,7 +508,7 @@ export class TouchPad {
     const right = this.aim.stick;
     const p = this.sim.player;
     // Flicking the left stick up is a jump as well, so the right thumb can stay on the aim.
-    if (left.update(dt) && !p.grappleActive) {
+    if (left.update(dt) && input.flickJump && !p.grappleActive) {
       input.queue('jump');
       this.flickHold = true;
       this.tick();

@@ -11,6 +11,9 @@ export function applySettings(): void {
   cam.shakeScale = s.shakeScale;
   cam.flashEnabled = s.flashEnabled;
   input.hapticsEnabled = s.hapticsEnabled;
+  input.padDeadzone = [10,17,24].includes(s.padDeadzone) ? s.padDeadzone/100 : .17;
+  input.touchTravel = [80,100,120].includes(s.touchTravel) ? s.touchTravel/100 : 1;
+  input.flickJump = s.flickJump!==false;
   input.setProfileOverride(s.controllerProfile);
 }
 
