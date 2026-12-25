@@ -76,3 +76,7 @@ Scenen är ett andra sätt att slutföra brevet. Den ursprungliga kistan kan hä
 ## Gripens post
 
 Välj Gripens kvitto, Returfrakt eller Sista skiftet i Brev från Randen. Kasta linan när ringen blir grön. I Gripens kvitto avgör ditt svar vilket paket du ska hämta först. Båda behövs för att spela upp de fyra saknade sekunderna. Returfrakt sparar leveransen till kliniken eller Nova också om du stänger spelet. Gå fram till mottagaren i Randen. I Sista skiftet får den nya klicken uniform eller postrunda.
+
+## Fönstret och Ljusfesten
+
+När ett brev är besvarat kan du välja Spela i Randen. Hoppa i de markerade ringarna. I Fönstret hämtar du glödlampan vid tanken och sätter upp den vid hissen. Klicken i burken minns hur ditt senaste vanliga dyk slutade. I Ljusfesten tänder du tre hus i valfri ordning och hoppar vid tavlan för ett extranummer. Vex upprepar sitt vanligaste trick medan tårtan flyr från skeden. Öppna Ljusfesten under Uppdrag för att läsa de personliga eftertexterna. När spelet sparas följer den pågående aktiviteten med.

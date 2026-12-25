@@ -284,6 +284,18 @@ export class TrickDirector {
     return Math.max(fast, Math.min(calm, (left - 0.07) / Math.max(0.05, 1 - this.progress)));
   }
 
+  /** A performance in the village. No points, new unlocks, flow or combat effects. */
+  encore(pick:TrickDef,dir:number):void {
+    this.current=pick;
+    this.progress=0;
+    this.rushing=false;
+    this.locked=false;
+    this.chosen=false;
+    this.span=Math.min(.59,pick.time);
+    this.dir=dir<0?-1:1;
+    this.serial++;
+  }
+
   private begin(pick: TrickDef, dir: number, perfect: boolean, streak: number): TrickResult {
     const repeated = this.recent.includes(pick.id);
     const variety = repeated ? 0.5 : this.seen.has(pick.id) ? 1 : 1.5;

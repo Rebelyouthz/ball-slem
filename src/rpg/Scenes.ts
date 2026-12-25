@@ -31,6 +31,12 @@ export const scenes = {
 export type Scene = keyof typeof scenes;
 export interface StageBooking {
   next?:Scene;
+  job?:import('../game/home/Festival').VillageJob;
+  lit?:import('./Settlement').BuildingId[];
+  bulb?:boolean;
+  lamp?:boolean;
+  encore?:string;
+  lastFace?:'saw'|'pancake'|'pop';
   parcel?:0|1;
   delivered?:0|1;
   finished?:Partial<Record<Scene,boolean>>;

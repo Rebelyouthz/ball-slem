@@ -1,5 +1,16 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Hoppa vid tanken för att fånga lampan. Hoppa igen vid lådan bredvid hissen för att skruva i den.": "Jump by the tank to grab the bulb. Jump by the crate beside the lift to screw it in.",
+  "Hoppa vid tre olika hus och sedan vid anslagstavlan. Du bestämmer ordningen.": "Jump at three different buildings and then at the notice board. Pick any order.",
+  "Vid hissen": "By the lift",
+  "Vid tanken": "By the tank",
+  "Vid tavlan": "By the board",
+  "En lampa i min dödsattest?!": "A bulb in my death certificate?!",
+  "Ljusfesten · {0}/3": "Festival of Lights · {0}/3",
+  "Hoppa här!": "Jump here!",
+  "Spela i Randen": "Play at the Rim",
+  "Eftertexter · din kväll": "Credits · your night",
+  "Extranummer": "Encore",
   "Nu är det min tur. Jag hänger till vänster.": "My turn. I’m hanging on the left.",
   "Nova hänger till höger. Hon sa att det var lugnt. Lådan skrek.": "Nova’s on the right. She said it was fine. The box screamed.",
   "Det står ÖMTÅLIGT på den. Det stod det på dig också. Vi lär oss.": "It says FRAGILE on it. Yours did too. We’re learning.",

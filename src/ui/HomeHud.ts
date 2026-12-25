@@ -1,3 +1,4 @@
+import { targets } from '../game/home/Festival';
 import { deliveries } from '../game/side/Freight';
 import { paidPercent } from '../game/home/Construction';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -92,6 +93,17 @@ export class HomeHud {
     }
     const step = storyStep();
     const house = storyHouse();
+    const stage=saveStore.data.story.stage;
+    if (stage?.job) {
+      const x=this.sim.player.x-this.sim.home!.left;
+      const goal=targets().sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
+      if (goal) {
+        const party=stage.job==='tale_party';
+        const near=Math.abs(x-goal.x)<86;
+        const arrow=near?'':x<goal.x?' →':' ←';
+        return this.say(party?tr`Ljusfesten · ${stage.lit?.length??0}/3`:tr`Fönstret`,near?tr`Hoppa här!`:goal.name+arrow,art(party?'tab_tricks':'jump_wall'));
+      }
+    }
     if (growthOffer()) {
       this.say(tr`Kaelen har öppnat tanken`, tr`Välj vad som växer`, icon('dna'));
     } else if (caller) {

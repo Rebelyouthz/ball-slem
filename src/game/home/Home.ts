@@ -55,7 +55,7 @@ export interface Home {
   /** Who has something new to tell. */
   caller: Speaker | null;
   /** The latest small remark over somebody's head. */
-  say: { who: Speaker; text: string; t: number; dur: number } | null;
+  say: { overhead?:boolean; who: Speaker; text: string; t: number; dur: number } | null;
   /** The house that was just worked on: how long ago, and from how high up. */
   built: Build | null;
   /** The floor of the lift, once it works again. */
@@ -64,6 +64,7 @@ export interface Home {
   ride: (Stop & { v: number }) | null;
   /** Seconds since Vex came out of the tank. */
   awake: number;
+  cakeAt?:number;
 }
 
 const REACH = 82;
@@ -207,7 +208,7 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     keepIn(sim, h);
     follow(sim, h, dt);
     const delivery=deliver(sim,p.x-h.left);
-    if(delivery) sayAt(sim,saveStore.data.story.stage?.delivered?'nova':'ripper',delivery);
+    if(delivery) sayAt(sim,saveStore.data.story.stage?.delivered?'nova':'ripper',delivery,true);
     look(sim, h);
   } else {
     p.led = 0;
@@ -368,8 +369,8 @@ function updateBuild(sim: GameSimulation, h: Home, work: Build, dt: number): voi
   }
 }
 
-export function sayAt(sim: GameSimulation, who: Speaker, text: string): void {
-  if (sim.home) sim.home.say = { who, text, t: 0, dur: 2.6 + text.length * 0.052 };
+export function sayAt(sim: GameSimulation, who: Speaker, text: string, overhead=false): void {
+  if (sim.home) sim.home.say = { overhead, who, text, t: 0, dur: 2.6 + text.length * 0.052 };
 }
 
 /** The phone was turned at home: the village is laid out again around Vex. */

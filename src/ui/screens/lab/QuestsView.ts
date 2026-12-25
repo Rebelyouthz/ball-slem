@@ -1,3 +1,5 @@
+import { isJob, jobs, schedule } from '../../../game/home/Festival';
+import { TRICKS } from '../../../game/Tricks';
 import { bookedScene, bookScene, scenes, isScene } from '../../../rpg/Scenes';
 import { nextFilm, scripts, requestFilm } from '../../../rpg/Nova';
 import { filmPortrait } from '../../Portraits';
@@ -124,6 +126,11 @@ export class QuestsView extends LabView {
             ${path.complete?'':`<p>${path.goal}</p>${meter(path.progress/path.target)}`}` : ''}
           ${q.id==='tale_parcel' && freight?.parcel!==undefined?`<p>${freight.parcel?tr`Paket på väg · gå till Nova i Randen.`:tr`Paket på väg · gå till kliniken i Randen.`}</p>`:''}
           ${q.id==='tale_parcel' && freight?.delivered!==undefined?`<p>✓ ${tr`Paketet är framme`}</p>`:''}
+          ${path && isJob(q.id)?`<p>${jobs[q.id]}</p>
+            <button class="btn${freight?.job===q.id?' btn--go':''}" data-act="village" data-nav="village-${q.id}" data-arg="${q.id}">${freight?.job===q.id?tr`★ Vald · avboka`:tr`Spela i Randen`}</button>`:''}
+          ${q.id==='tale_party' && freight?.encore?`<details class="pins"><summary data-nav="cast">${tr`Eftertexter · din kväll`}</summary>
+            <p>${tr`Extranummer`} · ${TRICKS.find(t=>t.id===freight.encore)?.name??'Vex'}</p>
+            ${TALES.map(t=>{const route=chosen(t.id);return route?.complete?`<p>${t.title} · ${route.label}</p>`:''}).join('')}</details>`:''}
           ${path && isScene(q.id)?`<p>${scenes[q.id].tips[path.pick]}</p>
             <button class="btn${bookedScene()===q.id?' btn--go':''}" data-nav="scene-${q.id}" data-act="scene" data-arg="${q.id}">${bookedScene()===q.id?tr`★ Vald · avboka`:saveStore.data.story.stage?.finished?.[q.id]?tr`Spela scenen igen`:tr`Spela scenen`}</button>
             ${bookedScene()===q.id?`<p>${tr`Följ stjärnan i nästa vanliga dyk. Du kan gå tillbaka i rummet eller lämna genom utgången.`}</p>`:''}`:''}
@@ -134,6 +141,11 @@ export class QuestsView extends LabView {
   }
 
   act(act: string, arg: string): void {
+    if (act==='village' && isJob(arg)) {
+      schedule(arg);
+      this.refresh();
+      return;
+    }
     if (act==='scene' && isScene(arg)) {
       bookScene(arg);
       this.refresh();

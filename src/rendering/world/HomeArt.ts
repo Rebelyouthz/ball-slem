@@ -585,7 +585,10 @@ export class HomeArt {
     const { say } = h;
     if (say) {
       const at = PEOPLE_AT.find((o) => o.who === say.who);
-      if (at) this.speech(ctx, h.left + at.x, h.floor - (TALL[say.who] ?? 130) - 26, say.text, PEOPLE[say.who].color, min(1, say.t / 0.16, (say.dur - say.t) / 0.25));
+      if (at) {
+        const height=say.overhead ? (UPRIGHT ? 428 : 292) : (TALL[say.who] ?? 130)+26;
+        this.speech(ctx,h.left+at.x,h.floor-height,say.text,PEOPLE[say.who].color,min(1,say.t/.16,(say.dur-say.t)/.25));
+      }
     }
     const at = h.caller && PEOPLE_AT.find((o) => o.who === h.caller);
     if (!at) return;

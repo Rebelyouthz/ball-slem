@@ -133,6 +133,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       achievements.clearSuspendedRun();
       saveStore.data.runsPlayed++;
       saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
+      if (!sim.isDailyRun && !sim.race) (saveStore.data.story.stage??={}).lastFace=kind.saw?'saw':kind.fall?'pancake':'pop';
       endDive(sim, true);
       saveStore.save();
       // The report comes when there is nothing left to see.
