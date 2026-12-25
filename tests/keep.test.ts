@@ -7,7 +7,7 @@ import { GameSimulation } from '../src/game/GameSimulation';
 import { callDoor, doorHere, doorX } from '../src/game/rooms/Door';
 import { callOut, wayOut } from '../src/game/side/Run';
 import { input } from '../src/input/InputManager';
-import { earnGrowth, grow, growthNeed, growthOffer, rankOf, RANKS, TRAITS } from '../src/rpg/Growth';
+import { traitChange, traitOf, pinTrait, earnGrowth, grow, growthNeed, growthOffer, rankOf, RANKS, TRAITS } from '../src/rpg/Growth';
 import { pack, packable, packedNow, packRoom } from '../src/rpg/Pack';
 import { rpg } from '../src/rpg/Progression';
 import { lump } from '../src/rpg/Remains';
@@ -201,5 +201,30 @@ describe('a door', () => {
       for (let i = 0; i < 120 * 5 && sim.side; i++) sim.fixedUpdate(STEP);
     }
     expect(sim.side).toBeNull();
+  });
+});
+
+describe('tank catalogue', () => {
+  it('previews every rank, then shows the final bonus without an eleventh rank', () => {
+    for (const t of TRAITS) {
+      expect(traitChange(t, 0)).not.toContain('→');
+      for (let rank = 1; rank < RANKS; rank++) expect(traitChange(t, rank)).toContain('→');
+      expect(traitChange(t, RANKS)).not.toContain('→');
+    }
+    expect(traitChange(traitOf('word'), 6)).toContain('240 → 280');
+    expect(traitChange(traitOf('bubble'), 10)).toContain('120');
+    expect(traitChange(traitOf('sleight'), 9)).toContain('27 → 30');
+  });
+
+  it('protects the pending hand, ignores completed favourites and unpins at rank ten', () => {
+    const offer = ['silk', 'sleight', 'buckler'] as const;
+    saveStore.data.growth = { offer: [...offer], ranks: { silk: 9, bubble: 10 } };
+    pinTrait('silk');
+    pinTrait('bubble');
+    expect(saveStore.data.growth.favorite).toBe('silk');
+    expect(growthOffer()).toEqual(offer);
+    expect(grow('silk')).toBe(true);
+    expect(rankOf('silk')).toBe(10);
+    expect(saveStore.data.growth.favorite).toBeUndefined();
   });
 });

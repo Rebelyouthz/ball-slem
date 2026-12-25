@@ -21,6 +21,7 @@ export interface Trait {
 
 export function traitChange(t: Trait, rank: number): string {
   const value = (level: number) => decimals(Math.round(t.per * level * 10) / 10);
+  if (rank >= RANKS) return t.text(value(RANKS));
   return t.text(rank ? `${value(rank)} → ${value(rank + 1)}` : value(1));
 }
 

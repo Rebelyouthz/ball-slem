@@ -11,9 +11,9 @@ import { ZONES } from '../../core/Constants';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
 import { lang, tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
-import { timesGrown } from '../../rpg/Growth';
+import { tankBook, updateTankBook } from '../TankBook';
 import { cycleRank, profile, title, fullWeeks, portraitOptions, depthPrizes } from '../../rpg/Profile';
-import { growthNeed, pinTrait, rankOf, RANKS, TRAITS, type TraitId } from '../../rpg/Growth';
+import { growthNeed, timesGrown, RANKS, TRAITS } from '../../rpg/Growth';
 import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { saveStore } from '../../rpg/SaveStore';
 import { hasMemory, memoryLines, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
@@ -207,10 +207,7 @@ export class CodexScreen extends Screen {
           ${pic.prizes>=2?`<button class="btn" data-act="helmet" data-nav="helmet">${pic.helmet?tr`Ta av hjälmen`:tr`Ta på hjälmen`}</button>`:''}
         </details>
         <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
-        ${growth<TRAITS.length*RANKS?`<details class="pins"><summary data-nav="favorites">${tr`Favorit i tanken`} · ${TRAITS.find(t=>t.id===d.growth.favorite)?.name??tr`Välj ett kort`}</summary>
-          <p>${tr`Favoriten kommer senast i tredje nya handen. Ett väntande val ändras aldrig.`}</p>
-          <div>${TRAITS.filter(t=>rankOf(t.id)<RANKS).map(t=>`<button class="btn${d.growth.favorite===t.id?' btn--go':''}" aria-pressed="${d.growth.favorite===t.id}" data-act="pin" data-arg="${t.id}" data-nav="pin-${t.id}">${t.name} · ${rankOf(t.id)}/10</button>`).join('')}</div>
-        </details>`:''}
+        ${tankBook()}
         ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
       </div>
@@ -380,9 +377,10 @@ export class CodexScreen extends Screen {
       if (act==='helmet') this.el.querySelector('[data-nav=depth-prizes]')?.closest('details')?.setAttribute('open','');
       return;
     }
-    if (act==='pin') {
-      pinTrait(saveStore.data.growth.favorite===arg?undefined:arg as TraitId);
-      this.repaint();return;
+    if (act === 'pin' || act === 'tankFilter') {
+      updateTankBook(this.el, act, arg);
+      sfx.playUiMove();
+      return;
     }
     if (act === 'title') { cycleRank(); this.repaint(); return; }
     if (act === 'back') this.back();

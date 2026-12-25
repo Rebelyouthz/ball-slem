@@ -127,3 +127,5 @@ Pick the first card in a branch to make its new follow-up eligible. All four las
 ### Growth tank
 
 The tank now has 23 permanent traits and 230 ranks. Gut String adds 3 px of rope and hook reach per rank. Return Policy adds 2 px to both the parry cue and the reflection radius. Sleight of Slime adds 3% damage per rank to the first volley within 0.65 seconds of catching a tossed gun in midair. Brain Bubble adds 12 ms of protection per rank on a perfect head bounce. These four effects apply to regular dives. Existing tank offers stay in place until you choose.
+
+Open **The Archive → Trophies → Tank favourite** to see each trait’s current rank and next bonus. **Grown** shows traits you already have. **On offer** shows your pending hand when there is one. Tap a card to star it, or tap again to clear the star. The favourite appears within three new offers. Pinning never changes a pending hand. Completed traits stay visible with a check mark.

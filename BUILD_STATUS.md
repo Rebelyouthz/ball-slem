@@ -272,3 +272,7 @@ Forty mutations now enter the draft. Kickback, Skull Punch, Sling Slug and Blood
 ## Permanent stunt traits
 
 Added four illustrated traits with ten ranks each. Growth cards show the offered rank and compare current and next values in the same line. The four bonuses are fixed when a regular dive starts and excluded from daily and competitive dives. Verified the rope preview against the throw, the parry cue against reflection, catch damage against a second volley, and perfect flip protection against ordinary bounces and longer immunity.
+
+## Tank catalogue
+
+Expanded the existing favourite selector in Trophies. It now shows artwork, rarity, current rank, the next stat change and completed traits. Filtering and pinning preserve the open panel, focus and pending hand. Tested all 23 traits, a rank-ten trait, switching filters and toggling a favourite in portrait, landscape and handheld layouts.

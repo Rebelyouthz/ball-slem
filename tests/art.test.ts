@@ -1,3 +1,4 @@
+import { TRAITS } from '../src/rpg/Growth';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -24,6 +25,7 @@ function sources(dir: string): string[] {
 describe('painted pictures', () => {
   it('exist for everything that can be found, bought or built', () => {
     expect(missing([...META_UPGRADES, ...RELIC_CATALOG, ...SKILL_NODES.map(n => n.cell === undefined ? n : { id: 'mutations' }), ...IMPLANT_CATALOG].map((d) => d.id))).toEqual([]);
+    expect(missing(TRAITS.map(t => t.art ?? `gw_${t.id}`))).toEqual([]);
     expect(missing(BUILDINGS.map((b) => `bld_${b.id}`))).toEqual([]);
   });
 
