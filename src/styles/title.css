@@ -300,3 +300,42 @@
 @media(max-aspect-ratio: 5/8) and (min-aspect-ratio: 11/20) {
   .is-upright.in-hunt.in-run:not(.menu-open) .hunt-strip {display:none}
 }
+
+.hunt time{display:block;color:#b5cdd7;margin-top:.35rem;font-size:1rem}
+.hunt .hunt-goal{color:#ffe0a2;font-weight:700}
+.hunt-board [role=status]:empty{display:none}
+.hunt-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.32rem;border-radius:.75rem;background:#061118;padding:.3rem;margin-bottom:.6rem}
+.hunt-tabs button{min-height:3rem;color:#c1d9e3;background:transparent;border:0;border-radius:.55rem;font:inherit;font-weight:800;cursor:pointer}
+.hunt-tabs button[aria-pressed=true]{color:#86ffcf;background:linear-gradient(180deg,#134a41,#0a292d);box-shadow:inset 0 0 0 1px #54d89b85}
+.hunt li{min-height:3rem;font-variant-numeric:tabular-nums}
+.hunt li span{min-width:3rem;font-weight:800}
+.hunt li[data-place="1"] span{color:#ffd47b}
+.hunt li[data-place="2"] span{color:#dbe8ff}
+.hunt li[data-place="3"] span{color:#ffb488}
+.hunt li.mine{background:linear-gradient(105deg,#124b40,#0c212a)}
+.hunt-empty{margin-top:.7rem;text-align:center;padding:1.6rem .5rem .65rem;background:radial-gradient(ellipse at 50% 20%,#ffc76018,transparent 70%),#05141c88;border-radius:.85rem;border:1px dashed #89afa548}
+.hunt-empty img{width:5.5rem;height:5.5rem;object-fit:contain}
+.hunt-empty p{font-weight:bold;color:#ffdd97}
+.hunt-tabs button{text-align:center}
+@media(max-width:620px){
+  .hunt-grid{gap:.65rem}
+  .hunt-grid section:first-child{display:contents}
+  .hunt-grid [data-act="forget"]{grid-row:7;justify-self:start}
+  .hunt-grid p,.hunt-grid small{margin:0}
+  .hunt-grid small{font-size:1rem}
+  .hunt-grid .hunt-empty p{margin-block:.75rem}
+  .hunt li{min-height:2.55rem;padding:.38rem .68rem}
+}
+@media(min-width:621px) and (max-height:480px){
+  #hunt-screen .hunt{padding:1rem 1.4rem;max-height:92dvh;width:min(70rem,92vw)}
+  .hunt-grid{margin-top:.7rem}
+  .hunt-grid p{margin:.65rem 0}
+  .hunt-grid small{font-size:1rem}
+  .hunt li{min-height:2.85rem}
+  .hunt ol{max-height:49dvh}
+  .hunt h1{font-size:2.5rem}
+  .hunt header>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 1.2rem}
+  .hunt header h1{grid-area:1/1/3/2}
+  .hunt header small,.hunt time{margin:0}
+  .hunt .btn{min-height:3.4rem}
+}

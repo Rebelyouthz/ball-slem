@@ -3,9 +3,9 @@ import { VERSION, week, createRace, metres, type Race } from './Rules';
 
 const API='https://ball-slem-djupjakten.aquaticmulberry32.chatgpt.site';
 const KEY='abyssal.hunt.player', PENDING='abyssal.hunt.pending';
-export interface Score { alias:string; place:number; metres:number }
+export interface Score { alias:string; place:number; metres:number; mine?:boolean; tied?:boolean }
 export interface Board {
-  version:string; season:number; ends:number; top:Score[]; me:Score|null; rival:Rival|null;
+  version:string; season:number; ends:number; top:Score[]; near?:Score[]; me:Score|null; rival:Rival|null;
 }
 interface Ticket { attempt:string; season:number; alias:string; version:string }
 export interface Sprint {

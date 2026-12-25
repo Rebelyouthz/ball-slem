@@ -11,11 +11,25 @@ async function playerId(token){
   return [...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
 async function board(db,season,player=''){
-  const ranking='WITH ranks AS (SELECT player,alias,metres,RANK() OVER(ORDER BY metres DESC) AS place FROM runs WHERE season=?) ';
-  const {results}=await db.prepare(ranking+'SELECT alias,metres,place FROM ranks ORDER BY metres DESC,alias LIMIT 100').bind(season).all();
-  const me=player?await db.prepare(ranking+'SELECT alias,metres,place FROM ranks WHERE player=?').bind(season,player).first():null;
+  // Rank by depth alone. Break ties only for stable display and choosing the two rows on each side.
+  const {results}=await db.prepare(`
+    WITH ranks AS (
+      SELECT alias,metres,player=? AS mine,
+        RANK() OVER(ORDER BY metres DESC) AS place,
+        ROW_NUMBER() OVER(ORDER BY metres DESC,alias,player) AS pos,
+        COUNT(*) OVER(PARTITION BY metres) AS peers
+      FROM runs WHERE season=?
+    ), positioned AS (
+      SELECT *, MAX(CASE WHEN mine THEN pos END) OVER() AS centre FROM ranks
+    )
+    SELECT * FROM positioned WHERE pos<=100 OR ABS(pos-centre)<=2 ORDER BY pos
+  `).bind(player,season).all();
+  const score=({alias,metres,place,mine,peers})=>({alias,metres,place,mine:!!mine,tied:peers>1});
+  const top=results.filter(row=>row.pos<=100).map(score);
+  const near=results.filter(row=>row.centre!=null && Math.abs(row.pos-row.centre)<=2).map(score);
+  const me=near.find(row=>row.mine)??null;
   const rival=await db.prepare('SELECT alias,metres FROM runs WHERE season=? AND metres>? ORDER BY metres,alias LIMIT 1').bind(season,me?.metres??0).first();
-  return {version:VERSION,season,ends:opens(season+1),top:results,me,rival};
+  return {version:VERSION,season,ends:opens(season+1),top,near,me,rival};
 }
 async function run(req,db){
   const path=new URL(req.url).pathname;

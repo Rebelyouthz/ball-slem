@@ -59,3 +59,11 @@ it('uses distinct verified depths, includes the server rival below the top 100 a
 it('shows a rival from 25 m away through the tied metre',()=>{
   expect([26,25,1,0,-1].map(inSight)).toEqual([false,true,true,true,false]);
 });
+
+it('includes the second higher neighbouring score without repeating the nearest or lower rows',()=>{
+  const me={alias:'me',metres:250,place:120};
+  const board:Board={season:4,ends:0,version:'sprint-1',me,rival:{alias:'next',metres:251},
+    near:[{alias:'second',metres:260,place:118},{alias:'next',metres:251,place:119},me,
+      {alias:'behind',metres:239,place:121}], top:[{alias:'first',metres:510,place:1}]};
+  expect(rivalLine(board).map(row=>row.metres)).toEqual([251,260,510]);
+});

@@ -28,7 +28,23 @@ for(const token of ['a','b'].map(n=>n.repeat(48))){
  assert.equal(b.me.place,1);
  assert.equal((await api('finish',{token,steps,changes,attempt})).me.metres,b.me.metres);
 }
-assert.equal((await api('board',{})).top.length,2);
+const shared=await api('board',{});
+assert.equal(shared.top.length,2);
+assert.ok(shared.me.tied);
+assert.equal(shared.near.filter(s=>s.mine).length,1);
+const insert=d.prepare('INSERT INTO runs (season,player,alias,metres) VALUES (?,?,?,?)');
+for(let i=1;i<=110;i++)insert.run(week(now),'local'+i,'Racer'+i,shared.me.metres+i);
+for(let i=1;i<=3;i++)insert.run(week(now),'low'+i,'Slow'+i,shared.me.metres-1);
+const deep=await api('board',{});
+assert.equal(deep.top.length,100);
+assert.equal(deep.me.place,111);
+assert.equal(deep.near.length,5);
+assert.deepEqual(deep.near[2],deep.me);
+assert.equal(deep.rival.metres,deep.me.metres+1);
+assert.ok(deep.near.some(row=>row.place===113));
+assert.ok(!JSON.stringify(deep).includes('"player"'));
+assert.deepEqual((await api('board',{token:'c'.repeat(48)})).near,[]);
+d.exec("DELETE FROM runs WHERE player LIKE 'local%' OR player LIKE 'low%'");
 await api('forget',{});
 assert.equal((await api('board',{})).top.length,1);
 for(let seed=0;seed<100;seed++){

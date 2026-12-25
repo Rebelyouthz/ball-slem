@@ -82,3 +82,5 @@ Open **Settings → Controls → Touch buttons → Move**. Drag a button, or tap
 ## Chase a rival
 
 Depth Rush shows the next published depth above your weekly best. Match it to tie, then go one metre deeper to pass. The next marker comes from the weekly top 100. Switch off **Settings → Controls → Depth Rush rivals** to chase just your own record.
+
+After a verified dive, select **Near me** for up to two results on either side of yours. Ties share the same rank. Scroll **Top 100** with touch, LB and RB, or Q and R. The course changes Monday at 00:00 UTC. Your local reset time appears below the title.
