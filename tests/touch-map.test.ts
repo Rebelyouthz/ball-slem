@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { resolveLayout, type PadSpace } from '../src/input/TouchLayout';
+import { fitButtonArc, resolveLayout, type PadSpace } from '../src/input/TouchLayout';
 
 const space: PadSpace = {
   width:390, height:760, em:8,
@@ -20,4 +20,17 @@ it('rejects inaccessible layouts including collisions with sticks and existing c
     expect(resolveLayout(space,{jump:{x,y}})).toBeNull();
   }
   expect(resolveLayout(space,{jump:{x:.5,y:.6},dash:{x:.55,y:.6}})).toBeNull();
+});
+
+it('keeps an existing custom button in the new Dash slot without rewriting the save',()=>{
+  const arc={...space,keys:{...space.keys,dash:{x:235,y:578,r:31}}};
+  const saved={jump:{x:235/390,y:578/760}};
+  expect(resolveLayout(arc,saved)).toBeNull();
+  const fitted=fitButtonArc(arc,saved,'portrait');
+  const next=resolveLayout(fitted,saved)!;
+  expect(next.jump.x).toBeCloseTo(235);
+  expect(next.dash.x).toBeCloseTo(44.6);
+  expect(fitButtonArc(arc,{},'portrait')).toBe(arc);
+  expect(fitButtonArc(arc,{...saved,dash:{x:.5,y:.6}},'portrait')).toBe(arc);
+  expect(arc.keys.dash.x).toBe(235);
 });

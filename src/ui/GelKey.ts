@@ -46,7 +46,7 @@ export function keyHint(id: TouchKey) {
   return `<img class="art" alt="" draggable="false" src="${caps[id].image}">`;
 }
 
-const chargeRadius = 41.5;
+const chargeRadius = 48;
 export const chargeLength = 2 * Math.PI * chargeRadius;
 
 export function buttonArt(id: TouchKey, editor = false) {
@@ -54,30 +54,21 @@ export function buttonArt(id: TouchKey, editor = false) {
   const pinX = id === 'jump' ? 84 : 16;
   const ref = (editor ? 'edit-' : 'play-') + id;
   return `<span class="gel-key" aria-hidden="true" style="--juice:${c.mid};--gleam:${c.hi};--shade:${c.dark}">
+    <span class="gel-housing">
+      <span class="gel-window"><span class="gel-cap"><img src="${c.image}" alt="" draggable="false"></span></span>
+      <img class="gel-brass" src="${c.image}" alt="" draggable="false">
+    </span>
     <svg viewBox="0 0 100 100" class="gel-socket">
+      <circle class="gel-track" cx="50" cy="50" r="${chargeRadius}" fill="none" stroke="#080611" stroke-width="6"/>
+      <circle class="gel-charge" stroke-dasharray="${chargeLength}" cx="50" cy="50" r="${chargeRadius}" fill="none" stroke="${c.mid}" stroke-width="4" transform="rotate(-90 50 50)"/>
+    </svg>
+    <svg viewBox="0 0 100 100" class="gel-name">
       <defs>
-        <linearGradient id="${ref}-steel" x2=".28" y2="1">
-          <stop stop-color="#fff5cf"/><stop offset=".18" stop-color="#c88e49"/><stop offset=".43" stop-color="#54311c"/>
-          <stop offset=".7" stop-color="#311f19"/><stop offset=".92" stop-color="#cd9347"/><stop offset="1" stop-color="#704121"/>
-        </linearGradient>
-        <radialGradient id="${ref}-well" cy=".87" r=".82">
-          <stop stop-color="${c.dark}"/><stop offset=".83" stop-color="#061421"/><stop offset="1" stop-color="#020811"/>
-        </radialGradient>
-        <linearGradient id="${ref}-plate" x2="0" y2="1">
-          <stop stop-color="#213744"/><stop offset=".28" stop-color="#0e1e2b"/><stop offset="1" stop-color="#030810"/>
+        <linearGradient id="${ref}-ink" x2="0" y2="1">
+          <stop offset=".44" stop-color="#fff"/><stop offset="1" stop-color="${c.hi}"/>
         </linearGradient>
       </defs>
-      <circle cx="50" cy="50" r="48.5" fill="url(#${ref}-steel)" stroke="#080f17" stroke-width="3"/>
-      <circle cx="50" cy="50" r="42" stroke="#140e0b" stroke-width="7" fill="url(#${ref}-well)"/>
-      <circle cx="50" cy="50" r="${chargeRadius}" fill="none" stroke="#4b392a" stroke-width="4"/>
-      <circle class="gel-charge" stroke-dasharray="${chargeLength}" cx="50" cy="50" r="${chargeRadius}" fill="none" stroke="${c.mid}" stroke-width="4" transform="rotate(-90 50 50)"/>
-      ${[54,126,234,306].map(a=>`<g transform="rotate(${a} 50 50)"><circle cx="50" cy="4.2" r="3.3" fill="#301b0c"/><circle cx="50" cy="3.6" r="2.4" fill="#e1ae61"/><circle cx="49.4" cy="3" r="1" fill="#fff8d2"/></g>`).join('')}
-    </svg>
-    <span class="gel-cap"><img src="${c.image}" alt="" draggable="false"></span>
-    <svg viewBox="0 0 100 100" class="gel-name">
-      <path d="M14 69H86L92 75V92L86 98H14L8 92V75Z" fill="url(#${ref}-plate)" stroke="#080e12" stroke-width="5"/>
-      <path d="M14 69H86L92 75V92L86 98H14L8 92V75Z" fill="none" stroke="${c.mid}" stroke-width="2.1"/>
-      <text x="50" y="92" text-anchor="middle" fill="#fff">${keyNames[id].toUpperCase()}</text>
+      <text x="50" y="98" text-anchor="middle" fill="url(#${ref}-ink)">${keyNames[id].toUpperCase()}</text>
     </svg>
     <svg viewBox="0 0 100 100" class="gel-signal"><g transform="translate(${pinX} 15) scale(.74)"><g class="gel-expression"></g></g></svg>
     <span class="gel-spray">${'<i></i>'.repeat(9)}</span>

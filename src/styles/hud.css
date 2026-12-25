@@ -717,19 +717,32 @@
 }
 .touch-btn[hidden]{display:none}
 .gel-key,.gel-key svg,.gel-spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.gel-key{inset:-5%;width:110%;height:110%}
-.gel-key .gel-socket{filter:drop-shadow(0 .26em .32em #000b)}
-.gel-charge{stroke-linecap:round;opacity:.95}
-.gel-name text{font:900 24px var(--font-display);letter-spacing:.8px}
-.gel-cap{
-  position:absolute;inset:1% 11% 30%;
-  transform-origin:50% 88%;
+.gel-key{inset:-4%;width:108%;height:108%}
+/* Use the same painting twice. Only the gel inside the brass rim flexes. */
+.gel-housing,.gel-window,.gel-cap,.gel-brass,.gel-cap img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gel-housing{filter:drop-shadow(0 .17em 0 #120e0c) drop-shadow(0 .15em .24em #000a)}
+.gel-window{
+  clip-path:circle(42% at 50% 50%);
+  background:radial-gradient(var(--shade),#05090e 70%);
+}
+.gel-brass{
+  -webkit-mask-image:radial-gradient(circle closest-side,transparent 77%,#000 80%);
+  mask-image:radial-gradient(circle closest-side,transparent 77%,#000 80%);
+}
+.gel-cap{transform-origin:50% 74%}
+.gel-cap img{clip-path:circle(39%)}
+.gel-socket{opacity:0}
+.touch-btn:is(.is-wait,.is-down,.is-poked,.moving,[data-face="panic"],[data-face="stars"],[data-face="alert"],[data-face="clock"],[data-face="shades"],[data-face="wired"],[data-face="smitten"]) .gel-socket{opacity:1}
+.gel-charge{stroke-linecap:round}
+.gel-name text{
+  font:900 25px var(--font-display);
+  letter-spacing:1px;
+  paint-order:stroke;
+  stroke:#100b0b;
+  stroke-width:6;
+  stroke-linejoin:round;
   filter:drop-shadow(0 2px 1px #000b);
 }
-.gel-cap img{display:block;width:100%;height:100%;object-fit:contain}
-.touch-btn--dash .gel-cap{inset:10% 12% 32% 7%}
-.touch-btn--grapple .gel-cap{inset:0 10% 28%}
-.touch-btn--chrono .gel-cap{inset:1% 8% 27% 13%}
 .touch-btn[data-face="panic"] .gel-charge{stroke:#ff8155;stroke-width:6}
 .touch-btn[data-face="tired"] .gel-cap{filter:saturate(.25) brightness(.66)}
 .touch-btn:is([data-face="shades"],[data-face="smitten"]) .gel-charge{stroke:#f6eeac}
@@ -740,8 +753,7 @@
 }
 .touch-btn.is-wait:not(.is-poked,[data-face="shades"],[data-face="posted"],[data-face="smitten"],[data-face="coins"],[data-face="wired"]) .gel-cap{opacity:.55}
 .touch-btn[data-face="clock"] .gel-charge{stroke:#ffe084;stroke-width:5;opacity:1}
-.touch-btn[data-face="clock"] .gel-name path:last-of-type{stroke:#ffe084}
-.touch-btn:is([data-face="coins"],[data-face="posted"]) .gel-name path:last-of-type{stroke:#ffdc79}
+.touch-btn:is([data-face="clock"],[data-face="coins"],[data-face="posted"]) .gel-name text{fill:#ffed93}
 .touch-btn[data-face="stars"] .gel-charge,.touch-btn[data-face="alert"] .gel-charge{
   opacity:1;stroke:#ffed78;stroke-width:6
 }
@@ -749,7 +761,7 @@
   filter:drop-shadow(0 0 .45em #ffae21)
 }
 .touch-btn:is(.is-down,.is-poked,.moving) .gel-socket{filter:drop-shadow(0 0 .45em var(--juice))}
-.touch-btn:is(.is-down,.is-poked,.moving) .gel-name path:first-of-type{fill:var(--shade)}
+.touch-btn:is(.is-down,.is-poked,.moving) .gel-name text{fill:var(--gleam)}
 @media(prefers-reduced-motion:no-preference){
   @keyframes gel-grin{
     0%{transform:scale(1.08,.76)}
@@ -770,10 +782,11 @@
   .touch-btn--grapple:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateY(-5%) rotate(12deg) scale(.93,1.06)}
   .touch-btn--chrono:is(.is-down,.is-poked,.moving) .gel-cap{transform:rotate(-9deg) scale(.9)}
 }
-/* Around the right stick, in reach of the same thumb. The rope is at nine o'clock, a short slide inwards. */
-.touch-btn--jump { right: 1em; bottom: 20.4em; width: 9em; height: 9em; }
+/* Dash is equidistant from Jump and Rope. Allow 12 CSS pixels above the
+   aim zone in both orientations for mobile browsers that expand tap targets. */
+.touch-btn--jump { right: 1em; bottom: 21.6em; width: 9em; height: 9em; }
 .touch-btn--grapple { right: 18.6em; bottom: 5.4em; width: 7.8em; height: 7.8em; }
-.touch-btn--dash { right: 1.8em; bottom: 30.8em; }
+.touch-btn--dash { right: calc(15.74em + 11.86px); bottom: calc(19.5em + 12px); }
 .touch-btn--chrono { left: 1.2em; bottom: 20.4em; }
 /* Easy to hit with a thumb, however small the shaft is on the screen. */
 .is-touch .hud-pause {
@@ -981,9 +994,9 @@
   width: 22em;
   height: 18.5em;
 }
-.is-upright .touch-btn--jump { right: 1.4em; bottom: 18.9em; }
+.is-upright .touch-btn--jump { right: 1.4em; bottom: 20.5em; }
 .is-upright .touch-btn--grapple { right: 18em; bottom: 5.6em; }
-.is-upright .touch-btn--dash { left: 1.7em; right: auto; bottom: 18.8em; width: 7.8em; height: 7.8em; }
+.is-upright .touch-btn--dash { right: calc(15em + 11.6px); bottom: calc(18.5em + 12px); width: 7.8em; height: 7.8em; }
 .is-upright .touch-btn--chrono { left: 14.1em; bottom: 16em; }
 
 /* ---------------------------------------------------------------- Toasts */

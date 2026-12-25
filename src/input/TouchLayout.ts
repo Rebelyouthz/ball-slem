@@ -43,6 +43,23 @@ export function padShape(): TouchShape {
   return document.documentElement.classList.contains('is-upright') ? 'portrait' : 'landscape';
 }
 
+/** A saved button may occupy a new default slot. Only fall back to the old
+ * spacing when it resolves a collision, without rewriting the saved positions. */
+export function fitButtonArc(space: PadSpace, map: TouchMap, shape: TouchShape): PadSpace {
+  if (resolveLayout(space, map)) return space;
+  const { width, height, em, keys } = space;
+  const r = keys.dash.r;
+  const dash = shape === 'portrait'
+    ? { x: 1.7 * em + r, y: height - 18.8 * em - r, r }
+    : { x: width - 1.8 * em - r, y: height - 30.8 * em - r, r };
+  const jump = { ...keys.jump, y: height - (shape === 'portrait' ? 18.9 : 20.4) * em - keys.jump.r };
+  for (const fallback of [{ jump }, { dash }, { jump, dash }]) {
+    const previous = { ...space, keys: { ...keys, ...fallback } };
+    if (resolveLayout(previous, map)) return previous;
+  }
+  return space;
+}
+
 /** Read the authored CSS first. An unusable saved layout falls back to those defaults. */
 export function arrange(root:HTMLElement, map:TouchMap | undefined) {
   const elements=touchKeys.map(id=>root.querySelector<HTMLElement>('.touch-btn--'+id)!);
@@ -53,10 +70,12 @@ export function arrange(root:HTMLElement, map:TouchMap | undefined) {
     const r=el.offsetWidth/2;
     keys[touchKeys[i]]={x:el.offsetLeft+r,y:el.offsetTop+r,r};
   });
-  const result=map && resolveLayout(space,map);
+  const fitted = map ? fitButtonArc(space, map, padShape()) : space;
+  const result=map && resolveLayout(fitted,map);
   if (result) elements.forEach((el,i)=>{
     const id=touchKeys[i], a=keys[id], b=result[id];
     el.style.translate=`${b.x-a.x}px ${b.y-a.y}px`;
   });
-  return {space,valid:!!result};
+  // Drag offsets must still refer to the unshifted CSS position.
+  return {space: fitted, origin: keys, valid:!!result};
 }

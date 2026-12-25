@@ -16,6 +16,7 @@ export class TouchEditor {
   private observer: ResizeObserver;
   private draft: Layouts = {...saveStore.data.settings.touchLayouts};
   private space!: PadSpace;
+  private origin!: PadSpace['keys'];
   private active?: number;
   private selected?: TouchKey;
   private shape=padShape();
@@ -78,9 +79,10 @@ export class TouchEditor {
     Object.assign(this.pad.style,{top:box.top+'px',left:box.left+'px',width:box.width+'px',
       height:box.height+'px',fontSize:getComputedStyle(this.original).fontSize});
     this.pad.querySelectorAll('.touch-btn').forEach(el=>el.classList.remove('moving','blocked','chosen'));
-    const {space,valid}=arrange(this.pad,this.draft[this.shape]);
+    const {space,origin,valid}=arrange(this.pad,this.draft[this.shape]);
     this.sticks.place(space.em,box.width,box.height);
     this.space=space;
+    this.origin=origin;
     this.help.previousElementSibling!.textContent=this.shape==='portrait'?tr`Stående`:tr`Liggande`;
     this.help.textContent=this.draft[this.shape] && !valid ? tr`Skärmen har ändrats. Standardläget visas.` : tr`Dra en knapp eller tryck på den och sedan på en ledig plats`;
   }
@@ -108,7 +110,7 @@ export class TouchEditor {
     });
     el.addEventListener('pointermove',e=>{
       if(e.pointerId!==this.active || !el.hasPointerCapture(e.pointerId)) return;
-      const p=point(e), base=this.space.keys[id];
+      const p=point(e), base=this.origin[id];
       const valid=!!resolveLayout(this.space,proposal(e));
       el.style.translate=`${p.x*this.space.width-base.x}px ${p.y*this.space.height-base.y}px`;
       el.classList.toggle('blocked',!valid);

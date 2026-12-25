@@ -294,3 +294,9 @@ Tested both mobile orientations with the two sticks stretched until the strands 
 ## Both eyes home?
 
 The first ledge's eye prompt and result now share the objective strip. This keeps the zone name clear in landscape and restores the previous objective even when Vex stays on the ledge. Selecting a pose in the Archive repeats the scene on regular dives until you get the photo or cancel. A full set is worth one profile level, including for existing collections. Checked target selection, a missed pose and the return to the outpost objective on a simulated phone.
+
+## Brass and gel buttons
+
+Four new paintings replace the framed symbols and nameplates. The wet centre reacts to pressure inside a stationary brass rim. The high-contrast names, timing cues and recharge rings stay legible during the press. Dash is between Rope and Jump in both orientations. Jump moved up slightly to keep the arc clear of the aim area. A 12 CSS pixel gap above the aim zone prevents the browser from redirecting near-edge touches to Dash. Old custom layouts keep their saved positions. Stick art, physics and pointer handling are unchanged.
+
+Checked six touch viewport sizes from 320 × 568 to 1280 × 720, including both orientations at 393 × 852. Dragging from the stick across Dash and starting at the edge did not trigger a dash. A second finger activated Dash during sustained fire.

@@ -33,7 +33,8 @@ it('renders localised labels and separate paint references for live controls and
   for(const id of touchKeys){
     for(const editor of [false,true]){
       const html=buttonArt(id,editor);
-      expect(html).toContain(caps[id].image);
+      expect(html).toContain(`class="gel-brass" src="${caps[id].image}"`);
+      expect(html).toContain(`class="gel-cap"><img src="${caps[id].image}"`);
       expect(html).toContain('draggable="false"');
       const radius = html.match(/class="gel-charge"[^>]+ r="([\d.]+)"/)?.[1];
       expect(Number(radius) * Math.PI * 2).toBeCloseTo(chargeLength);
@@ -47,7 +48,7 @@ it('renders localised labels and separate paint references for live controls and
     }
     expect(keyHint(id)).toContain(caps[id].image);
   }
-  expect(ids.size).toBe(24);
+  expect(ids.size).toBe(touchKeys.length * 2);
 });
 
 it('matches the actual swing verdict in both directions, including timing upgrades',()=>{

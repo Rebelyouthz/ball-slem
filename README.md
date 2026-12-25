@@ -97,7 +97,7 @@ In Depth Rush, gel sticks to ledges, drips off the edges and falls through broke
 
 ## Try the slime buttons
 
-Open **Settings → Controls → Touch buttons → Move** to try the painted buttons. The green spring arrow jumps, the orange chevrons dash, the brass hook throws your rope and the purple shield parries. Dash and Parry have recharge rings. Your saved positions still apply. Reduced motion turns off the spray and bounce.
+Open **Settings → Controls → Touch buttons → Move** to try the painted buttons. The green spring arrow jumps, the orange chevrons dash, the brass hook throws your rope and the purple shield parries. Dash sits between Rope and Jump with a gap above the aim area. You can drag your aiming thumb across Dash without activating it. Tap it separately to dash while firing. Dash and Parry show their recharge rings while recovering. Your saved positions still apply. Reduced motion turns off the spray and bounce.
 
 A red exclamation point warns of a dangerous fall. A lightning bolt signals that Dash has recharged. Release Rope on the gold star. A heart confirms a perfect swing. A gold exclamation point on Parry signals an incoming shot you can reflect. A check mark confirms the return.
 
