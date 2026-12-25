@@ -276,3 +276,7 @@ Added four illustrated traits with ten ranks each. Growth cards show the offered
 ## Tank catalogue
 
 Expanded the existing favourite selector in Trophies. It now shows artwork, rarity, current rank, the next stat change and completed traits. Filtering and pinning preserve the open panel, focus and pending hand. Tested all 23 traits, a rank-ten trait, switching filters and toggling a favourite in portrait, landscape and handheld layouts.
+
+## Dash, slam, reflection and landing cards
+
+The draft now contains 44 mutations. Four new cards have scaling rarities and original paintings. Teeth, letters and the Sling Slug shot use dedicated animated art on the normal projectile path. Tests cover a physical slam, timed pickup attraction, reflection kills, immunity to dummy targets and free parries with zero plasma.

@@ -14,6 +14,8 @@ export class Mutations {
   eye?: {enemy:Enemy; links:number; until:number};
   pools = new WeakSet<object>();
   grazed = new WeakSet<object>();
+  lootUntil = -1;
+  freeParryUntil = -1;
   kickUntil = -1;
   coolAt = 0;
   slamUntil = -1;

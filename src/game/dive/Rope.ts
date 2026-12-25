@@ -271,7 +271,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
     if (rpg.hasSkill('b10')) {
       const angle = Math.atan2(p.vy, p.vx);
       const damage = stats.weaponDmg * slugPct(rpg.variant('b10')) / 100;
-      fireProjectile(sim, p.x, p.y, angle, damage, 'pellet', '#a6ff42', Math.max(900, speed + 280), 1, true, true);
+      fireProjectile(sim, p.x, p.y, angle, damage, 'pellet', '#a6ff42', Math.max(900, speed + 280), 1, true, true, 'slug');
       fx.spawnParticles(p.x, p.y, 8, '#a6ff42', 380, 4, 90, false, angle, .38, true);
     }
     sim.gear.stunt(sim,'rope');

@@ -1,3 +1,4 @@
+import { freeSeconds } from '../../rpg/Variants';
 import { bus } from '../../core/EventBus';
 import { feedback, landingTip, landingName } from '../../audio/Lines';
 import { leadTime, GUIDED_SPEED, DOWN_CALL, SLOW_AT, contactHands } from '../Landing';
@@ -312,6 +313,10 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   const { color } = prize;
   const top = rankOf(v.grade) >= rankOf('perfect');
   if (top) sim.chains.arm();
+  if (top && rpg.hasSkill('v11')) {
+    sim.mutations.freeParryUntil = sim.time + freeSeconds(rpg.variant('v11'));
+    fx.spawnText(p.x, y + 23, tr`Gratis parering`, '#ffe88b', 15);
+  }
   if (top && slimeware.equipped.core==='core_stitch' && sim.time>=sim.gear.stitchAt) {
     sim.gear.stitchAt=sim.time+4;
     slimeware.coolOverheat(12);

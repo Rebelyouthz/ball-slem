@@ -1,4 +1,4 @@
-import { kickMs, skullPct, slugPct, refundHP, edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
+import { lootRange, toothPct, mailPct, freeSeconds, kickMs, skullPct, slugPct, refundHP, edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
 import { readSheet, sheetWithImplant } from './VexSheet';
 import { plasmaPerShot } from './Salvo';
 import { tr, word, decimals } from '../i18n';
@@ -172,6 +172,10 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
   const boost=rpg.variant(node.id);
+  if (node.id === 'k11') return [up(tr`Dash ger +${lootRange(boost)} px magneträckvidd i 0,7 s`)];
+  if (node.id === 'e11') return [up(tr`Markslag skjuter två tänder åt sidorna`), fact(tr`${toothPct(boost)} % stampskada per tand`)];
+  if (node.id === 'b11') return [up(tr`Döda med parerat skott för sex splitter`), fact(tr`${mailPct(boost)} % vapenskada per splitter`)];
+  if (node.id === 'v11') return [up(tr`Perfekt långlandning ger en gratis parering inom ${freeSeconds(boost)} s`)];
   if (node.id === 'k10') return [up(tr`Vägghopp kapar ${kickMs(boost)} ms från dashväntan`), fact(tr`En gång per lufttur`)];
   if (node.id === 'e10') return [up(tr`+${skullPct(boost)} % skada på tredje unika huvudet i luften`)];
   if (node.id === 'b10') return [up(tr`Perfekt repsläpp skjuter ett gratisskott`), fact(tr`${slugPct(boost)} % vapenskada · en studs`)];

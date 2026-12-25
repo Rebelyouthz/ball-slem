@@ -1,5 +1,16 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Gratis parering": "Free parry",
+  "Ficktjuv": "Snatch & Dash",
+  "Tandlossning": "Loose Teeth",
+  "Brevbomb": "Letter Bomb",
+  "Låneklocka": "Borrowed Clock",
+  "Dash ger +{0} px magneträckvidd i 0,7 s": "Dash adds {0} px to magnet range for 0.7 s",
+  "Markslag skjuter två tänder åt sidorna": "Slam the floor to fire two teeth sideways",
+  "{0} % stampskada per tand": "{0}% stomp damage per tooth",
+  "Döda med parerat skott för sex splitter": "Reflected kills spray six fragments",
+  "{0} % vapenskada per splitter": "{0}% weapon damage per fragment",
+  "Perfekt långlandning ger en gratis parering inom {0} s": "Land a long fall at Perfect or better for one free parry within {0} s",
   "Alla anlag": "All traits",
   "Odlade": "Grown",
   "Väntar i tanken": "On offer",

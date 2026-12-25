@@ -55,7 +55,9 @@ export class ShotArt {
         ctx.stroke();
         ctx.restore();
       }
-      if (pj.kind === 'saw') {
+      if (pj.signature) {
+        signatureShot(ctx, pj, x, y);
+      } else if (pj.kind === 'saw') {
         drawGlow(ctx, GREEN, x, y, 26, 0.5);
         ctx.save();
         ctx.translate(x, y);
@@ -122,4 +124,74 @@ export class ShotArt {
       }
     }
   }
+}
+
+/** Cosmetic shells on the same projectile simulation. Local +X is the direction of travel. */
+function signatureShot(ctx: CanvasRenderingContext2D, shot: Projectile, x: number, y: number): void {
+  drawGlow(ctx, shot.color, x, y, 22, .58);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(shot.vy, shot.vx));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = shot.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-22, 0);
+  ctx.lineTo(-5, 0);
+  ctx.moveTo(-14, 4);
+  ctx.lineTo(-4, 3);
+  ctx.stroke();
+  ctx.strokeStyle = '#28152a';
+  ctx.lineWidth = 2;
+  if (shot.signature === 'tooth') {
+    ctx.rotate(.26 * Math.sin(shot.life * 31));
+    ctx.beginPath();
+    ctx.moveTo(-4, -2);
+    ctx.bezierCurveTo(-16, -12, 1, -8, 4, -7);
+    ctx.quadraticCurveTo(10, -6, 7, 0);
+    ctx.bezierCurveTo(10, 9, 3, 8, -8, 6);
+    ctx.quadraticCurveTo(-13, 4, -4, 1);
+    ctx.closePath();
+    ctx.fillStyle = '#ffefc0';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'white';
+    ctx.beginPath();
+    ctx.ellipse(2, -3, 4, 2, -.25, 0, TWO_PI);
+    ctx.fill();
+  } else if (shot.signature === 'mail') {
+    ctx.rotate(Math.sin(shot.life * 24) * .32);
+    ctx.fillStyle = '#fff4bd';
+    ctx.fillRect(-7, -5, 14, 10);
+    ctx.strokeRect(-7, -5, 14, 10);
+    ctx.beginPath();
+    ctx.moveTo(-7, -5);
+    ctx.lineTo(0, 1);
+    ctx.lineTo(7, -5);
+    ctx.stroke();
+    ctx.fillStyle = '#fa2446';
+    ctx.beginPath();
+    ctx.arc(0, 1, 2.7, 0, TWO_PI);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-15, -4);
+    ctx.bezierCurveTo(14, -19, 16, 15, -11, 6);
+    ctx.lineTo(-6, 2);
+    ctx.closePath();
+    ctx.fillStyle = '#a4f620';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.ellipse(2, -2, 4.7, 3, .45, 0, TWO_PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#28152a';
+    ctx.beginPath();
+    ctx.arc(4, -2, 1.8, 0, TWO_PI);
+    ctx.fill();
+  }
+  ctx.restore();
 }

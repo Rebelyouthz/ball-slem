@@ -280,7 +280,7 @@ export class GameSimulation {
   }
 
   get parryCharge(): number {
-    return rpg.feverTimer > 0 || this.hasScrapVolley ? 1 : rpg.plasma / PARRY_COST;
+    return rpg.feverTimer > 0 || this.hasScrapVolley || this.time < this.mutations.freeParryUntil ? 1 : rpg.plasma / PARRY_COST;
   }
 
   get parryTarget(): Projectile | undefined {

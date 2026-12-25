@@ -129,3 +129,12 @@ Pick the first card in a branch to make its new follow-up eligible. All four las
 The tank now has 23 permanent traits and 230 ranks. Gut String adds 3 px of rope and hook reach per rank. Return Policy adds 2 px to both the parry cue and the reflection radius. Sleight of Slime adds 3% damage per rank to the first volley within 0.65 seconds of catching a tossed gun in midair. Brain Bubble adds 12 ms of protection per rank on a perfect head bounce. These four effects apply to regular dives. Existing tank offers stay in place until you choose.
 
 Open **The Archive → Trophies → Tank favourite** to see each trait’s current rank and next bonus. **Grown** shows traits you already have. **On offer** shows your pending hand when there is one. Tap a card to star it, or tap again to clear the star. The favourite appears within three new offers. Pinning never changes a pending hand. Completed traits stay visible with a check mark.
+
+### Four more ways to make a mess
+
+| Mutation | How to use it |
+|---|---|
+| Snatch & Dash | Dash through a cloud of coins. Magnet range grows by 120–260 px for 0.7 seconds. |
+| Loose Teeth | Slam a floor to fire a molar in each direction. Each deals 45–90% stomp damage. |
+| Letter Bomb | Kill an enemy with a reflected shot. Six envelopes fly out at 30–50% weapon damage each. They cannot trigger another Letter Bomb. |
+| Borrowed Clock | Land a long fall at Perfect or Amazing for one free parry within 3–5 seconds. Overdrive and scrap volleys preserve the charge while the timer runs. |

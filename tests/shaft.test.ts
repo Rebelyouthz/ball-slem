@@ -369,3 +369,17 @@ describe('the hands', () => {
 it('gears wait until the shaft has been learned', () => {
   expect(GEARS_FROM.rail).toBeGreaterThanOrEqual(90);
 });
+
+it('fires two opposing teeth only once when a slam meets the floor', () => {
+  const sim = empty();
+  rpg.unlockedSkills.add('e11');
+  rpg.cards.grades.e11 = 5;
+  sim.platforms.push(deck(SHAFT_L, 600, SHAFT_R - SHAFT_L));
+  Object.assign(sim.player, { x: 600, y: 400, onGround: false });
+  keys.justPressedFrame.slam = true;
+  run(sim, .3);
+  const teeth = sim.projectiles.filter(s => s.signature === 'tooth');
+  expect(teeth).toHaveLength(2);
+  expect(teeth[0].vx).toBeCloseTo(-teeth[1].vx);
+  expect(teeth[0].dmg).toBeCloseTo(sim.stats.stompDmg * .9);
+});

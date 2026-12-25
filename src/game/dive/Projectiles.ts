@@ -1,3 +1,4 @@
+import { lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
@@ -24,7 +25,7 @@ import { smashWorldProp, tryCrackSecretWall } from './Props';
 import { addFever, awardGold, gainXP } from './Rewards';
 import type { Enemy } from '../../world/Entities';
 import type { Projectile, Stats } from './Types';
-import { fireChainLightning } from './Weapons';
+import { fireChainLightning, fireProjectile } from './Weapons';
 import { hasFilm, heartHeal } from '../../rpg/Vitality';
 
 /** Off an enemy and on to the next one, or just up and away when there is none. */
@@ -181,6 +182,13 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           if (e.hp <= 0 && pj.reflected) {
             finishEnemy(sim, e, false, 'letter', Math.hypot(pj.vx,pj.vy));
             if (e.finish?.kind === 'letter') {
+              if (rpg.hasSkill('b11')) {
+                const damage = stats.weaponDmg * mailPct(rpg.variant('b11')) / 100;
+                for (let j = 0; j < 6; j++) {
+                  fireProjectile(sim, e.x, e.y, hitAng + j * Math.PI / 3, damage, 'pellet', '#ffbc55', 575, 0, true, true, 'mail');
+                }
+                fx.spawnShockwave(e.x, e.y, '#ffbf77', 86, .2);
+              }
               const badge = awardStunt(sim, 'letter', e.x, e.y);
               if (badge) {
                 sim.player.mood = badge.mood;
@@ -266,6 +274,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   }
 
   // Pickups (including physical bouncing Gold Coins 🪙, Mine Keys 🗝 & Prism Laser Relic!)
+  const vacuum = sim.time < sim.mutations.lootUntil;
+  const radius = stats.magnetRange + (vacuum ? lootRange(rpg.variant('k11')) : 0);
   for (let i = sim.pickups.length - 1; i >= 0; i--) {
     const pk = sim.pickups[i];
     pk.anim += dt * 16;
@@ -285,7 +295,11 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     const dy = p.y - pk.y;
     const d = Math.hypot(dx, dy);
     // Lets go of the ground slowly, then snaps to Vex however fast the fall is.
-    if (d < stats.magnetRange * (pk.pull ? 1.6 : 1)) {
+    if (d < radius * (pk.pull ? 1.6 : 1)) {
+      if (vacuum && !pk.pull) {
+        pk.pull = .52;
+        fx.spawnParticles(pk.x, pk.y, 3, '#ffe887', 100, 2, 0, false, Math.atan2(dy, dx), .45);
+      }
       pk.pull = Math.min(1, (pk.pull ?? 0) + dt * 2.6);
       const pace = Math.min(d, (180 + 1250 * pk.pull * pk.pull) * dt);
       if (d > 0.01) {

@@ -1,3 +1,5 @@
+import { awaitLanding } from '../src/game/dive/Falls';
+import { LATE } from '../src/game/Landing';
 import { findAnchor, throwRope } from '../src/game/dive/Rope';
 import { jump } from '../src/game/dive/Player';
 import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
@@ -435,4 +437,54 @@ it('extends a perfect bounce guard without shortening unrelated invulnerability'
   expect(bounce(0)).toBeCloseTo(.25);
   expect(bounce(sim.stats.timedWindow)).toBeCloseTo(.37);
   expect(bounce(sim.stats.timedWindow, 1)).toBe(1);
+});
+
+it('sends six non-reflected envelopes only from a real Dead Letter kill', () => {
+  rpg.unlockedSkills.add('b11');
+  sendBack(false, false);
+  expect(sim.projectiles.some(s => s.signature === 'mail')).toBe(false);
+  sendBack(false);
+  const burst = sim.projectiles.filter(s => s.signature === 'mail');
+  expect(burst).toHaveLength(6);
+  expect(burst.every(s => s.fromPlayer && !s.reflected)).toBe(true);
+  expect(burst[0].dmg).toBeCloseTo(sim.stats.weaponDmg * .30);
+  expect(burst.reduce((sum, s) => sum + s.vx, 0)).toBeCloseTo(0);
+});
+
+it('limits the magnet burst to its dash window', () => {
+  const { x, y } = sim.player;
+  const check = () => {
+    sim.pickups = [{ kind: 'gem', anim: 0, x: x + sim.stats.magnetRange + 100, y }];
+    updateProjectilesAndPickups(sim, 1/120, 1/120, sim.stats);
+    return sim.pickups[0].pull;
+  };
+  rpg.unlockedSkills.add('k11');
+  expect(check()).toBe(0);
+  dash(sim, sim.stats, 1, 0);
+  expect(check()).toBeGreaterThan(.5);
+  sim.time += .71;
+  expect(check()).toBe(0);
+});
+
+it('grants one timed free parry on a clean perfect long fall and preserves it in Overdrive', () => {
+  rpg.unlockedSkills.add('v11');
+  const land = () => {
+    Object.assign(sim.player, { judge: LATE, judged: 730, judgedAt: 550 });
+    Object.assign(sim.hands, { up: .12, down: .01 });
+    awaitLanding(sim, .01, sim.stats);
+    rpg.plasma = 0;
+    rpg.feverTimer = 0;
+  };
+  land();
+  expect(sim.parryCharge).toBe(1);
+  rpg.feverTimer = 1;
+  parry(sim, sim.stats);
+  rpg.feverTimer = 0;
+  expect(sim.parryCharge).toBe(1);
+  parry(sim, sim.stats);
+  expect(sim.parryCharge).toBe(0);
+  expect(rpg.plasma).toBe(0);
+  land();
+  sim.time += 3;
+  expect(sim.parryCharge).toBe(0);
 });

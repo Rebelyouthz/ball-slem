@@ -1,4 +1,5 @@
-import { edgeMs } from '../../rpg/Variants';
+import { fireProjectile } from './Weapons';
+import { edgeMs, toothPct } from '../../rpg/Variants';
 import { hearse } from './Combinations';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
@@ -186,6 +187,13 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               const baseBlast = (stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : stats.stompDashTier >= 1 ? 130 : 105) * (1 + (heft - 1) * 0.8);
               const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
               hearse(sim, surfY);
+              if (rpg.hasSkill('e11')) {
+                const damage = stats.stompDmg * toothPct(rpg.variant('e11')) / 100;
+                for (const angle of [-.055, Math.PI + .055]) {
+                  fireProjectile(sim, p.x, surfY - 13, angle, damage, 'pellet', '#fff4cc', 670, 0, true, true, 'tooth');
+                  fx.spawnParticles(p.x, surfY - 8, 6, '#fff4cc', 270, 3, 380, false, angle, .48, true);
+                }
+              }
               const acid=sim.gear.spill(sim,p.x,surfY);
               const stompMul = (sim.mutations.boosted?1.1:1) * (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8) * heft;
               for (const e of sim.enemies) {

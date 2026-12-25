@@ -266,7 +266,8 @@ export function fireProjectile(
   speed: number,
   bounces = 0,
   fromPlayer = true,
-  echo = false
+  echo = false,
+  signature?: Projectile['signature']
 ): void {
   const mode = fromPlayer && !echo ? sim.stats.perks.mode.shot : '';
   const { fit, mods } = sim.stats;
@@ -280,6 +281,7 @@ export function fireProjectile(
     r: (kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5) * (mode === 'sm_heavy' ? 1.5 : mode === 'sm_fast' ? 0.85 : 1),
     dmg,
     color: (loaded && kind !== 'graviton' && modById(loaded)?.color) || color,
+    signature,
     ammo: loaded,
     life: (kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1) * reach,
     fromPlayer,

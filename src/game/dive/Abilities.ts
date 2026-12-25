@@ -86,7 +86,8 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     cam.addTrauma(0.5);
     fx.spawnShockwave(p.x, p.y, '#fbbf24', 175);
     fx.spawnText(p.x, p.y - 34, tr`Splitterstorm`, '#fbbf24', 18);
-  } else if (rpg.usePlasma(PARRY_COST)) {
+  } else if (sim.time < sim.mutations.freeParryUntil || rpg.usePlasma(PARRY_COST)) {
+    if (rpg.feverTimer <= 0) sim.mutations.freeParryUntil = -1;
     p.chronoFieldTimer = 2.6;
     sfx.playSkillUnlock();
     cam.kickZoom(1.06);
@@ -139,6 +140,10 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     dy = 0;
   }
   sim.chains.dash(sim);
+  if (rpg.hasSkill('k11')) {
+    sim.mutations.lootUntil = sim.time + .7;
+    fx.spawnShockwave(p.x, p.y, '#ffdc72', 78, .18);
+  }
   p.dashAngle = Math.atan2(dy, dx);
   const gap = p.y - p.r - CEIL_SPIKE_H;
   if (!sim.side && !p.onGround && gap > 0 && gap <= 2 * p.r && Math.sin(p.dashAngle) > .5) {
