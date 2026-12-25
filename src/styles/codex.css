@@ -890,3 +890,7 @@
  .portrait-frame .wake-ghost {animation:wake-ghost 2.45s ease-in-out infinite}
  @keyframes wake-ghost {0%,100% {transform:translate(0,0)} 50% {transform:translate(-5px,3px)}}
 }
+@media (prefers-reduced-motion:no-preference) {
+ .portrait-frame .fairy-wings {transform-origin:50px 18px;animation:fairy-wings 1.8s ease-in-out infinite}
+ @keyframes fairy-wings {0%,45%,65%,85%,100% {transform:scaleY(1)} 55%,75% {transform:scaleY(.28)}}
+}

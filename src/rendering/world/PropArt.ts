@@ -1,3 +1,4 @@
+import { toothFairy } from '../Fairy';
 import { specimen } from './Specimen';
 import { lastLooks } from '../../rpg/LastLooks';
 import { tr } from '../../i18n';
@@ -93,6 +94,11 @@ export class PropArt {
       const x = pk.x + (pk.fromX === undefined ? 0 : (pk.fromX - pk.x) * back);
       const def = PICKUPS[pk.kind];
       const y = pk.y + (pk.fromY === undefined ? 0 : (pk.fromY - pk.y) * back) + Math.sin(time * 4.5 + pk.x) * 4;
+      if(pk.fairy) {
+        const {elapsed, duration, dx, dy}=pk.fairy;
+        const u=Math.min(1,elapsed/duration);
+        toothFairy(ctx,x+dx*(1-u),y-23+dy*(1-u)-67*Math.sin(u*Math.PI),time,u<1?-Math.sign(dx):Math.sign(dx),u===1);
+      }
       if (pk.reeled && pk.fromX !== undefined && pk.fromY !== undefined) {
         const angle = Math.atan2(pk.fromY - pk.y, pk.fromX - pk.x);
         ctx.save();

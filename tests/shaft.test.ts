@@ -383,3 +383,21 @@ it('fires two opposing teeth only once when a slam meets the floor', () => {
   expect(teeth[0].vx).toBeCloseTo(-teeth[1].vx);
   expect(teeth[0].dmg).toBeCloseTo(sim.stats.stompDmg * .9);
 });
+
+it('sends one fairy on impact without spending the two Loose Teeth',()=>{
+  const sim=empty();
+  sim.checkpointPhase='none';
+  sim.mode='playing';
+  rpg.unlockedSkills=new Set(['e11','v2']);
+  sim.platforms.push(deck(SHAFT_L,600,SHAFT_R-SHAFT_L));
+  Object.assign(sim.player,{x:600,y:400,onGround:false});
+  sim.pickups=[{kind:'gold',x:200,y:560,anim:0}];
+  keys.justPressedFrame.slam=true;
+  run(sim,.29);
+  expect(sim.projectiles.filter(s=>s.signature==='tooth')).toHaveLength(2);
+  expect(sim.pickups[0].fairy).toBeDefined();
+  expect(sim.mutations.pairHits.fairy).toBeUndefined();
+  run(sim,1.3);
+  expect(sim.mutations.pairHits.fairy).toBe(1);
+  expect(sim.pickups.length).toBe(0);
+});

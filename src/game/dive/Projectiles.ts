@@ -1,4 +1,4 @@
-import { reelBait, bankCoin, payToll } from './PairEffects';
+import { reelBait, bankCoin, payToll, carryLoot, fairyDelivery } from './PairEffects';
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, cardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
@@ -311,7 +311,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         fx.spawnParticles(pk.x, pk.y, 4, '#78ffe6', 145, 2.5, 0, false, Math.atan2(dy, dx), .52);
       }
     }
-    if (pk.reeled || d < radius * (pk.pull ? 1.6 : 1)) {
+    const carried=pk.fairy && carryLoot(pk,dt);
+    if (carried || pk.reeled || d < radius * (pk.pull ? 1.6 : 1)) {
       if (vacuum && d<radius && pk.kind==='gold' && rpg.hasSkill('v8')) pk.dashCoin=true;
       if (vacuum && !pk.pull) {
         pk.pull = .52;
@@ -325,6 +326,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
     } else { pk.pull = 0; pk.dashCoin=false; }
     if (d < p.r + 22) {
+      if (carried) fairyDelivery(sim,pk);
       if (pk.reeled) {
         sim.mutations.tally.reeled++;
         reelBait(sim);

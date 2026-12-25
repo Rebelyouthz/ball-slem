@@ -7,7 +7,7 @@ import { fx } from '../../core/ParticlePool';
 import { pairs, type PairId } from '../../rpg/CardPairs';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
-import type { Enemy, Platform } from '../../world/Entities';
+import type { Enemy, Pickup, Platform } from '../../world/Entities';
 import { tilts } from '../../world/Ground';
 import type { GameSimulation } from '../GameSimulation';
 import { softness } from './Ammo';
@@ -329,4 +329,45 @@ export function payToll(sim:GameSimulation,shot:Projectile) {
   sfx.playArmorClang(p.x);
   p.mood='rich';p.moodTimer=.68;
   return true;
+}
+
+/** One extra molar per slam. No spawned copy, no credit until it brings something home. */
+export function sendFairy(sim:GameSimulation) {
+  if(!eligible(sim) || !rpg.hasSkill('e11') || !rpg.hasSkill('v2'))return;
+  const p=sim.player;
+  let best:Pickup|undefined,far=p.r+22;
+  for(const pk of sim.pickups) {
+    if(pk.fairy || pk.reeled || pk.dashCoin || pk.y<0 || pk.y>H ||
+        (pk.kind!=='gold' && pk.kind!=='gem' && pk.kind!=='shard'))continue;
+    const d=Math.hypot(pk.x-p.x,pk.y-p.y);
+    if(d>far && d<=500){far=d;best=pk;}
+  }
+  if(!best)return;
+  best.fairy={dx:p.x-best.x,dy:p.y-best.y,elapsed:0,duration:.11+far/2000};
+  sfx.playRune(6,p.x);
+}
+
+export function carryLoot(pk:Pickup,dt:number) {
+  const f=pk.fairy!;
+  const before=f.elapsed;
+  f.elapsed+=dt;
+  if(f.elapsed<f.duration)return false;
+  if(before<f.duration) {
+    pk.vx=pk.vy=undefined;
+    pk.pull=Math.max(.54,pk.pull??0);
+    fx.spawnParticles(pk.x,pk.y,6,'#a5fff0',85,3,200);
+    sfx.playSquish(1.38,.13,pk.x);
+  }
+  return true;
+}
+
+export function fairyDelivery(sim:GameSimulation,pk:Pickup) {
+  if(!pk.fairy || pk.fairy.elapsed<pk.fairy.duration || !eligible(sim))return;
+  delete pk.fairy;
+  const p=sim.player;
+  credit(sim,'fairy',p.x,p.y);
+  rpg.addPlasma(5);
+  fx.spawnParticles(p.x,p.y,11,'#8fffee',180,3,420);
+  fx.spawnShockwave(p.x,p.y,'#8fffee',59,.19);
+  sfx.playRune(8,p.x);
 }

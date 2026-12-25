@@ -291,3 +291,7 @@ Dash through your lost gold to break nearby enemy shots and deal twice your stom
 ### Rest in Pieces
 
 Each reunion lights a gem on **Rest in Pieces**. Recover all six different faces to equip the animated ghost in **The Archive → Trophies → Profile frames**. Select the locked frame to see your progress. In **Last Looks**, play the [14-second guide](https://rebelyouthz.github.io/ball-slem/last-looks.mp4) for a close-up of every face and the dash stunt.
+
+### Tooth Fairy
+
+Pick **Loose Teeth + Crystal magnet** in a regular dive. Slam a platform to send a winged molar after the farthest loose coin, gem or shard within 500 px. It brings the actual pickup to you and restores 5 extra plasma on delivery. Try the demo or track both cards in **The Archive → Trophies → Card pairs**.

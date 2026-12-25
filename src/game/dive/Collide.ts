@@ -1,3 +1,4 @@
+import { sendFairy } from './PairEffects';
 import { fireProjectile } from './Weapons';
 import { edgeMs, toothPct } from '../../rpg/Variants';
 import { hearse } from './Combinations';
@@ -189,6 +190,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               hearse(sim, surfY);
               if (rpg.hasSkill('e11')) {
                 sim.mutations.teethAt = sim.time;
+                sendFairy(sim);
                 const damage = stats.stompDmg * toothPct(rpg.variant('e11')) / 100;
                 for (const angle of [-.055, Math.PI + .055]) {
                   fireProjectile(sim, p.x, surfY - 13, angle, damage, 'pellet', '#fff4cc', 670, 0, true, true, 'tooth');

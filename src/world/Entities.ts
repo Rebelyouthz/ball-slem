@@ -183,6 +183,8 @@ export interface Pickup extends Moves {
   /** Grows while the magnet has hold of it. */
   pull?: number;
   dashCoin?: boolean;
+  /** Flight is local to the coin. It follows the coin across scrolling and resize. */
+  fairy?: {dx:number;dy:number;elapsed:number;duration:number};
   /** Share the cast with its other pickups, even if they arrive after release. */
   reeled?: { landed: number };
 }

@@ -1,5 +1,8 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Leveranser · {0}": "Deliveries · {0}",
+  "Tandfen": "Tooth Fairy",
+  "Stampa på en plattform. En flygande tand hämtar det mest avlägsna myntet, kristallen eller skärvan inom 500 px och ger 5 plasma vid leverans.": "Slam a platform. A winged tooth fetches the farthest coin, gem or shard within 500 px. Each delivery restores 5 plasma.",
   "Vila i bitar är upplåst. Välj den under Profilramar.": "Rest in Pieces unlocked. Equip it in Profile frames.",
   "Vila i bitar": "Rest in Pieces",
   "Alla sex låser upp ramen Vila i bitar.": "All six unlock the Rest in Pieces frame.",
@@ -126,7 +129,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Välj en min för att höra Vex och visa den på profilen. Välj igen för att ta bort den.": "Choose a face to hear Vex and pin it to your profile. Choose it again to unpin.",
   "Sista minen från varje vanligt dyk sparas här.": "Your final expression from each regular dive goes here.",
   "Profilramar": "Profile frames",
-  "Träffa en fiende, skicka tillbaka ett skott eller laga hjärtat med ett kortpar för att få dess ram.": "Use a pair to hit an enemy, return a shot or mend your heart to earn its frame.",
+  "Utlös ett kortpar för att få dess ram. Hämta hem sex miner för spökramen.": "Trigger a card pair to earn its frame. Reunite with six faces for the ghost frame.",
   "Vald ram": "Equipped",
   "Klassisk": "Classic",
   "Kapitel": "Chapters",
@@ -158,7 +161,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Skuldfri!": "Debt cleared!",
   "Träffar": "Hits",
   "Kortpar": "Card pairs",
-  "Välj båda korten i ett vanligt dyk. Första träffen, returen eller lagningen med varje par ger en profilmerit.": "Pick both cards in a regular dive. First hit, return or repair earns one profile point per pair.",
+  "Välj båda korten i ett vanligt dyk. Första gången paret lyckas får du en profilpoäng.": "Pick both cards in a regular dive. The first successful use of each pair earns one profile point.",
   "Byt till kortparet": "Switch to this pair",
   "Följ kortparet": "Track this pair",
   "Syraregn": "Acid Rain",

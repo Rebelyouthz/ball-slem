@@ -462,3 +462,7 @@ A dash through lost gold releases a blast with a radius of 175 game units. Teste
 ## Rest in Pieces
 
 The frame tracks six unique recoveries, persists across sessions and respects reduced motion. Last Looks and Wild Builds share a single inline video player. The new English 13.6-second reel combines the six rendered jar performances and a staged Wake Crasher encounter with a fresh mix of the game's original sounds. Tested on-demand loading, rotation, switching reels, closing the shelf, frame selection, reload and pause portrait.
+
+## Tooth Fairy
+
+The sixth card pair adds a flying courier to a slam without replacing either of the original projectiles. Tested reach, pickup filters, real landings, one payout per delivery, the first-use frame and profile merit, and a non-paying Archive demo. Daily and ranked runs are excluded.

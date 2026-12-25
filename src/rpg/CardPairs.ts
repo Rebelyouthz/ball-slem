@@ -11,6 +11,8 @@ export const pairs = [
     effect: tr`Dasha inom två sekunder efter ett perfekt linsläpp. Slemklumpen skjuter fram i dashens riktning och träffar upp till tre fiender för 75 % stampskada var.` },
   { id: 'toll', cards: ['k11','v8'], name: tr`Blodspengar`, color:'#ffce64',
     effect: tr`Dra in tre guldmynt med dashens magnet. Behåll guldet. Skölden skickar tillbaka nästa skott för 100 % vapenskada. Fyll på med tre nya mynt.` },
+  { id: 'fairy', cards: ['e11','v2'], name:tr`Tandfen`, color:'#8fffee',
+    effect:tr`Stampa på en plattform. En flygande tand hämtar det mest avlägsna myntet, kristallen eller skärvan inom 500 px och ger 5 plasma vid leverans.` },
 ] as const;
 export type PairId = typeof pairs[number]['id'];
 export type PairHits = Partial<Record<PairId,number>>;

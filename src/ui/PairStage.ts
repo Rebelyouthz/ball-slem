@@ -1,3 +1,4 @@
+import { toothFairy } from '../rendering/Fairy';
 import { artUrl } from '../assets/artFiles';
 import { sfx } from '../audio/AudioEngine';
 import { W } from '../core/Constants';
@@ -59,7 +60,7 @@ export class PairStage {
     if(id==='toll' && (at(.38)||at(.63)||at(.88)))sfx.playGem();
     if(at(.8)){
       this.vex.poke(4);
-      if(id==='rain')sfx.playSquish(.8);
+      if(id==='rain'||id==='fairy')sfx.playSquish(.8);
       if(id==='snap')sfx.playRune(7);
       if(id==='stitch')sfx.playPulse();
       if(id==='shark')sfx.playTear(W/2);
@@ -72,7 +73,8 @@ export class PairStage {
       this.vex.poke(3.5);
     }
     if(at(impact)){
-      if(id==='shark')sfx.playChomp(W/2);
+      if(id==='fairy')sfx.playGem();
+      else if(id==='shark')sfx.playChomp(W/2);
       else sfx.playSquish(.89);
       this.vex.feel(id==='toll'?'rich':'cheeky',1.45);
     }
@@ -83,7 +85,7 @@ export class PairStage {
   private draw(){
     const c=this.c,t=this.time,id=this.pair.id;
     const x=id==='rain'?164:id==='snap'?84+80*clamp((t-1.42)/.26):id==='toll'?52+65*clamp((t-.18)/.56):87;
-    const y=floor-(id==='rain'?79*(1-clamp(t/.78)**3):0);
+    const y=floor-(id==='rain'||id==='fairy'?79*(1-clamp(t/.78)**3):0);
     const targetX=id==='rain'?270:304;
     const body={x,y:y-26,r:26};
     c.save();
@@ -92,7 +94,13 @@ export class PairStage {
     drawStamp(c,'pl_mine',231,82,floor+15);
     drawStamp(c,'pl_mine',211,283,floor+14);
     c.fillStyle='#061223a6';c.beginPath();c.ellipse(x,floor,30,5,0,0,tau);c.fill();
-    this.target(targetX,t-impact);
+    if(id!=='fairy')this.target(targetX,t-impact);
+    else if(t<impact) {
+      const out=clamp((t-.8)/.62), back=clamp((t-1.42)/(impact-1.42));
+      const bx=targetX+(x-targetX)*back*back,by=101-19*Math.sin(Math.PI*back);
+      drawStamp(c,'cur_gold',24,bx,by);
+      if(t>=.8) toothFairy(c,x+(bx-x)*out,by-23-46*Math.sin(out*Math.PI),t,out===1?-1:1,out===1);
+    }
     if(id==='rain'){
       for(const start of [.78,1.22]){
         const a=t-start;

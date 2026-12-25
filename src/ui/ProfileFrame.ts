@@ -48,6 +48,20 @@ function inlay(id:Exclude<Frame,'classic'>) {
         <path d="M25 88Q46 95 72 88" stroke="#b1fffe" fill="none"/>
       </g>
       <path class="gold-glint" stroke="none" fill="#fffbe0" d="M67 64L69 72L76 74L69 76L67 84L65 76L58 74L65 72Z"/>`;
+    case 'fairy': return `
+      <path d="M7 68Q22 90 44 82T92 68V88Q51 103 8 88Z" fill="#148e8e"/>
+      <path d="M10 80Q21 87 36 87M55 86L80 85" stroke="#9dfffc" stroke-width="4"/>
+      <g fill="#fff5c3">
+        <path d="M14 82Q12 67 21 73Q32 69 26 82L23 92L20 83L17 91Z"/>
+        <path d="M63 84Q60 69 71 74Q83 68 78 84L75 94L71 85L67 95Z"/>
+      </g>
+      <g class="fairy-wings" fill="#73ffef">
+        <path d="M39 18C18 -8 2 17 20 17Q12 27 38 25Z"/>
+        <path d="M61 18C82 -8 98 17 80 17Q88 27 62 25Z"/>
+      </g>
+      <path d="M50 10C32 3 32 16 40 29Q44 40 50 24Q56 40 60 29C68 16 68 3 50 10Z" fill="#fffbe0"/>
+      <path d="M43 17L45 15L47 17M53 17L55 15L57 17M48 20Q50 23 52 20"/>
+      <ellipse cx="50" cy="5" rx="11" ry="3" stroke="#ffdd70" stroke-width="3"/>`;
     case 'toll': return `
       <path d="M5 38V17Q5 6 22 7H83L94 18V46L83 31L80 20H23L14 40Z" fill="#9e421d"/>
       <path d="M12 32L17 14H83M15 88H85" stroke="#ffba25" stroke-width="6"/>
@@ -104,7 +118,7 @@ export function frameShelf(pic:Portrait) {
   const choices = [{id:'classic' as const, name:tr`Klassisk`,color:'#75f8c3'}, ...pairs,{id:'wake' as const,name:tr`Vila i bitar`,color:'#a6ffed'}];
   return `<details class="pins frame-shelf">
     <summary data-nav="frames">${tr`Profilramar`} · ${unlocked}/${choices.length-1}</summary>
-    <p>${tr`Träffa en fiende, skicka tillbaka ett skott eller laga hjärtat med ett kortpar för att få dess ram.`}</p>
+    <p>${tr`Utlös ett kortpar för att få dess ram. Hämta hem sex miner för spökramen.`}</p>
     <div>${choices.map(f=>{
       const wake=f.id==='wake';
       const locked=frameOf(f.id)!==f.id;
