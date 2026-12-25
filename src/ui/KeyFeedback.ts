@@ -1,6 +1,6 @@
 import { sfx } from '../audio/AudioEngine';
 import type { TouchKey } from '../input/TouchLayout';
-import { caps, showFace, type Expression } from './GelKey';
+import { caps, chargeLength, showFace, type Expression } from './GelKey';
 
 // Per-button times. A tap can finish between two renders, but the reaction stays visible.
 const SURPRISE = .16;
@@ -16,7 +16,7 @@ export function reaction(key:TouchKey,age:number,held:boolean,waiting:boolean,al
   return c.rest;
 }
 
-// A blink sometimes turns into a little two-beat gag. Never interrupt a press.
+// Small idle bobs use the same timing as the original expressions. Never interrupt a press.
 const antics:Record<TouchKey,Expression>={jump:'bubble',dash:'peek',grapple:'squish',chrono:'cheeky'};
 export function idleFace(key:TouchKey,elapsed:number,playful:boolean):Expression | undefined {
   if(elapsed<0 || elapsed>=.65)return;
@@ -88,7 +88,7 @@ export class KeyFeedback {
 
   release(){
     if(!this.blocked && this.age>=.28 && this.age<Infinity)sfx.playKey(this.key,'release');
-    // Hold the punchline briefly after a long press, when the thumb is out of the way.
+    // Let the cap spring back when the thumb is out of the way.
     this.age=Math.min(this.age,SURPRISE);
   }
 
@@ -99,7 +99,7 @@ export class KeyFeedback {
       if(this.key==='dash')this.chargedFor=fill===1 ? .42 : 0;
       this.fill=fill;
       this.el.classList.toggle('is-wait',fill<1);
-      this.charge.style.strokeDashoffset=String(2*Math.PI*45*(1-fill));
+      this.charge.style.strokeDashoffset=String(chargeLength * (1 - fill));
     }
     const before=this.age;
     this.age+=dt;

@@ -719,9 +719,20 @@
 .gel-key,.gel-key svg,.gel-spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .gel-key{inset:-5%;width:110%;height:110%}
 .gel-key .gel-socket{filter:drop-shadow(0 .26em .32em #000b)}
-.gel-charge{stroke-dasharray:282.744;stroke-linecap:round;opacity:.76}
-.gel-name text{font:900 23px var(--font-display);letter-spacing:.5px}
-.gel-cap{transform-origin:50% 58%}
+.gel-charge{stroke-linecap:round;opacity:.95}
+.gel-name text{font:900 24px var(--font-display);letter-spacing:.8px}
+.gel-cap{
+  position:absolute;inset:1% 11% 30%;
+  transform-origin:50% 88%;
+  filter:drop-shadow(0 2px 1px #000b);
+}
+.gel-cap img{display:block;width:100%;height:100%;object-fit:contain}
+.touch-btn--dash .gel-cap{inset:10% 12% 32% 7%}
+.touch-btn--grapple .gel-cap{inset:0 10% 28%}
+.touch-btn--chrono .gel-cap{inset:1% 8% 27% 13%}
+.touch-btn[data-face="panic"] .gel-charge{stroke:#ff8155;stroke-width:6}
+.touch-btn[data-face="tired"] .gel-cap{filter:saturate(.25) brightness(.66)}
+.touch-btn:is([data-face="shades"],[data-face="smitten"]) .gel-charge{stroke:#f6eeac}
 .gel-spray i{
   position:absolute;left:45.8%;top:45.8%;width:8.4%;height:8.4%;opacity:0;
   background:radial-gradient(circle at 34% 27%,white 9%,var(--gleam) 19%,var(--juice) 45%,var(--shade) 90%);
@@ -729,8 +740,8 @@
 }
 .touch-btn.is-wait:not(.is-poked,[data-face="shades"],[data-face="posted"],[data-face="smitten"],[data-face="coins"],[data-face="wired"]) .gel-cap{opacity:.55}
 .touch-btn[data-face="clock"] .gel-charge{stroke:#ffe084;stroke-width:5;opacity:1}
-.touch-btn[data-face="clock"] .gel-name rect{stroke:#ffe084;fill:#36230f}
-.touch-btn:is([data-face="coins"],[data-face="posted"]) .gel-name rect{stroke:#ffdc79}
+.touch-btn[data-face="clock"] .gel-name path:last-of-type{stroke:#ffe084}
+.touch-btn:is([data-face="coins"],[data-face="posted"]) .gel-name path:last-of-type{stroke:#ffdc79}
 .touch-btn[data-face="stars"] .gel-charge,.touch-btn[data-face="alert"] .gel-charge{
   opacity:1;stroke:#ffed78;stroke-width:6
 }
@@ -738,7 +749,7 @@
   filter:drop-shadow(0 0 .45em #ffae21)
 }
 .touch-btn:is(.is-down,.is-poked,.moving) .gel-socket{filter:drop-shadow(0 0 .45em var(--juice))}
-.touch-btn:is(.is-down,.is-poked,.moving) .gel-name rect{fill:var(--shade)}
+.touch-btn:is(.is-down,.is-poked,.moving) .gel-name path:first-of-type{fill:var(--shade)}
 @media(prefers-reduced-motion:no-preference){
   @keyframes gel-grin{
     0%{transform:scale(1.08,.76)}
@@ -746,12 +757,16 @@
     72%{transform:scale(1.04,.94)}
     100%{transform:scale(1)}
   }
-  .touch-btn:is([data-face="spit"],[data-face="skull"],[data-face="gaps"],[data-face="coins"],[data-face="posted"],[data-face="clock"],[data-face="shades"],[data-face="wired"],[data-face="smitten"],[data-face="bubble"],[data-face="panic"]) .gel-expression{
-    transform-box:fill-box;transform-origin:center;animation:gel-grin .27s ease-out
-  }
+  .gel-expression:not(:empty){transform-box:fill-box;transform-origin:center;animation:pin-pop .24s ease-out}
+  @keyframes pin-pop{from{scale:.45}55%{scale:1.13}to{scale:1}}
+  .touch-btn[data-face="spin"] .gel-cap img{animation:cap-twist .35s ease-out}
+  @keyframes cap-twist{30%{transform:rotate(12deg)}68%{transform:rotate(-8deg)}}
+  .touch-btn[data-face="blink"] .gel-cap img{animation:gel-grin .28s ease-out}
+  .touch-btn:is([data-face="bubble"],[data-face="peek"]) .gel-cap img{animation:gel-peek .32s ease-out}
+  @keyframes gel-peek{50%{transform:translateY(-4%) rotate(-7deg)}}
   .gel-cap{transition:transform .35s cubic-bezier(.18,1.9,.45,1)}
-  .touch-btn:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateY(4%) scale(1.11,.79);transition-duration:.055s}
-  .touch-btn--dash:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateX(6%) scale(1.13,.85)}
+  .touch-btn:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateY(2%) scale(1.09,.77);transition-duration:.055s}
+  .touch-btn--dash:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateX(7%) scale(1.08,.88)}
   .touch-btn--grapple:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateY(-5%) rotate(12deg) scale(.93,1.06)}
   .touch-btn--chrono:is(.is-down,.is-poked,.moving) .gel-cap{transform:rotate(-9deg) scale(.9)}
 }

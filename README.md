@@ -97,9 +97,9 @@ In Depth Rush, gel sticks to ledges, drips off the edges and falls through broke
 
 ## Try the slime buttons
 
-In **Settings → Controls → Touch buttons → Move**, stretch both gel sticks or tap a face. In play, the green arrow jumps, the orange comet dashes, the blue hook throws your rope and the purple shield parries. The Dash and Parry rings fill back up when those actions recharge. The controls keep your saved positions. Reduced motion turns off the spray and bounce.
+Open **Settings → Controls → Touch buttons → Move** to try the painted buttons. The green spring arrow jumps, the orange chevrons dash, the brass hook throws your rope and the purple shield parries. Dash and Parry have recharge rings. Your saved positions still apply. Reduced motion turns off the spray and bounce.
 
-Watch the faces as you play. Jump gets dizzy during a trick and panics at the long-fall limit. Dash gets lightning eyes when it recharges. Star eyes and a gold rim on Rope mark the perfect release window. Hearts confirm a perfect swing. Parry looks alarmed when an enemy shot is closing in and can be reflected. It puts on sunglasses after sending a shot back.
+A red exclamation point warns of a dangerous fall. A lightning bolt signals that Dash has recharged. Release Rope on the gold star. A heart confirms a perfect swing. A gold exclamation point on Parry signals an incoming shot you can reflect. A check mark confirms the return.
 
 Each touch button has two short wet sounds. A dull knock means the action is charging. Lift your finger after a longer hold to hear the gel peel away. Try them in the layout editor. The Effects slider controls their level, and the taps stay quiet during spoken lines.
 
@@ -141,4 +141,4 @@ Open **The Archive → Trophies → Tank favourite** to see each trait’s curre
 
 ### Watch the buttons
 
-The eight stunt cards now change the button faces when their effects trigger. Dash gets coin eyes or lightning, Jump shows missing teeth or a skull, Rope spits a little slug, and Parry shows a watch, hearts or a sealed letter. The watch by Vex shows how long your free parry lasts. Its hand follows game time and the rim turns coral in the last second. Incoming shots, dangerous falls and the gold release window take priority.
+The eight stunt cards light up small symbols on the rim of each button. Dash gets a coin or lightning, Jump a tooth or skull, Rope a slime shot, and Parry a watch, heart or sealed letter. The watch by Vex shows how long your free parry lasts. Its hand follows game time and the rim turns coral in the last second. Incoming shots, dangerous falls and the gold release window take priority.

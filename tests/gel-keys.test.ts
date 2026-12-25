@@ -4,7 +4,7 @@ import { DROP } from '../src/game/Landing';
 import { jumpFace, ropeFace, shieldFace } from '../src/ui/KeyCues';
 import { expect, it } from 'vitest';
 import { touchKeys } from '../src/input/TouchLayout';
-import { buttonArt, caps, keyHint, keyNames } from '../src/ui/GelKey';
+import { buttonArt, caps, chargeLength, keyHint, keyNames } from '../src/ui/GelKey';
 import { idleFace, reaction } from '../src/ui/KeyFeedback';
 
 it('keeps a short tap visible and gives every key a press, hold and release face',()=>{
@@ -28,10 +28,16 @@ it('shows a tired face when an action is still charging',()=>{
 });
 
 it('renders localised labels and separate paint references for live controls and the editor',()=>{
+  expect(new Set(touchKeys.map(id => caps[id].image)).size).toBe(4);
   const ids=new Set<string>();
   for(const id of touchKeys){
     for(const editor of [false,true]){
       const html=buttonArt(id,editor);
+      expect(html).toContain(caps[id].image);
+      expect(html).toContain('draggable="false"');
+      const radius = html.match(/class="gel-charge"[^>]+ r="([\d.]+)"/)?.[1];
+      expect(Number(radius) * Math.PI * 2).toBeCloseTo(chargeLength);
+      expect(html).toContain(`stroke-dasharray="${chargeLength}"`);
       expect(html).toContain(keyNames[id].toUpperCase());
       for(const [,key] of html.matchAll(/ id="([^"]+)"/g)){
         expect(ids.has(key)).toBe(false);
@@ -39,7 +45,7 @@ it('renders localised labels and separate paint references for live controls and
       }
       for(const [,ref] of html.matchAll(/url\(#([^)]+)\)/g))expect(html).toContain('id="'+ref+'"');
     }
-    expect(keyHint(id)).toContain(caps[id].outline);
+    expect(keyHint(id)).toContain(caps[id].image);
   }
   expect(ids.size).toBe(24);
 });

@@ -284,3 +284,9 @@ The draft now contains 44 mutations. Four new cards have scaling rarities and or
 ## Reactive card faces
 
 Added six new expressions and linked eight mutation effects to the four gel buttons. The buttons use simulation events, including actual healing and confirmed kills. The small watch beside Vex works with the touch controls hidden. Checked the clock, the priority of a live incoming shot, a touch parry at zero plasma and its return to empty in portrait and landscape. No changes to stick rendering, input ownership, thresholds or release behaviour.
+
+## Painted touch controls
+
+Jump uses a spring, Dash uses paired chevrons, Rope uses a grappling hook and Parry uses a shield. The four WebP icons also appear in touch prompts, the editor and Stunt School. Short event badges sit on the rim so that the action icon and label remain visible. Recharge progress uses the circumference of the new ring. The saved layout, touch zones, pointer handling and both sticks are unchanged.
+
+Tested both mobile orientations with the two sticks stretched until the strands broke, then with Jump and Rope held together. Releasing all four contacts cleared every input. Also verified the parry and release timing in Stunt School, the charge at zero plasma and bonus indicators in play.
