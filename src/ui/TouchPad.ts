@@ -1,3 +1,4 @@
+import { sfx } from '../audio/AudioEngine';
 import { jumpFace, ropeFace, shieldFace } from './KeyCues';
 import { PARRY_COST } from '../game/Parry';
 import { arrange, padShape, touchKeys, type TouchKey as Button } from '../input/TouchLayout';
@@ -515,7 +516,10 @@ export class TouchPad {
     const show = live && input.device === 'touch';
     if (show !== this.shown) {
       this.shown = show;
-      if (show) this.layout();
+      if (show) {
+        this.layout();
+        sfx.warmKeycaps();
+      }
       else this.reset();
     }
     if (!show) return;

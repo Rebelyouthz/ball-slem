@@ -1,3 +1,4 @@
+import type { TouchKey } from '../input/TouchLayout';
 import type { Tip, VoiceLine } from './Lines';
 import { lang } from '../i18n';
 const lineRoot='lines/'+lang+'/';
@@ -8,7 +9,12 @@ import type { Mood } from '../rendering/vex/Face';
 export const effects = ['button','jump','land','drip','wall','tear','coin','pistol','danger','dash','splash','ouch','flip','burst','death','saw','card','metal','glass','shotgun','rail','wood','radio','warn','chest','giggle','strain','lick','wow',
   'pulse','prick','skewer','charge','arc','plunge','cascade','gib',
   'smooch','belch','snore','snicker','whimper','dazed'] as const;
-type Sound = typeof effects[number];
+// Two 250 ms slots per cue in keycaps.mp3. Separate mixer names keep the pop
+// from stealing the cooldown of the actual jump, dash or other world sound.
+export const keyCues = ['keyJump','keyDash','keyRope','keyParry','keyDud','keyPeel'] as const;
+type KeyCue = typeof keyCues[number];
+const byKey:Record<TouchKey,KeyCue> = {jump:'keyJump',dash:'keyDash',grapple:'keyRope',chrono:'keyParry'};
+type Sound = typeof effects[number] | KeyCue;
 const reactions: Record<Mood, Sound | null> = {
   calm:null, menace:'strain', content:'lick', happy:'giggle', joy:'flip', whee:'flip', stars:'wow',
   triumph:'flip', cocky:'giggle', cool:'lick', fierce:'strain', aim:null, focus:null, grit:'strain',
@@ -251,6 +257,7 @@ export class AudioEngine {
   private async load(): Promise<void> {
     const queue = [...effects.map(n => n+'0'), 'home','dive',
       ...effects.filter(n => n !== 'dash' && n !== 'shotgun').map(n => n+'1'), 'boss'];
+    if (navigator.maxTouchPoints > 0) queue.unshift('keycaps');
     const worker = async () => {
       while (queue.length) {
         const name = queue.shift()!;
@@ -285,14 +292,29 @@ export class AudioEngine {
     this.track = {name, player, fade};
   }
 
-  private hit(name: Sound, x = W/2, level = .65, rate = 1, gap = .065, bus = this.sfxBus): void {
+  warmKeycaps(): void {
+    if (this.ctx) void this.fetchClip('keycaps');
+  }
+
+  playKey(key:TouchKey, kind:'press'|'blocked'|'release'):void {
+    // Drop late feedback instead of queuing it behind decoding or dialogue.
+    if (!this.ctx || this.muted || this.effectsVolume <= .01 || this.speech || this.active >= 10) return;
+    const cue = kind==='release' ? 'keyPeel' : kind==='blocked' ? 'keyDud' : byKey[key];
+    const slot = keyCues.indexOf(cue);
+    const volume = kind==='press' ? .38 : kind==='blocked' ? .29 : .22;
+    this.hit(cue,W/2,volume,1,kind==='press' ? .075 : .14,this.sfxBus,slot);
+  }
+
+  private hit(name: Sound, x = W/2, level = .65, rate = 1, gap = .065, bus = this.sfxBus, keySlot?:number): void {
     const ctx = this.ctx;
     if (!ctx || !bus || this.muted || ctx.state !== 'running' || this.active >= 22) return;
     if (this.active >= 16 && bus === this.sfxBus) return;
     const t = ctx.currentTime;
     if (t - (this.played.get(name) ?? -5) < gap) return;
     const take = this.takes.get(name) ?? 0;
-    const clip = this.clips.get(name + (take % 2)) ?? this.clips.get(name+'0');
+    const clip = keySlot === undefined
+      ? this.clips.get(name + (take % 2)) ?? this.clips.get(name+'0')
+      : this.clips.get('keycaps');
     if (!clip) return;
     this.takes.set(name,take + 1);
     this.played.set(name,t);
@@ -310,7 +332,8 @@ export class AudioEngine {
       gain.disconnect();
       if (pan !== bus) pan.disconnect();
     };
-    src.start();
+    if (keySlot === undefined) src.start();
+    else src.start(0,(keySlot*2 + take%2)*.25,.21);
   }
 
   react(mood: Mood, x=W/2): void {

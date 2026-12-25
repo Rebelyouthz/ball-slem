@@ -244,3 +244,7 @@ Loose threads bow slightly under their own weight, straighten under tension and 
 ## Action button expressions
 
 Nine new expressions bring the total to twenty. Rope checks the same angle, speed and timing upgrades as the swing itself. Parry shares its range and cost with the ability and checks for incoming shots. The two success faces come from confirmed actions. Jump reacts to tricks and the upgraded fall threshold. Dash celebrates recharging. Idle glances and bubble gum also work in the editor. Reduced motion keeps gameplay signals and skips idle antics and facial bounce. Tests cover both swing directions, fall thresholds, incoming shots and the short idle sequences.
+
+## Gel button sounds
+
+Twelve original edits from the game's ElevenLabs recordings share a single 42 KiB file. Jump, Dash, Rope, Parry, a blocked tap and peeling away after a hold each have two takes. Gameplay sounds retain independent cooldowns. Silent during speech, mute and heavy action. Verified the decoded slices in Chromium and tested all four keys and a long release in the touch layout editor.

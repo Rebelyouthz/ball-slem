@@ -1,3 +1,4 @@
+import { sfx } from '../../audio/AudioEngine';
 import { KeyFeedback } from '../KeyFeedback';
 import { buttonArt } from '../GelKey';
 import { StickPreview } from '../TouchPad';
@@ -30,6 +31,7 @@ export class TouchEditor {
       <div class="pad-editor__hint"><b></b><span role="status"></span></div>
     </div>`;
     this.pad=root.querySelector('.pad-editor__stage')!;
+    sfx.warmKeycaps();
     this.sticks=new StickPreview(this.pad);
     this.help=root.querySelector('.pad-editor__hint span')!;
     for(const id of touchKeys) {
@@ -114,7 +116,7 @@ export class TouchEditor {
     });
     const finish=(e:PointerEvent)=>{
       if(e.pointerId!==this.active) return;
-      this.effects.get(el)!.release();
+      if(e.type==='pointerup')this.effects.get(el)!.release();
       if(e.type==='pointerup' && Math.hypot(e.clientX-startX,e.clientY-startY)<6) {
         const choose=this.selected!==id;
         this.layout();

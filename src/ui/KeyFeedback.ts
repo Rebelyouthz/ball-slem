@@ -1,3 +1,4 @@
+import { sfx } from '../audio/AudioEngine';
 import type { TouchKey } from '../input/TouchLayout';
 import { caps, showFace, type Expression } from './GelKey';
 
@@ -79,12 +80,14 @@ export class KeyFeedback {
     this.age=0;
     this.chargedFor=0;
     this.blocked=this.fill<1;
+    sfx.playKey(this.key,this.blocked?'blocked':'press');
     this.el.classList.add('is-poked');
     this.face(reaction(this.key,0,true,this.blocked,this.alternate));
     if(!this.motion.matches)splash(this.beads,this.blocked);
   }
 
   release(){
+    if(!this.blocked && this.age>=.28 && this.age<Infinity)sfx.playKey(this.key,'release');
     // Hold the punchline briefly after a long press, when the thumb is out of the way.
     this.age=Math.min(this.age,SURPRISE);
   }
