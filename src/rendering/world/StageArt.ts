@@ -1,3 +1,4 @@
+import { weight } from './WeightArt';
 import { paintEcho } from './EchoArt';
 import { shipping } from '../../game/side/Freight';
 import { paintFreight } from './FreightArt';
@@ -43,23 +44,7 @@ function plates(c:Pen,s:SceneRun,offset:number) {
         line(c,'#a5efff',2,[a-10,6,a+4,b-4]);
       }
     } else {
-      for (const dir of [-1,1]){
-        for (let j=0;j<3;j++){
-          c.beginPath();c.moveTo(dir*(j*21),6);
-          c.bezierCurveTo(dir*40,65+j*20,dir*(120-j*35),15,dir*(136-j*35),105);
-          c.strokeStyle='#462538';c.lineWidth=14-j*3;c.stroke();
-          c.strokeStyle=on?'#98ffd0':'#b07540';c.lineWidth=4-j;c.stroke();
-        }
-      }
-      const elapsed=s.clock-s.struck[i];
-      const lift=elapsed<.32?1-(elapsed/.32)**2:.22*Math.abs(sin((elapsed-.32)*15))*Math.exp(-5*(elapsed-.32));
-      const y=on?-35-190*lift:-225+sin(2*s.clock+i)*6;
-      line(c,'#151921',10,[0,-337,0,y]);line(c,'#cc9855',3,[0,-337,0,y]);
-      const metal=c.createLinearGradient(-34,0,34,0);
-      metal.addColorStop(0,'#553c36');metal.addColorStop(.4,'#e1ac66');metal.addColorStop(1,'#674845');
-      c.fillStyle=metal;c.beginPath();c.roundRect(-41,y-27,82,52,9);c.fill();
-      c.strokeStyle='#2e2430';c.lineWidth=5;c.stroke();
-      caption(c,''+(i+1),y+9,color);
+      weight(c,s,i);
     }
     c.fillStyle='#092033';c.beginPath();c.roundRect(-w-5,-7,w*2+10,23,7);c.fill();
     line(c,color,6,[-w,-3,w,-3]);

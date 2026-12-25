@@ -1,5 +1,6 @@
 import { shipping, pullCargo } from './Freight';
 import { sfx } from '../../audio/AudioEngine';
+import { W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { chosen, letters } from '../../rpg/Letters';
@@ -8,6 +9,7 @@ import { radio } from '../../rpg/Story';
 import type { GameSimulation } from '../GameSimulation';
 import type { Tunnel } from './Tunnel';
 export const BOOT_FLIGHT = .78;
+export const ROOT_DROP = .32;
 export const BEAT=1.25;
 export const NEAR=.13;
 
@@ -58,6 +60,18 @@ export function playScene(sim:GameSimulation,t:Tunnel,dt:number) {
   const prev=s.clock;
   s.clock+=dt;
   const p=sim.player;
+  if (s.id==='tale_weight') {
+    // A landing starts the drop. The sound belongs to impact, even on the last pad.
+    for (const i of s.hits) {
+      const touch=s.struck[i]+ROOT_DROP;
+      if (prev<touch && s.clock>=touch) {
+        const x=s.pads[i]-t.gone;
+        if(s.pick) sfx.playRune(i*3,x,.75);
+        else sfx.playSquish(.7,.5,x);
+      }
+    }
+    if(s.done && !s.pick && prev<s.finishedAt+1.1 && s.clock>=s.finishedAt+1.1) sfx.react('doze',p.x);
+  }
   if (s.done) {
     // Props stay where the ice responded, even as the camera slides in either direction.
     if (s.echo && s.pick && s.echo.left === undefined) {
@@ -107,9 +121,10 @@ export function playScene(sim:GameSimulation,t:Tunnel,dt:number) {
   s.struck[index]=s.clock;
   const color=scenes[s.id].color;
   fx.spawnShockwave(p.x,t.floor,color,92,.35);
-  fx.spawnText(p.x,t.floor-70,`${s.hits.length}/${s.pads.length}`,color,21);
-  if (s.id==='tale_weight' && s.pick===0) sfx.playSquish(.7,.5,p.x);
-  else sfx.playRune(index*3,p.x);
+  const pad=s.pads[index]-t.gone;
+  const counter=s.id==='tale_weight'?pad+(pad<W/2?100:-100):p.x;
+  fx.spawnText(counter,t.floor-70,`${s.hits.length}/${s.pads.length}`,color,21);
+  if (s.id!=='tale_weight') sfx.playRune(index*3,p.x);
   if (s.hits.length===s.pads.length) {
     if (s.id === 'tale_echo') {
       s.echo = { x: nap ? x : s.pads[index], dir: x > s.pads[index] ? -1 : 1 };

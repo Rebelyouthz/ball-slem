@@ -1,3 +1,4 @@
+import { forgeKeepsake } from './WeightArt';
 import { echoBoot } from './EchoArt';
 import { specimenJar } from './Specimen';
 import { specimenFace } from '../../game/home/Window';
@@ -98,7 +99,15 @@ export function keepsakes(c:Ctx,sim:GameSimulation,h:Home,t:number) {
       const x=h.left+o.x;
       if (x < -200 || x>W+200 || !saveStore.getBuildingLevel(o.id)) continue;
       const y=floor-o.size*.62;
-      if (weight?.complete) drawGlow(c,weight.pick?'#ffc763':'#54caff',x,y,117,.28+.15*Math.sin(t*5));
+      if (weight?.complete) {
+        drawGlow(c,weight.pick?'#ffc763':'#54caff',x,y,117,.28+.15*Math.sin(t*(weight.pick?5:3)));
+        if(o.id==='forge') {
+          c.save();c.strokeStyle='#e7ae6a';c.lineWidth=2;
+          c.beginPath();c.moveTo(x-118,y+30);c.lineTo(x-118,y+79);c.stroke();
+          forgeKeepsake(c,x-118,y+90,weight.pick,t);
+          c.restore();
+        }
+      }
       if (stage?.job==='tale_party' ? !stage.lit?.includes(o.id) : !party?.complete) continue;
       c.strokeStyle='#261e25';c.lineWidth=3;
       c.beginPath();c.moveTo(x-135,y);c.quadraticCurveTo(x,y+72,x+135,y);c.stroke();

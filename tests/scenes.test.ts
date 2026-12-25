@@ -1,10 +1,11 @@
 import { wipeDisk } from '../tools/balance/browser';
-import { beforeEach,expect,it } from 'vitest';
+import { beforeEach,expect,it,vi } from 'vitest';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { newSave,saveStore } from '../src/rpg/SaveStore';
 import { buildRoom } from '../src/game/rooms/Rooms';
 import { startPassage,updatePassage,slide } from '../src/game/side/Run';
-import { BEAT,playScene } from '../src/game/side/Scene';
+import { sfx } from '../src/audio/AudioEngine';
+import { BEAT,playScene,ROOT_DROP } from '../src/game/side/Scene';
 import { beatLift } from '../src/game/dive/Heartbeat';
 import { bookScene,bookedScene,type Scene } from '../src/rpg/Scenes';
 import { chosen } from '../src/rpg/Letters';
@@ -49,6 +50,26 @@ it('registers landings once per root, including after scrolling backwards',()=>{
   expect(saveStore.data.story.stage?.finished?.tale_weight).toBe(true);
   expect(chosen('tale_weight')?.complete).toBe(true);
   expect(saveStore.data.gold).toBe(gold);
+});
+for (const pick of [0,1] as const) it('sounds each weight impact once, even after the last landing '+pick,()=>{
+  const t=enter('tale_weight',pick);
+  const sound=vi.spyOn(sfx,pick?'playRune':'playSquish');
+  try {
+    for(const x of [986,696,696,406]){
+      slide(sim,t,x-260-t.gone);
+      Object.assign(sim.player,{x:260,y:t.floor-sim.player.r,onGround:false});
+      playScene(sim,t,.03);
+      sim.player.onGround=true;
+      playScene(sim,t,.03);
+    }
+    expect(t.scene?.hits).toEqual([2,1,0]);
+    expect(t.scene?.done).toBe(true);
+    expect(sound).not.toHaveBeenCalled();
+    playScene(sim,t,ROOT_DROP+.1);
+    expect(sound).toHaveBeenCalledTimes(3);
+    playScene(sim,t,2);
+    expect(sound).toHaveBeenCalledTimes(3);
+  } finally { sound.mockRestore(); }
 });
 it('requires a continuous nap on the ice',()=>{
   const t=enter('tale_echo',1);

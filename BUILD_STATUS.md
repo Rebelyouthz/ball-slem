@@ -550,3 +550,7 @@ A fifth Stunt School lesson teaches the timing of the hop. The beetle patrols bo
 ## The claw’s receipt
 
 Hauling both parcels in the requested order projects four seconds of Vex’s childhood above the trolley. Kaelen remembers the microphone. Nova remembers a scream that ended a relationship between balloons. The film uses the room clock and leaves the exit open. Checked both haul orders, timing, captions and the end of the reel.
+
+## Weight of the village
+
+Each landing sends a pulse down the roots. Weights accelerate, rebound and sound on contact, including the final weight when collecting the roots out of order. Muffle the hammer to put it to sleep or forge a singing saw-tooth fork. The matching keepsake hangs on the completed Forge. Both replies checked in the room and impact timing covered by tests.

@@ -335,3 +335,7 @@ In Chapter 3, land six long falls without taking damage. Answer the letter in **
 ### The claw’s receipt
 
 Find four memories in Chapter 6, answer the letter in **Quests** and select **Play scene**. In the starred room, use **Rope** on the green crate, then collect the second parcel. Your reply decides which home movie plays.
+
+### Weight of the village
+
+Reach 3,350 m in Chapter 8. Reply to the smith and play the scene from **Quests**. Land on the three roots in any order. Watch the last weight open, then visit the Forge back home.
