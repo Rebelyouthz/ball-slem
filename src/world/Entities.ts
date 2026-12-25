@@ -45,6 +45,9 @@ export interface Platform extends Moves {
   vx: number;
   railMin: number;
   railMax: number;
+  /** Actual surface motion during the last physics step, including rail stops and time dilation. */
+  surfaceVx?: number;
+  surfaceSpin?: number;
   angle: number;
   angVel: number;
   crumbleTimer: number;

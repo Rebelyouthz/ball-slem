@@ -292,3 +292,53 @@ describe('wet surfaces',()=>{
     expect(s.vx[1]).toBeGreaterThan(0);
   });
 });
+
+describe('deck-relative splashes', () => {
+  const deck = { x: 100, y: 200, h: 20, w: 200, angle: 0, broken: false };
+  function sample(p: typeof deck, s: SlimeDrops) {
+    const contacts: number[] = [];
+    s.update(DT, { platforms: [p], wallL: 0, wallR: 600, onWall() {},
+      onFloor: (_, x) => contacts.push(x) });
+    return contacts;
+  }
+
+  it('catches grazing beads on either slope even while rising', () => {
+    for (const sign of [-1, 1]) {
+      const p = { ...deck, angle: .31 * sign };
+      const s = new SlimeDrops(8);
+      s.spawn(sheetX(p, 100), sheetY(p, 100) - 1, -sign * 830, -35, 2);
+      s.spawn(sheetX(p, 100), sheetY(p, 100) - 1, sign * 830, -35, 2);
+      expect(sample(p, s)).toHaveLength(1);
+      expect(s.alive).toBe(1);
+    }
+  });
+
+  it('allows the rising end of a see-saw to pick up a bead', () => {
+    const p = { ...deck, surfaceSpin: -2 };
+    const s = new SlimeDrops(8);
+    s.spawn(290, 200.6, 0, -30, 2);
+    expect(sample(p, s)).toEqual([290]);
+  });
+
+  it('deposits at the moving contact patch, including the trailing edge', () => {
+    const p = { ...deck, surfaceVx: 960 };
+    const s = new SlimeDrops(8);
+    s.spawn(96, 199, 0, 470, 2);
+    s.spawn(299, 199, 0, 470, 2);
+    const hits = sample(p, s);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toBeCloseTo(102, 1);
+  });
+
+  it('gives both halves of a splash the same birthday across a pool wrap', () => {
+    for (const offset of [0, 2, 3]) {
+      const s = new SlimeDrops(4);
+      for (let i = 0; i < offset; i++) s.spawn(200, 190, 0, 0, 1);
+      s.clear();
+      s.spawn(200, 199, 0, 500, 4);
+      sample(deck, s);
+      expect(s.alive).toBe(3);
+      for (const life of s.life) if (life) expect(life).toBeCloseTo(.8, 6);
+    }
+  });
+});

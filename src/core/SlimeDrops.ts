@@ -14,7 +14,7 @@ const DARK = 1.5;
 /** Drops smaller than this land without splashing. */
 const SPLASHES = 2.7;
 
-export type Landing = Pick<Platform, 'x' | 'y' | 'w' | 'broken'> & Partial<Pick<Platform,'angle'|'h'|'slack'>>;
+export type Landing = Pick<Platform, 'x' | 'y' | 'w' | 'broken'> & Partial<Pick<Platform,'angle'|'h'|'slack'|'surfaceVx'|'surfaceSpin'>>;
 
 /** Use the same centre of rotation as PlatformArt and the liquid mask. */
 export function sheetX(p:Landing,rx:number,down=0):number {
@@ -53,6 +53,7 @@ export class SlimeDrops {
   private link: Int16Array;
   // A reused pool slot must never drag the tail of its previous occupant.
   private revision: Uint32Array;
+  private atStart: Uint32Array;
   private parentRevision: Uint32Array;
   private cursor = 0;
   /** Live drops, including splash fragments emitted during collisions. */
@@ -84,6 +85,7 @@ export class SlimeDrops {
     this.life = new Float32Array(capacity);
     this.link = new Int16Array(capacity).fill(-1);
     this.revision=new Uint32Array(capacity);
+    this.atStart = new Uint32Array(capacity);
     this.parentRevision=new Uint32Array(capacity);
   }
 
@@ -147,9 +149,12 @@ export class SlimeDrops {
   }
 
   update<P extends Landing>(dt: number, world: SlimeWorld<P> | null, floor = Infinity): void {
+    if (!this.alive) return;
     const { x, y, vx, vy, r, life, link } = this;
+    // Impact fragments wait for the next step, even when the pool wraps mid-splash.
+    this.atStart.set(this.revision);
     for (let i = 0; i < this.capacity; i++) {
-      if (life[i] <= 0) continue;
+      if (life[i] <= 0 || this.atStart[i] !== this.revision[i]) continue;
       life[i] -= dt;
       if (life[i] <= 0) { this.alive--; continue; }
       const before = y[i], fromX=x[i];
@@ -184,21 +189,33 @@ export class SlimeDrops {
       const edge=left?world.wallL+1:world.wallR-1;
       let first=wall ? Math.max(0,Math.min(1,dx?(edge-fromX)/dx:0)) : Infinity;
       let hit:P|undefined;
-      if(dy>0) for(let k=0;k<world.platforms.length;k++){
-        const p=world.platforms[k];
-        if(p.broken || p.slack || Math.max(fromX,x[i])<p.x-8 || Math.min(fromX,x[i])>p.x+p.w+8) continue;
-        const tilt=p.angle??0;
-        if(!tilt && (y[i]<p.y || before>p.y+3))continue;
-        const top=tilt?sheetY(p,sheetOffset(p,fromX)):p.y;
-        const advance=dy-(tilt?Math.tan(tilt)*dx:0);
-        const gap=top-before;
-        if(advance<=0 || gap < -3 || gap>advance)continue;
-        const when=Math.max(0,gap/advance);
-        if(when>=first)continue;
-        const at=sheetOffset(p,fromX+dx*when);
-        if(at < -2 || at > p.w+2)continue;
-        hit=p;
-        first=when;
+      let px = 0;
+      for (let k = 0; k < world.platforms.length; k++) {
+        const p = world.platforms[k];
+        if (p.broken || p.slack) continue;
+        const tilt = p.angle ?? 0, spin = p.surfaceSpin ?? 0;
+        if (!tilt && !spin && (dy <= 0 || y[i] < p.y || before > p.y + 3)) continue;
+        const travel = (p.surfaceVx ?? 0) * dt;
+        // Express both ends of the flight in the deck's own coordinates. A rising
+        // edge can catch a bead even when the bead itself is moving upwards.
+        const start = fromX + travel;
+        if (Math.max(start, x[i]) < p.x - 8 || Math.min(start, x[i]) > p.x + p.w + 8) continue;
+        let gap = p.y - before, advance = dy;
+        if (tilt || spin) {
+          const cx = p.x + p.w / 2, h = (p.h ?? 0) / 2;
+          const previous = tilt - spin * dt;
+          gap = (p.y + h - before) * Math.cos(previous) + (start - cx) * Math.sin(previous) - h;
+          advance = gap - ((p.y + h - y[i]) * Math.cos(tilt) + (x[i] - cx) * Math.sin(tilt) - h);
+        }
+        if (advance <= 0 || gap < -3 || gap > advance) continue;
+        const when = Math.max(0, gap / advance);
+        if (when >= first) continue;
+        const contact = start + (dx - travel) * when;
+        const at = sheetOffset(p, contact);
+        if (at < -2 || at > p.w + 2) continue;
+        hit = p;
+        first = when;
+        px = contact;
       }
       if(!hit && !wall)continue;
       const radius=r[i], speedX=vx[i], speedY=vy[i], impactY=before+first*dy;
@@ -214,11 +231,13 @@ export class SlimeDrops {
         }
         continue;
       }
-      const px=fromX+dx*first, angle=hit.angle??0;
-      const sn=Math.sin(angle), cs=Math.cos(angle);
-      const normal=speedY*cs-speedX*sn;
-      const tangent=speedX*cs+speedY*sn;
-      const py=sheetY(hit,sheetOffset(hit,px));
+      const angle = hit.angle ?? 0, spin = hit.surfaceSpin ?? 0;
+      const sn = Math.sin(angle), cs = Math.cos(angle);
+      const py = sheetY(hit, sheetOffset(hit, px));
+      const ux = (hit.surfaceVx ?? 0) - spin * (py - hit.y - (hit.h ?? 0) / 2);
+      const uy = spin * (px - hit.x - hit.w / 2);
+      const normal = (speedY - uy) * cs - (speedX - ux) * sn;
+      const tangent = (speedX - ux) * cs + (speedY - uy) * sn;
       world.onFloor(hit,px,radius,normal);
       if (radius>SPLASHES && normal>230) {
         const n=2+Number(radius>3.6);
@@ -226,7 +245,7 @@ export class SlimeDrops {
           const side=c===0?-1:c===1?1:Math.random()-.5;
           const along=tangent*.3+side*(40+Math.random()*70);
           const lift=55+Math.min(70,normal*.11)+Math.random()*60;
-          this.spawn(px+sn,py-cs,along*cs+lift*sn,along*sn-lift*cs,radius*.38,-1,.8);
+          this.spawn(px+sn,py-cs,ux+along*cs+lift*sn,uy+along*sn-lift*cs,radius*.38,-1,.8);
         }
       }
     }

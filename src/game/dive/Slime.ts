@@ -85,19 +85,31 @@ function burst(x: number, y: number, angle: number, fan: number, count: number, 
 }
 
 /** Vex lands: a crown to both sides, a heap underneath and two ridges where the gel was pressed out. */
-export function landSplash(sim: GameSimulation, plat: Wettable, y: number, impact: number): void {
+export function landSplash(sim: GameSimulation, plat: Platform, y: number, impact: number): void {
   const p = sim.player;
   const out = p.r * (1.1 + impact * 0.5);
   // The heap follows the same rule as the drops.
   const much = 0.45 + 0.55 * loose;
-  for (const side of [-1, 1]) {
-    const x = p.x + side * out * 0.8;
-    // Drops only fly where there was a floor to hit.
-    if (x < plat.x - 12 || x > plat.x + plat.w + 12) continue;
-    burst(x, y - 2, side < 0 ? -PI * 0.82 : -PI * 0.18, 0.95, 3 + Math.round(impact * 7), 130 + impact * 235, 2.3 + impact * 2.8, p.vx * 0.3);
-    pour(plat, p.x + side * out, (16 + impact * 46) * much, 11 + impact * 8);
+  const angle = plat.angle, sn = Math.sin(angle), cs = Math.cos(angle);
+  const centre = sheetOffset(plat, p.x);
+  const rail = plat.surfaceVx ?? 0, spin = plat.surfaceSpin ?? 0;
+  const carry = (p.vx - rail) * cs * 0.3;
+  function crown(at: number, dir: number, fan: number, n: number, speed: number, size: number, lift: number) {
+    const rx = Math.max(0, Math.min(plat.w, at));
+    const x = sheetX(plat, rx), top = angle ? sheetY(plat, rx) : y;
+    burst(x + sn * lift, top - cs * lift, dir + angle, fan, n, speed, size,
+      rail + carry * cs - spin * (top - plat.y - plat.h / 2),
+      carry * sn + spin * (x - plat.x - plat.w / 2));
   }
-  if (impact > 0.4) burst(p.x, y - 4, -PI / 2, 1.5, 2 + Math.round(impact * 4), 190 + impact * 190, 2.6 + impact * 1.6, p.vx * 0.3);
+  for (const side of [-1, 1]) {
+    const at = centre + side * out * 0.8;
+    if (at < -12 || at > plat.w + 12) continue;
+    crown(at, side < 0 ? -PI * 0.82 : -PI * 0.18, 0.95, 3 + Math.round(impact * 7),
+      130 + impact * 235, 2.3 + impact * 2.8, 2);
+    pour(plat, sheetX(plat, centre + side * out), (16 + impact * 46) * much, 11 + impact * 8);
+  }
+  if (impact > 0.4) crown(centre, -PI / 2, 1.5, 2 + Math.round(impact * 4),
+    190 + impact * 190, 2.6 + impact * 1.6, 4);
   pour(plat, p.x, (30 + impact * 95) * much, p.r + impact * 12);
   if (impact > 0.55) for (let i = impact > 1 ? 2 : 1; i > 0; i--) hitBack(sim, p.x + spread(46 + impact * 40), y - 24 - random() * 46, 9 + impact * 9 + random() * 5);
 }
@@ -352,6 +364,9 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
 
   for (const pl of sim.platforms) {
     const sheet = pl.sheet;
+    // Frozen frames (including the death sequence) must not repeat a rail step.
+    if (pl.surfaceVx) pl.surfaceVx = 0;
+    if (pl.surfaceSpin) pl.surfaceSpin = 0;
     if (!sheet) continue;
     if (pl.broken && pl.y > 0) {
       // The floor is gone, so what lay on it falls.

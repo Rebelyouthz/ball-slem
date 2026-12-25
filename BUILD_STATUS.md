@@ -478,3 +478,7 @@ Permanent cards have rarity-coloured glass, progress lights, a favourite star an
 ## Full Shift
 
 Three additional daily jobs check real slam impacts, manual parries and the lamp at the lift. The third completed task awards three permanent shards. Preserved previous slot numbers, unfinished goals, swaps and the two-goal badge. Tested payout across reloads, upgrading a completed board, unlock conditions, daily exclusion, rollover and four viewport sizes in the quest log and pause report.
+
+## Moving splashes
+
+Landing fans follow the deck normal and carry the actual lateral and angular motion of the hit surface. A bead can skim into a slope or get picked up by a rising edge. Secondary droplets now start on the same tick even across the end of the particle pool. Added coverage for both slope directions, moving edges, rocking decks and pool wrap.

@@ -76,6 +76,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         pl.vx = -Math.abs(pl.vx);
       }
       const dx = pl.x - oldX;
+      pl.surfaceVx = dt > 0 ? dx / dt : 0;
       if (p.onGround && p.groundPlat === pl) {
         p.x += dx;
         p.platLiftVx = railVx;
@@ -88,8 +89,9 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         pl.angVel += off * 2.1 * dt;
       } else pl.angVel += -pl.angle * 3.4 * dt;
       pl.angVel *= Math.pow(0.87, dt * 60);
-      const tilt = maxTilt(pl);
+      const tilt = maxTilt(pl), previous = pl.angle;
       pl.angle = Math.max(-tilt, Math.min(tilt, pl.angle + pl.angVel * dt));
+      pl.surfaceSpin = dt > 0 ? (pl.angle - previous) / dt : 0;
     } else if (pl.type === 'crumble' && pl.crumbling) {
       pl.crumbleTimer -= dt;
       if (pl.crumbleTimer <= 0) {
