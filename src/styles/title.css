@@ -339,3 +339,24 @@
   .hunt header small,.hunt time{margin:0}
   .hunt .btn{min-height:3.4rem}
 }
+
+.hunt.sprint-end{width:min(94vw,43rem);background:radial-gradient(ellipse at 12% 0%,#1d584a88,transparent 58%),linear-gradient(145deg,#132935,#071018)}
+.sprint-end header img{width:5.7rem;height:5.7rem;filter:drop-shadow(0 .3rem .6rem #031916)}
+.sprint-end header .sprint-stats{display:grid;grid-template-columns:1fr;gap:.22rem;flex:0 1 auto}
+.sprint-stats span{display:flex;align-items:center;justify-content:space-between;gap:.8rem;color:#c1d5de}
+.sprint-stats b{font:800 1.35rem/1.2 var(--font-display);color:#ffd47d}
+.sprint-end .sprint-cause{background:#010a1270;padding:.85rem 1rem;border-radius:.65rem;line-height:1.45}
+.sprint-end [role=status]{color:var(--slime);font-weight:bold}
+.sprint-end [data-target]{color:#ffdc94}
+.sprint-end .hunt-actions button{flex:auto;min-height:3rem;padding-inline:.7rem}
+@media(max-width:620px){
+  .sprint-end header .sprint-stats{flex:1 0 100%;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}
+  .sprint-stats span{flex-direction:column;gap:.1rem;text-align:center}
+  .sprint-end .hunt-actions{gap:.44rem}
+}
+@media(min-width:621px) and (max-height:480px){
+  .sprint-end header>div:not(.sprint-stats){display:block}
+  .sprint-end header img{width:4.7rem;height:4.7rem}
+  .sprint-end p{margin-block:.65rem}
+}
+.in-hunt:has(#gameover-modal.show) :is(#hud,#touch-controls){visibility:hidden}

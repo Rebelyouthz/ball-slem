@@ -1,3 +1,4 @@
+import { ending, lastLedge } from '../src/race/AfterDive';
 import { rivalLine, overtake, inSight } from '../src/race/Rivals';
 import { localSprint, type Board } from '../src/race/Online';
 import { wipeDisk } from '../tools/balance/browser';
@@ -66,4 +67,25 @@ it('includes the second higher neighbouring score without repeating the nearest 
     near:[{alias:'second',metres:260,place:118},{alias:'next',metres:251,place:119},me,
       {alias:'behind',metres:239,place:121}], top:[{alias:'first',metres:510,place:1}]};
   expect(rivalLine(board).map(row=>row.metres)).toEqual([251,260,510]);
+});
+
+it('separates a missed first gap, later crush, fatal blade and completed shift',()=>{
+  const r=createRace(4);
+  expect(ending(r)).toBe('paused');
+  while(!r.end)advance(r,15);
+  expect(ending(r)).toBe('start');
+  expect(ending({...r,passed:0})).toBe('ceiling');
+  expect(ending({...r,hp:0})).toBe('saw');
+  expect(ending({...r,cam:0,step:20*60*120})).toBe('time');
+});
+
+it('only points to a gap or glass on the ledge Vex actually touched',()=>{
+  const r=createRace(0);
+  expect(lastLedge(r)).toBe('right');
+  r.x=830;
+  expect(lastLedge(r)).toBe('left');
+  r.rows[0].glass=true;
+  expect(lastLedge(r)).toBe('glass');
+  r.ground=false;
+  expect(lastLedge(r)).toBeUndefined();
 });

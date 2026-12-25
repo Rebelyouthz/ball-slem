@@ -1,5 +1,15 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Nu ryms du i ett kuvert. Luckan på sista avsatsen var till vänster.": "You now fit in an envelope. The gap on your last ledge was to the left.",
+  "Nu ryms du i ett kuvert. Luckan på sista avsatsen var till höger.": "You now fit in an envelope. The gap on your last ledge was to the right.",
+  "Taket hälsar. Spara hoppen till när du har mer plats.": "The ceiling says hi. Save your jumps for when you have more headroom.",
+  "Sågen fick vårdnaden om båda halvorna. Dasha genom de röda bladen.": "The saw got custody of both halves. Dash through the red blades.",
+  "Taket kom ner för att hälsa. Styr höger mot första luckan.": "The ceiling came down to say hi. Move right to reach the first gap.",
+  "Nu ryms du i ett kuvert. Håll ner för att krossa glas och hinna undan taket.": "You now fit in an envelope. Hold Down to break glass and outrun the ceiling.",
+  "20 minuter. Du överlevde hela skiftet.": "20 minutes. You survived the entire shift.",
+  "Startmeny": "Title",
+  "Förbereder nästa dyk…": "Preparing your next dive…",
+  "Kunde inte starta. Försök igen om en stund.": "Couldn’t start a new dive. Try again in a moment.",
   "{0} d {1} h kvar": "{0}d {1}h left",
   "{0} h {1} min kvar": "{0}h {1}m left",
   "Delad #{0}": "Tied #{0}",

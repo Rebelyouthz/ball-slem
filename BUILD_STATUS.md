@@ -208,3 +208,7 @@ Ranked dives take a snapshot of the next rival and the weekly top 100. Ties shar
 ## Depth Rush standings
 
 The public score service now returns a ranked player’s two neighbours on each side, even outside the first 100. Ties use depth alone, with stable row order for the neighbourhood. No additional identifiers or save data are public. The board updates at the weekly reset, displays local time and supports shoulder-button scrolling. Tested a shared 111th place and 100 replays in the local server verifier. No changes to the course, replay version or database schema.
+
+## Depth Rush rematches
+
+Dive again starts the same mode directly. Ranked rematches wait for verification and request a new ticket, with a return to the board if a pending score needs attention. Paused runs cannot resume while submitting. Vex reacts to the actual last frame, including a missed first gap, last steel ledge direction, breakable glass, blade or the full shift. Saw and crush splashes match the cause. Local browser tests used intercepted ranked requests and checked that a practice rematch, two ranked runs and a return to the title preserved the campaign balance.

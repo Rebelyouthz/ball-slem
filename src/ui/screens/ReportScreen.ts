@@ -4,8 +4,8 @@ import { CHEST_COLOR } from '../Claims';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { depthPrizes, goals, profile } from '../../rpg/Profile';
 import { growthNeed, timesGrown } from '../../rpg/Growth';
-import { finish } from '../../race/Online';
-import { raceMessage } from './Hunt';
+import { sprintReport, verifiedReport } from './SprintReport';
+import { finish, localSprint, ranked, pending } from '../../race/Online';
 import { sfx } from '../../audio/AudioEngine';
 import { Target, targetsBelow } from '../../game/dive/Targets';
 import { tr } from '../../i18n';
@@ -20,7 +20,7 @@ import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { art, chestArt } from '../Art';
 import { hints, num, loot, meter } from '../html';
-import { escapeHtml, icon } from '../Icons';
+import { icon } from '../Icons';
 import { bossPortrait, enemyPortrait, vexPortrait } from '../Portraits';
 import { Screen, UiHost } from '../Screen';
 import { loadoutStrip } from './loadout';
@@ -32,6 +32,7 @@ export type ReportKind = 'pause' | 'gameover' | 'victory';
 
 /** Pause, the report after a dive, and the victory: the same facts with different ways on. */
 export class ReportScreen extends Screen {
+  private leavingSprint=false;
   private kind: ReportKind = 'pause';
   private counters: { el: HTMLElement; to: number; from: number }[] = [];
   private countT = 1;
@@ -41,11 +42,13 @@ export class ReportScreen extends Screen {
   }
 
   prepare(kind: ReportKind): void {
+    this.leavingSprint=false;
     this.kind = kind;
     this.countT = kind === 'pause' ? 1 : 0;
   }
 
   startFocus(): string {
+    if(this.host.sim.race && this.kind!=='pause')return 'rematch';
     return this.kind === 'pause' ? 'resume' : this.kind === 'victory' ? 'endless' : 'home';
   }
 
@@ -56,24 +59,10 @@ export class ReportScreen extends Screen {
     if(sim.race){
       const race=sim.race;
       const paused=kind==='pause';
-      const best=race.ticket || paused ? race.best : Math.max(race.best,depth);
-      const next=race.target;
-      const gap=next ? next.metres-depth : 0;
-      this.el.innerHTML=`<section class="hunt plate plate--riveted scroll"><header>${art('medal_gold')}<div><small>${race.ticket?tr`Djupjakten`:tr`Träning`}</small><h1>${num(depth)} m</h1></div></header>
-      <p>${tr`Bästa kedja`} ×${race.state.maxChain} · ${tr`Rekord`} <span data-record>${num(best)} m</span></p>
-      ${race.passed ? `<p>${tr`Passerade djup`} · ${race.passed}</p>` : ''}
-      ${next ? `<p>${escapeHtml(next.alias)} · ${gap===0 ? tr`Lika · 1 m förbi` : tr`${gap} m till lika`}</p>` : ''}
-      <p role="status">${raceMessage(race)}</p>
-      <footer class="hunt-actions">
-      <button class="btn" data-act="hunt" data-nav="home">${paused?tr`Avsluta och spara`:tr`Topplista`}</button>
-      ${paused?`<button class="btn btn--go" data-act="resume" data-nav="resume">${tr`Fortsätt`}</button>`:''}</footer></section>`;
+      this.el.innerHTML=sprintReport(race,paused);
       this.counters=[];
       if(!paused)void finish(race).then(b=>{
-        const el=this.el.querySelector('[role=status]');
-        if (!el || sim.race!==race) return;
-        el.textContent=raceMessage(race)+(b?.me?' · #'+b.me.place+' · '+b.me.alias:'');
-        const record=this.el.querySelector('[data-record]');
-        if (record && b?.me && race.status==='verified') record.textContent=num(b.me.metres)+' m';
+        if(sim.race===race && !this.leavingSprint)verifiedReport(this.el,race,b);
       });
       return;
     }
@@ -228,12 +217,40 @@ export class ReportScreen extends Screen {
     return `${b('restart', '', tr`Dyk igen`, 'reroll')}${b('home', 'btn--go', tr`Hem till Randen`, 'home', 'btn-go-lab')}`;
   }
 
+  private async leaveSprint(act:string){
+    const race=this.host.sim.race;
+    if(!race || this.leavingSprint)return;
+    this.leavingSprint=true;
+    const status=this.el.querySelector<HTMLElement>('[role=status]')!;
+    const lock=(on:boolean)=>{
+      for(const button of this.el.querySelectorAll('button'))button.disabled=on;
+    };
+    lock(true);
+    if(race.status==='waiting' || race.status==='running')status.textContent=tr`Kontrollerar dyket…`;
+    const board=await finish(race);
+    if(this.host.sim.race!==race)return;
+    if(act==='exit-hunt')return this.host.openTitle();
+    if(act==='hunt')return this.host.openHunt();
+    if(!race.ticket)return this.host.startSprint(localSprint());
+    if(!board || race.status!=='verified' || pending())return this.host.openHunt();
+    status.textContent=tr`Förbereder nästa dyk…`;
+    try{
+      const next=await ranked(board,saveStore.data.settings.showRivals!==false);
+      if(this.host.sim.race===race)this.host.startSprint(next);
+    }catch{
+      if(this.host.sim.race!==race)return;
+      this.leavingSprint=false;
+      lock(false);
+      verifiedReport(this.el,race,board);
+      status.textContent+=' · '+tr`Kunde inte starta. Försök igen om en stund.`;
+    }
+  }
+
   act(act: string): void {
-    if(act==='hunt' && this.host.sim.race){
-      const race=this.host.sim.race;
-      const status=this.el.querySelector('[role=status]');
-      if(status)status.textContent=tr`Kontrollerar dyket…`;
-      void finish(race).then(()=>{if(this.host.sim.race===race)this.host.openHunt()});
+    if(this.host.sim.race){
+      if(this.leavingSprint)return;
+      if(act==='resume')this.actions.resume();
+      else if(['hunt','rematch','exit-hunt'].includes(act))void this.leaveSprint(act);
       return;
     }
     if (act === 'settings') this.host.openSettings();
@@ -254,6 +271,11 @@ export class ReportScreen extends Screen {
   }
 
   back(): void {
+    if(this.host.sim.race){
+      if(this.kind==='pause')this.act('resume');
+      else this.act('hunt');
+      return;
+    }
     if (this.kind === 'pause') this.actions.resume();
   }
 

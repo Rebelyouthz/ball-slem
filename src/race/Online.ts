@@ -55,7 +55,7 @@ export async function ranked(b:Board, showRivals=true):Promise<Sprint>{
   const same=ticket.season===b.season;
   const [target,...upcoming] = same && showRivals ? rivalLine(b) : [];
   return {...localSprint(ticket.season),ticket,best:same?b.me?.metres??0:0,
-    target,upcoming,status:'running'};
+    target,upcoming:showRivals?upcoming:undefined,status:'running'};
 }
 export function pending():boolean {
   try {return !!localStorage.getItem(PENDING)}catch{return false}

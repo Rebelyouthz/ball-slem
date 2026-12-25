@@ -451,7 +451,7 @@ export class UIController implements UiHost {
       this.openReport('pause');
       this.syncRunMode();
     } else if (this.current === this.report && this.sim.mode === 'paused') {
-      this.closeRunScreen();
+      if(!this.sim.race?.result)this.closeRunScreen();
     }
   }
 

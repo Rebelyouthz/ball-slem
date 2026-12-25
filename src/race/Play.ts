@@ -1,3 +1,4 @@
+import { ending } from './AfterDive';
 import { overtake } from './Rivals';
 import { settleSquash } from '../game/dive/Body';
 import { sfx } from '../audio/AudioEngine';
@@ -61,6 +62,7 @@ export function stepSprint(sim:GameSimulation,dt:number):void {
   if(r.end){
     sim.mode='gameover';sfx.isPlaying=false;
     void finish(race);
-    burstApart(sim,r.hp?'saw':'pop');
+    const cause=ending(r);
+    burstApart(sim,cause==='saw'?'saw':cause==='time'?'pop':'pancake');
   }
 }
