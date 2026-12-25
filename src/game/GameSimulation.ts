@@ -1,10 +1,10 @@
+import { recordPhoto } from '../rpg/EyeAlbum';
 import { stuntGrowth } from '../rpg/Growth';
 import { perfectWindow } from './Swing';
 import { nearestIncoming, PARRY_COST, PARRY_RANGE } from './Parry';
 import { projectLedges } from '../race/Ledges';
 import { inSight } from '../race/Rivals';
 import { LooseEye } from './dive/LooseEye';
-import { tr } from '../i18n';
 import { Chains } from './dive/Chains';
 import { Hardware } from './dive/Hardware';
 import { Mutations } from './dive/Mutations';
@@ -307,6 +307,7 @@ export class GameSimulation {
   /** The claw with the other pod, and when it turns up next. */
   gripen = newChase();
   looseEye: LooseEye | null = null;
+  eyeResult?: ReturnType<typeof recordPhoto> & { until: number };
   /** Vex has just burst for the last time in this dive. */
   burst: Burst | null = null;
   /** The tunnel Vex is in, while the shaft waits. */
@@ -382,6 +383,7 @@ export class GameSimulation {
     this.gripen = newChase();
     this.burst = null;
     this.looseEye = null;
+    this.eyeResult = undefined;
     // Everyone gets the same shaft on the day's dive, so the story has to wait.
     this.storyAt = daily ? Infinity : storyDepth(0);
     bus.emit('boss:defeated', undefined);
@@ -480,7 +482,7 @@ export class GameSimulation {
     // The mouth of the shaft: three rows that show how a dive works. Whoever runs off the first ledge is
     // caught by the ledges along the walls, and the hole between those leads on to a third one.
     const startLedge = makePlatform(this.rng, W / 2 - 190, 270, 380, 'normal', 0, diffId);
-    if (!daily && (!saveStore.data.eyePhotos || saveStore.data.replayEye)) {
+    if (!daily && !this.race && (!saveStore.data.eyePhotos?.length || saveStore.data.replayEye)) {
       this.looseEye = new LooseEye(p,startLedge.y);
     }
     const side = W / 2 - SHAFT_L - 74;
@@ -701,16 +703,12 @@ export class GameSimulation {
       case 'gulp': sfx.playSquish(.61,.24,p.x); return;
       case 'spit': sfx.playTear(p.x); return;
     }
-    const d=saveStore.data;
-    const photos = d.eyePhotos ??= [];
-    if(!photos.includes(cue))photos.push(cue);
-    d.replayEye=false;
+    this.eyeResult = { ...recordPhoto(saveStore.data, cue), until: this.time + 1.8 };
     saveStore.save();
     p.mood=cue==='catch'?'smug':cue==='swallow'?'sick':'phew';
     p.moodTimer=1.05;
     sfx.playSquish(1.45,.16,p.x);
     fx.spawnParticles(p.x+8,p.y-6,9,'#94ffe9',105,3,240);
-    fx.spawnText(Math.max(142,Math.min(W-142,p.x)),p.y-39,tr`Båda med hem?`,'#fff2b0',21);
     this.looseEye=null;
   }
 

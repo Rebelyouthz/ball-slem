@@ -517,3 +517,38 @@
 .tank-entry[aria-pressed="true"] .tank-star { color: #ffe083; text-shadow: 0 0 .7rem #ffb13f93 }
 .tank-entry[aria-disabled="true"] .tank-star { color: #61fbbc }
 .tank-entry.is-focus, .tank-entry:focus-visible { outline: .15rem solid #e1fff1; outline-offset: .06rem }
+
+.eye-album > .eye-roll {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  max-width: 46rem;
+  margin: .8rem 0;
+  gap: .65rem;
+}
+.eye-print {
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  padding: .5rem;
+  border-radius: .35rem;
+  background: #e4dcc7;
+  color: #242135;
+  box-shadow: 0 .28rem .4rem #0005;
+  line-height: 1.16;
+}
+.eye-print b { color: #262336; font: 800 1.2rem/1.1 var(--font-display) }
+.eye-print em { font-size: .9rem }
+.eye-shot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(5rem,15vw,9rem);
+  border-radius: .18rem;
+  color: #a8b7c8;
+  background: radial-gradient(ellipse at 50% 60%,#40596a,#112434);
+}
+.eye-shot img { height: 88%; max-width: 96%; position: absolute; object-fit: contain }
+.eye-shot small { position: absolute; left: .28rem; top: .18rem; color: #fff3a7; text-shadow: 0 1px 3px #000 }
+.eye-print[aria-pressed=true] { background: #7dffcf; box-shadow: 0 0 .75rem #66ffbd72 }
+.eye-print[aria-pressed=true] .eye-shot::after { position:absolute; right:.3rem; top:.1rem; content:'★'; color: #ffe083; font-weight: 900 }
+.eye-print.is-focus, .eye-print:focus-visible { outline: .18rem solid #ffcd62; outline-offset: .1rem }

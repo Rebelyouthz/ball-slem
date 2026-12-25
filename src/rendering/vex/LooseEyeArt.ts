@@ -1,5 +1,4 @@
 import type { LooseEye } from '../../game/dive/LooseEye';
-import { tr } from '../../i18n';
 import { WORLD_FONT } from '../world/WorldArt';
 import type { GelPalette } from './gel';
 import { TAU } from './shared';
@@ -38,11 +37,16 @@ export function drawLooseEye(c:CanvasRenderingContext2D,e:LooseEye,x:number,y:nu
   if(e.phase==='mouth')return;
   c.save();
   if(e.phase==='air'){
-    const above=Math.min(e.floor-107,e.y-27);
-    c.textAlign='center';c.font=`900 23px ${WORLD_FONT}`;
-    c.lineWidth=5;c.lineJoin='round';c.strokeStyle='#08152c';c.fillStyle='#fff4c5';
-    const cue=tr`Fånga ditt öga!`;
-    c.strokeText(cue,e.ring,above);c.fillText(cue,e.ring,above);
+    // The prompt lives in the goal strip. Point at the moving eye without covering the HUD.
+    c.strokeStyle = '#fff29f';
+    c.lineWidth = 2.4;
+    c.lineCap = 'round';
+    const radius = 21 + 2 * Math.sin(e.age * 11);
+    for (const a of [0, Math.PI]) {
+      c.beginPath();
+      c.arc(e.x, e.y, radius, a - .56, a + .56);
+      c.stroke();
+    }
     oval(e.x,e.floor,13,3,'#03172d99');
   }
   c.translate(e.x,e.y);

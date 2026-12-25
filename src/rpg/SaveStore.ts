@@ -22,6 +22,7 @@ export interface PersistentSaveData {
   outtakes?: number;
   eyePhotos?: import('../game/dive/LooseEye').Snapshot[];
   replayEye?: boolean;
+  eyeTarget?: import('../game/dive/LooseEye').Snapshot;
   hideHelmet?: boolean;
   recentDive?: {level:number; depth:number; cards:string[]};
   bestDepth: number;

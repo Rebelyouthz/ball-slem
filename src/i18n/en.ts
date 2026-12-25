@@ -1,5 +1,8 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Album klart · +1 profilnivå": "Album complete · +1 profile level",
+  "Nytt foto · {0}/3": "New photo · {0}/3",
+  "Välj ett foto att jaga i vanliga dyk. Alla tre ger en profilnivå.": "Pick a shot to chase in regular dives. Collect all three for one profile level.",
   "Gratis parering": "Free parry",
   "Ficktjuv": "Snatch & Dash",
   "Tandlossning": "Loose Teeth",

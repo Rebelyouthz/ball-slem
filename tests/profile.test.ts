@@ -1,3 +1,4 @@
+import { recordPhoto, setPhotoTarget } from '../src/rpg/EyeAlbum';
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
 import { newSave,saveStore } from '../src/rpg/SaveStore';
@@ -78,4 +79,34 @@ it('records all six outtakes across reloads and gives the profile exactly one le
   saveStore.data.outtakes = 900;
   expect(foundFaces()).toBe(0);
   expect(profile().level).toBe(start.level);
+});
+
+it('keeps a targeted photo across misses and rewards a full album only once, including old saves', () => {
+  const d = saveStore.data;
+  const before = profile();
+  setPhotoTarget(d, 'catch');
+  expect(recordPhoto(d,'return').fresh).toBe(true);
+  expect(d.replayEye).toBe(true);
+  expect(recordPhoto(d,'return').fresh).toBe(false);
+  expect(recordPhoto(d,'swallow').complete).toBe(false);
+  expect(d.eyeTarget).toBe('catch');
+  expect(profile().level).toBe(before.level);
+  expect(recordPhoto(d,'catch').complete).toBe(true);
+  expect(d.replayEye).toBe(false);
+  expect(d.eyeTarget).toBeUndefined();
+  expect(recordPhoto(d,'catch').complete).toBe(false);
+  expect(profile().merit).toBe(before.merit + 4);
+  saveStore.save();
+  saveStore.data = newSave();
+  saveStore.load();
+  expect(profile().level).toBe(before.level + 1);
+});
+
+it('cancels the shot after one untargeted replay and ignores duplicate poses', () => {
+  const d = saveStore.data;
+  d.replayEye = true;
+  d.eyePhotos = ['catch','catch','return'];
+  expect(recordPhoto(d,'return').complete).toBe(false);
+  expect(d.replayEye).toBe(false);
+  expect(profile().merit).toBe(0);
 });

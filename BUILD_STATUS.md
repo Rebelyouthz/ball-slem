@@ -290,3 +290,7 @@ Added six new expressions and linked eight mutation effects to the four gel butt
 Jump uses a spring, Dash uses paired chevrons, Rope uses a grappling hook and Parry uses a shield. The four WebP icons also appear in touch prompts, the editor and Stunt School. Short event badges sit on the rim so that the action icon and label remain visible. Recharge progress uses the circumference of the new ring. The saved layout, touch zones, pointer handling and both sticks are unchanged.
 
 Tested both mobile orientations with the two sticks stretched until the strands broke, then with Jump and Rope held together. Releasing all four contacts cleared every input. Also verified the parry and release timing in Stunt School, the charge at zero plasma and bonus indicators in play.
+
+## Both eyes home?
+
+The first ledge's eye prompt and result now share the objective strip. This keeps the zone name clear in landscape and restores the previous objective even when Vex stays on the ledge. Selecting a pose in the Archive repeats the scene on regular dives until you get the photo or cancel. A full set is worth one profile level, including for existing collections. Checked target selection, a missed pose and the return to the outpost objective on a simulated phone.

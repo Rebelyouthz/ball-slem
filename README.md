@@ -142,3 +142,5 @@ Open **The Archive → Trophies → Tank favourite** to see each trait’s curre
 ### Watch the buttons
 
 The eight stunt cards light up small symbols on the rim of each button. Dash gets a coin or lightning, Jump a tooth or skull, Rope a slime shot, and Parry a watch, heart or sealed letter. The watch by Vex shows how long your free parry lasts. Its hand follows game time and the rim turns coral in the last second. Incoming shots, dangerous falls and the gold release window take priority.
+
+After your first eye photo, open **Archive → Trophies → Both eyes home?** and pick a pose. The opening scene repeats on regular dives until you capture that pose or cancel. Jump, roll through the wreath or wait for two bounces. Collect all three for one profile level.

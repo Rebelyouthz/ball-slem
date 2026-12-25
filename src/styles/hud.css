@@ -1205,3 +1205,5 @@
   background: radial-gradient(circle at 30% 60%, white, #72e7ff 35%, #2672bd);
   box-shadow: 0 0 .45em #4ecbf6;
 }
+.hud-goal[data-kind="eye"] { --goal: #64e6da }
+.hud-goal[data-kind="eye"] span { justify-content: center }

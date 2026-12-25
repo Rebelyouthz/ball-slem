@@ -1,3 +1,4 @@
+import { photos } from '../rpg/EyeAlbum';
 import { sfx } from '../audio/AudioEngine';
 import type { VoiceLine } from '../audio/Lines';
 import { PEOPLE } from '../rpg/catalog/Story';
@@ -278,12 +279,16 @@ export class Hud {
     }
     this.uncover();
     const depth = Math.floor(sim.depth);
-    if (this.last.depth !== depth) {
+    const moved = this.last.depth !== depth;
+    if (moved) {
       this.text('depth', num(depth));
       this.last.depth = depth;
       this.syncQuest();
-      this.syncGoal();
     }
+    const result = sim.eyeResult;
+    if (sim.looseEye || (result && result.until > sim.time)) {
+      this.syncEye();
+    } else if (moved || this.last.goalKind === 'eye') this.syncGoal();
     this.count('gold', saveStore.data.gold);
     this.count('keys', rpg.keys);
     this.count('gems', rpg.gems);
@@ -354,6 +359,25 @@ export class Hud {
       if (over === c.over) continue;
       c.over = over;
       c.el.classList.toggle('is-over-vex', over);
+    }
+  }
+
+  private syncEye(): void {
+    const { looseEye, eyeResult } = this.sim;
+    if (this.last.goalKind !== 'eye') {
+      this.last.goalKind = this.ref.goal.dataset.kind = 'eye';
+      (this.ref.goalPic as HTMLImageElement).src = artUrl('opt_naked');
+    }
+    if (looseEye) {
+      const target = photos.find(p => p.id === saveStore.data.eyeTarget);
+      this.text('goalText', target?.hint ?? tr`Fånga ditt öga!`);
+      this.ratio('goal', 1 - looseEye.bounces / 2);
+    } else if (eyeResult) {
+      const photo = photos.find(p => p.id === eyeResult.shot)!;
+      const n = saveStore.data.eyePhotos?.length ?? 0;
+      this.text('goalText', eyeResult.complete ? tr`Album klart · +1 profilnivå` :
+        eyeResult.fresh ? tr`Nytt foto · ${n}/3` : photo.caption);
+      this.ratio('goal', n / photos.length);
     }
   }
 

@@ -1,3 +1,4 @@
+import { albumFull, photos, setPhotoTarget } from '../../rpg/EyeAlbum';
 import { pinCollection } from '../RushPin';
 import { stunts, trackStunt } from '../../game/dive/Stunts';
 import { foundFaces, outtakes } from '../../rpg/Outtakes';
@@ -191,11 +192,18 @@ export class CodexScreen extends Screen {
               <img src="${profilePortrait(face.mood, false)}" alt="">${face.name} ${icon('sound')}
             </button>` : `<span aria-hidden="true">${icon('lock')}</span>`).join('')}</div>
         </details>
-        ${d.eyePhotos?.length?`<details class="pins eye-album"><summary data-nav="eye">${tr`Båda med hem?`} · ${d.eyePhotos.length}/3</summary>
-          ${([['catch','smug',tr`Hoppa efter ögat`,tr`Blinka först, fråga sen.`],['swallow','sick',tr`Rulla genom kransen`,tr`Smakar som jag ser ut.`],['return','phew',tr`Vänta två studsar`,tr`Hittade hem på lukten.`]] as const).map(([id,mood,hint,caption])=>d.eyePhotos!.includes(id)?
-          `<p><img width="58" height="58" src="${profilePortrait(mood,false)}" alt=""><b>${caption}</b></p>`:`<p>◇ ${hint}</p>`).join('')}
+        ${d.eyePhotos?.length ? `<details class="pins eye-album"><summary data-nav="eye">${tr`Båda med hem?`} · ${d.eyePhotos.length}/3</summary>
+          <p>${albumFull(d.eyePhotos) ? tr`Album klart · +1 profilnivå` : tr`Välj ett foto att jaga i vanliga dyk. Alla tre ger en profilnivå.`}</p>
+          <div class="eye-roll">${photos.map((p, i) => {
+            const found = d.eyePhotos!.includes(p.id);
+            return `<button type="button" class="eye-print" data-nav="eye-${p.id}" data-act="eye" data-arg="${p.id}" aria-pressed="${d.eyeTarget===p.id}">
+              <span class="eye-shot">${found ? `<img alt="" src="${profilePortrait(p.mood,false)}">` : icon('lock')}
+                <small>0${i + 1} ${found ? '✓' : ''}</small></span>
+              <b>${p.hint}</b>${found ? `<em>${p.caption}</em>` : ''}
+            </button>`;
+          }).join('')}</div>
           <button class="btn" data-act="eye" data-nav="eye-replay">${d.replayEye?tr`Avboka omspelning`:tr`Fånga ditt öga nästa dyk`}</button>
-        </details>`:''}
+        </details>` : ''}
         ${fullWeeks()?`<p>${art('tab_daily')}<b>${tr`Sju liv senare`} × ${fullWeeks()}</b> · ${tr`Alla sju kistor öppnade`}</p>`:''}
         ${d.story.cinema?.films[0] && d.story.cinema.films[1]?`<p>${art('npc_nova')}<b>${tr`Stuntdubbel`}</b> · ${tr`Novas filmstudio`} 2/2</p>`:''}
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`${merit} meriter`}
@@ -361,11 +369,18 @@ export class CodexScreen extends Screen {
       this.host.replayStory(Number(arg));
       return;
     }
-    if (act==='eye') {
-      saveStore.data.replayEye=!saveStore.data.replayEye;
+    if (act === 'eye') {
+      const d = saveStore.data;
+      const target = photos.find(p => p.id === arg);
+      if (target) setPhotoTarget(d, d.eyeTarget === target.id ? undefined : target.id);
+      else if (d.replayEye) setPhotoTarget(d);
+      else d.replayEye = true;
       saveStore.save();
-      this.repaint();
-      this.el.querySelector('.eye-album')?.setAttribute('open','');
+      this.el.querySelectorAll<HTMLElement>('.eye-print').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.arg === d.eyeTarget));
+      });
+      this.el.querySelector('[data-nav=eye-replay]')!.textContent = d.replayEye ? tr`Avboka omspelning` : tr`Fånga ditt öga nästa dyk`;
+      sfx.playUiMove();
       return;
     }
     if (act==='pose' || act==='helmet') {
