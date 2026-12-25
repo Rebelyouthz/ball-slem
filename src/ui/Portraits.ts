@@ -1,3 +1,4 @@
+import { coronation } from '../rendering/Coronation';
 import { artUrl } from '../assets/artFiles';
 import type { Stunt } from '../game/dive/Stunts';
 import type { Reel } from '../rpg/Nova';
@@ -67,7 +68,7 @@ export function bossPortrait(tier: number): string {
   return creature(`boss${tier}`, tier % 6);
 }
 
-function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE, pose?: Mood, helmet=false): string {
+function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE, pose?: Mood, helmet:boolean | 'crown'=false): string {
   const known = cache.get(key);
   if (known) return known;
   const actor = new SlimeActor();
@@ -84,7 +85,9 @@ function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE
   const c = document.createElement('canvas');
   c.width = c.height = size;
   actor.draw(c.getContext('2d')!, size / 2, size * 0.84, size / 64);
-  if (helmet) {
+  if (helmet==='crown') {
+    coronation(c.getContext('2d')!,size*.52,size*.46,size*.21,.65);
+  } else if (helmet) {
     const g=c.getContext('2d')!;
     g.scale(size/100,size/100);
     g.translate(45,23);
@@ -110,7 +113,7 @@ export function filmPortrait(reel:Reel, i:number) {
   return drawVex(`nova:${reel.species}:${reel.skin}:${reel.poses[i]}`,reel.species,reel.skin,SIZE,reel.poses[i]);
 }
 
-export function profilePortrait(mood:Mood, helmet:boolean) {
+export function profilePortrait(mood:Mood, helmet:boolean | 'crown') {
   const d=saveStore.data;
   return drawVex(`profile:${d.selectedClass}:${d.skin}:${mood}:${helmet}:${JSON.stringify(fitOf(slimeware.equipped.weapon))}:${Object.values(slimeware.equipped).join()}`,
     undefined,undefined,SIZE,mood,helmet);
@@ -146,5 +149,6 @@ export function speciesPortrait(id: SlimeClassId): string {
 }
 
 export function stuntPortrait(def: {id: Stunt; mood: Mood}): string {
+  if(def.id==='crown')return profilePortrait(def.mood,'crown');
   return artUrl('medal_' + def.id) || profilePortrait(def.mood, false);
 }

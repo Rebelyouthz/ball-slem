@@ -198,9 +198,12 @@ export class TrickDirector {
   /** Goes up with every move, so a listener can tell that something new happened. */
   serial = 0;
   // The flip ladder can skip steps on a perfect bounce. Stunt records use actual bodies.
-  readonly flight = { bankUntil: -1, dentures: false, kickRefunded: false, goldenRelease: false, catchTime: 0, volley: undefined as object | undefined, yoyo: new YoYo(), heads: new Set<object>(), escaped: false, wall: false, pulse: false, hooked: null as object | null, hookUntil: 0 };
+  crownAt = -Infinity;
+  readonly flight = { lastPerfect: null as object | null, crowned: false, bankUntil: -1, dentures: false, kickRefunded: false, goldenRelease: false, catchTime: 0, volley: undefined as object | undefined, yoyo: new YoYo(), heads: new Set<object>(), escaped: false, wall: false, pulse: false, hooked: null as object | null, hookUntil: 0 };
 
   endFlight(): void {
+    this.flight.lastPerfect = null;
+    this.flight.crowned = false;
     this.flight.bankUntil = -1;
     this.flight.goldenRelease = false;
     this.flight.dentures = false;
@@ -237,6 +240,7 @@ export class TrickDirector {
   }
 
   reset(): void {
+    this.crownAt = -Infinity;
     this.endFlight();
     this.flow = 0;
     this.climb = 0;

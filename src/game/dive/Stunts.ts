@@ -10,6 +10,7 @@ import type { GameSimulation } from '../GameSimulation';
 
 export const stunts = [
   { id: 'hats', name: tr`Tre i rad`, goal: tr`Studsa på tre olika huvuden utan markkontakt.`, color: '#55f4bd', mood: 'cheeky' },
+  { id: 'crown', name: tr`Kronjuvelen`, goal: tr`Gör två perfekta stampar i rad på olika huvuden utan att landa. Tryck på hopp precis före varje träff.`, color:'#ffd467', mood:'smug' },
   { id: 'wall', name: tr`Vägglus`, goal: tr`Sparka från väggen och landa på ett huvud.`, color: '#7fdcff', mood: 'menace' },
   { id: 'knock', name: tr`Störningsjouren`, goal: tr`Hoppa upp i undersidan av en avsats så att en stående fiende ovanpå välter.`, color: '#ffcf6d', mood: 'smug' },
   { id: 'bank', name: tr`Vallskott`, goal: tr`Sparka ifrån väggen eller studsa mot den efter en sving. Parera ett skott i luften inom en sekund, före nästa lina.`, color: '#67ffed', mood: 'smug' },
@@ -43,7 +44,7 @@ export function stuntCard(id?: Stunt) {
 }
 
 const stuntItems: Partial<Record<Stunt,string>> = {
-  bank:'core_sandevistan', wake:'st_remains', rites:'wet_eulogy', sitter:'wet_mitosis', late:'rel_chrono_re', train:'pr_lantern', grin:'wet_chatter',
+  crown:'medal_gold', bank:'core_sandevistan', wake:'st_remains', rites:'wet_eulogy', sitter:'wet_mitosis', late:'rel_chrono_re', train:'pr_lantern', grin:'wet_chatter',
 };
 
 export function stuntArt(id:Stunt) {
@@ -118,7 +119,7 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
 }
 
 /** One flight can contain several setups, but each is consumed on the next real head. */
-export function stompStunts(sim: GameSimulation, target: object, x: number, y: number) {
+export function stompStunts(sim: GameSimulation, target: object, x: number, y: number, perfect=false) {
   // A daily draft can grant Skull Punch. Count targets without writing to the profile.
   const record = eligible(sim);
   if (!record && !sim.isDailyRun) return;
@@ -144,6 +145,13 @@ export function stompStunts(sim: GameSimulation, target: object, x: number, y: n
   }
   if (fresh && count === 3) badge = awardStunt(sim, 'hats', x, y);
   if (air.yoyo.bounce(target, sim.player.x, sim.time)) badge = awardStunt(sim, 'yoyo', x, y);
+  // The actual previous impact matters. Bonus flip steps and repeated boss hits cannot supply a second head.
+  if (perfect && !air.crowned && air.lastPerfect && air.lastPerfect!==target) {
+    air.crowned=true;
+    sim.tricks.crownAt=sim.time;
+    badge=awardStunt(sim,'crown',x,y);
+  }
+  air.lastPerfect=perfect ? target : null;
   air.wall = air.pulse = false;
   air.hooked = null;
   return { count, fresh, badge };

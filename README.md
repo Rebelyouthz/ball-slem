@@ -347,3 +347,7 @@ Tap **Jump** just before landing on an enemy. A perfect hit throws up a crown of
 ### Director’s Cut
 
 Look under **Quests → Letters from the Rim**. Finish a starred scene for one profile point. Three different scenes unlock **Director’s Cut**. Equip the frame there or in **The Archive → Trophies → Profile frames**. Finish all six to turn the reel to gold. Older clears count, and replays keep your original choice.
+
+### Crowning Glory
+
+In **The Archive → Tricks**, track **Crowning Glory**. In a regular dive, tap **Jump** just before bouncing off a head. Do it again on a different head before you land. The crown is cosmetic. Bronze, silver and gold award one profile point each at 1, 5 and 15 successes.

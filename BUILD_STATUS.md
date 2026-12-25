@@ -562,3 +562,7 @@ A grade-three stomp curls Vex’s own gel into a crown. It carries the approach 
 ## Director’s Cut
 
 Each of the six letter scenes now contributes one profile point on its first successful play. Existing scene clears count automatically. Answering by other means, rebooking or replaying never creates a second point. The third distinct clear unlocks an animated slate frame. A film window lights up for each scene. The sixth changes the reel to gold. Equippable directly from Letters from the Rim or the Archive. Checked legacy saves, resume, replay, unlock messages, reduced motion and four viewport sizes.
+
+## Crowning Glory
+
+The 25th stunt rewards two consecutive perfect stomps on different heads in one flight. A gold crown drops onto Vex, rocks and flashes. The Archive uses the same crown for his portrait. Taking damage, hitting a dummy, landing or a lower grade breaks the attempt. Multiple hits on the same boss cannot earn the crown. The stunt contributes at most once per flight and stays out of daily, tutorial and competitive results.

@@ -1,5 +1,7 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Kronjuvelen": "Crowning Glory",
+  "Gör två perfekta stampar i rad på olika huvuden utan att landa. Tryck på hopp precis före varje träff.": "Chain two perfect stomps on different heads without landing. Tap Jump just before each hit.",
   "Guldrulle · +1 profilpoäng": "Gold reel · +1 profile point",
   "Välj ram": "Equip frame",
   "Brevscener": "Letter scenes",

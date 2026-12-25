@@ -134,7 +134,8 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
       });
     }
   }
-  const flight = head.target && stompStunts(sim, head.target, head.x, top);
+  if (!head.target) sim.tricks.flight.lastPerfect=null;
+  const flight = head.target && stompStunts(sim, head.target, head.x, top, grade===3);
   if (flight?.fresh && flight.count === 2) feel(sim, 'puffed', .44);
   const punch = flight?.fresh && flight.count === 3 && rpg.hasSkill('e10');
   if (punch) {
@@ -146,6 +147,10 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
     feel(sim, 'cheeky', .68);
     diveGoal(sim, 'hats');
     fx.spawnText(head.x, head.y + head.r + 10, tr`Pall`, '#ffe1a0', 13);
+  }
+  if (flight?.badge?.id==='crown') {
+    feel(sim,'smug',1.18);
+    sfx.playRune(8,p.x,.55);
   }
   if (flight?.badge?.id === 'yoyo' || flight?.badge?.id === 'office') {
     feel(sim, flight.badge.mood, .82);

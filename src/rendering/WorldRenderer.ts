@@ -1,3 +1,4 @@
+import { coronation } from './Coronation';
 import { paintQuilt } from './world/EchoArt';
 import { drawUrn } from './Urn';
 import { drawBill } from './Bill';
@@ -276,6 +277,8 @@ export class WorldRenderer {
     if (sim.looseEye && !sim.burst && !home && !side) drawLooseEye(ctx,sim.looseEye,wx,wy,this.gel);
     if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
     else this.vex(wx, wy);
+    if (!sim.burst && !home && sim.time-sim.tricks.crownAt<1.55)
+      coronation(ctx,wx,wy,p.r,sim.time-sim.tricks.crownAt,p.vx);
     if (!sim.burst && !home && (sim.gear.urn || sim.gear.priest)) drawUrn(ctx,sim,wx,wy);
     if (goo && !sim.burst && p.onGround && p.groundPlat && !p.wet) {
       const ground = p.groundPlat;
