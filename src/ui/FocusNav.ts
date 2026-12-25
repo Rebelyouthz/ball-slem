@@ -44,6 +44,7 @@ export class FocusNav {
   private root: HTMLElement | null = null;
   private current: HTMLElement | null = null;
   private key = '';
+  private waitForPointer = false;
   /** Called when focus lands on another element, from keys, gamepad or mouse. */
   onChange: (el: HTMLElement, viaPointer: boolean) => void = () => {};
 
@@ -54,17 +55,18 @@ export class FocusNav {
       const el = (e.target as Element).closest?.<HTMLElement>(SELECTOR);
       if (el && el !== this.current && this.root?.contains(el)) this.set(el, true);
     };
-    // A page that changes under a resting mouse counts as hovering too. While keys or a gamepad
-    // steer, the mouse has to move for real before it takes over.
+    // A programmatic scroll can put unrelated controls under a stationary mouse.
+    // Wait for a real move or press before allowing hover to replace that destination.
     const takeOver = (e: PointerEvent) => {
-      if (!mode.contains('nav-active') || (e.type === 'pointermove' && e.movementX === 0 && e.movementY === 0)) return;
+      if ((!this.waitForPointer && !mode.contains('nav-active')) || (e.type === 'pointermove' && e.movementX === 0 && e.movementY === 0)) return;
+      this.waitForPointer=false;
       mode.remove('nav-active');
       hover(e);
     };
     window.addEventListener('pointermove', takeOver, { passive: true });
     window.addEventListener('pointerdown', takeOver, { passive: true });
     document.addEventListener('pointerover', (e) => {
-      if (!mode.contains('nav-active')) hover(e);
+      if (!this.waitForPointer && !mode.contains('nav-active')) hover(e);
     });
     // Space confirms through the input manager. Without this the browser clicks the button again.
     window.addEventListener('keyup', (e) => {
@@ -77,7 +79,8 @@ export class FocusNav {
   }
 
   /** Point navigation at a screen. `preferred` is the key that starts focused. */
-  enter(root: HTMLElement | null, preferred?: string): void {
+  enter(root: HTMLElement | null, preferred?: string, afterScroll = false): void {
+    this.waitForPointer=afterScroll;
     this.root = root;
     this.clear();
     if (!root) return;

@@ -402,3 +402,7 @@ Tracked coins from the dash magnet through pickup, including late arrivals. Veri
 ## Pair previews
 
 All five pairs share one on-demand canvas in the Archive. A locked frame opens the matching preview. The stage uses a separate actor, the in-game effect drawings and the effects bus. Verified switching demos and tracking pairs after rotation without writing unlocks, gamepad navigation and refocusing, plus the compact layout at 320 × 568.
+
+## Card pair showcase and focus
+
+Published an 18-second English showcase drawn with the Archive previews and original game sound effects. Only the direct video link downloads the clip. When opening a pair from a locked frame, hover now waits for an actual pointer move or press before it can replace the selected target. Reproduced and verified the mouse-to-gamepad switch with Blood Money, including moving left to track, confirming, moving right and replaying with reduced motion.

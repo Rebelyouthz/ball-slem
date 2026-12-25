@@ -398,14 +398,14 @@ export class CodexScreen extends Screen {
       shelf.open=true;
       const demo=this.demo??=new PairStage();
       demo.play(this.el,arg);
-      this.host.nav.enter(this.el,'demo-'+arg);
       this.el.querySelector(`[data-pair="${arg}"]`)?.scrollIntoView({block:'center',behavior:'instant'});
+      this.host.nav.enter(this.el,'demo-'+arg,true);
       return;
     }
     if (act === 'pair-track') {
       selectPair(this.el, arg);
       this.demo?.mount(this.el);
-      this.host.nav.enter(this.el, 'pair-' + arg);
+      this.host.nav.enter(this.el, 'pair-' + arg, true);
       sfx.playUiMove();
       return;
     }

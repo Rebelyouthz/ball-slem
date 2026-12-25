@@ -2,7 +2,7 @@
 
 Ett vertikalt actionspel i 2D. Dyk ner i ett övergivet gruvschakt som slemmet Vex, studsa på fiender, håll dig undan sågtaket och bygg ut både Vex och basen mellan dyken.
 
-[Spela på svenska](https://rebelyouthz.github.io/ball-slem/?lang=sv) · [Trailer](https://rebelyouthz.github.io/ball-slem/trailer-sv.mp4) · [Avslut](https://rebelyouthz.github.io/ball-slem/avslut.mp4) · [English](README.md)
+[Spela på svenska](https://rebelyouthz.github.io/ball-slem/?lang=sv) · [Fem kortpar på 18 sekunder](https://rebelyouthz.github.io/ball-slem/card-pairs.mp4) · [Trailer](https://rebelyouthz.github.io/ball-slem/trailer-sv.mp4) · [Avslut](https://rebelyouthz.github.io/ball-slem/avslut.mp4) · [English](README.md)
 
 ## Köra lokalt
 

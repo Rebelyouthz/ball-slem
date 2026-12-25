@@ -181,3 +181,25 @@ it('skips cards in a closed disclosure even when they report layout boxes',()=>{
   nav.refresh();
   expect(nav.focused).toBe(title);
 });
+
+it('holds the demo destination through synthetic hover until the mouse actually moves',()=>{
+  const listeners:Record<string,(e:Partial<PointerEvent>)=>void>={};
+  const addEventListener=(type:string,handler:typeof listeners[string])=>{listeners[type]=handler;};
+  vi.stubGlobal('window',{addEventListener});
+  vi.stubGlobal('document',{addEventListener,documentElement:{classList:{contains:()=>false,remove(){}}}});
+  const entry=(nav:string)=>({
+    tagName:'BUTTON',dataset:{nav},getClientRects:()=>[{}],isConnected:true,
+    classList:{add(){},remove(){}},
+  });
+  const demo=entry('demo-toll'),looks=entry('looks');
+  const root={querySelectorAll:()=>[looks,demo],contains:()=>true} as unknown as HTMLElement;
+  const nav=new FocusNav();
+  nav.init();
+  nav.enter(root,'demo-toll',true);
+  const target={closest:()=>looks} as unknown as HTMLElement;
+  listeners.pointerover({target,pointerType:'mouse'});
+  listeners.pointermove({type:'pointermove',target,pointerType:'mouse',movementX:0,movementY:0});
+  expect(nav.focused).toBe(demo);
+  listeners.pointermove({type:'pointermove',target,pointerType:'mouse',movementX:1,movementY:0});
+  expect(nav.focused).toBe(looks);
+});

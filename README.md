@@ -2,7 +2,7 @@
 
 You’re Vex, a little ball of slime with a very forgiving health plan. Dive below the Rim, rescue the missing villagers and rebuild their homes. If the saws catch you, Dr Kaelen can grow you back. Mostly.
 
-[Play in English](https://rebelyouthz.github.io/ball-slem/?lang=en) · [Depth Rush](https://rebelyouthz.github.io/ball-slem/?lang=en&hunt=1) · [Depth Rush gameplay](https://rebelyouthz.github.io/ball-slem/depth-rush.mp4) · [Watch the trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) · [Watch four finishers](https://rebelyouthz.github.io/ball-slem/finishers.mp4) · [Meet the English cast](https://rebelyouthz.github.io/ball-slem/voices.mp4) · [Svenska](README.sv.md)
+[Play in English](https://rebelyouthz.github.io/ball-slem/?lang=en) · [Depth Rush](https://rebelyouthz.github.io/ball-slem/?lang=en&hunt=1) · [Five card pairs](https://rebelyouthz.github.io/ball-slem/card-pairs.mp4) · [Depth Rush gameplay](https://rebelyouthz.github.io/ball-slem/depth-rush.mp4) · [Watch the trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) · [Watch four finishers](https://rebelyouthz.github.io/ball-slem/finishers.mp4) · [Meet the English cast](https://rebelyouthz.github.io/ball-slem/voices.mp4) · [Svenska](README.sv.md)
 
 ## Collect Vex’s outtakes
 
