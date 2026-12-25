@@ -1,3 +1,5 @@
+import { pinLook, recordLook, lastLooks } from '../src/rpg/LastLooks';
+import { meritSources } from '../src/rpg/Profile';
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LYING, setStage } from '../src/core/Constants';
@@ -10,7 +12,7 @@ import { input } from '../src/input/InputManager';
 import { traitChange, traitOf, pinTrait, earnGrowth, grow, growthNeed, growthOffer, rankOf, RANKS, TRAITS } from '../src/rpg/Growth';
 import { pack, packable, packedNow, packRoom } from '../src/rpg/Pack';
 import { rpg } from '../src/rpg/Progression';
-import { lump } from '../src/rpg/Remains';
+import { lump, leaveLump, fetchLump } from '../src/rpg/Remains';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 import { STORY } from '../src/rpg/catalog/Story';
 
@@ -226,5 +228,59 @@ describe('tank catalogue', () => {
     expect(grow('silk')).toBe(true);
     expect(rankOf('silk')).toBe(10);
     expect(saveStore.data.growth.favorite).toBeUndefined();
+  });
+});
+
+describe('reunions',()=>{
+  it('keeps the original cause through smaller losses, a changed favourite and a reload',()=>{
+    const sim=dive(160);
+    sim.finalLook=recordLook('shot',160);
+    rpg.runGoldEarned=saveStore.data.gold=100;
+    endDive(sim,true);
+    sim.finalLook=recordLook('soup',300);
+    rpg.runGoldEarned=30;
+    endDive(sim,true);
+    pinLook('soup');
+    saveStore.data=newSave();saveStore.load();
+    expect(lump()).toMatchObject({gold:30,face:'shot',depth:160});
+    sim.startRun('BACK');
+    sim.depth=152;
+    placeLump(sim);
+    const pr=sim.lump!.prop!;
+    expect(pr.face).toBe('shot');
+    takeLump(sim,pr);
+    takeLump(sim,pr);
+    expect(meritSources().reunions).toBe(1);
+    expect(saveStore.data.reunions).toEqual({shot:1});
+    expect(saveStore.data.gold).toBe(100);
+  });
+
+  it('counts returns once per cause even after another death, ignores older saves and invalid ids',()=>{
+    saveStore.data.gold=500;
+    for(const l of [...lastLooks,lastLooks[0]]) {
+      recordLook(l.id,48);
+      leaveLump(48,100,l.id);
+      expect(fetchLump()).toBe(30);
+      expect(fetchLump()).toBe(0);
+    }
+    leaveLump(48,100);
+    expect(fetchLump()).toBe(30);
+    saveStore.data=newSave();saveStore.load();
+    expect(meritSources().reunions).toBe(6);
+    expect(saveStore.data.reunions?.saw).toBe(2);
+    saveStore.data.reunions!.shot=-5;
+    expect(meritSources().reunions).toBe(5);
+  });
+
+  it('cannot pay a regular recovery during a daily dive',()=>{
+    const sim=dive(160);
+    saveStore.data.gold=500;
+    recordLook('pop',48);
+    leaveLump(48,100,'pop');
+    sim.startRun('TODAY',true);
+    expect(sim.lump).toBeNull();
+    endDive(sim,true);
+    expect(lump()?.face).toBe('pop');
+    expect(meritSources().reunions).toBe(0);
   });
 });

@@ -103,6 +103,7 @@ export type PropType =
 
 export interface WorldProp {
   type: PropType;
+  face?: import('../rpg/LastLooks').LookId;
   x: number;
   y: number;
   plat: Platform | null;

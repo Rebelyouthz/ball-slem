@@ -7,6 +7,7 @@ import { icon } from './Icons';
 const names:Record<keyof Merits,string> = {
   chapters:tr`Kapitel`, contracts:tr`Kontrakt`, quests:tr`Uppdrag`,
   trophies:tr`Troféer`, tricks:tr`Trick`, memories:tr`Minnen`, stunts:tr`Stunt`,
+  reunions:tr`Återföreningar`,
   branches:tr`Kortgrenar`, pairs:tr`Kortpar`, wild:tr`Vilda byggen`, eyes:tr`Ögonalbum`, faces:tr`Bortklippta miner`,
 };
 

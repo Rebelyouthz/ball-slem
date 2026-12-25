@@ -353,7 +353,7 @@ export class GameSimulation {
     this.wheel = this.looseHeart = null;
     this.depth = 0;
     this.startDepth = 0;
-    this.lump = daily ? null : lumpAhead(0);
+    this.lump = daily || this.race ? null : lumpAhead(0);
     this.ending = null;
     this.travel = 0;
     this.scrollSpeed = 0;

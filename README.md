@@ -279,3 +279,7 @@ Select a locked profile frame to jump to its pair. Or go to **The Archive → Tr
 ### The Window
 
 Choose the jar in **The Window** and finish teaching it to jump. Jump near the lift or the tank to see your little understudy perform the last expression from a regular dive. Pin a favourite in **The Archive → Trophies → Last Looks** to change the act. The other ending gives you a moving spotlight over the shaft.
+
+### Reunions
+
+On a regular dive, look for a little ghost above the gold you left behind. Collect the lump to recover the gold and earn a profile point the first time you bring back each of the six faces. **Last Looks** shows your tally and the depth of any waiting gold. A smaller loss leaves the bigger stash and its original face in place.

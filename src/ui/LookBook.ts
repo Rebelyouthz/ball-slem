@@ -1,3 +1,4 @@
+import { recovered, reunionMerits } from '../rpg/Remains';
 import { tr } from '../i18n';
 import { lastLooks, lookEntry, type LookResult } from '../rpg/LastLooks';
 import { saveStore } from '../rpg/SaveStore';
@@ -34,13 +35,18 @@ export function lookBook() {
   return `<details class="pins look-book">
     <summary data-nav="looks">${tr`Sista miner`} · ${count}/${lastLooks.length}</summary>
     <p>${count ? tr`Välj en min för att höra Vex och visa den på profilen. Välj igen för att ta bort den.` : tr`Sista minen från varje vanligt dyk sparas här.`}</p>
+    ${count ? `<p class="reunion"><strong>${tr`Återföreningar`} · ${reunionMerits()}/${lastLooks.length}</strong> ${tr`Hämta ditt guld i schaktet. Första gången med varje min ger en profilpoäng.`}</p>` : ''}
     <div>${lastLooks.map((def,i)=>{
       const got=lookEntry(def.id);
       if (!got) return `<span class="look-fog">${icon('lock')} 0${i+1}</span>`;
+      const n=recovered(def.id);
+      const waiting=saveStore.data.remains;
       const pinned=def.id===saveStore.data.favoriteLook;
       return `<button type="button" class="look-print-card" style="--ink:${def.tint}" data-nav="look-${def.id}" data-act="pin-look" data-arg="${def.id}" aria-pressed="${pinned}">
         <small>${pinned?'★':'0'+(i+1)} ${icon('sound')} · ${num(got.depth)} m · ×${num(got.count)}</small>
         ${print(def)}<b>${def.title}</b><span>${got.line}</span>
+        ${n ? `<small>✓ ${tr`Återföreningar`} ×${num(n)}</small>` : ''}
+        ${waiting?.face===def.id ? `<small class="waiting-gold">${icon('coin')} ${num(waiting.gold)} · ${num(waiting.depth)} m</small>` : ''}
       </button>`;
     }).join('')}</div>
   </details>`;

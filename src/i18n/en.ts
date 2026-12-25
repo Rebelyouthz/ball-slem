@@ -1,5 +1,9 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Återföreningar": "Reunions",
+  "Hämta ditt guld i schaktet. Första gången med varje min ger en profilpoäng.": "Recover your gold in the shaft. Each different face you bring back earns one profile point.",
+  "{0} · +1 profilpoäng": "{0} · +1 profile point",
+  "Hel igen · +{0} guld": "Whole again · +{0} gold",
   "Se alla sex · 19 s": "Watch all six · 19s",
   "Kan inte spela klippet. Försök igen.": "Video unavailable. Try again.",
   "Sista smörjelsen": "Last Rites",

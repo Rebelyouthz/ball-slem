@@ -89,6 +89,7 @@ export interface PersistentSaveData {
   growth: GrowthSave;
   /** What lies in the shaft from the last time, with gold in it. */
   remains: Lump | null;
+  reunions?: Partial<Record<import('./LastLooks').LookId,number>>;
   /** What Vex takes along from the crate by the shaft. */
   pack: BuildingId[];
   /** Parts that have been made at the forge, and what sits on each weapon. */

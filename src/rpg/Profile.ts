@@ -1,3 +1,4 @@
+import { reunionMerits } from './Remains';
 import { wildBuilds } from './WildBuilds';
 import { nightOpen } from './NightShift';
 import { pairs } from './CardPairs';
@@ -47,6 +48,7 @@ export function meritSources() {
     memories: unique(d.memories),
     stunts: Object.values(d.stunts ?? {}).filter(n => n > 0).length,
     branches: completeBranches(d.cardAlbum),
+    reunions: reunionMerits(),
     wild: wildBuilds.filter(w => (d.wild?.[w.id] ?? 0) > 0).length,
     pairs: pairs.filter(p => d.pairs?.[p.id] === true).length,
     eyes: albumFull(d.eyePhotos) ? 4 : 0,

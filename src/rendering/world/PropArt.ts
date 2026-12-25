@@ -1,3 +1,5 @@
+import { specimen } from './Specimen';
+import { lastLooks } from '../../rpg/LastLooks';
 import { tr } from '../../i18n';
 import type { Lantern, Pickup, PickupKind, Platform, WorldProp } from '../../world/Entities';
 import { coinGlint, drawCoin } from '../Coin';
@@ -147,6 +149,15 @@ export class PropArt {
           break;
         }
         case 'remains': {
+          const look=pr.face && lastLooks.find(l=>l.id===pr.face);
+          if(look) {
+            ctx.save();
+            ctx.translate(0,-54+Math.sin(time*3)*4);
+            drawGlow(ctx,look.tint,0,0,54,.68);
+            ctx.globalAlpha*=.87;
+            specimen(ctx,look.id,time,time%2.6);
+            ctx.restore();
+          }
           // It still breathes, a little.
           const b = 1 + 0.045 * Math.sin(time * 2.4);
           drawGlow(ctx, '#2ef79f', 0, 0, 76, 0.4 + 0.12 * Math.sin(time * 2.4));

@@ -450,3 +450,7 @@ The Archive plays all six combinations on demand in a 19.2-second English reel. 
 ## The Window
 
 The Rim remembers all six final expressions. The specimen watches Vex, hops in its brass and glass tank and performs a pinned or recent Last Look after training. The shaft route lights the jump instead. Both paths use the existing letter progress and jump event. Verified saved lives, daily exclusions, switching favourites, distance and replay timing.
+
+## Reunions
+
+Gold from a final hit remembers its own Last Look and plays a miniature scene above the ledge. Each distinct recovered face earns a permanent merit. Tested saving, resuming, repeated pickups, daily isolation, older unmarked lumps, preservation of a larger stash and the album on four viewport sizes. The recovery text now reports actual healing.

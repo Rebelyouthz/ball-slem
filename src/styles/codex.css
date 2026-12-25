@@ -878,3 +878,5 @@
 @media (max-height:450px) {
   .wild-reel video {width:min(100%,84vh)}
 }
+.look-book .reunion {padding:.52rem .68rem;background:#10293b;border-left:3px solid #ffcf69;border-radius:.28rem}
+.look-book .reunion strong,.look-print-card .waiting-gold {color:#ffdc81}
