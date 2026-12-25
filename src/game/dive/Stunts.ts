@@ -24,10 +24,11 @@ export const stunts = [
   { id: 'twins', name: tr`Delad grav`, goal: tr`Efterskalv · Träffa två fiender med samma andra våg.`, color: '#ffac64', mood: 'evil' },
   { id: 'boiler', name: tr`Het gunga`, goal: tr`Tryckkokare · Skjut ett laddat skott i luften medan linan sitter fast.`, color: '#f5aeff', mood: 'cocky' },
   { id: 'second', name: tr`Andra utlåtandet`, goal: tr`Nödhud · Parera ett skott inom fem sekunder efter att huden spruckit.`, color: '#ffa6c8', mood: 'phew' },
+  { id: 'group', name: tr`Grupprabatt`, goal: tr`Skrotmagnet + Gravsten · Stampa med 8 skrot och träffa tre olika fiender med samma hjul.`, color: '#ffc673', mood: 'weary' },
 ] as const;
 export type Stunt = typeof stunts[number]['id'];
 
-export const stuntCards = { haul: 'k12', twins: 'e12', boiler: 'b12', second: 'v12' } as const;
+export const stuntCards = { haul: 'k12', twins: 'e12', boiler: 'b12', second: 'v12', group: 'e7' } as const;
 export type CardStunt = keyof typeof stuntCards;
 export function stuntCard(id?: Stunt) {
   return id && Object.hasOwn(stuntCards, id) ? stuntCards[id as CardStunt] : undefined;

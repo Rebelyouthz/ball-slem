@@ -10,6 +10,8 @@ Open **The Archive → Trophies → Wild Builds**. Each recipe separates what to
 
 **Track build** replaces the card goal. Look for stars on species, gear, level-up cards and outpost relics. The pause screen checks your loadout and shows the trigger. Tracking never buys or equips anything, changes a draw or reserves a reward.
 
+[Watch Group Discount at half speed](https://rebelyouthz.github.io/ball-slem/group-discount.mp4). Select **The Archive → Tricks → Card stunts → Group Discount** and hit three different enemies with one wheel. A hit counts even if the customer walks away.
+
 ## Collect Vex’s outtakes
 
 Tap Vex on the title screen, press E or use Y on an Xbox-style controller. Let each reaction play. All six together give one permanent profile level. Replay your collection under **The Archive → Trophies → Vex outtakes**.

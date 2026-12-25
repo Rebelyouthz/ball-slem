@@ -5,7 +5,7 @@ import type { Platform } from '../../world/Entities';
 import { tilts } from '../../world/Ground';
 import { addSurfaceDecal } from './Decals';
 import { feel } from './Moves';
-import { eligible } from './Stunts';
+import { awardStunt, eligible } from './Stunts';
 import { discoverBuild } from './WildBuilds';
 import { updateTeeth } from './Chatterbox';
 import { fx } from '../../core/ParticlePool';
@@ -97,6 +97,9 @@ export function combinations(sim: GameSimulation, dt: number): void {
     fx.spawnParticles(w.x, w.y, 10, '#ffc655', 124, 3, 240);
     fx.spawnText(w.x, w.y - (regular ? 45 : 15), tr`Vila i plåt`, '#fff3cf', 15);
     if (regular) {
+      if (w.hit.size === 3 && [...w.hit].every(e => !e.isHoloDummy)) {
+        awardStunt(sim, 'group', w.x, w.y);
+      }
       sim.farewell = { x: w.x, y: w.y, age: 0, side: sim.side, facing: w.x < sim.player.x ? -1 : 1 };
       if (!sim.burst && sim.player.mood !== 'hurt') feel(sim, 'weary', .85);
       sfx.playRune(-3, w.x, .7);

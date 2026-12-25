@@ -96,3 +96,22 @@ it('uses the free hand for a wave and gives it back to the rope immediately', ()
   hand.update(1/120, state, 10, 0, () => 21);
   expect(hand.gesture).toBe('rope');
 });
+
+it('earns Group Discount once for three distinct hits even if none is lethal', () => {
+  saveStore.data.stuntTarget = 'group';
+  sim.enemies = [0,1,2,3].map(() => chunkDirector.makeEnemy('beetle', sim.player.x, 380, 100, 'standard', sim.platforms[0], sim.rng));
+  hearse(sim, 400);
+  advance(6);
+  expect(sim.stuntLog.group).toMatchObject({ first:true, target:true, count:1 });
+  expect(saveStore.data.stuntTarget).toBeUndefined();
+  expect(saveStore.data.stunts?.group).toBe(1);
+  expect(sim.kills).toBe(0);
+});
+
+it('does not count the training dummy towards Group Discount', () => {
+  sim.enemies = [0,1,2].map(() => chunkDirector.makeEnemy('beetle', sim.player.x, 380, 100, 'standard', sim.platforms[0], sim.rng));
+  sim.enemies[1].isHoloDummy = true;
+  hearse(sim, 400);
+  advance(6);
+  expect(sim.stuntLog.group).toBeUndefined();
+});

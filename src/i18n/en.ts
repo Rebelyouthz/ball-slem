@@ -1,5 +1,7 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Grupprabatt": "Group Discount",
+  "Skrotmagnet + Gravsten · Stampa med 8 skrot och träffa tre olika fiender med samma hjul.": "Scrap magnet + Tombstone · Slam with 8 scrap and hit three different enemies with one wheel.",
   "Följ bygget": "Track build",
   "Byt till bygget": "Switch to this build",
   "Sluta följa bygget": "Stop tracking build",
