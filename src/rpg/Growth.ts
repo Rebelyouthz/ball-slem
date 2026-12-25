@@ -5,7 +5,7 @@ import { saveStore } from './SaveStore';
  * What the tank adds. Every time Vex dies, Kaelen grows a new one from the jam jar, and one small thing
  * about it is better than before. It costs nothing but the life, so no dive is ever for nothing.
  */
-export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat';
+export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat' | 'ear' | 'dry' | 'drop' | 'word';
 
 export interface Trait {
   id: TraitId;
@@ -36,6 +36,10 @@ export const TRAITS: readonly Trait[] = [
   { id: 'tooth', art: 'shot_crit', name: tr`Mjölktand`, per: 0.5, text: (n) => tr`+${pct(n)} % kritisk chans`, note: tr`Hittade den i någon annan.` },
   { id: 'brake', art: 'core_airgyro', name: tr`Dödsryck`, per: 1, text: (n) => tr`+${pct(n)} % snabbare dashladdning`, note: tr`Reflexerna överlevde.` },
   { id: 'heat', art: 'core_berserk', name: tr`Feberdröm`, per: 1, text: (n) => tr`+${pct(n)} % mer Overdrive`, note: tr`Helt normalt. För ett lik.` },
+  { id: 'ear', art: 'rel_cryocool', name: tr`Öronpropp`, per: .5, text: n => tr`−${pct(n)} värme vid perfekt landning · 1/s`, note: tr`Jag hör inte längre när knäna går av.` },
+  { id: 'dry', art: 'rel_fluxcoil', name: tr`Torr bakom ögat`, per: 1, text: n => tr`+${n} plasma när du hoppar ur vatten · en gång per bassäng`, note: tr`Handduken bad om förflyttning.` },
+  { id: 'drop', art: 'rel_bioheart', name: tr`Reservdroppe`, per: 2, text: n => tr`+${n} plasma efter sista möjliga salvan · en gång per dyk`, note: tr`Alltid en skvätt kvar i kinden.` },
+  { id: 'word', art: 'rel_slimewhip', name: tr`Sista ordet`, per: 40, text: n => tr`+10 % stampskada om du stampar inom ${n} ms efter perfekt linsläpp`, note: tr`Säg det med hela kroppen.` },
 ];
 
 /** Steps there are of each. */

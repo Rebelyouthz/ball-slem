@@ -49,4 +49,8 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
   { id: 'e8', cell: 9, branch: tr`Studs`, name: tr`Köttkvarn`, cost: 1, req: ['e2'], x: 960, y: 168, color: '#ffbe3b' },
   { id: 'b8', cell: 10, branch: tr`Vapen`, name: tr`Kortslutning`, cost: 1, req: [], x: 960, y: 264, color: '#2ef79f' },
   { id: 'v8', cell: 11, branch: tr`Kropp`, name: tr`Gravplundrare`, cost: 1, req: ['v2'], x: 960, y: 360, color: '#ff5574' },
+  { id: 'k9', branch: tr`Rörelse`, name: tr`Sista studsen`, cost: 1, req: ['k2'], x: 1080, y: 72, color: '#38e8ff' },
+  { id: 'e9', branch: tr`Studs`, name: tr`Ögonmått`, cost: 1, req: ['e1'], x: 1080, y: 168, color: '#ffbe3b' },
+  { id: 'b9', branch: tr`Vapen`, name: tr`Blyhicka`, cost: 1, req: ['b2'], x: 1080, y: 264, color: '#2ef79f' },
+  { id: 'v9', branch: tr`Kropp`, name: tr`Reservlik`, cost: 1, req: ['v3'], x: 1080, y: 360, color: '#ff5574' },
 ];

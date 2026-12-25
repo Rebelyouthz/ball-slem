@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { FLANK_SHARE, WIRE_SHARE, pistolRounds, plasmaPerShot } from '../../rpg/Salvo';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../core/Constants';
@@ -91,7 +92,13 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const p = sim.player;
   const sw = stats.sw;
   if (!ring) {
-    if (!rpg.usePlasma(plasmaPerShot(stats, rpg.hasSkill('b8')))) return;
+    const cost = plasmaPerShot(stats, rpg.hasSkill('b8'));
+    if (!rpg.usePlasma(cost)) return;
+    const refund = sim.mutations.refund(cost);
+    if (refund) {
+      rpg.addPlasma(refund);
+      fx.spawnText(p.x,p.y-34,'+'+refund+' plasma','#86e4ff',16);
+    }
     p.fireCdTimer = stats.fireInterval;
   }
   p.weaponRecoil = 1.0;
@@ -100,6 +107,13 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
   const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
+  if (!ring && sim.mutations.echo) {
+    sim.mutations.echo = false;
+    fireProjectile(sim,p.x,p.y,ang+Math.PI,dmg*.35,'pellet','#dd9fff',640,0,true,true);
+    fx.spawnText(p.x,p.y-38,tr`Hick!`,'#dda2ff',18);
+    p.mood = 'dizzy';
+    p.moodTimer = .25;
+  }
   /** The funnel sends a weak shot out on each side of the real ones. */
   const wide = stats.fit.barrel === 'mod_flare';
   const flank = (shoot: (a: number, share: number) => void) => {
@@ -227,12 +241,13 @@ export function fireProjectile(
   color: string,
   speed: number,
   bounces = 0,
-  fromPlayer = true
+  fromPlayer = true,
+  echo = false
 ): void {
-  const mode = fromPlayer ? sim.stats.perks.mode.shot : '';
+  const mode = fromPlayer && !echo ? sim.stats.perks.mode.shot : '';
   const { fit, mods } = sim.stats;
   const reach = fromPlayer ? mods.reach : 1;
-  const loaded = fromPlayer ? fit.ammo : undefined;
+  const loaded = fromPlayer && !echo ? fit.ammo : undefined;
   sim.projectiles.push({
     x,
     y,

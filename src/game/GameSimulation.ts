@@ -1,3 +1,4 @@
+import { Mutations } from './dive/Mutations';
 import type { Sprint } from '../race/Online';
 import { stepSprint } from '../race/Play';
 import { combinations, type Wheel } from './dive/Combinations';
@@ -56,6 +57,7 @@ export class GameSimulation {
   race: Sprint | null = null;
   isDailyRun = false;
 
+  mutations = new Mutations();
   wheel: Wheel | null = null;
   looseHeart: {x:number; y:number; vx:number; vy:number; age:number} | null = null;
   depth = 0;
@@ -295,6 +297,7 @@ export class GameSimulation {
     fx.clearAll();
     resetSlime();
 
+    this.mutations = new Mutations();
     this.wheel = this.looseHeart = null;
     this.depth = 0;
     this.startDepth = 0;

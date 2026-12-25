@@ -8,6 +8,7 @@ import { sfx } from '../../audio/AudioEngine';
 
 const btn=(key:string,name:string,go=false)=>`<button class="btn ${go?'btn--go':''}" data-nav="${key}" data-act="${key}">${name}</button>`;
 export class Hunt extends Screen {
+  readonly opaque = true;
   private board?:Board;
   private notice='';
   private busy=false;

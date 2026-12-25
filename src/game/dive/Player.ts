@@ -246,6 +246,13 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
   const { sw } = stats;
   if (p.coyoteTimer > 0 || p.onGround) {
+    if (p.wet && p.groundPlat?.patch?.kind === 'water') {
+      const amount = sim.mutations.water(p.groundPlat);
+      if (amount) {
+        rpg.addPlasma(amount);
+        fx.spawnText(p.x, p.y-36, '+'+amount+' plasma', '#94edff', 16);
+      }
+    }
     jumpStrands(sim, p.onGround ? p.groundPlat : null);
     const isWaveDash = sw.thrusterMode === 'wavedash' && p.waveDashWindow > 0;
     p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0) * (p.wet ? WET_JUMP : 1) * keepStep(sim, stats) * beatLift(sim);
@@ -274,7 +281,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   } else if (
     ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) ||
     // In good flow, or with the legs for it, Vex can kick off a wall without the implant.
-    (p.wallTouchTimer > 0 && p.kicks < Math.max(sim.tricks.tier >= 1 ? 1 : 0, stats.perks.wallKicks))
+    (p.wallTouchTimer > 0 && p.kicks < Math.max(sim.time <= sim.mutations.kickUntil ? 1 : 0, sim.tricks.tier >= 1 ? 1 : 0, stats.perks.wallKicks))
   ) {
     const wDir = p.wallStick !== 0 ? p.wallStick : p.wallTouchTimer > 0 ? p.wallTouch : p.lastWallDir;
     p.kicks++;
@@ -283,6 +290,11 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     wallStrands(sim, wDir);
     p.vy = -stats.jumpVel * 0.98;
     p.vx = -wDir * stats.moveSpeed * 1.2;
+    if (sim.mutations.kick(sim.time)) {
+      p.vx *= 1.2;
+      fx.spawnText(p.x,p.y-40,tr`Aj!`,'#83ffbd',20);
+      fx.spawnShockwave(p.x,p.y,'#83ffbd',65);
+    }
     p.wallStick = 0;
     p.wallStickBuffer = 0;
     p.jumpBuffer = 0;

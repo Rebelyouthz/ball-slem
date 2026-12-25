@@ -1,3 +1,4 @@
+import { grown } from '../rpg/Growth';
 import { H, W, ZONES } from '../core/Constants';
 import { GameEvents } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -280,6 +281,7 @@ export class Hud {
     this.count('gold', saveStore.data.gold);
     this.count('keys', rpg.keys);
     this.count('gems', rpg.gems);
+    this.flag('plasma','reserve',this.sim.mutations.reserve && grown('drop')>0);
     this.ratio('plasma', rpg.plasma / rpg.maxPlasma);
     const overdrive = rpg.feverTimer > 0;
     this.ratio('fever', rpg.fever / 100);

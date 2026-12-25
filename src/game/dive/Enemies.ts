@@ -48,9 +48,12 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
     }
 
     // How each kind moves and attacks.
-    const dx = p.x - e.x;
-    const dy = p.y - e.y;
-    const dist = Math.hypot(dx, dy);
+    const dist = Math.hypot(p.x-e.x, p.y-e.y);
+    // Only steer ordinary enemies. Contact damage still uses the real body.
+    const skin = sim.mutations.husk;
+    const lure = skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : null;
+    const dx = (lure ? lure.x : p.x) - e.x;
+    const dy = (lure ? lure.y - sim.travel : p.y) - e.y;
 
     if (e.isHoloDummy) {
       e.y = e.baseY + Math.sin(sim.time * 3.5) * 8;
@@ -85,7 +88,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       if (e.telegraphTimer > 0) {
         e.telegraphTimer -= wDt;
         if (e.telegraphTimer <= 0) {
-          e.vx = (p.x >= e.x ? 1 : -1) * 420;
+          e.vx = (dx >= 0 ? 1 : -1) * 420;
           e.stateTimer = 0.75;
         }
       } else if (e.stateTimer > 0) {
@@ -260,11 +263,11 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       if (isStomp) {
         const slam = p.meteorSlamActive;
         shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
-        const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1 });
+        const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: sim.mutations.follow(sim,e) * (e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1) });
         const timedFlip = hit.grade >= 2;
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
-        e.hp -= softness(e) * stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 : 1) * (droneParry ? 2.5 : 1);
+        e.hp -= softness(e) * stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
         if (droneParry) fx.spawnText(e.x, e.y - 62, tr`Parerat`, '#fde047', 20);
 

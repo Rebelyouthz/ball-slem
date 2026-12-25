@@ -71,6 +71,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   const grade = gradeHit(p.jumpBuffer, stats.timedWindow, input.isHeld('jump') && p.vy > 40);
   const g = GRADES[grade];
   const timed = grade >= 2;
+  if (grade === 3 && rpg.hasSkill('b9')) sim.mutations.echo = true;
 
   p.airLeft = stats.airJumps;
   p.meteorSlamActive = false;

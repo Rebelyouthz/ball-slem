@@ -1174,3 +1174,19 @@
     transition: opacity 0.22s ease-out, visibility 0.22s;
   }
 }
+.hud-plasma.reserve {
+  position: relative;
+  overflow: visible;
+}
+.hud-plasma.reserve::after {
+  content: '';
+  position: absolute;
+  left: calc(100% + .35em);
+  top: -.1em;
+  width: .75em;
+  height: .75em;
+  transform: rotate(45deg);
+  border-radius: 0 70% 70%;
+  background: radial-gradient(circle at 30% 60%, white, #72e7ff 35%, #2672bd);
+  box-shadow: 0 0 .45em #4ecbf6;
+}

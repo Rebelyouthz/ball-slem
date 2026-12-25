@@ -39,7 +39,7 @@ describe('mutations', () => {
       rpg.takeSkill(choice);
       seen.add(choice.id);
     }
-    expect(seen.size).toBe(32);
+    expect(seen.size).toBe(36);
     expect(rpg.rollLevelUpSkillChoices()).toEqual([]);
   });
 

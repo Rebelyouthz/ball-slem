@@ -1,3 +1,4 @@
+import { mutationFx } from './MutationFx';
 import { drawSprint } from './Sprint';
 import { comboArt } from './Combinations';
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Constants';
@@ -235,6 +236,7 @@ export class WorldRenderer {
     }
     if (sim.race) drawSprint(ctx,sim.race);
     else this.recordLine();
+    mutationFx(ctx, sim);
     this.props.pickups(ctx, sim.pickups, t, back);
     if (sim.checkpointPhase !== 'none') this.bridge();
 

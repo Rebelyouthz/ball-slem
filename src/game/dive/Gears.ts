@@ -34,6 +34,8 @@ export function updateGears(sim: GameSimulation, wDt: number): void {
     const dx = p.x - g.x;
     const dy = p.y - g.y;
     const reach = g.r * 0.9 + p.r * 0.76;
+    const gap = dx*dx + dy*dy;
+    if (gap > reach*reach && gap < (reach+18)**2 && p.invulnTimer <= 0) sim.mutations.graze(g, sim.time);
     if (p.invulnTimer > 0 || dx * dx + dy * dy > reach * reach) continue;
     bite(sim, g, dx, dy);
   }

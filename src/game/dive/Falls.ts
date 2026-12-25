@@ -1,3 +1,4 @@
+import { slimeware } from '../../slimeware/SlimewareSystem';
 import { landHeart } from './Combinations';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
@@ -282,6 +283,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   const prize = PRIZES[v.grade as keyof typeof PRIZES];
   const { color } = prize;
   const top = rankOf(v.grade) >= rankOf('perfect');
+  if (top) slimeware.coolOverheat(sim.mutations.cool(sim.time));
   const metres = Math.round(drop / 26);
   const runs = Math.abs(input.moveX) > 0.4;
   p.invulnTimer = Math.max(p.invulnTimer, top ? 0.3 : 0.16);

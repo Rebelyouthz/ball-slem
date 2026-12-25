@@ -167,6 +167,9 @@ export function stompDown(sim: GameSimulation, stats: Stats): void {
     // Down with the stick to catch the ground, while the other one happened to be down as well.
     if (mustLand(sim) && sim.hands.up < 1) return;
     if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {
+      sim.mutations.boosted = sim.time <= sim.mutations.slamUntil;
+      sim.mutations.slamUntil = -1;
+      if (sim.mutations.boosted) fx.spawnShockwave(p.x,p.y,'#ce96ff',95);
       p.meteorSlamActive = true;
       p.dashTimer = 0;
       p.grappleActive = false;

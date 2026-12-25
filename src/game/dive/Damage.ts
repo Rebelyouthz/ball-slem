@@ -84,6 +84,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     if (before === rpg.hp) { p.invulnTimer = SAFE; return false; }
   }
   p.sinceHurt = 0;
+  sim.mutations.shed(sim, before);
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
   p.invulnTimer = (filmBroke ? SAFE_FILM : SAFE) * (stats.perks.mode.body === 'bm_reflex' ? 1.5 : 1);
