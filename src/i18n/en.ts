@@ -1,5 +1,7 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Vallskott": "Bank Shot",
+  "Sparka ifrån väggen eller studsa mot den efter en sving. Parera ett skott i luften inom en sekund, före nästa lina.": "Wall kick or bounce off a wall after a swing. Parry a shot in midair within one second, before the next rope.",
   "Golvinspektör": "Floor Inspector",
   "Stampa på två plattformar i vanliga dyk. Studsplattor räknas inte.": "Land two slams in regular dives. Bounce pads don’t count.",
   "Avvisad reklamation": "Claim Denied",

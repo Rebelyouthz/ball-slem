@@ -2,7 +2,7 @@ import { slimeware } from '../src/slimeware/SlimewareSystem';
 import { cardFace } from '../src/ui/KeyCues';
 import { awaitLanding } from '../src/game/dive/Falls';
 import { LATE } from '../src/game/Landing';
-import { findAnchor, throwRope } from '../src/game/dive/Rope';
+import { findAnchor, throwRope, kickOff } from '../src/game/dive/Rope';
 import { jump } from '../src/game/dive/Player';
 import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
 import { updateProjectilesAndPickups } from '../src/game/dive/Projectiles';
@@ -624,4 +624,62 @@ it('takes time off dash cooldown exactly once per two different heads in a fligh
   sim.tricks.endFlight();
   hit(b);hit(a);
   expect(sim.player.dashCdTimer).toBe(0);
+});
+
+function wallKick() {
+  Object.assign(sim.player, { wallTouchTimer:.1, wallTouch:1, kicks:0, coyoteTimer:0, onGround:false });
+  jump(sim, { ...sim.stats, perks: { ...sim.stats.perks, wallKicks:1 } });
+}
+
+it('banks one airborne volley per wall kick, tracks the goal and chains into Dead Letter', () => {
+  trackStunt('bank');
+  wallKick();
+  expect(sim.bankReady).toBe(true);
+  sim.time += 1;
+  sendBack(false);
+  expect(sim.stuntLog.bank).toMatchObject({ first:true, target:true, count:1 });
+  expect(saveStore.data.stuntTarget).toBeUndefined();
+  expect(sim.bankReady).toBe(false);
+  expect(saveStore.data.stunts?.letter).toBe(1);
+  sendBack(false);
+  expect(saveStore.data.stunts?.bank).toBe(1);
+});
+
+it('also banks a real wall rebound after a rope throw but never just a touch', () => {
+  Object.assign(sim.player, { x:400, y:400, vx:450, flung:0, onGround:false });
+  expect(kickOff(sim, 1)).toBe(false);
+  expect(sim.bankReady).toBe(false);
+  goldSwing();
+  expect(kickOff(sim, 1)).toBe(true);
+  expect(sim.bankReady).toBe(true);
+  sendBack(false);
+  expect(saveStore.data.stunts?.bank).toBe(1);
+});
+
+it('requires a reflected shot before a landing, damage, another rope or timeout', () => {
+  wallKick();
+  rpg.plasma = 60;
+  sim.projectiles = [];
+  parry(sim, sim.stats);
+  expect(saveStore.data.stunts?.bank).toBeUndefined();
+  sim.time += 1.01;
+  expect(sim.bankReady).toBe(false);
+  wallKick();
+  sim.tricks.endFlight();
+  expect(sim.bankReady).toBe(false);
+  wallKick();
+  sim.tricks.hurt();
+  expect(sim.bankReady).toBe(false);
+  wallKick();
+  sendBack(true);
+  expect(saveStore.data.stunts?.jury).toBe(1);
+  expect(saveStore.data.stunts?.bank).toBeUndefined();
+});
+
+it('keeps Bank Shot out of daily runs', () => {
+  sim.isDailyRun = true;
+  wallKick();
+  expect(sim.bankReady).toBe(false);
+  sendBack(false);
+  expect(saveStore.data.stunts?.bank).toBeUndefined();
 });

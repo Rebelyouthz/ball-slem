@@ -132,7 +132,13 @@ export function parry(sim: GameSimulation, stats: Stats): void {
         sim.mutations.comebackUntil = -1;
         cardStunt(sim, 'second', p.x, p.y);
       }
-      const badge = p.grappleActive && !p.onGround ? awardStunt(sim, 'jury', p.x, p.y) : undefined;
+      const badge = sim.bankReady ? awardStunt(sim, 'bank', p.x, p.y)
+        : p.grappleActive && !p.onGround ? awardStunt(sim, 'jury', p.x, p.y) : undefined;
+      sim.tricks.flight.bankUntil = -1;
+      if (badge?.id === 'bank') {
+        feel(sim, badge.mood, .74);
+        fx.spawnParticles(p.x, p.y, 12, badge.color, 210, 3.2, 220);
+      }
       const title = badge?.name ?? tr`Parerat`;
       fx.spawnText(p.x, p.y - 44, parried > 1 ? `${title} x${parried}` : title, badge?.color ?? '#fde047', 20);
     } else {

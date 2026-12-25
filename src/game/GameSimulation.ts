@@ -292,6 +292,12 @@ export class GameSimulation {
     return rpg.feverTimer > 0 || this.hasScrapVolley || this.time < this.mutations.freeParryUntil ? 1 : rpg.plasma / PARRY_COST;
   }
 
+  get bankReady(): boolean {
+    const p = this.player;
+    return this.time <= this.tricks.flight.bankUntil && !p.onGround && !p.grappleActive && !p.hooked
+      && !this.home && !this.race && !this.isDailyRun && this.checkpointPhase !== 'lab_intro';
+  }
+
   get parryTarget(): Projectile | undefined {
     if (!this.projectiles.length || this.race || this.mode !== 'playing' || this.checkpointPhase === 'active_bridge'
         || this.player.hijackTimer > 0 || this.hasScrapVolley || this.parryCharge < 1) return;

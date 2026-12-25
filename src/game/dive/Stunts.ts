@@ -1,3 +1,4 @@
+import { BANK_SECONDS } from '../Parry';
 import { rpg } from '../../rpg/Progression';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { bus } from '../../core/EventBus';
@@ -9,6 +10,7 @@ import type { GameSimulation } from '../GameSimulation';
 export const stunts = [
   { id: 'hats', name: tr`Tre i rad`, goal: tr`Studsa på tre olika huvuden utan markkontakt.`, color: '#55f4bd', mood: 'cheeky' },
   { id: 'wall', name: tr`Vägglus`, goal: tr`Sparka från väggen och landa på ett huvud.`, color: '#7fdcff', mood: 'menace' },
+  { id: 'bank', name: tr`Vallskott`, goal: tr`Sparka ifrån väggen eller studsa mot den efter en sving. Parera ett skott i luften inom en sekund, före nästa lina.`, color: '#67ffed', mood: 'smug' },
   { id: 'catch', name: tr`Vådaskott`, goal: tr`Håll uppåt och gör två lufttrick. Fånga vapnet och träffa med första salvan före landning.`, color: '#70ebff', mood: 'cocky' },
   { id: 'yoyo', name: tr`Jojo`, goal: tr`Svinga över ett huvud, släpp när guldringen syns och studsa tillbaka på samma huvud.`, color: '#ffde78', mood: 'smug' },
   { id: 'hook', name: tr`Tandtråd`, goal: tr`Välj Kroken. Sikta på en fiende med linan och studsa på samma huvud för ritningen till Käftsmäll.`, color: '#c4f963', mood: 'puffed' },
@@ -39,7 +41,7 @@ export function stuntCard(id?: Stunt) {
 }
 
 const stuntItems: Partial<Record<Stunt,string>> = {
-  wake:'st_remains', rites:'wet_eulogy', sitter:'wet_mitosis', late:'rel_chrono_re', train:'pr_lantern', grin:'wet_chatter',
+  bank:'core_sandevistan', wake:'st_remains', rites:'wet_eulogy', sitter:'wet_mitosis', late:'rel_chrono_re', train:'pr_lantern', grin:'wet_chatter',
 };
 
 export function stuntArt(id:Stunt) {
@@ -71,6 +73,10 @@ export function stuntRecap(log:StuntLog){
 
 export function eligible(sim: GameSimulation): boolean {
   return !sim.home && !sim.isDailyRun && !sim.race && sim.checkpointPhase !== 'lab_intro';
+}
+
+export function armBank(sim: GameSimulation) {
+  if (eligible(sim)) sim.tricks.flight.bankUntil = sim.time + BANK_SECONDS;
 }
 
 /** Stunts are profile discoveries, never damage or extra currency in a ranked dive. */

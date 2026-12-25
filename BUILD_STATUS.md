@@ -502,3 +502,7 @@ Wall impacts fan into the shaft and carry Vex's vertical momentum. Sliding can f
 ## Wall peel
 
 The wet side of the membrane lags a wall slide, then springs free. Vex flinches and looks back after a collision. Firing, damage and tricks retain their own reactions. Wall vaults after a rope launch now draw strands too. Only the centre strand cues the tear sound and only under tension. Covered both directions, slide reversal, contact speeds, expression priorities and the silent timeout.
+
+## Bank Shot
+
+A wall kick or rebound from a rope throw opens a one-second window for an airborne parry. Aqua arrows mark a shot inside the existing gold brackets. A successful volley counts once, can chain into Dead Letter and supports the regular stunt target, profile and dive report. Landing, damage or attaching a new rope cancels the setup. Excluded from daily and competitive dives.

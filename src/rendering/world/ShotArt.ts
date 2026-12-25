@@ -32,7 +32,7 @@ export class ShotArt {
   }
 
   /** `back` is how much of the last step the shots are drawn behind where they are. */
-  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number, target?:Projectile): void {
+  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number, target?:Projectile, bank = false): void {
     for (const pj of list) {
       const x = pj.fromX === undefined ? pj.x : pj.x + (pj.fromX - pj.x) * back;
       const y = pj.fromY === undefined ? pj.y : pj.y + (pj.fromY - pj.y) * back;
@@ -53,6 +53,7 @@ export class ShotArt {
         ctx.strokeStyle = '#ffed78';
         ctx.lineWidth = 2.8;
         ctx.stroke();
+        if (bank) bankCue(ctx, x, y, r, time);
         ctx.restore();
       }
       if (pj.signature) {
@@ -193,5 +194,26 @@ function signatureShot(ctx: CanvasRenderingContext2D, shot: Projectile, x: numbe
     ctx.arc(4, -2, 1.8, 0, TWO_PI);
     ctx.fill();
   }
+  ctx.restore();
+}
+
+/** Inward chevrons outside the gold parry brackets, leaving the top open. */
+export function bankCue(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, time: number) {
+  const gap = r + 6 + 1.5 * Math.sin(time * 16);
+  ctx.save();
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const dir of [-1, 1]) {
+    const tip = x + dir * gap;
+    ctx.moveTo(tip + dir * 4, y - 5);
+    ctx.lineTo(tip, y);
+    ctx.lineTo(tip + dir * 4, y + 5);
+  }
+  ctx.strokeStyle = '#03242e';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.strokeStyle = '#67ffed';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
   ctx.restore();
 }

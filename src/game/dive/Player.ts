@@ -1,5 +1,5 @@
 import { kickMs } from '../../rpg/Variants';
-import { eligible } from './Stunts';
+import { armBank, eligible } from './Stunts';
 import { post } from './Letters';
 import { beatLift } from './Heartbeat';
 import { sfx } from '../../audio/AudioEngine';
@@ -317,6 +317,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
       fx.spawnParticles(p.x + wDir * p.r, p.y, 6, '#d7ff70', 210, 3, 380, false, wDir > 0 ? Math.PI : 0, 1);
     }
     flight.wall = true;
+    armBank(sim);
     if (p.dashCdTimer > 0 && !flight.kickRefunded && rpg.hasSkill('k10')) {
       flight.kickRefunded = true;
       sim.mutations.kickAt = sim.time;

@@ -1,5 +1,6 @@
 import type { Projectile } from './dive/Types';
 
+export const BANK_SECONDS = 1;
 export const PARRY_COST = 28;
 export const PARRY_RANGE = 165;
 

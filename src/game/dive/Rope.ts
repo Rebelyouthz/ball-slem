@@ -4,7 +4,7 @@ import { greetWorker } from '../home/NightShift';
 import { flingTeeth } from './Chatterbox';
 import { slugPct } from '../../rpg/Variants';
 import { fireProjectile } from './Weapons';
-import { eligible } from './Stunts';
+import { armBank, eligible } from './Stunts';
 import { catchable, startHaul } from '../side/Freight';
 import { diveGoal, post } from './Letters';
 import { grown } from '../../rpg/Growth';
@@ -94,6 +94,7 @@ function hookOn(sim: GameSimulation): boolean {
   if (!best) return false;
   payTricks(sim);
   sim.tricks.flight.yoyo.clear();
+  sim.tricks.flight.bankUntil = -1;
   sim.tricks.flight.goldenRelease = false;
   sim.tricks.flight.dentures = false;
   p.hooked = best;
@@ -159,6 +160,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   }
   sim.gear.wind=0;
   sim.tricks.flight.yoyo.clear(p.x);
+  sim.tricks.flight.bankUntil = -1;
   sim.tricks.flight.goldenRelease = false;
   sim.tricks.flight.dentures = false;
   p.grappleActive = true;
@@ -333,6 +335,7 @@ export function fly(sim: GameSimulation, dt: number): void {
 export function kickOff(sim: GameSimulation, side: number): boolean {
   const p = sim.player;
   if (p.flung <= 0 || p.vx * side < 340) return false;
+  armBank(sim);
   wallStrands(sim, side);
   p.vx *= -0.62;
   p.vy = Math.min(p.vy, -250);
