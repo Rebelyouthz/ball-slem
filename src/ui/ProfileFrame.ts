@@ -1,3 +1,4 @@
+import { directorGoal, sceneFinished, scenesPlayed, sceneIds, scenes } from '../rpg/Scenes';
 import { lastLooks } from '../rpg/LastLooks';
 import { recovered, reunionMerits } from '../rpg/Remains';
 import { tr } from '../i18n';
@@ -12,6 +13,27 @@ type Portrait = ReturnType<typeof portraitOptions>;
 // A common brass mounting with a moving insert. Paths stay in the rim, clear of the face.
 function inlay(id:Exclude<Frame,'classic'>) {
   switch (id) {
+    case 'director': {
+      const gold=scenesPlayed()===sceneIds.length;
+      const rim=gold?'#ffcd56':'#99dafa';
+      return `
+      <path d="M8 28V73M92 28V73" stroke="#291935" stroke-width="10"/>
+      <path d="M8 28V73M92 28V73" stroke="${rim}" stroke-dasharray="3 7" stroke-width="5"/>
+      <rect x="9" y="81" width="82" height="16" rx="6" fill="#20192c" stroke="${rim}"/>
+      ${sceneIds.map((id,i)=>`<rect x="${14+i*12.5}" y="85" width="9.5" height="8" rx="2" fill="${sceneFinished(id)?scenes[id].color:'#455263'}" stroke="none"/>`).join('')}
+      <rect x="14" y="9" width="67" height="8" rx="2" fill="#191f31"/>
+      <path d="M24 11l5 4m9-4l5 4m9-4l5 4m9-4l5 4" stroke="${rim}" stroke-width="4"/>
+      <g class="director-slate">
+        <rect x="14" y="1" width="67" height="8" rx="2" fill="#191f31"/>
+        <path d="M24 7l5-4m9 4l5-4m9 4l5-4m9 4l5-4" stroke="#fff9cd" stroke-width="4"/>
+      </g>
+      <circle cx="14" cy="10" r="6" fill="#ffe696"/>
+      <g class="director-reel">
+        <circle cx="86" cy="13" r="13" fill="${rim}"/>
+        <circle cx="86" cy="13" r="8" stroke="#fffbd7" stroke-width="1"/>
+        <path d="M86 6v1m0 12v1m-7-7h1m12 0h1" stroke-width="6"/>
+      </g>`;
+    }
     case 'wake': return `
       <path d="M7 39V19Q7 7 22 7H78Q92 7 92 20V43L84 30V19H17V35Z" fill="#489c9e"/>
       <path d="M6 69Q18 89 38 82L50 87L62 82Q83 87 94 68V83Q93 96 77 96H23Q7 96 6 81Z" fill="#247579"/>
@@ -130,18 +152,20 @@ export function framedPortrait(pic:Portrait, frame:Frame=frameOf()) {
 export function frameShelf(pic:Portrait) {
   const current = frameOf();
   const saved=reunionMerits();
-  const unlocked = pairs.filter(p=>saveStore.data.pairs?.[p.id]===true).length+Number(saved===lastLooks.length);
-  const choices = [{id:'classic' as const, name:tr`Klassisk`,color:'#75f8c3'}, ...pairs,{id:'wake' as const,name:tr`Vila i bitar`,color:'#a6ffed'}];
+  const count=scenesPlayed();
+  const unlocked = Number(count>=directorGoal)+pairs.filter(p=>saveStore.data.pairs?.[p.id]===true).length+Number(saved===lastLooks.length);
+  const choices = [{id:'classic' as const, name:tr`Klassisk`,color:'#75f8c3'}, ...pairs,{id:'wake' as const,name:tr`Vila i bitar`,color:'#a6ffed'},
+    {id:'director' as const,name:tr`Regissören`,color:'#ffd377'}];
   return `<details class="pins frame-shelf">
     <summary data-nav="frames">${tr`Profilramar`} · ${unlocked}/${choices.length-1}</summary>
     <p>${tr`Utlös ett kortpar för att få dess ram. Hämta hem sex miner för spökramen.`}</p>
     <div>${choices.map(f=>{
-      const wake=f.id==='wake';
+      const wake=f.id==='wake', director=f.id==='director';
       const locked=frameOf(f.id)!==f.id;
       return `<button type="button" class="frame-swatch" style="--ink:${f.color}" data-nav="frame-${f.id}"
-        data-act="${locked?(wake?'reunions':'pair-demo'):'frame'}" data-arg="${f.id}" aria-pressed="${current===f.id}" data-locked="${locked}">
+        data-act="${locked?(director?'film-hint':wake?'reunions':'pair-demo'):'frame'}" data-arg="${f.id}" aria-pressed="${current===f.id}" data-locked="${locked}">
         ${framedPortrait(pic,f.id)}<b>${f.name}</b>
-        ${locked ? `<small>${icon('lock')}${wake ? tr`Återföreningar · ${saved}/${lastLooks.length}` : tr`Visa kortparet`}</small>` : current===f.id ? `<small>✓ ${tr`Vald ram`}</small>` : ''}
+        ${locked ? `<small>${icon('lock')}${director ? `${tr`Brevscener`} · ${count}/${directorGoal}` : wake ? tr`Återföreningar · ${saved}/${lastLooks.length}` : tr`Visa kortparet`}</small>` : current===f.id ? `<small>✓ ${tr`Vald ram`}</small>` : director ? `<small>${tr`Brevscener`} · ${count}/${sceneIds.length}</small>` : ''}
       </button>`;
     }).join('')}</div>
   </details>`;

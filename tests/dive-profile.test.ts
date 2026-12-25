@@ -1,3 +1,4 @@
+import { bookScene, completeScene, sceneIds } from '../src/rpg/Scenes';
 import { beforeEach,expect,it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
 import { achievements } from '../src/platform/Achievements';
@@ -98,4 +99,31 @@ it('unlocks Rest in Pieces only for six distinct recovered faces, and preserves 
   expect(frameOf()).toBe('wake');
   delete saveStore.data.looks!.saw;
   expect(frameOf()).toBe('classic');
+});
+
+it('counts distinct playable letters across old saves, checkpoints and replays',()=>{
+  const story=saveStore.data.story;
+  story.decisions={tale_echo:{pick:1,progress:99}};
+  story.stage={finished:{tale_receipt:true,tale_weight:true,tale_lift:false}};
+  Object.assign(story.stage.finished!,{retired:true,tale_parcel:'no'});
+  const start=meritSources();
+  expect(start.scenes).toBe(2);
+  expect(equipFrame('director')).toBe(false);
+  expect(resumeMerits({quests:0}).scenes).toBe(2);
+  bookScene('tale_echo');
+  expect(completeScene('tale_echo',0)).toBeUndefined();
+  expect(meritSources().scenes).toBe(2);
+  expect(completeScene('tale_echo',1)).toBeTruthy();
+  expect(diveProgress(start).gains.scenes).toBe(1);
+  expect(equipFrame('director')).toBe(true);
+  saveStore.data=newSave(); saveStore.load();
+  expect(frameOf()).toBe('director');
+  expect(resumeMerits({scenes:1}).scenes).toBe(2);
+  const replay=meritSources();
+  bookScene('tale_echo');
+  expect(completeScene('tale_echo',1)).toBeTruthy();
+  expect(diveProgress(replay).gains.scenes).toBe(0);
+  for(const id of sceneIds)saveStore.data.story.stage!.finished![id]=true;
+  expect(meritSources().scenes).toBe(6);
+  expect(frameOf()).toBe('director');
 });

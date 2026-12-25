@@ -343,3 +343,7 @@ Reach 3,350 m in Chapter 8. Reply to the smith and play the scene from **Quests*
 ### Perfect stomp
 
 Tap **Jump** just before landing on an enemy. A perfect hit throws up a crown of gel. Fall faster for a taller splash or carry sideways speed to bend it in the direction of travel.
+
+### Director’s Cut
+
+Look under **Quests → Letters from the Rim**. Finish a starred scene for one profile point. Three different scenes unlock **Director’s Cut**. Equip the frame there or in **The Archive → Trophies → Profile frames**. Finish all six to turn the reel to gold. Older clears count, and replays keep your original choice.

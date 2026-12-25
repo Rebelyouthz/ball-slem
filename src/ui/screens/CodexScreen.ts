@@ -523,6 +523,11 @@ export class CodexScreen extends Screen {
       }
       return;
     }
+    if (act==='film-hint') {
+      this.host.toasts.push({title:tr`Regissören`,body:tr`Klara tre olika scener i Brev från Randen under Uppdrag.`,
+        art:'tab_quests',color:'#ffd377',seconds:5});
+      return;
+    }
     if (act==='frame') {
       if (equipFrame(arg)) {
         sfx.playUiMove();

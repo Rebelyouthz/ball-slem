@@ -188,3 +188,18 @@ it('tucks Vex in at the actual nap spot and leaves the quilt behind on jump',()=
   p.onGround=true;playScene(sim,t,2);
   expect(t.scene?.echo?.left).toBe(left);
 });
+
+it.each([
+  [0,'New scene · +1 profile point'],
+  [2,'New frame · Director’s Cut · +1 profile point'],
+  [5,'Gold reel · +1 profile point'],
+  [6,'Scene complete · Letters from the Rim'],
+] as const)('announces the scene reward after %i earlier clears',(n,message)=>{
+  const ids=['tale_lift','tale_receipt','tale_parcel','tale_answer','tale_weight','tale_echo'];
+  saveStore.data.story.stage={finished:Object.fromEntries(ids.slice(0,n).map(id=>[id,true]))};
+  const t=enter('tale_echo',1);
+  Object.assign(sim.player,{x:652,y:t.floor-sim.player.r,onGround:true,vx:0});
+  playScene(sim,t,1.8);
+  expect(t.scene?.done).toBe(true);
+  expect(sim.mail).toBe(message);
+});

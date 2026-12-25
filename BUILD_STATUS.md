@@ -558,3 +558,7 @@ Each landing sends a pulse down the roots. Weights accelerate, rebound and sound
 ## Perfect stomp splash
 
 A grade-three stomp curls Vex’s own gel into a crown. It carries the approach speed into the rebound. The edges thin and tear into physical drops. Perfect hits spend the existing drop budget and use fewer sparks to keep the silhouette visible. Checked crest separation, recycled particle slots and the unchanged critical hit multiplier.
+
+## Director’s Cut
+
+Each of the six letter scenes now contributes one profile point on its first successful play. Existing scene clears count automatically. Answering by other means, rebooking or replaying never creates a second point. The third distinct clear unlocks an animated slate frame. A film window lights up for each scene. The sixth changes the reel to gold. Equippable directly from Letters from the Rim or the Archive. Checked legacy saves, resume, replay, unlock messages, reduced motion and four viewport sizes.

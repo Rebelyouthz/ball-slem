@@ -880,10 +880,10 @@
 }
 .look-book .reunion {padding:.52rem .68rem;background:#10293b;border-left:3px solid #ffcf69;border-radius:.28rem}
 .look-book .reunion strong,.look-print-card .waiting-gold {color:#ffdc81}
-.frame-swatch[data-arg="wake"] {grid-column:1/-1;display:grid;grid-template-columns:6.25rem 1fr;gap:.22rem .7rem;text-align:left;background:radial-gradient(ellipse at left,#215955,#101f31 75%)}
-.frame-swatch[data-arg="wake"] .portrait-frame {grid-row:1/3}
-.frame-swatch[data-arg="wake"] b {align-self:end}
-.frame-swatch[data-arg="wake"] small {align-self:start}
+.frame-swatch:is([data-arg="wake"],[data-arg="director"]) {grid-column:1/-1;display:grid;grid-template-columns:6.25rem 1fr;gap:.22rem .7rem;text-align:left;background:radial-gradient(ellipse at left,#215955,#101f31 75%)}
+.frame-swatch:is([data-arg="wake"],[data-arg="director"]) .portrait-frame {grid-row:1/3}
+.frame-swatch:is([data-arg="wake"],[data-arg="director"]) b {align-self:end}
+.frame-swatch:is([data-arg="wake"],[data-arg="director"]) small {align-self:start}
 .look-book p.reunion {display:block}
 .look-book .reunion strong {display:block;margin-bottom:.12rem}
 @media (prefers-reduced-motion:no-preference) {
@@ -933,3 +933,12 @@
   border-radius:inherit;
   background:linear-gradient(to bottom,#ffffff9c,transparent 65%),var(--metal);
 }
+
+.frame-swatch[data-arg="director"] {background:radial-gradient(ellipse at left,#644332,#20182c 75%)}
+@media (prefers-reduced-motion:no-preference) {
+ .director-slate {transform-origin:14px 10px;animation:director-clap 4.2s ease-in-out infinite}
+ .director-reel {transform-origin:86px 13px;animation:director-spin 5s linear infinite}
+}
+@keyframes director-clap {0%,72%,88%,100% {transform:rotate(0)} 83% {transform:rotate(-12deg)} 91% {transform:rotate(-3deg)}}
+@keyframes director-spin {to {transform:rotate(360deg)}}
+.frame-director > svg {overflow:visible}

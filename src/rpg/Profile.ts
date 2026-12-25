@@ -1,3 +1,4 @@
+import { directorGoal, scenesPlayed } from './Scenes';
 import { stuntMerit } from './StuntMastery';
 import { bus } from '../core/EventBus';
 import { chosen } from './Letters';
@@ -53,6 +54,7 @@ export function meritSources() {
     stunts: Object.values(d.stunts ?? {}).reduce((sum, count) => sum + stuntMerit(count), 0),
     branches: completeBranches(d.cardAlbum),
     reunions: reunionMerits(),
+    scenes: scenesPlayed(),
     wild: wildBuilds.filter(w => (d.wild?.[w.id] ?? 0) > 0).length,
     pairs: pairs.filter(p => d.pairs?.[p.id] === true).length,
     eyes: albumFull(d.eyePhotos) ? 4 : 0,
@@ -227,8 +229,9 @@ export function countGoal(event:string) {
   saveStore.saveSoon();
 }
 
-export type Frame = 'classic' | 'wake' | typeof pairs[number]['id'];
+export type Frame = 'classic' | 'director' | 'wake' | typeof pairs[number]['id'];
 export function frameOf(id:string|undefined=saveStore.data.profileFrame):Frame {
+  if(id==='director' && scenesPlayed()>=directorGoal)return 'director';
   if(id==='wake' && reunionMerits()===lastLooks.length)return 'wake';
   return pairs.find(p=>p.id===id && saveStore.data.pairs?.[p.id]===true)?.id ?? 'classic';
 }

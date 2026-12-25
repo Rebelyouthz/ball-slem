@@ -29,6 +29,11 @@ export const scenes = {
   },
 } as const;
 export type Scene = keyof typeof scenes;
+export const sceneIds = Object.keys(scenes) as Scene[];
+export const directorGoal = 3;
+export const sceneFinished = (id:Scene) => saveStore.data.story.stage?.finished?.[id] === true;
+export const scenesPlayed = () => sceneIds.filter(sceneFinished).length;
+
 export interface StageBooking {
   next?:Scene;
   job?:import('../game/home/Festival').VillageJob;

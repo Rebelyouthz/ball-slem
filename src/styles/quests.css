@@ -366,3 +366,21 @@
 .shift-prize, .daily-log p.shift-prize {display:flex;align-items:center;gap:.45rem;color:#debdff;font-weight:700;margin-bottom:.6rem;padding:.38rem .72rem;background:linear-gradient(90deg,#31203e,#151d2b);border-radius:.5rem}
 .shift-prize .art {width:1.75rem;height:1.75rem}
 .shift-prize.paid, .daily-log p.shift-prize.paid {color:#b4ffdb;background:linear-gradient(90deg,#154438,#101c2a)}
+
+.scene-roll {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:1rem;
+  margin:.6rem 0 1rem; padding:.7rem 1rem;
+  border-left:3px solid #ffca60; background:linear-gradient(100deg,#37283b,#151d2c);
+}
+.scene-roll b {color:#ffd377}
+.scene-roll__prize {display:grid; justify-items:center; gap:.35rem; max-width:7rem; text-align:center}
+.scene-roll__prize .btn {padding:.45rem; line-height:1.1; min-height:2.7rem; white-space:normal}
+.scene-roll__prize .portrait-frame {width:5.1rem}
+.scene-roll__info {display:flex; align-items:center; flex-wrap:wrap; gap:.4rem 1rem}
+.scene-roll__info span {display:flex; gap:.23rem; padding:.2rem 0; border-block:3px dashed #7e7187}
+.scene-roll i {
+  display:grid;place-items:center; font:bold 1rem/1 sans-serif; color:#1e1930;
+  width:clamp(.85rem,3.8vw,1.55rem); height:1.2rem; background:var(--ink); border-radius:2px;
+}
+.scene-roll i:empty {background:#121c29;box-shadow:inset 0 0 0 1px #685a79}
+.scene-roll p {flex:1 1 19rem; line-height:1.35; color:#e7e8f4; margin:0}

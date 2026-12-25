@@ -1,11 +1,12 @@
+import { framedPortrait } from '../../ProfileFrame';
 import { workerIcon } from '../../NightBook';
 import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { isJob, jobs, schedule } from '../../../game/home/Festival';
 import { TRICKS } from '../../../game/Tricks';
-import { bookedScene, bookScene, scenes, isScene } from '../../../rpg/Scenes';
+import { bookedScene, bookScene, scenes, isScene, sceneFinished, scenesPlayed, sceneIds, directorGoal } from '../../../rpg/Scenes';
 import { nextFilm, scripts, requestFilm } from '../../../rpg/Nova';
 import { filmPortrait } from '../../Portraits';
-import { day, goals, swapGoal, shiftHint } from '../../../rpg/Profile';
+import { equipFrame, frameOf, portraitOptions, profile, day, goals, swapGoal, shiftHint } from '../../../rpg/Profile';
 import { answer, canAnswer, chosen, letters } from '../../../rpg/Letters';
 import { lang, tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -129,10 +130,24 @@ export class QuestsView extends LabView {
 
   private letters() {
     const freight=saveStore.data.story.stage;
+    const count=scenesPlayed();
     const list=TALES.filter(t=>canAnswer(t.id));
     if (!list.length) return '';
     return `<section>${heading(art('npc_nova'),tr`Brev från Randen`,list.filter(q=>chosen(q.id)?.complete).length+' / '+TALES.length)}
       <p class="note">${tr`Välj en väg. Du kan byta tills uppdraget är klart.`}</p>
+      <div class="scene-roll">
+        <div class="scene-roll__prize">
+          ${framedPortrait(portraitOptions(profile().level),'director')}
+          ${count<directorGoal ? '' : frameOf()==='director' ? `<b>✓ ${tr`Vald ram`}</b>` :
+            `<button type="button" class="btn" data-act="equip-director" data-nav="equip-director">${tr`Välj ram`}</button>`}
+        </div>
+        <div class="scene-roll__info">
+          <b>${tr`Brevscener`} · ${count}/${sceneIds.length}</b>
+          <span aria-hidden="true">${sceneIds.map(id=>`<i style="--ink:${scenes[id].color}">${sceneFinished(id)?'✓':''}</i>`).join('')}</span>
+          <p>${count===sceneIds.length ? tr`Alla sex scener är klara. Guldrullen är din!` : count<directorGoal ? tr`Varje ny scen ger en profilpoäng. Tre olika scener låser upp ramen Regissören.` :
+            tr`Regissören är upplåst. Klara alla sex scener för en guldrulle.`}</p>
+        </div>
+      </div>
       <div class="cards3">${list.map(q=>{
         const path=chosen(q.id), letter=letters[q.id], who=PEOPLE[letter.who];
         return `<article class="quest plate letter">${art(who.face)}<div>
@@ -149,7 +164,7 @@ export class QuestsView extends LabView {
             <p>${tr`Extranummer`} · ${TRICKS.find(t=>t.id===freight.encore)?.name??'Vex'}</p>
             ${TALES.map(t=>{const route=chosen(t.id);return route?.complete?`<p>${t.title} · ${route.label}</p>`:''}).join('')}</details>`:''}
           ${path && isScene(q.id)?`<p>${scenes[q.id].tips[path.pick]}</p>
-            <button class="btn${bookedScene()===q.id?' btn--go':''}" data-nav="scene-${q.id}" data-act="scene" data-arg="${q.id}">${bookedScene()===q.id?tr`★ Vald · avboka`:saveStore.data.story.stage?.finished?.[q.id]?tr`Spela scenen igen`:tr`Spela scenen`}</button>
+            <button class="btn${bookedScene()===q.id?' btn--go':''}" data-nav="scene-${q.id}" data-act="scene" data-arg="${q.id}">${bookedScene()===q.id?tr`★ Vald · avboka`:sceneFinished(q.id)?tr`Spela scenen igen`:tr`Spela scenen · +1 profilpoäng`}</button>
             ${bookedScene()===q.id?`<p>${tr`Följ stjärnan i nästa vanliga dyk. Du kan gå tillbaka i rummet eller lämna genom utgången.`}</p>`:''}`:''}
           ${q.id==='tale_twins' && path?this.studio():''}
           ${path?.complete?'':letter.options.map((o,i)=>path?.pick===i?'':`<button class="btn" data-act="letter" data-nav="letter-${q.id}-${i}" data-arg="${q.id}.${i}">${path?tr`Byt väg`:tr`Svara`} · ${o.label}</button>`).join('')}
@@ -162,6 +177,10 @@ export class QuestsView extends LabView {
     if (act==='village' && isJob(arg)) {
       schedule(arg);
       this.refresh();
+      return;
+    }
+    if (act==='equip-director') {
+      if(equipFrame('director')) this.refresh();
       return;
     }
     if (act==='scene' && isScene(arg)) {

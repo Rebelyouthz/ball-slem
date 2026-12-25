@@ -4,7 +4,7 @@ import { W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { chosen, letters } from '../../rpg/Letters';
-import { completeScene, scenes, type Scene } from '../../rpg/Scenes';
+import { completeScene, scenesPlayed, directorGoal, sceneFinished, sceneIds, scenes, type Scene } from '../../rpg/Scenes';
 import { radio } from '../../rpg/Story';
 import type { GameSimulation } from '../GameSimulation';
 import type { Tunnel } from './Tunnel';
@@ -28,6 +28,7 @@ export function startScene(id:Scene):SceneRun {
 }
 
 function solved(sim:GameSimulation,s:SceneRun) {
+  const first=!sceneFinished(s.id);
   const reply=completeScene(s.id,s.pick);
   s.done=true;
   s.finishedAt=s.clock;
@@ -38,7 +39,10 @@ function solved(sim:GameSimulation,s:SceneRun) {
   p.moodTimer=1.6;
   if (reply) {
     radio(letters[s.id].who,reply,6);
-    sim.mail=tr`Scenen är klar · Brev från Randen`;
+    const completed=scenesPlayed();
+    sim.mail=!first ? tr`Scenen är klar · Brev från Randen` :
+      completed===sceneIds.length ? tr`Guldrulle · +1 profilpoäng` :
+      completed===directorGoal ? tr`Ny ram · Regissören · +1 profilpoäng` : tr`Ny scen · +1 profilpoäng`;
   }
 }
 
