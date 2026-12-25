@@ -20,13 +20,13 @@ function tracking(...ids: string[]) {
 }
 
 /** The preview lives in this panel, independent of the current draft and the player's best grade. */
-export function cardBook() {
+export function cardBook(selected?: string, tier?: number) {
   const d = saveStore.data;
   const count = SKILL_NODES.filter(n => d.cardAlbum?.[n.id] !== undefined).length;
-  const first = byId.get(d.buildGoal?.at(-1) ?? '') ?? SKILL_NODES[0];
+  const first = byId.get(selected ?? '') ?? byId.get(d.buildGoal?.at(-1) ?? '') ?? SKILL_NODES[0];
   return `<details class="pins card-book"><summary data-nav="card-book">${tr`Kortboken`} · ${count}/${SKILL_NODES.length}</summary>
     <p>${tr`Välj kort i vanliga dyk. En hel gren ger en profilmerit.`}</p>
-    <section class="book-page">${page(first.id)}</section>
+    <section class="book-page">${page(first.id,tier)}</section>
   </details>`;
 }
 

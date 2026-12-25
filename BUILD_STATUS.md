@@ -338,3 +338,7 @@ Reeled loot banks one bait for Pressure Cooker. The shark launches with a charge
 ## Heart Stitch
 
 A countdown beside Vex shows the parry window. The two halves close and pick up three stitches on a successful reflection. The shield absorbs one ordinary hit, after scrap and mirror protection. Pause and the dive report show the current state. Tests cover late, empty and multiple reflections, the damage exclusions, the saved time window and carrying an intact shield through a checkpoint. The three pairs fit together in the 393 × 852 phone layout.
+
+## Archive navigation on handhelds
+
+Switching to a gamepad keeps Archive shelves open, including the selected mutation and grade preview. Navigation ignores buttons in collapsed panels even in browsers that expose their geometry. Verified switching from mouse to D-pad, tracking successive pairs, reloading the saved goal and changing a Mythical preview to Legendary on a simulated Ally layout.

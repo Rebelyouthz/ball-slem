@@ -5,7 +5,7 @@ import { META_UPGRADES } from '../src/rpg/catalog/MetaUpgrades';
 import { BUILDINGS, BUILDING_MAX_LEVEL } from '../src/rpg/Settlement';
 import { build, buildingOffer, layGold, buyMeta, metaOffer, roomOpen, shortfall, useImplant } from '../src/ui/LabEconomy';
 import { slimeware } from '../src/slimeware/SlimewareSystem';
-import { navScore } from '../src/ui/FocusNav';
+import { FocusNav, navScore } from '../src/ui/FocusNav';
 
 const disk = new Map<string, string>();
 let writes = 0;
@@ -159,4 +159,25 @@ describe('moving between buttons with keys or gamepad', () => {
   it('still finds something when nothing is in line', () => {
     expect(navScore(box(0, 0), box(300, 200), 'down')).toBeLessThan(Infinity);
   });
+});
+
+it('skips cards in a closed disclosure even when they report layout boxes',()=>{
+  let open = false;
+  const shelf = { closest:()=>open ? null : shelf, parentElement:null };
+  const entry = (tagName:string,nav:string)=>({
+    tagName, dataset:{nav}, getClientRects:()=>[{}], parentElement:shelf, isConnected:true,
+    classList:{add(){},remove(){}},
+  });
+  const title = entry('SUMMARY','pairs');
+  const card = entry('BUTTON','pair-rain');
+  const root = {querySelectorAll:()=>[title,card]} as unknown as HTMLElement;
+  const nav = new FocusNav();
+  nav.enter(root,'pair-rain');
+  expect(nav.focused).toBe(title);
+  open=true;
+  nav.focusKey('pair-rain');
+  expect(nav.focused).toBe(card);
+  open=false;
+  nav.refresh();
+  expect(nav.focused).toBe(title);
 });

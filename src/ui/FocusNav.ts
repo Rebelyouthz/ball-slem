@@ -104,7 +104,7 @@ export class FocusNav {
   move(dir: NavDirection): boolean {
     document.documentElement.classList.add('nav-active');
     const items = this.items();
-    if (!this.current?.isConnected) {
+    if (!this.current?.isConnected || !this.isVisible(this.current)) {
       this.refresh();
       return false;
     }
@@ -127,7 +127,7 @@ export class FocusNav {
   /** Presses the focused element, exactly as a mouse click would. */
   confirm(): boolean {
     document.documentElement.classList.add('nav-active');
-    if (!this.current?.isConnected) this.refresh();
+    if (!this.current?.isConnected || !this.isVisible(this.current)) this.refresh();
     if (!this.current) return false;
     this.current.click();
     return true;
@@ -157,6 +157,9 @@ export class FocusNav {
   }
 
   private isVisible(el: HTMLElement): boolean {
-    return el.getClientRects().length > 0;
+    // Chromium can report rectangles for children of a collapsed disclosure.
+    // Only its own summary remains reachable, including inside nested disclosures.
+    const parent = el.tagName === 'SUMMARY' ? el.parentElement?.parentElement : el.parentElement;
+    return !parent?.closest('details:not([open])') && el.getClientRects().length > 0;
   }
 }

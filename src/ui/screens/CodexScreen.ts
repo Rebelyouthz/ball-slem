@@ -139,6 +139,29 @@ export class CodexScreen extends Screen {
     return `tab-${this.current}`;
   }
 
+  /** Device changes redraw key hints. Keep the open shelves and the grade being compared. */
+  override repaint(): void {
+    const body = this.el.querySelector('.codex__body');
+    if (!body || this.el.dataset.tab !== this.current) return super.repaint();
+    const scroll = body.scrollTop;
+    const shelves = new Map<string,boolean>();
+    for (const section of body.querySelectorAll('details')) {
+      const key = section.querySelector<HTMLElement>(':scope > summary')?.dataset.nav;
+      if (key) shelves.set(key,section.open);
+    }
+    const selected = body.querySelector<HTMLElement>('.book-focus')?.dataset.id;
+    const tier = body.querySelector<HTMLElement>('[data-act=book-tier][aria-pressed=true]')?.dataset.arg;
+    this.paint();
+    const book = this.el.querySelector('.card-book');
+    if (book && selected && shelves.get('card-book')) book.outerHTML = cardBook(selected, tier ? Number(tier) : undefined);
+    for (const section of this.el.querySelectorAll('details')) {
+      const key = section.querySelector<HTMLElement>(':scope > summary')?.dataset.nav;
+      if (key && shelves.has(key)) section.open = shelves.get(key)!;
+    }
+    this.el.querySelector('.codex__body')!.scrollTop = scroll;
+    this.host.nav.refresh();
+  }
+
   paint(): void {
     const at = this.el.querySelector<HTMLElement>('.codex__body')?.scrollTop ?? 0;
     const same = this.el.dataset.tab === this.current;
