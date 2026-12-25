@@ -351,13 +351,14 @@ function contact(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): vo
   void a;
 }
 
-export function damageBoss(sim: GameSimulation, dmg: number): void {
+export function damageBoss(sim: GameSimulation, dmg: number): boolean {
   const b = sim.activeBoss;
-  if (!b || b.actionState === 'enter' || b.sunk > 0.5) return;
+  if (!b || b.actionState === 'enter' || b.sunk > 0.5) return false;
   dmg *= softness(b);
   b.hp -= dmg;
   b.hurtTimer = 0.28;
   fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - b.r * 0.9, `${Math.round(dmg)}`, '#ffcb52', dmg > 60 ? 21 : 16);
   bus.emit('boss:update', { hp: max(0, b.hp), maxHp: b.maxHp, phase: b.phase });
   if (b.hp <= 0) beatBoss(sim, b);
+  return true;
 }

@@ -1,5 +1,7 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Vådaskott": "Negligent discharge",
+  "Håll uppåt och gör två lufttrick. Fånga vapnet och träffa med första salvan före landning.": "Hold up for two air tricks. Catch the gun, then hit with your first volley before landing.",
   "Svinga över ett huvud, släpp när guldringen syns och studsa tillbaka på samma huvud.": "Swing over a head. Release at the gold ring and bounce back onto that same head.",
   "Hoppa upp till {0} ms efter kanten": "Jump up to {0} ms after leaving an edge",
   "Nästa djupbelöning": "Next depth reward",

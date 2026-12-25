@@ -1,3 +1,4 @@
+import { catchHit, catchVolley } from './Stunts';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { tr } from '../../i18n';
 import { FLANK_SHARE, WIRE_SHARE, pistolRounds, plasmaPerShot } from '../../rpg/Salvo';
@@ -103,6 +104,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     sim.gear.shots++;
     p.fireCdTimer = stats.fireInterval;
   }
+  const volley = ring ? undefined : catchVolley(sim);
+  const firstRound = sim.projectiles.length;
   p.weaponRecoil = 1.0;
   coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
   const isCrit = Math.random() < sw.critChance;
@@ -202,7 +205,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         const x2 = x1 + Math.cos(a) * far;
         const y2 = y1 + Math.sin(a) * far;
         sim.beams.push({ x1, y1, x2, y2, color: modById(stats.fit.ammo)?.color ?? '#fde047', life: 0.24, maxLife: 0.24 });
-        damageAlongRay(sim, x1, y1, x2, y2, power, stats.fit.ammo);
+        damageAlongRay(sim, x1, y1, x2, y2, power, stats.fit.ammo, volley);
         if (far < 950) beam(x2, y2, Math.PI - a, bounces - 1, power * (stats.fit.ammo==='mod_wrap' && bounces===turns ? .45 : .8));
       };
       cam.addTrauma(0.38);
@@ -217,6 +220,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       // Slice enemies & erase enemy projectiles in a wide cone.
       for (const e of sim.enemies) {
         if (!e.dead && Math.hypot(e.x - ox, e.y - oy) < reach) {
+          catchHit(sim, volley, e);
           e.hp -= dmg * WIRE_SHARE * softness(e);
           e.hurtTimer = 0.2;
           infect(sim, e, stats.fit.ammo, dmg, e.x, e.y, Math.atan2(e.y - oy, e.x - ox));
@@ -224,7 +228,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         }
       }
       if (sim.activeBoss && Math.hypot(sim.activeBoss.x - ox, sim.activeBoss.y - oy) < reach + 20) {
-        damageBoss(sim, dmg);
+        const boss = sim.activeBoss;
+        if (damageBoss(sim, dmg)) catchHit(sim, volley, boss);
         if (sim.activeBoss) infect(sim, sim.activeBoss, stats.fit.ammo, dmg, sim.activeBoss.x, sim.activeBoss.y, ang);
       }
       sim.projectiles = sim.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > reach);
@@ -238,6 +243,11 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     } else if (sw.weaponKind === 'saw') {
       fireProjectile(sim, mx, my, ang, dmg, 'saw', '#2ef79f', 620, 2);
       flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'saw', '#2ef79f', 560, 1));
+    }
+  }
+  if (volley && sw.weaponKind !== 'railgun' && sw.weaponKind !== 'monowire') {
+    for (let i = firstRound; i < sim.projectiles.length; i++) {
+      if (sim.projectiles[i].fromPlayer) sim.projectiles[i].volley = volley;
     }
   }
   bus.emit('hud:dirty', undefined);
@@ -277,7 +287,7 @@ export function fireProjectile(
   });
 }
 
-export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number, dmg: number, ammo?: ModId): void {
+export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number, dmg: number, ammo?: ModId, volley?: object): void {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const lenSq = dx * dx + dy * dy || 1;
@@ -288,6 +298,7 @@ export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: 
 
   for (const e of sim.enemies) {
     if (!e.dead && distToSeg(e.x, e.y) < e.r + 16) {
+      catchHit(sim, volley, e);
       e.flippedTimer = 2.0; // Pierces right through Beetle/Mech armor
       e.hp -= dmg * softness(e);
       e.hurtTimer = 0.24;
@@ -297,7 +308,8 @@ export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: 
     }
   }
   if (sim.activeBoss && distToSeg(sim.activeBoss.x, sim.activeBoss.y) < sim.activeBoss.r + 18) {
-    damageBoss(sim, dmg);
+    const boss = sim.activeBoss;
+    if (damageBoss(sim, dmg)) catchHit(sim, volley, boss);
     if (sim.activeBoss) infect(sim, sim.activeBoss, ammo, dmg, sim.activeBoss.x, sim.activeBoss.y, Math.atan2(-dy, -dx));
   }
   shootDevicesAlong(sim, x1, y1, x2, y2);

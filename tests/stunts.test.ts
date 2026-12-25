@@ -1,3 +1,5 @@
+import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
+import { updateProjectilesAndPickups } from '../src/game/dive/Projectiles';
 import { vi } from "vitest";
 import { swing } from "../src/game/dive/Rope";
 import { input } from "../src/input/InputManager";
@@ -153,4 +155,49 @@ it('cancels a Yo-yo on a late release, wrong head, short return, hit, landing or
   setup();
   yo.letGo(310,.44);
   expect(yo.bounce(e,205,2)).toBe(false);
+});
+
+function juggle() {
+  Object.assign(sim.player, { x:380,y:380,onGround:false,aimAngle:0 });
+  sim.tricks.ask('grab',1);
+  sim.tricks.update(1.2,false);
+  expect(sim.tricks.ask('grab',1)?.trick.id).toBe('toss');
+  sim.tricks.update(1.2,false);
+  expect(sim.tricks.flight.catchTime).toBe(.65);
+  sim.enemies = [{x:475,y:380,r:23,hp:5000,type:'crawler'} as Enemy];
+}
+
+function advanceShots() {
+  for(let i=0;i<30;i++) updateProjectilesAndPickups(sim,1/120,1/120,sim.stats);
+}
+
+it.each(['pistol','shotgun','railgun','monowire','graviton','saw','smart'] as const)('pays one catch for a complete %s volley', kind => {
+  juggle();
+  const stats = {...sim.stats,sw:{...sim.stats.sw,weaponKind:kind}};
+  fireEquippedCyberWeapon(sim,stats);
+  advanceShots();
+  expect(sim.enemies[0].hp).toBeLessThan(5000);
+  expect(saveStore.data.stunts?.catch).toBe(1);
+  expect(sim.player.mood).toBe('cocky');
+});
+
+it('ignores a prior round and a second trigger pull even when both hit', () => {
+  Object.assign(sim.player, {x:380,y:380,onGround:false,aimAngle:0});
+  fireEquippedCyberWeapon(sim,sim.stats);
+  juggle();
+  sim.player.aimAngle=Math.PI;
+  fireEquippedCyberWeapon(sim,sim.stats);
+  sim.player.aimAngle=0;
+  fireEquippedCyberWeapon(sim,sim.stats);
+  advanceShots();
+  expect(sim.enemies[0].hp).toBeLessThan(5000);
+  expect(saveStore.data.stunts?.catch).toBeUndefined();
+});
+
+it('rejects a catch if the projectile arrives after landing', () => {
+  juggle();
+  fireEquippedCyberWeapon(sim,sim.stats);
+  sim.tricks.endFlight();
+  advanceShots();
+  expect(saveStore.data.stunts?.catch).toBeUndefined();
 });

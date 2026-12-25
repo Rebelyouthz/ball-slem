@@ -1,3 +1,4 @@
+import { eligible } from './Stunts';
 import { post } from './Letters';
 import { beatLift } from './Heartbeat';
 import { sfx } from '../../audio/AudioEngine';
@@ -94,7 +95,12 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   p.wallTouchTimer = Math.max(0, p.wallTouchTimer - dt);
   if (p.mood && (p.moodTimer -= dt) <= 0) p.mood = null;
   sim.tricks.warm(sim.combo);
+  const tossing = sim.tricks.current?.gun === 'toss';
   sim.tricks.update(dt, p.onGround, sim.tricks.current && !p.onGround && !p.grappleActive ? airTime(sim) : Infinity);
+  if (tossing && !sim.tricks.current && sim.tricks.flight.catchTime && eligible(sim)) {
+    fx.spawnShockwave(p.x, p.y, '#70ebff', 35, .18);
+    input.rumble(.09, .16, 40);
+  }
 }
 
 /** Speed sideways, on the ground, in the air and during a dash. */

@@ -3,6 +3,7 @@ import { rpg } from '../../rpg/Progression';
 import type { Moves } from '../../world/Entities';
 
 export interface Projectile extends Moves {
+  volley?: object;
   x: number;
   y: number;
   vx: number;

@@ -178,3 +178,7 @@ Nine cards can now roll a variant. Reinforced membrane heals 5–10 HP per new 1
 ## Yo-yo
 
 Swing above a real enemy. When the gold ring pulses at the turn, let go and steer onto that same head. Vex panics first, then looks smug. A fresh cast, damage, landing or another target clears the attempt. The Archive records each success in regular dives. No targeting assistance or extra damage.
+
+## Negligent discharge
+
+A completed airborne gun toss cues a blue flash and haptic tick. Fire within 0.65 seconds and hit before touching down. Only that volley qualifies. Direct hits with wire or rail, projectiles, clones and ricochets all share one credit. Holograms, blocked pellets and invulnerable bosses do not qualify.

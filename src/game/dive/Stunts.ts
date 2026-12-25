@@ -6,6 +6,7 @@ import type { GameSimulation } from '../GameSimulation';
 export const stunts = [
   { id: 'hats', name: tr`Tre i rad`, goal: tr`Studsa på tre olika huvuden utan markkontakt.`, color: '#55f4bd', mood: 'cheeky' },
   { id: 'wall', name: tr`Vägglus`, goal: tr`Sparka från väggen och landa på ett huvud.`, color: '#7fdcff', mood: 'menace' },
+  { id: 'catch', name: tr`Vådaskott`, goal: tr`Håll uppåt och gör två lufttrick. Fånga vapnet och träffa med första salvan före landning.`, color: '#70ebff', mood: 'cocky' },
   { id: 'yoyo', name: tr`Jojo`, goal: tr`Svinga över ett huvud, släpp när guldringen syns och studsa tillbaka på samma huvud.`, color: '#ffde78', mood: 'smug' },
   { id: 'hook', name: tr`Tandtråd`, goal: tr`Kroka en fiende och studsa på just den.`, color: '#c4f963', mood: 'puffed' },
   { id: 'shave', name: tr`Gratis frisyr`, goal: tr`Dasha nedåt inom en kroppslängd från sågtaket.`, color: '#ffac79', mood: 'wince' },
@@ -50,4 +51,22 @@ export function stompStunts(sim: GameSimulation, target: object, x: number, y: n
   air.wall = air.pulse = false;
   air.hooked = null;
   return { count, fresh, badge };
+}
+
+/** All pellets, ricochets and clones in one trigger pull share one attempt. */
+export function catchVolley(sim: GameSimulation): object | undefined {
+  const air = sim.tricks.flight;
+  if (!air.catchTime || sim.player.onGround || !eligible(sim)) return;
+  air.catchTime = 0;
+  return air.volley = {};
+}
+
+export function catchHit(sim: GameSimulation, volley: object | undefined, target: { x:number; y:number; isHoloDummy?:boolean }): void {
+  if (!volley || target.isHoloDummy || sim.tricks.flight.volley !== volley) return;
+  sim.tricks.flight.volley = undefined;
+  const badge = awardStunt(sim, 'catch', target.x, target.y);
+  if (!badge) return;
+  sim.player.mood = badge.mood;
+  sim.player.moodTimer = .67;
+  fx.spawnText(target.x, target.y - 46, badge.name, badge.color, 16);
 }

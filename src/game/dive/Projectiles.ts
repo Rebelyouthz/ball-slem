@@ -1,3 +1,4 @@
+import { catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -99,6 +100,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         if (!e.dead && Math.hypot(e.x - pj.x, e.y - pj.y) < 190) {
           e.x += (pj.x - e.x) * 4.5 * dt;
           e.y += (pj.y - e.y) * 4.5 * dt;
+          if (pj.volley) catchHit(sim, pj.volley, e);
           e.hp -= pj.dmg * 0.8 * dt;
           if (e.hp <= 0) killEnemy(sim, e, false);
         }
@@ -156,6 +158,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           }
           const wasHighDmg = pj.dmg >= stats.weaponDmg * 1.45;
           const bite = pj.dmg * softness(e);
+          if (pj.volley) catchHit(sim, pj.volley, e);
           e.hp -= bite;
           e.hurtTimer = 0.18;
           if (e.plat) {
@@ -207,7 +210,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         }
       }
       if (!hit && sim.activeBoss && !(pj.shard && pj.last === sim.activeBoss) && Math.hypot(sim.activeBoss.x - pj.x, sim.activeBoss.y - pj.y) < sim.activeBoss.r + pj.r) {
-        damageBoss(sim, pj.dmg);
+        const boss = sim.activeBoss;
+        if (damageBoss(sim, pj.dmg) && pj.volley) catchHit(sim, pj.volley, boss);
         if (pj.kind !== 'graviton' && sim.activeBoss) infect(sim, sim.activeBoss, pj.ammo, pj.dmg, pj.x, pj.y, Math.atan2(-pj.vy, -pj.vx));
         if (pj.kind !== 'graviton') hit = true;
       }
