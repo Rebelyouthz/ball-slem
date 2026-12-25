@@ -113,6 +113,7 @@ export interface SlimeRenderState {
   stanceDir?: number;
   /** The hands are on the landing: 1 reaching up, 2 down for the ground. */
   reaching?: number;
+  farewell?: number;
   /** A wall right beside Vex in the air. */
   touching?: number;
   /** Thrown by the line. */

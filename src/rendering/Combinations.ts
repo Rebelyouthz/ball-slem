@@ -1,3 +1,4 @@
+import { drawHearse } from './Hearse';
 import { drawTrain } from './Spirits';
 import { drawBite } from './Chatterbox';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -7,23 +8,7 @@ export function comboArt(c: CanvasRenderingContext2D, sim: GameSimulation): void
   if (sim.home) return;
   drawTrain(c,sim);
   drawBite(c,sim);
-  const w = sim.wheel;
-  if (w) {
-    c.save();
-    c.translate(w.x, w.y);
-    c.rotate(w.phase);
-    c.fillStyle = '#081619';
-    c.beginPath(); c.arc(0,0,17,0,Math.PI*2); c.fill();
-    for (let i=0;i<8;i++) {
-      c.rotate(Math.PI/4);
-      c.fillStyle = i%2 ? '#ee9441' : '#c7e4f2';
-      c.fillRect(-6,-20,12,8);
-      c.fillStyle = '#364353'; c.fillRect(-5,-17,10,5);
-      c.fillStyle = '#ffcb65'; c.fillRect(-1,-16,2,2);
-    }
-    c.fillStyle = '#ffdb8d'; c.fillRect(-2,-9,4,18); c.fillRect(-7,-5,14,4);
-    c.restore();
-  }
+  drawHearse(c, sim);
   const b = sim.looseHeart;
   if (b) {
     c.save(); c.translate(b.x,b.y); c.rotate(.28*Math.sin(b.age*14));

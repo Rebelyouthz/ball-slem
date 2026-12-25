@@ -38,9 +38,10 @@ export interface HandInput {
   stanceT?: number;
   /** 1 reaching up before the ground, 2 down for it. */
   reaching?: number;
+  farewell?: number;
 }
 
-export type Gesture = 'rest' | 'run' | 'rope' | 'ceiling' | 'plant' | 'wall' | 'tuck' | 'spread' | 'flail' | 'steady' | 'trail' | 'up' | 'out' | 'act' | 'raise' | 'catch';
+export type Gesture = 'wave' | 'rest' | 'run' | 'rope' | 'ceiling' | 'plant' | 'wall' | 'tuck' | 'spread' | 'flail' | 'steady' | 'trail' | 'up' | 'out' | 'act' | 'raise' | 'catch';
 
 /**
  * The free hand. The other one carries the weapon and goes where the aim goes; this one shows what
@@ -87,6 +88,16 @@ export class FreeHand {
 
     const g = (this.gesture = this.choose(s));
     switch (g) {
+      case 'wave': {
+        const swing = Math.sin(s.farewell! * 15);
+        tx = side * (s.r + 6 + swing * 5);
+        ty = -s.r * .85 + Math.abs(swing) * 3;
+        point = -Math.PI / 2 + side * (.18 + .6 * swing);
+        grip = .02;
+        stiff = 1400;
+        soft = 58;
+        break;
+      }
       case 'ceiling':
         tx = side * s.r * 0.72;
         ty = s.ceiling! + 2;
@@ -257,6 +268,7 @@ export class FreeHand {
     if (s.hurtAnim > 0.1) return 'up';
     if (s.wallStick || s.touching) return 'wall';
     if ((s.fear ?? 0) > 0.15) return 'flail';
+    if (s.farewell !== undefined && s.farewell < .85) return 'wave';
     if (s.firing) return 'steady';
     if (!s.onGround) return s.flying ? 'out' : s.vy < -110 ? 'up' : 'out';
     return Math.abs(s.vx) > 55 ? 'run' : 'rest';

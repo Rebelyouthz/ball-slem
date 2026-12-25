@@ -414,3 +414,7 @@ Six cross-system recipes live under Archive → Trophies. The first activation o
 ## Wild Build tracking
 
 One shared card goal powers the Archive, level-up offers and the pause checklist. A recipe also marks species, implants and outpost relics. Verified switching all six builds by touch, replacing a goal with Blood Money, gamepad selection and stop, the Last Will checklist with and without equipment, the urn timer and clearing from pause. Only regular dives get hints.
+
+## Hearse
+
+An eight-piece scrap wheel can bank once in a regular dive. It keeps spinning in flight, rolls on tilted platforms, stamps a wet trail and blooms into a wreath. Vex waves with the spring-driven free hand. The grapple, landing and stunt poses retain priority. Checked a three-target bank in the game renderer, a broken slope, one hit per target, room changes, scroll and cleanup. Daily challenges keep the original trajectory.

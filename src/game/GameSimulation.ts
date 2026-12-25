@@ -13,7 +13,7 @@ import { Hardware } from './dive/Hardware';
 import { Mutations } from './dive/Mutations';
 import type { Sprint } from '../race/Online';
 import { stepSprint } from '../race/Play';
-import { combinations, type Wheel } from './dive/Combinations';
+import { combinations, type Wheel, type Farewell } from './dive/Combinations';
 import { sfx } from '../audio/AudioEngine';
 import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
 import { bus } from '../core/EventBus';
@@ -79,6 +79,7 @@ export class GameSimulation {
   gear = new Hardware();
   mutations = new Mutations();
   wheel: Wheel | null = null;
+  farewell: Farewell | null = null;
   looseHeart: {x:number; y:number; vx:number; vy:number; age:number} | null = null;
   depth = 0;
   /** Where this dive began: the top, or a stop of the lift. */
@@ -348,6 +349,7 @@ export class GameSimulation {
     this.chains = new Chains();
     this.gear = new Hardware();
     this.mutations = new Mutations();
+    this.farewell = null;
     this.wheel = this.looseHeart = null;
     this.depth = 0;
     this.startDepth = 0;
@@ -759,6 +761,7 @@ export class GameSimulation {
     s.trickDir = this.tricks.dir;
     s.stance = p.stance;
     s.stanceT = p.stanceT;
+    s.farewell = this.farewell?.age;
     s.stanceDir = p.stanceDir;
     // Only while it is about the ground: reaching up, or down for the catch.
     s.reaching = p.judge > 0 || (!p.onGround && mustLand(this) && this.hands.up < 1) ? (this.hands.done || p.judge > 0 ? 2 : 1) : 0;
