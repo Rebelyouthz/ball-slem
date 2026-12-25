@@ -1,3 +1,4 @@
+import { sideRecording } from '../../audio/StoryVoices';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -77,7 +78,10 @@ export function homeJump(sim:GameSimulation,h:Home) {
     d.story.decisions![id].progress=path.target;
     delete s.job;
     const pick=path.pick;
-    h.say={overhead:true,who:letters[id].who,text:path.reply,t:0,dur:6};
+    const who = letters[id].who;
+    const clip = sideRecording([who, path.reply]);
+    h.say = { overhead: true, who, text: path.reply, t: 0, dur: Math.max(6, (clip?.seconds ?? 0) + 1) };
+    if (clip) void sfx.speak(clip.name);
     p.mood=pick?'stars':'whee';p.moodTimer=1.6;
     sfx.playSkillUnlock();
     fx.spawnShockwave(p.x,p.y,'#ffda88',128,.36);

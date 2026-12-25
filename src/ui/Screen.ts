@@ -25,6 +25,7 @@ export interface UiHost {
   openHome(): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;
+  playLetter(id: string): void;
   replayStory(index: number, continuous?: boolean):void;
   openSettings(): void;
   /** Closes the current blocking screen and lets the run continue. */

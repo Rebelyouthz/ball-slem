@@ -1,3 +1,5 @@
+import type { Line } from './catalog/Story';
+import type { QuestDef } from './catalog/Quests';
 import { tr } from '../i18n';
 import { saveStore } from './SaveStore';
 import type { Speaker } from './catalog/Story';
@@ -54,6 +56,19 @@ export function chosen(id:string) {
   const d=saveStore.data.story.decisions?.[id];
   const path=d && letters[id]?.options?.[d.pick];
   if (path) return { ...path, pick:d.pick, progress:d.progress, complete:d.progress>=path.target };
+}
+
+// A replay is a snapshot, never a second claim or another chance to pick an ending.
+export function letterLines(q: QuestDef, firstVisit = false): Line[] {
+  const letter = letters[q.id];
+  if (!letter || !q.reply) return [];
+  const lines: Line[] = [[letter.who, q.storyQuote]];
+  if (firstVisit || canAnswer(q.id)) {
+    lines.push(...q.reply, [letter.who, letter.ask]);
+    const path = chosen(q.id);
+    if (!firstVisit && path?.complete) lines.push([letter.who, path.reply]);
+  }
+  return lines;
 }
 
 export function answer(id:string, pick:number):boolean {

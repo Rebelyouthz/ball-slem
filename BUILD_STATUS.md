@@ -140,3 +140,7 @@ Six title interactions combine character performances with spring motion, bounci
 ## Side conversations and the recovery tank
 
 69 new English performances cover all conversations triggered by memories, everyday village chats, the early Overseer encounter and Kaelen's 15 recovery lines. An intentional pause in the sample scene stays silent. The subtitles follow the recording and the village bubble stays up for the full reading. Only the last 12 decoded dialogue clips are retained alongside effects and landing cues.
+
+## Letters from the Rim
+
+The nine English letters now have 54 recordings, including the initial messages, conversations, questions and both possible endings. Use Read aloud on an active quest or Listen to letter on a returned letter. A replay only includes the ending you earned. It cannot change a choice or open a chest. Radio replies use the actual sender's portrait and voice.

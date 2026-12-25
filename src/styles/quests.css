@@ -337,3 +337,13 @@
 .nova-reel img {width:calc((100% - 6px)/3);min-width:0;background:radial-gradient(ellipse at 60% 75%,#654a93,#192246)}
 .nova-reel[data-route="0"] img:nth-child(3){transform:rotate(180deg)}
 .nova-reel img:nth-child(2){transform:scaleX(-1)}
+
+.quest .quest__listen {
+  min-height: 2.8rem;
+  margin: .4rem 0 .55rem;
+  color: var(--ink);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--ink) 14%, #11141b), #0c131d);
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  font-size: .96rem;
+  white-space: normal;
+}

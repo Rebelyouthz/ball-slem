@@ -1,3 +1,4 @@
+import { PEOPLE } from '../rpg/catalog/Story';
 import { grown } from '../rpg/Growth';
 import { H, W, ZONES } from '../core/Constants';
 import { GameEvents } from '../core/EventBus';
@@ -395,7 +396,7 @@ export class Hud {
 
   comms(p: GameEvents['comms:show']): void {
     const img = this.ref.commsImg as HTMLImageElement;
-    img.src = p.avatar === 'VX' ? vexPortrait() : artUrl(p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen');
+    img.src = p.avatar === 'VX' ? vexPortrait() : artUrl(p.who && PEOPLE[p.who].face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen'));
     this.ref.commsName.textContent = p.speaker;
     this.ref.commsText.textContent = p.text;
     this.ref.comms.classList.remove('on');

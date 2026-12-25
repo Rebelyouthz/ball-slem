@@ -1,7 +1,7 @@
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
 import { newSave,saveStore } from '../src/rpg/SaveStore';
-import { advanceLetters,answer,chosen,letters } from '../src/rpg/Letters';
+import { advanceLetters,answer,chosen,letterLines,letters } from '../src/rpg/Letters';
 import { TALES } from '../src/rpg/catalog/Quests';
 import { talkHeld } from '../src/rpg/Story';
 
@@ -36,5 +36,27 @@ for (const pick of [0,1]) it('finishes every route '+pick,()=>{
     const goal=letters[id].options[pick];
     for(let i=0;i<goal.target;i++) advanceLetters(goal.event,()=>{});
     expect(chosen(id)?.complete).toBe(true);
+  }
+});
+
+it('plays only the unlocked parts of a letter and never changes the selected route', () => {
+  for (const q of TALES) {
+    const letter = letters[q.id];
+    const start = [letter.who, q.storyQuote];
+    const ask = [letter.who, letter.ask];
+    expect(letterLines(q)).toEqual([start]);
+    expect(letterLines(q, true)).toEqual([start, ...q.reply!, ask]);
+    for (const pick of [0, 1] as const) {
+      const d = saveStore.data = newSave();
+      d.claimedQuests.push(q.id);
+      d.story.told.push(q.id);
+      expect(answer(q.id, pick)).toBe(true);
+      expect(letterLines(q)).toEqual([start, ...q.reply!, ask]);
+      const path = letter.options[pick];
+      d.story.decisions![q.id].progress = path.target;
+      const snapshot = JSON.stringify(d);
+      expect(letterLines(q)).toEqual([start, ...q.reply!, ask, [letter.who, path.reply]]);
+      expect(JSON.stringify(d)).toBe(snapshot);
+    }
   }
 });

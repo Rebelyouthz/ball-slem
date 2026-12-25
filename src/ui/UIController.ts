@@ -1,6 +1,7 @@
+import { TALES } from '../rpg/catalog/Quests';
 import { replayLines, sideRecording } from '../audio/StoryVoices';
 import { countGoal } from '../rpg/Profile';
-import { answer, letters } from '../rpg/Letters';
+import { answer, canAnswer, letterLines, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
 import type { Sprint } from '../race/Online';
 import { sfx } from '../audio/AudioEngine';
@@ -167,9 +168,12 @@ export class UIController implements UiHost {
     bus.on('slimeware:updated', () => this.hud.sync());
     bus.on('comms:show', (p) => {
       if(p.tip && (this.hud.onAir || this.isScreenOpen()))return;
-      this.hud.comms(p);
+      const clip = p.who && sideRecording([p.who, p.text]);
+      this.hud.comms(clip ? { ...p, dur: Math.max(p.dur ?? 5, clip.seconds + 1) } : p);
       if(p.tip){sfx.landingFeedback(p.tip);return;}
-      sfx.playVoiceComms(p.tone ?? 'kaelen');
+      if (clip) {
+        if (!this.isScreenOpen()) void sfx.speak(clip.name);
+      } else sfx.playVoiceComms(p.tone ?? 'kaelen');
     });
     bus.on('boss:spawn', (p) => this.hud.showBoss(p, this.sim.activeBoss?.tier ?? 0));
     bus.on('boss:update', (p) => this.hud.updateBoss(p));
@@ -515,6 +519,23 @@ export class UIController implements UiHost {
     else if (wayOut(sim)) callOut(sim);
   }
 
+  playLetter(id: string): void {
+    if (this.current !== this.lab) return;
+    const quest = TALES.find(q => q.id === id);
+    if (!quest || (!canAnswer(id) && !storyRewards.getActiveSideQuests().includes(quest))) return;
+    const lines = letterLines(quest);
+    if (!lines.length) return;
+    sfx.init();
+    this.openTalk({
+      lines, continuous: lines.length > 1,
+      done: () => {
+        this.openLab('story');
+        this.nav.enter(this.lab.el, 'play-' + id);
+        this.nav.focused?.scrollIntoView({ block: 'nearest' });
+      },
+    });
+  }
+
   replayStory(index: number, continuous = false): void {
     if (this.current !== this.codex) return;
     const lines = replayLines(index, saveStore.data.story, continuous);
@@ -555,9 +576,10 @@ export class UIController implements UiHost {
       if (house) this.toasts.push({ title: tr`${buildingDef(house).name} går att bygga`, body: tr`Tomten är klar i Randen.`, art: `bld_${house}`, color: buildingDef(house).color, seconds: 4.4 });
     };
     const letter = letters[talk.id];
-    if (letter) {
+    const quest = TALES.find(q => q.id === talk.id);
+    if (letter && quest) {
       this.openTalk({
-        lines: [...talk.lines,[letter.who,letter.ask]],
+        lines: letterLines(quest, true),
         done,
         answers: letter.options.map((option,i)=>({label:option.label, pick:()=>{
           if (!answer(talk.id,i)) return;

@@ -5,7 +5,7 @@ import { nextFilm, scripts, requestFilm } from '../../../rpg/Nova';
 import { filmPortrait } from '../../Portraits';
 import { day, goals, swapGoal } from '../../../rpg/Profile';
 import { answer, canAnswer, chosen, letters } from '../../../rpg/Letters';
-import { tr } from '../../../i18n';
+import { lang, tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
 import { buildingDef } from '../../../rpg/Settlement';
@@ -70,6 +70,14 @@ export class QuestsView extends LabView {
     return `<li class="${state}"${i === done ? ' aria-current="step"' : ''}>${picture}<span><b>${i > done ? tr`Okänt` : s.title}</b><small class="num">${num(s.depth)} m</small></span>${i < done ? icon('check') : ''}</li>`;
   }
 
+  private listen(q: QuestDef, full: boolean): string {
+    if (lang !== 'en' || !q.reply || !letters[q.id]) return '';
+    const actor = PEOPLE[letters[q.id].who];
+    return `<button type="button" class="btn quest__listen" style="--ink:${actor.color}" data-nav="play-${q.id}" data-act="play-letter" data-arg="${q.id}">
+      ${icon('sound')} ${full ? tr`Lyssna på brevet` : tr`Läs upp`}
+    </button>`;
+  }
+
   private quest(q: QuestDef, main: boolean): string {
     const value = Math.min(q.target, storyRewards.getMetricValue(q.metric));
     const ready = storyRewards.isQuestReadyToClaim(q);
@@ -78,6 +86,7 @@ export class QuestsView extends LabView {
       <div>
         <h4>${q.title}</h4>
         <p>${q.objectiveText}</p>
+        ${this.listen(q, false)}
         ${(main || q.reply) && q.storyQuote ? `<blockquote>${q.storyQuote}</blockquote>` : ''}
         ${
           ready
@@ -121,6 +130,7 @@ export class QuestsView extends LabView {
         const path=chosen(q.id), letter=letters[q.id], who=PEOPLE[letter.who];
         return `<article class="quest plate letter">${art(who.face)}<div>
           <h4>${q.title} · ${who.name}</h4>
+          ${this.listen(q, true)}
           <p>${path?.complete ? path.reply : letter.ask}</p>
           ${path ? `<b style="color:${who.color}">${path.label} · ${path.complete?tr`Färdigt`:path.progress+'/'+path.target}</b>
             ${path.complete?'':`<p>${path.goal}</p>${meter(path.progress/path.target)}`}` : ''}
@@ -141,6 +151,7 @@ export class QuestsView extends LabView {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'play-letter') return this.host.playLetter(arg);
     if (act==='village' && isJob(arg)) {
       schedule(arg);
       this.refresh();

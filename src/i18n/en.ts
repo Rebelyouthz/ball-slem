@@ -1,5 +1,7 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Lyssna på brevet": "Listen to letter",
+  "Läs upp": "Read aloud",
   "Oskyldig tills upplöst": "Innocent until dissolved",
   "Lunch på återbesök": "Lunch strikes back",
   "Såg du sågen?": "Saw that coming",
@@ -387,7 +389,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Jag fick hem dig i tre kuvert. Det fjärde blinkar fortfarande.": "You came home in three envelopes. The fourth is still blinking.",
   "I kväll får du leva. Jag har bakat en tårta som darrar när den ser dig.": "Tonight you get to live. I baked a cake that trembles when it sees you.",
   "Jag har övat på att dö. Det brukar gå hem.": "I’ve been practising dying. It usually kills.",
-  "Rost hänger upp lampor i hela byn. Du står för underhållningen.": "Rost is stringing lights all over town. You’re the entertainment.",
+  "Rost hänger upp lampor i hela byn. Du står för underhållningen.": "Rust has strung lights all over town. Guess who’s tonight’s entertainment?",
   "Gör 24 olika trick": "Perform 24 distinct tricks",
   "Ljusfesten": "The lantern feast",
   "Vi spelar in något nytt ovanpå. Säg ”välkommen hem”.": "Let’s tape over it. Say “welcome home”.",

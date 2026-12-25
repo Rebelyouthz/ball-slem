@@ -25,7 +25,7 @@ export interface RewardShowcasePayload {
 
 export interface GameEvents {
   'hud:dirty': void;
-  'comms:show': { tip?: import('../audio/Lines').Tip; speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };
+  'comms:show': { who?: import('../rpg/catalog/Story').Speaker; tip?: import('../audio/Lines').Tip; speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };
   'screen:changed': { top: string | null };
   'slimeware:updated': void;
   'combat:milestone': { combo: number; label: string; color: string };

@@ -1,5 +1,7 @@
 import '../tools/balance/browser';
 import '../src/rpg/SaveStore';
+import { TALES } from '../src/rpg/catalog/Quests';
+import { letters } from '../src/rpg/Letters';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { recording } from '../src/audio/StoryVoices';
@@ -38,4 +40,14 @@ it('ships unique English performances with complete word timings', () => {
     expect(marks[0]).toBe(0);
     expect(marks.every((t, i) => t < 1000 && (!i || t >= marks[i-1]))).toBe(true);
   });
+});
+
+it('voices each letter, its conversation, question and both possible endings', () => {
+  for (const q of TALES) {
+    const {who, ask, options} = letters[q.id];
+    for (const text of [q.storyQuote, ask, ...options.map(o => o.reply)]) {
+      expect(recording([who, text]), text).toBeTruthy();
+    }
+    for (const line of q.reply!) expect(recording(line), line[1]).toBeTruthy();
+  }
 });

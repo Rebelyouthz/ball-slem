@@ -137,5 +137,5 @@ export const foundLines = (id: string): readonly Line[] => (id === 'not-yet' ? N
 
 /** Tells about something over the radio while the dive goes on. */
 export function radio(who: Speaker, text: string, dur = 5): void {
-  bus.emit('comms:show', { speaker: PEOPLE[who].name, avatar: who === 'overseer' ? 'AI' : who === 'vex' ? 'VX' : 'DK', text, dur, tone: who === 'overseer' ? 'overseer' : who === 'vex' ? 'vex' : 'kaelen' });
+  bus.emit('comms:show', { who, speaker: PEOPLE[who].name, avatar: who === 'overseer' ? 'AI' : who === 'vex' ? 'VX' : 'DK', text, dur, tone: who === 'overseer' ? 'overseer' : who === 'vex' ? 'vex' : 'kaelen' });
 }

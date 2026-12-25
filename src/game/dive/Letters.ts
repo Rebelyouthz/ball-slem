@@ -18,7 +18,7 @@ export function post(sim:GameSimulation, event:Parameters<typeof advanceLetters>
   }
   advanceLetters(event,(id,path)=>{
     const from = PEOPLE[letters[id].who];
-    bus.emit('comms:show',{speaker:from.name, avatar:from.name.slice(0,2), text:path.reply, dur:6});
+    bus.emit('comms:show',{who:letters[id].who, speaker:from.name, avatar:from.name.slice(0,2), text:path.reply, dur:6});
     sim.mail = tr`Nytt brev i Uppdrag`;
   });
 }
