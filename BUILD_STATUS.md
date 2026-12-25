@@ -350,3 +350,7 @@ The expandable profile row uses the same sources as the Archive. It distinguishe
 ## Three animated portrait frames
 
 Card pair discoveries unlock a dripping acid frame, chomping shark teeth or a beating stitched heart. The frames follow the player's pose and helmet and support reduced motion. Tested locking, switching, saving and removal, a reload into the pause report, all four viewport sizes and the swimming tooth accessory.
+
+## The last look
+
+The existing 1.45-second death sequence now samples actual slime thickness and platform tilt, with a damped bounce, an elastic strand that snaps into beads, eye contact and distinct ghost reactions to saws and falls. Verified with fixed-step collision tests and in-engine captures of all three endings.

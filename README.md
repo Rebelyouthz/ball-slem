@@ -201,3 +201,7 @@ Open the profile row on pause or at the end of a regular dive. It shows where ne
 ### Profile frames
 
 Find **Profile frames** under **The Archive → Trophies**. Earn Acid Rain, Loan Shark and Heart Stitch by landing a hit or completing a repair with the corresponding card pair. Previously discovered pairs count. Preview all three with your current pose and helmet, then equip one for the Archive and regular dive reports. Choose Classic to remove it.
+
+### The last look
+
+After Vex bursts, watch the two eyes break their slime thread, bump together and bounce on the gel left on a ledge. A thick coating cushions each impact. The ghost has its own problems with the floor and the saws.

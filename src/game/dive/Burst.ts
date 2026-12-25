@@ -1,3 +1,5 @@
+import { sheetOffset, sheetY, slime } from '../../core/SlimeDrops';
+import type { Platform } from '../../world/Entities';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -13,6 +15,7 @@ export interface Burst {
   /** Seconds since it burst. */
   t: number;
   eyes: Eye[];
+  snapped?: number;
   cause: 'saw' | 'pancake' | 'pop';
   x: number;
   y: number;
@@ -24,6 +27,8 @@ export interface Eye {
   vy: number;
   roll: number;
   still: boolean;
+  squash?: number;
+  rest?: Platform;
 }
 
 /** Seconds until the report. Long enough to be seen, short enough to try again. */
@@ -65,7 +70,7 @@ export function updateBurst(sim: GameSimulation, dt: number): void {
   b.t += dt;
   // Slow at first, so there is time to see it happen.
   const step = dt * (b.t < 0.32 ? 0.4 : 1);
-  for (const e of b.eyes) roll(sim, e, step);
+  stepEyes(b,sim.platforms,step);
   if (before < 0.62 && b.t >= 0.62) sfx.playSquish(1.9, 0.07, b.eyes[0].x);
   fx.update(step, sim.platforms, spill);
   updateSlime(sim, step);
@@ -74,29 +79,103 @@ export function updateBurst(sim: GameSimulation, dt: number): void {
   if (before < LAST_LOOK && b.t >= LAST_LOOK) bus.emit('screen:changed', { top: 'gameover' });
 }
 
-function roll(sim: GameSimulation, e: Eye, dt: number): void {
-  if (e.still) return;
-  const was = e.y;
-  e.vy += 1250 * dt;
-  e.x += e.vx * dt;
-  e.y += e.vy * dt;
-  e.roll += (e.vx / EYE_R) * dt;
-  if (e.x < SHAFT_L + EYE_R || e.x > SHAFT_R - EYE_R) {
-    e.x = Math.max(SHAFT_L + EYE_R, Math.min(SHAFT_R - EYE_R, e.x));
-    e.vx *= -0.5;
-  }
-  if (e.vy <= 0) return;
-  for (const pl of sim.platforms) {
-    // They float on the slime rather than sink into it.
-    const top = pl.y - EYE_R - (pl.sheet ? 8 : 0);
-    if (pl.broken || was > top + 2 || e.y < top || e.x < pl.x || e.x > pl.x + pl.w) continue;
-    e.y = top;
-    e.vx *= 0.6;
-    if (e.vy < 120) {
-      e.still = true;
-      e.roll = 0;
+/** The bridge between the two eyes thins as they separate, then beads up and tears once. */
+export function stepEyes(b:Burst, platforms:readonly Platform[], dt:number) {
+  const [a,z]=b.eyes;
+  for (const eye of b.eyes) roll(eye,platforms,dt);
+  const dx=z.x-a.x,dy=z.y-a.y;
+  const length=Math.hypot(dx,dy);
+  if (b.snapped===undefined) {
+    if (length>85 || b.t>.43) {
+      b.snapped=b.t;
+      const x=(a.x+z.x)/2;
+      for (let i=0;i<5;i++) {
+        const f=.28+.11*i;
+        slime.spawn(a.x+dx*f,a.y+dy*f+7, (f-.5)*270, (a.vy+z.vy)*.32-54+22*i, i===2 ? 3.8 : 2);
+      }
+      sfx.playSquish(1.34,.1,x);
+    } else if (length>38) {
+      const tug=(length-38)*12*dt/length;
+      if (!a.still) {a.vx+=dx*tug; a.vy+=dy*tug;}
+      if (!z.still) {z.vx-=dx*tug; z.vy-=dy*tug;}
     }
-    e.vy *= -0.42;
-    return;
+  }
+  // Exchange the closing velocity on a bump. Resting eyes can nudge apart on a ledge.
+  if (length>=EYE_R*2 || length<.001) return;
+  const nx=dx/length,ny=dy/length;
+  const close=(a.vx-z.vx)*nx+(a.vy-z.vy)*ny;
+  if (close>0) {
+    const impulse=.72*close;
+    a.vx-=nx*impulse; z.vx+=nx*impulse;
+    a.vy-=ny*impulse; z.vy+=ny*impulse;
+    if (close>110) sfx.playSquish(1.65,.11,a.x);
+  }
+  const push=(2*EYE_R-length)/2;
+  for(const eye of b.eyes) {
+    const dir=eye===a?-1:1;
+    eye.x=Math.max(SHAFT_L+EYE_R,Math.min(SHAFT_R-EYE_R,eye.x+dir*push*nx));
+    if (!eye.still) eye.y+=dir*push*ny;
+  }
+}
+
+function thickness(pl:Platform,rx:number) {
+  const s=pl.sheet;
+  if (!s?.n) return 0;
+  const cell=Math.max(0,Math.min(s.n-1,Math.floor(rx*s.n/pl.w)));
+  return Math.min(10,s.height[cell]*.72);
+}
+
+function roll(e:Eye, platforms:readonly Platform[], dt:number) {
+  e.squash=Math.max(0,(e.squash??0)-dt*6);
+  if (e.still && e.rest) {
+    const pl=e.rest;
+    const rx=sheetOffset(pl,e.x);
+    if (!pl.broken && rx>=0 && rx<=pl.w && platforms.includes(pl)) {
+      e.y=sheetY(pl,rx)-EYE_R-thickness(pl,rx);
+      return;
+    }
+    e.rest=undefined;
+    e.still=false;
+  }
+  const was=e.y;
+  e.vy+=1250*dt;
+  e.x+=e.vx*dt;
+  e.y+=e.vy*dt;
+  e.roll+=e.vx*dt/EYE_R;
+  if (e.x<SHAFT_L+EYE_R || e.x>SHAFT_R-EYE_R) {
+    e.x=Math.max(SHAFT_L+EYE_R,Math.min(SHAFT_R-EYE_R,e.x));
+    e.vx*=-.5;
+  }
+  if (e.vy<=0) return;
+  let hit:Platform|undefined, surface=Infinity, wet=0;
+  for (const pl of platforms) {
+    if (pl.broken) continue;
+    const rx=sheetOffset(pl,e.x);
+    if (rx<0 || rx>pl.w) continue;
+    const film=thickness(pl,rx);
+    const top=sheetY(pl,rx)-EYE_R-film;
+    if (was>top+2+film || e.y<top || top>=surface) continue;
+    hit=pl; surface=top; wet=film;
+  }
+  if (!hit) return;
+  e.y=surface;
+  const angle=hit.angle||0;
+  const sin=Math.sin(angle), cos=Math.cos(angle);
+  const inward=Math.max(0,e.vy*cos-e.vx*sin);
+  const slide=(e.vx*cos+e.vy*sin)*(wet>1 ? .35 : .64);
+  const bounce=inward*(.42-.025*wet);
+  e.vx=slide*cos+bounce*sin;
+  e.vy=slide*sin-bounce*cos;
+  if (inward>110) {
+    e.squash=Math.min(.87,inward/530);
+    sfx.playSquish(wet>1 ? .73 : 1.18,.12,e.x);
+    for(const dir of [-1,1]) {
+      slime.spawn(e.x+dir*6,surface+3,dir*(44+.11*inward),-Math.min(155,inward*.28),wet>1 ? 3.5 : 2.3);
+    }
+  }
+  if (bounce<52 && Math.abs(slide)<68) {
+    e.still=true;
+    e.rest=hit;
+    e.vx=e.vy=e.roll=0;
   }
 }
