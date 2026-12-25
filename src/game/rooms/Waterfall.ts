@@ -66,7 +66,7 @@ export function updateFalls(sim: GameSimulation, dt: number): void {
     }
     if (!f.ridden) {
       f.ridden = true;
-      sfx.playNoise(0.4, 1100, 0.2, 'bandpass', p.x);
+      sfx.playCascade(p.x);
       fx.spawnParticles(p.x, p.y, 16, '#cfeaff', 240, 3.4, 500, false, null, Math.PI * 2);
       feel(sim, 'whee', 0.9);
     }

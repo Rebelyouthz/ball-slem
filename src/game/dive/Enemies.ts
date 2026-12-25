@@ -135,11 +135,12 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         e.telegraphTimer -= wDt;
         if (e.telegraphTimer <= 0) {
           e.stateTimer = 0.8;
-          if (dist < 420) sfx.playNoise(0.16, 3800, 0.12, 'highpass', e.x);
+          sfx.playJelly(e.x, false, dist);
         }
       } else if ((e.attackTimer -= wDt) <= 0) {
         e.attackTimer = 1.5;
         e.telegraphTimer = 0.45;
+        sfx.playJelly(e.x, true, dist);
       }
     } else if (e.type === 'prism') {
       // Prism-Sniper: floats & fires fast laser orbs.

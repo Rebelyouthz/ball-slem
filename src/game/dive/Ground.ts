@@ -62,8 +62,8 @@ export function updatePatch(sim: GameSimulation, pl: Platform, dt: number): void
   const now = spikeRise(patch);
   if (now <= before || Math.abs(pl.y - sim.player.y) > 260) return;
   const x = pl.x + pl.w / 2;
-  if (before <= 0.05) sfx.playNoise(0.07, 2600, 0.06, 'bandpass', x);
-  else if (before < 0.3) sfx.playNoise(0.1, 4200, 0.13, 'highpass', x);
+  if (before < 0.26 && now >= 0.26) sfx.playSpikes(x, true);
+  if (before <= 0.8 && now > 0.8) sfx.playSpikes(x, false);
 }
 
 /** Vex wades: slower in every way, but the water takes any fall and cools the implants. */
@@ -76,7 +76,7 @@ export function wade(sim: GameSimulation, dt: number): void {
     const top = pl.y - WATER;
     if (!p.wet) {
       const hard = Math.min(1, Math.abs(p.vy) / 700);
-      sfx.playNoise(0.24, 900, 0.1 + hard * 0.2, 'bandpass', p.x);
+      sfx.playWater(p.x, p.vy);
       sfx.playSquish(1.5, 0.08 + hard * 0.1, p.x);
       fx.spawnParticles(p.x, top, 8 + Math.round(hard * 16), '#a5e8ff', 150 + hard * 190, 3.4, 620, false, -Math.PI / 2, 1.5);
       fx.spawnShockwave(p.x, top, '#7dd3fc', 46 + hard * 34, 0.24);

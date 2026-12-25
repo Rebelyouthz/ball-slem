@@ -128,3 +128,7 @@ All 95 lines of the main campaign now have English performances, with 29 scenes 
 ## Chapter playback
 
 The Archive groups recorded scenes by chapter, with character portraits and a control for playing unlocked scenes in sequence. Auto follows the audio clock and allows reading time for missing or muted lines. The toggle affects replay only. Switching from touch to controller no longer restarts a line.
+
+## Warning sounds and reactions
+
+The mixer has 84 original effect takes. Spikes click when armed and strike at the damaging threshold. Jellyfish signal their charge 450 ms before discharge at normal speed. The Heart, pools, waterfall curtains and bursting gel each have dedicated recordings. The mixer reserves space for warning cues in busy fights. Vex can snore, snicker, squeal, belch, blow a kiss or make a dazed grunt. These clips use the voice slider.

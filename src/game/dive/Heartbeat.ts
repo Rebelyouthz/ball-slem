@@ -23,7 +23,7 @@ export function pulseOf(sim: GameSimulation): number {
 
 export function updateHeartbeat(sim: GameSimulation, dt: number): void {
   if (!beats(sim) || (sim.side?.scene?.clock ?? sim.time) % BEAT >= dt) return;
-  sfx.playNoise(0.2, 90, 0.34, 'lowpass');
+  sfx.playPulse();
   if (!sim.facingBoss) cam.kickZoom(1.012);
 }
 

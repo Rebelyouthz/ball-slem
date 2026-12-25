@@ -5,16 +5,18 @@ import { W } from '../core/Constants';
 
 import type { Mood } from '../rendering/vex/Face';
 
-const effects = ['button','jump','land','drip','wall','tear','coin','pistol','danger','dash','splash','ouch','flip','burst','death','saw','card','metal','glass','shotgun','rail','wood','radio','warn','chest','giggle','strain','lick','wow'] as const;
+export const effects = ['button','jump','land','drip','wall','tear','coin','pistol','danger','dash','splash','ouch','flip','burst','death','saw','card','metal','glass','shotgun','rail','wood','radio','warn','chest','giggle','strain','lick','wow',
+  'pulse','prick','skewer','charge','arc','plunge','cascade','gib',
+  'smooch','belch','snore','snicker','whimper','dazed'] as const;
 type Sound = typeof effects[number];
 const reactions: Record<Mood, Sound | null> = {
   calm:null, menace:'strain', content:'lick', happy:'giggle', joy:'flip', whee:'flip', stars:'wow',
   triumph:'flip', cocky:'giggle', cool:'lick', fierce:'strain', aim:null, focus:null, grit:'strain',
-  strain:'strain', wow:'wow', falling:'wow', scared:'ouch', hurt:'ouch', dizzy:'ouch', weary:'strain',
-  sick:'lick', curious:'wow', yawn:'strain', sleepy:null, doze:null, whistle:'flip', proud:'giggle',
-  cheeky:'giggle', evil:'giggle', crosseyed:'wow', love:'wow', rich:'giggle', rush:'flip', puffed:'strain',
-  shiver:'strain', angry:'strain', shock:'ouch', sob:'ouch', dazed:'wow', wince:'ouch', phew:'strain',
-  smug:'giggle', starry:'wow', goofy:'giggle', bliss:'lick', yum:'lick',
+  strain:'strain', wow:'wow', falling:'wow', scared:'whimper', hurt:'ouch', dizzy:'dazed', weary:'strain',
+  sick:'belch', curious:'wow', yawn:'strain', sleepy:'snore', doze:'snore', whistle:'flip', proud:'giggle',
+  cheeky:'giggle', evil:'snicker', crosseyed:'dazed', love:'smooch', rich:'giggle', rush:'flip', puffed:'strain',
+  shiver:'strain', angry:'strain', shock:'ouch', sob:'ouch', dazed:'dazed', wince:'ouch', phew:'strain',
+  smug:'snicker', starry:'wow', goofy:'giggle', bliss:'lick', yum:'lick',
 };
 const names = Object.keys(reactions);
 
@@ -314,13 +316,30 @@ export class AudioEngine {
 
   playDeath(x:number):void {
     this.hit('death',x,1,.95,.6,this.voiceBus);
-    this.hit('burst',x,.82);
+    this.hit('burst',x,.72);
+    this.hit('gib',x,.58,.97,.2,this.impactBus);
     this.duckMusic(.15,.7);
   }
   playStick(x:number):void { this.hit('wall',x,.8); }
   playTear(x:number):void { this.hit('tear',x,.77); }
-  playNoise(dur:number, freq:number, vol:number, type:BiquadFilterType='lowpass', x=W/2, impact=false):void {
-    this.hit(freq<120?'land':type==='highpass'?'dash':dur>.22?'splash':'tear',x,vol*1.65,freq<120?.58:1,.1,impact?this.impactBus:this.sfxBus);
+  // Keep the reserved impact channels for timing cues when the ordinary effects pool is busy.
+  playPulse(): void {
+    this.hit('pulse', W/2, .75, 1, .32, this.impactBus);
+  }
+  playSpikes(x: number, armed: boolean): void {
+    this.hit(armed ? 'prick' : 'skewer', x, armed ? .53 : .42, 1, .09, this.impactBus);
+  }
+  playJelly(x: number, charging: boolean, distance: number): void {
+    if (distance >= 420) return;
+    const gain = .55 - .34 * (distance / 420);
+    this.hit(charging ? 'charge' : 'arc', x, gain, 1, .11, this.impactBus);
+  }
+  playWater(x: number, speed: number): void {
+    const hard = Math.min(1, Math.abs(speed) / 700);
+    this.hit('plunge', x, .26 + hard * .5, 1.28 - hard * .42, .16);
+  }
+  playCascade(x: number): void {
+    this.hit('cascade', x, .45, .94, .22);
   }
   playSquish(pitch=1,vol=.2,x=W/2):void {
     this.hit(vol<.08?'drip':pitch<.82?'splash':'land',x,vol*2.35,.67+pitch*.33,vol<.08?.19:.075);
