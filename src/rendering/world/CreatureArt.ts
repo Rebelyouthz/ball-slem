@@ -1,3 +1,4 @@
+import { finishArt } from './FinisherArt';
 import type { Enemy } from '../../world/Entities';
 import { flicker } from '../GlowSprites';
 import { drawBossPortrait } from './BossArt';
@@ -55,6 +56,11 @@ export class CreatureArt {
     ctx.translate(e.x, e.y);
     if (e.dead) {
       const t = 1 - e.deadTimer / DYING;
+      if(e.finish){
+        finishArt(ctx,e,Math.max(0,Math.min(1,t)),()=>this.paint(ctx,e,time,vexX,rest));
+        ctx.restore();
+        return;
+      }
       ctx.globalAlpha = Math.max(0, 1 - t * t);
       ctx.rotate(Math.sign(e.vx || 1) * t * 4.2);
       // Flat right after the blow, then back into shape on the way down.
@@ -65,6 +71,16 @@ export class CreatureArt {
       ctx.scale(1 + ring, 1 - ring);
     }
 
+    this.paint(ctx,e,time,vexX,rest,tint);
+    ctx.restore();
+    if (e.elite === 'shielded' && !e.dead) {
+      ctx.translate(e.x, e.y);
+      this.bubble(ctx, e, time);
+      ctx.translate(-e.x, -e.y);
+    }
+  }
+
+  private paint(ctx:Ctx,e:Enemy,time:number,vexX:number,rest:Rest,tint?:string) {
     const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret' || e.type === 'puff' || e.type === 'thorn';
     const looks = e.type === 'mimic' || e.type === 'leech';
     const dir = looks ? (vexX < e.x ? -1 : 1) : walks ? (e.vx < 0 ? -1 : 1) : 1;
@@ -160,12 +176,6 @@ export class CreatureArt {
         part(ctx, `en_${e.type}`, rest.size, 0.5, 1, tint);
         break;
       }
-    }
-    ctx.restore();
-    if (e.elite === 'shielded' && !e.dead) {
-      ctx.translate(e.x, e.y);
-      this.bubble(ctx, e, time);
-      ctx.translate(-e.x, -e.y);
     }
   }
 

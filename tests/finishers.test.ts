@@ -1,0 +1,49 @@
+import { wipeDisk } from '../tools/balance/browser';
+import { beforeEach,expect,it } from 'vitest';
+import { GameSimulation } from '../src/game/GameSimulation';
+import { newSave,saveStore } from '../src/rpg/SaveStore';
+import { slimeware } from '../src/slimeware/SlimewareSystem';
+import { finishEnemy,updateEnemiesAndBoss } from '../src/game/dive/Enemies';
+import type { Enemy } from '../src/world/Entities';
+
+let sim:GameSimulation;
+let target:Enemy;
+const dt=1/120;
+beforeEach(()=>{
+  wipeDisk();
+  saveStore.data=newSave();
+  slimeware.loadPersistentState(saveStore.data);
+  sim=new GameSimulation();
+  sim.startRun('finale');
+  target={type:'crawler',x:500,y:400,baseY:400,vx:0,vy:0,r:20,hp:1,maxHp:1,plat:null,elite:'none',
+    attackTimer:1,stateTimer:0,telegraphTimer:0,flippedTimer:0,hurtTimer:0,deadTimer:0,
+    latched:false,hijacked:false,dead:false};
+  sim.enemies=[target];
+  Object.assign(sim.player,{x:500,y:370,vy:450});
+});
+
+it.each(['saw','press','bite','normal'] as const)('uses the lethal contact for %s and awards the kill only once',kind=>{
+  const stats={...sim.stats,sw:{...sim.stats.sw}};
+  if(kind==='saw')stats.sw.weaponKind='saw';
+  if(kind==='press')sim.player.meteorSlamActive=true;
+  if(kind==='bite')sim.player.jumpBuffer=.13;
+  target.hp=.01;
+  updateEnemiesAndBoss(sim,dt,dt,stats);
+  expect(target.dead).toBe(true);
+  expect(target.finish?.kind??'normal').toBe(kind);
+  expect(target.deadTimer).toBe(.55);
+  const score=sim.score;
+  finishEnemy(sim,target,true,'saw');
+  expect(target.finish?.kind??'normal').toBe(kind);
+  expect(sim.kills).toBe(1);
+  expect(sim.score).toBe(score);
+  for(let i=0;i<70;i++)updateEnemiesAndBoss(sim,dt,dt,stats);
+  expect(sim.enemies).not.toContain(target);
+});
+it('keeps the practice dummy intact',()=>{
+  target.isHoloDummy=true;
+  finishEnemy(sim,target,true,'press');
+  expect(target.finish).toBeUndefined();
+  expect(target.dead).toBe(false);
+  expect(sim.kills).toBe(0);
+});

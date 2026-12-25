@@ -22,7 +22,7 @@ import { meetCeiling } from './Cling';
 import { damagePlayer } from './Damage';
 import { BRIDGE_DECK } from './Deck';
 import { addWallDecal } from './Decals';
-import { killEnemy } from './Enemies';
+import { finishEnemy } from './Enemies';
 import { strike, touchDown } from './Falls';
 import { feelGround } from './Ground';
 import { findFooting, impactOf, shiftTo } from './Motion';
@@ -192,7 +192,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                   e.flippedTimer = 3.8;
                   e.vy = -190;
                   e.hp -= stats.stompDmg * stompMul + acid;
-                  if (e.hp <= 0) killEnemy(sim, e, true);
+                  if (e.hp <= 0) finishEnemy(sim,e,true,'press');
                 }
               }
               for (const pr of sim.worldProps) {

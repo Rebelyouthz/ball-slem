@@ -41,7 +41,12 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
     if (e.hurtTimer > 0) e.hurtTimer -= dt;
     if (e.flippedTimer > 0) e.flippedTimer -= wDt;
     if (e.dead) {
+      const before=e.deadTimer;
       e.deadTimer -= dt;
+      if(e.finish){
+        if(e.finish.kind==='press' && before>.2475 && e.deadTimer<=.2475) sfx.playSquish(.7,.12,e.x);
+        if(e.finish.kind==='bite' && before>.38 && e.deadTimer<=.38) sfx.playArmorClang(e.x);
+      }
       e.vy += 1150 * dt;
       e.x += e.vx * 0.5 * dt;
       e.y += e.vy * dt;
@@ -204,7 +209,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       e.hp -= stats.weaponDmg * (sim.chains.blade?1.6:2.4) * dt;
       e.hurtTimer = 0.1;
       if (e.hp <= 0) {
-        killEnemy(sim, e, false);
+        finishEnemy(sim,e,false,'saw');
         continue;
       }
     }
@@ -265,6 +270,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       if (isStomp) {
         sim.gear.stunt(sim,e);
         const slam = p.meteorSlamActive;
+        const incoming=Math.hypot(p.vx,p.vy);
         shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
         const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: sim.mutations.follow(sim,e) * (e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1) });
         const timedFlip = hit.grade >= 2;
@@ -301,7 +307,11 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
             }
           }
         }
-        if (e.hp <= 0) killEnemy(sim, e, timedFlip);
+        if (e.hp <= 0) {
+          const finish=slam?'press':isDashKill && isRazorCut?'saw':timedFlip?'bite':null;
+          if(finish) finishEnemy(sim,e,timedFlip,finish,incoming);
+          else killEnemy(sim,e,timedFlip);
+        }
       } else {
         if (e.elite === 'vampiric') e.hp = Math.min(e.maxHp, e.hp + 25);
         const diff = storyRewards.getDifficulty();
@@ -316,6 +326,15 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 
   updateFight(sim, dt, wDt, stats);
   updateWreck(sim, wDt);
+}
+
+export function finishEnemy(sim:GameSimulation,e:Enemy,timed:boolean,kind:NonNullable<Enemy['finish']>['kind'],speed=Math.hypot(sim.player.vx,sim.player.vy)) {
+  if(e.dead)return;
+  killEnemy(sim,e,timed);
+  if(!e.dead || e.type==='gripen' || e.isHoloDummy)return;
+  const dir=Math.sign(e.x-sim.player.x) || sim.player.facing || 1;
+  e.finish={kind,dir,speed:Math.min(1,speed/860)};
+  if(kind==='saw')sfx.playTear(e.x);
 }
 
 export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, collectScrap = true, deferAcid = false): void {

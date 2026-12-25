@@ -1,0 +1,99 @@
+import type { Enemy } from '../../world/Entities';
+import { MATTER } from '../../world/Foes';
+import type { Ctx } from './Parts';
+
+const tau=Math.PI*2;
+const sides=[-1,1] as const;
+
+/** Local to the enemy. Its actual body handles gravity, scrolling and interpolation. */
+export function finishArt(c:Ctx,e:Enemy,t:number,paint:()=>void) {
+  const cut=e.finish!;
+  const ink=MATTER[e.type].spray;
+  const dark='#151624';
+  const rim='#fff6d8';
+  const pink='#f76c86';
+  function oval(x:number,y:number,rx:number,ry:number,color:string) {
+    c.fillStyle=color;
+    c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);c.fill();
+  }
+  function line(x:number,y:number,u:number,v:number,color:string,width:number){
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke();
+  }
+  c.save();
+  c.lineCap='round';
+  c.globalAlpha*=Math.min(1,4*(1-t));
+  const d=cut.dir;
+  if(cut.kind==='saw'){
+    // Two pieces rotate separately as the last strand stretches and tears.
+    const gap=t*(27+cut.speed*21);
+    c.rotate(-.27*d);
+    if(t<.46){
+      c.beginPath();
+      c.moveTo(-gap,-4);c.quadraticCurveTo(0,32*t,gap,3);c.strokeStyle=ink;c.lineWidth=7-14*t;c.stroke();
+    }
+    for(const side of sides){
+      c.save();
+      c.translate(side*gap,side*t*19);
+      c.rotate(side*t*1.6);
+      c.beginPath();c.rect(side<0?-110:0,-105,110,210);c.clip();
+      c.rotate(.27*d);
+      paint();
+      c.restore();
+      const f=1-Math.min(1,t*3);
+      if(f>0)line(side*gap,-21*f,side*gap,21*f,rim,1+3*f);
+    }
+    // A spring-loaded nut, or the little heart inside the shell.
+    c.translate(0,-95*t+52*t*t);
+    c.rotate(t*6*d);
+    if(MATTER[e.type].sparks){
+      c.beginPath();
+      for(let i=0;i<6;i++)c.lineTo(11*Math.cos(i*tau/6),11*Math.sin(i*tau/6));
+      c.closePath();c.fillStyle='#ffcb54';c.fill();c.strokeStyle=dark;c.lineWidth=2;c.stroke();
+      oval(0,0,5,5,dark);
+    }else{
+      const k=1+.2*Math.sin(t*21);c.scale(k,k);
+      c.beginPath();c.moveTo(0,10);c.bezierCurveTo(-24,-5,-6,-17,0,-6);
+      c.bezierCurveTo(7,-17,24,-5,0,10);
+      c.fillStyle='#ff427a';c.fill();c.lineWidth=2;c.strokeStyle=dark;c.stroke();
+      oval(-6,-4,2,2,rim);
+    }
+  }else if(cut.kind==='press'){
+    // A flattened body unfolds once. The halo comes down too fast and squashes it again.
+    const rebound=Math.max(0,Math.sin((t-.08)*6.7));
+    const sy=.16+rebound*.62;
+    c.save();c.translate(0,18*(1-sy));c.scale(1.48-.5*sy,sy);
+    paint();c.restore();
+    const fall=Math.min(1,t/.55);
+    const y=13-260*fall*(1-fall)-Math.abs(Math.sin(Math.max(0,t-.55)*12))*9;
+    c.save();c.translate(0,y);c.rotate(Math.sin(8*t)*.26);
+    c.beginPath();c.ellipse(0,0,23,6,0,0,tau);
+    c.strokeStyle='#733513';c.lineWidth=6;c.stroke();
+    c.strokeStyle='#ffe477';c.lineWidth=3.5;c.stroke();
+    oval(-14,-4,5,1.3,'white');c.restore();
+    if(t>.55){
+      const f=(t-.55)*2.22;
+      for(const side of sides){
+        const x=side*(8+20*f);
+        oval(x,15-64*f*(1-f),6,5,rim);
+        oval(x-side*2,14-64*f*(1-f),2.6,3,dark);
+      }
+    }
+  }else{
+    // One last bite, with the dentures still chasing the departing player.
+    c.save();c.rotate(d*t*5);c.scale(1-.48*t,1-.48*t);paint();c.restore();
+    c.translate(-d*t*49,-13-89*t+39*t*t);
+    c.rotate(-d*.26);
+    const jaw=1+11*Math.abs(Math.sin(t*10));
+    for(const side of sides){
+      c.save();c.translate(0,side*jaw);c.scale(1,side);
+      oval(0,3,18,8,dark);oval(0,3,16,6,pink);
+      for(let i=-2;i<=2;i++){
+        c.fillStyle=i===1?'#ffcf59':rim;
+        c.fillRect(i*6-2.5,-1-i*i*.42,5,6);
+      }
+      c.restore();
+    }
+    if(jaw<3)for(const side of sides)line(side*20,0,side*28,-3,'#ffec89',3);
+  }
+  c.restore();
+}

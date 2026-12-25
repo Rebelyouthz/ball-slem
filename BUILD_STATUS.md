@@ -88,3 +88,11 @@ Droppar landar på den första ytan de korsar. På gungbrädor följer pölen, d
 ## Fånga ditt öga
 
 Det första vanliga dyket från toppen efter uppdateringen börjar med ett öga på rymmen. Hoppa efter det, rulla genom gravkransen eller vänta två studsar. Alla tre vägar leder till samma kista och ger olika bilder i Arkivet → Troféer → Båda med hem? Där kan du boka en omspelning. Scenen förbrukar ingen resurs och ger inga extrapoäng. Hissen, sparade dyk vid utposter, Dagens dyk och Djupjakten påverkas inte.
+
+## Fiendens sista ord
+
+- Dela en fiende med närstridssågen eller en rakbladsskarp dash. Halvorna skiljs åt i olika vinklar med en tråd emellan. Ett hjärta eller en mutter flyger ut.
+- Slå ut en fiende med ett markslag. Glorian kommer ner så hårt att den plattar till offret en gång till.
+- Tajma ett hopp vid en dödande huvudstuds. Löständerna försöker ta en sista tugga.
+
+Avsluten använder den befintliga tiden på 0,55 sekunder, med samma skada, poäng och fynd som tidigare. De använder ljud från spelets ElevenLabs-bank.
