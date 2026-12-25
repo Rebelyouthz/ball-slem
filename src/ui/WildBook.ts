@@ -42,6 +42,9 @@ export function wildBook() {
   const total = wildBuilds.filter(w => saveStore.data.wild?.[w.id]).length;
   return `<details class="pins wild-book"><summary data-nav="wild">${tr`Vilda byggen`} · ${total}/${wildBuilds.length}</summary>
     <p>${tr`Utlös varje bygge i ett vanligt dyk för en profilpoäng.`} ${tr`Välj ett bygge för att markera delar med en stjärna. Det ersätter ditt kortmål.`}</p>
+    <figure class="wild-reel">
+      <button type="button" class="btn" data-act="wild-reel" data-nav="wild-reel">▶ ${tr`Se alla sex · 19 s`}</button>
+    </figure>
     <section>${wildBuilds.map(recipe).join('')}</section>
   </details>`;
 }
@@ -77,4 +80,57 @@ export function wildStatus(sim: GameSimulation) {
     <b>★ ${w.name}</b> · ${ready ? tr`Alla delar klara` : tr`Delar saknas`}
     <div>${parts.join('')}${ready && live ? `<strong>${live}</strong>` : ''}</div>
     ${w.tip}</div>`;
+}
+
+/** Create a single inline player only on request. Input changes rebuild the shelf. */
+export class WildReel {
+  private film?: HTMLVideoElement;
+
+  mount(root: HTMLElement) {
+    const shelf = root.querySelector<HTMLDetailsElement>('.wild-book');
+    const box = shelf?.querySelector<HTMLElement>('.wild-reel');
+    const film = this.film;
+    if (!box || !shelf || !film) return;
+    const button = box.querySelector('button')!;
+    const label = () => {
+      button.textContent = film.error ? tr`Kan inte spela klippet. Försök igen.` : film.ended ? tr`Spela igen` :
+        film.paused ? tr`Fortsätt` : tr`Pausa`;
+    };
+    shelf.ontoggle = () => { if (!shelf.open) film.pause(); };
+    film.onplay = film.onpause = film.onended = film.onerror = label;
+    box.prepend(film);
+    label();
+  }
+
+  toggle(root: HTMLElement) {
+    if (this.film?.error) this.close();
+    if (!this.film) {
+      const film = this.film = document.createElement('video');
+      film.controls = true;
+      film.playsInline = true;
+      film.setAttribute('aria-label', tr`Vilda byggen`);
+      const settings = saveStore.data.settings;
+      film.muted = !settings.soundOn || !settings.effectsVolume;
+      film.volume = settings.effectsVolume;
+      film.src = 'wild-builds.mp4';
+      this.mount(root);
+    }
+    const film = this.film;
+    if (film.paused) {
+      if (film.ended) film.currentTime = 0;
+      void film.play().catch(() => { /* Keep native controls available for a direct tap. */ });
+    } else film.pause();
+    film.parentElement?.scrollIntoView({block:'center',behavior:'instant'});
+  }
+
+  close() {
+    const film = this.film;
+    if (!film) return;
+    film.pause();
+    film.onplay = film.onpause = film.onended = film.onerror = null;
+    film.removeAttribute('src');
+    film.load();
+    film.remove();
+    this.film = undefined;
+  }
 }

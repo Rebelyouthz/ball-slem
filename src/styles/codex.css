@@ -871,3 +871,10 @@
 .wild-status {line-height:1.35;font-size:.95rem;border-left:3px solid var(--ink);padding-left:.6rem}
 .wild-status > div {display:flex;flex-wrap:wrap;gap:.25rem .8rem;color:#ffc58c;margin:.35rem 0}
 .wild-status .is-ready {color:#80fec2}
+
+.wild-reel {display:grid;justify-items:center;gap:.45rem;margin:.75rem 0 0}
+.wild-reel .btn {width:min(100%,30rem);color:#adead7}
+.wild-reel video {width:min(100%,36rem,72vh);aspect-ratio:3/2;display:block;background:#060e19;border-radius:.6rem;box-shadow:0 0 0 1px #659c9a}
+@media (max-height:450px) {
+  .wild-reel video {width:min(100%,84vh)}
+}

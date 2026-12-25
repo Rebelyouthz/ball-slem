@@ -1,5 +1,7 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Se alla sex · 19 s": "Watch all six · 19s",
+  "Kan inte spela klippet. Försök igen.": "Video unavailable. Try again.",
   "Sista smörjelsen": "Last Rites",
   "Sista viljan · Träffa en fiende eller boss med urnan under sista sekunden.": "Last Will · Hit an enemy or boss with the urn during its final second.",
   "Betalt och klart": "Paid in Full",

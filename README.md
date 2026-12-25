@@ -6,6 +6,14 @@ You’re Vex, a little ball of slime with a very forgiving health plan. Dive bel
 
 ## Wild Builds
 
+[Watch all six combinations](https://rebelyouthz.github.io/ball-slem/wild-builds.mp4) or select **Watch all six** on the shelf. This 19-second guide uses staged slow-motion gameplay with English labels. The movie downloads on demand.
+
+- **Organs on Credit** works with a dash or rope hijack. Jump on green to send the courier to the crosshair.
+- **Borrowed Future** repeats your saved shot after 0.7 seconds. A hit beyond the gold tick earns **Late Fee**.
+- **Custody Battle** gives your clone a second off work. Catch the babysitting bill before landing for **Paid in Full**.
+- **Last Will** gives you six seconds to spend the urn. Hit an enemy or boss in the final second for **Last Rites**.
+- **Fear of Dentists** turns the saw trail gold on the way back. Move to pull the return arc across an enemy for **Return postage**.
+
 Open **The Archive → Trophies → Wild Builds**. Each recipe separates what to equip before leaving from the card and optional relic to find on the way down. Try Hearse first. Fit the Scrap magnet, pick Tombstone and slam with eight scraps. Fire it towards a nearby wall for a bank shot. Each enemy takes damage once, even on the way back. Each of the six builds gives one profile point the first time you trigger it in a regular dive. Repeat activations count towards your personal tally.
 
 **Track build** replaces the card goal. Look for stars on species, gear, level-up cards and outpost relics. The pause screen checks your loadout and shows the trigger. Tracking never buys or equips anything, changes a draw or reserves a reward.

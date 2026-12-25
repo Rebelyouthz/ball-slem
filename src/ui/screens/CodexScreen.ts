@@ -1,5 +1,5 @@
 import { trackWild } from '../../rpg/Build';
-import { wildBook, refreshWild } from '../WildBook';
+import { wildBook, refreshWild, WildReel } from '../WildBook';
 import { PairStage } from '../PairStage';
 import { nightBook } from '../NightBook';
 import { chooseWorker } from '../../rpg/NightShift';
@@ -97,6 +97,7 @@ export class CodexScreen extends Screen {
   readonly opaque = true;
   private current: CodexTab = 'trophies';
   private stage = new TrickStage();
+  private readonly reel = new WildReel();
   private demo?:PairStage;
   private episode: number | null = null;
 
@@ -138,10 +139,10 @@ export class CodexScreen extends Screen {
     super(host, 'codex-screen');
   }
 
-  override leave(): void { this.demo=undefined; }
+  override leave(): void { this.demo=undefined; this.reel.close(); }
 
   setTab(tab: CodexTab): void {
-    if(this.current!==tab)this.demo=undefined;
+    if(this.current!==tab) { this.demo=undefined; this.reel.close(); }
     this.current = tab;
     if (!this.el.classList.contains('show')) return;
     this.paint();
@@ -195,6 +196,7 @@ export class CodexScreen extends Screen {
       }</main>
       ${hints(['nav', tr`Bläddra`], ['tabNext', tr`Nästa flik`], ['back', tr`Tillbaka`])}`;
     if (this.current === 'tricks') this.stage.mount(this.el.querySelector<HTMLElement>('.tricks__stage')!);
+    if (this.current === 'trophies') this.reel.mount(this.el);
     if (same) this.el.querySelector<HTMLElement>('.codex__body')!.scrollTop = at;
   }
 
@@ -395,6 +397,11 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'wild-reel') {
+      this.reel.toggle(this.el);
+      this.host.nav.enter(this.el,'wild-reel',true);
+      return;
+    }
     if(act==='pair-demo'){
       const shelf=this.el.querySelector<HTMLDetailsElement>('.pair-book')!;
       shelf.open=true;
@@ -413,7 +420,7 @@ export class CodexScreen extends Screen {
     }
     if (act === 'pair-track') {
       selectPair(this.el, arg);
-      refreshWild(this.el);
+      refreshWild(this.el); this.reel.mount(this.el);
       this.demo?.mount(this.el);
       this.host.nav.enter(this.el, 'pair-' + arg, true);
       sfx.playUiMove();
@@ -422,7 +429,7 @@ export class CodexScreen extends Screen {
     if (act.startsWith('book-')) {
       useBook(this.el, act, arg);
       if (act === 'book-track') {
-        refreshWild(this.el);
+        refreshWild(this.el); this.reel.mount(this.el);
         this.demo?.mount(this.el);
       }
       this.host.nav.refresh();
@@ -435,7 +442,7 @@ export class CodexScreen extends Screen {
       changeBuild(this.el, act, saveStore.data.recentDive?.cards ?? []);
       book.outerHTML = cardBook();
       refreshPairs(this.el);
-      refreshWild(this.el);
+      refreshWild(this.el); this.reel.mount(this.el);
       this.demo?.mount(this.el);
       this.el.querySelector<HTMLDetailsElement>('.card-book')!.open = expanded;
       this.host.nav.enter(this.el, act === 'build-pin' ? 'build-clear' : 'build-pin');

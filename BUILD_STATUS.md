@@ -442,3 +442,7 @@ Last Will now carries an animated urn, a six-second clock and an audible final-s
 ## Fear of Dentists
 
 The detached orbital saw now has an enamel tooth and changes trail colour from mint to gold at turnaround. During ordinary dives its return bends towards the moving player, with path checks for contacts between frames. Verified one hit per direction, one Return postage credit even after a dummy, camera adjustments, a bounded trail and the missing blade returning after 0.8 seconds.
+
+## Wild Builds replay
+
+The Archive plays all six combinations on demand in a 19.2-second English reel. The footage uses staged encounters, the game renderer, slow motion and a custom mix of the game's own effects. Verified no video request before pressing play, inline playback, rotation, pause and resume, stopping on shelf collapse and removing the player when leaving the tab. Tested 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.
