@@ -1,3 +1,4 @@
+import { Hardware } from './dive/Hardware';
 import { Mutations } from './dive/Mutations';
 import type { Sprint } from '../race/Online';
 import { stepSprint } from '../race/Play';
@@ -58,6 +59,7 @@ export class GameSimulation {
   isDailyRun = false;
 
   mail = '';
+  gear = new Hardware();
   mutations = new Mutations();
   wheel: Wheel | null = null;
   looseHeart: {x:number; y:number; vx:number; vy:number; age:number} | null = null;
@@ -299,6 +301,7 @@ export class GameSimulation {
     resetSlime();
 
     this.mail = '';
+    this.gear = new Hardware();
     this.mutations = new Mutations();
     this.wheel = this.looseHeart = null;
     this.depth = 0;

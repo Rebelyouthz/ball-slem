@@ -125,7 +125,7 @@ export function compareImplantStats(def: ImplantDef, forNextMk = false): StatLin
     }
     if (next.stats.sw.damageTakenMult === 0.6) lines.unshift(fact(tr`Skyddstaket nått · 40 %`));
   }
-  const note = IMPLANT_NOTES[def.id];
+  const note = IMPLANT_NOTES[def.id] ?? def.tagline;
   if (note) lines.push({ tone: 'neutral', text: note });
   return lines;
 }

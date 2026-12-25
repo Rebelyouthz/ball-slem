@@ -482,6 +482,36 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
     armorBonus: 0.25,
     wetwareKind: 'katamari',
   },
+  {
+    id:'core_stitch', slot:'core', name:tr`Suturpuls`, rarity:'milspec', chromeLoad:18, costGems:20,
+    color:'#64bafd', tagline:tr`Perfekt långfall kyler 12 värme var fjärde sekund.`,
+    desc:tr`Var tredje söm är från en tidigare kund.`, plasmaRegenBonus:.08,
+  },
+  {
+    id:'opt_stalk', slot:'optics', name:tr`Ögon på skaft`, rarity:'milspec', chromeLoad:14, costGems:21,
+    color:'#73ceff', tagline:tr`Markerar ett huvud i 0,7 s vid linsläpp. Undviker sågar.`,
+    desc:tr`Titta innan du hoppar. Helst med båda.`, airControlBonus:.1,
+  },
+  {
+    id:'thr_winch', slot:'thrusters', name:tr`Tarmvinda`, rarity:'prototype', chromeLoad:24, costGems:28,
+    color:'#cd8dff', tagline:tr`Håll linan. Dra in 20 % på 0,35 s för 9 plasma per fäste.`,
+    desc:tr`Går att dra åt. Försök inte knyta rosett.`, jumpHeightBonus:.1, thrusterMode:'standard',
+  },
+  {
+    id:'mem_panic', slot:'membrane', name:tr`Panikpudding`, rarity:'prototype', chromeLoad:19, costGems:25,
+    color:'#df92fb', tagline:tr`Skada vid väggglid ger 35 % mindre fallskada i 4 s. En träff.`,
+    desc:tr`Skakar före olyckan. Darrar efteråt.`, armorBonus:.11,
+  },
+  {
+    id:'wpn_coffin', slot:'weapon', name:tr`Bårhuset`, rarity:'iconic', chromeLoad:30, costGems:39,
+    color:'#ffb34e', tagline:tr`Var fjärde salva saknar lyft och skjuter ett litet lik genom upp till två fiender.`,
+    desc:tr`Fri utkörning av nyligen avlidna.`, weaponDpsBonus:.26, weaponKind:'pistol',
+  },
+  {
+    id:'wet_eulogy', slot:'wetware', name:tr`Gravtal`, rarity:'iconic', chromeLoad:36, costGems:45,
+    color:'#ff5764', tagline:tr`Rent långfall, tre olika huvuden och perfekt linsläpp i samma dyk ger ritningen. Med Frätande sporsäck och Dödsrossel kan du spara 18 syraskada till nästa stamp genom att hålla ner.`,
+    desc:tr`Ta med en sista hälsning till nästa våning.`, armorBonus:.08, wetwareKind:'none',
+  },
 ];
 
 export const NAKED_STARTER_EQUIP: Record<SlimewareSlot, string> = {

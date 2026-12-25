@@ -99,7 +99,7 @@ export class SlimewareManager {
   }
 
   discoverRandomBlueprint(): ImplantDef | null {
-    const pool = IMPLANT_CATALOG.filter((imp) => !this.blueprints.has(imp.id));
+    const pool = IMPLANT_CATALOG.filter((imp) => imp.id !== 'wet_eulogy' && !this.blueprints.has(imp.id));
     if (pool.length === 0) return null;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     this.blueprints.add(pick.id);

@@ -1,3 +1,4 @@
+import { slimeware } from '../../slimeware/SlimewareSystem';
 import { profile } from '../../rpg/Profile';
 import { growthNeed, timesGrown } from '../../rpg/Growth';
 import { finish } from '../../race/Online';
@@ -90,6 +91,10 @@ export class ReportScreen extends Screen {
       };
       const line = jokes[sim.burst.cause][saveStore.data.runsPlayed % 3];
       notes.push(`${art('gw_hide')}<span><b>${sim.lastHurt || title}</b> · ${line}</span>`);
+    }
+    if (kind==='pause' && !sim.isDailyRun && !slimeware.hasBlueprint('wet_eulogy')) {
+      const g=sim.gear;
+      notes.push(art('wet_eulogy')+`<span><b>${slimeware.getImplant('wet_eulogy').name}</b> · ${tr`Tre olika huvuden`} ${g.totalHeads}/3 · ${tr`Perfekt linsläpp`} ${g.released?'✓':'○'} · ${tr`Rent långfall`} ${g.landed?'✓':'○'}</span>`);
     }
     if (sim.mail) notes.push(art('tab_quests')+'<span>'+sim.mail+'</span>');
     const end = kind === 'pause' ? null : sim.ending;

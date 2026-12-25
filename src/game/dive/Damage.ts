@@ -72,7 +72,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   if (rpg.hasSkill('k7')) p.dashCdTimer = 0;
   sim.lastHurt = kind.by ?? sim.lastHurt;
   const before = rpg.hp;
-  const wanted = rawAmount * stats.sw.damageTakenMult;
+  const wanted = rawAmount * stats.sw.damageTakenMult *
+    sim.gear.wallDamage(sim.time,!!kind.fall,p.vy>0 && (p.wallStick!==0 || p.wallTouchTimer>0));
   // The saws take what they take. Everything else can be softened, also the hardest hits.
   const ease = (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
   rpg.hp = kind.fall ? Math.max(0, Math.round(before - wanted * ease)) : hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);

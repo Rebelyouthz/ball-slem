@@ -284,6 +284,11 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   const prize = PRIZES[v.grade as keyof typeof PRIZES];
   const { color } = prize;
   const top = rankOf(v.grade) >= rankOf('perfect');
+  if (top && slimeware.equipped.core==='core_stitch' && sim.time>=sim.gear.stitchAt) {
+    sim.gear.stitchAt=sim.time+4;
+    slimeware.coolOverheat(12);
+    fx.spawnShockwave(p.x,p.y,'#72cffd',94);
+  }
   if (top) slimeware.coolOverheat(sim.mutations.cool(sim.time));
   const metres = Math.round(drop / 26);
   const runs = Math.abs(input.moveX) > 0.4;
@@ -300,6 +305,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   sim.landings++;
   landHeart(sim);
   sim.botched = 0;
+  sim.gear.stunt(sim,'land');
   post(sim, 'land');
   if (saveStore.data.landed < 999) saveStore.data.landed++;
   if (rpg.hasSkill('v7')) rpg.heal(4);

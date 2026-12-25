@@ -1,3 +1,4 @@
+import { input } from '../../input/InputManager';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -261,6 +262,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       }
 
       if (isStomp) {
+        sim.gear.stunt(sim,e);
         const slam = p.meteorSlamActive;
         shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
         const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: sim.mutations.follow(sim,e) * (e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1) });
@@ -371,7 +373,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   if (healAmt > 0) rpg.heal(healAmt);
 
   // Acid Crawler / Acid Nova Relic poison explosion.
-  const acid = (rpg.hasRelic('rel_acid_nova') ? 35 : 0) + (rpg.hasSkill('b7') ? 18 : 0);
+  const acid = sim.gear.bank(sim,(rpg.hasRelic('rel_acid_nova') ? 35 : 0) + (rpg.hasSkill('b7') ? 18 : 0), input.isHeld('slam') || input.moveY>.65);
   if (e.type === 'crawler' || acid) {
     fx.spawnShockwave(e.x, e.y, '#84cc16', 110);
     if (acid) {

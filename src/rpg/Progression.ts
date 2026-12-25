@@ -339,7 +339,7 @@ export class RPGState {
     let dashCd = Math.max(0.55, (isNakedThruster ? 1.55 : 1.32) - metaAir * 0.055);
 
     const stompDashTier = Math.min(3, metaStomp + (this.hasSkill('b3') ? 1 : 0));
-    const pistolMk = Math.min(5, Math.max(1, slimeware.getLevel('wpn_pistol') + Math.floor(metaWpn / 2)));
+    const pistolMk = slimeware.equipped.weapon==='wpn_coffin' ? 1 : Math.min(5, Math.max(1, slimeware.getLevel('wpn_pistol') + Math.floor(metaWpn / 2)));
 
     let stompDmg = (26 + stompDashTier * 5) * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + grownShare('heavy'));
     let weaponDmg = 15 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + saveStore.getBuildingBonus('forge') / 100 + grownShare('bite') + (this.brings('forge') ? PACK.weapon : 0));

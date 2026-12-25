@@ -1,3 +1,4 @@
+import { slimeware } from '../../slimeware/SlimewareSystem';
 import { tr } from '../../i18n';
 import { FLANK_SHARE, WIRE_SHARE, pistolRounds, plasmaPerShot } from '../../rpg/Salvo';
 import { sfx } from '../../audio/AudioEngine';
@@ -99,13 +100,18 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       rpg.addPlasma(refund);
       fx.spawnText(p.x,p.y-34,'+'+refund+' plasma','#86e4ff',16);
     }
+    sim.gear.shots++;
     p.fireCdTimer = stats.fireInterval;
   }
   p.weaponRecoil = 1.0;
   coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
   const isCrit = Math.random() < sw.critChance;
   const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
-  const dmg = stats.weaponDmg * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
+  const fourth=!ring && sim.gear.shots%4===0;
+  let charged=fourth && slimeware.equipped.weapon==='wpn_coffin';
+  const teeth=!ring && sim.gear.teeth>=sim.time;
+  if (teeth) sim.gear.teeth=-1;
+  const dmg = stats.weaponDmg * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;
@@ -121,9 +127,9 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   };
 
   // The recoil lifts Vex: a nudge from the pistol, a real push from the shotgun and the railgun.
-  if (!p.onGround && !ring) {
+  if (!p.onGround && !ring && !charged) {
     const evoBonus = 0.72 + storyRewards.computeVisualEvolutionTier() * 0.12;
-    const recoilPush = 195 * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
+    const recoilPush = 195 * (stats.fit.barrel==='mod_hic' ? (fourth?1.3:.92) : 1) * sw.recoilLiftMult * stats.recoilBoost * evoBonus;
     p.vx -= Math.cos(ang) * recoilPush * 0.45;
     if (Math.sin(ang) > 0.3) {
       // Right below the saws the gun only slows the fall: it must not hold Vex up there.
@@ -168,6 +174,10 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
           ang + side * (twin ? 0.025 : 0.07), dmg * rounds[i], 'pellet',
           rounds.length === 3 && side ? '#38e8ff' : bulletCol, bulletSpd + (centre ? 60 : 0));
       }
+      if (charged) {
+        const round=sim.projectiles[sim.projectiles.length-1];
+        round.coffin=true; round.r=10; round.color='#ffc152'; charged=false;
+      }
       flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'pellet', bulletCol, bulletSpd * 0.9));
     } else if (sw.weaponKind === 'shotgun') {
       fx.spawnParticles(mx, my, 8, '#fb923c', 230, 3.6, 180, false, ang, 0.72);
@@ -192,11 +202,11 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         const y2 = y1 + Math.sin(a) * far;
         sim.beams.push({ x1, y1, x2, y2, color: modById(stats.fit.ammo)?.color ?? '#fde047', life: 0.24, maxLife: 0.24 });
         damageAlongRay(sim, x1, y1, x2, y2, power, stats.fit.ammo);
-        if (far < 950) beam(x2, y2, Math.PI - a, bounces - 1, power * 0.8);
+        if (far < 950) beam(x2, y2, Math.PI - a, bounces - 1, power * (stats.fit.ammo==='mod_wrap' && bounces===turns ? .45 : .8));
       };
       cam.addTrauma(0.38);
       cam.chroma = 0.65;
-      const turns = stats.perks.mode.shot === 'sm_bounce' ? 2 : 0;
+      const turns = (stats.perks.mode.shot === 'sm_bounce' ? 2 : 0) + (stats.fit.ammo==='mod_wrap'?1:0);
       beam(mx, my, ang, turns, dmg);
       flank((a, share) => beam(mx, my, a, turns, dmg * share));
     } else if (sw.weaponKind === 'monowire') {
@@ -217,6 +227,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         if (sim.activeBoss) infect(sim, sim.activeBoss, stats.fit.ammo, dmg, sim.activeBoss.x, sim.activeBoss.y, ang);
       }
       sim.projectiles = sim.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > reach);
+      if (stats.fit.ammo==='mod_wrap') fireProjectile(sim,mx,my,ang+.15,dmg*.45,'pellet','#67d9ff',665);
       // A wire cannot bounce, but what flies off it can.
       if (stats.perks.mode.shot === 'sm_bounce') fireProjectile(sim, mx, my, ang, dmg * 0.55, 'pellet', '#ff3358', 700);
     } else if (sw.weaponKind === 'graviton') {

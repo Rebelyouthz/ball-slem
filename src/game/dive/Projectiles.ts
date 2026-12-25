@@ -118,9 +118,19 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     pj.x += pj.vx * stepDt;
     pj.y += pj.vy * stepDt;
 
+    if (pj.cargo) {
+      const body=pj.cargo.body;
+      body.x=pj.x; body.y=pj.y; body.vy=0; body.deadTimer=.45;
+    }
     // Wall bounce or secret wall crack.
     if (pj.x < SHAFT_L + pj.r || pj.x > SHAFT_R - pj.r) {
       if (pj.fromPlayer) tryCrackSecretWall(sim, pj.x < W / 2 ? 'L' : 'R', pj.y);
+      if (pj.ammo==='mod_wrap' && !pj.cargo) {
+        pj.ammo=undefined;
+        pj.dmg*=.45;
+        pj.bounces++;
+        fx.spawnShockwave(pj.x,pj.y,'#70caff',26);
+      }
       if (pj.bounces > 0) {
         pj.bounces--;
         pj.last = undefined;
@@ -135,7 +145,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     if (pj.fromPlayer) {
       let hit = false;
       for (const e of sim.enemies) {
-        if (!e.dead && e !== pj.last && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
+        if (!e.dead && e !== pj.last && !pj.cargo?.hit.has(e) && Math.hypot(e.x - pj.x, e.y - pj.y) < e.r + pj.r + 4) {
           // Riot Mech blocks front pellets unless Graviton/Saw/flanked.
           if (e.type === 'mech' && pj.kind === 'pellet' && pj.ammo !== 'mod_acid' && Math.sign(pj.vx) !== Math.sign(e.vx)) {
             sfx.playArmorClang(e.x);
@@ -166,6 +176,18 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           }
           infect(sim, e, pj.ammo, pj.dmg, pj.x, pj.y, hitAng);
           if (e.hp <= 0) killEnemy(sim, e, false);
+          if (pj.coffin && e.dead && e.r<=32 && e.elite==='none') {
+            pj.coffin=false;
+            pj.cargo={body:e,hit:new Set()};
+            pj.dmg*=.65; pj.r=e.r; pj.pierce=0; pj.bounces=0;
+            fx.spawnText(e.x,e.y-35,tr`Frakt betald`,'#ffbb48',16);
+            break;
+          }
+          if (pj.cargo) {
+            pj.cargo.hit.add(e);
+            hit=pj.cargo.hit.size>=2;
+            break;
+          }
           if (pj.pierce && pj.kind !== 'graviton') {
             // Straight on, with less force. What it bounces off comes after that.
             pj.pierce--;

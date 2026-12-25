@@ -1,9 +1,32 @@
+import { slimeware } from '../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../game/GameSimulation';
 import { safeTarget } from '../game/dive/Mutations';
 
 export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):void {
   const {husk,eye,echo} = sim.mutations;
   const {player:p,time:t} = sim;
+  if (sim.home || sim.race) return;
+  const gear=sim.gear;
+  if (sim.stats.fit.barrel==='mod_hic' || slimeware.equipped.weapon==='wpn_coffin') {
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.aimAngle);
+    for(let i=0;i<4;i++) {
+      ctx.fillStyle=i<=gear.shots%4?(gear.shots%4===3?'#ffee66':'#7dfadc'):'#283e4a';
+      ctx.fillRect(p.r+8+i*5,-13,3,7);
+    }
+    ctx.restore();
+  }
+  if (gear.cushion>t || gear.urn || gear.teeth>t) {
+    ctx.save();ctx.strokeStyle=gear.urn?'#bafa46':gear.cushion>t?'#e7a5ff':'#fff3d4';
+    ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*24;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r+8,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  if (gear.mark && gear.mark.until>t && safeTarget(sim,gear.mark.enemy)) {
+    const e=gear.mark.enemy;
+    ctx.save();ctx.translate(e.x,e.y-e.r-14+3*Math.sin(t*23));
+    ctx.strokeStyle='#7edfff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(-14,-9);ctx.lineTo(0,0);ctx.lineTo(14,-9);ctx.stroke();
+    ctx.restore();
+  }
   if (husk && husk.until>t) {
     ctx.save();
     const left = husk.until-t;

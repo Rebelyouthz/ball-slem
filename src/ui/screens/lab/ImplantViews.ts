@@ -67,7 +67,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${d.desc}</p>${statList(compareImplantStats(d))}</div>
       <footer class="detail__foot">
-        ${known ? '' : `<p class="note">${tr`Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.`}</p>`}
+        ${known ? '' : d.id==='wet_eulogy' ? `<p class="note">${tr`Bara genom stunt i vanliga dyk.`}</p>` : `<p class="note">${tr`Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.`}</p>`}
         ${offerButton(offer, 'use', d.id, 'use')}
       </footer>`;
   }

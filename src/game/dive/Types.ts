@@ -21,6 +21,8 @@ export interface Projectile extends Moves {
   /** What it is loaded with, and whether it is a splinter of another shot. */
   ammo?: ModId;
   shard?: boolean;
+  coffin?: boolean;
+  cargo?: {body:import('../../world/Entities').Enemy; hit:Set<unknown>};
 }
 
 export interface RailBeam {

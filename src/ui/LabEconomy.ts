@@ -189,7 +189,7 @@ export function useImplant(id: string): Outcome {
 }
 
 function unknownBlueprints(scope: ScanScope): ImplantDef[] {
-  return IMPLANT_CATALOG.filter((i) => !slimeware.hasBlueprint(i.id) && (i.slot === 'weapon') === (scope === 'weapon'));
+  return IMPLANT_CATALOG.filter((i) => i.id !== 'wet_eulogy' && !slimeware.hasBlueprint(i.id) && (i.slot === 'weapon') === (scope === 'weapon'));
 }
 
 export function scanOffer(scope: ScanScope): Offer & { left: number } {

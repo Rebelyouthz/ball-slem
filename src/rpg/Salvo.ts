@@ -11,7 +11,7 @@ export const WIRE_SHARE = 1.25;
 export function salvoDamage(stats: FullPlayerStats): number {
   const kind = stats.sw.weaponKind;
   const weight = kind === 'pistol' ? pistolRounds(stats.pistolMk).reduce<number>((sum, x) => sum + x, 0)
-    : kind === 'shotgun' ? 5 : kind === 'smart' ? 3 : kind === 'monowire' ? WIRE_SHARE : 1;
+    : kind === 'shotgun' ? 5 : kind === 'smart' ? 3 : kind === 'monowire' ? WIRE_SHARE + (stats.fit.ammo==='mod_wrap'?.45:0) : 1;
   const flanks = kind !== 'monowire' && stats.fit.barrel === 'mod_flare' ? 2 * FLANK_SHARE : 0;
   return stats.weaponDmg * (weight + flanks);
 }

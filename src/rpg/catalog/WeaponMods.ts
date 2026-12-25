@@ -6,7 +6,7 @@ export type ModSlot = 'barrel' | 'ammo' | 'grip';
 export type ModId =
   | 'mod_long' | 'mod_flare' | 'mod_cool'
   | 'mod_fire' | 'mod_acid' | 'mod_shard'
-  | 'mod_kick' | 'mod_steady' | 'mod_feed';
+  | 'mod_kick' | 'mod_steady' | 'mod_feed' | 'mod_hic' | 'mod_wrap' | 'mod_teeth';
 
 export interface WeaponModDef {
   id: ModId;
@@ -38,6 +38,9 @@ export const WEAPON_MODS: readonly WeaponModDef[] = [
   { id: 'mod_kick', slot: 'grip', name: tr`Kickkolv`, short: tr`Lyfter högre`, gain: tr`Rekylen lyfter 45 % högre`, color: '#ff7a86', shards: 48 },
   { id: 'mod_steady', slot: 'grip', name: tr`Stabil kolv`, short: tr`Siktar bättre`, gain: tr`+10 % kritisk chans, siktet drar hårdare mot målet`, loss: tr`25 % mindre rekyllyft`, color: '#7dffcf', shards: 54 },
   { id: 'mod_feed', slot: 'grip', name: tr`Bandmatare`, short: tr`Billigare skott`, gain: tr`Skotten kostar 35 % mindre plasma`, color: '#ffd257', shards: 48 },
+  { id:'mod_hic',slot:'barrel',name:tr`Hicka`,short:tr`Ryckig rekyl`,gain:tr`Var fjärde salva ger 30 % mer lyft`,loss:tr`Övriga salvor lyfter 8 % mindre`,color:'#60f49d',shards:28 },
+  { id:'mod_wrap',slot:'ammo',name:tr`Bubbelplast`,short:tr`En extra väggstuds`,gain:tr`Studsar en gång för 45 % skada. Monotråd får ett sidoskott.`,loss:tr`8 % mindre direktskada`,color:'#6ccaff',shards:46 },
+  { id:'mod_teeth',slot:'grip',name:tr`Löständer`,short:tr`Bit efter flippen`,gain:tr`Perfekt flip ger nästa salva +24 % skada i 1,2 s`,loss:tr`15 % högre plasmakostnad`,color:'#db90ff',shards:53 },
 ];
 
 export const modById = (id: string | undefined): WeaponModDef | undefined => WEAPON_MODS.find((m) => m.id === id);

@@ -147,6 +147,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
     p.vy *= 1.16;
     fx.spawnShockwave(p.x, p.y, '#c8f04f', 70, 0.24);
   }
+  sim.gear.wind=0;
   p.grappleActive = true;
   throwLine(p, aimPoint.x, aimPoint.y);
   p.anchorTo = aimPoint.plat;
@@ -166,6 +167,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
 /** One step on the line, until it is let go. */
 export function swing(sim: GameSimulation, dt: number, stats: Stats, push: number): void {
   const p = sim.player;
+  if (input.isHeld('grapple')) sim.gear.windLine(sim,dt);
   p.grappleTimer -= dt;
   const pl = p.anchorTo;
   if (pl) {
@@ -227,7 +229,11 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   p.flung = (perfect ? FLIGHT.perfect : FLIGHT.plain) * stats.perks.flight;
   p.flungMoves = perfect ? 2 : speed > 620 ? 1 : 0;
   sim.mutations.slamUntil = perfect && grown('word') ? sim.time + grown('word') / 1000 : -1;
-  if (perfect) post(sim, 'rope');
+  sim.gear.release(sim);
+  if (perfect) {
+    sim.gear.stunt(sim,'rope');
+    post(sim, 'rope');
+  }
   if (perfect && rpg.hasSkill('k6')) p.dashCdTimer = 0;
   if (perfect && stats.perks.reel) rpg.addPlasma(stats.perks.reel);
   dropLine(sim, perfect);

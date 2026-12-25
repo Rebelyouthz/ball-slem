@@ -118,6 +118,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     hp: rpg.hp,
     maxHp: rpg.maxHp,
     unlockedSkills: [...rpg.unlockedSkills],
+    hardware:{heads:sim.gear.totalHeads, landed:sim.gear.landed, released:sim.gear.released, shots:sim.gear.shots, urn:sim.gear.urn},
     mutations: {reserve:sim.mutations.reserve, huskZone:sim.mutations.huskZone, echo:sim.mutations.echo},
     heart: { ...rpg.heart },
     relics: [...rpg.relics],
@@ -199,6 +200,10 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   rpg.hp = snap.hp;
   rpg.maxHp = snap.maxHp;
   rpg.unlockedSkills = new Set(snap.unlockedSkills);
+  if (snap.hardware) {
+    const {heads,landed,released,shots,urn}=snap.hardware;
+    Object.assign(sim.gear,{carriedHeads:heads,landed,released,shots,urn});
+  }
   if (snap.mutations) {
     const {reserve,huskZone,echo} = snap.mutations;
     Object.assign(sim.mutations, {reserve,huskZone,echo});
