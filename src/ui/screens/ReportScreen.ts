@@ -1,3 +1,4 @@
+import { stuntGoal } from '../../rpg/StuntMastery';
 import { workerIcon } from '../NightBook';
 import { lastLooks } from '../../rpg/LastLooks';
 import { lookReport } from '../LookBook';
@@ -153,7 +154,7 @@ export class ReportScreen extends Screen {
     const {entries,points,total,target}=stuntRecap(this.host.sim.stuntLog);
     if(!entries.length && !target)return '';
     const top=target ?? entries[0].def;
-    const credit=points===1 ? tr`+1 profilpoäng` : tr`+${points} profilpoäng`;
+    const credit=(n:number)=>n===1 ? tr`+1 profilpoäng` : tr`+${n} profilpoäng`;
     const title=!total ? tr`Mitt stuntmål` : tr`Dykets stunt`;
     return `<details class="ahead stunt-report" style="--prize:${top.color}">
       <summary data-nav="stunt-report">
@@ -162,19 +163,20 @@ export class ReportScreen extends Screen {
           <b>${title}${total?' · '+num(total):''}</b>
           <small>${target && total ? tr`Mitt stuntmål`+" · ":""}${top.name}${!target && entries[0].target ? ' ✓':''}</small>
         </span>
-        ${points ? `<strong>${credit}</strong>`:''}
+        ${points ? `<strong>${credit(points)}</strong>`:''}
         ${icon('down')}
       </summary>
       <div class="stunt-log">
-        ${target?`<p>${target.goal}</p>`:''}
-        ${entries.map(({def,count,depth,first,target:completed})=>`
+        ${target?`<p>${target.goal} · ${stuntGoal(saveStore.data.stunts?.[target.id]).label}</p>`:''}
+        ${entries.map(({def,count,depth,points:gain,target:completed})=>`
           <div style="--ink:${def.color}">
             <img class="art" alt="" src="${stuntPortrait(def)}">
             <span><b>${def.name} ×${num(count)}</b>
               <small>${tr`Första träffen vid ${num(depth)} m`}</small>
+              <small>${stuntGoal(saveStore.data.stunts?.[def.id]).label}</small>
               ${completed ? `<small>✓ ${tr`Stuntmål klart`}</small>` : ''}
             </span>
-            ${first ? `<strong>${tr`+1 profilpoäng`}</strong>` : ''}
+            ${gain ? `<strong>${credit(gain)}</strong>` : ''}
           </div>`).join('')}
       </div>
     </details>`;

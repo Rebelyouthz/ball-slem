@@ -1,3 +1,4 @@
+import { stuntMerit } from './StuntMastery';
 import { bus } from '../core/EventBus';
 import { chosen } from './Letters';
 import { lastLooks } from './LastLooks';
@@ -49,7 +50,7 @@ export function meritSources() {
     trophies: achievements.unlocked.size,
     tricks: Object.values(d.tricks).filter(v=>v>0).length,
     memories: unique(d.memories),
-    stunts: Object.values(d.stunts ?? {}).filter(n => n > 0).length,
+    stunts: Object.values(d.stunts ?? {}).reduce((sum, count) => sum + stuntMerit(count), 0),
     branches: completeBranches(d.cardAlbum),
     reunions: reunionMerits(),
     wild: wildBuilds.filter(w => (d.wild?.[w.id] ?? 0) > 0).length,

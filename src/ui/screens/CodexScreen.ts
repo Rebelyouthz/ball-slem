@@ -1,3 +1,4 @@
+import { stuntCount, stuntGoal, stuntRanks } from '../../rpg/StuntMastery';
 import { ArchiveReel } from '../ArchiveReel';
 import { trackWild } from '../../rpg/Build';
 import { wildBook, refreshWild } from '../WildBook';
@@ -283,14 +284,16 @@ export class CodexScreen extends Screen {
   private stuntBook(): string {
     const {stunts: counts, bestHeadRun} = saveStore.data;
     const medals = stunts.filter(s => stuntCard(s.id));
-    const collected = medals.filter(s => counts?.[s.id]).length;
-    const earned = stunts.filter(s => counts?.[s.id]).length;
+    const collected = medals.filter(s => stuntCount(counts?.[s.id])).length;
+    const earned = stunts.filter(s => stuntCount(counts?.[s.id])).length;
+    const gold = stunts.filter(s => stuntCount(counts?.[s.id]) >= stuntRanks[stuntRanks.length - 1].at).length;
     return `<details class="pins plate stunt-book" open>
       <summary data-nav="stunt-book">${tr`Stunt i vanliga dyk`} · ${earned}/${stunts.length}</summary>
-      <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · ${tr`Första gången ger ett profilpoäng.`} ${tr`Välj ett stunt att följa tills du klarar det.`}</p>
+      <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · <b class="stunt-gold">${icon('trophy')} ${tr`Guld`} ${gold}/${stunts.length}</b><br>${tr`Få en profilpoäng vid 1, 5 och 15 träffar per stunt.`} ${tr`Välj ett stunt att följa tills du klarar det.`}</p>
       <button class="btn btn--go" data-nav="school" data-act="school">${tr`Stuntskola`} · <span data-lesson>${saveStore.data.stuntTarget==='bank'?tr`Vallskott`:saveStore.data.stuntTarget==='train'?tr`Spöktåget`:tr`Lina + parering`}</span></button>
       <div class="stunt-book__grid">${stunts.map(s => {
-        const n = counts?.[s.id] ?? 0;
+        const n = stuntCount(counts?.[s.id]);
+        const rank = stuntGoal(n);
         const active=saveStore.data.stuntTarget===s.id;
         const header = s === medals[0] ? `<div class="stunt-divider">
           <b>${tr`Kortstunt`} · ${collected}/${medals.length}</b>
@@ -298,8 +301,14 @@ export class CodexScreen extends Screen {
         </div>` : '';
         return `${header}<button type="button" class="stunt-entry${n ? ' earned' : ''}" style="--ink:${s.color}" data-nav="stunt-${s.id}" data-act="targetStunt" data-arg="${s.id}" aria-pressed="${active}">
           <img alt="" src="${stuntPortrait(s)}">
-          <span><span class="stunt-title">${s.name} <strong class="num">${n ? '×' + num(n) : '0/1'}</strong></span>
-          <span class="stunt-goal">${s.goal}</span><span class="stunt-track">${icon('check')}${tr`Mitt stuntmål`}</span></span>
+          <span><span class="stunt-title">${s.name} <strong class="num">${n ? '×' + num(n) : ''}</strong></span>
+          <span class="stunt-goal">${s.goal}</span>
+          <span class="stunt-rank" style="--metal:${rank.color};--done:${rank.progress}">
+            <span aria-hidden="true">${stuntRanks.map((r,i)=>`<i style="color:${i<rank.earned?r.color:'#405261'}">${icon('star')}</i>`).join('')}</span>
+            <span class="stunt-bar" aria-hidden="true"></span>
+            ${rank.label}
+          </span>
+          <span class="stunt-track">${icon('check')}${tr`Mitt stuntmål`}</span></span>
         </button>`;
       }).join('')}</div>
     </details>`;

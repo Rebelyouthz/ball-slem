@@ -1,3 +1,4 @@
+import { stuntCount, stuntRanks } from '../../rpg/StuntMastery';
 import { BANK_SECONDS } from '../Parry';
 import { rpg } from '../../rpg/Progression';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -48,7 +49,7 @@ export function stuntArt(id:Stunt) {
   return stuntItems[id] ?? (stuntCard(id) ? 'medal_' + id : undefined);
 }
 
-export type StuntLog = Partial<Record<Stunt,{count:number; depth:number; first:boolean; target:boolean}>>;
+export type StuntLog = Partial<Record<Stunt,{count:number; depth:number; first:boolean; target:boolean; points?:number}>>;
 
 export function trackStunt(id:string) {
   const match=stunts.find(s=>s.id===id);
@@ -61,12 +62,12 @@ export function trackStunt(id:string) {
 export function stuntRecap(log:StuntLog){
   const entries=stunts.flatMap(def=>{
     const row=log[def.id];
-    return row && Number.isSafeInteger(row.count) && row.count>0 && Number.isFinite(row.depth) ? [{def,...row}] : [];
+    return row && Number.isSafeInteger(row.count) && row.count>0 && Number.isFinite(row.depth) ? [{def,...row,points:row.points ?? Number(row.first)}] : [];
   }).sort((a,b)=>Number(b.target)-Number(a.target) || Number(b.first)-Number(a.first) || a.depth-b.depth);
   return {
     entries,
     total:entries.reduce((n,r)=>n+r.count,0),
-    points:entries.filter(r=>r.first).length,
+    points:entries.reduce((sum, r) => sum + r.points, 0),
     target:stunts.find(s=>s.id===saveStore.data.stuntTarget),
   };
 }
@@ -85,10 +86,15 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
   const counts = saveStore.data.stunts ??= {};
   const def = stunts.find(s => s.id === id)!;
   const target=saveStore.data.stuntTarget===id;
-  const first=!counts[id];
-  const row=sim.stuntLog[id] ??= {count:0,depth:Math.max(0,Math.floor(sim.depth)),first,target};
+  const count = Math.min(Number.MAX_SAFE_INTEGER, stuntCount(counts[id]) + 1);
+  const first = count === 1;
+  const rank = stuntRanks.find(r => count === r.at);
+  const row=sim.stuntLog[id] ??= {count:0,depth:Math.max(0,Math.floor(sim.depth)),first,target,points:0};
+  // Older suspended runs only recorded "first". Preserve that discovery on resume.
+  row.points ??= Number(row.first);
   row.count++;
-  counts[id] = (counts[id] ?? 0) + 1;
+  if (rank) row.points++;
+  counts[id] = count;
   if(target){
     row.target=true;
     delete saveStore.data.stuntTarget;
@@ -101,8 +107,9 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
     bus.emit('slimeware:updated',undefined);
   }
   const medal = stuntArt(id) ?? (blueprint ? 'wet_chatter' : undefined);
-  if (blueprint || target || (medal && first)) {
-    bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first,medal,target,blueprint});
+  if (blueprint || target || (rank && (medal || !first))) {
+    bus.emit('stunt:done',{name:def.name,color:first ? def.color : rank?.color ?? def.color,mood:def.mood,
+      rank:!first ? rank?.name : undefined,first,medal,target,blueprint});
   }
   saveStore.saveSoon();
   fx.spawnShockwave(x, y, def.color, 94, .29);

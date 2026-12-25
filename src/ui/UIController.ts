@@ -172,7 +172,7 @@ export class UIController implements UiHost {
       title:p.name,body:tr`Ny profilram · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,
     }));
     bus.on('stunt:done',s=>this.toasts.push({
-      title:s.name,body:s.blueprint ? tr`Ny ritning · Käftsmäll` : !s.target ? tr`Nytt stunt · +1 profilpoäng` : s.first?tr`Stuntmål klart · +1 profilpoäng`:tr`Stuntmål klart`,
+      title:s.name,body:s.rank ? tr`${s.rank} · +1 profilpoäng` : s.blueprint ? tr`Ny ritning · Käftsmäll` : !s.target ? tr`Nytt stunt · +1 profilpoäng` : s.first?tr`Stuntmål klart · +1 profilpoäng`:tr`Stuntmål klart`,
       mood:s.medal ? undefined : s.mood,art:s.medal ?? 'tab_tricks',color:s.color,seconds:2.6,
     }));
     bus.on('hud:dirty', () => this.hud.sync());

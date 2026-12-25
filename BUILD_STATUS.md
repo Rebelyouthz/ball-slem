@@ -518,3 +518,7 @@ A lethal Bank Shot packages the enemy in a turquoise envelope. The wax seal snap
 ## Compound Interest
 
 Kickback and Blood Refund give Bank Shot two winged coins. One fan per successful parry, even if the player sends several shots back. The Archive includes a replay, a reduced-motion still, tracking and an animated frame. The draft can show both Heart Stitch and Compound Interest on one card. Checked the pair demo and the double unlock at 320, 393, 852 and 1280 pixels.
+
+## Stunt mastery
+
+Each of the 23 stunts earns Bronze, Silver and Gold at 1, 5 and 15 lifetime completions. Existing counts qualify automatically. Each step adds one profile point. The Archive, pause menu and dive report show progress. Checked a dive crossing two milestones, resume from an older checkpoint and both phone orientations with the game fonts loaded. The Air Mail clip shows the Bank Shot and Compound Interest chain at quarter speed.
