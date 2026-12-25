@@ -165,6 +165,9 @@ export class UIController implements UiHost {
   }
 
   private listen(): void {
+    bus.on('wild:found',p=>this.toasts.push({
+      title:p.name,body:tr`Nytt bygge · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,
+    }));
     bus.on('pair:found',p=>this.toasts.push({
       title:p.name,body:tr`Ny profilram · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,
     }));

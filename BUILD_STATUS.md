@@ -406,3 +406,7 @@ All five pairs share one on-demand canvas in the Archive. A locked frame opens t
 ## Card pair showcase and focus
 
 Published an 18-second English showcase drawn with the Archive previews and original game sound effects. Only the direct video link downloads the clip. When opening a pair from a locked frame, hover now waits for an actual pointer move or press before it can replace the selected target. Reproduced and verified the mouse-to-gamepad switch with Blood Money, including moving left to track, confirming, moving right and replaying with reduced motion.
+
+## Wild Builds
+
+Six cross-system recipes live under Archive → Trophies. The first activation of each in an ordinary dive earns one profile point. Previous saves have no activation history and start at zero. Tested all six triggers, duplicate use, exclusions and reload. Checked the English shelf at 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.

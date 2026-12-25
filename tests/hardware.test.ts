@@ -43,6 +43,10 @@ it('takes acid from the original explosion only while the urn is empty',()=>{
   expect(sim.gear.bank(sim,18,true)).toBe(18);
   expect(sim.gear.bank(sim,53,true)).toBe(35);
   expect(sim.gear.bank(sim,53,true)).toBe(53);
+  expect(saveStore.data.wild).toBeUndefined();
+  expect(sim.gear.spill(sim, 100, 100)).toBe(18);
+  expect(sim.gear.spill(sim, 100, 100)).toBe(0);
+  expect(saveStore.data.wild).toEqual({ will: 1 });
 });
 
 it('cushions one fall and reels only once per hold',()=>{
@@ -94,6 +98,7 @@ it('uses up one clone bounce without awarding plasma, kills or XP',()=>{
   sim.player.vy=350;
   chain.bounce(sim);
   expect(sim.player.vy).toBe(350);
+  expect(saveStore.data.wild).toEqual({ custody: 1 });
 });
 
 it('catches a saw after hitting the same target once in each direction',()=>{
@@ -110,6 +115,7 @@ it('catches a saw after hitting the same target once in each direction',()=>{
   expect(sim.enemies[0].hp).toBeCloseTo(5000-2*blade.power);
   expect(saveStore.data.stunts?.blade).toBe(1);
   expect(sim.chains.blade).toBeUndefined();
+  expect(saveStore.data.wild).toEqual({ dentist: 1 });
 });
 
 it('fires the stored shot after the delay and charges one second for a miss',()=>{
@@ -123,6 +129,7 @@ it('fires the stored shot after the delay and charges one second for a miss',()=
   expect(chain.ghost?.x).toBe(sim.player.x);
   for(let i=0;i<160;i++)chain.update(sim,1/120);
   expect(chain.ghost).toBeUndefined();
+  expect(saveStore.data.wild).toEqual({ future: 1 });
   expect(sim.comboTimer).toBeCloseTo(1);
 });
 
@@ -132,6 +139,7 @@ it('delivers the delayed acid exactly once',()=>{
   sim.enemies=[{x:466,y:400,hp:100} as Enemy,{x:300,y:400,hp:100} as Enemy];
   for(let i=0;i<150;i++)sim.chains.update(sim,1/120);
   expect(sim.enemies.map(e=>e.hp)).toEqual([82,100]);
+  expect(saveStore.data.wild).toEqual({ organs: 1 });
 });
 
 import { testBurst } from '../src/rpg/Salvo';
@@ -177,4 +185,27 @@ it('empties the urn once, halves the boss hit and expires at six seconds',()=>{
   expect(g.priest).toBeDefined();
   g.tickUrn(.6);
   expect(g.priest).toBeUndefined();
+});
+
+import { discoverBuild } from '../src/game/dive/WildBuilds';
+import { wildBuilds } from '../src/rpg/WildBuilds';
+import { meritSources } from '../src/rpg/Profile';
+
+it('keeps six discoveries after reload and counts repetitions without awarding extra points', () => {
+  for (const w of wildBuilds) {
+    discoverBuild(sim, w.id);
+    discoverBuild(sim, w.id);
+  }
+  saveStore.save();
+  saveStore.data = newSave();
+  saveStore.load();
+  expect(meritSources().wild).toBe(6);
+  expect(saveStore.data.wild?.hearse).toBe(2);
+});
+
+it('does not count builds at home, in the lab intro or during challenges', () => {
+  for (const state of [{ home:true }, { isDailyRun:true }, { race:{} }, { checkpointPhase:'lab_intro' }]) {
+    discoverBuild(state as GameSimulation, 'will');
+  }
+  expect(saveStore.data.wild).toBeUndefined();
 });

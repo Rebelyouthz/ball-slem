@@ -1,3 +1,4 @@
+import { discoverBuild } from './WildBuilds';
 import { updateTeeth } from './Chatterbox';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -14,6 +15,7 @@ export interface Wheel {
 export function hearse(sim: GameSimulation, y: number): void {
   const p = sim.player;
   if (sim.wheel || p.katamariStacks < 8 || !rpg.hasSkill('e7') || sim.stats.sw.wetwareKind !== 'katamari') return;
+  discoverBuild(sim, 'hearse');
   p.katamariStacks = 0;
   sim.wheel = { x: p.x, y: y - 18, vx: (p.facing || 1) * 405, vy: -115, phase: 0, life: 1.15,
     hit: new Set(), power: sim.stats.stompDmg * 0.6 };

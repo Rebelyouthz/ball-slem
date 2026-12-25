@@ -176,6 +176,7 @@ describe('the shaft clinic', () => {
   it('consumes armour once, never pays for a second hit and stops after three', () => {
     const sim = new GameSimulation();
     sim.startRun('HEARSE');
+    sim.checkpointPhase = 'none';
     sim.stats = rpg.getStats();
     sim.stats.sw.wetwareKind = 'katamari';
     sim.player.katamariStacks = 8;
@@ -185,6 +186,7 @@ describe('the shaft clinic', () => {
     rpg.unlockedSkills.add('e7');
     hearse(sim, 100);
     expect(sim.player.katamariStacks).toBe(0);
+    expect(saveStore.data.wild).toEqual({ hearse: 1 });
     const target = () => ({ x: sim.player.x, y: 82, hp: 1000 } as Enemy);
     const e = target();
     sim.enemies.push(e);

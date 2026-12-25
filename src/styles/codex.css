@@ -843,3 +843,24 @@
 @media (prefers-reduced-motion:no-preference) {
  .night-card[aria-pressed=true] img {animation:bob-look 1.42s ease-in-out infinite alternate}
 }
+
+.wild-book > section {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap:.75rem;margin:.75rem 0 1rem;
+}
+.wild-book article {
+  display:flex;flex-direction:column;gap:.55rem;padding:.8rem;border-radius:1rem;
+  color:#e7f1ff;line-height:1.3;font-size:.94rem;
+  background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--ink) 24%,transparent),transparent 65%),#0a1422;
+  border:1px solid color-mix(in srgb,var(--ink) 56%,#152a3a);
+  box-shadow:inset 0 2px 0 #ffffff17,0 .2rem .4rem #0005;
+}
+.wild-book header,.wild-parts {display:flex;align-items:center;gap:.7rem}
+.wild-book header {font-size:.84rem;color:#c0ccdb}
+.wild-book header .art {height:4.7rem;width:4.7rem;filter:drop-shadow(0 .22rem .18rem #000b)}
+.wild-book small {display:block;letter-spacing:.08em;text-transform:uppercase;font-size:.72rem;color:#a6bdd8;font-weight:800}
+.wild-book header small,.wild-book b {color:var(--ink)}
+.wild-book b {display:block;font-size:1.28rem;line-height:1.15;margin:.13rem 0}
+.wild-book strong {color:#81ffca}
+.wild-parts i {flex:none;width:2.2rem;height:2.4rem;background:center/cover;border-radius:.34rem;box-shadow:0 0 0 1px var(--ink)}
+.wild-book article p {margin:0;padding-top:.48rem;border-top:1px solid #ffffff24;color:#c9dbed;font-size:.93rem}

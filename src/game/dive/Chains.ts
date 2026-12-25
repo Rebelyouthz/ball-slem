@@ -1,3 +1,4 @@
+import { discoverBuild } from './WildBuilds';
 import { awardStunt } from './Stunts';
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -35,6 +36,7 @@ export class Chains {
     if (p.mitosisTimer<=0 || p.nova || p.onGround || !this.babysitter || p.vy<70 ||
         Math.abs(p.x-p.cloneX)>p.r*1.7 || p.cloneY-p.y<12 || p.cloneY-p.y>p.r*2.15 ||
         !rpg.hasSkill('e6') || sim.stats.sw.wetwareKind!=='mitosis') return;
+    discoverBuild(sim, 'custody');
     this.babysitter=false;
     this.muteUntil=sim.time+1;
     p.cloneVy=310;
@@ -52,6 +54,7 @@ export class Chains {
     if (!this.armed || !this.shot || this.ghost) return;
     this.armed=false;
     const {x,y}=sim.player, {angle,power}=this.shot;
+    discoverBuild(sim, 'future');
     this.ghost={x,y,vx:Math.cos(angle)*800,vy:Math.sin(angle)*800,age:-.7,power:power*.45};
     fx.spawnText(x,y-38,tr`Lånad framtid`,'#cfb9ff',17);
   }
@@ -59,12 +62,14 @@ export class Chains {
     if (this.blade || saveStore.data.selectedClass!=='volt9' || slimeware.equipped.weapon!=='wpn_orbitalsaw' || !rpg.hasSkill('k6')) return;
     const {x,y,vx,vy}=sim.player;
     const scale=770/Math.max(1,Math.hypot(vx,vy));
+    discoverBuild(sim, 'dentist');
     this.blade={x,y,vx:vx*scale,vy:vy*scale,age:0,power:sim.stats.weaponDmg*.7,hit:new Set(),back:false};
     feel(sim,'scared',.8);
     fx.spawnText(x,y-38,tr`Tandläkarskräck`,'#ffb44c',17);
   }
   deliver(sim:GameSimulation) {
     const {x,y,facing}=sim.player;
+    discoverBuild(sim, 'organs');
     this.runner={x,y,side:facing||1,age:0};
     this.acidHeld=false;
     fx.spawnText(x,y-42,tr`Organ på avbetalning`,'#c7ff77',16);

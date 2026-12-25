@@ -4,6 +4,10 @@ You’re Vex, a little ball of slime with a very forgiving health plan. Dive bel
 
 [Play in English](https://rebelyouthz.github.io/ball-slem/?lang=en) · [Depth Rush](https://rebelyouthz.github.io/ball-slem/?lang=en&hunt=1) · [Five card pairs](https://rebelyouthz.github.io/ball-slem/card-pairs.mp4) · [Depth Rush gameplay](https://rebelyouthz.github.io/ball-slem/depth-rush.mp4) · [Watch the trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) · [Watch four finishers](https://rebelyouthz.github.io/ball-slem/finishers.mp4) · [Meet the English cast](https://rebelyouthz.github.io/ball-slem/voices.mp4) · [Svenska](README.sv.md)
 
+## Wild Builds
+
+Open **The Archive → Trophies → Wild Builds**. Each recipe separates what to equip before leaving from the card and optional relic to find on the way down. Try Hearse first. Fit the Scrap magnet, pick Tombstone and slam with eight scraps. Each of the six builds gives one profile point the first time you trigger it in a regular dive. Repeat activations count towards your personal tally.
+
 ## Collect Vex’s outtakes
 
 Tap Vex on the title screen, press E or use Y on an Xbox-style controller. Let each reaction play. All six together give one permanent profile level. Replay your collection under **The Archive → Trophies → Vex outtakes**.

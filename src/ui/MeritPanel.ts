@@ -7,7 +7,7 @@ import { icon } from './Icons';
 const names:Record<keyof Merits,string> = {
   chapters:tr`Kapitel`, contracts:tr`Kontrakt`, quests:tr`Uppdrag`,
   trophies:tr`Troféer`, tricks:tr`Trick`, memories:tr`Minnen`, stunts:tr`Stunt`,
-  branches:tr`Kortgrenar`, pairs:tr`Kortpar`, eyes:tr`Ögonalbum`, faces:tr`Bortklippta miner`,
+  branches:tr`Kortgrenar`, pairs:tr`Kortpar`, wild:tr`Vilda byggen`, eyes:tr`Ögonalbum`, faces:tr`Bortklippta miner`,
 };
 
 export function meritPanel(start:Merits, dive:number, slime:number, tankAt:number) {

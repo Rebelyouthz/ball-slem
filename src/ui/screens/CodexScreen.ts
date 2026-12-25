@@ -1,3 +1,4 @@
+import { wildBook } from '../WildBook';
 import { PairStage } from '../PairStage';
 import { nightBook } from '../NightBook';
 import { chooseWorker } from '../../rpg/NightShift';
@@ -220,7 +221,7 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
-        ${frameShelf(pic)}${cardBook()}${pairBook()}${lookBook()}${nightBook()}
+        ${frameShelf(pic)}${cardBook()}${pairBook()}${wildBook()}${lookBook()}${nightBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>

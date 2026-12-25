@@ -1,3 +1,4 @@
+import { discoverBuild } from './WildBuilds';
 import type { Dentures } from './Chatterbox';
 import { fx } from '../../core/ParticlePool';
 import { bus } from '../../core/EventBus';
@@ -26,6 +27,7 @@ export class Hardware {
   }
   spill(sim:GameSimulation,x:number,y:number,boss=false) {
     if (!this.urn) return 0;
+    discoverBuild(sim, 'will');
     this.urnLeft=0;
     this.priest={x,y,age:0,side:-sim.player.facing};
     fx.spawnText(x,y-46,tr`Sista viljan`,'#ff7784',20);
