@@ -1,9 +1,10 @@
-import { arrange, padShape } from '../input/TouchLayout';
+import { arrange, padShape, touchKeys, type TouchKey as Button } from '../input/TouchLayout';
 import { saveStore } from '../rpg/SaveStore';
 import { SlimeDrops } from '../core/SlimeDrops';
 import type { GameSimulation } from '../game/GameSimulation';
-import { tr } from '../i18n';
-import { ActionName, input } from '../input/InputManager';
+import { buttonArt, keyNames } from './GelKey';
+import { KeyFeedback } from './KeyFeedback';
+import { input } from '../input/InputManager';
 import { VirtualStick } from '../input/VirtualStick';
 import { JellyBody, JellyDrive, RING } from '../physics/JellyBody';
 import { rgba } from '../rendering/GlowSprites';
@@ -32,14 +33,6 @@ const SETTLE = 1.6;
 const TAP = 0.09;
 
 const AIM_GEL: GelPalette = { hi: '#ffb13d', mid: '#ee7413', deep: '#8a3206', outline: '#240d02', rim: '#ffe7ad' };
-
-type Button = 'jump' | 'dash' | 'grapple' | 'chrono';
-const BUTTONS: readonly { id: Button; label: string; picture: string }[] = [
-  { id: 'jump', label: tr`Hoppa`, picture: 'btn_jump' },
-  { id: 'grapple', label: tr`Lina`, picture: 'btn_rope' },
-  { id: 'dash', label: tr`Dasha`, picture: 'btn_dash' },
-  { id: 'chrono', label: tr`Parera`, picture: 'btn_parry' },
-];
 
 /** A thread that sits on a ring at angle `a`: wide where it holds on, thin on the way, round at the end. */
 function web(ctx: CanvasRenderingContext2D, x0: number, y0: number, a: number, w0: number, x1: number, y1: number, w1: number, thin: number): void {
@@ -386,9 +379,8 @@ export class TouchPad {
   private root = document.getElementById('touch-controls')!;
   private move: GelStick;
   private aim: GelStick;
-  private buttons = new Map<Button, HTMLButtonElement>();
   private down = new Set<Button>();
-  private waits: Partial<Record<Button, boolean>> = {};
+  private feedback = new Map<Button, KeyFeedback>();
   private shown = false;
   private box = new DOMRect();
   /** A quick tap on the right stick still fires one shot. */
@@ -400,27 +392,29 @@ export class TouchPad {
     this.move = new GelStick(this.root, 'move', 'joy_base');
     this.aim = new GelStick(this.root, 'aim', 'joy_aim');
     for (const side of [this.move, this.aim]) this.listen(side);
-    for (const b of BUTTONS) this.addButton(b.id, b.label, b.picture);
+    for (const id of touchKeys) this.addButton(id);
     window.addEventListener('blur', () => this.reset());
     window.matchMedia('(orientation: portrait)').addEventListener('change', () => this.reset());
     new ResizeObserver(() => this.layout()).observe(this.root);
   }
 
-  private addButton(id: Button, label: string, picture: string): void {
+  private addButton(id: Button): void {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = `touch-btn touch-btn--${id}`;
     el.id = `t-${id}`;
     el.tabIndex = -1;
-    el.setAttribute('aria-label', label);
-    // The same slimy ring as the sticks have, with the picture lying in it.
-    el.innerHTML = `<span class="touch-btn__ring">${art('joy_base')}</span>${art(picture)}`;
+    el.setAttribute('aria-label', keyNames[id]);
+    el.innerHTML = buttonArt(id);
+    const feedback = new KeyFeedback(id, el);
+    this.feedback.set(id, feedback);
     let owner: number | null = null;
     const release = (event: PointerEvent) => {
       if (event.pointerId !== owner) return;
       owner = null;
       input.touch[id] = false;
       this.down.delete(id);
+      if(event.type==='pointerup')feedback.release();
       el.classList.remove('is-down');
     };
     el.addEventListener('pointerdown', (e) => {
@@ -431,14 +425,14 @@ export class TouchPad {
       input.touch[id] = true;
       this.down.add(id);
       el.classList.add('is-down');
-      input.queue(id as ActionName);
+      input.queue(id);
+      feedback.press();
       this.tick();
     });
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
     el.addEventListener('lostpointercapture', release);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
-    this.buttons.set(id, el);
     this.root.append(el);
   }
 
@@ -481,7 +475,7 @@ export class TouchPad {
     this.tapFire = 0;
     this.flickHold = false;
     this.down.clear();
-    for (const el of this.buttons.values()) el.classList.remove('is-down');
+    for (const effect of this.feedback.values()) effect.reset();
     input.releaseTouch();
     if (input.device === 'touch') input.clearPresses();
   }
@@ -533,14 +527,12 @@ export class TouchPad {
     this.move.update(dt, vexGel());
     this.aim.update(dt, AIM_GEL);
 
-    this.wait('dash', p.dashCdTimer > 0);
-    this.wait('chrono', rpg.plasma < 28);
-  }
-
-  private wait(id: Button, on: boolean): void {
-    if (this.waits[id] === on) return;
-    this.waits[id] = on;
-    this.buttons.get(id)!.classList.toggle('is-wait', on);
+    const dashDuration = this.sim.race ? 85 / 120 : this.sim.stats.dashCd;
+    const parryFree = rpg.feverTimer > 0 || (this.sim.stats.sw.wetwareKind === 'katamari' && p.katamariStacks > 0);
+    this.feedback.get('dash')!.update(dt, this.down.has('dash'), 1 - Math.max(0, p.dashCdTimer) / dashDuration);
+    this.feedback.get('chrono')!.update(dt, this.down.has('chrono'), parryFree ? 1 : rpg.plasma / 28);
+    this.feedback.get('jump')!.update(dt, this.down.has('jump'));
+    this.feedback.get('grapple')!.update(dt, this.down.has('grapple'));
   }
 }
 

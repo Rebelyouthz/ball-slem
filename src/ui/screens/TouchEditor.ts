@@ -1,3 +1,5 @@
+import { KeyFeedback } from '../KeyFeedback';
+import { buttonArt } from '../GelKey';
 import { StickPreview } from '../TouchPad';
 import { tr } from '../../i18n';
 import { arrange, padShape, resolveLayout, touchKeys, type Layouts, type PadSpace, type TouchKey } from '../../input/TouchLayout';
@@ -8,6 +10,7 @@ export class TouchEditor {
   private original = document.getElementById('touch-controls')!;
   private pad: HTMLElement;
   private sticks: StickPreview;
+  private effects = new Map<HTMLButtonElement,KeyFeedback>();
   private help: HTMLElement;
   private observer: ResizeObserver;
   private draft: Layouts = {...saveStore.data.settings.touchLayouts};
@@ -30,9 +33,11 @@ export class TouchEditor {
     this.sticks=new StickPreview(this.pad);
     this.help=root.querySelector('.pad-editor__hint span')!;
     for(const id of touchKeys) {
-      const copy=this.original.querySelector<HTMLButtonElement>('.touch-btn--'+id)!.cloneNode(true) as HTMLButtonElement;
+      const copy=this.original.querySelector<HTMLButtonElement>('.touch-btn--'+id)!.cloneNode(false) as HTMLButtonElement;
       copy.removeAttribute('id');
-      copy.classList.remove('is-wait','is-down');
+      copy.classList.remove('is-wait','is-down','is-poked');
+      copy.innerHTML=buttonArt(id,true);
+      this.effects.set(copy,new KeyFeedback(id,copy));
       this.pad.append(copy);
       this.listen(copy,id);
     }
@@ -53,7 +58,10 @@ export class TouchEditor {
     this.layout();
   }
 
-  update(dt: number) { this.sticks.update(dt); }
+  update(dt: number) {
+    this.sticks.update(dt);
+    this.effects.forEach((effect,el)=>effect.update(dt,el.classList.contains('moving')));
+  }
 
   private current() {
     const map=this.draft[this.shape]??{};
@@ -86,6 +94,7 @@ export class TouchEditor {
       if(this.active!==undefined || e.button!==0) return;
       e.preventDefault();
       this.active=e.pointerId;
+      this.effects.get(el)!.press();
       startX=e.clientX;
       startY=e.clientY;
       el.setPointerCapture(e.pointerId);
@@ -105,6 +114,7 @@ export class TouchEditor {
     });
     const finish=(e:PointerEvent)=>{
       if(e.pointerId!==this.active) return;
+      this.effects.get(el)!.release();
       if(e.type==='pointerup' && Math.hypot(e.clientX-startX,e.clientY-startY)<6) {
         const choose=this.selected!==id;
         this.layout();

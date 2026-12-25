@@ -232,3 +232,7 @@ An eleven-second English gameplay trailer follows one simulated practice run fro
 ## Original gel sticks in the touch editor
 
 The two static stand-ins introduced in the layout editor have been replaced with the game's green and orange GelStick controls. Both previews stretch, tear, shed drops and settle like the originals. Preview touches stay local to Settings. The game keeps its existing stick artwork, pointer handling, travel and flick detection. Checked simultaneous long drags in both orientations, including pressing action buttons during the drags.
+
+## Four living action buttons
+
+Jump, Dash, Rope and Parry have distinct shapes, colours, English and Swedish names and matching tutorial pictures. Eleven faces cover idle blinks, alternating taps, holds, release and tired attempts during recharge. Brief taps leave a visible response after release. Each key reuses nine drops, skips the splash for reduced motion and holds its original hit area throughout. The Dash rim shows cooldown, and Parry shows available plasma including free casts. The editor uses the same keys without issuing gameplay input.

@@ -94,3 +94,7 @@ Open **The Archive → Trophies → Depth pin**. Your best verified Depth Rush r
 For local verification of Depth Rush scores, run `node server/verify.mjs` with Node 24. It uses an in-memory database, including a 20-minute replay with continuous stick input.
 
 In Depth Rush, gel sticks to ledges, drips off the edges and falls through broken glass. It leaves a trail without slowing you down. Green crystals restore one heart and recharge Dash.
+
+## Try the slime buttons
+
+In **Settings → Controls → Touch buttons → Move**, stretch both gel sticks or tap a face. In play, the green arrow jumps, the orange comet dashes, the blue hook throws your rope and the purple shield parries. The Dash and Parry rings fill back up when those actions recharge. The controls keep your saved positions. Reduced motion turns off the spray and bounce.

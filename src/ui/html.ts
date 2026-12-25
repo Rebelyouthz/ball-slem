@@ -1,3 +1,5 @@
+import { keyHint } from './GelKey';
+import { touchKeys } from '../input/TouchLayout';
 import { grade } from '../rpg/Grade';
 import type { LootKind, LootLine } from '../core/EventBus';
 import { lang, THOUSANDS, decimals, tr } from '../i18n';
@@ -128,16 +130,16 @@ const TOUCH_KEYS: Record<string, string> = {
   move: 'stick_move',
   aim: 'stick_aim',
   fire: 'stick_aim',
-  jump: 'btn_jump',
-  dash: 'btn_dash',
-  grapple: 'btn_rope',
-  chrono: 'btn_parry',
   slam: 'btn_stomp',
   pause: 'btn_pause',
 };
 
 export function key(name: string): string {
   const g = input.glyph(name);
+  if (input.device === 'touch') {
+    const id=touchKeys.find(id=>id===name);
+    if(id)return `<kbd class="kbd--art" role="img" aria-label="${g}">${keyHint(id)}</kbd>`;
+  }
   if (input.device === 'touch' && TOUCH_KEYS[name]) return `<kbd class="kbd--art" role="img" aria-label="${g}">${art(TOUCH_KEYS[name])}</kbd>`;
   return g ? `<kbd>${g}</kbd>` : '';
 }

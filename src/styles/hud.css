@@ -703,69 +703,39 @@
   translate: -50% -50%;
 }
 .touch-btn {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 7em;
-  height: 7em;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 78%, rgb(52 211 153 / 0.5), transparent 58%),
-    radial-gradient(circle, rgb(6 60 44) 30%, rgb(3 24 20) 68%);
-  background-clip: padding-box;
-  border: 0.7em solid transparent;
-  pointer-events: auto;
-  touch-action: none;
+  position:absolute;
+  width:7em;
+  height:7em;
+  min-width:44px;
+  min-height:44px;
+  border-radius:50%;
+  overflow:visible;
+  pointer-events:auto;
+  touch-action:none;
+  -webkit-appearance:none;
+  appearance:none;
 }
-.touch-btn[hidden] {
-  display: none;
+.touch-btn[hidden]{display:none}
+.gel-key,.gel-key svg,.gel-spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.gel-key{inset:-5%;width:110%;height:110%}
+.gel-key .gel-socket{filter:drop-shadow(0 .26em .32em #000b)}
+.gel-charge{stroke-dasharray:282.744;stroke-linecap:round;opacity:.76}
+.gel-name text{font:900 23px var(--font-display);letter-spacing:.5px}
+.gel-cap{transform-origin:50% 58%}
+.gel-spray i{
+  position:absolute;left:45.8%;top:45.8%;width:8.4%;height:8.4%;opacity:0;
+  background:radial-gradient(circle at 34% 27%,white 9%,var(--gleam) 19%,var(--juice) 45%,var(--shade) 90%);
+  border-radius:60% 48% 48% 60%;box-shadow:0 .14em .14em #03121f8a;
 }
-.touch-btn__ring {
-  position: absolute;
-  inset: -1.3em;
-  pointer-events: none;
-}
-.touch-btn__ring .art {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 0.35em 0.4em rgb(0 0 0 / 0.55));
-}
-/* Slime never runs the same way twice, but always downwards. */
-.touch-btn--grapple .touch-btn__ring,
-.touch-btn--chrono .touch-btn__ring {
-  scale: -1 1;
-}
-.touch-btn > .art {
-  position: relative;
-  width: 104%;
-  height: 104%;
-  filter: drop-shadow(0 0.25em 0.25em rgb(0 0 0 / 0.7));
-}
-/* Wet glass over the picture. */
-.touch-btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(56% 30% at 38% 12%, rgb(225 255 240 / 0.42), transparent 72%);
-  pointer-events: none;
-}
-.touch-btn.is-down {
-  scale: 1.1 0.86;
-  filter: brightness(1.3);
-}
-.touch-btn.is-wait > .art {
-  opacity: 0.38;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .touch-btn {
-    transition: scale 0.5s linear(0, 0.42 8%, 1.12 20%, 1.2 26%, 0.93 42%, 1.04 60%, 0.99 78%, 1);
-  }
-  .touch-btn.is-down {
-    transition: scale 0.07s ease-out;
-  }
+.touch-btn.is-wait:not(.is-poked) .gel-cap{opacity:.55}
+.touch-btn:is(.is-down,.is-poked,.moving) .gel-socket{filter:drop-shadow(0 0 .45em var(--juice))}
+.touch-btn:is(.is-down,.is-poked,.moving) .gel-name rect{fill:var(--shade)}
+@media(prefers-reduced-motion:no-preference){
+  .gel-cap{transition:transform .35s cubic-bezier(.18,1.9,.45,1)}
+  .touch-btn:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateY(4%) scale(1.11,.79);transition-duration:.055s}
+  .touch-btn--dash:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateX(6%) scale(1.13,.85)}
+  .touch-btn--grapple:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateY(-5%) rotate(12deg) scale(.93,1.06)}
+  .touch-btn--chrono:is(.is-down,.is-poked,.moving) .gel-cap{transform:rotate(-9deg) scale(.9)}
 }
 /* Around the right stick, in reach of the same thumb. The rope is at nine o'clock, a short slide inwards. */
 .touch-btn--jump { right: 1em; bottom: 20.4em; width: 9em; height: 9em; }
