@@ -430,13 +430,14 @@ export function updateQuakes(sim: GameSimulation, dt: number) {
     if (wave.room === sim.side && (wave.delay -= dt) > 0) continue;
     pulses.splice(i, 1);
     if (wave.room !== sim.side) continue;
-    const x = wave.x, y = wave.y - sim.travel;
+    const x = wave.x - (sim.side?.gone ?? 0), y = wave.y - sim.travel;
     fx.spawnShockwave(x, y, '#ff9027', quakeRadius, .23);
     fx.spawnShockwave(x, y, '#ffe280', quakeRadius * .72, .29);
     fx.spawnParticles(x, y, 13, '#ffcb57', 260, 3, 480, false, null, Math.PI * 2, true);
     sfx.playStomp(1, false, x);
     for (const e of sim.enemies) {
       if (e.dead || e.isHoloDummy || e.type === 'gripen' || Math.hypot(e.x - x, e.y - y) > quakeRadius) continue;
+      sim.mutations.tally.hits++;
       e.hp -= wave.damage * softness(e);
       e.hurtTimer = .2;
       if (e.hp <= 0) killEnemy(sim, e, false);

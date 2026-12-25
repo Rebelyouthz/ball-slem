@@ -128,7 +128,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
     cam.triggerShockwave(head.x, top);
     if (head.target && rpg.hasSkill('e12')) {
       sim.mutations.quakes.push({
-        x: head.x, y: top + sim.travel, delay: .18, room: sim.side,
+        x: head.x + (sim.side?.gone ?? 0), y: top + sim.travel, delay: .18, room: sim.side,
         damage: stats.stompDmg * quakePct(rpg.variant('e12')) / 100,
       });
     }

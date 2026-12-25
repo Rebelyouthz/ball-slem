@@ -1,3 +1,4 @@
+import { cardStatus } from "../src/ui/screens/loadout";
 import { beforeEach, expect, it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -30,11 +31,13 @@ it('hooks loot along the real segment and keeps it moving after release', () => 
   rpg.unlockedSkills.add('k12');
   tick();
   expect(sim.pickups.map(p=>!!p.reeled)).toEqual([true, false, false]);
+  expect(sim.mutations.tally.reeled).toBe(0);
   sim.player.grappleActive = false;
   const gems = rpg.gems;
   for (let i=0; i<70; i++) tick();
   expect(sim.pickups).toHaveLength(2);
   expect(rpg.gems).toBeGreaterThan(gems);
+  expect(sim.mutations.tally.reeled).toBe(1);
   sim.player.grappleActive = true;
   rpg.cards.grades.k12 = 5;
   tick();
@@ -57,6 +60,7 @@ it('only a perfect stomp on a real target sends a delayed pulse at its scrolling
   expect(sim.enemies[0].hp).toBe(500);
   updateQuakes(sim,.02);
   updateQuakes(sim,.21);
+  expect(sim.mutations.tally.hits).toBe(2);
   const damaged = 500 - sim.stats.stompDmg * .45;
   expect(sim.enemies.map(e=>e.hp)).toEqual([damaged,damaged,500,500]);
 });
@@ -72,12 +76,14 @@ it('banks distinct tricks and spends the charge on one paid shot, never on a rin
   fireEquippedCyberWeapon(sim, stats, { damage:.5, loud:false });
   fireEquippedCyberWeapon(sim, stats);
   expect(m.pressure).toEqual(['one','two','three']);
+  expect(m.tally.volleys).toBe(0);
   rpg.plasma = 100;
   fireEquippedCyberWeapon(sim, stats);
   expect(m.pressure).toHaveLength(0);
   expect(sim.chains.shot?.power).toBeCloseTo(stats.weaponDmg * 1.65);
   fireEquippedCyberWeapon(sim, stats);
   expect(sim.chains.shot?.power).toBeCloseTo(stats.weaponDmg);
+  expect(m.tally.volleys).toBe(1);
 });
 
 it('uses the film first, then Last Rind, then the spare core, even across a checkpoint', () => {
@@ -107,4 +113,34 @@ it('uses the film first, then Last Rind, then the spare core, even across a chec
   sim.startRun('fresh');
   expect(sim.mutations.pressure).toHaveLength(0);
   expect(sim.mutations.rindUsed).toBe(false);
+});
+
+it('records only the hits at the shifted location in a horizontal tunnel', () => {
+  rpg.unlockedSkills.add('e12');
+  sim.side = { gone: 130 } as NonNullable<GameSimulation['side']>;
+  sim.mutations.quakes.push({ x:450, y:400, damage:8, delay:.18, room:sim.side });
+  sim.enemies = [{x:180,y:400,hp:100} as Enemy];
+  sim.side.gone += 140;
+  updateQuakes(sim,.2);
+  expect(sim.enemies[0].hp).toBe(92);
+  sim.mutations.quakes.push({ x:180, y:400, damage:8, delay:.18, room:sim.side });
+  sim.side = null;
+  updateQuakes(sim,.2);
+  expect(sim.mutations.tally.hits).toBe(1);
+  expect(sim.mutations.quakes).toHaveLength(0);
+});
+
+it('carries dive totals across a checkpoint and only displays known trick names', () => {
+  sim.depth = 240;
+  Object.assign(sim.mutations.tally, { reeled:5, hits:4, volleys:3 });
+  sim.mutations.pressure = ['back', '<old-id>'];
+  saveCheckpointSuspend(sim);
+  expect(resumeSuspendedRun(sim)).toBe(true);
+  expect(sim.mutations.tally).toEqual({reeled:5,hits:4,volleys:3});
+  const summary = cardStatus('b12', sim.mutations);
+  expect(summary).toContain('2/3');
+  expect(summary).not.toContain('old-id');
+  expect(cardStatus('v12',sim.mutations)).toBe('Protection intact');
+  sim.startRun('clear');
+  expect(sim.mutations.tally).toEqual({reeled:0,hits:0,volleys:0});
 });

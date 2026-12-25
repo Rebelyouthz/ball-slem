@@ -299,7 +299,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     const dy = p.y - pk.y;
     const d = Math.hypot(dx, dy);
     // Lets go of the ground slowly, then snaps to Vex however fast the fall is.
-    if (reach && lengthSq && !pk.reeled) {
+    if (reach && lengthSq && !pk.reeled && d >= p.r + 22) {
       const along = Math.max(0, Math.min(1, -(dx * lineX + dy * lineY) / lengthSq));
       if ((dx + along * lineX) ** 2 + (dy + along * lineY) ** 2 <= reach * reach) {
         pk.reeled = true;
@@ -321,6 +321,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
     } else pk.pull = 0;
     if (d < p.r + 22) {
+      if (pk.reeled) sim.mutations.tally.reeled++;
       slimeware.coolOverheat(12);
       if (pk.kind === 'gold') {
         const earned = awardGold(sim, GOLD.coin(sim.depth));

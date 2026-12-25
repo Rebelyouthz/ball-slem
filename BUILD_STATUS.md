@@ -304,3 +304,9 @@ Checked six touch viewport sizes from 320 × 568 to 1280 × 720, including both 
 ## Tentacle Tax, Aftershock, Pressure Cooker and Last Rind
 
 The four illustrated additions bring the dive catalogue to 48 mutations. Their rarity rolls, stat lines and effects use the same formulas. Suspended runs retain the three-trick charge and whether the protective rind has broken. Older checkpoints start with empty pressure and an unused rind. Tested rope range and release, delayed damage while scrolling, partial charges, failed and bonus shots, and protection order across a checkpoint. Reviewed the English draft at 393 × 852, 852 × 393 and 1280 × 720.
+
+## Seeing card effects during a dive
+
+Added a three-light weapon gauge and a Last Rind indicator within the existing HUD. Hooked pickups trail teal droplets, a contracting ring marks an impending aftershock, and two pieces of the heart fly apart when Last Rind saves Vex. The pulse follows both shaft scroll and sideways travel. A change of room cancels it.
+
+Card details in pause, outposts and reports now show the illustration and rarity together with actual dive counts, stored trick names and protection status. Outpost saves retain the counts. Checked four screen sizes, including 320 × 568, and tested both chamber transitions and save restoration.

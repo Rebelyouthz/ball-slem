@@ -50,7 +50,7 @@ export class OutpostScreen extends Screen {
         </header>
         <h3 class="section-title">${drafting ? tr`Välj en relik` : tr`Kaelens förråd`}<small>${drafting ? tr`Två av samma element ger setbonus` : tr`Betala med kristaller från dyket`}</small></h3>
         <div class="outpost__grid" id="outpost-shop-grid">${drafting ? rpg.pendingRelicChoices.map((r) => this.relic(r)).join('') : SHOP_ITEMS.map((i) => this.item(i.id)).join('')}</div>
-        ${loadoutStrip()}
+        ${loadoutStrip(sim.mutations)}
         <footer class="outpost__foot">
           ${
             saveStore.data.runsPlayed >= 1

@@ -74,7 +74,7 @@ export class Hud {
       <section class="hud-vitals">
         <div class="hud-level" data-ref="level" title="${tr`Nivå`}"><b class="num" data-ref="levelNum">1</b></div>
         <div class="hud-bars">
-          <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><u class="hud-hp__film"></u><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b><em class="hud-film" data-ref="film">${tr`1 träff kvar`}</em></div>
+          <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><u class="hud-hp__film"></u><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b><em class="hud-film" data-ref="film"><span data-ref="filmLabel"></span></em></div>
           <div class="hud-plasma" data-ref="plasma" title="Plasma"><i></i></div>
           <div class="hud-fever" data-ref="fever" title="Overdrive"><i></i></div>
         </div>
@@ -99,7 +99,8 @@ export class Hud {
         <span title="${tr`Kristaller`}">${art('cur_gems')}<b class="num" data-ref="gems">0</b></span>
         <button type="button" class="hud-pause" id="btn-pause" data-act="pause" aria-label="${tr`Pausa`}">${art('btn_pause')}</button>
       </section>
-      <section class="hud-weapon"><span data-ref="weaponArt"></span><p><b data-ref="weaponName"></b><small data-ref="weaponMk"></small></p></section>
+      <section class="hud-weapon"><div class="hud-barrel"><span data-ref="weaponArt"></span>
+        <span class="hud-pressure" data-ref="pressure" role="img" hidden><i></i><i></i><i></i></span></div><p><b data-ref="weaponName"></b><small data-ref="weaponMk"></small></p></section>
       <section class="hud-flow" data-ref="flow">
         <p class="hud-flow__move" data-ref="flowMove"><span data-ref="flowTrick"></span><b class="num" data-ref="flowPts"></b></p>
         <div class="hud-flow__bar"><i data-ref="flowBar"></i></div>
@@ -190,7 +191,10 @@ export class Hud {
     }
     const torn = !hasFilm(rpg.hp);
     this.flag('hp', 'low', torn);
-    this.flag('film', 'on', torn && rpg.hp > 0);
+    const rind = rpg.hasSkill('v12') && !this.sim.mutations.rindUsed;
+    this.flag('film', 'on', (rind || torn) && rpg.hp > 0);
+    this.flag('film', 'rind', rind);
+    this.text('filmLabel', rind ? tr`Nödhud` : tr`1 träff kvar`);
     this.ratio('level', rpg.xp / rpg.xpNext);
     this.count('levelNum', rpg.level);
     const { bags } = this.sim.player;
@@ -292,6 +296,17 @@ export class Hud {
     this.count('gold', saveStore.data.gold);
     this.count('keys', rpg.keys);
     this.count('gems', rpg.gems);
+    const charge = rpg.hasSkill('b12') ? sim.mutations.pressure.length : -1;
+    if (charge !== this.last.charge) {
+      this.last.charge = charge;
+      const gauge = this.ref.pressure;
+      gauge.hidden = charge < 0;
+      if (charge >= 0) {
+        gauge.dataset.fill = String(charge);
+        gauge.setAttribute('aria-label', tr`Tryckkokare · ${charge}/3`);
+        if (charge > 0) this.pulse(gauge);
+      }
+    }
     this.flag('plasma','reserve',this.sim.mutations.reserve && grown('drop')>0);
     this.ratio('plasma', rpg.plasma / rpg.maxPlasma);
     const overdrive = rpg.feverTimer > 0;

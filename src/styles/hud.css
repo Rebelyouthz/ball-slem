@@ -1220,3 +1220,44 @@
 }
 .hud-goal[data-kind="eye"] { --goal: #64e6da }
 .hud-goal[data-kind="eye"] span { justify-content: center }
+
+.hud-barrel { position: relative; flex: none }
+.hud-pressure:not([hidden]) {
+  position: absolute;
+  bottom: -.14em;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: .11em;
+  padding: .14em;
+  background: #100e12;
+  border-radius: .24em;
+  box-shadow: inset 0 0 0 1px #a67849, 0 .1em .14em #000a;
+}
+.hud-pressure i {
+  flex: 1;
+  height: .42em;
+  background: #433638;
+  border-radius: .1em;
+}
+.hud-pressure[data-fill="1"] i:first-child,
+.hud-pressure[data-fill="2"] i:nth-child(-n+2),
+.hud-pressure[data-fill="3"] i {
+  background: linear-gradient(#fffbc9, #ffae28 48%, #f75e19);
+}
+.hud-pressure[data-fill="3"] {
+  box-shadow: 0 0 0 .1em #ffe185, 0 0 .6em #ff881c;
+}
+.hud-film.rind {
+  display: flex;
+  gap: .28em;
+  color: #fff;
+  text-shadow: 0 .08em .12em #4b0928;
+}
+.hud-film.rind::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  background: radial-gradient(circle at 30% 33%,#fff 7%,#ffb8ed 17%,#de337e 58%,#fff1c8 82%);
+  clip-path: polygon(50% 24%,68% 7%,90% 10%,100% 30%,92% 55%,50% 98%,8% 55%,0 30%,10% 10%,32% 7%);
+}

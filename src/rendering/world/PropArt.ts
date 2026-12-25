@@ -87,6 +87,22 @@ export class PropArt {
       const x = pk.x + (pk.fromX === undefined ? 0 : (pk.fromX - pk.x) * back);
       const def = PICKUPS[pk.kind];
       const y = pk.y + (pk.fromY === undefined ? 0 : (pk.fromY - pk.y) * back) + Math.sin(time * 4.5 + pk.x) * 4;
+      if (pk.reeled && pk.fromX !== undefined && pk.fromY !== undefined) {
+        const angle = Math.atan2(pk.fromY - pk.y, pk.fromX - pk.x);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        for (let i = 0; i < 3; i++) {
+          const wiggle = Math.sin(time * 23 + i * 1.6) * (2 + i);
+          ctx.beginPath();
+          ctx.ellipse(14 + i * 12, wiggle, 9 - i * 2, 4 - i, 0, 0, Math.PI * 2);
+          ctx.fillStyle = i === 0 ? '#3dffdb' : '#52ffdab0';
+          ctx.fill();
+          ctx.fillStyle = '#e6fff6';
+          ctx.fillRect(12 + i * 12, wiggle - 2, 4 - i, 1.6);
+        }
+        ctx.restore();
+      }
       drawGlow(ctx, def.glow, x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
       if (pk.kind === 'gold') {
         // Thrown out of something it tumbles, and hanging in the air it turns slowly.

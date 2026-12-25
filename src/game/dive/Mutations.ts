@@ -8,7 +8,9 @@ import type { GameSimulation } from '../GameSimulation';
 /** Per-dive charges. Never retain a platform, saw or target across a new dive. */
 export class Mutations {
   reserve = true;
+  tally = { reeled: 0, hits: 0, volleys: 0 };
   rindUsed = false;
+  shards?: {x:number; y:number; at:number};
   pressure: string[] = [];
   quakes: {x:number; y:number; delay:number; damage:number; room:GameSimulation['side']}[] = [];
 

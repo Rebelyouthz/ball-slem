@@ -1,3 +1,4 @@
+import { quakeRadius } from '../rpg/Variants';
 import { W } from '../core/Constants';
 import { freeSeconds } from '../rpg/Variants';
 import { rpg } from '../rpg/Progression';
@@ -10,6 +11,23 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
   const {husk,eye,echo} = sim.mutations;
   const {player:p,time:t} = sim;
   if (sim.home || sim.race) return;
+  const { shards, quakes } = sim.mutations;
+  if (shards && t - shards.at < .64) {
+    brokenHeart(ctx, shards.x - (sim.side?.gone ?? 0), shards.y - sim.travel, t - shards.at);
+  }
+  for (const q of quakes) {
+    if (q.room !== sim.side) continue;
+    // A dotted fuse contracts to the impact point before the damage ring travels out.
+    ctx.save();
+    ctx.translate(q.x - (sim.side?.gone ?? 0), q.y - sim.travel);
+    ctx.strokeStyle = '#ffcb57';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 9]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 12 + (quakeRadius - 12) * q.delay / .18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   const left = sim.mutations.freeParryUntil - t;
   if (left > 0) {
     // Stay on the inside of the shaft. The gold rim and hand run on simulation time.
@@ -161,4 +179,41 @@ function watch(ctx: CanvasRenderingContext2D, x: number, y: number, fraction: nu
   ctx.lineWidth = 2.8;
   ctx.stroke();
   ctx.restore();
+}
+
+/** Two halves of a sugar-glass heart. The crack edges match before they separate. */
+function brokenHeart(ctx: CanvasRenderingContext2D, x: number, y: number, age: number) {
+  const fall = Math.max(0, age - .06);
+  const spread = 26 * (1 - Math.exp(-fall * 18)) + 74 * fall;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, (.64 - age) * 4);
+    ctx.translate(x + side * spread, y - 214 * fall + 534 * fall * fall);
+    ctx.rotate(side * fall * 2.4);
+    const glass = ctx.createLinearGradient(0,-39,0,45);
+    glass.addColorStop(0, '#fff3ff');
+    glass.addColorStop(.24, '#ff53bacc');
+    glass.addColorStop(.6, '#af126c99');
+    glass.addColorStop(1, '#ffadf6');
+    ctx.fillStyle = glass;
+    ctx.strokeStyle = '#ffd8f2';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0,-21);
+    ctx.bezierCurveTo(side*26,-63, side*77,-19, side*26,23);
+    ctx.lineTo(0,45);
+    ctx.lineTo(-5,21);
+    ctx.lineTo(7,12);
+    ctx.lineTo(-6,-3);
+    ctx.lineTo(3,-9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(side*29,-24,9,4,side*.4,0,Math.PI*2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.restore();
+  }
 }

@@ -155,3 +155,5 @@ Each of these cards can appear after the first upgrade in its branch. The upper 
 | Aftershock | Land a perfect head stomp. A second pulse hits nearby enemies within 120 px for 45–90% of stomp damage. |
 | Pressure Cooker | Do three different tricks to give your next weapon shot +65–115% damage. Bonus ring shots leave the charge intact. |
 | Last Rind | Survive one lethal hit per dive with 8–14 HP. It breaks before a spare core is spent. |
+
+The three lights under the weapon fill as you perform different tricks. The pink heart in the health bar means Last Rind can still save you. Open **Card grades and effects** while paused, at an outpost or in the dive report to see which tricks are stored, how many boosted shots you fired, how many pickups reached you on the rope and how many enemies the second pulse hit.

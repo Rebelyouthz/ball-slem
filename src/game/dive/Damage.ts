@@ -129,6 +129,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
       if (rind) {
+        sim.mutations.shards = { x: p.x + (sim.side?.gone ?? 0), y: p.y + sim.travel, at: sim.time };
         feel(sim, 'phew', 1.2);
         sfx.playCrystalBreak(p.x);
         fx.spawnParticles(p.x, p.y, 20, '#ff96d6', 230, 5, 460, false, null, Math.PI * 2, true);

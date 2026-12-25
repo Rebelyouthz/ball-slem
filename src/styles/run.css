@@ -306,7 +306,7 @@
   font-weight: 600;
   color: var(--muted);
 }
-.loadout ul {
+.loadout > div > ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -635,7 +635,6 @@
 .dive-rank span:first-child {color:#83faca}
 .loadout-details {flex:1 0 100%;order:4;line-height:1.4}
 .loadout-details summary {cursor:pointer;padding:.7rem;background:#122d39;border-radius:.45rem;color:#97f2de}
-.loadout-details article {padding:.6rem .5rem;border-bottom:1px solid #36505e}
 @media (prefers-reduced-motion:no-preference) {
   .report:not(.report--pause) .dive-rank {animation: rank-in .45s ease-out both}
   @keyframes rank-in {from {opacity:0; transform:translateY(.6rem)}}
@@ -699,4 +698,24 @@
 @media(max-width:480px){
   .stunt-report strong{max-width:5.7rem}
   .stunt-report summary{gap:.42rem}
+}
+.loadout-details article {
+  display: grid;
+  grid-template-columns: 4.8rem 1fr;
+  align-items: center;
+  gap: .9rem;
+  padding: .85rem .5rem;
+  border-bottom: 1px solid #36505e;
+}
+.loadout-details article .mini--card { aspect-ratio: 1 }
+.loadout-details article b { font: 1.4rem/1.1 var(--font-display); margin-right: .4rem }
+.loadout-details article .stat-diff-list { margin-top: .25rem }
+.loadout-details .card-status {
+  border-left: .2rem solid var(--accent);
+  margin-top: .45rem;
+  padding: .2rem .55rem;
+  color: #fff2c3;
+  background: linear-gradient(90deg, #253944, transparent);
+  font-size: .96rem;
+  line-height: 1.35;
 }

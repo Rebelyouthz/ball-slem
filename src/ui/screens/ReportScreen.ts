@@ -132,7 +132,7 @@ export class ReportScreen extends Screen {
         ${sim.isDailyRun ? '' : this.stuntReport()}
         ${sim.isDailyRun ? '' : this.ahead()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
-        ${loadoutStrip()}
+        ${loadoutStrip(sim.mutations)}
         <footer class="report__foot">${this.buttons()}</footer>
       </div>
       ${hints(['nav', tr`Välj`], ['confirm', tr`Tryck`], ...(kind === 'pause' ? ([['pause', tr`Fortsätt`]] as const) : []))}`;

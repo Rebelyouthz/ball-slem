@@ -1,5 +1,13 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Tryckkokare · {0}/3": "Pressure Cooker · {0}/3",
+  "Indragna föremål · {0}": "Items reeled in · {0}",
+  "Vågträffar · {0}": "Aftershock hits · {0}",
+  "Förbrukad i detta dyk": "Used this dive",
+  "Skyddet är kvar": "Protection intact",
+  "Skottet är laddat": "Shot ready",
+  "Olika trick · {0}/3": "Different tricks · {0}/3",
+  "Laddade skott avfyrade · {0}": "Boosted shots fired · {0}",
   "Bläckfisk": "Tentacle Tax",
   "Efterskalv": "Aftershock",
   "Tryckkokare": "Pressure Cooker",
