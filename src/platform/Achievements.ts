@@ -78,6 +78,7 @@ export interface SuspendedRunSnapshot {
     bait?: boolean;
     stitched?: boolean;
     parryLeft?: number;
+    toll?:number;
     snapLeft?:number;
     pairHits?: import('../rpg/CardPairs').PairHits;
     tally?: {reeled:number; hits:number; volleys:number}};

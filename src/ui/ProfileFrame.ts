@@ -31,6 +31,18 @@ function inlay(id:PairId) {
         <path d="M25 88Q46 95 72 88" stroke="#b1fffe" fill="none"/>
       </g>
       <path class="gold-glint" stroke="none" fill="#fffbe0" d="M67 64L69 72L76 74L69 76L67 84L65 76L58 74L65 72Z"/>`;
+    case 'toll': return `
+      <path d="M5 38V17Q5 6 22 7H83L94 18V46L83 31L80 20H23L14 40Z" fill="#9e421d"/>
+      <path d="M12 32L17 14H83M15 88H85" stroke="#ffba25" stroke-width="6"/>
+      <path d="M8 68L23 80Q43 89 62 81L90 71L86 90Q62 97 14 92Z" fill="#fcb225"/>
+      <path d="M22 86L38 89M58 90L72 87M22 12L49 12" stroke="#fff5ac" stroke-width="3"/>
+      <path d="M9 65Q-2 84 9 84T9 65M25 81Q15 99 26 98T25 81" fill="#ea2548"/>
+      <g class="toll-flip">
+        <circle cx="75" cy="15" r="15" fill="#ffb400"/>
+        <circle cx="75" cy="15" r="11.5" fill="#ad531f" stroke="#fff38a"/>
+        <path d="M68 17C62 3 88 3 82 17L80 18V23H70V18Z" fill="#ffe698" stroke-width="1.2"/>
+        <path d="M70 13L73 15M80 13L77 15M73 23V20M77 23V20" stroke="#673116"/>
+      </g>`;
     case 'snap': return `
       <path d="M7 64Q-1 35 13 14Q46 1 88 16M14 85Q52 97 85 85Q96 70 91 44" fill="none" stroke="#8120b6" stroke-width="9"/>
       <path d="M9 49Q4 14 29 12L74 11M22 88Q84 98 88 75" stroke="#f497ff" stroke-width="4"/>
@@ -74,7 +86,7 @@ export function frameShelf(pic:Portrait) {
   const choices = [{id:'classic' as const, name:tr`Klassisk`,color:'#75f8c3'}, ...pairs];
   return `<details class="pins frame-shelf">
     <summary data-nav="frames">${tr`Profilramar`} · ${unlocked}/${pairs.length}</summary>
-    <p>${tr`Träffa en fiende eller laga hjärtat med ett kortpar för att få dess ram.`}</p>
+    <p>${tr`Träffa en fiende, skicka tillbaka ett skott eller laga hjärtat med ett kortpar för att få dess ram.`}</p>
     <div>${choices.map(f=>{
       const locked=f.id!=='classic' && !saveStore.data.pairs?.[f.id];
       return `<button type="button" class="frame-swatch" style="--ink:${f.color}" data-nav="frame-${f.id}"

@@ -1,4 +1,4 @@
-import { reelBait } from './PairEffects';
+import { reelBait, bankCoin, payToll } from './PairEffects';
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, cardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
@@ -268,6 +268,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           fx.spawnText(pj.x, pj.y - 24, tr`Isstuds x${sim.combo}`, '#67e8f9', 16);
           sim.projectiles.splice(i, 1);
         } else {
+          if (sim.mutations.toll===3 && payToll(sim,pj)) continue;
           damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot' });
           sim.projectiles.splice(i, 1);
         }
@@ -311,6 +312,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
     }
     if (pk.reeled || d < radius * (pk.pull ? 1.6 : 1)) {
+      if (vacuum && d<radius && pk.kind==='gold' && rpg.hasSkill('v8')) pk.dashCoin=true;
       if (vacuum && !pk.pull) {
         pk.pull = .52;
         fx.spawnParticles(pk.x, pk.y, 3, '#ffe887', 100, 2, 0, false, Math.atan2(dy, dx), .45);
@@ -321,7 +323,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         pk.x += (dx / d) * pace;
         pk.y += (dy / d) * pace;
       }
-    } else pk.pull = 0;
+    } else { pk.pull = 0; pk.dashCoin=false; }
     if (d < p.r + 22) {
       if (pk.reeled) {
         sim.mutations.tally.reeled++;
@@ -330,6 +332,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
       slimeware.coolOverheat(12);
       if (pk.kind === 'gold') {
+        if(pk.dashCoin)bankCoin(sim);
         const earned = awardGold(sim, GOLD.coin(sim.depth));
         sim.score += 25;
         gainXP(sim, 4);

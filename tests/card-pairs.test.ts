@@ -44,7 +44,7 @@ it('tracks both prerequisites regardless of pick order',()=>{
     const route = buildPath(pair.cards);
     expect(route.map(n=>n.id)).toContain(a);
     expect(route.map(n=>n.id)).toContain(b);
-    expect(route.length).toBe(pair.id === 'stitch' ? 3 : 4);
+    expect(route.length).toBe(pair.id === 'stitch' ? 3 : pair.id === 'toll' ? 5 : 4);
   }
 });
 

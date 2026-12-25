@@ -5,6 +5,7 @@ import { rpg } from '../rpg/Progression';
 import type { GameSimulation } from '../game/GameSimulation';
 
 export function pairFx(c: CanvasRenderingContext2D, sim: GameSimulation) {
+  if(sim.mutations.toll)drawToll(c,sim);
   if (sim.mutations.stitched || (sim.mutations.comebackUntil >= sim.time && !sim.isDailyRun && rpg.hasSkill('v10'))) stitch(c,sim);
   if (sim.mutations.bait || sim.mutations.sharks.length) school(c,sim);
   for (const p of sim.mutations.pearls) {
@@ -261,4 +262,47 @@ function glob(c:CanvasRenderingContext2D,biting:number){
   c.fillStyle='#fff';c.beginPath();c.moveTo(-2,3);c.lineTo(2,8);c.lineTo(4,3);
   c.lineTo(8,7);c.lineTo(10,2);c.fill();
   if(biting){c.fillStyle='#ff5595';c.beginPath();c.ellipse(3,10,5,1.8,0,0,Math.PI*2);c.fill();}
+}
+
+function drawToll(c:CanvasRenderingContext2D, sim:GameSimulation) {
+  const count=sim.mutations.toll,p=sim.player,t=sim.time;
+  const full=count===3;
+  const radius=p.r+19+Math.sin(5*t)*1.8;
+  c.save();
+  c.translate(p.x,p.y);
+  c.lineCap='round';
+  if(full){
+    const halo=c.createRadialGradient(0,0,radius-13,0,0,radius+8);
+    halo.addColorStop(0,'#ffad0000');halo.addColorStop(.58,'#ffca4159');halo.addColorStop(1,'#ff8a0000');
+    c.fillStyle=halo;c.beginPath();c.arc(0,0,radius+8,0,Math.PI*2);c.fill();
+    c.strokeStyle='#ffcf70b5';c.lineWidth=1.5;
+    c.beginPath();c.arc(0,0,radius,0,2*Math.PI);c.stroke();
+  }
+  for(let i=0;i<count;i++){
+    const a=full ? t*2.7+i*Math.PI*2/3 : Math.PI/2+(i-.5)*.49;
+    const x=Math.cos(a)*radius,y=Math.sin(a)*radius;
+    if(full){
+      c.strokeStyle='#fff6a6';c.lineWidth=2.4;
+      c.beginPath();c.arc(0,0,radius,a-.61,a-.16);c.stroke();
+    }
+    c.save();c.translate(x,y);
+    const spin=.24+.76*Math.abs(Math.cos(t*4.4+i*.84));
+    const k=full?1.12:.85;
+    c.scale(spin*k,k);
+    const gold=c.createLinearGradient(-6,-8,5,8);
+    gold.addColorStop(0,'#ffe986');gold.addColorStop(.32,'#fffac9');
+    gold.addColorStop(.38,'#ffcf35');gold.addColorStop(.8,'#db6714');gold.addColorStop(1,'#ffb223');
+    c.strokeStyle='#452122';c.lineWidth=2;c.fillStyle=gold;
+    c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.stroke();c.fill();
+    c.fillStyle='#834014';c.beginPath();c.arc(0,0,6.6,0,Math.PI*2);c.fill();
+    c.fillStyle='#ffeb9b';c.beginPath();c.arc(0,-1,4.7,0,Math.PI*2);c.fill();
+    c.fillRect(-2.8,1,5.6,4);
+    c.fillStyle='#4a2233';
+    for(const dir of [-1,1]){
+      c.beginPath();c.arc(dir*1.95,-.8,1.58,0,Math.PI*2);c.fill();
+      c.fillRect(dir-.4,3,.8,2);
+    }
+    c.restore();
+  }
+  c.restore();
 }

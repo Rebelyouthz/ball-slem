@@ -9,6 +9,8 @@ export const pairs = [
     effect: tr`Parera ett skott inom fem sekunder efter att Nödhud räddat dig. Det lagade hjärtat tar nästa träff utom sågar, fall och inre skador.` },
   { id: 'snap', cards: ['k6','b10'], name: tr`Snärt`, color:'#e695ff',
     effect: tr`Dasha inom två sekunder efter ett perfekt linsläpp. Slemklumpen skjuter fram i dashens riktning och träffar upp till tre fiender för 75 % stampskada var.` },
+  { id: 'toll', cards: ['k11','v8'], name: tr`Blodspengar`, color:'#ffce64',
+    effect: tr`Dra in tre guldmynt med dashens magnet. Behåll guldet. Skölden skickar tillbaka nästa skott för 100 % vapenskada. Fyll på med tre nya mynt.` },
 ] as const;
 export type PairId = typeof pairs[number]['id'];
 export type PairHits = Partial<Record<PairId,number>>;

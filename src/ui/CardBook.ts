@@ -91,7 +91,7 @@ export function pairBook() {
   const found = pairs.filter(p => d.pairs?.[p.id]).length;
   return `<details class="pins pair-book">
     <summary data-nav="pairs">${tr`Kortpar`} · ${found}/${pairs.length}</summary>
-    <p>${tr`Välj båda korten i ett vanligt dyk. Första träffen eller lagningen med varje par ger en profilmerit.`}</p>
+    <p>${tr`Välj båda korten i ett vanligt dyk. Första träffen, returen eller lagningen med varje par ger en profilmerit.`}</p>
     ${pairs.map(p=>{
       const pinned = tracking(...p.cards);
       const [a,b] = p.cards.map(id=>byId.get(id)!);

@@ -251,3 +251,7 @@ In **Settings → Stunt School → Ghost Train**, hold Rope (LB on Ally, Q on ke
 ### Snapback
 
 Track **Hooked + Sling Slug** under **The Archive → Trophies → Card pairs**. In a regular dive, release Rope on gold and dash within two seconds. A purple glob hangs back for 115 ms before shooting 360 units along the dash. Each of the first three regular enemies takes 75% of stomp damage. Your first hit earns a profile merit and a moving Snapback frame.
+
+### Blood Money
+
+Pick **Snatch & Dash + Grave robber** in a regular dive. Three gold coins drawn in by your dash magnet form a guard. It sends the next enemy shot that would hit you back for 100% weapon damage. Keep the gold and collect three more to reload. Your first return earns a profile merit and a gold skull frame. The guard stays ready through manual parries, invulnerability and ice bounces.

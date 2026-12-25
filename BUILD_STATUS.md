@@ -394,3 +394,7 @@ The new Stunt School exercise uses the swing physics and gold window from normal
 ## Snapback
 
 A perfect swing with Hooked and Sling Slug primes the next dash. The glob sweeps for hits in travel order and the original slug still fires. Tested at 30 and 120 Hz and in a single long step. Verified timeout, a room transition, suspending the charge, first-hit credit and frame selection after reload. Field-tested the animation in a staged three-drone encounter.
+
+## Blood Money
+
+Tracked coins from the dash magnet through pickup, including late arrivals. Verified damage on the return, no manual parry credit, reload after spending one guard, partial charge at an outpost and no charge from other pickups or daily dives. Tested the returning shot in the renderer and all six profile frame choices across the four display sizes.

@@ -59,6 +59,10 @@ function pairStatus(id:PairId, m:Mutations, time:number) {
     if (!m.rindUsed) return tr`Väntar på Nödhud`;
     return m.comebackUntil>=time ? tr`Väntar på parering`+' · '+Math.ceil(m.comebackUntil-time)+' s' : tr`För sent att laga`;
   }
+  if(id==='toll'){
+    const state=m.toll===3?tr`Myntsköld klar`:tr`Mynt ${m.toll}/3`;
+    return state+' · '+tr`Skott i retur ${m.pairHits.toll??0}`;
+  }
   const hits = tr`Träffar`+' '+(m.pairHits[id] ?? 0);
   if(id==='snap' && time<m.snapUntil)return hits+' · '+tr`Dasha!`+' '+(m.snapUntil-time).toFixed(1)+' s';
   return id === 'shark' ? hits+' · '+(m.bait ? tr`Betet är klart` : tr`Dra in ett föremål`) : hits;

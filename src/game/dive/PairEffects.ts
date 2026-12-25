@@ -1,3 +1,4 @@
+import type { Projectile } from './Types';
 import { bus } from '../../core/EventBus';
 import { tr } from '../../i18n';
 import { sfx } from '../../audio/AudioEngine';
@@ -293,4 +294,39 @@ export function updateSnaps(sim:GameSimulation,dt:number) {
       list.splice(i,1);
     }
   }
+}
+
+const hasToll=()=>rpg.hasSkill('k11') && rpg.hasSkill('v8');
+export function bankCoin(sim:GameSimulation) {
+  const m=sim.mutations;
+  if(m.toll>=3 || !eligible(sim) || !hasToll())return;
+  m.toll++;
+  if(m.toll===3){
+    const p=sim.player;
+    fx.spawnText(p.x,p.y-55,tr`Myntsköld klar`,'#ffde74',16);
+    fx.spawnShockwave(p.x,p.y,'#ffcb42',64,.24);
+    sfx.playRune(8,p.x,.71);
+  }
+}
+
+/** A paid return is not a manual parry. It never advances parry quests or procs. */
+export function payToll(sim:GameSimulation,shot:Projectile) {
+  const p=sim.player;
+  if(!eligible(sim) || !hasToll() || sim.mutations.toll!==3 || sim.mode!=='playing' ||
+    p.invulnTimer>0 || shot.fromPlayer || shot.dmg<=0)return false;
+  sim.mutations.toll=0;
+  shot.fromPlayer=true;
+  shot.dmg=sim.stats.weaponDmg;
+  shot.color='#ffdf62';
+  shot.life=Math.max(.85,shot.life);
+  const speed=Math.hypot(shot.vx,shot.vy);
+  const angle=speed>0 ? Math.atan2(-shot.vy,-shot.vx) : Math.atan2(shot.y-p.y,shot.x-p.x);
+  const launch=Math.max(510,speed*1.35);
+  shot.vx=launch*Math.cos(angle);shot.vy=launch*Math.sin(angle);
+  credit(sim,'toll',p.x,p.y);
+  fx.spawnParticles(p.x,p.y,18,'#ffca4c',235,3.8,490);
+  fx.spawnShockwave(p.x,p.y,'#fff0ab',81,.21);
+  sfx.playArmorClang(p.x);
+  p.mood='rich';p.moodTimer=.68;
+  return true;
 }

@@ -127,6 +127,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     cards:{...rpg.cards,grades:{...rpg.cards.grades}},
     hardware:{heads:sim.gear.totalHeads, landed:sim.gear.landed, released:sim.gear.released, shots:sim.gear.shots, urn:sim.gear.urn, urnLeft:sim.gear.urnLeft},
     mutations: {stitched:sim.mutations.stitched,parryLeft:Math.max(0,sim.mutations.comebackUntil-sim.time),
+      toll:sim.mutations.toll,
       snapLeft:Math.max(0,sim.mutations.snapUntil-sim.time),
       bait:sim.mutations.bait,pairHits:{...sim.mutations.pairHits},reserve:sim.mutations.reserve, huskZone:sim.mutations.huskZone, echo:sim.mutations.echo,
       jamZone:sim.mutations.jamZone, rindUsed:sim.mutations.rindUsed, pressure:[...sim.mutations.pressure], tally:{...sim.mutations.tally}},
@@ -227,6 +228,9 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
       if (!sim.mutations.stitched && remaining>0) sim.mutations.comebackUntil = sim.time+Math.min(5,remaining);
     }
     sim.mutations.bait = !!snap.mutations.bait && rpg.hasSkill('k12') && rpg.hasSkill('b12');
+    const toll=snap.mutations.toll;
+    if(rpg.hasSkill('k11') && rpg.hasSkill('v8') && toll && Number.isInteger(toll) && toll>0 && toll<=3)
+      sim.mutations.toll=toll;
     if(rpg.hasSkill('k6') && rpg.hasSkill('b10') && (snap.mutations.snapLeft??0)>0)
       sim.mutations.snapUntil=sim.time+Math.min(2,snap.mutations.snapLeft!);
     sim.mutations.pairHits = {...snap.mutations.pairHits};

@@ -15,6 +15,7 @@ export class Mutations {
   sharks: Shark[] = [];
   snaps: Snap[] = [];
   snapUntil = -1;
+  toll = 0;
   reserve = true;
   tally = { reeled: 0, hits: 0, volleys: 0 };
   jamZone = -1;

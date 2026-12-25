@@ -1,5 +1,10 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Blodspengar": "Blood Money",
+  "Dra in tre guldmynt med dashens magnet. Behåll guldet. Skölden skickar tillbaka nästa skott för 100 % vapenskada. Fyll på med tre nya mynt.": "Pull in three gold coins with the dash magnet. Keep the gold. Your shield returns the next enemy shot for 100% weapon damage. Collect three more to reload.",
+  "Myntsköld klar": "Coin guard ready",
+  "Mynt {0}/3": "Coins {0}/3",
+  "Skott i retur {0}": "Shots returned {0}",
   "Snärt": "Snapback",
   "Dasha!": "Dash now!",
   "Dasha inom två sekunder efter ett perfekt linsläpp. Slemklumpen skjuter fram i dashens riktning och träffar upp till tre fiender för 75 % stampskada var.": "Dash within two seconds of a gold Rope release. A slime ball shoots along your dash, hitting up to three enemies for 75% stomp damage each.",
@@ -71,7 +76,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Välj en min för att höra Vex och visa den på profilen. Välj igen för att ta bort den.": "Choose a face to hear Vex and pin it to your profile. Choose it again to unpin.",
   "Sista minen från varje vanligt dyk sparas här.": "Your final expression from each regular dive goes here.",
   "Profilramar": "Profile frames",
-  "Träffa en fiende eller laga hjärtat med ett kortpar för att få dess ram.": "Hit an enemy or mend your heart with a card pair to earn its frame.",
+  "Träffa en fiende, skicka tillbaka ett skott eller laga hjärtat med ett kortpar för att få dess ram.": "Use a pair to hit an enemy, return a shot or mend your heart to earn its frame.",
   "Vald ram": "Equipped",
   "Klassisk": "Classic",
   "Kapitel": "Chapters",
@@ -103,7 +108,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Skuldfri!": "Debt cleared!",
   "Träffar": "Hits",
   "Kortpar": "Card pairs",
-  "Välj båda korten i ett vanligt dyk. Första träffen eller lagningen med varje par ger en profilmerit.": "Pick both cards in a regular dive. First hit or repair earns one profile point per pair.",
+  "Välj båda korten i ett vanligt dyk. Första träffen, returen eller lagningen med varje par ger en profilmerit.": "Pick both cards in a regular dive. First hit, return or repair earns one profile point per pair.",
   "Byt till kortparet": "Switch to this pair",
   "Följ kortparet": "Track this pair",
   "Syraregn": "Acid Rain",
