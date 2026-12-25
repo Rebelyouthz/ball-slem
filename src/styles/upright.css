@@ -683,3 +683,5 @@ html.is-upright {
 }
 .is-upright .lab-catalog:has(.burst[open]) .stage .sheet {display:none}
 .is-upright .lab-catalog:has(.burst[open]) .stage:has(.sheet) .stage__canvas {inset:0}
+/* Leave the sticky trick preview clear when a medal comes into focus. */
+.is-upright .stunt-book :is(.stunt-divider, button) { scroll-margin-block-start: 12rem }

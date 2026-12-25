@@ -167,6 +167,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   sim.tricks.flight.yoyo.clear(p.x);
   sim.tricks.flight.goldenRelease = false;
   p.grappleActive = true;
+  sim.mutations.haul = { landed: 0 };
   if (sim.tricks.flight.escaped) {
     sim.tricks.flight.escaped = false;
     diveGoal(sim, 'escape');

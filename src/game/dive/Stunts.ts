@@ -16,8 +16,18 @@ export const stunts = [
   { id: 'office', name: tr`Huvudkontoret`, goal: tr`Släpp den gyllene linan och studsa på ett huvud innan du landar, tar skada eller fäster en ny lina.`, color: '#fff090', mood: 'triumph' },
   { id: 'jury', name: tr`Hängande jury`, goal: tr`Parera ett skott medan du svingar i linan.`, color: '#b5c5ff', mood: 'cool' },
   { id: 'letter', name: tr`Dött brev`, goal: tr`Fäll en fiende med ett skott du parerat.`, color: '#ffacac', mood: 'evil' },
+  { id: 'haul', name: tr`Stortrålarn`, goal: tr`Bläckfisk · Dra in två föremål med samma kast. De får nå dig efter släppet.`, color: '#62f5cc', mood: 'rich' },
+  { id: 'twins', name: tr`Delad grav`, goal: tr`Efterskalv · Träffa två fiender med samma andra våg.`, color: '#ffac64', mood: 'evil' },
+  { id: 'boiler', name: tr`Het gunga`, goal: tr`Tryckkokare · Skjut ett laddat skott i luften medan linan sitter fast.`, color: '#f5aeff', mood: 'cocky' },
+  { id: 'second', name: tr`Andra utlåtandet`, goal: tr`Nödhud · Parera ett skott inom fem sekunder efter att huden spruckit.`, color: '#ffa6c8', mood: 'phew' },
 ] as const;
 export type Stunt = typeof stunts[number]['id'];
+
+export const stuntCards = { haul: 'k12', twins: 'e12', boiler: 'b12', second: 'v12' } as const;
+export type CardStunt = keyof typeof stuntCards;
+export function stuntCard(id?: Stunt) {
+  return id && Object.hasOwn(stuntCards, id) ? stuntCards[id as CardStunt] : undefined;
+}
 
 export type StuntLog = Partial<Record<Stunt,{count:number; depth:number; first:boolean; target:boolean}>>;
 
@@ -59,7 +69,10 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
   if(target){
     row.target=true;
     delete saveStore.data.stuntTarget;
-    bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first});
+  }
+  const medal = stuntCard(id) ? 'medal_' + id : undefined;
+  if (target || (medal && first)) {
+    bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first,medal,target});
   }
   saveStore.saveSoon();
   fx.spawnShockwave(x, y, def.color, 94, .29);
@@ -110,4 +123,13 @@ export function catchHit(sim: GameSimulation, volley: object | undefined, target
   sim.player.mood = badge.mood;
   sim.player.moodTimer = .67;
   fx.spawnText(target.x, target.y - 46, badge.name, badge.color, 16);
+}
+
+export function cardStunt(sim: GameSimulation, id: CardStunt, x: number, y: number) {
+  const badge = awardStunt(sim, id, x, y);
+  if (!badge) return;
+  sim.player.mood = badge.mood;
+  sim.player.moodTimer = .7;
+  fx.spawnParticles(x, y, 9, badge.color, 170, 3.2, 245, false, -Math.PI / 2, 2.4, true);
+  fx.spawnText(x, y - 64, badge.name, badge.color, 17);
 }

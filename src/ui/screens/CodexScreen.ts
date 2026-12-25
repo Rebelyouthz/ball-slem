@@ -2,12 +2,12 @@ import { cardBook, useBook } from '../CardBook';
 import { buildTracker, changeBuild } from '../BuildTracker';
 import { albumFull, photos, setPhotoTarget } from '../../rpg/EyeAlbum';
 import { pinCollection } from '../RushPin';
-import { stunts, trackStunt } from '../../game/dive/Stunts';
+import { stunts, stuntCard, trackStunt } from '../../game/dive/Stunts';
 import { foundFaces, outtakes } from '../../rpg/Outtakes';
 import { artUrl } from '../../assets/artFiles';
 import { PEOPLE } from '../../rpg/catalog/Story';
 import { episodes, scenes } from '../../audio/StoryVoices';
-import { profilePortrait } from '../Portraits';
+import { profilePortrait, stuntPortrait } from '../Portraits';
 import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
 import { ZONES } from '../../core/Constants';
@@ -238,6 +238,8 @@ export class CodexScreen extends Screen {
 
   private stuntBook(): string {
     const {stunts: counts, bestHeadRun} = saveStore.data;
+    const medals = stunts.filter(s => stuntCard(s.id));
+    const collected = medals.filter(s => counts?.[s.id]).length;
     const earned = stunts.filter(s => counts?.[s.id]).length;
     return `<details class="pins plate stunt-book" open>
       <summary data-nav="stunt-book">${tr`Stunt i vanliga dyk`} · ${earned}/${stunts.length}</summary>
@@ -246,8 +248,12 @@ export class CodexScreen extends Screen {
       <div class="stunt-book__grid">${stunts.map(s => {
         const n = counts?.[s.id] ?? 0;
         const active=saveStore.data.stuntTarget===s.id;
-        return `<button type="button" class="stunt-entry${n ? ' earned' : ''}" style="--ink:${s.color}" data-nav="stunt-${s.id}" data-act="targetStunt" data-arg="${s.id}" aria-pressed="${active}">
-          <img alt="" src="${profilePortrait(s.mood, false)}">
+        const header = s === medals[0] ? `<div class="stunt-divider">
+          <b>${tr`Kortstunt`} · ${collected}/${medals.length}</b>
+          ${tr`Välj ett mål här så märks korten du behöver med ◆ när du går upp i nivå.`}
+        </div>` : '';
+        return `${header}<button type="button" class="stunt-entry${n ? ' earned' : ''}" style="--ink:${s.color}" data-nav="stunt-${s.id}" data-act="targetStunt" data-arg="${s.id}" aria-pressed="${active}">
+          <img alt="" src="${stuntPortrait(s)}">
           <span><span class="stunt-title">${s.name} <strong class="num">${n ? '×' + num(n) : '0/1'}</strong></span>
           <span class="stunt-goal">${s.goal}</span><span class="stunt-track">${icon('check')}${tr`Mitt stuntmål`}</span></span>
         </button>`;

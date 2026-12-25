@@ -10,6 +10,8 @@ export class Mutations {
   reserve = true;
   tally = { reeled: 0, hits: 0, volleys: 0 };
   jamZone = -1;
+  haul = { landed: 0 };
+  comebackUntil = -1;
   rindUsed = false;
   shards?: {x:number; y:number; at:number};
   pressure: string[] = [];

@@ -322,3 +322,7 @@ A regular dive's mutation list can be saved as a goal from the report or the Arc
 ## Mutation book
 
 Four branch tabs cover all 48 mutations. The book displays artwork, base and best grades, stat previews and prerequisite order. A path can replace the tracked build and can be cleared. Each completed branch contributes one profile point. Verified regular versus daily picks, old saves, every refinable card, profile points and the five-step Supernova path. Tested the book at 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.
+
+## Card stunts
+
+Four illustrated medals bring the Archive to 15 stunts. Level-up diamonds follow the tracked stunt and coexist with build stars. Tests cover loot arriving after release, targets in one wave, paid shots on the rope and parrying just inside or outside the five-second window. Verified the Archive, overlapping goals and daily exclusions in the browser.

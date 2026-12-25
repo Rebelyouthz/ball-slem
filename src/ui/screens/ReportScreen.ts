@@ -23,7 +23,7 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { art, chestArt } from '../Art';
 import { hints, num, loot, meter } from '../html';
 import { icon } from '../Icons';
-import { bossPortrait, enemyPortrait, profilePortrait, vexPortrait } from '../Portraits';
+import { bossPortrait, enemyPortrait, stuntPortrait, vexPortrait } from '../Portraits';
 import { Screen, UiHost } from '../Screen';
 import { loadoutStrip } from './loadout';
 
@@ -151,7 +151,7 @@ export class ReportScreen extends Screen {
     const title=!total ? tr`Mitt stuntmål` : tr`Dykets stunt`;
     return `<details class="ahead stunt-report" style="--prize:${top.color}">
       <summary data-nav="stunt-report">
-        <img class="art" alt="" src="${profilePortrait(top.mood,false)}">
+        <img class="art" alt="" src="${stuntPortrait(top)}">
         <span class="ahead__label">
           <b>${title}${total?' · '+num(total):''}</b>
           <small>${target && total ? tr`Mitt stuntmål`+" · ":""}${top.name}${!target && entries[0].target ? ' ✓':''}</small>
@@ -163,7 +163,7 @@ export class ReportScreen extends Screen {
         ${target?`<p>${target.goal}</p>`:''}
         ${entries.map(({def,count,depth,first,target:completed})=>`
           <div style="--ink:${def.color}">
-            <img class="art" alt="" src="${profilePortrait(def.mood,false)}">
+            <img class="art" alt="" src="${stuntPortrait(def)}">
             <span><b>${def.name} ×${num(count)}</b>
               <small>${tr`Första träffen vid ${num(depth)} m`}</small>
               ${completed ? `<small>✓ ${tr`Stuntmål klart`}</small>` : ''}

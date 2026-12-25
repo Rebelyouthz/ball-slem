@@ -1,6 +1,6 @@
 import { refundHP } from '../../rpg/Variants';
 import { PARRY_COST, reflectable } from '../Parry';
-import { awardStunt } from './Stunts';
+import { awardStunt, cardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -120,6 +120,10 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
       sim.freeze(0.07);
       feel(sim, 'cool', 0.9);
+      if (sim.time <= sim.mutations.comebackUntil) {
+        sim.mutations.comebackUntil = -1;
+        cardStunt(sim, 'second', p.x, p.y);
+      }
       const badge = p.grappleActive && !p.onGround ? awardStunt(sim, 'jury', p.x, p.y) : undefined;
       const title = badge?.name ?? tr`Parerat`;
       fx.spawnText(p.x, p.y - 44, parried > 1 ? `${title} x${parried}` : title, badge?.color ?? '#fde047', 20);

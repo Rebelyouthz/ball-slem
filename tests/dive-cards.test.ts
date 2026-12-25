@@ -1,3 +1,4 @@
+import { parry } from '../src/game/dive/Abilities';
 import { cardStatus } from "../src/ui/screens/loadout";
 import { beforeEach, expect, it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
@@ -38,10 +39,17 @@ it('hooks loot along the real segment and keeps it moving after release', () => 
   expect(sim.pickups).toHaveLength(2);
   expect(rpg.gems).toBeGreaterThan(gems);
   expect(sim.mutations.tally.reeled).toBe(1);
+  sim.mutations.haul = { landed:0 };
   sim.player.grappleActive = true;
   rpg.cards.grades.k12 = 5;
   tick();
   expect(sim.pickups.every(p=>p.reeled)).toBe(true);
+  expect(sim.stuntLog.haul).toBeUndefined();
+  sim.player.grappleActive = false;
+  sim.mutations.haul = { landed:0 };
+  for (let i=0; i<70; i++) tick();
+  expect(sim.stuntLog.haul?.count).toBe(1);
+  expect(sim.mutations.haul.landed).toBe(0);
 });
 
 it('only a perfect stomp on a real target sends a delayed pulse at its scrolling impact point', () => {
@@ -61,6 +69,7 @@ it('only a perfect stomp on a real target sends a delayed pulse at its scrolling
   updateQuakes(sim,.02);
   updateQuakes(sim,.21);
   expect(sim.mutations.tally.hits).toBe(2);
+  expect(sim.stuntLog.twins?.count).toBe(1);
   const damaged = 500 - sim.stats.stompDmg * .45;
   expect(sim.enemies.map(e=>e.hp)).toEqual([damaged,damaged,500,500]);
 });
@@ -72,11 +81,13 @@ it('banks distinct tricks and spends the charge on one paid shot, never on a rin
   for (const id of ['one','one','two','three','four']) m.addTrick(sim,id);
   const stats = rpg.getStats();
   stats.sw.critChance = 0;
+  Object.assign(sim.player,{grappleActive:true,onGround:false});
   rpg.plasma = 0;
   fireEquippedCyberWeapon(sim, stats, { damage:.5, loud:false });
   fireEquippedCyberWeapon(sim, stats);
   expect(m.pressure).toEqual(['one','two','three']);
   expect(m.tally.volleys).toBe(0);
+  expect(sim.stuntLog.boiler).toBeUndefined();
   rpg.plasma = 100;
   fireEquippedCyberWeapon(sim, stats);
   expect(m.pressure).toHaveLength(0);
@@ -84,6 +95,7 @@ it('banks distinct tricks and spends the charge on one paid shot, never on a rin
   fireEquippedCyberWeapon(sim, stats);
   expect(sim.chains.shot?.power).toBeCloseTo(stats.weaponDmg);
   expect(m.tally.volleys).toBe(1);
+  expect(sim.stuntLog.boiler?.count).toBe(1);
 });
 
 it('uses the film first, then Last Rind, then the spare core, even across a checkpoint', () => {
@@ -143,4 +155,19 @@ it('carries dive totals across a checkpoint and only displays known trick names'
   expect(cardStatus('v12',sim.mutations)).toBe('Protection intact');
   sim.startRun('clear');
   expect(sim.mutations.tally).toEqual({reeled:0,hits:0,volleys:0});
+});
+
+it.each([4.99,5.01])('checks the Last Rind parry window at %s seconds', elapsed => {
+  rpg.hp = 1;
+  sim.player.invulnTimer = 0;
+  rpg.unlockedSkills.add('v12');
+  damagePlayer(sim,1000,0,{saw:true});
+  expect(sim.mutations.rindUsed).toBe(true);
+  sim.time += elapsed;
+  const {x,y} = sim.player;
+  sim.projectiles = [40,50].map(dx=>({x:x+dx,y,vx:-330,vy:0,r:5,dmg:2,color:'#ff0000',life:1,kind:'pellet',fromPlayer:false,bounces:0}));
+  rpg.plasma = 100;
+  parry(sim,sim.stats);
+  expect(sim.projectiles.every(p=>p.fromPlayer)).toBe(true);
+  expect(sim.stuntLog.second?.count ?? 0).toBe(elapsed < 5 ? 1 : 0);
 });

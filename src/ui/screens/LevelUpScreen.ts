@@ -1,4 +1,6 @@
-import { buildGoal } from '../../rpg/Build';
+import { saveStore } from '../../rpg/SaveStore';
+import { stuntCard } from '../../game/dive/Stunts';
+import { buildGoal, buildPath } from '../../rpg/Build';
 import { grade } from '../../rpg/Grade';
 import { sfx } from '../../audio/AudioEngine';
 import { tr } from '../../i18n';
@@ -39,6 +41,8 @@ export class LevelUpScreen extends Screen {
   paint(): void {
     const cards = rpg.pendingSkillChoices;
     const goal = this.host.sim.isDailyRun || this.host.sim.race ? null : buildGoal(rpg.unlockedSkills);
+    const need = goal && stuntCard(saveStore.data.stuntTarget);
+    const path = need ? buildPath([need]) : [];
     const canReroll = !this.rerolled && rpg.canRedraw();
     this.el.innerHTML = `
       <div class="draft">
@@ -46,7 +50,7 @@ export class LevelUpScreen extends Screen {
           <h2>${this.level ? `${tr`Nivå`} <b class="num">${this.level}</b>` : tr`Kaelens provrör`}</h2>
           <p>${tr`Välj en mutation för resten av dyket.`}${this.level ? ` ${tr`Du fick också`} <b>+${HP.level} max HP</b> ${tr`och`} <b>+${HP.levelHeal} HP</b>.` : tr` Skaka väl, svälj fort.`}</p>
         </header>
-        <div class="draft__cards${this.rerolled ? ' is-reroll' : ''}" id="levelup-grid">${cards.map((n, i) => this.card(n, i, !!goal?.missing.includes(n))).join('')}</div>
+        <div class="draft__cards${this.rerolled ? ' is-reroll' : ''}" id="levelup-grid">${cards.map((n, i) => this.card(n, i, !!goal?.missing.includes(n), path.includes(n))).join('')}</div>
         <footer class="draft__foot">
           ${goal?.cards.length ? `<span class="draft-goal">★ ${goal.missing.length ? tr`Kortmål` : tr`Kortmålet klart`} · ${goal.count}/${goal.cards.length}</span>` : ''}
           ${
@@ -59,7 +63,7 @@ export class LevelUpScreen extends Screen {
       ${input.device === 'kb' ? `<footer class="hints"><span>${['1', '2', '3'].slice(0, cards.length).map((k) => `<kbd>${k}</kbd>`).join('')}${tr`Välj kort direkt`}</span>${canReroll ? `<span>${key('tabNext')}${tr`Nya kort`}</span>` : ''}</footer>` : hints(['nav', tr`Bläddra`], ['confirm', tr`Välj`], ['tabNext', tr`Nya kort`])}`;
   }
 
-  private card(n: SkillNodeDef, i: number, tracked: boolean): string {
+  private card(n: SkillNodeDef, i: number, tracked: boolean, stunt: boolean): string {
     const rarity = grade(n.id, rpg.variant(n.id));
 
     return `<button type="button" class="draft-card" style="--accent:${rarity.color};--i:${i}" data-act="pick" data-arg="${i}" data-nav="card-${i}">
@@ -72,7 +76,8 @@ export class LevelUpScreen extends Screen {
         ${statList(getSkillStatLines(n))}
       </span>
       ${input.device === 'kb' ? `<kbd class="draft-card__key">${i + 1}</kbd>` : ''}
-      ${tracked ? `<span class="draft-star" role="img" aria-label="${tr`Kortmål`}">★</span>` : ''}
+      ${tracked || stunt ? `<span class="draft-star${stunt ? ' stunt-mark' : ''}${stunt && tracked ? ' both' : ''}" role="img"
+        aria-label="${[tracked && tr`Kortmål`, stunt && tr`Stuntkort`].filter(Boolean).join(', ')}">${tracked ? '★' : ''}${stunt ? '◆' : ''}</span>` : ''}
       <i class="draft-card__sheen"></i></button>`;
   }
 

@@ -1,3 +1,5 @@
+import { artUrl } from '../assets/artFiles';
+import type { Stunt } from '../game/dive/Stunts';
 import type { Reel } from '../rpg/Nova';
 import type { Mood } from '../rendering/vex/Face';
 import { SlimeActor } from '../rendering/SlimeActor';
@@ -141,4 +143,8 @@ export function weaponPortrait(paint: string, size = SIZE): string {
 
 export function speciesPortrait(id: SlimeClassId): string {
   return drawVex(`species:${id}`, id);
+}
+
+export function stuntPortrait(def: {id: Stunt; mood: Mood}): string {
+  return artUrl('medal_' + def.id) || profilePortrait(def.mood, false);
 }

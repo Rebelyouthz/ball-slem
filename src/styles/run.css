@@ -753,3 +753,9 @@
   box-shadow: 0 .1em .32em #040508c0;
 }
 .is-upright .draft-star { top: auto; right: auto; bottom: .7rem; left: .7rem }
+.draft-star.stunt-mark {
+  color: #88fff2;
+  background: radial-gradient(#186675, #071b24 75%);
+  border-color: #83f8eb;
+}
+.draft-star.both { width: 2.6em; color: #ffea84; border-radius: 1em }

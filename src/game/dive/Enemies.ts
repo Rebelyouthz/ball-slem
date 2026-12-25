@@ -1,3 +1,4 @@
+import { cardStunt } from './Stunts';
 import { quakeRadius } from '../../rpg/Variants';
 import { input } from '../../input/InputManager';
 import { sfx } from '../../audio/AudioEngine';
@@ -435,9 +436,11 @@ export function updateQuakes(sim: GameSimulation, dt: number) {
     fx.spawnShockwave(x, y, '#ffe280', quakeRadius * .72, .29);
     fx.spawnParticles(x, y, 13, '#ffcb57', 260, 3, 480, false, null, Math.PI * 2, true);
     sfx.playStomp(1, false, x);
+    let hits = 0;
     for (const e of sim.enemies) {
       if (e.dead || e.isHoloDummy || e.type === 'gripen' || Math.hypot(e.x - x, e.y - y) > quakeRadius) continue;
       sim.mutations.tally.hits++;
+      if (++hits === 2) cardStunt(sim, 'twins', x, y);
       e.hp -= wave.damage * softness(e);
       e.hurtTimer = .2;
       if (e.hp <= 0) killEnemy(sim, e, false);

@@ -180,7 +180,8 @@ export interface Pickup extends Moves {
   vy?: number;
   /** Grows while the magnet has hold of it. */
   pull?: number;
-  reeled?: boolean;
+  /** Share the cast with its other pickups, even if they arrive after release. */
+  reeled?: { landed: number };
 }
 
 export type EnemyType =

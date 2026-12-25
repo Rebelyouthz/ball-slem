@@ -1,5 +1,5 @@
 import { pressurePct } from '../../rpg/Variants';
-import { catchHit, catchVolley } from './Stunts';
+import { cardStunt, catchHit, catchVolley } from './Stunts';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { tr } from '../../i18n';
 import { FLANK_SHARE, WIRE_SHARE, pistolRounds, plasmaPerShot } from '../../rpg/Salvo';
@@ -126,6 +126,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     fx.spawnParticles(p.x, p.y, 7, '#fff8db', 165, 5, -250, false, p.aimAngle, .95);
     p.mood = 'menace';
     p.moodTimer = .42;
+    if (p.grappleActive && !p.onGround) cardStunt(sim, 'boiler', p.x, p.y);
   }
   const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
   const ang = p.aimAngle;

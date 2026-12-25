@@ -1,5 +1,5 @@
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
-import { awardStunt, catchHit } from './Stunts';
+import { awardStunt, cardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -303,7 +303,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     if (reach && lengthSq && !pk.reeled && d >= p.r + 22) {
       const along = Math.max(0, Math.min(1, -(dx * lineX + dy * lineY) / lengthSq));
       if ((dx + along * lineX) ** 2 + (dy + along * lineY) ** 2 <= reach * reach) {
-        pk.reeled = true;
+        pk.reeled = sim.mutations.haul;
         pk.pull = Math.max(pk.pull ?? 0, .68);
         pk.vx = pk.vy = undefined;
         fx.spawnParticles(pk.x, pk.y, 4, '#78ffe6', 145, 2.5, 0, false, Math.atan2(dy, dx), .52);
@@ -322,7 +322,10 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
     } else pk.pull = 0;
     if (d < p.r + 22) {
-      if (pk.reeled) sim.mutations.tally.reeled++;
+      if (pk.reeled) {
+        sim.mutations.tally.reeled++;
+        if (++pk.reeled.landed === 2) cardStunt(sim, 'haul', p.x, p.y);
+      }
       slimeware.coolOverheat(12);
       if (pk.kind === 'gold') {
         const earned = awardGold(sim, GOLD.coin(sim.depth));

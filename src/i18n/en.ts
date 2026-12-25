@@ -1,5 +1,17 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Kortstunt": "Card stunts",
+  "Välj ett mål här så märks korten du behöver med ◆ när du går upp i nivå.": "Pick a goal below. Look for ◆ on the cards you need when you level up.",
+  "Stortrålarn": "Net Profit",
+  "Delad grav": "Grave Mates",
+  "Het gunga": "Hot Swing",
+  "Andra utlåtandet": "Second Opinion",
+  "Bläckfisk · Dra in två föremål med samma kast. De får nå dig efter släppet.": "Tentacle Tax · Reel in two items with one cast. They can arrive after release.",
+  "Efterskalv · Träffa två fiender med samma andra våg.": "Aftershock · Hit two enemies with the same second wave.",
+  "Tryckkokare · Skjut ett laddat skott i luften medan linan sitter fast.": "Pressure Cooker · Fire a charged shot while swinging on the rope.",
+  "Nödhud · Parera ett skott inom fem sekunder efter att huden spruckit.": "Last Rind · Reflect a shot within five seconds of the shell breaking.",
+  "Nytt stunt · +1 profilpoäng": "New stunt · +1 profile point",
+  "Stuntkort": "Stunt card",
   "Kortboken": "Mutation book",
   "Följ kortvägen": "Track card path",
   "Byt till kortvägen": "Replace goal with path",
