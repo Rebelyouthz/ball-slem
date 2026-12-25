@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#05080b" />
     <title>Abyssal Slime</title>
-    <meta name="description" content="Dyk ner i ett övergivet gruvschakt som ett levande slem. Studsa, skjut och bygg ut Vex mellan dyken." />
+    <meta name="description" content="Dive into an abandoned mine as Vex, a living blob of slime. Bounce off enemies, dodge saws and rebuild the Rim between dives." />
     <link rel="icon" href="./favicon.png" type="image/png" />
     <!-- No see-through parts: a phone fills those with white on its home screen. -->
     <link rel="apple-touch-icon" sizes="180x180" href="./icon-black-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-D3jKrVtY.js"></script>
+    <script type="module" crossorigin src="./assets/index-BMf_GrQb.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/pixi-BXnFO9J9.js">
-    <link rel="modulepreload" crossorigin href="./assets/choice-BwJWOd23.js">
+    <link rel="modulepreload" crossorigin href="./assets/choice-DKhLghzi.js">
     <link rel="stylesheet" crossorigin href="./assets/index-ijRXH9Xx.css">
-    <link rel="modulepreload" crossorigin href="./assets/boot-Cor5ngDC.js">
-    <link rel="modulepreload" crossorigin href="./assets/choice-BwJWOd23.js">
+    <link rel="modulepreload" crossorigin href="./assets/boot-BNHUGeNd.js">
+    <link rel="modulepreload" crossorigin href="./assets/choice-DKhLghzi.js">
     <link rel="modulepreload" crossorigin href="./assets/pixi-BXnFO9J9.js">
   </head>
   <body>
@@ -27,13 +27,13 @@
         </picture>
       </div>
       <canvas></canvas>
-      <button type="button">Hoppa över</button>
+      <button type="button">Skip</button>
     </div>
 
     <div id="backfill" aria-hidden="true"></div>
 
     <div id="game-shell">
-      <canvas id="gameCanvas" width="1200" height="800" aria-label="Schaktet"></canvas>
+      <canvas id="gameCanvas" width="1200" height="800" aria-label="Mine shaft"></canvas>
       <div id="hud"></div>
       <div id="home-hud"></div>
       <div id="touch-controls"></div>
@@ -43,22 +43,22 @@
     <canvas id="surface" aria-hidden="true"></canvas>
 
     <section class="screen screen--over" id="hunt-screen"></section>
-    <section class="screen" id="title-screen" aria-label="Startskärm"></section>
-    <section class="screen" id="lab-screen" aria-label="Basen"></section>
-    <section class="screen" id="codex-screen" aria-label="Arkivet"></section>
-    <section class="screen" id="settings-screen" aria-label="Inställningar"></section>
+    <section class="screen" id="title-screen" aria-label="Title screen"></section>
+    <section class="screen" id="lab-screen" aria-label="Base"></section>
+    <section class="screen" id="codex-screen" aria-label="Archive"></section>
+    <section class="screen" id="settings-screen" aria-label="Settings"></section>
 
     <dialog class="popup popup--talk" id="talk-dialog" aria-labelledby="talk-who" closedby="none"></dialog>
     <dialog class="popup popup--house" id="house-dialog" aria-labelledby="house-name" closedby="none"></dialog>
     <dialog class="popup popup--growth" id="growth-dialog" aria-labelledby="growth-title" closedby="none"></dialog>
     <dialog class="popup popup--pack" id="pack-dialog" aria-labelledby="pack-title" closedby="none"></dialog>
 
-    <section class="screen screen--over" id="levelup-modal" role="dialog" aria-modal="true" aria-label="Välj mutation"></section>
-    <section class="screen screen--over" id="outpost-modal" role="dialog" aria-modal="true" aria-label="Utpost"></section>
-    <section class="screen screen--over" id="gameover-modal" role="dialog" aria-modal="true" aria-label="Rapport"></section>
-    <section class="screen screen--over reward" id="reward-showcase" role="dialog" aria-modal="true" aria-label="Belöning"></section>
+    <section class="screen screen--over" id="levelup-modal" role="dialog" aria-modal="true" aria-label="Choose a mutation"></section>
+    <section class="screen screen--over" id="outpost-modal" role="dialog" aria-modal="true" aria-label="Outpost"></section>
+    <section class="screen screen--over" id="gameover-modal" role="dialog" aria-modal="true" aria-label="Dive report"></section>
+    <section class="screen screen--over reward" id="reward-showcase" role="dialog" aria-modal="true" aria-label="Reward"></section>
 
-    <div id="toasts" role="region" aria-label="Meddelanden" aria-live="polite"></div>
+    <div id="toasts" role="region" aria-label="Messages" aria-live="polite"></div>
     <div id="coach-bubble" class="coach" role="status"></div>
 
   </body>

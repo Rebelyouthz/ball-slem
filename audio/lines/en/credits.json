@@ -1,0 +1,54 @@
+{
+  "source": "ElevenLabs · Ball-slem · eleven_v4",
+  "language": "en",
+  "lines": {
+    "guide": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "HNa2Lfr1qmFGu4JQiS82",
+      "seconds": 3.161
+    },
+    "up": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "zaiSqsjAhyA9iHmXHIDh",
+      "seconds": 0.418
+    },
+    "down": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "REXpg9TAwWq5uZQWrEOg",
+      "seconds": 0.549
+    },
+    "fine": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "roGJtA7lkeOvZlaHLRsX",
+      "seconds": 2.586
+    },
+    "early": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "eKQHeUmnSjmxn4uxTSrG",
+      "seconds": 2.168
+    },
+    "late": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "1eXSJlBElLdQ0LiPJtwo",
+      "seconds": 2.403
+    },
+    "miss": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "VRrT11K3S5pSQS20oJpu",
+      "seconds": 2.56
+    },
+    "jump": {
+      "speaker": "kaelen",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "generation_id": "Ki0s5AlP6zc7j6HfPEda",
+      "seconds": 2.168
+    }
+  }
+}
