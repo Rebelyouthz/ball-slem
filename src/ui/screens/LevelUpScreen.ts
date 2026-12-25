@@ -1,3 +1,4 @@
+import { buildGoal } from '../../rpg/Build';
 import { grade } from '../../rpg/Grade';
 import { sfx } from '../../audio/AudioEngine';
 import { tr } from '../../i18n';
@@ -37,6 +38,7 @@ export class LevelUpScreen extends Screen {
 
   paint(): void {
     const cards = rpg.pendingSkillChoices;
+    const goal = this.host.sim.isDailyRun || this.host.sim.race ? null : buildGoal(rpg.unlockedSkills);
     const canReroll = !this.rerolled && rpg.canRedraw();
     this.el.innerHTML = `
       <div class="draft">
@@ -44,8 +46,9 @@ export class LevelUpScreen extends Screen {
           <h2>${this.level ? `${tr`Nivå`} <b class="num">${this.level}</b>` : tr`Kaelens provrör`}</h2>
           <p>${tr`Välj en mutation för resten av dyket.`}${this.level ? ` ${tr`Du fick också`} <b>+${HP.level} max HP</b> ${tr`och`} <b>+${HP.levelHeal} HP</b>.` : tr` Skaka väl, svälj fort.`}</p>
         </header>
-        <div class="draft__cards${this.rerolled ? ' is-reroll' : ''}" id="levelup-grid">${cards.map((n, i) => this.card(n, i)).join('')}</div>
+        <div class="draft__cards${this.rerolled ? ' is-reroll' : ''}" id="levelup-grid">${cards.map((n, i) => this.card(n, i, !!goal?.missing.includes(n))).join('')}</div>
         <footer class="draft__foot">
+          ${goal?.cards.length ? `<span class="draft-goal">★ ${goal.missing.length ? tr`Kortmål` : tr`Kortmålet klart`} · ${goal.count}/${goal.cards.length}</span>` : ''}
           ${
             canReroll
               ? `<button type="button" class="btn" data-act="reroll" data-nav="reroll"${rpg.gems < REROLL_COST ? ' aria-disabled="true"' : ''}>${icon('reroll')}<span>${tr`Nya kort`}</span><span class="btn__cost">${icon('gem')}${REROLL_COST}</span></button>`
@@ -56,7 +59,7 @@ export class LevelUpScreen extends Screen {
       ${input.device === 'kb' ? `<footer class="hints"><span>${['1', '2', '3'].slice(0, cards.length).map((k) => `<kbd>${k}</kbd>`).join('')}${tr`Välj kort direkt`}</span>${canReroll ? `<span>${key('tabNext')}${tr`Nya kort`}</span>` : ''}</footer>` : hints(['nav', tr`Bläddra`], ['confirm', tr`Välj`], ['tabNext', tr`Nya kort`])}`;
   }
 
-  private card(n: SkillNodeDef, i: number): string {
+  private card(n: SkillNodeDef, i: number, tracked: boolean): string {
     const rarity = grade(n.id, rpg.variant(n.id));
 
     return `<button type="button" class="draft-card" style="--accent:${rarity.color};--i:${i}" data-act="pick" data-arg="${i}" data-nav="card-${i}">
@@ -69,6 +72,7 @@ export class LevelUpScreen extends Screen {
         ${statList(getSkillStatLines(n))}
       </span>
       ${input.device === 'kb' ? `<kbd class="draft-card__key">${i + 1}</kbd>` : ''}
+      ${tracked ? `<span class="draft-star" role="img" aria-label="${tr`Kortmål`}">★</span>` : ''}
       <i class="draft-card__sheen"></i></button>`;
   }
 
@@ -81,7 +85,11 @@ export class LevelUpScreen extends Screen {
   private pick(i: number): void {
     const n = rpg.pendingSkillChoices[i];
     if (!n || this.leaving > 0) return;
+    const goal = this.host.sim.isDailyRun || this.host.sim.race ? null : buildGoal(rpg.unlockedSkills);
     rpg.takeSkill(n);
+    if (goal?.missing.length === 1 && goal.missing[0] === n && rpg.hasSkill(n.id)) {
+      this.host.toasts.push({ title: tr`Kortmålet klart`, body: n.name, art: 'record', color: '#ffda7c', seconds: 2.4 });
+    }
     coach.completeCurrent(false);
     sfx.playDopamineReward('epic');
     this.leaving = LEAVE_SECONDS;

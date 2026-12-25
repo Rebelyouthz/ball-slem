@@ -1,3 +1,4 @@
+import { buildTracker, changeBuild } from '../BuildTracker';
 import { albumFull, photos, setPhotoTarget } from '../../rpg/EyeAlbum';
 import { pinCollection } from '../RushPin';
 import { stunts, trackStunt } from '../../game/dive/Stunts';
@@ -218,6 +219,7 @@ export class CodexScreen extends Screen {
         ${tankBook()}
         ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
+        ${buildTracker(last?.cards ?? [])}
       </div>
       <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> ${tr`troféer hittade`}</p>
         ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : tr`alla ${waiting}`}`}</span></button>` : ''}</header>
@@ -347,6 +349,12 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'build-pin' || act === 'build-clear') {
+      changeBuild(this.el, act, saveStore.data.recentDive?.cards ?? []);
+      this.host.nav.enter(this.el, act === 'build-pin' ? 'build-clear' : 'build-pin');
+      sfx.playUiMove();
+      return;
+    }
     if (act === 'memory') return this.host.playMemory(arg);
     if (act === 'outtake') {
       const i = Number(arg);

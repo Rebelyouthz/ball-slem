@@ -166,3 +166,7 @@ These permanent effects apply to regular dives. Each has ten ranks and a new ill
 - **Bridge Toll** extends the pickup magnet by 24 px per rank while an outpost bridge is active.
 - **Emergency Jam** heals 1 HP per rank after a perfect or better long landing, once per zone. The jar stays full if the normal landing heal tops you up.
 - **Backfeed** increases the damage of reflected shots by 2% per rank.
+
+### Track a build
+
+Choose **Track this build** while paused or in the dive report. You can also track your last regular dive under **The Archive → Trophies**. A gold star marks matching cards during level-ups. The counter starts again in each dive and also works after resuming at an outpost. Tracking changes neither the odds nor the grade of a draw. It stays off in daily dives and Depth Rush.

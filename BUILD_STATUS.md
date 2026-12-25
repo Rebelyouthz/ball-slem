@@ -314,3 +314,7 @@ Card details in pause, outposts and reports now show the illustration and rarity
 ## Four new tank traits
 
 Wall Spring, Bridge Toll, Emergency Jam and Backfeed bring the tank to 27 permanent traits and 270 ranks. The four bonuses use the existing regular-dive snapshot and stay at zero in daily dives and Depth Rush. Added tests for wall kick direction and reset, bridge magnet range, reflected versus friendly shots and the jar's zone limit across a save. Checked English choices in portrait, landscape and handheld layouts and picked the tenth rank of Emergency Jam.
+
+## Build goals
+
+A regular dive's mutation list can be saved as a goal from the report or the Archive. Tracking follows card IDs across languages, includes prerequisite cards, skips obsolete IDs and survives reloads. The level-up screen shows count and stars, with a short message on the last pick. Tested in portrait down to 320 × 568, landscape and a 1280 × 720 layout. The controller and touch inputs are unchanged.

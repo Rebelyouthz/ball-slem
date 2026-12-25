@@ -719,3 +719,37 @@
   font-size: .96rem;
   line-height: 1.35;
 }
+
+.build-track {
+  display: grid;
+  gap: .55rem;
+  padding: .8rem;
+  border: 1px solid #6e5635;
+  border-radius: .65rem;
+  background: linear-gradient(110deg, #332b20b8, #0b1820);
+}
+.build-track small { color: #ccd6d7; line-height: 1.35 }
+.build-actions, .build-path { display: flex; flex-wrap: wrap; gap: .55rem }
+.build-actions .btn { min-height: 3rem; padding: .5rem .85rem }
+.build-status strong, .draft-goal { color: #ffda7c; font-weight: 800 }
+.build-path { margin-top: .55rem }
+.build-step { display: flex; align-items: center; gap: .45rem; background: #070f17aa; border-radius: .35rem; padding-right: .55rem }
+.build-step i { width: 2rem; height: 2rem }
+.build-step.collected { color: #80fec2 }
+.draft__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem }
+.draft-star {
+  position: absolute;
+  top: .7rem;
+  right: .7rem;
+  display: grid;
+  place-items: center;
+  font: 900 1.5rem/1 sans-serif;
+  color: #ffe580;
+  background: radial-gradient(#80511a, #1d1006 75%);
+  border: .12rem solid #ffdc79;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  box-shadow: 0 .1em .32em #040508c0;
+}
+.is-upright .draft-star { top: auto; right: auto; bottom: .7rem; left: .7rem }

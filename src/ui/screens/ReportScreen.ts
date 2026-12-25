@@ -1,3 +1,4 @@
+import { buildTracker, changeBuild } from '../BuildTracker';
 import { stuntRecap } from '../../game/dive/Stunts';
 import { nextReward } from '../../rpg/NextReward';
 import { MILESTONE_CHEST_NODES } from '../../rpg/catalog/Chests';
@@ -133,6 +134,7 @@ export class ReportScreen extends Screen {
         ${sim.isDailyRun ? '' : this.ahead()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
         ${loadoutStrip(sim.mutations)}
+        ${sim.isDailyRun ? '' : buildTracker(rpg.unlockedSkills, rpg.unlockedSkills)}
         <footer class="report__foot">${this.buttons()}</footer>
       </div>
       ${hints(['nav', tr`Välj`], ['confirm', tr`Tryck`], ...(kind === 'pause' ? ([['pause', tr`Fortsätt`]] as const) : []))}`;
@@ -290,6 +292,12 @@ export class ReportScreen extends Screen {
       if(this.leavingSprint)return;
       if(act==='resume')this.actions.resume();
       else if(['hunt','rematch','exit-hunt'].includes(act))void this.leaveSprint(act);
+      return;
+    }
+    if (act === 'build-pin' || act === 'build-clear') {
+      changeBuild(this.el, act, rpg.unlockedSkills, rpg.unlockedSkills);
+      this.host.nav.enter(this.el, act === 'build-pin' ? 'build-clear' : 'build-pin');
+      sfx.playUiMove();
       return;
     }
     if (act === 'settings') this.host.openSettings();

@@ -1,5 +1,12 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Kortmål": "Build goal",
+  "Kortmålet klart": "Build complete",
+  "Byt till dessa kort": "Track these instead",
+  "Följ dessa kort": "Track this build",
+  "Följ senaste dyket": "Track last build",
+  "Sluta följa kort": "Stop tracking cards",
+  "Stjärnor markerar kort i vanliga dyk. Oddsen ändras inte.": "Stars mark your cards in regular dives. Draw odds stay the same.",
   "Väggfjäder": "Wall Spring",
   "Broskatt": "Bridge Toll",
   "Geléreserv": "Emergency Jam",
