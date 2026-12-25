@@ -279,7 +279,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   const lineX = p.grappleX - p.x, lineY = p.grappleY - p.y;
   const lengthSq = lineX * lineX + lineY * lineY;
   const vacuum = sim.time < sim.mutations.lootUntil;
-  const radius = stats.magnetRange + (vacuum ? lootRange(rpg.variant('k11')) : 0);
+  const dock = sim.checkpointPhase === 'active_bridge' ? sim.tank.dockRange : 0;
+  const radius = stats.magnetRange + dock + (vacuum ? lootRange(rpg.variant('k11')) : 0);
   for (let i = sim.pickups.length - 1; i >= 0; i--) {
     const pk = sim.pickups[i];
     pk.anim += dt * 16;

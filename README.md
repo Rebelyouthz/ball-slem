@@ -126,7 +126,7 @@ Pick the first card in a branch to make its new follow-up eligible. All four las
 
 ### Growth tank
 
-The tank now has 23 permanent traits and 230 ranks. Gut String adds 3 px of rope and hook reach per rank. Return Policy adds 2 px to both the parry cue and the reflection radius. Sleight of Slime adds 3% damage per rank to the first volley within 0.65 seconds of catching a tossed gun in midair. Brain Bubble adds 12 ms of protection per rank on a perfect head bounce. These four effects apply to regular dives. Existing tank offers stay in place until you choose.
+The tank now has 27 permanent traits and 270 ranks. Gut String adds 3 px of rope and hook reach per rank. Return Policy adds 2 px to both the parry cue and the reflection radius. Sleight of Slime adds 3% damage per rank to the first volley within 0.65 seconds of catching a tossed gun in midair. Brain Bubble adds 12 ms of protection per rank on a perfect head bounce. These four effects apply to regular dives. Existing tank offers stay in place until you choose.
 
 Open **The Archive → Trophies → Tank favourite** to see each trait’s current rank and next bonus. **Grown** shows traits you already have. **On offer** shows your pending hand when there is one. Tap a card to star it, or tap again to clear the star. The favourite appears within three new offers. Pinning never changes a pending hand. Completed traits stay visible with a check mark.
 
@@ -157,3 +157,12 @@ Each of these cards can appear after the first upgrade in its branch. The upper 
 | Last Rind | Survive one lethal hit per dive with 8–14 HP. It breaks before a spare core is spent. |
 
 The three lights under the weapon fill as you perform different tricks. The pink heart in the health bar means Last Rind can still save you. Open **Card grades and effects** while paused, at an outpost or in the dive report to see which tricks are stored, how many boosted shots you fired, how many pickups reached you on the rope and how many enemies the second pulse hit.
+
+### New tank choices
+
+These permanent effects apply to regular dives. Each has ten ranks and a new illustration. Choose a favourite in **Archive → Trophies → Tank favourite** to see it within three new offers.
+
+- **Wall Spring** adds 1.5% sideways speed per rank to the first wall kick of a flight.
+- **Bridge Toll** extends the pickup magnet by 24 px per rank while an outpost bridge is active.
+- **Emergency Jam** heals 1 HP per rank after a perfect or better long landing, once per zone. The jar stays full if the normal landing heal tops you up.
+- **Backfeed** increases the damage of reflected shots by 2% per rank.

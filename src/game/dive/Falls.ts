@@ -343,6 +343,14 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   if (saveStore.data.landed < 999) saveStore.data.landed++;
   if (rpg.hasSkill('v7')) rpg.heal(4);
   if (prize.heal) rpg.heal(prize.heal);
+  // Natural healing is applied first. A full jar waits for a landing that needs it.
+  if (top && sim.tank.jamHP && rpg.hp < rpg.maxHp && sim.mutations.jamZone !== sim.zoneIdx) {
+    sim.mutations.jamZone = sim.zoneIdx;
+    const before = rpg.hp;
+    rpg.heal(sim.tank.jamHP);
+    fx.spawnText(p.x, p.y - 54, `+${Math.ceil(rpg.hp - before)} HP`, '#8bffbf', 16);
+    fx.spawnParticles(p.x, p.y, 10, '#8bffbf', 160, 4, 280, false, -Math.PI / 2, 1.8);
+  }
   if (prize.combo) {
     sim.combo += prize.combo;
     sim.maxCombo = Math.max(sim.maxCombo, sim.combo);

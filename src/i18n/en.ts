@@ -1,5 +1,17 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Väggfjäder": "Wall Spring",
+  "Broskatt": "Bridge Toll",
+  "Geléreserv": "Emergency Jam",
+  "Bakström": "Backfeed",
+  "+{0} % sidofart vid första väggsparken per hopp": "+{0}% sideways speed on the first wall kick per jump",
+  "+{0} px magneträckvidd vid utposten": "+{0} px magnet range at outposts",
+  "+{0} HP vid perfekt långlandning · en gång per zon": "+{0} HP on a perfect long landing once per zone",
+  "+{0} % skada från parerade skott": "+{0}% reflected shot damage",
+  "Vi hittade skon. Foten är kvar i väggen.": "Found the boot. The foot’s still in the wall.",
+  "Allt som inte sitter fast är ditt. Även skruvarna.": "Take anything loose. Including the screws.",
+  "Jordgubbssmak. Vi har inga jordgubbar.": "Tastes like strawberries. We don’t grow any.",
+  "Nu med extra ånger hos avsändaren.": "Now with extra sender’s remorse.",
   "Tryckkokare · {0}/3": "Pressure Cooker · {0}/3",
   "Indragna föremål · {0}": "Items reeled in · {0}",
   "Vågträffar · {0}": "Aftershock hits · {0}",

@@ -6,7 +6,7 @@ import { saveStore } from './SaveStore';
  * about it is better than before. It costs nothing but the life, so no dive is ever for nothing.
  */
 export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat' | 'ear' | 'dry' | 'drop' | 'word'
-  | 'silk' | 'buckler' | 'sleight' | 'bubble';
+  | 'silk' | 'buckler' | 'sleight' | 'bubble' | 'boot' | 'salvage' | 'jam' | 'dynamo';
 
 export interface Trait {
   id: TraitId;
@@ -49,6 +49,10 @@ export const TRAITS: readonly Trait[] = [
   { id: 'buckler', name: tr`Returplåt`, per: 2, text: n => tr`+${n} px pareringsradie`, note: tr`Reklamationer i överljudsfart.` },
   { id: 'sleight', name: tr`Flådig fångst`, per: 3, text: n => tr`+${n} % skada på första salvan inom 0,65 s efter vapenfångst i luften`, note: tr`Fem fingrar. Fyra efter repetitionen.` },
   { id: 'bubble', name: tr`Hjärnbubbla`, per: 12, text: n => tr`+${n} ms skydd efter perfekt huvudstuds`, note: tr`Nu levereras hjärnan separat.` },
+  { id: 'boot', name: tr`Väggfjäder`, per: 1.5, text: n => tr`+${n} % sidofart vid första väggsparken per hopp`, note: tr`Vi hittade skon. Foten är kvar i väggen.` },
+  { id: 'salvage', name: tr`Broskatt`, per: 24, text: n => tr`+${n} px magneträckvidd vid utposten`, note: tr`Allt som inte sitter fast är ditt. Även skruvarna.` },
+  { id: 'jam', name: tr`Geléreserv`, per: 1, text: n => tr`+${n} HP vid perfekt långlandning · en gång per zon`, note: tr`Jordgubbssmak. Vi har inga jordgubbar.` },
+  { id: 'dynamo', name: tr`Bakström`, per: 2, text: n => tr`+${n} % skada från parerade skott`, note: tr`Nu med extra ånger hos avsändaren.` },
 ];
 
 /** Steps there are of each. */
@@ -126,6 +130,10 @@ export function pinTrait(id?:TraitId) {
 /** Snapshot the tank once when the dive starts. Drills and competitive dives use base ranges. */
 export function stuntGrowth(active: boolean) {
   return {
+    wallBoost: active ? grownShare('boot') : 0,
+    dockRange: active ? grown('salvage') : 0,
+    jamHP: active ? grown('jam') : 0,
+    reflectedBoost: active ? grownShare('dynamo') : 0,
     extraReach: active ? grown('silk') : 0,
     parryBonus: active ? grown('buckler') : 0,
     catchBonus: active ? grownShare('sleight') : 0,

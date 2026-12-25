@@ -378,7 +378,7 @@ it('saves Kickback until Dash is cooling down and resets the benefit on landing'
 });
 
 it('matches Gut String previews to physical anchors and resets for the daily shaft', () => {
-  saveStore.data.growth.ranks = { silk: 10, bubble: 10, sleight: 10, buckler: 10 };
+  saveStore.data.growth.ranks = { silk: 10, bubble: 10, sleight: 10, buckler: 10, jam: 10, boot: 10, dynamo: 10, salvage: 10 };
   const setup = () => {
     Object.assign(sim.player, { x: 320, y: 570, onGround: false });
     sim.platforms = [];
@@ -394,7 +394,7 @@ it('matches Gut String previews to physical anchors and resets for the daily sha
   sim.startRun(undefined, true);
   setup();
   expect(findAnchor(sim)).toBe(false);
-  expect(Object.values(sim.tank)).toEqual([0, 0, 0, 0]);
+  expect(Object.values(sim.tank).every(value => value === 0)).toBe(true);
 });
 
 it('extends both the visible cue and the actual reflection by the same radius', () => {
@@ -527,4 +527,72 @@ it('links the parry face to a real reflected kill, with priority over the heal',
   expect(rpg.hp).toBeGreaterThan(30);
   sim.race = {} as NonNullable<GameSimulation['race']>;
   expect(cardFace('chrono', sim)).toBeUndefined();
+});
+
+it('springs off the first wall in each flight and keeps the normal kick on the next wall', () => {
+  saveStore.data.growth.ranks.boot = 10;
+  sim.startRun('boot');
+  const kick = (side:number) => {
+    Object.assign(sim.player, { wallTouchTimer:.1, wallTouch:side, kicks:0, coyoteTimer:0, onGround:false });
+    jump(sim, { ...sim.stats, perks: { ...sim.stats.perks, wallKicks:1 } });
+    return sim.player.vx / (sim.stats.moveSpeed * 1.2);
+  };
+  expect(kick(1)).toBeCloseTo(-1.15);
+  expect(kick(-1)).toBeCloseTo(1);
+  sim.tricks.endFlight();
+  expect(kick(-1)).toBeCloseTo(1.15);
+});
+
+it('collects distant pickups only while the bridge is out', () => {
+  saveStore.data.growth.ranks.salvage = 10;
+  sim.startRun('bridge');
+  const { x, y } = sim.player;
+  const check = () => {
+    sim.pickups = [239,241].map(d=>({kind:'gem',anim:0,x,y:y + sim.stats.magnetRange + d}));
+    updateProjectilesAndPickups(sim, 1/120, 1/120, sim.stats);
+    return sim.pickups.map(pk => !!pk.pull);
+  };
+  sim.checkpointPhase = 'none';
+  expect(check()).toEqual([false,false]);
+  sim.checkpointPhase = 'active_bridge';
+  expect(check()).toEqual([true,false]);
+  sim.checkpointPhase = 'retracting';
+  expect(check()).toEqual([false,false]);
+});
+
+it('applies Backfeed to reflected shots only', () => {
+  saveStore.data.growth.ranks.dynamo = 10;
+  sim.startRun('dynamo');
+  rpg.plasma = 60;
+  const { x,y } = sim.player;
+  sim.projectiles = [false,true].map(fromPlayer=>({x:x+40,y,vx:-330,vy:0,r:5,dmg:2,
+    color:'#fff',life:1,kind:'pellet',fromPlayer,bounces:0}));
+  parry(sim,sim.stats);
+  expect(sim.projectiles[0].dmg).toBeCloseTo(sim.stats.weaponDmg * 2.2 * 1.2);
+  expect(sim.projectiles[1].dmg).toBe(2);
+});
+
+it('keeps the jam while full and spends it at most once per zone across a checkpoint', () => {
+  saveStore.data.growth.ranks.jam = 10;
+  sim.startRun('jam');
+  const land = (hp:number) => {
+    sim.checkpointPhase = 'none';
+    rpg.hp = hp;
+    Object.assign(sim.player, { judge:LATE, judged:730, judgedAt:550 });
+    Object.assign(sim.hands, { up:.12, down:.01 });
+    awaitLanding(sim,.01,sim.stats);
+    return rpg.hp - hp;
+  };
+  expect(land(rpg.maxHp)).toBe(0);
+  expect(sim.mutations.jamZone).toBe(-1);
+  const bonus = land(20);
+  expect(sim.mutations.jamZone).toBe(0);
+  const normal = land(20);
+  expect(bonus-normal).toBe(10);
+  sim.depth = 100;
+  saveCheckpointSuspend(sim);
+  expect(resumeSuspendedRun(sim)).toBe(true);
+  expect(land(20)).toBe(normal);
+  sim.zoneIdx++;
+  expect(land(20)).toBe(bonus);
 });

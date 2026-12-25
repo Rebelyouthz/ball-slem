@@ -310,3 +310,7 @@ The four illustrated additions bring the dive catalogue to 48 mutations. Their r
 Added a three-light weapon gauge and a Last Rind indicator within the existing HUD. Hooked pickups trail teal droplets, a contracting ring marks an impending aftershock, and two pieces of the heart fly apart when Last Rind saves Vex. The pulse follows both shaft scroll and sideways travel. A change of room cancels it.
 
 Card details in pause, outposts and reports now show the illustration and rarity together with actual dive counts, stored trick names and protection status. Outpost saves retain the counts. Checked four screen sizes, including 320 × 568, and tested both chamber transitions and save restoration.
+
+## Four new tank traits
+
+Wall Spring, Bridge Toll, Emergency Jam and Backfeed bring the tank to 27 permanent traits and 270 ranks. The four bonuses use the existing regular-dive snapshot and stay at zero in daily dives and Depth Rush. Added tests for wall kick direction and reset, bridge magnet range, reflected versus friendly shots and the jar's zone limit across a save. Checked English choices in portrait, landscape and handheld layouts and picked the tenth rank of Emergency Jam.

@@ -122,7 +122,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     cards:{...rpg.cards,grades:{...rpg.cards.grades}},
     hardware:{heads:sim.gear.totalHeads, landed:sim.gear.landed, released:sim.gear.released, shots:sim.gear.shots, urn:sim.gear.urn, urnLeft:sim.gear.urnLeft},
     mutations: {reserve:sim.mutations.reserve, huskZone:sim.mutations.huskZone, echo:sim.mutations.echo,
-      rindUsed:sim.mutations.rindUsed, pressure:[...sim.mutations.pressure], tally:{...sim.mutations.tally}},
+      jamZone:sim.mutations.jamZone, rindUsed:sim.mutations.rindUsed, pressure:[...sim.mutations.pressure], tally:{...sim.mutations.tally}},
     heart: { ...rpg.heart },
     relics: [...rpg.relics],
     equippedSlimeware: { ...slimeware.equipped },
@@ -214,6 +214,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
     const {reserve,huskZone,echo} = snap.mutations;
     Object.assign(sim.mutations, {reserve,huskZone,echo});
     Object.assign(sim.mutations.tally, snap.mutations.tally);
+    sim.mutations.jamZone = snap.mutations.jamZone ?? -1;
     sim.mutations.rindUsed = !!snap.mutations.rindUsed;
     sim.mutations.pressure = snap.mutations.pressure?.slice(0, 3) ?? [];
   }

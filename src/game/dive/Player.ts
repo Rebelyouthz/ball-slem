@@ -311,6 +311,10 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     impulseSquish(sim, 0.7, 1.4);
     p.facing = -wDir;
     const flight = sim.tricks.flight;
+    if (!flight.wall && sim.tank.wallBoost) {
+      p.vx *= 1 + sim.tank.wallBoost;
+      fx.spawnParticles(p.x + wDir * p.r, p.y, 6, '#d7ff70', 210, 3, 380, false, wDir > 0 ? Math.PI : 0, 1);
+    }
     flight.wall = true;
     if (p.dashCdTimer > 0 && !flight.kickRefunded && rpg.hasSkill('k10')) {
       flight.kickRefunded = true;
