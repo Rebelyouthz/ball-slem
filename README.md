@@ -339,3 +339,7 @@ Find four memories in Chapter 6, answer the letter in **Quests** and select **Pl
 ### Weight of the village
 
 Reach 3,350 m in Chapter 8. Reply to the smith and play the scene from **Quests**. Land on the three roots in any order. Watch the last weight open, then visit the Forge back home.
+
+### Perfect stomp
+
+Tap **Jump** just before landing on an enemy. A perfect hit throws up a crown of gel. Fall faster for a taller splash or carry sideways speed to bend it in the direction of travel.

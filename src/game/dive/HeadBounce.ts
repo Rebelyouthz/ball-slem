@@ -17,7 +17,7 @@ import type { TrickResult } from '../Tricks';
 import { payTricks } from './AirTricks';
 import { airTime, feel, impulseSquish, trick } from './Moves';
 import { addFever, checkComboMilestones } from './Rewards';
-import { burstRing } from './Slime';
+import { burstRing, stompCrown } from './Slime';
 import type { Stats } from './Types';
 
 const ride: Ride = { scroll: 0, line: 0 };
@@ -72,6 +72,7 @@ const result: Bounce = { grade: 0, crit: 1, move: null };
 /** Vex lands on a head and goes up again. The better the timing and the longer the row, the bigger it gets. */
 export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounce {
   const p = sim.player;
+  const impact = p.vy;
   const grade = gradeHit(p.jumpBuffer, stats.timedWindow, input.isHeld('jump') && p.vy > 40);
   const g = GRADES[grade];
   const timed = grade >= 2;
@@ -116,15 +117,15 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
 
   // Right under Vex, where the hit is: sparks, a ring, and slime pressed out to all sides.
   const top = head.y - head.r * 0.5;
-  fx.spawnParticles(head.x, top, 8 + grade * 5, g.color, 230 + grade * 45, 4.2, 180, false, null, Math.PI * 2, true);
+  fx.spawnParticles(head.x, top, grade === 3 ? 9 : 8 + grade * 5, g.color, 230 + grade * 45, 4.2, 180, false, null, Math.PI * 2, true);
   fx.spawnShockwave(head.x, top, g.color, 60 + grade * 26);
-  burstRing(p.x, p.y + p.r * 0.7, 4 + grade * 4, 170 + grade * 60);
+  if (grade === 3) stompCrown(p.x, p.y + p.r * .8, p.vx, impact, head.big);
+  else burstRing(p.x, p.y + p.r * 0.7, 4 + grade * 4, 170 + grade * 60);
   if (timed) {
     cam.chroma = Math.max(cam.chroma, 0.35 + grade * 0.13);
     fx.spawnSlash(head.x, head.y, g.color, 120 + grade * 20);
   }
   if (grade === 3) {
-    fx.spawnShockwave(head.x, top, '#ffffff', 74, 0.2);
     cam.triggerShockwave(head.x, top);
     if (head.target && rpg.hasSkill('e12')) {
       sim.mutations.quakes.push({
@@ -152,7 +153,9 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   }
   const name = move ? move.trick.name : g.name;
   const said = flight?.badge?.name ?? (row === 3 ? tr`Hattprovning` : row === 6 ? tr`Massgrav` : grade === 3 ? tr`Klockren ${name}` : name);
-  fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, flight?.badge?.color ?? g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
+  // Keep the callout clear of the rising gel and any podium badge.
+  const labelY = grade === 3 ? Math.max(top + 54, head.y + head.r + 36) : head.y - head.r - 16;
+  fx.spawnText(head.x, labelY, `${said} x${sim.combo}`, flight?.badge?.color ?? g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
 
   result.grade = grade;
   result.crit = g.crit * (row > g.climb && rpg.hasSkill('e8') ? 1.25 : 1);

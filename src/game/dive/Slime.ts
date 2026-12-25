@@ -170,6 +170,29 @@ export function burstRing(x: number, y: number, count: number, speed: number): v
   for (const side of [-1, 1]) burst(x, y, side < 0 ? PI + 0.35 : -0.35, 0.8, Math.ceil(count / 2), speed, 3.2);
 }
 
+/** The rim rolls out below the faster tips. Spend the same two rations as a sixteen-drop burst. */
+export function stompCrown(x: number, y: number, vx: number, impact: number, big = false): void {
+  const force = .76 + Math.min(1, Math.max(0, impact) / 980) * .32 + (big ? .13 : 0);
+  const carry = Math.max(-118, Math.min(118, vx * .34));
+  for (const side of [-1, 1]) {
+    const count = ration(8);
+    const fingers = Math.min(3, Math.floor(count / 2));
+    const sweep = force * side;
+    let rim = -1;
+    for (let k = 0; k < fingers; k++) {
+      const t = fingers === 1 ? .5 : k / (fingers - 1);
+      const root = x + side * (4 + 8 * t);
+      rim = slime.spawn(root, y, carry + sweep * (80 + 186 * t), -64 * force, 5.2 - t, rim);
+      // A tall inner crest, then a low, fast curl. The thinner outside edge fails first.
+      slime.crest(rim, carry + sweep * (178 + 306 * t),
+        -(402 - 188 * t + side * carry * .38 + spread(24)) * force, 5.3 - t, 61 - 19 * t);
+    }
+    for (let i = 2 * fingers; i < count; i++) {
+      slime.spawn(x + side * 11, y, carry + sweep * (285 + spread(157)), -(358 + spread(132)) * force, 2.4 + spread(.6));
+    }
+  }
+}
+
 export function sprayDown(sim: GameSimulation, count: number, speed: number): void {
   const p = sim.player;
   burst(p.x, p.y + p.r * 0.8, PI / 2, 1.7, count, speed, 2.8, p.vx * 0.3);

@@ -41,6 +41,8 @@ export interface SlimeWorld<P extends Landing> {
 }
 
 const STRANDS = 18;
+const CREST_LIFE = 1;
+const CREST_TEAR = CREST_LIFE - .22;
 
 // The centre line of limb() has control points at .36 and .72 of its span.
 const alongThread = (k: number) => k * (1.08 - .08 * k * k);
@@ -55,6 +57,8 @@ export class SlimeDrops {
   readonly life: Float32Array;
   /** Index of the drop this one still hangs together with, or -1. */
   private link: Int16Array;
+  /** Tear length of a splash web. Zero for an ordinary thread. */
+  private reach: Uint8Array;
   // A reused pool slot must never drag the tail of its previous occupant.
   private revision: Uint32Array;
   private atStart: Uint32Array;
@@ -90,6 +94,7 @@ export class SlimeDrops {
     this.vy = new Float32Array(capacity);
     this.r = new Float32Array(capacity);
     this.life = new Float32Array(capacity);
+    this.reach = new Uint8Array(capacity);
     this.link = new Int16Array(capacity).fill(-1);
     this.revision=new Uint32Array(capacity);
     this.atStart = new Uint32Array(capacity);
@@ -116,9 +121,16 @@ export class SlimeDrops {
     this.alive += Number(life>0) - Number(this.life[i]>0);
     this.life[i] = life;
     this.revision[i]++;
+    this.reach[i] = 0;
     this.link[i] = link===i || link>=this.capacity || link<0 || this.life[link]<=0 ? -1 : link;
     if(this.link[i]>=0)this.parentRevision[i]=this.revision[link];
     return i;
+  }
+
+  /** The tip and foot of a splash share the same collision and slot reuse rules as ordinary drops. */
+  crest(foot: number, vx: number, vy: number, radius: number, reach: number): void {
+    const tip = this.spawn(this.x[foot], this.y[foot], vx, vy, radius, foot, CREST_LIFE);
+    this.reach[tip] = reach;
   }
 
   /** Glues a point of Vex's skin to a place. On a platform the strand moves along with it. */
@@ -177,9 +189,11 @@ export class SlimeDrops {
         const dx = x[o] - x[i];
         const dy = y[o] - y[i];
         const far = Math.sqrt(dx * dx + dy * dy);
-        if (this.revision[o]!==this.parentRevision[i] || life[o] <= 0 || far > 5 + (r[i] + r[o]) * 3) link[i] = -1;
+        const reach = this.reach[i];
+        if (this.revision[o] !== this.parentRevision[i] || life[o] <= 0 ||
+            (reach ? life[i] <= CREST_TEAR || far > reach : far > 5 + (r[i] + r[o]) * 3)) link[i] = -1;
         else if (far > 5) {
-          const pull = (far - 5) * 60 * dt;
+          const pull = (far - 5) * (reach ? 20 : 60) * dt;
           vx[i] += (dx / far) * pull;
           vy[i] += (dy / far) * pull;
           vx[o] -= (dx / far) * pull;
@@ -339,6 +353,16 @@ export class SlimeDrops {
       const oy = y[o] - vy[o] * back;
       const far = Math.hypot(ox - px, oy - py);
       if (far < 2) continue;
+      const reach = this.reach[i];
+      if (reach) {
+        // The foot rolls outwards as the tip lifts, stretching the sheet into a curved lip.
+        // Narrow the neck as either the extension or the drain time runs out.
+        const slack = Math.max(0, Math.min(1 - far / reach, (life[i] + back - CREST_TEAR) / .16));
+        const curl = .32 * far * (1 - slack);
+        limb(ctx, ox, oy, r[o] * (.83 + .65 * slack) + e, px, py, size * .72 + e,
+          size * (1.7 * slack - .24) + e, Math.sign(ox - px) * curl * .45, curl);
+        continue;
+      }
       // Thick while they are close, a hair just before it breaks.
       const thin = 1 - far / (5 + (r[i] + r[o]) * 3);
       limb(ctx, px, py, size * 0.9 + e, ox, oy, r[o] * 0.9 + e, 0.4 + Math.min(size, r[o]) * Math.max(0, thin) * 1.1 + e);

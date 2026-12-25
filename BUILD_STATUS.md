@@ -554,3 +554,7 @@ Hauling both parcels in the requested order projects four seconds of Vex’s chi
 ## Weight of the village
 
 Each landing sends a pulse down the roots. Weights accelerate, rebound and sound on contact, including the final weight when collecting the roots out of order. Muffle the hammer to put it to sleep or forge a singing saw-tooth fork. The matching keepsake hangs on the completed Forge. Both replies checked in the room and impact timing covered by tests.
+
+## Perfect stomp splash
+
+A grade-three stomp curls Vex’s own gel into a crown. It carries the approach speed into the rebound. The edges thin and tear into physical drops. Perfect hits spend the existing drop budget and use fewer sparks to keep the silhouette visible. Checked crest separation, recycled particle slots and the unchanged critical hit multiplier.
