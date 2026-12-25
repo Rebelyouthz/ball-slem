@@ -32,6 +32,10 @@ Choose **Settings → Practise**. Start in slow motion. When Kaelen calls “Up!
 
 In English, the villagers also speak during side conversations. In **Quests**, use **Read aloud** for the opening of a letter or **Listen to letter** for the conversation and the ending you've earned. Replays don't change your choice. **The Archive → Memories** includes Vex's recovered memories, the conversations you’ve had about them and a radio log for the zones you've reached.
 
+## Hang under a ledge
+
+Hop up beneath a low ledge and hold **Jump**. Steer sideways while Vex crawls along the underside. Watch his belly sag as he loses his grip. Release Jump to drop early. The three strands stretch and peel away one by one.
+
 ## Try a stunt
 
 [**Air Mail**](https://rebelyouthz.github.io/ball-slem/air-mail.mp4) is a special finish for chaining **Bank Shot** into **Dead Letter**. Kick off a wall or rebound after a rope launch. Parry an incoming round within one second, while the turquoise arrows frame it. A lethal return seals the enemy inside a flying envelope. Select Bank Shot in **Archive → Tricks** and open **Stunt School** to practise without spending plasma.

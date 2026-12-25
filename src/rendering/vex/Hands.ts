@@ -1,3 +1,4 @@
+import type { CeilingContact } from '../../physics/CeilingContact';
 import type { TrickDef } from '../../game/Tricks';
 import { SIZE } from './gel';
 import { TAU } from './shared';
@@ -27,7 +28,7 @@ export interface HandInput {
   firing: boolean;
   wallStick: number;
   /** The underside Vex holds on to, seen from the middle of the body. */
-  ceiling?: number;
+  ceiling?: CeilingContact;
   /** 0..2, how dangerous the fall is. */
   fear?: number;
   /** A wall right beside Vex in the air. */
@@ -99,9 +100,9 @@ export class FreeHand {
         break;
       }
       case 'ceiling':
-        tx = side * s.r * 0.72;
-        ty = s.ceiling! + 2;
-        point = -Math.PI / 2;
+        tx = s.ceiling!.handX(side, s.r);
+        ty = s.ceiling!.handY(side, tx) + 2;
+        point = -Math.PI / 2 + Math.atan(s.ceiling!.slope);
         grip = 0;
         stiff = 2600;
         soft = 88;

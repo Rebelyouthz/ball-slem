@@ -19,6 +19,7 @@ import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
 import { bus } from '../core/EventBus';
 import { fx } from '../core/ParticlePool';
 import { slime } from '../core/SlimeDrops';
+import { CeilingContact } from '../physics/CeilingContact';
 import { SeededRNG } from '../core/SeededRNG';
 import { SlimeRenderState, softSlime } from '../physics/SoftBodySlime';
 import { achievements } from '../platform/Achievements';
@@ -718,6 +719,7 @@ export class GameSimulation {
   /** Player stats as of the latest tick. Computing them walks every upgrade, so share the result. */
   stats: Stats = rpg.getStats();
   evolution = { tier: 0, at: -1 };
+  private readonly ceiling = new CeilingContact();
   slimeState = {} as SlimeRenderState;
 
   private updateEye(dt:number) {
@@ -826,7 +828,8 @@ export class GameSimulation {
     s.skin = saveStore.data.skin;
     s.aiming = p.aiming;
     s.inShaft = true;
-    s.ceiling = p.cling > 0 && p.clingTo ? p.clingTo.y + p.clingTo.h - ry : undefined;
+    s.ceiling = p.cling > 0 && p.clingTo
+      ? this.ceiling.sample(p.clingTo, rx, ry, p.vx, p.cling) : undefined;
     s.fear = p.onGround ? 0 : dropDanger(p.drop, this.stats.perks.fallReach);
     s.touching = p.wallTouchTimer > 0 && !p.onGround ? p.wallTouch : 0;
     const age = this.time - p.slapAt;

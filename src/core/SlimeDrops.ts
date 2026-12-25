@@ -26,9 +26,9 @@ export function sheetY(p:Landing,rx:number,down=0):number {
   const mid=(p.h??0)/2;
   return p.y+mid+(rx-p.w/2)*Math.sin(p.angle)+(down-mid)*Math.cos(p.angle);
 }
-export function sheetOffset(p:Pick<Landing,'x'|'w'|'h'|'angle'>,x:number):number {
+export function sheetOffset(p:Pick<Landing,'x'|'w'|'h'|'angle'>,x:number,down=0):number {
   if(!p.angle)return x-p.x;
-  return p.w/2+(x-p.x-p.w/2-(p.h??0)/2*Math.sin(p.angle))/Math.cos(p.angle);
+  return p.w/2+(x-p.x-p.w/2+(down-(p.h??0)/2)*Math.sin(p.angle))/Math.cos(p.angle);
 }
 
 export interface SlimeWorld<P extends Landing> {
@@ -122,13 +122,14 @@ export class SlimeDrops {
   }
 
   /** Glues a point of Vex's skin to a place. On a platform the strand moves along with it. */
-  strand(x: number, y: number, skin: number, width: number, reach: number, plat: Landing | null, audible = false): void {
+  strand(x: number, y: number, skin: number, width: number, reach: number, plat: Landing | null, audible = false, down = 0): void {
     const i = this.sCursor;
     this.sCursor = (i + 1) % STRANDS;
     this.sOn[i] = 1;
     this.sPlat[i] = plat;
-    this.sX[i] = plat ? sheetOffset(plat,x) : x;
-    this.sY[i] = y;
+    // A platform root lives in its local frame, including the underside of a ceiling.
+    this.sX[i] = plat ? sheetOffset(plat, x, down) : x;
+    this.sY[i] = plat ? down : y;
     this.sSkin[i] = skin;
     this.sW[i] = width;
     this.sAudible[i] = Number(audible);
@@ -276,8 +277,8 @@ export class SlimeDrops {
         continue;
       }
       const plat = this.sPlat[i];
-      const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
-      const ay = plat ? sheetY(plat,this.sX[i]) : this.sY[i];
+      const ax = plat ? sheetX(plat, this.sX[i], this.sY[i]) : this.sX[i];
+      const ay = plat ? sheetY(plat, this.sX[i], this.sY[i]) : this.sY[i];
       const bx = bodyX + jelly.skinX(this.sSkin[i]);
       const by = bodyY + jelly.skinY(this.sSkin[i]);
       const dx = bx - ax, dy = by - ay, far = Math.hypot(dx, dy);
@@ -393,8 +394,8 @@ export class SlimeDrops {
     for (let i = 0; i < STRANDS; i++) {
       if (!this.sOn[i] || this.sSnap[i] > 0) continue;
       const plat = this.sPlat[i];
-      const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
-      const ay = (plat ? sheetY(plat,this.sX[i]) : this.sY[i]) + 1;
+      const ax = plat ? sheetX(plat, this.sX[i], this.sY[i]) : this.sX[i];
+      const ay = (plat ? sheetY(plat, this.sX[i], this.sY[i]) : this.sY[i]) + 1;
       const dx = bodyX + jelly.skinX(this.sSkin[i]) * .8 - ax;
       const dy = bodyY + jelly.skinY(this.sSkin[i]) * .8 - ay;
       const side = this.sW[i] * .26, sag = this.sCurve[i];
@@ -409,8 +410,8 @@ export class SlimeDrops {
 
   private drawStrand(ctx: CanvasRenderingContext2D, i: number, e: number, bodyX: number, bodyY: number, jelly: JellyBody): void {
     const plat = this.sPlat[i];
-    const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
-    const ay = (plat ? sheetY(plat,this.sX[i]) : this.sY[i]) + 1;
+    const ax = plat ? sheetX(plat, this.sX[i], this.sY[i]) : this.sX[i];
+    const ay = (plat ? sheetY(plat, this.sX[i], this.sY[i]) : this.sY[i]) + 1;
     const w = this.sW[i];
     const t = this.sSnap[i];
     // The end on the body starts a little inside it, which hides the joint.

@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
+import { sheetOffset, sheetX, sheetY, slime } from '../../core/SlimeDrops';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
@@ -50,7 +51,19 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
     sfx.playStick(p.x);
     cam.kickDir(0, -4 * hard);
     input.rumble(0.1 + hard * 0.15, 0.2, 50);
-    fx.spawnParticles(p.x, pl.y + pl.h + 2, 7 + Math.round(hard * 6), '#94a3b8', 90, 2.8, 520, false, Math.PI / 2, 2.4);
+    const contact = sheetOffset(pl, p.x, pl.h);
+    fx.spawnParticles(p.x, sheetY(pl, contact, pl.h) + 2, 7 + Math.round(hard * 6), '#94a3b8', 90, 2.8, 520, false, Math.PI / 2, 2.4);
+    // A flat fan leaves each side of the crown along the wetted underside.
+    const sn = Math.sin(pl.angle), cs = Math.cos(pl.angle);
+    for (const dir of [-1, 1]) {
+      const rx = contact + dir * p.r;
+      if (rx < 0 || rx > pl.w) continue;
+      const along = dir * (65 + hard * 110);
+      const vx = (pl.surfaceVx ?? 0) + p.vx * .22;
+      const x = sheetX(pl, rx, pl.h + 3), y = sheetY(pl, rx, pl.h + 3);
+      const head = slime.spawn(x, y, vx + along * cs - 50 * sn, along * sn + 50 * cs, 2.4 + hard * 1.4);
+      slime.spawn(x, y, vx + along * cs * .54 - 22 * sn, along * sn * .54 + 22 * cs, 1.7, head);
+    }
     if (pl.type === 'crumble') pl.crumbling = true;
     // Whatever stands right above gets the knock.
     for (const e of sim.enemies) {
@@ -87,5 +100,8 @@ export function hold(sim: GameSimulation, dt: number, push: number): void {
   p.vy = 0;
   p.vx = push * CRAWL;
   p.drop = 0;
-  if (Math.random() < 14 * dt) fx.spawnParticles(p.x + (Math.random() - 0.5) * p.r, pl.y + pl.h + 2, 1, '#94a3b8', 30, 2.2, 520);
+  if (Math.random() < 14 * dt) {
+    const x = p.x + (Math.random() - .5) * p.r;
+    fx.spawnParticles(x, sheetY(pl, sheetOffset(pl, x, pl.h), pl.h) + 2, 1, '#94a3b8', 30, 2.2, 520);
+  }
 }

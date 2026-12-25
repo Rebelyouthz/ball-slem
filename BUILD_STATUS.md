@@ -522,3 +522,7 @@ Kickback and Blood Refund give Bank Shot two winged coins. One fan per successfu
 ## Stunt mastery
 
 Each of the 23 stunts earns Bronze, Silver and Gold at 1, 5 and 15 lifetime completions. Existing counts qualify automatically. Each step adds one profile point. The Archive, pause menu and dive report show progress. Checked a dive crossing two milestones, resume from an older checkpoint and both phone orientations with the game fonts loaded. The Air Mail clip shows the Bank Shot and Compound Interest chain at quarter speed.
+
+## Ceiling grip
+
+A hop splashes gel along the underside of a deck. Vex braces against its slope and moves his hands in turn as he crawls. The membrane sags as the grip runs out. Three strands anchored to the deck peel at different lengths. Checked the release in the renderer on a tilted platform, along with interruptions by Dash, Rope and a broken platform. Grip duration, jump timing and touch geometry are unchanged.

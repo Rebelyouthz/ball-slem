@@ -5,6 +5,8 @@
  *
  * Positions are in world axes around the middle, y down. Nothing in here knows about drawing.
  */
+import type { CeilingContact } from './CeilingContact';
+
 export const RING = 36;
 export const RING_COS = Float32Array.from({ length: RING }, (_, i) => Math.cos((i / RING) * Math.PI * 2));
 export const RING_SIN = Float32Array.from({ length: RING }, (_, i) => Math.sin((i / RING) * Math.PI * 2));
@@ -20,6 +22,7 @@ export interface JellyDrive {
   /** Leans the top sideways. */
   shear: number;
   onGround: boolean;
+  ceiling?: CeilingContact;
   /** -1, 0 or 1: pressed against a wall on that side. */
   wall: number;
   /** Where the floor ends and the walls stand, measured from the middle. */
@@ -176,6 +179,15 @@ export class JellyBody {
         x[i] = d.wallR;
         vx[i] = Math.min(0, vx[i]);
       }
+      const roof = d.ceiling;
+      if (roof && x[i] >= roof.left && x[i] <= roof.right && y[i] < roof.at(x[i])) {
+        // Remove only velocity into the underside. Keep tangential motion on a slope.
+        y[i] = roof.at(x[i]);
+        const m = roof.slope;
+        const into = Math.min(0, vy[i] - vx[i] * m) / (1 + m * m);
+        vx[i] += m * into;
+        vy[i] -= into;
+      }
     }
   }
 
@@ -236,6 +248,17 @@ export class JellyBody {
         if (gap < r * .42) {
           const grip = Math.max(0, 1 - Math.max(0, gap) / (r * .42));
           py -= Math.max(-r * .41, Math.min(r * .41, d.vy * .052)) * grip * grip * (1 - ground);
+        }
+      }
+      const roof = d.ceiling;
+      if (roof) {
+        // The crown sticks while the belly sags. A moving ledge tugs on the wet side.
+        px -= r * .23 * roof.drag * Math.max(0, -s) ** 2;
+        py += r * (.13 + .17 * roof.load) * below;
+        if (px >= roof.left && px <= roof.right) {
+          const contact = roof.at(px);
+          const grip = Math.min(1, Math.max(0, (-s - .45) * 3.5));
+          py = Math.max(contact, py + (contact - py) * grip);
         }
       }
       if (d.onGround) {

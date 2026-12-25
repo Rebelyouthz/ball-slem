@@ -264,6 +264,23 @@ export function loseSlime(sim: GameSimulation, dt: number): void {
   const move = sim.tricks.current;
   const spins = move ? Math.abs(move.roll) + Math.abs(move.twist) * 0.6 + Math.abs(move.tumble) * 0.6 : 0;
 
+  // Every release path reaches this point, including a rope or dash interrupt.
+  if (p.clingTo && p.cling <= 0) {
+    const pl = p.clingTo;
+    p.clingTo = null;
+    if (!p.onGround && !pl.broken && !pl.slack) {
+      const at = sheetOffset(pl, p.x, pl.h);
+      const drift = Math.sign(p.vx - (pl.surfaceVx ?? 0));
+      for (let i = -1; i <= 1; i++) {
+        const rx = at + i * p.r * .72;
+        if (rx < 0 || rx > pl.w) continue;
+        // The trailing strand peels first. The central one stretches furthest.
+        const reach = i === 0 ? 72 : 47 + i * (drift || 1) * 9;
+        slime.strand(sheetX(pl, rx, pl.h), 0, -PI / 2 + i * .73, i ? 2.7 : 4, reach, pl, false, pl.h);
+      }
+    }
+  }
+
   const on = p.onGround ? p.groundPlat : null;
   if (on) {
     footfalls(on, p, dt);

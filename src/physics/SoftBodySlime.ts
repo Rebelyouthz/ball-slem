@@ -1,3 +1,4 @@
+import type { CeilingContact } from './CeilingContact';
 import { LineBeads } from './LineBeads';
 import { sfx } from '../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../core/Constants';
@@ -104,7 +105,7 @@ export interface SlimeRenderState {
   /** Between the walls of the shaft, so they press on the body. */
   inShaft?: boolean;
   /** Hanging by the hands: the underside above, seen from the middle of the body. */
-  ceiling?: number;
+  ceiling?: CeilingContact;
   /** 0..2, how dangerous the fall is. */
   fear?: number;
   /** The acting after a landing and how far through it is. */
@@ -179,6 +180,7 @@ export class SoftBodySlimeRenderer {
     d.shear = this.pose.shear;
     d.onGround = s.onGround;
     d.wall = s.wallStick;
+    d.ceiling = s.ceiling;
     d.ledgeL = s.onGround && s.floorL !== undefined ? s.floorL - s.x : -1e4;
     d.ledgeR = s.onGround && s.floorR !== undefined ? s.floorR - s.x : 1e4;
     d.wallL = s.inShaft ? SHAFT_L - s.x + 1 : -1e4;
@@ -231,8 +233,9 @@ export class SoftBodySlimeRenderer {
     }
     // Both hands hold on to the rock overhead, weapon and all.
     if (s.ceiling !== undefined) {
-      this.handX = -this.free.sideOf() * s.r * 0.8;
-      this.handY = s.ceiling + HAND_R * 0.8;
+      const side = -this.free.sideOf();
+      this.handX = s.ceiling.handX(side, s.r);
+      this.handY = s.ceiling.handY(side, this.handX) + HAND_R * .8;
     }
   }
 
