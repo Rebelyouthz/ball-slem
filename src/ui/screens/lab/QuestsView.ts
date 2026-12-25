@@ -97,7 +97,7 @@ export class QuestsView extends LabView {
   }
 
   private studio() {
-    const next=nextFilm();
+    const next=bookedScene()?undefined:nextFilm();
     const films=saveStore.data.story.cinema?.films;
     return `<div class="nova-studio"><b>${tr`Novas filmstudio`}</b>
       ${next!==undefined?`<p>${tr`Hitta den lila dörren i ett vanligt dyk.`} ${next===0?tr`Följ bågen och studsa på ballongen.`:tr`Svinga över pendeln och landa på nödstoppet.`}</p>`:''}
@@ -110,6 +110,7 @@ export class QuestsView extends LabView {
   }
 
   private letters() {
+    const freight=saveStore.data.story.stage;
     const list=TALES.filter(t=>canAnswer(t.id));
     if (!list.length) return '';
     return `<section>${heading(art('npc_nova'),tr`Brev från Randen`,list.filter(q=>chosen(q.id)?.complete).length+' / '+TALES.length)}
@@ -121,6 +122,8 @@ export class QuestsView extends LabView {
           <p>${path?.complete ? path.reply : letter.ask}</p>
           ${path ? `<b style="color:${who.color}">${path.label} · ${path.complete?tr`Färdigt`:path.progress+'/'+path.target}</b>
             ${path.complete?'':`<p>${path.goal}</p>${meter(path.progress/path.target)}`}` : ''}
+          ${q.id==='tale_parcel' && freight?.parcel!==undefined?`<p>${freight.parcel?tr`Paket på väg · gå till Nova i Randen.`:tr`Paket på väg · gå till kliniken i Randen.`}</p>`:''}
+          ${q.id==='tale_parcel' && freight?.delivered!==undefined?`<p>✓ ${tr`Paketet är framme`}</p>`:''}
           ${path && isScene(q.id)?`<p>${scenes[q.id].tips[path.pick]}</p>
             <button class="btn${bookedScene()===q.id?' btn--go':''}" data-nav="scene-${q.id}" data-act="scene" data-arg="${q.id}">${bookedScene()===q.id?tr`★ Vald · avboka`:saveStore.data.story.stage?.finished?.[q.id]?tr`Spela scenen igen`:tr`Spela scenen`}</button>
             ${bookedScene()===q.id?`<p>${tr`Följ stjärnan i nästa vanliga dyk. Du kan gå tillbaka i rummet eller lämna genom utgången.`}</p>`:''}`:''}

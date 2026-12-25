@@ -1,3 +1,6 @@
+import { shipping } from '../../game/side/Freight';
+import { paintFreight } from './FreightArt';
+import type { GameSimulation } from '../../game/GameSimulation';
 import { W } from '../../core/Constants';
 import { BEAT, NEAR, myBeat, type SceneRun } from '../../game/side/Scene';
 import type { Tunnel } from '../../game/side/Tunnel';
@@ -115,9 +118,14 @@ function callAndResponse(c:Pen,s:SceneRun) {
   c.restore();
 }
 
-export function paintScene(c:Pen,t:Tunnel) {
+export function paintScene(c:Pen,t:Tunnel,sim:GameSimulation) {
   const s=t.scene!;
   c.save();c.translate(0,t.floor); c.lineCap=c.lineJoin='round';
+  if(shipping(s)) {
+    paintFreight(c,t,sim);
+    c.restore();
+    return;
+  }
   if(s.id==='tale_answer')callAndResponse(c,s);
   else plates(c,s,t.gone);
   if(s.id!=='tale_answer'){

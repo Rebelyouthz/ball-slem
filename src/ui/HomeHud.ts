@@ -1,3 +1,4 @@
+import { deliveries } from '../game/side/Freight';
 import { paidPercent } from '../game/home/Construction';
 import type { GameSimulation } from '../game/GameSimulation';
 import { signUp } from '../game/home/Guide';
@@ -95,6 +96,11 @@ export class HomeHud {
       this.say(tr`Kaelen har öppnat tanken`, tr`Välj vad som växer`, icon('dna'));
     } else if (caller) {
       this.say(tr`Någon vill prata`, tr`Gå till ${PEOPLE[caller].name}`, icon('talk'));
+    } else if (saveStore.data.story.stage?.parcel!==undefined) {
+      const route=saveStore.data.story.stage.parcel;
+      const right=this.sim.player.x-this.sim.home!.left<deliveries[route];
+      const who=route?'Nova':tr`Kliniken`;
+      this.say(tr`Returfrakt`,right?who+' →':'← '+who,art('chest_wood'));
     } else if (house) {
       const b = buildingDef(house);
       const cost = buildingOffer(house).price?.gold ?? 0;

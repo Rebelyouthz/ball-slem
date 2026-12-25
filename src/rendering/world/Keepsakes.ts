@@ -1,3 +1,4 @@
+import { homeFreight } from './FreightArt';
 import { W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
@@ -30,6 +31,7 @@ function little(c:Ctx,x:number,y:number,flat:boolean) {
 export function keepsakes(c:Ctx,sim:GameSimulation,h:Home,t:number) {
   if (!saveStore.data.story.decisions) return;
   c.save();
+  homeFreight(c,sim,h,t);
   const floor=h.floor, pole=h.left+PIT.x+PIT.w+25;
   const light=chosen('tale_light');
   if (light && pole>-260 && pole<W+260) {

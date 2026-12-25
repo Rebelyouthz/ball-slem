@@ -72,3 +72,7 @@ Dag 7 visar förbättringar som blir möjliga med varje bonus. Valet ger resurse
 När du svarat på Spraks eko, Byns tyngd eller Två svar kan du välja Spela scenen under Uppdrag → Brev från Randen. Nästa lediga sidogång får en stjärna i ett vanligt dyk. Huvuduppdraget har förtur. Du kan gå tillbaka i rummet, lämna åt höger och prova igen senare. I Spraks eko avgör svaret om du ska landa på två isplattor eller spela död. I Byns tyngd landar du på tre olika rötter. I Två svar turas du om med Nova. Hoppa två gånger på dina gröna slag. Varje slag ger en chans inom 130 ms åt vardera hållet.
 
 Scenen är ett andra sätt att slutföra brevet. Den ursprungliga kistan kan hämtas en gång. Gamla avslutade brev går att spela om. Dagens dyk och Djupjakten har inga sådana dörrar.
+
+## Gripens post
+
+Välj Gripens kvitto, Returfrakt eller Sista skiftet i Brev från Randen. Kasta linan när ringen blir grön. I Gripens kvitto avgör ditt svar vilket paket du ska hämta först. Båda behövs för att spela upp de fyra saknade sekunderna. Returfrakt sparar leveransen till kliniken eller Nova också om du stänger spelet. Gå fram till mottagaren i Randen. I Sista skiftet får den nya klicken uniform eller postrunda.

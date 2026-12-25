@@ -77,7 +77,7 @@ export class TunnelArt {
     for (const pit of t.pits) if (pit.x < W + 60) this.pit(ctx, t, pit, time);
     this.roof(ctx, t, zone);
     this.ground(ctx, t, zone);
-    if (t.scene) paintScene(ctx,t);
+    if (t.scene) paintScene(ctx,t,sim);
     if (t.take) this.film(ctx,t,sim.time);
     this.ending(ctx, t, zone, sim.player.x, time);
   }

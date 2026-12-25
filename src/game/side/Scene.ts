@@ -1,3 +1,4 @@
+import { shipping, pullCargo } from './Freight';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -11,6 +12,7 @@ export const NEAR=.13;
 
 export interface SceneRun {
   id: Scene; pick: number; pads:number[]; hits:number[]; struck:number[]; done:boolean;
+  haul?:{index:number; start:number; x:number; y:number};
   grounded:boolean; clock:number; still:number; last:number; finishedAt:number;
 }
 
@@ -55,6 +57,10 @@ export function playScene(sim:GameSimulation,t:Tunnel,dt:number) {
   s.clock+=dt;
   if (s.done) return;
   const p=sim.player;
+  if (shipping(s)) {
+    if (pullCargo(sim,t)) solved(sim,s);
+    return;
+  }
   if (s.id==='tale_answer') {
     const beat=Math.floor(s.clock/BEAT);
     if (beat>Math.floor(prev/BEAT) && !myBeat(s,beat)) {

@@ -86,3 +86,43 @@ it('cancels the booking, keeps it out of the daily run and makes a missed door r
   expect(sim.rooms.doors.at(-1)?.scene).toBeUndefined();
   expect(bookedScene()).toBe('tale_echo');
 });
+
+import { catchable,deliver,deliveries,trolley } from '../src/game/side/Freight';
+import { findAnchor,throwRope } from '../src/game/dive/Rope';
+import { goHome } from '../src/game/home/Home';
+
+it('fishes for Nova first, preserves the haul across camera movement and then activates the other box',()=>{
+  const t=enter('tale_receipt',1);
+  const s=t.scene!;
+  sim.player.y=t.floor-20;
+  sim.player.x=trolley(s,0).x;
+  expect(catchable(sim,t)).toBeUndefined();
+  for(const index of [1,0]){
+    const x=trolley(s,index).x;
+    slide(sim,t,x-t.gone-300);
+    sim.player.x=300;
+    expect(catchable(sim,t)?.index).toBe(index);
+    expect(findAnchor(sim)).toBe(true);
+    throwRope(sim,sim.stats);
+    slide(sim,t,-75);
+    playScene(sim,t,.19);
+    expect(catchable(sim,t)).toBeUndefined();
+    playScene(sim,t,.24);
+    expect(s.hits.at(-1)).toBe(index);
+  }
+  expect(s.done).toBe(true);
+});
+for (const pick of [0,1] as const) it('keeps the parcel after a reload and delivers it to the correct address once '+pick,()=>{
+  const t=enter('tale_parcel',pick);
+  sim.player.x=695;sim.player.y=t.floor-25;
+  throwRope(sim,sim.stats);
+  playScene(sim,t,.5);
+  saveStore.data=newSave();saveStore.load();
+  expect(saveStore.data.story.stage?.parcel).toBe(pick);
+  goHome(sim);sim.player.onGround=true;
+  expect(deliver(sim,deliveries[1-pick])).toBeUndefined();
+  expect(deliver(sim,deliveries[pick])).toBeTruthy();
+  expect(deliver(sim,deliveries[pick])).toBeUndefined();
+  expect(saveStore.data.story.stage?.parcel).toBeUndefined();
+  expect(saveStore.data.story.stage?.delivered).toBe(pick);
+});

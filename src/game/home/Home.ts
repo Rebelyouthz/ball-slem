@@ -1,3 +1,4 @@
+import { deliver } from '../side/Freight';
 import { hasRoof, progress, project, SEALED, type Build } from './Construction';
 import { input } from '../../input/InputManager';
 import { saveStore } from '../../rpg/SaveStore';
@@ -205,6 +206,8 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     updatePlayer(sim, dt, stats);
     keepIn(sim, h);
     follow(sim, h, dt);
+    const delivery=deliver(sim,p.x-h.left);
+    if(delivery) sayAt(sim,saveStore.data.story.stage?.delivered?'nova':'ripper',delivery);
     look(sim, h);
   } else {
     p.led = 0;

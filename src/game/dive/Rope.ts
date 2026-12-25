@@ -1,3 +1,4 @@
+import { catchable, startHaul } from '../side/Freight';
 import { post } from './Letters';
 import { grown } from '../../rpg/Growth';
 import { sfx } from '../../audio/AudioEngine';
@@ -34,6 +35,11 @@ export function findAnchor(sim: GameSimulation): boolean {
   const reach = LINE_REACH * sim.stats.perks.reach;
   let best = Infinity;
   aimPoint.found = false;
+  const box=sim.side?.scene && catchable(sim,sim.side);
+  if(box) {
+    aimPoint.x=box.x;aimPoint.y=box.y;aimPoint.plat=null;aimPoint.found=true;
+    return true;
+  }
   const offer = (x: number, y: number, plat: Platform | null, bonus: number) => {
     if (y < roofOf(sim) + 22) return;
     // Not straight back to where the line just let go.
@@ -122,6 +128,7 @@ export function reelIn(sim: GameSimulation, dt: number): void {
 /** The rope button: takes over an enemy with the parasite, or throws the line. */
 export function throwRope(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
+  if (startHaul(sim)) return;
   if (stats.sw.wetwareKind === 'parasite') {
     for (const e of sim.enemies) {
       if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {

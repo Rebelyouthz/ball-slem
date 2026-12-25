@@ -3,6 +3,18 @@ import { chosen } from './Letters';
 import { saveStore } from './SaveStore';
 
 export const scenes = {
+  tale_receipt: {
+    title:tr`Gripens kvitto`, color:'#ffce71',
+    tips:[tr`Använd linan vid den gröna lådan. Fiska upp Kaelens paket först, sedan Novas.`,tr`Börja med Nova till höger. Använd linan på den gröna lådan och gå tillbaka för Kaelens paket.`],
+  },
+  tale_parcel: {
+    title:tr`Returfrakt`, color:'#ff9d87',
+    tips:[tr`Kroka lådan med linan. Ta med den hem till kliniken.`,tr`Fiska upp lådan med linan och lämna den till Nova i Randen.`],
+  },
+  tale_lift: {
+    title:tr`Sista skiftet`, color:'#c3fe8a',
+    tips:[tr`Haka loss Vex lilla kollega med linan. Hissen behöver en värd.`,tr`Fånga den lilla klicken med linan. Den börjar sitt första postpass i Randen.`],
+  },
   tale_echo: {
     title:tr`Spraks eko`, color:'#74deff',
     tips:[tr`Hoppa och landa på de två isplattorna.`, tr`Stå stilla på den stora isplattan tills isen tror att du är död.`],
@@ -19,6 +31,8 @@ export const scenes = {
 export type Scene = keyof typeof scenes;
 export interface StageBooking {
   next?:Scene;
+  parcel?:0|1;
+  delivered?:0|1;
   finished?:Partial<Record<Scene,boolean>>;
 }
 export function isScene(id:string): id is Scene {
@@ -46,6 +60,7 @@ export function completeScene(id:Scene, pick:number) {
   if (!path || path.pick!==pick || story.stage?.next!==id) return;
   story.decisions![id].progress=path.target;
   (story.stage.finished??={})[id]=true;
+  if (id==='tale_parcel' && story.stage.delivered===undefined) story.stage.parcel=path.pick;
   delete story.stage.next;
   saveStore.save();
   return path.reply;
