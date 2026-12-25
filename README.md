@@ -299,3 +299,7 @@ Pick **Loose Teeth + Crystal magnet** in a regular dive. Slam a platform to send
 ### Four more permanent traits
 
 Choose a favourite in **The Archive → Trophies → Tank favourite**. Each rank of **Cold Snap** vents 1 heat on a perfect rope release. **Skull Skates** takes 35 ms off an active dash cooldown on your second distinct head bounce per flight. **Lunch Box** adds 1 HP to wooden chest healing. **Ghost Skin** extends protection after reclaiming lost gold by 40 ms. All four have ten ranks in regular dives.
+
+### Finding permanent cards
+
+Filter **Tank favourite** by rarity, current offers or whether you have grown a trait. Tap the active rarity again to clear it. A star marks the favourite when it appears in the tank. Only new hands count towards its guarantee. Reopening or reloading a hand keeps the same choices.

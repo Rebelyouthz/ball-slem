@@ -12,7 +12,7 @@ import { fx } from '../../core/ParticlePool';
 import { slime } from '../../core/SlimeDrops';
 import { tr } from '../../i18n';
 import { cam } from '../../rendering/Camera2D';
-import { earnGrowth, growthNeed, growthOffer } from '../../rpg/Growth';
+import { earnGrowth, growthNeed, growthOffer, tankFull } from '../../rpg/Growth';
 import { rpg } from '../../rpg/Progression';
 import { fetchLump, leaveLump, lump, recovered } from '../../rpg/Remains';
 import { heartHeal } from '../../rpg/Vitality';
@@ -59,7 +59,7 @@ export function endDive(sim: GameSimulation, died: boolean): Ending {
   const left = sim.isDailyRun || sim.race ? 0 : leaveLump(depth, rpg.runGoldEarned, died ? sim.finalLook?.id : undefined);
   const metres = sim.depth - sim.startDepth;
   const grew = died && earnGrowth(metres);
-  return (sim.ending = { left, grew, short: died && !grew && !growthOffer() ? Math.max(0, Math.ceil(growthNeed() - metres)) : 0 });
+  return (sim.ending = { left, grew, short: died && !grew && !growthOffer() && !tankFull() ? Math.max(0, Math.ceil(growthNeed() - metres)) : 0 });
 }
 
 const calm = (pl: Platform): boolean =>

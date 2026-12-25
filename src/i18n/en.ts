@@ -1,5 +1,10 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Ett val väntar i tanken.": "A choice is waiting in the tank.",
+  "Din favorit väntar i tanken.": "Your favourite is waiting in the tank.",
+  "Garanterad i nästa nya hand.": "Guaranteed in the next new hand.",
+  "Garanterad inom två nya händer.": "Guaranteed within two new hands.",
+  "Ej odlade": "Not grown",
   "Iskrok": "Cold Snap",
   "Skallskridskor": "Skull Skates",
   "Matlåda": "Lunch Box",
@@ -2359,9 +2364,9 @@ export const EN: Readonly<Record<string, string>> = {
   '{0} att hitta': '{0} to find',
   'Trofébelöning hämtad': 'Trophy reward claimed',
   '{0} trofébelöningar hämtade': '{0} trophy rewards claimed',
-  'Du växer igen': 'You are growing back',
-  'Något blev bättre den här gången. Välj vad du behåller,': 'Something got better this time. Choose what you keep,',
-  'för alltid': 'for good',
+  'Du växer igen': 'Grow back stronger',
+  'Något blev bättre den här gången. Välj vad du behåller,': 'Choose one trait to keep',
+  'för alltid': 'forever',
   'Välj direkt': 'Choose now',
   'Stäng': 'Close',
   'Rädda {0} ur schaktet för att börja bygga.': 'Rescue {0} from the shaft to start building.',

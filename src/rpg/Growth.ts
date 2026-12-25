@@ -90,6 +90,16 @@ export const timesGrown = (): number => TRAITS.reduce((n, t) => n + rankOf(t.id)
 /** Metres a dive has to go before there is enough of it to grow from. More for every time, but never far. */
 export const growthNeed = (): number => Math.min(300, 60 + timesGrown() * 5);
 
+export const tankFull = () => TRAITS.every(t=>rankOf(t.id)===RANKS);
+
+/** Zero means the favourite is already in hand. Existing offers never change the countdown. */
+export function favouriteDue() {
+  const g=save();
+  if(!g.favorite || !TRAITS.some(t=>t.id===g.favorite) || rankOf(g.favorite)>=RANKS)return;
+  if(g.offer?.includes(g.favorite))return 0;
+  return 3-Math.min(2,Math.max(0,Math.floor(g.skipped??0)));
+}
+
 export const growthOffer = (): readonly TraitId[] | null => save().offer;
 
 /** A dive has ended. True when there is something to choose at home. */

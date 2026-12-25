@@ -12,7 +12,7 @@ import { GameSimulation } from '../src/game/GameSimulation';
 import { callDoor, doorHere, doorX } from '../src/game/rooms/Door';
 import { callOut, wayOut } from '../src/game/side/Run';
 import { input } from '../src/input/InputManager';
-import { traitChange, traitOf, pinTrait, earnGrowth, grow, growthNeed, growthOffer, rankOf, RANKS, TRAITS } from '../src/rpg/Growth';
+import { favouriteDue, tankFull, traitChange, traitOf, pinTrait, earnGrowth, grow, growthNeed, growthOffer, rankOf, RANKS, TRAITS } from '../src/rpg/Growth';
 import { pack, packable, packedNow, packRoom } from '../src/rpg/Pack';
 import { rpg } from '../src/rpg/Progression';
 import { lump, leaveLump, fetchLump } from '../src/rpg/Remains';
@@ -312,4 +312,22 @@ it('extends reunion protection without overwriting a longer effect',()=>{
     takeLump(sim,sim.lump!.prop!);
     expect(sim.player.invulnTimer).toBe(Math.max(1,time));
   }
+});
+
+it('counts only newly rolled offers for a favourite and respects a full tank',()=>{
+  const roll=()=>earnGrowth(600,()=>.999);
+  expect(favouriteDue()).toBeUndefined();
+  pinTrait('veil');
+  expect(favouriteDue()).toBe(3);
+  for(const due of [2,1,0]){
+    roll();roll();
+    saveStore.data=newSave();saveStore.load();
+    expect(favouriteDue()).toBe(due);
+    if(!due)expect(growthOffer()).toContain('veil');
+    grow(growthOffer()![0]);
+  }
+  for(const t of TRAITS)saveStore.data.growth.ranks[t.id]=RANKS;
+  expect(tankFull()).toBe(true);
+  expect(favouriteDue()).toBeUndefined();
+  expect(endDive(dive(15),true)).toMatchObject({grew:false,short:0});
 });

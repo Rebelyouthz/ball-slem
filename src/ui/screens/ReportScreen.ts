@@ -9,7 +9,7 @@ import { MILESTONE_CHEST_NODES } from '../../rpg/catalog/Chests';
 import { CHEST_COLOR } from '../Claims';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { depthPrizes, goals, profile } from '../../rpg/Profile';
-import { growthNeed, timesGrown } from '../../rpg/Growth';
+import { growthNeed, timesGrown, tankFull, growthOffer } from '../../rpg/Growth';
 import { sprintReport, verifiedReport } from './SprintReport';
 import { finish, localSprint, ranked, pending } from '../../race/Online';
 import { sfx } from '../../audio/AudioEngine';
@@ -88,7 +88,7 @@ export class ReportScreen extends Screen {
             : tr`Rekordet är ${num(saveStore.data.bestDepth)} m.`;
 
     const info=sim.meritStart && !sim.isDailyRun ? undefined : profile();
-    const tankAt = kind==='pause' && !sim.isDailyRun && depth-sim.startDepth < growthNeed() ? Math.ceil(sim.startDepth+growthNeed()) : 0;
+    const tankAt = kind==='pause' && !sim.isDailyRun && !tankFull() && !growthOffer() && depth-sim.startDepth < growthNeed() ? Math.ceil(sim.startDepth+growthNeed()) : 0;
     const notes: string[] = [];
     if (record) {
       for (const p of depthPrizes) if (before<p.at && saveStore.data.bestDepth>=p.at) notes.push(`${p.at} m · ${p.name}`);

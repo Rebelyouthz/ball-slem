@@ -26,7 +26,7 @@ import { lang, tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { tankBook, updateTankBook } from '../TankBook';
 import { cycleRank, profile, title, fullWeeks, portraitOptions, depthPrizes } from '../../rpg/Profile';
-import { growthNeed, timesGrown, RANKS, TRAITS } from '../../rpg/Growth';
+import { growthOffer, growthNeed, timesGrown, RANKS, TRAITS } from '../../rpg/Growth';
 import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { saveStore } from '../../rpg/SaveStore';
 import { hasMemory, memoryLines, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
@@ -164,6 +164,8 @@ export class CodexScreen extends Screen {
       const key = section.querySelector<HTMLElement>(':scope > summary')?.dataset.nav;
       if (key) shelves.set(key,section.open);
     }
+    const tankTier=body.querySelector<HTMLElement>('[data-act=tankTier][aria-pressed=true]')?.dataset.arg;
+    const tankFilter=body.querySelector<HTMLElement>('[data-act=tankFilter][aria-pressed=true]')?.dataset.arg;
     const selected = body.querySelector<HTMLElement>('.book-focus')?.dataset.id;
     const tier = body.querySelector<HTMLElement>('[data-act=book-tier][aria-pressed=true]')?.dataset.arg;
     this.paint();
@@ -173,6 +175,8 @@ export class CodexScreen extends Screen {
       const key = section.querySelector<HTMLElement>(':scope > summary')?.dataset.nav;
       if (key && shelves.has(key)) section.open = shelves.get(key)!;
     }
+    if(tankTier)updateTankBook(this.el,'tankTier',tankTier);
+    else if(tankFilter)updateTankBook(this.el,'tankFilter',tankFilter);
     if(this.current==='trophies')this.demo?.mount(this.el);
     this.el.querySelector('.codex__body')!.scrollTop = scroll;
     this.host.nav.refresh();
@@ -257,7 +261,7 @@ export class CodexScreen extends Screen {
           ${depthPrizes.map(p=>`<p>${d.bestDepth>=p.at?'✓':'◇'} ${num(p.at)} m · ${p.name}</p>`).join('')}
           ${pic.prizes>=2?`<button class="btn" data-act="helmet" data-nav="helmet">${pic.helmet?tr`Ta av hjälmen`:tr`Ta på hjälmen`}</button>`:''}
         </details>
-        <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
+        <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:growthOffer()?.length?tr`Ett val väntar i tanken.`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
         ${tankBook()}
         ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
@@ -525,7 +529,7 @@ export class CodexScreen extends Screen {
       if (act==='helmet') this.el.querySelector('[data-nav=depth-prizes]')?.closest('details')?.setAttribute('open','');
       return;
     }
-    if (act === 'pin' || act === 'tankFilter') {
+    if (act === 'pin' || act === 'tankFilter' || act === 'tankTier') {
       updateTankBook(this.el, act, arg);
       sfx.playUiMove();
       return;

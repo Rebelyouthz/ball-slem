@@ -894,3 +894,6 @@
  .portrait-frame .fairy-wings {transform-origin:50px 18px;animation:fairy-wings 1.8s ease-in-out infinite}
  @keyframes fairy-wings {0%,45%,65%,85%,100% {transform:scaleY(1)} 55%,75% {transform:scaleY(.28)}}
 }
+.tank-rarities {margin:.3rem 0 .75rem}
+.tank-rarities .btn {padding:.52rem .7rem;min-height:2.8rem;flex:1 0 auto;font-size:1rem;color:var(--tier);background:#091824;box-shadow:inset 0 0 0 1px #415363}
+.tank-rarities .btn[aria-pressed=true] {background:color-mix(in srgb,var(--tier) 20%,#0b1722);box-shadow:inset 0 0 0 .13rem var(--tier)}

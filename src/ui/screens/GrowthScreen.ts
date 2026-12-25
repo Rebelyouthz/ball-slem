@@ -1,3 +1,4 @@
+import { saveStore } from '../../rpg/SaveStore';
 import { grade } from '../../rpg/Grade';
 import { sfx } from '../../audio/AudioEngine';
 import { tr } from '../../i18n';
@@ -32,7 +33,7 @@ export class GrowthScreen extends DialogScreen {
   }
 
   startFocus(): string {
-    return 'trait-1';
+    return growthOffer()?.length===1 ? 'trait-0' : 'trait-1';
   }
 
   paint(): void {
@@ -55,9 +56,13 @@ export class GrowthScreen extends DialogScreen {
   private card(id: TraitId, i: number): string {
     const t = traitOf(id);
     const rank = rankOf(id);
-    return `<li style="--i:${i}"><button type="button" class="trait" data-act="pick" data-arg="${id}" data-nav="trait-${i}"${i === 1 ? ' autofocus' : ''}>
-      ${art(t.art ?? `gw_${id}`, 'trait__art')}
-      <span class="trait__text"><span class="grade-label" style="color:${grade(id).color}">${grade(id).label} · ${rank + 1}/${RANKS}</span><b>${t.name}</b><strong>${traitChange(t, rank)}</strong><small>${t.note}</small></span>
+    const pinned=saveStore.data.growth.favorite===id;
+    const color=grade(id).color;
+    return `<li style="--i:${i};--accent:${color}"><button type="button" class="trait" data-act="pick" data-arg="${id}" data-nav="trait-${i}"${this.startFocus()==='trait-'+i ? ' autofocus' : ''}>
+      <span class="trait__mount">${art(t.art ?? `gw_${id}`, 'trait__art')}
+        ${pinned ? `<span class="trait__star" aria-label="${tr`Favorit i tanken`}">★</span>` : ''}
+      </span>
+      <span class="trait__text"><span class="grade-label" style="color:${color}">${grade(id).label} · ${rank + 1}/${RANKS}</span><b>${t.name}</b><strong>${traitChange(t, rank)}</strong><small>${t.note}</small></span>
       ${pips(rank + 1, RANKS)}
     </button></li>`;
   }
@@ -67,7 +72,7 @@ export class GrowthScreen extends DialogScreen {
     this.leaving = LEAVE;
     this.el.querySelector('.growth')!.classList.add('is-done');
     el?.classList.add('is-picked');
-    sfx.playDopamineReward('epic');
+    sfx.playDopamineReward(rankOf(arg as TraitId)===RANKS?'iconic':'epic');
     sfx.playSquish(1.2, 0.4);
   }
 

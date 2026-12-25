@@ -470,3 +470,7 @@ The sixth card pair adds a flying courier to a slam without replacing either of 
 ## Cold Snap, Skull Skates, Lunch Box and Ghost Skin
 
 The tank now offers 31 permanent traits with 310 ranks. Four new illustrated cards use the existing hand, favourite guarantee and rarity system. Verified clamping, actual rope releases, distinct heads, one chest payout, protection duration and daily exclusions. Tested offer selection and favourite persistence on mobile layouts.
+
+## Tank presentation
+
+Permanent cards have rarity-coloured glass, progress lights, a favourite star and a distinct sound at max rank. Filters and the favourite countdown stay in sync after a redraw. The dive report and Archive recognise pending choices and a full tank. Tested all 31 entries, a guaranteed third hand across reloads, a pending favourite, final-rank selection and layouts from 320 × 568 to 1280 × 720.
