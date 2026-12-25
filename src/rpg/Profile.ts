@@ -4,6 +4,12 @@ import { saveStore } from './SaveStore';
 import { stepsDone } from './Story';
 import { getLocalCalendarDateKey } from './StoryAndRewards';
 
+// Include today's last chest before the next login rolls over the week.
+export function fullWeeks() {
+  const d=saveStore.data;
+  return (d.weeks??0)+Number([1,2,3,4,5,6,7].every(day=>d.claimedLoginDays.includes(day)));
+}
+
 const ranks = [tr`Provrör`, tr`Gravgrävare`, tr`Sågtämjare`, tr`Odödlig`, tr`Randens väktare`];
 export const title = (points:number) => ranks[Math.min(ranks.length-1,Math.floor(points/32))];
 export const depthPrizes = [

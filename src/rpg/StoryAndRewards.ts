@@ -140,7 +140,7 @@ export class StoryAndRewardsManager {
       saveStore.save();
       return;
     }
-    if (d.lastLoginDateKey !== today) {
+    if (d.lastLoginDateKey < today) {
       d.lastLoginDateKey = today;
       const currentUnlocked = d.unlockedLoginDays || 1;
       if (currentUnlocked >= 7 && d.claimedLoginDays.length >= 7) {

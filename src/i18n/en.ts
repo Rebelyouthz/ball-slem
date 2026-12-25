@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "ett val till": "one more option",
+  "{0} andra val": "{0} more options",
+  "Sju liv senare": "Seven lives later",
+  "Alla sju kistor öppnade": "All seven chests opened",
+  "Efter valet": "After choosing",
+  "Förslagen visar vad du får råd med. Inget köps automatiskt.": "Suggestions show what you could afford. Nothing is bought automatically.",
   "Provskjut på dockan": "Fire at the dummy",
   "Direktträffar": "Direct hits",
   "Förhandsvisning": "Preview",

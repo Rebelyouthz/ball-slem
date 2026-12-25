@@ -60,3 +60,9 @@ Svara på Två kapslar i Brev från Randen och gå genom den lila dörren i ett 
 ## Provskjut på dockan
 
 Öppna ett känt vapen eller en del i smedjan. Jämför en salva och fem sekunder från full plasma med nuvarande utrustning och det markerade valet. Modellen räknar 600 steg med samma eldtakt, värme och plasma som i ett dyk på torr mark. Den utgår från en stillastående måltavla som tar alla direkta träffar utan kritiska träffar, överdrift eller kedjeeffekter. Provskjutningen ger inga belöningar.
+
+## Sista viljan och sjunde dagens val
+
+Spara 18 syraskada genom att hålla ned med Frätande sporsäck, Dödsrossel och Gravtal. Den gröna ringen räknar ner sex sekunder. Ett stamp mot golv, fiende eller boss tömmer urnan en gång. Bossar tar 9. Håll utkik efter prästen.
+
+Dag 7 visar förbättringar som blir möjliga med varje bonus. Valet ger resurserna utan att spendera dem. När alla sju kistorna öppnats syns märket Sju liv senare bland Troféer. Missade dagar raderar inga kistor.

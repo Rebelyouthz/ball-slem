@@ -1,3 +1,5 @@
+import { fullWeeks } from "../src/rpg/Profile";
+import { weeklyPurchases } from "../src/ui/LabEconomy";
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rpg } from '../src/rpg/Progression';
@@ -195,4 +197,32 @@ describe('the shaft clinic', () => {
     expect(sim.enemies[3].hp).toBe(1000);
     expect(sim.wheel).toBeNull();
   });
+});
+
+it('credits a completed week once across the rollover and ignores an earlier local date',()=>{
+  const d=saveStore.data;
+  d.runsPlayed=1;
+  d.claimedLoginDays=[1,2,3,4,5,7];
+  d.unlockedLoginDays=7;
+  expect(fullWeeks()).toBe(0);
+  d.claimedLoginDays.push(6);
+  expect(fullWeeks()).toBe(1);
+  d.lastLoginDateKey='2999-12-31';
+  storyRewards.syncLoginDay();
+  expect(d.weeks).toBe(0);
+  d.lastLoginDateKey='2001-01-01';
+  storyRewards.syncLoginDay();
+  expect(fullWeeks()).toBe(1);
+  expect(d.weeks).toBe(1);
+});
+it('suggests a trim for a day seven bonus but does not pay for it',()=>{
+  const d=saveStore.data;
+  d.gold=16;
+  d.coreShards=7;
+  d.settlement.forge=1;
+  expect(weeklyPurchases({gold:0,shards:0})).toEqual([]);
+  expect(weeklyPurchases({gold:55}).length).toBeGreaterThan(0);
+  expect(weeklyPurchases({shards:12}).length).toBeGreaterThan(0);
+  expect(d.gold).toBe(16);
+  expect(d.coreShards).toBe(7);
 });

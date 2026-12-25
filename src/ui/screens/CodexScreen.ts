@@ -6,7 +6,7 @@ import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type 
 import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { timesGrown } from '../../rpg/Growth';
-import { cycleRank, profile, title, portraitOptions, depthPrizes } from '../../rpg/Profile';
+import { cycleRank, profile, title, fullWeeks, portraitOptions, depthPrizes } from '../../rpg/Profile';
 import { growthNeed, pinTrait, rankOf, RANKS, TRAITS, type TraitId } from '../../rpg/Growth';
 import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { saveStore } from '../../rpg/SaveStore';
@@ -141,6 +141,7 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
+        ${fullWeeks()?`<p>${art('tab_daily')}<b>${tr`Sju liv senare`} × ${fullWeeks()}</b> · ${tr`Alla sju kistor öppnade`}</p>`:''}
         ${d.story.cinema?.films[0] && d.story.cinema.films[1]?`<p>${art('npc_nova')}<b>${tr`Stuntdubbel`}</b> · ${tr`Novas filmstudio`} 2/2</p>`:''}
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`${merit} meriter`}
         ${info.next ? ' · '+tr`${32-merit%32} kvar till ${info.next}`:''}</span></p>

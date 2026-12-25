@@ -378,3 +378,10 @@
 .burst th {overflow-wrap:anywhere;line-height:1.15}
 .burst tr>* {padding:.18rem .1rem}
 .burst[open] ~ * {display:none}
+.weekly-bonus .btn {padding:.6rem;flex-direction:column;white-space:normal;line-height:1.24;gap:.45rem}
+.weekly-bonus .btn>span,.weekly-bonus .btn>small {display:flex;align-items:center;gap:.3rem;justify-content:center;flex-wrap:wrap}
+.weekly-bonus .btn>small {font-size:.92rem;color:#cde4e4}
+.weekly-bonus p {font-size:.96rem;line-height:1.3;margin:.65rem 0 0;color:#d0dfeb}
+.is-upright .weekly-bonus > div {flex-direction:column}
+.is-upright .weekly-bonus .btn {flex-direction:row;justify-content:space-between;text-align:right}
+.is-upright .weekly-bonus .btn>span {flex:none}

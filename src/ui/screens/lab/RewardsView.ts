@@ -1,3 +1,4 @@
+import { weeklyPurchases } from '../../LabEconomy';
 import type { LootLine } from '../../../core/EventBus';
 import { tr } from '../../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../../platform/Achievements';
@@ -69,7 +70,16 @@ export class RewardsView extends LabView {
       <div class="rewards scroll" data-keep="rewards">
         ${saveStore.data.weeklyChoices ? `<section class="weekly-bonus plate">
           <h3>${tr`Dag 7 · Välj din bonus`}</h3>
-          <div>${WEEKLY_BONUS.map((b, i) => `<button class="btn" type="button" data-act="bonus" data-nav="bonus-${i}" data-arg="${i}">${b.shards ? loot(b.gold, b.shards) : icon('coin') + num(b.gold)}</button>`).join('')}</div>
+          <div>${WEEKLY_BONUS.map((b, i) => {
+            const buys=weeklyPurchases(b);
+            const first=buys[0];
+            const desc=first ? `${first.label} · ${first.name}${buys.length===2?" · "+tr`ett val till`:buys.length>2?' · '+tr`${buys.length-1} andra val`:''}`
+              : tr`Efter valet`+' · '+loot(b.gold+saveStore.data.gold,b.shards+saveStore.data.coreShards);
+            return `<button class="btn" type="button" data-act="bonus" data-nav="bonus-${i}" data-arg="${i}">
+              <span>${b.shards ? loot(b.gold,b.shards) : icon('coin')+num(b.gold)}</span>
+              <small>${desc}</small></button>`;
+          }).join('')}</div>
+          <p>${tr`Förslagen visar vad du får råd med. Inget köps automatiskt.`}</p>
         </section>` : ''}
         ${!total && saveStore.data.weeklyChoices ? '' : `<section class="plate rewards__all${total ? ' is-ready' : ''}">
           <p>${total ? `<b class="num">${total}</b> ${total === 1 ? tr`belöning väntar` : tr`belöningar väntar`}` : tr`Allt är hämtat. Dyk djupare för nästa kista.`}</p>

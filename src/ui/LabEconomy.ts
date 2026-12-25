@@ -105,12 +105,14 @@ function unlockPrice(def: ImplantDef): Price {
   return { shards: Math.max(30, Math.round(def.costGems * 2.8)) };
 }
 
+const pistolGold=(level:number)=>({gold:levelPrice(70,1.8,level-1)});
+
 function upgradePrice(def: ImplantDef): Price {
   const lvl = slimeware.getLevel(def.id);
   if (def.id !== 'wpn_pistol') return { shards: 16 + lvl * 15 };
   // The starter pistol can be trimmed with either currency, shards first.
   const shards = { shards: 8 + lvl * 9 };
-  const gold = { gold: levelPrice(70, 1.8, lvl - 1) };
+  const gold = pistolGold(lvl);
   return !canPay(shards) && canPay(gold) ? gold : shards;
 }
 
@@ -400,4 +402,26 @@ export function affordableCount(room: 'base' | 'meta' | 'armory' | 'ripper' | 'c
     case 'classes':
       return SLIME_CLASSES.filter((c) => can(speciesOffer(c))).length;
   }
+}
+
+/** What the extra currency would make affordable today. No changes to the wallet or equipment. */
+export function weeklyPurchases(bonus:Price) {
+  const d=saveStore.data;
+  const list:{name:string;label:string}[]=[];
+  function suggest(name:string, offer:Offer, alternate?:Price) {
+    if (offer.affordable || !offer.price || (offer.action!=='upgrade' && offer.action!=='unlock')) return;
+    if ([offer.price,alternate].some(p=>p && d.gold+(bonus.gold??0)>=(p.gold??0) && d.coreShards+(bonus.shards??0)>=(p.shards??0))) {
+      list.push({name,label:offer.label});
+    }
+  }
+  if (roomOpen('meta')) for (const m of META_UPGRADES) suggest(m.name,metaOffer(m));
+  for (const part of IMPLANT_CATALOG) {
+    if (!roomOpen(part.slot==='weapon'?'armory':'ripper')) continue;
+    const offer=implantOffer(part);
+    const alt=part.id==='wpn_pistol' && offer.action==='upgrade' ? pistolGold(slimeware.getLevel(part.id)) : undefined;
+    suggest(part.name,offer,alt);
+  }
+  if (roomOpen('armory')) for (const mod of WEAPON_MODS) suggest(mod.name,modOffer(mod));
+  for (const b of BUILDINGS) suggest(b.name,buildingOffer(b.id));
+  return list;
 }
