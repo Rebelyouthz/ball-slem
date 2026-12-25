@@ -1,3 +1,5 @@
+import { CENTER, KnockDrill } from '../../game/KnockDrill';
+import { vexRadius } from '../../rendering/vex/gel';
 import { artUrl } from '../../assets/artFiles';
 import { sfx } from '../../audio/AudioEngine';
 import { StuntDrill } from '../../game/StuntDrill';
@@ -8,9 +10,23 @@ import { icon } from '../Icons';
 import { KeyFeedback } from '../KeyFeedback';
 import { StuntStage } from '../StuntStage';
 
+const practiceLabels = {
+  bank: tr`Vallskott`, knock: tr`Störningsjouren`, train: tr`Spöktåget`, double: tr`Lina + parering`,
+};
+export function practiceFor(target?:string) {
+  const id = target === 'bank' || target === 'knock' || target === 'train' ? target : 'double';
+  return { id, label: practiceLabels[id] };
+}
+
 const keys = ['grapple','chrono','jump'] as const;
 type Key = typeof keys[number];
 const lesson={
+  knock:[tr`Invänta skalbaggen`,tr`Håll in Hopp när markeringen blir gul.`],
+  knockNow:[tr`Håll in Hopp nu!`,tr`Sikta på undersidan av plankan.`],
+  reach:[tr`Upp med händerna!`,tr`Håll kvar tills du får grepp.`],
+  shortHop:[tr`För kort hopp`,tr`Håll in Hopp längre för att nå plankan.`],
+  wide:[tr`Fel granne`,tr`Nästa gång ska skalbaggen stå mellan strecken.`],
+  flipped:[tr`Störningsjouren`,tr`Grannen har vänt på dygnet. Släpp för att falla.`],
   bank:[tr`Sparka ifrån!`,tr`Tryck på Hopp. Parera när de turkosa pilarna syns.`],
   approach:[tr`Vänta på pilarna`,tr`Parera innan du landar.`],
   returnShot:[tr`Parera nu!`,tr`Skicka tillbaka skottet till fladdermusen.`],
@@ -37,6 +53,7 @@ const lesson={
 export class StuntSchool {
   private d=new StuntDrill(false,true);
   private streak=0;
+  private knock?:KnockDrill;
   private stage:StuntStage;
   private buttons={} as Record<Key,HTMLButtonElement>;
   private feedback={} as Record<Key,KeyFeedback>;
@@ -59,9 +76,10 @@ export class StuntSchool {
       <div class="drop-console">
         <div class="choice">
           <button data-nav="rope" data-act="drill" data-arg="rope">${tr`Lina`}</button>
-          <button data-nav="double" data-act="drill" data-arg="double">${tr`Lina + parering`}</button>
-          <button data-nav="bank" data-act="drill" data-arg="bank">${tr`Vallskott`}</button>
-          <button data-nav="train" data-act="drill" data-arg="train">${tr`Spöktåget`}</button>
+          <button data-nav="double" data-act="drill" data-arg="double">${practiceLabels.double}</button>
+          <button data-nav="bank" data-act="drill" data-arg="bank">${practiceLabels.bank}</button>
+          <button data-nav="train" data-act="drill" data-arg="train">${practiceLabels.train}</button>
+          <button data-nav="knock" data-act="drill" data-arg="knock">${practiceLabels.knock}</button>
         </div>
         <div class="choice">
           <button data-nav="easySwing" data-act="speed" data-arg="slow">${tr`Lugn takt`}</button>
@@ -99,7 +117,7 @@ export class StuntSchool {
     this.reset();
   }
 
-  get active(){return this.d.active;}
+  get active(){return this.knock?.active ?? this.d.active;}
 
   leave(){
     this.abort.abort();
@@ -109,16 +127,18 @@ export class StuntSchool {
   choose(arg:string){
     if(this.active)return;
     const speed=arg==='slow' || arg==='fast';
+    const knock=speed ? !!this.knock : arg==='knock';
     const bank=speed ? this.d.bank : arg==='bank';
     const combo=speed ? this.d.combo : arg==='double' || bank;
     const train=speed ? this.d.train : arg==='train';
     const slow=arg==='slow' || (arg!=='fast' && this.d.slow);
-    if(combo===this.d.combo && slow===this.d.slow && train===this.d.train && bank===this.d.bank)return;
+    if(knock===!!this.knock && combo===this.d.combo && slow===this.d.slow && train===this.d.train && bank===this.d.bank)return;
     this.streak=0;
-    this.reset(combo,slow,train,bank);
+    this.reset(combo,slow,train,bank,knock);
   }
 
-  private reset(combo=this.d.combo,slow=this.d.slow,train=this.d.train,bank=this.d.bank){
+  private reset(combo=this.d.combo,slow=this.d.slow,train=this.d.train,bank=this.d.bank,knock=!!this.knock){
+    this.knock=knock ? new KnockDrill(slow,vexRadius(0)) : undefined;
     this.d=new StuntDrill(combo,slow,train,bank);
     this.pointers.clear();
     for (const key of keys) {
@@ -126,11 +146,11 @@ export class StuntSchool {
       this.feedback[key].reset();
       this.buttons[key].classList.remove('is-down');
     }
-    this.buttons.jump.parentElement!.hidden=!bank;
-    this.buttons.grapple.parentElement!.hidden=bank;
+    this.buttons.jump.parentElement!.hidden=!bank && !knock;
+    this.buttons.grapple.parentElement!.hidden=bank || knock;
     this.buttons.chrono.parentElement!.hidden=!combo;
     this.root.querySelectorAll<HTMLButtonElement>('.school .choice button').forEach(el=>{
-      const active=el.dataset.arg===(bank?'bank':train?'train':combo?'double':'rope') || el.dataset.arg===(slow?'slow':'fast');
+      const active=el.dataset.arg===(knock?'knock':bank?'bank':train?'train':combo?'double':'rope') || el.dataset.arg===(slow?'slow':'fast');
       el.classList.toggle('is-on',active);
       el.setAttribute('aria-pressed',String(active));
     });
@@ -141,13 +161,20 @@ export class StuntSchool {
   private showCount(){this.tally.textContent=tr`Rena i rad · ${this.streak}`;}
 
   private change(key:Key,down:boolean){
-    if((key==='grapple' && this.d.bank) || (key==='jump' && !this.d.bank))return;
+    const jumpLesson=this.d.bank || !!this.knock;
+    if((key==='grapple' && jumpLesson) || (key==='jump' && !jumpLesson))return;
     if(down===this.held[key] || (key==='chrono' && !this.d.combo))return;
     this.held[key]=down;
     this.buttons[key].classList.toggle('is-down',down);
     if(down)this.feedback[key].press();
     else this.feedback[key].release();
-    if(key==='jump'){
+    if (this.knock) {
+      this.knock.held=down;
+      if(down && !this.active){
+        this.knock.start();
+        sfx.playJump();
+      }
+    }else if(key==='jump'){
       if(down && !this.active){
         this.d=new StuntDrill(true,this.d.slow,false,true);
         this.d.start();
@@ -169,7 +196,7 @@ export class StuntSchool {
   }
 
   private finish(){
-    if(this.d.success){
+    if(this.knock?.success ?? this.d.success){
       this.streak++;
       sfx.playTrick(2,true);
       input.rumble(.15,.26,70);
@@ -182,7 +209,7 @@ export class StuntSchool {
 
   private describe(){
     const d=this.d;
-    const cue=d.bank ? (d.release ? d.success?'banked':d.block==='early'?'bankEarly':'bankMiss'
+    const cue=this.knock ? this.knock.cue : d.bank ? (d.release ? d.success?'banked':d.block==='early'?'bankEarly':'bankMiss'
       : !d.active?'bank':d.incoming?'returnShot':'approach') : d.release ? (d.release!=='perfect'?d.release:d.success?(d.train?'express':d.combo?'double':'solo'):d.block==='early'?'rushed':'missed')
       : !d.active ? (d.train?'train':d.combo?'combo':'rope') : d.gold?'gold':d.train?'full':d.incoming?'parry':d.combo&&d.block==='waiting'?'aim':'hold';
     if(cue===this.last)return;
@@ -202,6 +229,21 @@ export class StuntSchool {
     }
     this.device=input.device;
     const d=this.d;
+    if(this.knock){
+      const k=this.knock;
+      const active=k.active, grip=k.grip;
+      k.advance(dt);
+      if(!grip && k.grip){
+        sfx.playStick(CENTER);
+        if(k.success)sfx.playArmorClang(k.bugX);
+      }
+      if(grip && !k.grip)sfx.playTear(CENTER);
+      if(active && !k.active)this.finish();
+      this.describe();
+      this.feedback.jump.update(dt,this.held.jump,1,k.active && k.success?'smug':k.ready?'stars':undefined);
+      this.stage.drawKnock(k,dt);
+      return;
+    }
     const active=d.active, stamp=d.stamp, hits=d.hits;
     d.advance(dt);
     if(active && !d.active)this.finish();

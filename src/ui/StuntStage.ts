@@ -1,3 +1,6 @@
+import { CeilingContact } from '../physics/CeilingContact';
+import { KNOCK_RANGE } from '../game/CeilingRules';
+import { BEAM, CENTER, FLOOR_Y, type KnockDrill } from '../game/KnockDrill';
 import { SlimeDrops } from '../core/SlimeDrops';
 import { vexGel } from '../rpg/Looks';
 import { spirit } from '../rendering/Spirits';
@@ -149,6 +152,77 @@ export class StuntStage {
     this.gel.draw(c, gel, 0, p.x, p.y, j);
   }
 
+  private readonly ceiling = new CeilingContact();
+  private readonly beetle:Enemy={...this.bat,type:'beetle',y:BEAM.y-21,baseY:BEAM.y-21,r:21,finish:undefined};
+  private readonly peel=new SlimeDrops(16);
+  private lastPeel=-Infinity;
+  private previous?:KnockDrill;
+
+  drawKnock(d:KnockDrill,dt:number) {
+    const c=this.ctx, s=this.actor.state, bug=this.beetle;
+    this.clock+=dt;
+    c.clearRect(0,0,464,290);
+    c.save();
+    const top=BEAM.y+BEAM.h;
+    const glow=d.ready || d.success && d.active;
+    const tint=glow?'#ffe173':'#80a6ae';
+    for (const x of [76,388]) {
+      c.strokeStyle='#141820';c.lineWidth=5;
+      c.beginPath();c.moveTo(x,0);c.lineTo(x,BEAM.y+8);c.stroke();
+      c.strokeStyle='#bb9d71';c.lineWidth=1.5;c.stroke();
+      drawStamp(c,'pr_lantern',44,x,47);
+      drawGlow(c,'#fda843',x,48,53,.58);
+    }
+    drawStamp(c,'pl_tipping',BEAM.w,CENTER,top-12);
+    drawStamp(c,'pl_mine',196,CENTER,FLOOR_Y+s.r+14);
+    bug.x=d.bugX;
+    drawGlow(c,'#000000',bug.x,BEAM.y,35,.76,8);
+    bug.vx=d.direction*60;
+    const recovery=d.grip > 0 ? 1 : Math.max(0, .19 - (d.time - d.peeled));
+    bug.flippedTimer=d.active && d.success ? recovery : 0;
+    if (bug.flippedTimer && bug.knock?.at!==d.impact) bug.knock={at:d.impact,dir:d.side};
+    if (!bug.flippedTimer) bug.knock=undefined;
+    this.enemies.enemy(c,bug,d.time,CENTER);
+    c.lineCap='round';
+    c.strokeStyle=tint;c.lineWidth=3;
+    const reach=KNOCK_RANGE+bug.r;
+    for(const dir of [-1,1]){
+      const x=CENTER+dir*reach;
+      c.beginPath();c.moveTo(x,BEAM.y-10);c.lineTo(x,BEAM.y+10);
+      c.lineTo(x-dir*15,BEAM.y+10);c.stroke();
+    }
+    drawGlow(c,tint,CENTER,BEAM.y+12,reach,glow?.78:.17,11);
+    if(!d.active){
+      c.beginPath();c.moveTo(CENTER,190);c.lineTo(CENTER,157);
+      c.moveTo(CENTER-10,167);c.lineTo(CENTER,157);c.lineTo(CENTER+10,167);c.stroke();
+    } else if (d.grip>0 && d.age<.25 && !this.calm.matches) {
+      c.save();c.globalAlpha=1-d.age*4;
+      c.beginPath();c.arc(CENTER,top,10+d.age*254,0,TAU);c.stroke();
+      c.restore();
+    }
+    s.x=CENTER;s.y=d.y;s.vx=0;s.vy=d.vy;
+    s.wallStick=0;s.grappleActive=false;s.perfectWindow=false;
+    s.onGround=!d.active;
+    s.ceiling=d.grip>0 ? this.ceiling.sample(BEAM,CENTER,d.y,0,d.grip) : undefined;
+    s.mood=d.active && d.success?'smug':d.grip?'dazed':d.active?'whee':d.ready?'grit':'focus';
+    this.actor.body.updateMembrane(Math.min(dt,1/60),s);
+    if(!this.calm.matches) {
+      if (this.previous!==d || d.peeled<this.lastPeel) {
+        this.peel.clear();this.previous=d;this.lastPeel=-Infinity;
+      }
+      if(d.peeled>this.lastPeel) {
+        this.lastPeel=d.peeled;
+        for(let i=-1;i<=1;i++)this.peel.strand(CENTER+15*i,top,-Math.PI/2+i*.73,i?2.7:4,i?32+5*i:44,null);
+      }
+      const j=this.actor.body.jelly;
+      this.peel.update(dt,null);
+      this.peel.pull(dt,s.x,s.y,j);
+      this.peel.draw(c,vexGel(),0,s.x,s.y,j);
+    }
+    this.actor.body.drawSlimeBody(c,s,this.gear,this.clock);
+    c.restore();
+  }
+
   draw(d:StuntDrill,dt:number){
     const c=this.ctx, p=d.p;
     this.clock+=dt;
@@ -198,6 +272,7 @@ export class StuntStage {
       }
     }
     const s=this.actor.state;
+    s.ceiling=undefined;
     const start=d.bank?WALL:PAD;
     s.x=waiting?start.x:p.x;s.y=waiting?start.y:p.y;
     s.vx=waiting?0:p.vx;s.vy=waiting?0:p.vy;
@@ -206,7 +281,7 @@ export class StuntStage {
     s.onGround=d.bank ? !waiting && p.y>=229 : waiting;
     s.wallStick=d.bank && waiting ? -1 : 0;
     s.mood=waiting?(d.release?(d.success?'smug':'dazed'):'focus'):d.gold?'stars':d.active?'whee':d.success?'triumph':'scared';
-    if (d.bank && !waiting) s.mood=d.success?'smug':d.incoming?'grit':d.active?'whee':'dazed';
+    if (d.bank && !waiting) s.mood=d.active && d.success?'smug':d.incoming?'grit':d.active?'whee':'dazed';
     this.actor.body.updateMembrane(Math.min(dt,1/60),s);
     this.actor.body.drawSlimeBody(c,s,this.gear,this.clock);
     c.restore();

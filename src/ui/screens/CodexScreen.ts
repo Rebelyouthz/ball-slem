@@ -1,3 +1,4 @@
+import { practiceFor } from './StuntSchool';
 import { stuntCount, stuntGoal, stuntRanks } from '../../rpg/StuntMastery';
 import { ArchiveReel } from '../ArchiveReel';
 import { trackWild } from '../../rpg/Build';
@@ -290,7 +291,7 @@ export class CodexScreen extends Screen {
     return `<details class="pins plate stunt-book" open>
       <summary data-nav="stunt-book">${tr`Stunt i vanliga dyk`} · ${earned}/${stunts.length}</summary>
       <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · <b class="stunt-gold">${icon('trophy')} ${tr`Guld`} ${gold}/${stunts.length}</b><br>${tr`Få en profilpoäng vid 1, 5 och 15 träffar per stunt.`} ${tr`Välj ett stunt att följa tills du klarar det.`}</p>
-      <button class="btn btn--go" data-nav="school" data-act="school">${tr`Stuntskola`} · <span data-lesson>${saveStore.data.stuntTarget==='bank'?tr`Vallskott`:saveStore.data.stuntTarget==='train'?tr`Spöktåget`:tr`Lina + parering`}</span></button>
+      <button class="btn btn--go" data-nav="school" data-act="school">${tr`Stuntskola`} · <span data-lesson>${practiceFor(saveStore.data.stuntTarget).label}</span></button>
       <div class="stunt-book__grid">${stunts.map(s => {
         const n = stuntCount(counts?.[s.id]);
         const rank = stuntGoal(n);
@@ -552,7 +553,7 @@ export class CodexScreen extends Screen {
     if (act==='targetStunt') {
       trackStunt(arg);
       const lesson=this.el.querySelector('[data-lesson]');
-      if(lesson)lesson.textContent=saveStore.data.stuntTarget==='bank'?tr`Vallskott`:saveStore.data.stuntTarget==='train'?tr`Spöktåget`:tr`Lina + parering`;
+      if(lesson)lesson.textContent=practiceFor(saveStore.data.stuntTarget).label;
       this.el.querySelectorAll<HTMLElement>('[data-act=targetStunt]').forEach(el=>{
         el.setAttribute('aria-pressed',String(el.dataset.arg===saveStore.data.stuntTarget));
       });

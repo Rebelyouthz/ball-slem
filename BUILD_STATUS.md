@@ -542,3 +542,7 @@ A kill during the stun caused by Noise Complaint packs the enemy in a suitcase w
 ## Radio echo
 
 The two ice tunnel replies have separate animated endings. A laced boot with a blinking passenger bursts out of the last plate, clears the ice and bounces. Playing dead earns Vex a pillow and a breathing quilt. The covers slide off when he leaves. The keepsake by the mast matches the reply. Tested both branches, reverse landings, scrolling, staying asleep and waking up on jump.
+
+## Noise Complaint practice
+
+A fifth Stunt School lesson teaches the timing of the hop. The beetle patrols both ways. Gold brackets predict its position at contact. A short tap cuts the jump and a mistimed hop can still stick to the beam. The grip and gel live only in practice. Tested both speeds at 30, 60 and 120 Hz, touchscreen rotation, the jump button on a simulated handheld and switching back to rope and parry.

@@ -1,3 +1,5 @@
+import { ARMS, HOLD, KNOCK_RANGE, TOUCH } from '../CeilingRules';
+export { HOLD } from '../CeilingRules';
 import { awardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { sheetOffset, sheetX, sheetY, slime } from '../../core/SlimeDrops';
@@ -11,13 +13,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
 import { feel, impulseSquish } from './Moves';
 
-/** How long Vex can hold on under a ledge while the button is held. */
-export const HOLD = 0.85;
-/** The hands meet the rock this far before the body would, so Vex hangs a little squashed below them. */
-const ARMS = 0.7;
 const CRAWL = 165;
-/** The shortest touch, in seconds: enough to be seen. */
-const TOUCH = 0.07;
 /** Closer to the saws than this nobody stops. */
 const ROOM = 96;
 
@@ -69,7 +65,7 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
     // One complaint per impact, even on a crowded ledge. Refreshing a stun does not count.
     let knocked = false;
     for (const e of sim.enemies) {
-      if (e.dead || e.plat !== pl || Math.abs(e.x - p.x) > e.r + 34) continue;
+      if (e.dead || e.plat !== pl || Math.abs(e.x - p.x) > e.r + KNOCK_RANGE) continue;
       if (e.flippedTimer <= 0 && !e.isHoloDummy && !e.hijacked && !e.latched) {
         e.knock = { at: sim.time, dir: Math.sign(e.x - p.x) || p.facing };
         knocked = true;

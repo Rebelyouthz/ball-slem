@@ -369,3 +369,13 @@
 .school .drop-info:is([data-cue=returnShot],[data-cue=banked]){--tint:#67ffed}
 .school .drop-info:is([data-cue=bankEarly],[data-cue=bankMiss]){--tint:#ff997e}
 .school .drop-console .choice:first-child button{padding-inline:.25rem;line-height:1.05}
+.school .drop-info:is([data-cue=knockNow],[data-cue=flipped]){--tint:var(--gold)}
+.school .drop-info:is([data-cue=shortHop],[data-cue=wide]){--tint:#ff997e}
+.school .drop-console .choice:first-child{grid-template-columns:repeat(6,minmax(0,1fr))}
+.school .drop-console .choice:first-child button{grid-column:span 2}
+.school .drop-console .choice:first-child button:nth-child(n+4){grid-column:span 3}
+@media (orientation:landscape) and (max-height:420px) {
+  .drop-room.school{grid-template-columns:minmax(0,1.3fr) minmax(252px,1fr)}
+  .school .drop-console .choice:first-child{grid-template-columns:minmax(44px,.8fr) 1.08fr .92fr 1fr 1.3fr}
+  .school .drop-console .choice:first-child button:nth-child(n){grid-column:auto;min-width:0;padding-inline:0;font-size:.93rem}
+}

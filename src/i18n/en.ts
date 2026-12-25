@@ -1,5 +1,16 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Invänta skalbaggen": "Watch the beetle",
+  "Håll in Hopp när markeringen blir gul.": "Hold Jump when the brackets turn gold.",
+  "Håll in Hopp nu!": "Hold Jump now!",
+  "Sikta på undersidan av plankan.": "Hit the beam from below.",
+  "Upp med händerna!": "Hands up!",
+  "Håll kvar tills du får grepp.": "Keep holding until you stick.",
+  "För kort hopp": "Short hop",
+  "Håll in Hopp längre för att nå plankan.": "Hold Jump longer to reach the beam.",
+  "Fel granne": "Wrong neighbour",
+  "Nästa gång ska skalbaggen stå mellan strecken.": "Catch the beetle between the marks.",
+  "Grannen har vänt på dygnet. Släpp för att falla.": "One upset neighbour. Release to drop.",
   "Störningsjouren": "Noise Complaint",
   "Hoppa upp i undersidan av en avsats så att en stående fiende ovanpå välter.": "Hop into the underside of a ledge to flip an upright enemy standing on it.",
   "Ränta på ränta": "Compound Interest",

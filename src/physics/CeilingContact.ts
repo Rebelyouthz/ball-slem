@@ -12,7 +12,7 @@ export class CeilingContact {
   private stride = 0;
   private lift = 0;
 
-  sample(pl: Platform, x: number, y: number, vx: number, timeLeft: number): this {
+  sample(pl: Pick<Platform, 'x' | 'y' | 'h' | 'w' | 'angle' | 'broken' | 'surfaceVx'>, x: number, y: number, vx: number, timeLeft: number): this {
     const rx = sheetOffset(pl, x, pl.h);
     this.left = sheetX(pl, 0, pl.h) - x;
     this.right = sheetX(pl, pl.w, pl.h) - x;

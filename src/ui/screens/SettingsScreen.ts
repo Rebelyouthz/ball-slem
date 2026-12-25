@@ -1,4 +1,4 @@
-import { StuntSchool } from './StuntSchool';
+import { StuntSchool, practiceFor } from './StuntSchool';
 import { TouchEditor } from './TouchEditor';
 import { LandingPractice } from './LandingPractice';
 import { sfx } from '../../audio/AudioEngine';
@@ -174,7 +174,7 @@ export class SettingsScreen extends Screen {
   startSchool(fromArchive=false){
     this.fromArchive=fromArchive;
     this.school=new StuntSchool(this.el);
-    const lesson=fromArchive ? (saveStore.data.stuntTarget==='bank'?'bank':saveStore.data.stuntTarget==='train'?'train':'double') : 'rope';
+    const lesson=fromArchive ? practiceFor(saveStore.data.stuntTarget).id : 'rope';
     this.school.choose(lesson);
     this.host.nav.enter(this.el,lesson);
   }
