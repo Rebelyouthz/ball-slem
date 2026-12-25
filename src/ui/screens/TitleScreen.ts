@@ -16,6 +16,7 @@ import { Screen } from '../Screen';
 const DIFFICULTIES: readonly DifficultyId[] = ['standard', 'hard', 'very_hard'];
 
 const TILES: readonly { act: string; label: string; art: string; icon: IconName }[] = [
+  { act: 'hunt', label: tr`Djupjakten`, art: 'medal_gold', icon: 'trophy' },
   { act: 'daily', label: `${tr`Dagens`}<span class="wide"> ${tr`schakt`}</span>`, art: 'tab_daily', icon: 'calendar' },
   { act: 'codex', label: tr`Arkivet`, art: 'tab_archive', icon: 'eye' },
   { act: 'settings', label: tr`Inställningar`, art: 'set_pad', icon: 'settings' },
@@ -106,6 +107,9 @@ export class TitleScreen extends Screen {
     switch (act) {
       case 'start':
         host.openHome();
+        break;
+      case 'hunt':
+        host.openHunt();
         break;
       case 'daily':
         host.startRun(true);

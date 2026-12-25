@@ -1,3 +1,5 @@
+import type { Sprint } from '../race/Online';
+import { stepSprint } from '../race/Play';
 import { combinations, type Wheel } from './dive/Combinations';
 import { sfx } from '../audio/AudioEngine';
 import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
@@ -51,6 +53,7 @@ import { burnAndRecharge, callStorm, coolCombo, healWithDepth, lookAfter } from 
 export class GameSimulation {
   mode: SimMode = 'title';
   rng = new SeededRNG();
+  race: Sprint | null = null;
   isDailyRun = false;
 
   wheel: Wheel | null = null;
@@ -405,6 +408,19 @@ export class GameSimulation {
     this.lanterns = [];
     this.pickups = [];
     this.wallDecals = [];
+    if (this.race) {
+
+      this.stats = rpg.getStats();
+      const {x,y}=this.race.state;
+      Object.assign(p,{x,y,prevX:x,prevY:y,r:22,onGround:true});
+      this.prevBestDepthAtRunStart = this.race.best;
+      this.passedBestRecordThisRun = false;
+      this.mode = 'playing';
+      rpg.maxHp = rpg.hp = 3;
+      sfx.isPlaying = true; sfx.hasBoss = sfx.safeMode = false;
+      sfx.playJump();
+      return;
+    }
     if (daily) achievements.unlock('ach_daily');
 
     const diffId = saveStore.data.difficulty || 'standard';
@@ -472,6 +488,15 @@ export class GameSimulation {
     if (this.mode === 'title') return this.idleOnTitle(dt);
     if (this.mode === 'gameover') return updateBurst(this, dt);
     if (this.mode !== 'playing') return;
+    if (this.race) {
+
+      stepSprint(this,dt);
+      fx.update(dt,this.platforms,spill);
+      softSlime.updateMembrane(dt,this.slimeStateAt(p.x,p.y));
+      updateSlime(this,dt);
+      cam.update(dt,p.x,p.vy,false,0);
+      return;
+    }
     dt *= lessonPace(this, dt);
 
     if (this.displayedScore < this.score) {

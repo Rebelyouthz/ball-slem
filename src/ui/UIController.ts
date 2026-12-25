@@ -1,3 +1,5 @@
+import { Hunt } from './screens/Hunt';
+import type { Sprint } from '../race/Online';
 import { sfx } from '../audio/AudioEngine';
 import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -78,6 +80,7 @@ export class UIController implements UiHost {
   private homeHud: HomeHud;
   private pad: TouchPad;
   private ceremony: RewardCeremony;
+  private hunt: Hunt;
   private title: TitleScreen;
   private lab: LabScreen;
   private codex: CodexScreen;
@@ -112,6 +115,7 @@ export class UIController implements UiHost {
     this.homeHud = new HomeHud(sim, this.deed);
     this.pad = new TouchPad(sim);
     this.ceremony = new RewardCeremony(() => this.afterCeremony());
+    this.hunt = new Hunt(this,'hunt-screen');
     this.title = new TitleScreen(this, 'title-screen');
     this.lab = new LabScreen(this);
     this.codex = new CodexScreen(this);
@@ -149,6 +153,7 @@ export class UIController implements UiHost {
     });
     this.listen();
     this.openTitle();
+    if(new URLSearchParams(location.search).get('hunt')==='1')this.openHunt();
     // Pictures the first dive needs, so no chest or card opens on an empty frame.
     warmCoins();
     window.setTimeout(() => preload(['chest_wood', 'chest_wood_open', 'cur_gold', 'cur_gems', 'cur_key', 'cur_hp', 'k1', 'e1', 'b1', 'v1']), 1500);
@@ -231,7 +236,34 @@ export class UIController implements UiHost {
     this.surface.classList.toggle('on', on);
   }
 
+  openHunt(): void {
+    if(this.sim.race) this.openTitle();
+    this.open(this.hunt);
+    void this.hunt.load();
+  }
+
+  startSprint(s: Sprint): void {
+    sfx.init();
+    this.beginRun();
+    saveStore.borrow();
+    this.sim.race=s;
+    document.documentElement.classList.add('in-hunt');
+    window.dispatchEvent(new Event('hunt-stage'));
+    this.sim.startRun('SPRINT-'+s.state.seed,true);
+    this.hud.sync();
+  }
+
   openTitle(): void {
+    if(this.sim.race) {
+      this.sim.race=null;
+      this.sim.burst=null;
+      this.sim.mode='title';
+      sfx.isPlaying=false;
+      saveStore.returnCampaign();
+      rpg.reset();
+      document.documentElement.classList.remove('in-hunt');
+      window.dispatchEvent(new Event('hunt-stage'));
+    }
     this.resetRunFlow();
     this.sim.leaveHome();
     this.sim.mode = 'title';
@@ -523,6 +555,7 @@ export class UIController implements UiHost {
   }
 
   private openReport(kind: ReportKind): void {
+    if(this.sim.race)input.clearPresses();
     this.report.prepare(kind);
     this.open(this.report);
   }
@@ -664,7 +697,7 @@ export class UIController implements UiHost {
     }
     const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
     this.toasts.update(rawDt, blocking || spoken);
-    coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
+    if (!this.sim.race) coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
 
     if (this.ceremony.isOpen) {
       this.ceremony.update(rawDt);

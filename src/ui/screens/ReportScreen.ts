@@ -1,3 +1,5 @@
+import { finish } from '../../race/Online';
+import { raceMessage } from './Hunt';
 import { sfx } from '../../audio/AudioEngine';
 import { Target, targetsBelow } from '../../game/dive/Targets';
 import { tr } from '../../i18n';
@@ -45,6 +47,22 @@ export class ReportScreen extends Screen {
     const { sim } = this.host;
     const { kind } = this;
     const depth = Math.floor(sim.depth);
+    if(sim.race){
+      const race=sim.race;
+      const paused=kind==='pause';
+      this.el.innerHTML=`<section class="hunt plate plate--riveted scroll"><header>${art('medal_gold')}<div><small>${race.ticket?tr`Djupjakten`:tr`Träning`}</small><h1>${num(depth)} m</h1></div></header>
+      <p>${tr`Bästa kedja`} ×${race.state.maxChain} · ${tr`Rekord`} ${num(Math.max(race.best,paused?0:depth))} m</p>
+      <p role="status">${raceMessage(race)}</p>
+      <footer class="hunt-actions">
+      <button class="btn" data-act="hunt" data-nav="home">${paused?tr`Avsluta och spara`:tr`Topplista`}</button>
+      ${paused?`<button class="btn btn--go" data-act="resume" data-nav="resume">${tr`Fortsätt`}</button>`:''}</footer></section>`;
+      this.counters=[];
+      if(!paused)void finish(race).then(b=>{
+        const el=this.el.querySelector('[role=status]');
+        if(el && sim.race===race)el.textContent=raceMessage(race)+(b?.me?' · #'+b.me.place+' · '+b.me.alias:'');
+      });
+      return;
+    }
     const before = sim.prevBestDepthAtRunStart;
     const record = kind !== 'pause' && depth > before && depth > 5;
     const waiting = storyRewards.countTotalUnclaimedRewards();
@@ -148,6 +166,13 @@ export class ReportScreen extends Screen {
   }
 
   act(act: string): void {
+    if(act==='hunt' && this.host.sim.race){
+      const race=this.host.sim.race;
+      const status=this.el.querySelector('[role=status]');
+      if(status)status.textContent=tr`Kontrollerar dyket…`;
+      void finish(race).then(()=>{if(this.host.sim.race===race)this.host.openHunt()});
+      return;
+    }
     if (act === 'settings') this.host.openSettings();
     else if (act === 'restart') this.actions.restart();
     else if (act === 'resume') this.actions.resume();

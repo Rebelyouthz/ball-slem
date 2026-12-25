@@ -181,6 +181,23 @@ function readableSave(raw: string | null): PersistentSaveData | null {
 
 export class SaveManager {
   public data: PersistentSaveData = newSave();
+  private campaign?: PersistentSaveData;
+
+  borrow(): void {
+    this.flush();
+    this.campaign ??= this.data;
+    const clean = newSave();
+    clean.settings = { ...this.campaign.settings, tutorialEnabled:false };
+    this.data = clean;
+  }
+
+  returnCampaign(): void {
+    if (!this.campaign) return;
+    this.flush();
+    this.data = this.campaign;
+    this.campaign = undefined;
+    slimeware.loadPersistentState(this.data);
+  }
 
   load(): void {
     try {
@@ -273,6 +290,7 @@ export class SaveManager {
   save(): void {
     if (this.pending) clearTimeout(this.pending);
     this.pending = null;
+    if(this.campaign)return;
     const swState = slimeware.exportPersistentState();
     this.data.foundBlueprints = swState.foundBlueprints;
     this.data.unlockedImplants = swState.unlockedImplants;

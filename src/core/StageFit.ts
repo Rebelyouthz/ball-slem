@@ -28,7 +28,7 @@ export function watchStage(shell: HTMLElement, apply: (shape: StageShape, turned
     waiting = 0;
     const now = innerWidth / innerHeight < UPRIGHT_BELOW;
     document.documentElement.classList.toggle('is-upright', now);
-    const shape = now ? uprightShape(shell.clientWidth, shell.clientHeight) : LYING;
+    const shape = document.documentElement.classList.contains('in-hunt') ? { w:900,h:900,wall:46,clear:1,upright:false } : now ? uprightShape(shell.clientWidth, shell.clientHeight) : LYING;
     const turned = upright !== null && upright !== now;
     if (!turned && upright !== null && shape.w === W && shape.h === H) return;
     upright = now;
@@ -39,6 +39,7 @@ export function watchStage(shell: HTMLElement, apply: (shape: StageShape, turned
     if (waiting) clearTimeout(waiting);
     waiting = window.setTimeout(fit, 90);
   };
+  addEventListener('hunt-stage', fit);
   addEventListener('resize', soon);
   screen.orientation?.addEventListener?.('change', soon);
   fit();

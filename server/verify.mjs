@@ -1,0 +1,44 @@
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+import worker from './worker.mjs';
+import { VERSION, advance, createRace, metres, replay, week } from '../src/race/Rules.ts';
+const d=new DatabaseSync(':memory:');
+d.exec(readFileSync(new URL('./drizzle/0000_sprint.sql',import.meta.url),'utf8'));
+const DB={prepare(sql){const stmt=d.prepare(sql);return {bind(...v){return {first:()=>stmt.get(...v),run:()=>({meta:stmt.run(...v)}),all:()=>({results:stmt.all(...v)})}}}},batch(q){q.forEach(s=>s.run())}};
+const token='a'.repeat(48);
+let now=Date.parse('2026-03-12T10:00:00Z');
+Date.now=()=>now;
+async function api(path,body,code=200){
+ const raw=JSON.stringify({version:VERSION,token,...body});
+ const res=await worker.fetch(new Request('https://local/'+path,{method:'POST',headers:{Origin:'https://rebelyouthz.github.io','Content-Length':String(raw.length)},body:raw}),{DB});
+ assert.equal(res.status,code,path);
+ return res.json();
+}
+for(const token of ['a','b'].map(n=>n.repeat(48))){
+ const {attempt}=await api('start',{token});
+ await api('start',{token},429);
+ const steps=220,changes=[1,30];
+ await api('finish',{token,steps,changes,attempt},422);
+ now+=3000;
+ await api('finish',{token,steps,changes:[1,31],attempt},422);
+ const b=await api('finish',{token,steps,changes,attempt,metres:9999999});
+ assert.equal(b.me.metres,replay(week(now),steps,changes));
+ assert.ok(b.me.metres>0);
+ assert.equal(b.me.place,1);
+ assert.equal((await api('finish',{token,steps,changes,attempt})).me.metres,b.me.metres);
+}
+assert.equal((await api('board',{})).top.length,2);
+await api('forget',{});
+assert.equal((await api('board',{})).top.length,1);
+for(let seed=0;seed<100;seed++){
+ const r=createRace(seed),log=[];let cmd=-1;
+ while(!r.end && r.step<5000){
+   const next=r.rows.find(p=>p.y>=r.y+21);
+   const v=Math.abs(next.centre-r.x)<16?15:next.centre>r.x?30:0;
+   if(cmd!==v){cmd=v;log.push(r.step+1,cmd)}
+   advance(r,v);
+ }
+ assert.equal(metres(r),replay(seed,r.step,log));
+}
+console.log('100 replays, ties, limits, forged score, retries and deletion OK');

@@ -1,3 +1,4 @@
+import type { Sprint } from '../race/Online';
 import type { GameSimulation } from '../game/GameSimulation';
 import type { RewardShowcasePayload } from '../core/EventBus';
 import type { SurfaceScene } from '../rendering/SurfaceScene';
@@ -15,6 +16,8 @@ export interface UiHost {
   readonly toasts: Toasts;
   readonly scene: SurfaceScene;
   readonly doll: Paperdoll;
+  openHunt(): void;
+  startSprint(s: Sprint): void;
   startRun(daily: boolean): void;
   resumeRun(): void;
   openTitle(): void;

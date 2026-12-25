@@ -63,6 +63,8 @@ export class Hud {
 
   constructor(private sim: GameSimulation, private deed: DeedButton) {
     this.root.innerHTML = `
+      <div class="hunt-strip"><b data-ref="raceChain"></b><strong data-ref="raceTarget"></strong><small>${tr`Ner genom glas · Dasha genom sågar`}</small></div>
+      <div class="race-meter"><b data-ref="raceLife"></b><span data-ref="raceDash"></span></div>
       <section class="hud-vitals">
         <div class="hud-level" data-ref="level" title="${tr`Nivå`}"><b class="num" data-ref="levelNum">1</b></div>
         <div class="hud-bars">
@@ -256,6 +258,17 @@ export class Hud {
   // ---------------------------------------------------------------- Every frame
   update(dt: number): void {
     const { sim } = this;
+    if (sim.race) {
+      const r=sim.race.state;
+      this.text('raceChain',tr`Kedja ×${r.chain}`);
+      this.text('raceTarget',sim.race.target?.alias??(sim.race.ticket?.alias??tr`Träning`));
+      this.text('raceLife','♥'.repeat(Math.max(0,r.hp))+'♡'.repeat(3-r.hp));
+      this.text('raceDash',r.cool?tr`Laddar`:tr`Dash redo`);
+      this.text('depth',num(sim.depth));
+      const mark=sim.race.target?.metres??sim.race.best;
+      this.text('zone',mark && mark>=sim.depth ? tr`${mark+1-sim.depth} m kvar` : sim.race.ticket?tr`Djupjakten`:tr`Träning`);
+      return;
+    }
     this.uncover();
     const depth = Math.floor(sim.depth);
     if (this.last.depth !== depth) {
