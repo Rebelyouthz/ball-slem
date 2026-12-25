@@ -1,3 +1,4 @@
+import { PARRY_COST, PARRY_RANGE, reflectable } from '../Parry';
 import { awardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R } from '../../core/Constants';
@@ -84,17 +85,17 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     cam.addTrauma(0.5);
     fx.spawnShockwave(p.x, p.y, '#fbbf24', 175);
     fx.spawnText(p.x, p.y - 34, tr`Splitterstorm`, '#fbbf24', 18);
-  } else if (rpg.usePlasma(28)) {
+  } else if (rpg.usePlasma(PARRY_COST)) {
     p.chronoFieldTimer = 2.6;
     sfx.playSkillUnlock();
     cam.kickZoom(1.06);
     cam.chroma = 0.65;
     input.rumble(0.4, 0.8, 160);
-    fx.spawnShockwave(p.x, p.y, '#fde047', 165);
+    fx.spawnShockwave(p.x, p.y, '#fde047', PARRY_RANGE);
     // Chrono-Parry reflects nearby enemy projectiles at 300% damage.
     let parried = 0;
     for (const pj of sim.projectiles) {
-      if (!pj.fromPlayer && Math.hypot(pj.x - p.x, pj.y - p.y) < 165) {
+      if (reflectable(pj, p.x, p.y)) {
         pj.fromPlayer = true;
         pj.vx *= -1.8;
         pj.vy *= -1.8;
@@ -104,6 +105,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       }
     }
     if (parried > 0) {
+      sim.reflectedAt = sim.time;
       achievements.unlock('ach_parry');
       if (rpg.hasRelic('rel_chrono_re')) rpg.addPlasma(25);
       sim.freeze(0.07);

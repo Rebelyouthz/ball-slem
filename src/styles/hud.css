@@ -727,10 +727,25 @@
   background:radial-gradient(circle at 34% 27%,white 9%,var(--gleam) 19%,var(--juice) 45%,var(--shade) 90%);
   border-radius:60% 48% 48% 60%;box-shadow:0 .14em .14em #03121f8a;
 }
-.touch-btn.is-wait:not(.is-poked) .gel-cap{opacity:.55}
+.touch-btn.is-wait:not(.is-poked):not([data-face="shades"]) .gel-cap{opacity:.55}
+.touch-btn[data-face="stars"] .gel-charge,.touch-btn[data-face="alert"] .gel-charge{
+  opacity:1;stroke:#ffed78;stroke-width:6
+}
+.touch-btn[data-face="stars"] .gel-socket,.touch-btn[data-face="alert"] .gel-socket{
+  filter:drop-shadow(0 0 .45em #ffae21)
+}
 .touch-btn:is(.is-down,.is-poked,.moving) .gel-socket{filter:drop-shadow(0 0 .45em var(--juice))}
 .touch-btn:is(.is-down,.is-poked,.moving) .gel-name rect{fill:var(--shade)}
 @media(prefers-reduced-motion:no-preference){
+  @keyframes gel-grin{
+    0%{transform:scale(1.08,.76)}
+    38%{transform:scale(.94,1.14)}
+    72%{transform:scale(1.04,.94)}
+    100%{transform:scale(1)}
+  }
+  .touch-btn:is([data-face="shades"],[data-face="wired"],[data-face="smitten"],[data-face="bubble"],[data-face="panic"]) .gel-expression{
+    transform-box:fill-box;transform-origin:center;animation:gel-grin .27s ease-out
+  }
   .gel-cap{transition:transform .35s cubic-bezier(.18,1.9,.45,1)}
   .touch-btn:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateY(4%) scale(1.11,.79);transition-duration:.055s}
   .touch-btn--dash:is(.is-down,.is-poked,.moving) .gel-cap{transform:translateX(6%) scale(1.13,.85)}

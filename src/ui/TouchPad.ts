@@ -1,3 +1,5 @@
+import { jumpFace, ropeFace, shieldFace } from './KeyCues';
+import { PARRY_COST } from '../game/Parry';
 import { arrange, padShape, touchKeys, type TouchKey as Button } from '../input/TouchLayout';
 import { saveStore } from '../rpg/SaveStore';
 import { SlimeDrops } from '../core/SlimeDrops';
@@ -546,11 +548,17 @@ export class TouchPad {
     this.aim.update(dt, AIM_GEL);
 
     const dashDuration = this.sim.race ? 85 / 120 : this.sim.stats.dashCd;
-    const parryFree = rpg.feverTimer > 0 || (this.sim.stats.sw.wetwareKind === 'katamari' && p.katamariStacks > 0);
+    const { stats, time, race } = this.sim;
+    const scrap = stats.sw.wetwareKind === 'katamari' && p.katamariStacks > 0;
+    const charge = rpg.feverTimer > 0 || scrap ? 1 : rpg.plasma / PARRY_COST;
+    const canReflect = !scrap && charge >= 1 && p.hijackTimer <= 0 && this.sim.checkpointPhase !== 'active_bridge';
     this.feedback.get('dash')!.update(dt, this.down.has('dash'), 1 - Math.max(0, p.dashCdTimer) / dashDuration);
-    this.feedback.get('chrono')!.update(dt, this.down.has('chrono'), parryFree ? 1 : rpg.plasma / 28);
-    this.feedback.get('jump')!.update(dt, this.down.has('jump'));
-    this.feedback.get('grapple')!.update(dt, this.down.has('grapple'));
+    this.feedback.get('jump')!.update(dt, this.down.has('jump'), 1,
+      race ? undefined : jumpFace(p, stats.perks.fallReach));
+    this.feedback.get('chrono')!.update(dt, this.down.has('chrono'), charge,
+      race ? undefined : shieldFace(p, this.sim.projectiles, canReflect, time - this.sim.reflectedAt));
+    this.feedback.get('grapple')!.update(dt, this.down.has('grapple'), 1,
+      race ? undefined : ropeFace(p, stats.perks.ease, time - this.sim.perfectSwingAt));
   }
 }
 

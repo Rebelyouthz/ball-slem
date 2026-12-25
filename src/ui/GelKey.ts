@@ -16,7 +16,20 @@ const smile=line('M-6 10Q0 17 7 9');
 const wink=line('M-15 2Q-9 -5 -4 1',4);
 const tongue=`<path d="M-9 8Q1 12 10 6Q9 20 -4 16Z"/><path d="M-3 13Q4 10 8 12C14 23 0 25 -3 13" fill="#ff7095" stroke="${ink}" stroke-width="2"/>`;
 const teeth=`<path d="M-11 9Q-1 13 10 7L9 14Q-2 19 -10 15Z" fill="${white}" stroke="${ink}" stroke-width="2.4"/>${line('M-4 12V16M3 11V15',1.8)}`;
+// Large silhouettes, only a handful of pixels across on a phone.
+const twins=(shape:string)=>[-9,9].map(x=>`<g transform="translate(${x} 0)">${shape}</g>`).join('');
+const bigGrin=`<path d="M-11 8Q0 11 11 7Q5 23 -6 16Z"/><path d="M-5 14Q0 10 6 13Q1 19 -5 14" fill="#ff7491"/>`;
 const faces={
+  panic:eye(-9,-2,10,1,4)+eye(10,-2,9,-1,4)+
+    '<ellipse cy="12" rx="8" ry="7"/><path d="M-5 16Q0 10 5 16Q0 20 -5 16" fill="#ff7095"/><path d="M18 -11Q28 -3 21 0Q15 0 18 -11" fill="#fff"/>',
+  spin:twins('<circle r="8.6" fill="white" stroke="#07141f" stroke-width="2"/>'+line('M0 0C0 4 6 2 4 -2C2 -8 -7 -5 -5 2Q-4 6 1 6',2.4))+tongue,
+  stars:twins('<path d="M0 -12L3 -4L11 -3L5 2L7 10L0 6L-7 10L-5 2L-11 -3L-3 -4Z" fill="#ffeb55" stroke="#271827" stroke-width="2.4" stroke-linejoin="round"/>')+bigGrin,
+  smitten:twins('<path d="M0 8C-17 -3 -5 -14 0 -7C6 -14 17 -3 0 8Z" fill="#ff4882" stroke="#28142c" stroke-width="2.4"/><circle cx="-4" cy="-4" r="1.8" fill="#fff"/>')+bigGrin,
+  shades:'<path d="M-20 -6H20V-2H18Q15 13 3 6L1 -1H-1L-3 6Q-15 13 -18 -2H-20Z"/>'+line('M-10 -3L-14 1M-5 -3L-11 3M12 -3L7 2',2,'#acffff')+smile,
+  alert:eye(-10,0,9,-3,0)+eye(9,-1,9,-3,0)+line('M-18 -9L-4 -5M5 -6L16 -11',4)+'<circle cy="13" r="4.5"/>',
+  wired:twins('<path fill="#ffffbf" stroke="#271827" stroke-width="2.5" stroke-linejoin="round" d="M0 -10H8L1 -1H7L-6 10L-3 2H-8Z"/>')+teeth,
+  peek:eye(-9,0,8,-3,0)+eye(9,-1,9,-4,0)+line('M-4 12Q4 14 9 10'),
+  bubble:line('M-15 1Q-9 5 -4 1M4 1Q9 5 15 1',3.6)+'<circle cy="12" r="4"/><circle cx="7" cy="8" r="10" stroke="#29172f" stroke-width="2.2" fill="#ff87bb"/>'+line('M1 7Q2 3 6 2',2.6,'white'),
   eager:eye(-8,0,8,1,-2)+eye(9,-1,9,-1,-2)+smile,
   cheeky:eye(-8,-1,9,2,0)+eye(9,1,7,2,0)+tongue,
   fierce:eyes+line('M-16 -8L-3 -3M4 -4L15 -10',4)+teeth,
@@ -73,7 +86,7 @@ function mascot(cap:Cap,gel:string){
     <path d="${cap.outline}" fill="${gel}" stroke="${cap.hi}" stroke-width="2.2" stroke-linejoin="round"/>
     ${line(cap.shine,4,'#ffffffdd')}
     <g fill="${cap.mid}">${cap.detail}</g>
-    <g fill="${ink}" transform="${cap.face}" class="gel-expression">${faces[cap.rest]}</g>`;
+    <g fill="${ink}" transform="${cap.face}"><g class="gel-expression">${faces[cap.rest]}</g></g>`;
 }
 
 /** Small matching picture for tutorial prompts. No duplicate SVG IDs in repeated hints. */
@@ -121,5 +134,6 @@ export function buttonArt(id:TouchKey,editor=false){
 }
 
 export function showFace(el:HTMLElement,face:Expression){
+  el.dataset.face=face;
   el.querySelector('.gel-expression')!.innerHTML=faces[face];
 }

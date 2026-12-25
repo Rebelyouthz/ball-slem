@@ -15,6 +15,16 @@ export function reaction(key:TouchKey,age:number,held:boolean,waiting:boolean,al
   return c.rest;
 }
 
+// A blink sometimes turns into a little two-beat gag. Never interrupt a press.
+const antics:Record<TouchKey,Expression>={jump:'bubble',dash:'peek',grapple:'squish',chrono:'cheeky'};
+export function idleFace(key:TouchKey,elapsed:number,playful:boolean):Expression | undefined {
+  if(elapsed<0 || elapsed>=.65)return;
+  if(elapsed<.105)return 'blink';
+  if(!playful)return;
+  if(elapsed<.34)return key==='dash'?'smug':'peek';
+  return antics[key];
+}
+
 // One reusable set of beads per button. The first stretch is fast, then gravity takes over.
 function splash(beads:HTMLElement[],blocked:boolean){
   beads.forEach((bead,i)=>{
@@ -44,6 +54,8 @@ export class KeyFeedback {
   private blocked=false;
   private state:Expression;
   private blinkIn=1.6+Math.random()*5;
+  private playful=false;
+  private chargedFor=0;
   private fill=1;
   private beads:HTMLElement[];
   private charge:SVGCircleElement;
@@ -51,6 +63,7 @@ export class KeyFeedback {
 
   constructor(private key:TouchKey,private el:HTMLButtonElement){
     this.state=caps[key].rest;
+    el.dataset.face=this.state;
     this.beads=Array.from(el.querySelectorAll('.gel-spray i'));
     this.charge=el.querySelector('.gel-charge')!;
   }
@@ -64,6 +77,7 @@ export class KeyFeedback {
   press(){
     this.alternate=this.age!==Infinity && !this.alternate;
     this.age=0;
+    this.chargedFor=0;
     this.blocked=this.fill<1;
     this.el.classList.add('is-poked');
     this.face(reaction(this.key,0,true,this.blocked,this.alternate));
@@ -75,9 +89,11 @@ export class KeyFeedback {
     this.age=Math.min(this.age,SURPRISE);
   }
 
-  update(dt:number,held:boolean,ready=1){
+  update(dt:number,held:boolean,ready=1,cue?:Expression){
+    this.chargedFor=Math.max(0,this.chargedFor-dt);
     const fill=Math.min(1,Math.max(0,Math.floor(ready*60)/60));
     if(this.fill!==fill){
+      if(this.key==='dash')this.chargedFor=fill===1 ? .42 : 0;
       this.fill=fill;
       this.el.classList.toggle('is-wait',fill<1);
       this.charge.style.strokeDashoffset=String(2*Math.PI*45*(1-fill));
@@ -86,13 +102,24 @@ export class KeyFeedback {
     this.age+=dt;
     if(before<SURPRISE && this.age>=SURPRISE)this.el.classList.remove('is-poked');
     this.blinkIn-=dt;
-    if(this.blinkIn<-.105)this.blinkIn=3+Math.random()*5;
-    const blink=!held && this.age>=REST && this.blinkIn<0 && !this.motion.matches;
-    this.face(blink?'blink':reaction(this.key,this.age,held,this.blocked,this.alternate));
+    if(this.blinkIn<-.65){
+      this.blinkIn=3+Math.random()*5;
+      this.playful=!this.playful;
+    }
+    const action=reaction(this.key,this.age,held,this.blocked,this.alternate);
+    // Let a fast tap read first. Timing windows and confirmed successes take priority.
+    if(cue==='stars' || cue==='smitten' || cue==='shades')return this.face(cue);
+    if(this.age<SURPRISE || (this.blocked && (held || this.age<REST)))return this.face(action);
+    if(cue)return this.face(cue);
+    if(this.chargedFor>0)return this.face('wired');
+    const idle=!held && this.age>=REST && !this.motion.matches;
+    this.face((idle && idleFace(this.key,-this.blinkIn,this.playful)) || action);
   }
 
   reset(){
     this.age=Infinity;
+    this.chargedFor=0;
+    this.blocked=false;
     this.fill=1;
     this.charge.style.strokeDashoffset='';
     this.el.classList.remove('is-poked','is-wait','is-down');

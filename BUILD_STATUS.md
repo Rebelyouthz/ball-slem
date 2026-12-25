@@ -240,3 +240,7 @@ Jump, Dash, Rope and Parry have distinct shapes, colours, English and Swedish na
 ## Stretching gel strands
 
 Loose threads bow slightly under their own weight, straighten under tension and shed two linked beads when they snap. Reduced motion skips the extra drops. Input travel, tether, stick art and both tear and return thresholds are unchanged. Replayed the same four-finger sequence before and after the button work at 393 × 852 and 852 × 393. Both sets of stick centres, movement and aim values, fire, Jump and Rope states and release values matched exactly.
+
+## Action button expressions
+
+Nine new expressions bring the total to twenty. Rope checks the same angle, speed and timing upgrades as the swing itself. Parry shares its range and cost with the ability and checks for incoming shots. The two success faces come from confirmed actions. Jump reacts to tricks and the upgraded fall threshold. Dash celebrates recharging. Idle glances and bubble gum also work in the editor. Reduced motion keeps gameplay signals and skips idle antics and facial bounce. Tests cover both swing directions, fall thresholds, incoming shots and the short idle sequences.
