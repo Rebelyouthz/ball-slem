@@ -4,6 +4,8 @@ import { sfx } from "../src/audio/AudioEngine";
 import { vi } from "vitest";
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SHAFT_L, SHAFT_R } from '../src/core/Constants';
+import { moveAndCollide, standOn } from '../src/game/dive/Collide';
+import { actStance } from '../src/game/dive/Falls';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { goHome } from '../src/game/home/Home';
 import { fallTime } from '../src/game/Gravity';
@@ -220,6 +222,42 @@ describe('back home after a deadly fall', () => {
 });
 
 describe('the acting', () => {
+  function catchDeck(angle: number, vx: number) {
+    const sim = above(110);
+    const p = sim.player, pl = sim.platforms[0];
+    Object.assign(pl, { type: angle ? 'tipping' : 'moving', angle, surfaceVx: vx, x: 420, w: 360 });
+    Object.assign(p, { x: 600, y: pl.y - p.r - 1, vy: 730, drop: 110 });
+    const deck = moveAndCollide(sim, STEP, sim.stats, 0);
+    expect(deck).toBe(pl);
+    standOn(sim, STEP, sim.stats, deck);
+    return sim;
+  }
+
+  it('leans downhill or behind the rail without changing the grade', () => {
+    for (const dir of [-1, 1]) {
+      const tilt = catchDeck(.2 * dir, 0);
+      expect(tilt.player.stance).toBe('balance');
+      expect(tilt.player.stanceDir).toBe(dir);
+      const rail = catchDeck(0, 146 * dir);
+      expect(rail.player.stance).toBe('skid');
+      expect(rail.player.stanceDir).toBe(-dir);
+      expect(rail.player.judge).toBe(0);
+    }
+    expect(catchDeck(0, 15).player.stance).toBe('squat');
+  });
+
+  it('lets a jump or dash interrupt either recovery immediately', () => {
+    for (const sim of [catchDeck(-.17, 0), catchDeck(0, 125)]) {
+      const p = sim.player;
+      actStance(sim, STEP);
+      expect(p.mood).toBeTruthy();
+      if (p.stance === 'balance') p.onGround = false;
+      else p.dashTimer = .15;
+      actStance(sim, STEP);
+      expect(p.stance).toBeNull();
+    }
+  });
+
   it('has a stance for every grade that ends standing, with faces that exist and differ', () => {
     for (const g of LANDINGS) expect(STANCES[STANCE_OF[g]]).toBeDefined();
     expect(new Set(LANDINGS.slice(1).map((g) => STANCE_OF[g])).size).toBe(7);

@@ -6,7 +6,7 @@ import type { Mood } from './Face';
  * flat as a pancake to a bow. Everything is a curve over the length of the stance, so nothing here
  * costs anything while it is not used.
  */
-export type StanceId = 'flat' | 'faceplant' | 'totter' | 'squat' | 'handplant' | 'hero' | 'star';
+export type StanceId = 'flat' | 'faceplant' | 'totter' | 'balance' | 'skid' | 'squat' | 'handplant' | 'hero' | 'star';
 
 /** Pairs of time (0..1) and value. */
 type Curve = readonly number[];
@@ -82,6 +82,34 @@ export const STANCES: Record<StanceId, Stance> = {
     grip: 0,
     show: [0, 0, 0.2, 0.5, 0.7, 0.3, 1, 0],
     faces: [['shock', 'scared', 'phew'], ['strain', 'puffed', 'phew'], ['wow', 'crosseyed', 'cheeky']],
+  },
+  // The head sails downhill. One frantic grab, an overcorrection, then a poker face.
+  balance: {
+    time: .78,
+    sink: [0, .54, .17, .7, .33, 1.16, .52, .87, .72, 1.07, 1, 1],
+    lean: [0, 0, .19, .48, .33, .36, .51, -.32, .72, .12, 1, 0],
+    turn: [0, .08, .22, .45, .35, .29, .55, -.29, .76, .07, 1, 0],
+    freeX: [0, 1.48, .22, 1.08, .37, .74, .55, 1.56, .8, 1.12, 1, 1],
+    freeY: [0, .43, .22, -.82, .37, -1.32, .55, .28, .76, -.4, 1, .3],
+    gunX: [0, 1.42, .24, 1.67, .48, .88, .66, 1.28, 1, 1.1],
+    gunY: [0, .31, .23, .6, .48, -.64, .69, .16, 1, .2],
+    grip: .16,
+    show: [0, 0, 1, 0],
+    faces: [['shock', 'crosseyed', 'smug'], ['grit', 'goofy', 'cool'], ['puffed', 'scared', 'cheeky']],
+  },
+  // The feet catch the moving deck first. The face arrives a fraction later.
+  skid: {
+    time: .64,
+    sink: [0, .56, .25, .71, .49, 1.21, .71, .92, 1, 1],
+    lean: [0, .08, .19, .58, .36, .34, .56, -.23, .76, .09, 1, 0],
+    turn: [0, .04, .2, .28, .41, .12, .57, -.22, .79, .07, 1, 0],
+    freeX: [0, 1.34, .21, 1.72, .4, 1.46, .59, .86, .8, 1.16, 1, 1],
+    freeY: [0, .28, .25, .68, .47, .28, .59, -.86, .79, -.23, 1, .3],
+    gunX: [0, 1.48, .25, 1.57, .5, 1.02, .76, 1.19, 1, 1.1],
+    gunY: [0, .13, .26, -.28, .5, .45, .71, -.16, 1, .2],
+    grip: .63,
+    show: [0, 0, 1, 0],
+    faces: [['wince', 'puffed', 'phew'], ['strain', 'wow', 'proud'], ['shock', 'dazed', 'goofy']],
   },
   // Deep down in the knees with the arms out, and up again.
   squat: {

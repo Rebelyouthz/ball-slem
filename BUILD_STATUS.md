@@ -490,3 +490,7 @@ Beads slide along the curved gel between Vex and the rock. They keep moving thro
 ## Gravity and drips
 
 The pool at Vex's feet matches the slope. Hanging beads swing on rail acceleration, settle towards world down and launch from the same tip used by the liquid mask and Canvas fallback. Tested both slopes, braking, pool reuse, release position and lateral velocity.
+
+## Balance and skid
+
+Two more full-body recoveries use the existing stance and face rigs. Vex leans downhill on a sloped landing, or lags the deck on a fast rail catch. Six expression sequences play through the impact, overcorrection and recovery. Jump and dash interrupt the pose. Existing graded falls and rolls keep priority. Checked both directions, a slow rail, interruption and every pose curve.

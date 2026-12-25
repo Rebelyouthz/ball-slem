@@ -298,7 +298,16 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               if (rolls) p.vx *= 1.12;
               if (far) landSplash(sim, pl, surfY, 1.3);
               else splat(sim, pl, surfY, impact);
-              if (!far && !rolls && !p.stance && impact > 0.5 && Math.abs(p.vx) < 130) strike(sim, 'squat');
+              if (!far && !rolls && !p.stance && impact > .5 && Math.abs(p.vx) < 130) {
+                const slip = p.vx - (pl.surfaceVx ?? 0);
+                if (tilts(pl) && Math.abs(pl.angle) > .075) {
+                  strike(sim, 'balance');
+                  p.stanceDir = Math.sign(pl.angle);
+                } else if (pl.type === 'moving' && Math.abs(slip) > 85) {
+                  strike(sim, 'skid');
+                  p.stanceDir = Math.sign(slip);
+                } else strike(sim, 'squat');
+              }
               if (impact > 0.45) {
                 cam.kickDir(0, impact * 7);
                 input.rumble(0.12 + impact * 0.2, 0.15, 55);
