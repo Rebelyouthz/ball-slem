@@ -1,4 +1,4 @@
-import identSound from '../assets/brand/ident.mp3';
+const identSound = './audio/ident.mp3';
 import reliefUrl from '../assets/brand/ttgames-relief.avif';
 import { saveStore } from '../rpg/SaveStore';
 import { CUE, Show } from './ident/Show';

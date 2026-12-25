@@ -47,7 +47,7 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
     p.cling = input.isHeld('jump') ? HOLD : TOUCH;
     impulseSquish(sim, 1.16 + hard * 0.3, 0.84 - hard * 0.26);
     feel(sim, 'strain', 0.35);
-    sfx.playSquish(1.25, 0.1 + hard * 0.12, p.x);
+    sfx.playStick(p.x);
     cam.kickDir(0, -4 * hard);
     input.rumble(0.1 + hard * 0.15, 0.2, 50);
     fx.spawnParticles(p.x, pl.y + pl.h + 2, 7 + Math.round(hard * 6), '#94a3b8', 90, 2.8, 520, false, Math.PI / 2, 2.4);
@@ -78,6 +78,7 @@ export function hold(sim: GameSimulation, dt: number, push: number): void {
   const asked = !input.isHeld('jump') && p.cling > TOUCH && p.cling < HOLD - TOUCH;
   if (off || p.cling <= 0 || stop - p.r < roofOf(sim) + ROOM * 0.7 || asked) {
     p.cling = 0;
+    sfx.playTear(p.x);
     p.vy = 60;
     impulseSquish(sim, 0.8, 1.26);
     return;

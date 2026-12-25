@@ -7,7 +7,7 @@ import { saveStore } from '../rpg/SaveStore';
 export function applySettings(): void {
   const s = saveStore.data.settings;
   sfx.setMuted(!s.soundOn);
-  sfx.setVolumes(s.musicVolume, s.effectsVolume);
+  sfx.setVolumes(s.musicVolume, s.effectsVolume, s.voiceVolume);
   cam.shakeScale = s.shakeScale;
   cam.flashEnabled = s.flashEnabled;
   input.hapticsEnabled = s.hapticsEnabled;

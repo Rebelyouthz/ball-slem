@@ -1,5 +1,6 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Vex och röster": "Vex and voices",
   "Likbil": "Hearse",
   "Vila i plåt": "Rust in peace",
   "Sköld +{0}": "Shield +{0}",

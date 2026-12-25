@@ -52,7 +52,7 @@ export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop'): 
   cam.addTrauma(0.7);
   cam.kickZoom(1.12);
   input.rumble(1, 1, 420);
-  sfx.playSquish(0.5, 0.5, p.x);
+  sfx.playDeath(p.x);
   sfx.playNoise(0.42, 480, 0.34, 'bandpass', p.x);
 }
 

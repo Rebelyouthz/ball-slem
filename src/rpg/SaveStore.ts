@@ -84,6 +84,7 @@ export interface PersistentSaveData {
     /** 0 to 1. */
     musicVolume: number;
     effectsVolume: number;
+    voiceVolume: number;
     shakeScale: number;
     flashEnabled: boolean;
     hapticsEnabled: boolean;
@@ -158,6 +159,7 @@ export const newSave = (): PersistentSaveData => ({
       soundOn: true,
       musicVolume: 1,
       effectsVolume: 1,
+      voiceVolume: 0.8,
       shakeScale: 1.0,
       flashEnabled: true,
       hapticsEnabled: true,

@@ -1,3 +1,4 @@
+import { sfx } from '../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../core/Constants';
 import type { TrickDef } from '../game/Tricks';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
@@ -364,7 +365,9 @@ export class SoftBodySlimeRenderer {
       gx = (s.nearestEnemyX! - s.x) * 0.0075;
       gy = (s.nearestEnemyY! - s.y) * 0.0085;
     }
-    face.update(dt, pickMood(s, idle.mood), gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : 1);
+    const mood = pickMood(s, idle.mood);
+    if (face.current !== mood && this === softSlime && sfx.isPlaying) sfx.react(mood, s.x);
+    face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : 1);
   }
 
   drawSlimeBody(

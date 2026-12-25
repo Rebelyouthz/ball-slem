@@ -79,7 +79,7 @@ export class SettingsScreen extends Screen {
       `<div class="set-row set-row--wide"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><div class="choice" role="radiogroup" aria-label="${label}">${opts
         .map((o) => `<button type="button" role="radio" aria-checked="${o.v === cur}" class="${o.v === cur ? 'is-on' : ''}" data-act="${act}" data-arg="${o.v}" data-nav="${act}-${o.v}">${o.label}</button>`)
         .join('')}</div></div>`;
-    const slider = (id: 'musicVolume' | 'effectsVolume', label: string) => {
+    const slider = (id: 'musicVolume' | 'effectsVolume' | 'voiceVolume', label: string) => {
       const v = Math.round(s[id] * 100);
       return `<div class="set-row"><label for="set-${id}"><b>${label}</b></label><div class="volume"><input type="range" id="set-${id}" class="range" min="0" max="100" step="10" value="${v}" style="--control-value:${v}" aria-valuetext="${tr`${v} procent`}" data-id="${id}" data-nav="${id}"${s.soundOn ? '' : ' disabled'}><output class="num" for="set-${id}">${v}</output></div></div>`;
     };
@@ -97,6 +97,7 @@ export class SettingsScreen extends Screen {
             ${toggle('sound', tr`Allt ljud`, s.soundOn)}
             ${slider('musicVolume', tr`Musik`)}
             ${slider('effectsVolume', tr`Effekter`)}
+            ${slider('voiceVolume', tr`Vex och röster`)}
           </section>
           <section class="plate">
             ${heading(art('set_screen'), tr`Bild`, '', 2)}
@@ -125,13 +126,14 @@ export class SettingsScreen extends Screen {
   /** Follows the thumb without rebuilding the page under it. */
   private slide(el: HTMLInputElement): void {
     const id = el.dataset.id;
-    if (id !== 'musicVolume' && id !== 'effectsVolume') return;
+    if (id !== 'musicVolume' && id !== 'effectsVolume' && id !== 'voiceVolume') return;
     el.style.setProperty('--control-value', el.value);
     el.setAttribute('aria-valuetext', tr`${el.value} procent`);
     el.nextElementSibling!.textContent = el.value;
     saveStore.data.settings[id] = Number(el.value) / 100;
     applySettings();
     saveStore.saveSoon();
+    if (id === 'voiceVolume') sfx.react('happy');
     if (id === 'effectsVolume') sfx.playUiMove();
   }
 
