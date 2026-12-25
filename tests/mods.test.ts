@@ -246,3 +246,31 @@ describe('prizes', () => {
     expect(saveStore.data.skins).toEqual(['skin_galaxy']);
   });
 });
+
+import { readSheet } from '../src/rpg/VexSheet';
+import { baseGrades } from '../src/rpg/Grade';
+
+it('assigns a grade to every implant and part without overwriting existing IDs', () => {
+  expect(baseGrades.size).toBeGreaterThanOrEqual(203);
+  for (const def of [...IMPLANT_CATALOG, ...WEAPON_MODS]) expect(baseGrades.has(def.id)).toBe(true);
+});
+
+it.each([1, 2, 3, 4, 5])('matches actual MK %i volleys for all nine fittings', (mk) => {
+  const sim = range();
+  const old = slimeware.getLevel(PISTOL);
+  try {
+    slimeware.levels[PISTOL] = mk;
+    for (const part of [undefined, ...WEAPON_MODS]) {
+      hold(PISTOL, part ? { [part.slot]: part.id } : {});
+      sim.projectiles.length = 0;
+      rpg.plasma = 100;
+      const sheet = readSheet();
+      sheet.stats.sw.critChance = 0;
+      fireEquippedCyberWeapon(sim, sheet.stats);
+      const total = sim.projectiles.reduce((n, p) => n + p.dmg, 0);
+      expect(total).toBeGreaterThan(0);
+      expect(sheet.damage).toBeCloseTo(total);
+      expect(sheet.dps).toBeCloseTo(total / sheet.stats.fireInterval);
+    }
+  } finally { slimeware.levels[PISTOL] = old; }
+});

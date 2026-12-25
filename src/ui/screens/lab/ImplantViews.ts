@@ -1,3 +1,4 @@
+import { grade } from '../../../rpg/Grade';
 import { sfx } from '../../../audio/AudioEngine';
 import { tr } from '../../../i18n';
 import { compareImplantStats } from '../../../rpg/StatLines';
@@ -6,8 +7,6 @@ import { WEAPON_MODS } from '../../../rpg/catalog/WeaponMods';
 import {
   IMPLANT_CATALOG,
   ImplantDef,
-  RARITY_COLORS,
-  RARITY_LABELS,
   SlimewareSlot,
   SLOT_LABELS,
 } from '../../../slimeware/Implants';
@@ -53,7 +52,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
       <span class="row__text"><b>${d.name}</b>${
         slimeware.unlocked.has(d.id) && (d.chromeLoad > 0 || d.id === 'wpn_pistol')
           ? pips(slimeware.getLevel(d.id), IMPLANT_MAX_MK)
-          : `<span style="color:${RARITY_COLORS[d.rarity]}">${RARITY_LABELS[d.rarity]}</span>`
+          : `<span style="color:${grade(d.id).color}">${grade(d.id).label}</span>`
       }</span>${state}`;
   }
 
@@ -63,7 +62,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
     return `
       <header class="detail__head" style="--accent:${d.color}">
         <span class="detail__art${known ? '' : ' is-unknown'}">${art(d.id)}</span>
-        <p style="color:${RARITY_COLORS[d.rarity]}">${RARITY_LABELS[d.rarity]}${d.chromeLoad ? ` <span>${d.chromeLoad} MW</span>` : ''}</p>
+        <p style="color:${grade(d.id).color}">${grade(d.id).label}${d.chromeLoad ? ` <span>${d.chromeLoad} MW</span>` : ''}</p>
         <h2>${d.name}</h2>
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${d.desc}</p>${statList(compareImplantStats(d))}</div>

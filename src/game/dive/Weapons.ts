@@ -1,3 +1,4 @@
+import { FLANK_SHARE, WIRE_SHARE, pistolRounds, plasmaPerShot } from '../../rpg/Salvo';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -89,16 +90,8 @@ function aimHelp(sim: GameSimulation, aim: number): number {
 export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?: RingShot): void {
   const p = sim.player;
   const sw = stats.sw;
-  const plasmaCost =
-    sw.weaponKind === 'pistol'
-      ? 3.2
-      : sw.weaponKind === 'railgun'
-      ? 14
-      : sw.weaponKind === 'graviton'
-      ? 15
-      : 5.5;
   if (!ring) {
-    if (!rpg.usePlasma(plasmaCost * (rpg.hasSkill('b8') ? 0.75 : 1) * stats.mods.plasma * (stats.perks.mode.shot === 'sm_fast' ? 0.72 : 1))) return;
+    if (!rpg.usePlasma(plasmaPerShot(stats, rpg.hasSkill('b8')))) return;
     p.fireCdTimer = stats.fireInterval;
   }
   p.weaponRecoil = 1.0;
@@ -110,7 +103,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   /** The funnel sends a weak shot out on each side of the real ones. */
   const wide = stats.fit.barrel === 'mod_flare';
   const flank = (shoot: (a: number, share: number) => void) => {
-    if (wide) for (const side of [-1, 1]) shoot(ang + side * 0.34, 0.45);
+    if (wide) for (const side of [-1, 1]) shoot(ang + side * 0.34, FLANK_SHARE);
   };
 
   // The recoil lifts Vex: a nudge from the pistol, a real push from the shotgun and the railgun.
@@ -151,20 +144,15 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       const bulletSpd = 670 + (pMk - 1) * 52;
       fx.spawnParticles(mx, my, 4, bulletCol, 170, 2.8, 120, false, ang, 0.38);
       fx.spawnGibs(ox, oy, 1, '#94a3b8', '#cbd5e1');
-      if (pMk <= 2) {
-        // Humble single-shot starter 9mm Gruvpistol.
-        fireProjectile(sim, mx, my, ang, dmg, 'pellet', bulletCol, bulletSpd);
-      } else if (pMk <= 4) {
-        // Upgraded Taktisk Dubbel-Pistol.
-        const px = -Math.sin(ang) * 4;
-        const py = Math.cos(ang) * 4;
-        fireProjectile(sim, mx + px, my + py, ang - 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
-        fireProjectile(sim, mx - px, my - py, ang + 0.025, dmg * 0.78, 'pellet', bulletCol, bulletSpd);
-      } else {
-        // MK.5 Guld-Magnum Tri-Burst.
-        fireProjectile(sim, mx, my, ang, dmg * 0.95, 'pellet', '#fde047', bulletSpd + 60);
-        fireProjectile(sim, mx, my, ang - 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
-        fireProjectile(sim, mx, my, ang + 0.07, dmg * 0.65, 'pellet', '#38e8ff', bulletSpd);
+      const rounds = pistolRounds(pMk);
+      for (let i = 0; i < rounds.length; i++) {
+        const twin = rounds.length === 2;
+        const side = twin ? (i ? 1 : -1) : i === 1 ? -1 : i === 2 ? 1 : 0;
+        const offset = twin ? side * 4 : 0;
+        const centre = rounds.length === 3 && !side;
+        fireProjectile(sim, mx + Math.sin(ang) * offset, my - Math.cos(ang) * offset,
+          ang + side * (twin ? 0.025 : 0.07), dmg * rounds[i], 'pellet',
+          rounds.length === 3 && side ? '#38e8ff' : bulletCol, bulletSpd + (centre ? 60 : 0));
       }
       flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'pellet', bulletCol, bulletSpd * 0.9));
     } else if (sw.weaponKind === 'shotgun') {
@@ -204,7 +192,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       // Slice enemies & erase enemy projectiles in a wide cone.
       for (const e of sim.enemies) {
         if (!e.dead && Math.hypot(e.x - ox, e.y - oy) < reach) {
-          e.hp -= dmg * 1.25 * softness(e);
+          e.hp -= dmg * WIRE_SHARE * softness(e);
           e.hurtTimer = 0.2;
           infect(sim, e, stats.fit.ammo, dmg, e.x, e.y, Math.atan2(e.y - oy, e.x - ox));
           if (e.hp <= 0) killEnemy(sim, e, true);

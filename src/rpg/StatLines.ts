@@ -1,4 +1,6 @@
-import { tr, word } from '../i18n';
+import { readSheet, sheetWithImplant } from './VexSheet';
+import { plasmaPerShot } from './Salvo';
+import { tr, word, decimals } from '../i18n';
 import type { ImplantDef } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { rpg } from './Progression';
@@ -86,11 +88,6 @@ export function compareImplantStats(def: ImplantDef, forNextMk = false): StatLin
 
   if (equipped.id === def.id) {
     const upgrade = mk < 5;
-    if (def.id === 'wpn_pistol' && upgrade) {
-      if (mk + 1 === 3) lines.push({ tone: 'up', text: tr`Blir dubbelpistol: två skott per salva` });
-      if (mk + 1 === 5) lines.push({ tone: 'up', text: tr`Blir guldmagnum: tre skott per salva` });
-      lines.push({ tone: 'up', text: tr`+16 % skada, +9 % eldhastighet` });
-    }
     for (const f of IMPLANT_FIELDS) {
       const now = implantBonus(def, f.key, mk);
       if (now <= 0) continue;
@@ -110,6 +107,24 @@ export function compareImplantStats(def: ImplantDef, forNextMk = false): StatLin
     if (load !== 0) lines.push({ tone: load > 0 ? 'down' : 'up', text: tr`Belastning ${load > 0 ? '+' : '−'}${Math.abs(load)} MW` });
   }
 
+  if (def.slot === 'weapon' || def.armorBonus || equipped.armorBonus) {
+    const now = readSheet();
+    const next = sheetWithImplant(def);
+    if (def.slot === 'weapon') {
+      const rate = (s: typeof next) => decimals(s.shotsPerSecond, 2);
+      const cost = (s: typeof next) => decimals(plasmaPerShot(s.stats, rpg.hasSkill('b8')) * s.shotsPerSecond, 1);
+      lines.unshift(
+        { tone: next.damage < now.damage ? 'down' : next.damage > now.damage ? 'up' : 'neutral',
+          text: tr`Skada per salva ${decimals(now.damage, 1)} → ${decimals(next.damage, 1)}` },
+        { tone: 'neutral', text: tr`Salvor/s ${rate(now)} → ${rate(next)}` },
+        { tone: 'neutral', text: tr`Plasma/s ${cost(now)} → ${cost(next)}` });
+      if (def.id === 'wpn_pistol' && next.stats.pistolMk > now.stats.pistolMk) {
+        if (next.stats.pistolMk === 3) lines.push(up(tr`Blir dubbelpistol: två skott per salva`));
+        if (next.stats.pistolMk === 5) lines.push(up(tr`Blir guldmagnum: tre skott per salva`));
+      }
+    }
+    if (next.stats.sw.damageTakenMult === 0.6) lines.unshift(fact(tr`Skyddstaket nått · 40 %`));
+  }
   const note = IMPLANT_NOTES[def.id];
   if (note) lines.push({ tone: 'neutral', text: note });
   return lines;

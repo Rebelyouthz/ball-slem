@@ -27,15 +27,12 @@ export interface VexSheet {
 
 const BASE_SPEED = 288;
 const BASE_DASH = 645 * 0.13;
-/** Pellets, needles or blades that normally hit per shot. */
-const HITS: Record<string, number> = { pistol: 1, shotgun: 5, smart: 3, railgun: 1, monowire: 1, graviton: 1, saw: 1 };
+import { salvoDamage } from './Salvo';
 
 export function readSheet(): VexSheet {
   const stats = rpg.getStats();
   const { sw } = stats;
-  const kind = sw.weaponKind;
-  const hits = kind === 'pistol' ? (stats.pistolMk >= 5 ? 3 : stats.pistolMk >= 3 ? 2 : 1) : HITS[kind];
-  const damage = stats.weaponDmg;
+  const damage = salvoDamage(stats);
   const shotsPerSecond = 1 / stats.fireInterval;
   return {
     hp: startingHp(),
@@ -43,10 +40,10 @@ export function readSheet(): VexSheet {
     jump: (stats.jumpVel / HOP_SPEED) ** 2 * 100,
     speed: (stats.moveSpeed / BASE_SPEED) * 100,
     dash: ((stats.dashSpeed * stats.dashDuration) / BASE_DASH) * 100,
-    damage: damage * hits,
+    damage: damage,
     shotsPerSecond,
     crit: sw.critChance * 100,
-    dps: damage * hits * shotsPerSecond,
+    dps: damage * shotsPerSecond,
     lift: sw.recoilLiftMult * stats.recoilBoost * 100,
     tolerance: sw.maxSafeLoad,
     load: sw.chromeLoad,

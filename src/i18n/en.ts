@@ -1,5 +1,9 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Skada per salva {0} → {1}": "Volley damage {0} → {1}",
+  "Salvor/s {0} → {1}": "Volleys/s {0} → {1}",
+  "Plasma/s {0} → {1}": "Plasma/s {0} → {1}",
+  "Skyddstaket nått · 40 %": "Armour capped · 40%",
   "Vi röstade om att begrava dig. Du röstade emot. I tre olika burkar.": "We voted on burying you. You voted no. From three separate jars.",
   "Jag har skrapat upp dig. Nästa gång tar jag med en stekspade.": "I scraped you up. Next time I’ll bring a spatula.",
   "Jag fick hem dig i tre kuvert. Det fjärde blinkar fortfarande.": "You came home in three envelopes. The fourth is still blinking.",
@@ -1825,7 +1829,6 @@ export const EN: Readonly<Record<string, string>> = {
   '+15 % XP': '+15% XP',
   '+15 % guld': '+15% gold',
   '+8 kristaller': '+8 crystals',
-  '+16 % skada, +9 % eldhastighet': '+16% damage, +9% fire rate',
   '+50 % kristaller': '+50% crystals',
   '+35 % XP': '+35% XP',
   '+28 % eldhastighet': '+28% fire rate',
