@@ -35,7 +35,7 @@ const TAP = 0.09;
 const AIM_GEL: GelPalette = { hi: '#ffb13d', mid: '#ee7413', deep: '#8a3206', outline: '#240d02', rim: '#ffe7ad' };
 
 /** A thread that sits on a ring at angle `a`: wide where it holds on, thin on the way, round at the end. */
-function web(ctx: CanvasRenderingContext2D, x0: number, y0: number, a: number, w0: number, x1: number, y1: number, w1: number, thin: number): void {
+function web(ctx: CanvasRenderingContext2D, x0: number, y0: number, a: number, w0: number, x1: number, y1: number, w1: number, thin: number, sag = 0): void {
   const dx = x1 - x0;
   const dy = y1 - y0;
   const len = Math.hypot(dx, dy) || 1;
@@ -48,12 +48,19 @@ function web(ctx: CanvasRenderingContext2D, x0: number, y0: number, a: number, w
   const tx = -uy * side;
   const ty = ux * side;
   ctx.moveTo(x0 + tx * w0, y0 + ty * w0);
-  ctx.bezierCurveTo(x0 + dx * 0.16 + nx * thin, y0 + dy * 0.16 + ny * thin, x0 + dx * 0.55 + nx * thin, y0 + dy * 0.55 + ny * thin, x1 + nx * w1, y1 + ny * w1);
+  ctx.bezierCurveTo(x0 + dx * 0.16 + nx * thin, y0 + dy * 0.16 + ny * thin + sag, x0 + dx * 0.55 + nx * thin, y0 + dy * 0.55 + ny * thin + sag, x1 + nx * w1, y1 + ny * w1);
   const turn = Math.atan2(ny, nx);
   ctx.arc(x1, y1, w1, turn, turn + Math.PI);
-  ctx.bezierCurveTo(x0 + dx * 0.55 - nx * thin, y0 + dy * 0.55 - ny * thin, x0 + dx * 0.16 - nx * thin, y0 + dy * 0.16 - ny * thin, x0 - tx * w0, y0 - ty * w0);
+  ctx.bezierCurveTo(x0 + dx * 0.55 - nx * thin, y0 + dy * 0.55 - ny * thin + sag, x0 + dx * 0.16 - nx * thin, y0 + dy * 0.16 - ny * thin + sag, x0 - tx * w0, y0 - ty * w0);
   ctx.bezierCurveTo(x0 - tx * w0 + ux * 4.6, y0 - ty * w0 + uy * 4.6, x0 + tx * w0 + ux * 4.6, y0 + ty * w0 + uy * 4.6, x0 + tx * w0, y0 + ty * w0);
   ctx.closePath();
+}
+
+// Gravity bows the middle of a loose horizontal thread. It pulls straight just before it tears.
+// This changes only the painted curve, never the stick's reach or the two tear thresholds.
+function threadSag(slack: number, horizontal: number): number {
+  const t = Math.max(0, Math.min(1, (slack - .4) / .75));
+  return 10 * t * (1 - t) * horizontal * horizontal;
 }
 
 /** A stick, its lump of gel and the threads that tie it to the ring. */
@@ -82,6 +89,7 @@ class GelStick {
   private homeY = 0;
   private atX = 0;
   private atY = 0;
+  private motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** Threads that were torn off grow back when the knob comes home. */
   private torn = new Float32Array(5);
   private blink = 2;
@@ -195,8 +203,16 @@ class GelStick {
         const far = Math.hypot(dx, dy);
         const gap = far - KNOB;
         const slack = gap / well;
-        if (slack > 1.15) this.torn[i] = 1;
-        else if (slack < 0.6) this.torn[i] = Math.max(0, this.torn[i] - 0.04);
+        if (slack > 1.15) {
+          // The two ends pull apart. Only the first crossing sheds a linked pair of beads.
+          if (this.torn[i] === 0 && this.stick.pointer !== null && !this.motion.matches) {
+            const ux = dx / far, uy = dy / far;
+            const bx = rx + ux * gap * .5, by = ry + uy * gap * .5;
+            const tip = this.drops.spawn(bx, by, ux * 62, uy * 62 - 27, 2.05, -1, .32);
+            this.drops.spawn(bx - ux * 3, by - uy * 3, -ux * 52, -uy * 52 - 24, 1.45, tip, .27);
+          }
+          this.torn[i] = 1;
+        } else if (slack < 0.6) this.torn[i] = Math.max(0, this.torn[i] - 0.04);
         const whole = 1 - this.torn[i];
         // Where the knob comes close it swallows the puddle, or the corners would stick out like ears.
         const free = Math.min(1, Math.max(0, (far - KNOB) / (KNOB * 0.45)));
@@ -207,7 +223,7 @@ class GelStick {
         }
         const reach = (far - KNOB * 0.72) * whole;
         const thin = Math.max(0.8, 4.6 * (1 - slack * 0.85)) * (0.5 + whole * 0.5);
-        web(ctx, rx, ry, a, 7.4 * free + e, rx + (dx / far) * reach, ry + (dy / far) * reach, 4 * whole + 1 + e, thin + e);
+        web(ctx, rx, ry, a, 7.4 * free + e, rx + (dx / far) * reach, ry + (dy / far) * reach, 4 * whole + 1 + e, thin + e, threadSag(slack, dx / far) * whole);
       }
       // The lump itself.
       ctx.moveTo(x + (jelly.x[RING - 1] + jelly.x[0]) / 2, y + (jelly.y[RING - 1] + jelly.y[0]) / 2);
@@ -302,7 +318,9 @@ class GelStick {
       const from = 0.16;
       const to = (gap / far) * 0.92;
       ctx.moveTo(rx + dx * from + nx * 1.3, ry + dy * from + ny * 1.3);
-      ctx.lineTo(rx + dx * to + nx, ry + dy * to + ny);
+      const sag = threadSag(gap / well, dx / far);
+      const mid = (from + to) / 2;
+      ctx.quadraticCurveTo(rx + dx * mid + nx, ry + dy * mid + ny + 1.35 * sag, rx + dx * to + nx, ry + dy * to + ny);
     }
     ctx.stroke();
   }

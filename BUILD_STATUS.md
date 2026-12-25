@@ -236,3 +236,7 @@ The two static stand-ins introduced in the layout editor have been replaced with
 ## Four living action buttons
 
 Jump, Dash, Rope and Parry have distinct shapes, colours, English and Swedish names and matching tutorial pictures. Eleven faces cover idle blinks, alternating taps, holds, release and tired attempts during recharge. Brief taps leave a visible response after release. Each key reuses nine drops, skips the splash for reduced motion and holds its original hit area throughout. The Dash rim shows cooldown, and Parry shows available plasma including free casts. The editor uses the same keys without issuing gameplay input.
+
+## Stretching gel strands
+
+Loose threads bow slightly under their own weight, straighten under tension and shed two linked beads when they snap. Reduced motion skips the extra drops. Input travel, tether, stick art and both tear and return thresholds are unchanged. Replayed the same four-finger sequence before and after the button work at 393 × 852 and 852 × 393. Both sets of stick centres, movement and aim values, fire, Jump and Rope states and release values matched exactly.
