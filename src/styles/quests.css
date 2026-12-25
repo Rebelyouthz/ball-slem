@@ -329,3 +329,6 @@
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   }
 }
+.quest.letter {grid-template-columns: 3.2rem minmax(0,1fr);align-items:start}
+.letter > .art {width:3.2rem;height:3.2rem}
+.letter .btn {white-space:normal;width:100%;margin-top:.45rem;min-height:2.65rem;line-height:1.15;padding:.45rem}

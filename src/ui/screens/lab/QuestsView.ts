@@ -1,9 +1,10 @@
+import { answer, canAnswer, chosen, letters } from '../../../rpg/Letters';
 import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
 import { buildingDef } from '../../../rpg/Settlement';
 import { stepsDone, storyStep, storyHouse, talkWaiting } from '../../../rpg/Story';
-import { QuestDef } from '../../../rpg/catalog/Quests';
+import { QuestDef, TALES } from '../../../rpg/catalog/Quests';
 import { PEOPLE, STORY } from '../../../rpg/catalog/Story';
 import { art, artUrl, chestArt } from '../../Art';
 import { claimQuest } from '../../Claims';
@@ -42,6 +43,7 @@ export class QuestsView extends LabView {
           ${heading(art('tab_quests'), tr`Sidouppdrag`)}
           <div class="cards3">${storyRewards.getActiveSideQuests().map((q) => this.quest(q, false)).join('') || `<p class="note">${tr`Alla sidouppdrag är klara.`}</p>`}</div>
         </section>
+        ${this.letters()}
         <section>
           ${heading(art('contract'), tr`Kontrakt`, tr`Betalas ut direkt i dyket`)}
           <div class="cards3">${
@@ -78,7 +80,29 @@ export class QuestsView extends LabView {
       </div></article>`;
   }
 
+  private letters() {
+    const list=TALES.filter(t=>canAnswer(t.id));
+    if (!list.length) return '';
+    return `<section>${heading(art('npc_nova'),tr`Brev från Randen`,list.filter(q=>chosen(q.id)?.complete).length+' / '+TALES.length)}
+      <p class="note">${tr`Välj en väg. Du kan byta tills uppdraget är klart.`}</p>
+      <div class="cards3">${list.map(q=>{
+        const path=chosen(q.id), letter=letters[q.id], who=PEOPLE[letter.who];
+        return `<article class="quest plate letter">${art(who.face)}<div>
+          <h4>${q.title} · ${who.name}</h4>
+          <p>${path?.complete ? path.reply : letter.ask}</p>
+          ${path ? `<b style="color:${who.color}">${path.label} · ${path.complete?tr`Färdigt`:path.progress+'/'+path.target}</b>
+            ${path.complete?'':`<p>${path.goal}</p>${meter(path.progress/path.target)}`}` : ''}
+          ${path?.complete?'':letter.options.map((o,i)=>path?.pick===i?'':`<button class="btn" data-act="letter" data-nav="letter-${q.id}-${i}" data-arg="${q.id}.${i}">${path?tr`Byt väg`:tr`Svara`} · ${o.label}</button>`).join('')}
+        </div></article>`;
+      }).join('')}</div></section>`;
+  }
+
   act(act: string, arg: string): void {
+    if (act==='letter') {
+      const [id,pick]=arg.split('.');
+      if (answer(id,Number(pick))) this.refresh();
+      return;
+    }
     if (act !== 'claim') return;
     const payload = claimQuest(arg);
     if (!payload) return;

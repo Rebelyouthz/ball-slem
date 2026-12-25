@@ -1,3 +1,4 @@
+import { answer, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
 import type { Sprint } from '../race/Online';
 import { sfx } from '../audio/AudioEngine';
@@ -531,6 +532,19 @@ export class UIController implements UiHost {
       const house = STORY.find((s) => s.id === talk.id)?.house;
       if (house) this.toasts.push({ title: tr`${buildingDef(house).name} går att bygga`, body: tr`Tomten är klar i Randen.`, art: `bld_${house}`, color: buildingDef(house).color, seconds: 4.4 });
     };
+    const letter = letters[talk.id];
+    if (letter) {
+      this.openTalk({
+        lines: [...talk.lines,[letter.who,letter.ask]],
+        done,
+        answers: letter.options.map((option,i)=>({label:option.label, pick:()=>{
+          if (!answer(talk.id,i)) return;
+          const person=PEOPLE[letter.who];
+          this.toasts.push({title:option.label,body:option.goal,art:person.face,color:person.color,seconds:5});
+        }})),
+      });
+      return;
+    }
     // Somebody who played before there was a story chooses: the whole of it, or everything they own.
     if (talk.id === 'intro' && d.runsPlayed > 0 && d.bestDepth > OLD_HAND) {
       this.openTalk({

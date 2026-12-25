@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -86,6 +87,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   // Every head in a row throws a little higher, so there is air for the bigger flips.
   throwUp(sim, stats.jumpVel * g.up * head.spring * (timed ? stats.perks.spring : 1) * (1 + Math.min(8, row - 1) * 0.025));
 
+  if (sim.checkpointPhase !== 'lab_intro') post(sim, 'head');
   saveStore.data.totalFlips = (saveStore.data.totalFlips || 0) + 1;
   sim.combo += g.combo;
   sim.comboTimer = stats.comboDur;

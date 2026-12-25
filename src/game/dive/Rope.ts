@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { grown } from '../../rpg/Growth';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
@@ -226,6 +227,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   p.flung = (perfect ? FLIGHT.perfect : FLIGHT.plain) * stats.perks.flight;
   p.flungMoves = perfect ? 2 : speed > 620 ? 1 : 0;
   sim.mutations.slamUntil = perfect && grown('word') ? sim.time + grown('word') / 1000 : -1;
+  if (perfect) post(sim, 'rope');
   if (perfect && rpg.hasSkill('k6')) p.dashCdTimer = 0;
   if (perfect && stats.perks.reel) rpg.addPlasma(stats.perks.reel);
   dropLine(sim, perfect);

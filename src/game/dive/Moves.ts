@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
 import { midway, tr } from '../../i18n';
@@ -43,6 +44,7 @@ export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = fals
   if (!res) return null;
   const { trick } = res;
   p.flipTimer = trick.time;
+  post(sim, 'trick');
   saveStore.recordTrick(trick.id);
   sim.score += res.points * (rpg.feverTimer > 0 ? 2 : 1);
   sfx.playTrick(trick.tier, perfect, p.x);

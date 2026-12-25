@@ -9,6 +9,7 @@ import { CHATS, INTRO, Line, NOT_YET, PEOPLE, Speaker, STORY, StoryStep, WAKE } 
 export interface StorySave {
   /** Steps done. */
   step: number;
+  decisions?: Record<string,import('./Letters').Decision>;
   /** Talks at home that have been held. */
   told: string[];
   /** How many times each person has been chatted with, so nobody says the same thing twice in a row. */

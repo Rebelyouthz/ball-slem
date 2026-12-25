@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -385,6 +386,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
+    post(sim, 'chest');
     saveStore.data.totalChestsOpened = (saveStore.data.totalChestsOpened || 0) + 1;
     coach.completeIfActive('tut_chest_wood');
     sfx.playWoodBreak(pr.x);
@@ -418,6 +420,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     pr.openAnim = 0;
     rpg.runChestsOpened++;
     rpg.runLockedChestsOpened++;
+    post(sim, 'chest');
     saveStore.data.totalChestsOpened = (saveStore.data.totalChestsOpened || 0) + 1;
     saveStore.data.totalLockedChestsOpened = (saveStore.data.totalLockedChestsOpened || 0) + 1;
     coach.completeIfActive('tut_chest_locked');

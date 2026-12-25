@@ -1,3 +1,4 @@
+import { keepsakes } from './Keepsakes';
 import { assemble, reflection } from './ConstructionArt';
 import { hasRoof, installed, power, signHeight } from '../../game/home/Construction';
 import { H, UPRIGHT, W } from '../../core/Constants';
@@ -83,6 +84,7 @@ export class HomeArt {
       const art = worldArt.stamp(HOUSE_ART[o.id], o.size);
       if (art) reflection(ctx, art, x, h.floor, time, buildingDef(o.id).color, power(o.id, h.built));
     }
+    keepsakes(ctx, sim, h, time);
     this.people(ctx, sim, h, time);
   }
 

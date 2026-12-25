@@ -57,6 +57,7 @@ export class GameSimulation {
   race: Sprint | null = null;
   isDailyRun = false;
 
+  mail = '';
   mutations = new Mutations();
   wheel: Wheel | null = null;
   looseHeart: {x:number; y:number; vx:number; vy:number; age:number} | null = null;
@@ -297,6 +298,7 @@ export class GameSimulation {
     fx.clearAll();
     resetSlime();
 
+    this.mail = '';
     this.mutations = new Mutations();
     this.wheel = this.looseHeart = null;
     this.depth = 0;

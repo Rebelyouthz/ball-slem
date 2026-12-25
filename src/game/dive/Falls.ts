@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { landHeart } from './Combinations';
 import { sfx } from '../../audio/AudioEngine';
@@ -299,6 +300,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   sim.landings++;
   landHeart(sim);
   sim.botched = 0;
+  post(sim, 'land');
   if (saveStore.data.landed < 999) saveStore.data.landed++;
   if (rpg.hasSkill('v7')) rpg.heal(4);
   if (prize.heal) rpg.heal(prize.heal);

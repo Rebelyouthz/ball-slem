@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { ZONES } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -35,6 +36,7 @@ export function beatLift(sim: GameSimulation): number {
   const p = sim.player;
   fx.spawnText(p.x, p.y - 46, tr`I takt`, '#8dffd0', 17);
   fx.spawnShockwave(p.x, p.y + p.r, '#34f5a0', 92, 0.26);
+  post(sim, 'beat');
   rpg.addPlasma(8);
   return LIFT;
 }

@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { beatLift } from './Heartbeat';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
@@ -246,6 +247,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
   const { sw } = stats;
   if (p.coyoteTimer > 0 || p.onGround) {
+    post(sim, 'jump');
     if (p.wet && p.groundPlat?.patch?.kind === 'water') {
       const amount = sim.mutations.water(p.groundPlat);
       if (amount) {

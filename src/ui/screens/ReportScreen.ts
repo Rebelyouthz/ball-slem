@@ -88,6 +88,7 @@ export class ReportScreen extends Screen {
       const line = jokes[sim.burst.cause][saveStore.data.runsPlayed % 3];
       notes.push(`${art('gw_hide')}<span><b>${sim.lastHurt || title}</b> · ${line}</span>`);
     }
+    if (sim.mail) notes.push(art('tab_quests')+'<span>'+sim.mail+'</span>');
     const end = kind === 'pause' ? null : sim.ending;
     if (end?.grew) notes.push(`${art('gw_core')}<span><b>${tr`Något växer i tanken.`}</b> ${tr`Välj vad du behåller.`}</span>`);
     else if (end?.short) notes.push(`${art('gw_core')}<span><b>${tr`${num(end.short)} m till`}</b> ${tr`hade räckt för att tanken skulle växa.`}</span>`);
