@@ -33,20 +33,67 @@ export function portraitOptions(level:number) {
     prizes,helmet:prizes>=2 && !d.hideHelmet};
 }
 
-export function profile() {
+export function meritSources() {
   const d=saveStore.data;
   const unique=(items:string[])=>new Set(items).size;
-  const merit=stepsDone()*4 + unique(d.completedContracts) + unique(d.claimedQuests)
-    + achievements.unlocked.size + Object.values(d.tricks).filter(v=>v>0).length + unique(d.memories)
-    + Object.values(d.stunts ?? {}).filter(n => n > 0).length
-    + completeBranches(d.cardAlbum)
-    + pairs.filter(p => d.pairs?.[p.id] === true).length
-    + (albumFull(d.eyePhotos) ? 4 : 0)
-    + (foundFaces() === outtakes.length ? 4 : 0);
+  return {
+    chapters: stepsDone()*4,
+    contracts: unique(d.completedContracts),
+    quests: unique(d.claimedQuests),
+    trophies: achievements.unlocked.size,
+    tricks: Object.values(d.tricks).filter(v=>v>0).length,
+    memories: unique(d.memories),
+    stunts: Object.values(d.stunts ?? {}).filter(n => n > 0).length,
+    branches: completeBranches(d.cardAlbum),
+    pairs: pairs.filter(p => d.pairs?.[p.id] === true).length,
+    eyes: albumFull(d.eyePhotos) ? 4 : 0,
+    faces: foundFaces() === outtakes.length ? 4 : 0,
+  };
+}
+
+export type Merits = ReturnType<typeof meritSources>;
+export function profile(sources = meritSources()) {
+  const d=saveStore.data;
+  const merit = Object.values(sources).reduce((a,b)=>a+b,0);
   const tier=Math.min(ranks.length-1,Math.floor(merit/32));
   const shown=d.displayRank!==undefined && d.displayRank>=0 && d.displayRank<=tier ? d.displayRank : tier;
   return {merit,tier,shown,name:ranks[shown],level:1+Math.floor(merit/4),next:ranks[tier+1]};
 }
+// The same subtraction reconstructs the baseline on resume from saved per-source gains.
+// Profile changes made back in the village while the dive is parked stay out of its tally.
+function difference(start:Partial<Merits> | undefined, now:Merits, resume:boolean):Merits {
+  const result={...now};
+  for (const key of Object.keys(now) as (keyof Merits)[]) {
+    const n=start?.[key];
+    result[key]=typeof n === 'number' && Number.isSafeInteger(n) && n>=0 ? Math.max(0,now[key]-n) : resume ? now[key] : 0;
+  }
+  return result;
+}
+
+export function meritDifference(start:Merits | undefined, now=meritSources()) {
+  return difference(start,now,false);
+}
+
+export function resumeMerits(gains?: Partial<Merits>) {
+  return difference(gains,meritSources(),true);
+}
+
+export function diveProgress(start:Merits) {
+  const now=meritSources();
+  const info=profile(now);
+  const gains=meritDifference(start, now);
+  const earned=Object.values(gains).reduce((a,b)=>a+b,0);
+  const before=info.merit-earned;
+  const oldLevel=1+Math.floor(before/4);
+  const portrait=portraitOptions(info.level);
+  return { ...info, earned, gains, oldLevel, portrait,
+    poseGained: portrait.count>portraitOptions(oldLevel).count,
+    rankGained: title(before)!==title(info.merit),
+    rank: title(info.merit),
+    nextMood: poses[portrait.count],
+  };
+}
+
 export function cycleRank() {
   const {tier,shown}=profile();
   const next=(shown+1)%(tier+1);

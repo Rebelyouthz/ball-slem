@@ -1,3 +1,4 @@
+import { meritDifference, resumeMerits } from '../../rpg/Profile';
 import { saveStore } from '../../rpg/SaveStore';
 import { recordCard } from '../../rpg/CardAlbum';
 import { AFTER_LIFT } from './Gripen';
@@ -108,6 +109,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     depth: sim.depth,
     score: sim.score,
     kills: sim.kills,
+    meritGains:meritDifference(sim.meritStart),
     stuntLog:sim.stuntLog,
     zoneIdx: sim.zoneIdx,
     nextCheckpointDepth: sim.nextCheckpointDepth,
@@ -235,6 +237,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   Object.values(snap.equippedSlimeware).forEach((id) => slimeware.unlocked.add(id));
   slimeware.levels = { ...snap.slimewareLevels };
 
+  sim.meritStart = resumeMerits(snap.meritGains);
   sfx.zone = sim.zoneIdx;
   bus.emit('outpost:arrived', undefined);
   bus.emit('hud:dirty', undefined);

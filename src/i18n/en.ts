@@ -1,5 +1,17 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Kapitel": "Chapters",
+  "Stunt": "Stunts",
+  "Kortgrenar": "Card branches",
+  "Ögonalbum": "Eye album",
+  "Nästa pose": "Next pose",
+  "Ny pose": "New pose",
+  "Ny rang": "New rank",
+  "Profilpoäng i dyket": "Profile points this dive",
+  "Upptäck nya trick, stunt eller kortpar för att få profilpoäng.": "Discover new tricks, stunts or card pairs to earn profile points.",
+  "Alla poser upplåsta": "All poses unlocked",
+  "Högsta rang": "Top rank",
+  "Profilpoäng": "Profile points",
   "Hjärtstygn": "Heart Stitch",
   "Parera ett skott inom fem sekunder efter att Nödhud räddat dig. Det lagade hjärtat tar nästa träff utom sågar, fall och inre skador.": "Reflect a shot within 5s of Last Rind saving you. Block one hit, except saws, falls and internal damage.",
   "Hjärtat tog smällen": "Heart took the hit",

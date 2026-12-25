@@ -1,3 +1,4 @@
+import { meritSources, type Merits } from '../rpg/Profile';
 import { updatePearls, updateSharks } from './dive/PairEffects';
 import { recordPhoto } from '../rpg/EyeAlbum';
 import { stuntGrowth } from '../rpg/Growth';
@@ -89,6 +90,7 @@ export class GameSimulation {
   score = 0;
   displayedScore = 0;
   kills = 0;
+  meritStart?: Merits;
   stuntLog:import('./dive/Stunts').StuntLog = {};
   runShardsEarned = 0;
   combo = 0;
@@ -330,6 +332,7 @@ export class GameSimulation {
   }
 
   startRun(seed?: string, daily = false): void {
+    this.meritStart = daily ? undefined : meritSources();
     this.isDailyRun = daily;
     this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();

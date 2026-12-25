@@ -193,3 +193,7 @@ Open **The Archive → Trophies → Card pairs** to track a pair and its prerequ
 - **Acid Rain** — Combine Acid skin with Aftershock. A perfect stomp sprays three corrosive drops when the delayed pulse goes off. Catch enemies in midair or leave bubbling puddles on ledges for two seconds. Each wave deals 30% stomp damage at most once per enemy through its acid.
 - **Loan Shark** — Combine Tentacle Tax with Pressure Cooker. Reel in an item to bait the shark. It swims beside Vex and grows when the three-trick charge is ready. Fire a charged shot to send it after an enemy for 75% weapon damage. Only one bait can be banked at a time.
 - **Heart Stitch** — Combine Blood Refund with Last Rind. Reflect an enemy shot within five seconds of losing the shell to stitch the heart back together. The heart absorbs the next ordinary hit. Saws, falls and internal damage bypass it. Completing this repair also qualifies for Second Opinion.
+
+### Profile progress
+
+Open the profile row on pause or at the end of a regular dive. It shows where new points came from, progress toward your next rank and a preview of the next pose. Four points earn a level. Every fourth level unlocks a pose until the collection is complete. Change pose in **The Archive → Trophies**.

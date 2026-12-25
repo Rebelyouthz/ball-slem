@@ -342,3 +342,7 @@ A countdown beside Vex shows the parry window. The two halves close and pick up 
 ## Archive navigation on handhelds
 
 Switching to a gamepad keeps Archive shelves open, including the selected mutation and grade preview. Navigation ignores buttons in collapsed panels even in browsers that expose their geometry. Verified switching from mouse to D-pad, tracking successive pairs, reloading the saved goal and changing a Mythical preview to Legendary on a simulated Ally layout.
+
+## Profile progress in dive reports
+
+The expandable profile row uses the same sources as the Archive. It distinguishes the equipped title from actual rank gains, previews the next portrait and keeps per-source gains across suspended dives. Village progress while suspended stays out of the dive totals. Checked a level-up with five points, the zero-point hint, 320 × 568 and 393 × 852 portraits, 852 × 393 landscape and 1280 × 720.

@@ -70,6 +70,7 @@ export interface SuspendedRunSnapshot {
   maxHp: number;
   unlockedSkills: string[];
   cards?: import('../rpg/Variants').CardState;
+  meritGains?: Partial<import('../rpg/Profile').Merits>;
   stuntLog?: import('../game/dive/Stunts').StuntLog;
   hardware?: {heads:number; landed:boolean; released:boolean; shots:number; urn:boolean; urnLeft?:number};
   mutations?: {reserve:boolean; huskZone:number; echo:boolean; jamZone?:number; rindUsed?:boolean; pressure?:string[];

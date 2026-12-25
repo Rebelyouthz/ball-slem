@@ -1,3 +1,4 @@
+import { meritPanel } from '../MeritPanel';
 import { buildTracker, changeBuild } from '../BuildTracker';
 import { stuntRecap } from '../../game/dive/Stunts';
 import { nextReward } from '../../rpg/NextReward';
@@ -83,7 +84,8 @@ export class ReportScreen extends Screen {
               : tr`Nu finns det en siffra att slå.`
             : tr`Rekordet är ${num(saveStore.data.bestDepth)} m.`;
 
-    const info=profile();
+    const info=sim.meritStart && !sim.isDailyRun ? undefined : profile();
+    const tankAt = kind==='pause' && !sim.isDailyRun && depth-sim.startDepth < growthNeed() ? Math.ceil(sim.startDepth+growthNeed()) : 0;
     const notes: string[] = [];
     if (record) {
       for (const p of depthPrizes) if (before<p.at && saveStore.data.bestDepth>=p.at) notes.push(`${p.at} m · ${p.name}`);
@@ -125,10 +127,9 @@ export class ReportScreen extends Screen {
           ${this.stat(art('chest_wood'), tr`Kistor`, rpg.runChestsOpened)}
           ${this.stat(`<img class="art" src="${enemyPortrait('bat')}" alt="">`, tr`Besegrade`, sim.kills)}
         </dl>
-        <div class="dive-rank"><span>${tr`Profil`} ${info.level} · ${info.name} · ${info.merit%4}/4</span>
+        ${info ? `<div class="dive-rank"><span>${tr`Profil`} ${info.level} · ${info.name} · ${info.merit%4}/4</span>
           <span>${tr`Slem`} ${timesGrown()+1}</span><span>${tr`Dyk`} ${rpg.level}</span>
-          ${kind==='pause' && !sim.isDailyRun && depth-sim.startDepth < growthNeed()? `<span>${tr`Nästa tankval vid ${Math.ceil(sim.startDepth+growthNeed())} m`}</span>`:''}
-        </div>
+        </div>` : meritPanel(sim.meritStart!, rpg.level, timesGrown()+1, tankAt)}
         ${this.map(depth, record)}
         ${sim.isDailyRun ? '' : this.stuntReport()}
         ${sim.isDailyRun ? '' : this.ahead()}
