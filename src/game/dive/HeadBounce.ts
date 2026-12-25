@@ -1,3 +1,4 @@
+import { stompStunts } from './Stunts';
 import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H } from '../../core/Constants';
@@ -49,6 +50,7 @@ export function throwUp(sim: GameSimulation, speed: number): void {
 
 /** What a head has to tell about itself. */
 export interface Head {
+  target?: object;
   x: number;
   y: number;
   r: number;
@@ -122,9 +124,12 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
     fx.spawnShockwave(head.x, top, '#ffffff', 74, 0.2);
     cam.triggerShockwave(head.x, top);
   }
+  const flight = head.target && stompStunts(sim, head.target, head.x, top);
+  if (flight?.fresh && flight.count === 2) feel(sim, 'puffed', .44);
+  if (flight?.fresh && flight.count === 3) feel(sim, 'cheeky', .68);
   const name = move ? move.trick.name : g.name;
-  const said = row === 3 ? tr`Hattprovning` : row === 6 ? tr`Massgrav` : grade === 3 ? tr`Klockren ${name}` : name;
-  fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
+  const said = flight?.badge?.name ?? (row === 3 ? tr`Hattprovning` : row === 6 ? tr`Massgrav` : grade === 3 ? tr`Klockren ${name}` : name);
+  fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, flight?.badge?.color ?? g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
 
   result.grade = grade;
   result.crit = g.crit * (row > g.climb && rpg.hasSkill('e8') ? 1.25 : 1);

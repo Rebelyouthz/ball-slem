@@ -152,3 +152,7 @@ Archive → Memories plays individual fragments or the complete collection in st
 ## Field radio
 
 The ten zone transmissions, eight Gripper chase calls, six individual boss entrances and two outpost messages have new English performances. Archive → Memories → Play radio log uses best depth, including on returning saves. The HUD uses the sender's color and a small playback line driven by the audio clock. The first transmission waits for the loose eye scene and leaves space for coaching.
+
+## Six regular dive stunts
+
+Archive → Tricks shows the best distinct-head streak, six stunt conditions and personal counts. The second distinct head puffs Vex's cheeks twice. The third earns Hat trick and a wink. Landing, taking damage and starting another dive reset the flight. Wall bug, Dental floss, Free haircut, Return postage and Defibrillator each use their own movement or weapon checks. Each first discovery contributes one point toward the profile. Repeats only increase the recorded count. Daily and ranked attempts are excluded.

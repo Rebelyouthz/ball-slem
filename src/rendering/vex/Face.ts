@@ -114,9 +114,11 @@ export class VexFace {
   private blink = 0;
   private blinkIn = 2;
   private time = 0;
+  private puffAge = 1;
 
   /** `gazeX`/`gazeY` are -1..1. A stiffer `snap` makes the change more sudden. */
   update(dt: number, next: Mood, gazeX: number, gazeY: number, snap = 1): void {
+    this.puffAge = next === 'puffed' ? (this.current === next ? this.puffAge + dt : 0) : 1;
     this.current = next;
     this.time += dt;
     const to = MOODS[next];
@@ -385,7 +387,9 @@ export class VexFace {
     const y = 6.4;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
-    const cheeks = clamp(v[K.cheeks], 0, 1);
+    // Two quick rebounds as the air moves into the cheeks.
+    const recoil = this.puffAge < .44 ? Math.sin(this.puffAge * TAU / .22) * .24 * (1 - this.puffAge / .44) : 0;
+    const cheeks = clamp(v[K.cheeks], 0, 1) * (1 + recoil);
     if (cheeks > 0.04) {
       // Full of air: two bulges in the light of the skin, and hardly a mouth between them.
       ctx.lineWidth = 1.7;

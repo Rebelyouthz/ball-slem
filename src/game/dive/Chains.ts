@@ -1,3 +1,4 @@
+import { awardStunt } from './Stunts';
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -84,6 +85,10 @@ export class Chains {
       }
       for(const e of sim.enemies) {
         if(e.dead||b.hit.has(e)||Math.hypot(e.x-b.x,e.y-b.y)>e.r+16) continue;
+        if (b.back && !b.hit.size && !e.isHoloDummy) {
+          const stunt = awardStunt(sim, 'blade', e.x, e.y);
+          if (stunt) fx.spawnText(e.x, e.y - 36, stunt.name, stunt.color, 18);
+        }
         b.hit.add(e);
         hurt(sim,e,b.power);
       }

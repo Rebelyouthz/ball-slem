@@ -85,6 +85,8 @@ function hookOn(sim: GameSimulation): boolean {
   if (!best) return false;
   payTricks(sim);
   p.hooked = best;
+  sim.tricks.flight.hooked = best;
+  sim.tricks.flight.hookUntil = sim.time + HOOK.seconds + .12;
   p.hookTimer = HOOK.seconds;
   p.meteorSlamActive = false;
   p.cling = 0;

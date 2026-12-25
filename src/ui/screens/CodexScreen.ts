@@ -1,3 +1,4 @@
+import { stunts } from '../../game/dive/Stunts';
 import { foundFaces, outtakes } from '../../rpg/Outtakes';
 import { artUrl } from '../../assets/artFiles';
 import { PEOPLE } from '../../rpg/catalog/Story';
@@ -224,6 +225,23 @@ export class CodexScreen extends Screen {
         .join('')}</div>`;
   }
 
+  private stuntBook(): string {
+    const {stunts: counts, bestHeadRun} = saveStore.data;
+    const earned = stunts.filter(s => counts?.[s.id]).length;
+    return `<details class="pins plate stunt-book" open>
+      <summary data-nav="stunt-book">${tr`Stunt i vanliga dyk`} · ${earned}/${stunts.length}</summary>
+      <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · ${tr`Första gången ger ett profilpoäng.`}</p>
+      <div class="stunt-book__grid">${stunts.map(s => {
+        const n = counts?.[s.id] ?? 0;
+        return `<article class="stunt-entry${n ? ' earned' : ''}" style="--ink:${s.color}" tabindex="-1" data-nav="stunt-${s.id}">
+          <img alt="" src="${profilePortrait(s.mood, false)}">
+          <div><h4>${s.name} <strong class="num">${n ? '×' + num(n) : '0/1'}</strong></h4>
+          <p>${s.goal}</p></div>
+        </article>`;
+      }).join('')}</div>
+    </details>`;
+  }
+
   private tricks(): string {
     const done = saveStore.data.tricks;
     const row = (t: TrickDef, step = false) => {
@@ -239,7 +257,7 @@ export class CodexScreen extends Screen {
       <aside class="tricks__side plate"><div class="tricks__stage"></div>
         <p><b class="num">${found}/${TRICKS.length}</b> ${tr`trick gjorda`}</p>
         <p class="tricks__tip">${tr`Tryck hopp i luften och styr med vänster spak. Varje tryck går ett steg längre, men du får betalt först när du landar med tricket klart.`}</p></aside>
-      <div>${LINE_NAMES.map(line).join('')}<section style="--accent:${TIER_COLORS[2]}">${heading('', tr`Volttrappan`, tr`Studsa från huvud till huvud utan att landa`)}
+      <div>${this.stuntBook()}${LINE_NAMES.map(line).join('')}<section style="--accent:${TIER_COLORS[2]}">${heading('', tr`Volttrappan`, tr`Studsa från huvud till huvud utan att landa`)}
           <div class="tricks__list">${LADDER.map((t) => row(t)).join('')}</div></section>
         ${TIERS.map(
           (tier, i) => `<section style="--accent:${TIER_COLORS[i]}">${heading('', tier.name, tier.when)}

@@ -273,7 +273,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         const slam = p.meteorSlamActive;
         const incoming=Math.hypot(p.vx,p.vy);
         shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
-        const hit = headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: sim.mutations.follow(sim,e) * (e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1) });
+        const hit = headBounce(sim, stats, { target: e, x: e.x, y: e.y, r: e.r, spring: sim.mutations.follow(sim,e) * (e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1) });
         const timedFlip = hit.grade >= 2;
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;

@@ -251,6 +251,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             }
 
             if (pl.type === 'bounce') {
+              sim.tricks.endFlight();
               p.y = surfY - p.r;
               throwUp(sim, stats.jumpVel * 1.44 * (pl.spring ?? 1));
               p.airLeft = stats.airJumps;
@@ -314,7 +315,10 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
 export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPlat: Platform | null): void {
   const p = sim.player;
   if (landedPlat) {
-    if (!p.onGround) p.landedAt = sim.time;
+    if (!p.onGround) {
+      sim.tricks.endFlight();
+      p.landedAt = sim.time;
+    }
     p.onGround = true;
     p.groundPlat = landedPlat;
     p.coyoteTimer = (rpg.hasSkill('k2') ? 0.2 : 0.125) + grown('nerve') / 1000;

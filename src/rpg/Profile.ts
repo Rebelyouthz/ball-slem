@@ -35,6 +35,7 @@ export function profile() {
   const unique=(items:string[])=>new Set(items).size;
   const merit=stepsDone()*4 + unique(d.completedContracts) + unique(d.claimedQuests)
     + achievements.unlocked.size + Object.values(d.tricks).filter(v=>v>0).length + unique(d.memories)
+    + Object.values(d.stunts ?? {}).filter(n => n > 0).length
     + (foundFaces() === outtakes.length ? 4 : 0);
   const tier=Math.min(ranks.length-1,Math.floor(merit/32));
   const shown=d.displayRank!==undefined && d.displayRank>=0 && d.displayRank<=tier ? d.displayRank : tier;

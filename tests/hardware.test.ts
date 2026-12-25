@@ -108,6 +108,7 @@ it('catches a saw after hitting the same target once in each direction',()=>{
   expect(sim.chains.blade).toBe(blade);
   for(let i=0;i<100;i++)sim.chains.update(sim,1/120);
   expect(sim.enemies[0].hp).toBeCloseTo(5000-2*blade.power);
+  expect(saveStore.data.stunts?.blade).toBe(1);
   expect(sim.chains.blade).toBeUndefined();
 });
 

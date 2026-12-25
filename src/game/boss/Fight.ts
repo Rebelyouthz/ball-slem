@@ -320,7 +320,7 @@ function contact(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): vo
     // Going up already: this touch has been counted.
     if (p.vy < -60 && p.dashTimer <= 0) return;
     const slam = p.meteorSlamActive;
-    const { crit } = headBounce(sim, stats, { x: b.x, y: b.y, r: b.r, spring: stunned ? 0.94 : 1, big: true });
+    const { crit } = headBounce(sim, stats, { target: b, x: b.x, y: b.y, r: b.r, spring: stunned ? 0.94 : 1, big: true });
     b.row = max(0, b.row) + 1;
     b.squash = 0.85;
     // Worn out it takes everything. On its feet the armour takes some of it.

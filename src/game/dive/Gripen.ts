@@ -177,7 +177,7 @@ export function touchGripen(sim: GameSimulation, e: Enemy, stats: Stats): void {
   const p = sim.player;
   const above = p.vy > 12 && p.y + p.r * 0.38 <= e.y + 6;
   if (sim.gripen.dizzy > 0 || sim.gripen.leaving || !(above || p.meteorSlamActive || p.dashTimer > 0)) return;
-  if (above || p.meteorSlamActive) headBounce(sim, stats, { x: e.x, y: e.y, r: e.r, spring: 1.05 });
+  if (above || p.meteorSlamActive) headBounce(sim, stats, { target: e, x: e.x, y: e.y, r: e.r, spring: 1.05 });
   e.hp -= stats.stompDmg;
   e.hurtTimer = 0.28;
 }

@@ -303,6 +303,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.meteorSlamActive = false;
     impulseSquish(sim, 0.7, 1.4);
     p.facing = -wDir;
+    sim.tricks.flight.wall = true;
     trick(sim, 'wall');
     sfx.playJump(1.18, p.x);
   } else if (p.airLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {

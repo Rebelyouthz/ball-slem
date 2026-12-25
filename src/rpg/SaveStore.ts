@@ -64,6 +64,8 @@ export interface PersistentSaveData {
   bestiary: Record<string, number>;
   /** How many times each move has been done, by trick id. */
   tricks: Record<string, number>;
+  bestHeadRun?: number;
+  stunts?: Partial<Record<import('../game/dive/Stunts').Stunt, number>>;
   /** Built level (0-3) per building at the shaft mouth. */
   settlement: Partial<Record<BuildingId, number>>;
   /** Gold already laid down on the next level of each house. */

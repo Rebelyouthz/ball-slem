@@ -1,3 +1,4 @@
+import { awardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -122,6 +123,11 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
   }
   sim.chains.dash(sim);
   p.dashAngle = Math.atan2(dy, dx);
+  const gap = p.y - p.r - CEIL_SPIKE_H;
+  if (!sim.side && !p.onGround && gap > 0 && gap <= 2 * p.r && Math.sin(p.dashAngle) > .5) {
+    const stunt = awardStunt(sim, 'shave', p.x, p.y);
+    if (stunt) fx.spawnText(p.x, p.y + 46, stunt.name, stunt.color, 18);
+  }
   p.dashCdTimer = stats.dashCd;
   p.invulnTimer = Math.max(p.invulnTimer, 0.28);
   p.grappleActive = false;
