@@ -98,5 +98,17 @@
     "whimper1": "Cu8ro3PUx75vco4toXGY",
     "dazed0": "8FMfBw7fU6dKx8189z0g",
     "dazed1": "LHNy6rxYUM4vexsq5kgU"
+  },
+  "keycaps": {
+    "source": "Custom edits of the game's original ElevenLabs effects. Each pair uses takes 0 and 1 of the listed recordings respectively.",
+    "slotMs": 250,
+    "pairs": {
+      "keyJump": ["drip", "jump"],
+      "keyDash": ["tear", "button", "splash"],
+      "keyRope": ["wall", "lick", "drip"],
+      "keyParry": ["land", "metal", "glass"],
+      "keyDud": ["button", "wall"],
+      "keyPeel": ["lick", "tear", "drip"]
+    }
   }
 }
