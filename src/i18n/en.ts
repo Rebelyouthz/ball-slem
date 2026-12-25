@@ -1,5 +1,10 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Vila i bitar är upplåst. Välj den under Profilramar.": "Rest in Pieces unlocked. Equip it in Profile frames.",
+  "Vila i bitar": "Rest in Pieces",
+  "Alla sex låser upp ramen Vila i bitar.": "All six unlock the Rest in Pieces frame.",
+  "Återföreningar · {0}/{1}": "Reunions · {0}/{1}",
+  "Alla miner och Gravfrid störd · 14 s": "All six faces and Wake Crasher · 14 s",
   "Gravfrid störd": "Wake Crasher",
   "Dasha genom din gamla klump. Smällen gör dubbel stampskada och löser upp skott i närheten.": "Dash through your old lump. The blast deals double stomp damage and dissolves nearby enemy shots.",
   "Dasha genom klumpen för att spränga den.": "Dash through it to set off a blast.",

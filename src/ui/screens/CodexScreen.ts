@@ -1,5 +1,6 @@
+import { ArchiveReel } from '../ArchiveReel';
 import { trackWild } from '../../rpg/Build';
-import { wildBook, refreshWild, WildReel } from '../WildBook';
+import { wildBook, refreshWild } from '../WildBook';
 import { PairStage } from '../PairStage';
 import { nightBook } from '../NightBook';
 import { chooseWorker } from '../../rpg/NightShift';
@@ -97,7 +98,7 @@ export class CodexScreen extends Screen {
   readonly opaque = true;
   private current: CodexTab = 'trophies';
   private stage = new TrickStage();
-  private readonly reel = new WildReel();
+  private readonly reel = new ArchiveReel();
   private demo?:PairStage;
   private episode: number | null = null;
 
@@ -397,9 +398,16 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
-    if (act === 'wild-reel') {
-      this.reel.toggle(this.el);
-      this.host.nav.enter(this.el,'wild-reel',true);
+    if (act === 'reunions') {
+      const book=this.el.querySelector<HTMLDetailsElement>('.look-book')!;
+      book.open=true;
+      book.scrollIntoView({block:'start',behavior:'instant'});
+      this.host.nav.enter(this.el,'looks',true);
+      return;
+    }
+    if (act === 'wild-reel' || act === 'look-reel') {
+      this.reel.toggle(this.el,act==='look-reel');
+      this.host.nav.enter(this.el,act,true);
       return;
     }
     if(act==='pair-demo'){

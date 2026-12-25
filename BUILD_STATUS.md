@@ -458,3 +458,7 @@ Gold from a final hit remembers its own Last Look and plays a miniature scene ab
 ## Wake Crasher
 
 A dash through lost gold releases a blast with a radius of 175 game units. Tested path crossings, blink, rope reels, near misses, subsequent pickups, friendly fire, dummies and the stunt goal. A staged encounter with two enemies and two incoming shots produced two kills and one recovery. Movement and input settings are unchanged.
+
+## Rest in Pieces
+
+The frame tracks six unique recoveries, persists across sessions and respects reduced motion. Last Looks and Wild Builds share a single inline video player. The new English 13.6-second reel combines the six rendered jar performances and a staged Wake Crasher encounter with a fresh mix of the game's original sounds. Tested on-demand loading, rotation, switching reels, closing the shelf, frame selection, reload and pause portrait.

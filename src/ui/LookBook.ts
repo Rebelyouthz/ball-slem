@@ -31,11 +31,18 @@ export function favoriteLook() {
 }
 
 export function lookBook() {
+  const saved=reunionMerits();
   const count=lastLooks.filter(def=>lookEntry(def.id)).length;
   return `<details class="pins look-book">
     <summary data-nav="looks">${tr`Sista miner`} · ${count}/${lastLooks.length}</summary>
     <p>${count ? tr`Välj en min för att höra Vex och visa den på profilen. Välj igen för att ta bort den.` : tr`Sista minen från varje vanligt dyk sparas här.`}</p>
-    ${count ? `<p class="reunion"><strong>${tr`Återföreningar`} · ${reunionMerits()}/${lastLooks.length}</strong> ${tr`Hämta ditt guld i schaktet. Första gången med varje min ger en profilpoäng.`}</p>` : ''}
+    <p class="reunion"><strong>${tr`Återföreningar`} · ${saved}/${lastLooks.length}</strong>
+      ${saved===lastLooks.length ? tr`Vila i bitar är upplåst. Välj den under Profilramar.` :
+        `${tr`Hämta ditt guld i schaktet. Första gången med varje min ger en profilpoäng.`} ${tr`Alla sex låser upp ramen Vila i bitar.`}`}
+    </p>
+    <figure class="wild-reel">
+      <button type="button" class="btn" data-act="look-reel" data-nav="look-reel">▶ ${tr`Alla miner och Gravfrid störd · 14 s`}</button>
+    </figure>
     <div>${lastLooks.map((def,i)=>{
       const got=lookEntry(def.id);
       if (!got) return `<span class="look-fog">${icon('lock')} 0${i+1}</span>`;

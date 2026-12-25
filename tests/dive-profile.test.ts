@@ -84,3 +84,18 @@ it('unlocks frames from existing pair discoveries and keeps them cosmetic across
   saveStore.data.profileFrame='shark';
   expect(frameOf()).toBe('classic');
 });
+
+it('unlocks Rest in Pieces only for six distinct recovered faces, and preserves it on reload',()=>{
+  const d=saveStore.data;
+  d.reunions={saw:99,pop:1,short:2,shot:1,soup:1};
+  for(const id of ['saw','pop','short','shot','soup','pancake'] as const) {
+    (d.looks??={})[id]={count:100,depth:220};
+  }
+  expect(equipFrame('wake')).toBe(false);
+  d.reunions.pancake=1;
+  expect(equipFrame('wake')).toBe(true);
+  saveStore.data=newSave();saveStore.load();
+  expect(frameOf()).toBe('wake');
+  delete saveStore.data.looks!.saw;
+  expect(frameOf()).toBe('classic');
+});

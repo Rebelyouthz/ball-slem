@@ -1,3 +1,4 @@
+import { lastLooks } from './LastLooks';
 import { reunionMerits } from './Remains';
 import { wildBuilds } from './WildBuilds';
 import { nightOpen } from './NightShift';
@@ -199,8 +200,9 @@ export function countGoal(event:string) {
   saveStore.saveSoon();
 }
 
-export type Frame = 'classic' | typeof pairs[number]['id'];
+export type Frame = 'classic' | 'wake' | typeof pairs[number]['id'];
 export function frameOf(id:string|undefined=saveStore.data.profileFrame):Frame {
+  if(id==='wake' && reunionMerits()===lastLooks.length)return 'wake';
   return pairs.find(p=>p.id===id && saveStore.data.pairs?.[p.id]===true)?.id ?? 'classic';
 }
 export function equipFrame(id:string) {

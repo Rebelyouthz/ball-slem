@@ -880,3 +880,13 @@
 }
 .look-book .reunion {padding:.52rem .68rem;background:#10293b;border-left:3px solid #ffcf69;border-radius:.28rem}
 .look-book .reunion strong,.look-print-card .waiting-gold {color:#ffdc81}
+.frame-swatch[data-arg="wake"] {grid-column:1/-1;display:grid;grid-template-columns:6.25rem 1fr;gap:.22rem .7rem;text-align:left;background:radial-gradient(ellipse at left,#215955,#101f31 75%)}
+.frame-swatch[data-arg="wake"] .portrait-frame {grid-row:1/3}
+.frame-swatch[data-arg="wake"] b {align-self:end}
+.frame-swatch[data-arg="wake"] small {align-self:start}
+.look-book p.reunion {display:block}
+.look-book .reunion strong {display:block;margin-bottom:.12rem}
+@media (prefers-reduced-motion:no-preference) {
+ .portrait-frame .wake-ghost {animation:wake-ghost 2.45s ease-in-out infinite}
+ @keyframes wake-ghost {0%,100% {transform:translate(0,0)} 50% {transform:translate(-5px,3px)}}
+}

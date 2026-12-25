@@ -287,3 +287,7 @@ On a regular dive, look for a little ghost above the gold you left behind. Colle
 ### Wake Crasher
 
 Dash through your lost gold to break nearby enemy shots and deal twice your stomp damage around the lump. Blink works too. Walking over it still returns your gold and health. You can track **Wake Crasher** in the stunt list.
+
+### Rest in Pieces
+
+Each reunion lights a gem on **Rest in Pieces**. Recover all six different faces to equip the animated ghost in **The Archive → Trophies → Profile frames**. Select the locked frame to see your progress. In **Last Looks**, play the [14-second guide](https://rebelyouthz.github.io/ball-slem/last-looks.mp4) for a close-up of every face and the dash stunt.

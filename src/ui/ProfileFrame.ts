@@ -1,5 +1,7 @@
+import { lastLooks } from '../rpg/LastLooks';
+import { recovered, reunionMerits } from '../rpg/Remains';
 import { tr } from '../i18n';
-import { pairs, type PairId } from '../rpg/CardPairs';
+import { pairs } from '../rpg/CardPairs';
 import { frameOf, type Frame, type portraitOptions } from '../rpg/Profile';
 import { saveStore } from '../rpg/SaveStore';
 import { icon } from './Icons';
@@ -8,8 +10,23 @@ import { profilePortrait } from './Portraits';
 type Portrait = ReturnType<typeof portraitOptions>;
 
 // A common brass mounting with a moving insert. Paths stay in the rim, clear of the face.
-function inlay(id:PairId) {
+function inlay(id:Exclude<Frame,'classic'>) {
   switch (id) {
+    case 'wake': return `
+      <path d="M7 39V19Q7 7 22 7H78Q92 7 92 20V43L84 30V19H17V35Z" fill="#489c9e"/>
+      <path d="M6 69Q18 89 38 82L50 87L62 82Q83 87 94 68V83Q93 96 77 96H23Q7 96 6 81Z" fill="#247579"/>
+      <path d="M13 21L18 12H76M12 80Q20 91 33 90M66 90L82 87" stroke="#99fff3" stroke-width="2.6"/>
+      ${lastLooks.map((l,i)=>`<g transform="translate(${18+12.8*i} 88)">
+        <path d="M-6 0L-3 -6H3L6 0L3 6H-3Z" fill="${recovered(l.id)?l.tint:'#364652'}" stroke-width="1.5"/>
+        <path d="M-3 -1L0 -4H2" stroke="${recovered(l.id)?'#fff':'#798a95'}" stroke-width="1.8"/>
+      </g>`).join('')}
+      <g class="wake-ghost">
+        <ellipse cx="70" cy="5" rx="14" ry="3" stroke="#ffda57" stroke-width="3.2"/>
+        <path d="M54 31L56 17Q58 6 70 7Q85 6 84 19L88 31L78 26L71 32L64 26Z" fill="#afffea"/>
+        <path d="M60 14Q63 10 69 11" stroke="white" stroke-width="3"/>
+        <g fill="#13223d" stroke="none"><ellipse cx="65" cy="18" rx="2.8" ry="4"/><ellipse cx="76" cy="18" rx="2.8" ry="4"/></g>
+        <path d="M68 23Q71 27 74 23" stroke-width="2"/>
+      </g>`;
     case 'rain': return `
       <path d="M7 29Q3 10 20 8H78Q96 8 93 27Q85 17 74 20T53 17T33 21T7 29" fill="#529910"/>
       <path d="M10 20Q11 10 26 11H79Q90 12 90 19Q77 12 65 17Q48 11 31 16Z" fill="#c6ff32" stroke="none"/>
@@ -82,17 +99,19 @@ export function framedPortrait(pic:Portrait, frame:Frame=frameOf()) {
 
 export function frameShelf(pic:Portrait) {
   const current = frameOf();
-  const unlocked = pairs.filter(p=>saveStore.data.pairs?.[p.id]===true).length;
-  const choices = [{id:'classic' as const, name:tr`Klassisk`,color:'#75f8c3'}, ...pairs];
+  const saved=reunionMerits();
+  const unlocked = pairs.filter(p=>saveStore.data.pairs?.[p.id]===true).length+Number(saved===lastLooks.length);
+  const choices = [{id:'classic' as const, name:tr`Klassisk`,color:'#75f8c3'}, ...pairs,{id:'wake' as const,name:tr`Vila i bitar`,color:'#a6ffed'}];
   return `<details class="pins frame-shelf">
-    <summary data-nav="frames">${tr`Profilramar`} · ${unlocked}/${pairs.length}</summary>
+    <summary data-nav="frames">${tr`Profilramar`} · ${unlocked}/${choices.length-1}</summary>
     <p>${tr`Träffa en fiende, skicka tillbaka ett skott eller laga hjärtat med ett kortpar för att få dess ram.`}</p>
     <div>${choices.map(f=>{
-      const locked=f.id!=='classic' && !saveStore.data.pairs?.[f.id];
+      const wake=f.id==='wake';
+      const locked=frameOf(f.id)!==f.id;
       return `<button type="button" class="frame-swatch" style="--ink:${f.color}" data-nav="frame-${f.id}"
-        data-act="${locked?'pair-demo':'frame'}" data-arg="${f.id}" aria-pressed="${current===f.id}" data-locked="${locked}">
+        data-act="${locked?(wake?'reunions':'pair-demo'):'frame'}" data-arg="${f.id}" aria-pressed="${current===f.id}" data-locked="${locked}">
         ${framedPortrait(pic,f.id)}<b>${f.name}</b>
-        ${locked ? `<small>${icon('lock')}${tr`Visa kortparet`}</small>` : current===f.id ? `<small>✓ ${tr`Vald ram`}</small>` : ''}
+        ${locked ? `<small>${icon('lock')}${wake ? tr`Återföreningar · ${saved}/${lastLooks.length}` : tr`Visa kortparet`}</small>` : current===f.id ? `<small>✓ ${tr`Vald ram`}</small>` : ''}
       </button>`;
     }).join('')}</div>
   </details>`;
