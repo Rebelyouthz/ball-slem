@@ -64,6 +64,8 @@ export function deliver(sim:GameSimulation,worldX:number) {
   if(Math.abs(worldX-deliveries[route])>86)return;
   delete stage.parcel;
   stage.delivered=route;
+  sim.home.parcelAt=sim.home.awake;
+  sim.home.parcelFrom={x:worldX-sim.player.facing*44,y:sim.player.y-sim.home.floor-32};
   saveStore.save();
   sfx.playChest('open');
   fx.spawnParticles(sim.player.x,sim.player.y-30,26,'#ffcf68',150,5,320);

@@ -574,3 +574,7 @@ The final heartbeat in the starred room now reveals Mother. Start the duet and s
 ## Last shift
 
 The recruit takes over a temporary work platform when the rope retracts. The lift attendant presses eight buttons and loses their cap in the short circuit. The postie catches a shipment with a sweating stamp. At home the courier carries a satchel. Checked both routes with the real rope haul and the button, parcel and droplet timing.
+
+## Return postage
+
+A delivered parcel gets a physical landing at its destination. The clinic tucks it in and Nova gets a spring-loaded lid. The parcel rests there across reloads. Tested both addresses, a wrong address, the one-time hand-off and reloading. The separate After Hours trailer stages four performances from the actual game renderers, with the game's English voices and captions. It is not downloaded at game startup.

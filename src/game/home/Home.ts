@@ -71,6 +71,9 @@ export interface Home {
   cue?: import('./Window').WindowCue;
   cakeAt?:number;
   visitAt?:number;
+  /** Delivery is permanent. Only this visit gets the flight and the first words. */
+  parcelAt?:number;
+  parcelFrom?:{x:number; y:number};
 }
 
 const REACH = 82;

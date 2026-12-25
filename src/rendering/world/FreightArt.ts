@@ -1,4 +1,5 @@
 import { firstShift, postie, recruit } from './LiftArt';
+import { paintDelivery } from './ParcelArt';
 import { paintMemory } from './ReceiptArt';
 import { W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
@@ -92,8 +93,7 @@ export function homeFreight(c:Pen,sim:GameSimulation,h:Home,t:number) {
     const x=h.left+deliveries[route];
     if(x>0 && x<W) drawGlow(c,'#ffe597',x,h.floor-10,81,.57);
   } else if (delivered!==undefined) {
-    const x=h.left+deliveries[delivered]+53;
-    if(x>-60 && x<W+60)parcel(c,x,h.floor-17,.61,sin(t*2)*.08);
+    paintDelivery(c,h,delivered);
   }
   if(stage.finished?.tale_lift && chosen('tale_lift')?.pick===1) {
     const x=h.left+LIFT_X+185+113*sin(t*1.6);

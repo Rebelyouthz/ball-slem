@@ -359,3 +359,9 @@ Reach 4,100 m in Chapter 10. Answer Nova in **Quests**, choose **Play scene** an
 ### Last shift
 
 Reach 4,500 m in Chapter 11 and give the little scrap of Vex a job. Play the letter scene and use **Rope** when the moving recruit glows green. Hang around for the first shift. The exit stays open.
+
+### Return postage
+
+Collect eight memories in Chapter 11. Answer the letter, play the scene and reel the box in with **Rope**. Walk it to the clinic or Nova in the village. The box has something to say.
+
+[Watch After Hours](https://rebelyouthz.github.io/ball-slem/after-hours.mp4) · Four short scenes in English with captions. Includes story spoilers.

@@ -559,6 +559,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Det står ÖMTÅLIGT på den. Det stod det på dig också. Vi lär oss.": "It says FRAGILE on it. Yours did too. We’re learning.",
   "Paketets puls är fin. Jag skriver ut en mindre kartong.": "The parcel has a healthy pulse. I’ll prescribe a smaller box.",
   "Ny på jobbet": "First day",
+  "VÄLKOMMEN HEM!": "WELCOME HOME!",
   "ÖMTÅLIGT": "FRAGILE",
   "Lina!": "Hook it!",
   "Paket · {0}/2": "Parcels · {0}/2",
