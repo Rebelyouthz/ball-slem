@@ -1,3 +1,4 @@
+import { sideRecording } from '../../audio/StoryVoices';
 import { deliver } from '../side/Freight';
 import { hasRoof, progress, project, SEALED, type Build } from './Construction';
 import { input } from '../../input/InputManager';
@@ -371,7 +372,12 @@ function updateBuild(sim: GameSimulation, h: Home, work: Build, dt: number): voi
 }
 
 export function sayAt(sim: GameSimulation, who: Speaker, text: string, overhead=false): void {
-  if (sim.home) sim.home.say = { overhead, who, text, t: 0, dur: 2.6 + text.length * 0.052 };
+  if (!sim.home) return;
+  const clip = sideRecording([who, text]);
+  const dur = Math.max(2.6 + text.length * 0.052, (clip?.seconds ?? 0) + 1);
+  sim.home.say = { overhead, who, text, t: 0, dur };
+  if (clip) void sfx.speak(clip.name);
+  else if (!overhead) sfx.playVoiceComms(who === 'ripper' ? 'ripper' : 'kaelen');
 }
 
 /** The phone was turned at home: the village is laid out again around Vex. */

@@ -136,3 +136,7 @@ The mixer has 84 original effect takes. Spikes click when armed and strike at th
 ## Vex outtakes
 
 Six title interactions combine character performances with spring motion, bouncing gel or floating hearts. Reduced motion keeps the expressions without the new bursts. Each new face goes into the Archive under Trophies. The first complete set is worth four profile merits, equivalent to one level. Replaying a face does not award more points.
+
+## Side conversations and the recovery tank
+
+69 new English performances cover all conversations triggered by memories, everyday village chats, the early Overseer encounter and Kaelen's 15 recovery lines. An intentional pause in the sample scene stays silent. The subtitles follow the recording and the village bubble stays up for the full reading. Only the last 12 decoded dialogue clips are retained alongside effects and landing cues.

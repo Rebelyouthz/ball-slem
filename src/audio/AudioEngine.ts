@@ -86,6 +86,12 @@ export class AudioEngine {
     const task=fetch('./audio/'+key+'.mp3').then(async response=>{
       if(!response.ok || !this.ctx)return;
       const buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      // A long archive session on a phone shouldn't retain the whole cast in decoded PCM.
+      // Evict old dialogue only. Timing-critical landing cues and effects stay resident.
+      if (key.startsWith(lineRoot + 'talk')) {
+        const spoken = [...this.clips.keys()].filter(k => k.startsWith(lineRoot + 'talk'));
+        if (spoken.length >= 12) this.clips.delete(spoken[0]);
+      }
       this.clips.set(key,buffer);
       return buffer;
     }).catch(()=>undefined).finally(()=>this.loading.delete(key));

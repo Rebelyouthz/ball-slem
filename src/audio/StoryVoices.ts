@@ -1,3 +1,4 @@
+import { sideTakes } from './SideTakes';
 import { lang, tr } from '../i18n';
 import { INTRO, STORY, type Line } from '../rpg/catalog/Story';
 import type { StorySave } from '../rpg/Story';
@@ -50,9 +51,18 @@ for (const part of chapters) {
 const takes = new Map<Line, number>();
 for (const scene of scenes) scene.lines.forEach((line, i) => takes.set(line, scene.first + i));
 
+// Chats, wake lines and radio exchanges are composed at runtime, so identity alone won't match.
+export function sideRecording([who, text]: Line) {
+  if (lang !== 'en') return null;
+  const take = sideTakes.find(t => t[0] === who && t[1] === text);
+  if (!take) return null;
+  const [, , id, seconds, marks] = take;
+  return { name: `talk${id}` as const, seconds, marks };
+}
+
 export function recording(line: Line) {
   const index = takes.get(line);
-  if (index === undefined) return null;
+  if (index === undefined) return sideRecording(line);
   const marks = timings[lang][index];
   return marks ? { name: `talk${index}` as const, marks } : null;
 }

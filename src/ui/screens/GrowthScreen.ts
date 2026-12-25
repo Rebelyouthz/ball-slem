@@ -27,6 +27,10 @@ export class GrowthScreen extends DialogScreen {
     this.leaving = 0;
   }
 
+  leave(): void {
+    sfx.stopLine();
+  }
+
   startFocus(): string {
     return 'trait-1';
   }

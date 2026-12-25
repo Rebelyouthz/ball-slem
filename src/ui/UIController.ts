@@ -1,4 +1,4 @@
-import { replayLines } from '../audio/StoryVoices';
+import { replayLines, sideRecording } from '../audio/StoryVoices';
 import { countGoal } from '../rpg/Profile';
 import { answer, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
@@ -394,6 +394,8 @@ export class UIController implements UiHost {
   private openGrowth(done: () => void): void {
     this.growth.prepare(this.wake || tr`Det var lite kvar av dig i syltburken. Lite räcker.`, done);
     this.open(this.growth);
+    const clip = sideRecording(['kaelen', this.wake]);
+    if (clip) void sfx.speak(clip.name);
     this.syncRunMode();
   }
 
@@ -406,6 +408,7 @@ export class UIController implements UiHost {
   }
 
   private beginRun(): void {
+    sfx.stopLine();
     coach.completeCurrent(false);
     this.resetRunFlow();
     this.title.el.classList.remove('is-leaving');
@@ -472,7 +475,6 @@ export class UIController implements UiHost {
       const [line] = chatWith(near.who);
       if (!line) return;
       sayAt(this.sim, near.who, line[1]);
-      sfx.playVoiceComms(near.who === 'ripper' ? 'ripper' : 'kaelen');
       return;
     }
     if (near.kind === 'lift') {
