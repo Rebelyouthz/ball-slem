@@ -1,3 +1,4 @@
+import { hearse } from './Combinations';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -183,6 +184,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               const heft = stats.perks.mode.fall === 'fm_anchor' ? 1 + Math.min(1, p.drop / 700) : 1;
               const baseBlast = (stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : stats.stompDashTier >= 1 ? 130 : 105) * (1 + (heft - 1) * 0.8);
               const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
+              hearse(sim, surfY);
               const stompMul = (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8) * heft;
               for (const e of sim.enemies) {
                 if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {

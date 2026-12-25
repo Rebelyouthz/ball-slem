@@ -1,3 +1,4 @@
+import { grade } from '../rpg/Grade';
 import type { LootKind, LootLine } from '../core/EventBus';
 import { lang, THOUSANDS, decimals, tr } from '../i18n';
 import { input } from '../input/InputManager';
@@ -145,4 +146,9 @@ export function key(name: string): string {
 export function hints(...pairs: readonly (readonly [string, string])[]): string {
   if (input.device === 'touch') return '<footer class="hints"></footer>';
   return `<footer class="hints">${pairs.map(([k, label]) => `<span>${key(k)}${label}</span>`).join('')}</footer>`;
+}
+
+export function gradeLabel(id: string): string {
+  const g = grade(id);
+  return `<span class="grade-label" style="color:${g.color}">${g.label}</span>`;
 }

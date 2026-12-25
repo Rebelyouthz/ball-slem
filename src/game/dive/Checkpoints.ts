@@ -118,6 +118,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     hp: rpg.hp,
     maxHp: rpg.maxHp,
     unlockedSkills: [...rpg.unlockedSkills],
+    heart: { ...rpg.heart },
     relics: [...rpg.relics],
     equippedSlimeware: { ...slimeware.equipped },
     slimewareLevels: { ...slimeware.levels },
@@ -197,6 +198,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   rpg.hp = snap.hp;
   rpg.maxHp = snap.maxHp;
   rpg.unlockedSkills = new Set(snap.unlockedSkills);
+  if (snap.heart && rpg.hasSkill('v6')) rpg.heart = { ...snap.heart };
   rpg.relics = [...snap.relics];
   Object.assign(slimeware.equipped, snap.equippedSlimeware);
   Object.values(snap.equippedSlimeware).forEach((id) => slimeware.unlocked.add(id));

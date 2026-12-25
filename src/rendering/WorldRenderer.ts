@@ -1,3 +1,4 @@
+import { comboArt } from './Combinations';
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../core/Constants';
 import { fx } from '../core/ParticlePool';
 import { slime } from '../core/SlimeDrops';
@@ -252,6 +253,7 @@ export class WorldRenderer {
       ctx.translate(-dx, -dy);
     }
     if (sim.arena) this.arena.front(ctx, sim);
+    comboArt(ctx, sim);
     this.shots.beams(ctx, sim.beams);
     this.shots.projectiles(ctx, sim.projectiles, t, back);
     this.trails(wx, wy, frame);

@@ -3,7 +3,7 @@ import { plasmaPerShot } from './Salvo';
 import { tr, word, decimals } from '../i18n';
 import type { ImplantDef } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
-import { rpg } from './Progression';
+import { rpg, heartHp } from './Progression';
 import type { RelicDef } from './catalog/Relics';
 import type { ShopItemDef } from './catalog/Shop';
 import type { SkillNodeDef } from './catalog/Skills';
@@ -166,6 +166,17 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 };
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
+  if (node.id === 'v6' && rpg.heart.grade) {
+    const g = rpg.heart.grade;
+    const text = [up(tr`+${heartHp(g)} max HP direkt`)];
+    if (g === 2) text.push(up(tr`+2 HP på första rena långfallet per zon`));
+    if (g === 3) text.push(up(tr`+2 HP på två rena långfall per zon`));
+    if (g === 4) text.push(up(tr`Första rena långfallet ger 5 sköld per zon`));
+    if (g === 5) text.push(up(tr`Fånga hjärtat efter långfall för 8 sköld, annars 3`));
+    return text;
+  }
+  if (node.id === 'e7' && slimeware.equipped.wetware === 'wet_katamari')
+    return [...SKILL_LINES.e7, up(tr`Likbil · stampa med 8 skrot`)];
   return SKILL_LINES[node.id] ?? [];
 }
 

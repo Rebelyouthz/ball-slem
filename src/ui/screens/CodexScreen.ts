@@ -1,3 +1,4 @@
+import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
 import { ZONES } from '../../core/Constants';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
@@ -207,7 +208,7 @@ export class CodexScreen extends Screen {
       ).join('')}</div>
       ${heading(art('tab_relics'), tr`Alla reliker`, tr`${RELIC_CATALOG.length} att hitta`)}
       <div class="relics">${RELIC_CATALOG.map(
-        (r) => `<article class="relic plate" style="--accent:${r.color}" tabindex="-1" data-nav="r-${r.id}">${art(r.id)}<div><h4>${r.name}</h4><p class="relic__tags">${[...new Set(r.tags)].map((t) => tagArt(t)).join('')}${[...new Set(r.tags)].map(word).join(', ')}</p>${statList(getRelicStatLines(r).filter((l) => !l.text.includes('/4')))}</div></article>`
+        (r) => `<article class="relic plate" style="--accent:${r.color}" tabindex="-1" data-nav="r-${r.id}">${art(r.id)}<div><h4>${r.name} ${gradeLabel(r.id)}</h4><p class="relic__tags">${[...new Set(r.tags)].map((t) => tagArt(t)).join('')}${[...new Set(r.tags)].map(word).join(', ')}</p>${statList(getRelicStatLines(r).filter((l) => !l.text.includes('/4')))}</div></article>`
       ).join('')}</div>`;
   }
 

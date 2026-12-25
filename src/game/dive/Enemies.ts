@@ -311,7 +311,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   updateWreck(sim, wDt);
 }
 
-export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): void {
+export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, collectScrap = true): void {
   if (e.dead) return;
   if (e.isHoloDummy) {
     e.hp = 9999;
@@ -358,7 +358,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   if (saveStore.data.selectedClass === 'volt9' && !sim.player.onGround) {
     sim.player.dashCdTimer *= 0.45;
   }
-  if (stats.sw.wetwareKind === 'katamari') {
+  if (collectScrap && stats.sw.wetwareKind === 'katamari') {
     sim.player.katamariStacks = Math.min(8, sim.player.katamariStacks + 1);
   }
 

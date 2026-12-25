@@ -562,6 +562,7 @@ export class UIController implements UiHost {
 
   private openLevelUp(level: number): void {
     // Rolled when shown, so two levels in a row never offer something already owned.
+    rpg.offerDepth = this.sim.depth;
     if (rpg.rollLevelUpSkillChoices(3).length === 0) {
       this.showRewardShowcase({
         category: tr`Nivå ${level}`,

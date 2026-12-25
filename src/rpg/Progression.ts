@@ -1,3 +1,4 @@
+export const heartHp = (grade: number) => grade >= 4 ? 16 : grade ? 14 : 12;
 import { SeededRNG } from '../core/SeededRNG';
 import { bus } from '../core/EventBus';
 import { HOP_SPEED } from '../game/Gravity';
@@ -86,6 +87,9 @@ export class RPGState {
   public bonusSafeLoad = 0;
   public lastRegenDepth = 0;
   /** What came along from the crate at home. */
+  heart = { grade: 0, used: 0, zone: -1, shield: 0 };
+  offerDepth = 0;
+  private heartRolled = false;
   private packed = new Set<BuildingId>();
 
   brings(id: BuildingId): boolean {
@@ -101,6 +105,9 @@ export class RPGState {
     const startKeys = saveStore.getMetaLevel('meta_startkey');
     this.packed = new Set(bare ? [] : packedNow());
 
+    this.heart = { grade: 0, used: 0, zone: -1, shield: 0 };
+    this.heartRolled = false;
+    this.offerDepth = 0;
     this.level = 1;
     this.xp = 0;
     this.xpNext = 135;
@@ -172,6 +179,14 @@ export class RPGState {
     while (pool.length && hand.length < count) {
       hand.push(pool.splice(Math.floor(dice() * pool.length), 1)[0]);
     }
+    if (!redraw) this.heartRolled = false;
+    if (!this.heartRolled && hand.some(card => card.id === 'v6')) {
+      const cutoffs = this.offerDepth < 350 ? [56, 86, 97, 100] :
+        this.offerDepth < 1350 ? [38, 70, 90, 98, 100] : [24, 53, 80, 94, 99, 100];
+      const roll = dice() * 100;
+      this.heart.grade = cutoffs.findIndex(limit => roll < limit);
+      this.heartRolled = true;
+    }
     return this.pendingSkillChoices = hand;
   }
 
@@ -184,8 +199,9 @@ export class RPGState {
       this.hp += HP.membrane;
     }
     if (card.id === 'v6') {
-      this.maxHp += 12;
-      this.heal(12);
+      const bonus = heartHp(this.heart.grade);
+      this.maxHp += bonus;
+      this.heal(bonus);
     }
     if (card.id === 'v5') this.gainLife();
   }

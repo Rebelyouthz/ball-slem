@@ -614,3 +614,6 @@
   .draft-card .stat-line { font-size: 1.08rem; }
   .draft-card:is(:hover, .is-focus) { transform: translateY(-.3rem); }
 }
+.grade-label { font: 700 .84rem/1.26 var(--font-body, sans-serif); letter-spacing: .025em; white-space: nowrap; }
+.draft-card__branch { gap:.25rem; flex-wrap:wrap }
+.grade-label::before { content:"◆"; display:inline-block; font-size:.72em; margin-right:.4em; }

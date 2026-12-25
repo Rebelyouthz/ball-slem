@@ -136,3 +136,63 @@ describe('what comes home', () => {
     expect(sim.burst).toBeNull();
   });
 });
+
+import { combinations, hearse, landHeart } from '../src/game/dive/Combinations';
+import type { Enemy } from '../src/world/Entities';
+
+describe('the shaft clinic', () => {
+  it.each([[12,0],[14,1],[14,2],[14,3],[16,4],[16,5]])('applies %i HP and resets grade %i', (hp, grade) => {
+    const card = SKILL_NODES.find(n => n.id === 'v6')!;
+    const start = rpg.maxHp;
+    rpg.heart.grade = grade;
+    rpg.pendingSkillChoices = [card];
+    rpg.takeSkill(card);
+    expect(rpg.maxHp).toBe(start + hp);
+    rpg.reset();
+    expect(rpg.heart.grade).toBe(0);
+  });
+  it('lets you catch the heart once a zone and lose the shield at the next', () => {
+    const sim = new GameSimulation();
+    sim.startRun('HEART');
+    rpg.heart.grade = 5;
+    rpg.unlockedSkills.add('v6');
+    landHeart(sim);
+    sim.looseHeart!.age = .3;
+    combinations(sim, .001);
+    expect(rpg.heart.shield).toBe(8);
+    landHeart(sim);
+    expect(sim.looseHeart).toBeNull();
+    sim.zoneIdx++;
+    combinations(sim, .001);
+    expect(rpg.heart.shield).toBe(0);
+    landHeart(sim);
+    sim.looseHeart!.age = 2;
+    sim.looseHeart!.x += 200;
+    combinations(sim, .001);
+    expect(rpg.heart.shield).toBe(3);
+  });
+  it('consumes armour once, never pays for a second hit and stops after three', () => {
+    const sim = new GameSimulation();
+    sim.startRun('HEARSE');
+    sim.stats = rpg.getStats();
+    sim.stats.sw.wetwareKind = 'katamari';
+    sim.player.katamariStacks = 8;
+    sim.enemies = [];
+    hearse(sim, 100);
+    expect(sim.wheel).toBeNull();
+    rpg.unlockedSkills.add('e7');
+    hearse(sim, 100);
+    expect(sim.player.katamariStacks).toBe(0);
+    const target = () => ({ x: sim.player.x, y: 82, hp: 1000 } as Enemy);
+    const e = target();
+    sim.enemies.push(e);
+    combinations(sim, .001);
+    const hp = e.hp;
+    expect(hp).toBeLessThan(1000);
+    sim.enemies.push(target(),target(),target());
+    combinations(sim,.001);
+    expect(e.hp).toBe(hp);
+    expect(sim.enemies[3].hp).toBe(1000);
+    expect(sim.wheel).toBeNull();
+  });
+});

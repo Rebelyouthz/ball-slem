@@ -1,11 +1,12 @@
+import { grade } from '../../rpg/Grade';
 import { sfx } from '../../audio/AudioEngine';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
-import { SKILL_NODES, SkillNodeDef } from '../../rpg/catalog/Skills';
+import { SkillNodeDef } from '../../rpg/catalog/Skills';
 import { getSkillStatLines } from '../../rpg/StatLines';
 import { mutationArt } from '../Art';
-import { hints, key, pips, statList } from '../html';
+import { hints, key, statList } from '../html';
 import { icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';
 import { coach } from '../TutorialCoach';
@@ -56,14 +57,14 @@ export class LevelUpScreen extends Screen {
   }
 
   private card(n: SkillNodeDef, i: number): string {
-    const branch = SKILL_NODES.filter((s) => s.branch === n.branch);
-    const owned = branch.filter((s) => rpg.unlockedSkills.has(s.id)).length;
-    return `<button type="button" class="draft-card" style="--accent:${n.color};--i:${i}" data-act="pick" data-arg="${i}" data-nav="card-${i}">
+    const rarity = grade(n.id, n.id === 'v6' ? rpg.heart.grade : 0);
+
+    return `<button type="button" class="draft-card" style="--accent:${rarity.color};--i:${i}" data-act="pick" data-arg="${i}" data-nav="card-${i}">
       ${n.cell === undefined
         ? `<span class="draft-card__art" style="${mutationArt(n)}"></span>`
         : `<span class="draft-card__art draft-card__atlas"><i style="${mutationArt(n)}"></i></span>`}
       <span class="draft-card__body">
-        <span class="draft-card__branch">${n.branch}${pips(owned + 1, branch.length)}</span>
+        <span class="draft-card__branch"><span style="color:${n.color}">${n.branch}</span><span class="grade-label">${rarity.label}</span></span>
         <b class="draft-card__name">${n.name}</b>
         ${statList(getSkillStatLines(n))}
       </span>

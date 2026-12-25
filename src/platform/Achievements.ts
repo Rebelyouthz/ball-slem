@@ -69,6 +69,7 @@ export interface SuspendedRunSnapshot {
   hp: number;
   maxHp: number;
   unlockedSkills: string[];
+  heart?: { grade: number; used: number; zone: number; shield: number };
   relics: string[];
   equippedSlimeware: Record<string, string>;
   slimewareLevels: Record<string, number>;

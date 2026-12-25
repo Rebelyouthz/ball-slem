@@ -1,3 +1,4 @@
+import { combinations, type Wheel } from './dive/Combinations';
 import { sfx } from '../audio/AudioEngine';
 import { H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../core/Constants';
 import { bus } from '../core/EventBus';
@@ -52,6 +53,8 @@ export class GameSimulation {
   rng = new SeededRNG();
   isDailyRun = false;
 
+  wheel: Wheel | null = null;
+  looseHeart: {x:number; y:number; vx:number; vy:number; age:number} | null = null;
   depth = 0;
   /** Where this dive began: the top, or a stop of the lift. */
   startDepth = 0;
@@ -289,6 +292,7 @@ export class GameSimulation {
     fx.clearAll();
     resetSlime();
 
+    this.wheel = this.looseHeart = null;
     this.depth = 0;
     this.startDepth = 0;
     this.lump = daily ? null : lumpAhead(0);
@@ -515,6 +519,7 @@ export class GameSimulation {
     updateHeartbeat(this, dt);
     updateGears(this, wDt);
     updateArena(this, dt, wDt);
+    combinations(this, wDt);
     updatePlayer(this, dt, stats);
     updateTunnel(this, dt);
     updateGripen(this, dt, wDt);

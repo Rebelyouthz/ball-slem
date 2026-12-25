@@ -1,3 +1,4 @@
+import { gradeLabel } from '../../html';
 import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { SLIME_CLASSES, SlimeClassDef } from '../../../rpg/catalog/Species';
@@ -54,7 +55,7 @@ class KindsView extends CatalogView<SlimeClassDef> {
       <header class="detail__head" style="--accent:${c.color}">
         <span class="detail__art"><img class="art" src="${speciesPortrait(c.id)}" alt=""></span>
         <p>${c.title}</p>
-        <h2>${c.name}</h2>
+        <h2>${c.name} ${gradeLabel(c.id)}</h2>
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${c.desc}</p>${statList(getClassStatLines(c))}</div>
       <footer class="detail__foot">

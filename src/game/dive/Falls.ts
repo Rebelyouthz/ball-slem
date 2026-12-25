@@ -1,3 +1,4 @@
+import { landHeart } from './Combinations';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -294,6 +295,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   addFever(sim, prize.fever);
   sim.score += metres * prize.score;
   sim.landings++;
+  landHeart(sim);
   sim.botched = 0;
   if (saveStore.data.landed < 999) saveStore.data.landed++;
   if (rpg.hasSkill('v7')) rpg.heal(4);

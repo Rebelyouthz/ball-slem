@@ -1,3 +1,4 @@
+import { gradeLabel } from '../../html';
 import { sfx } from '../../../audio/AudioEngine';
 import { midway, tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -44,7 +45,7 @@ export class SkinView extends CatalogView<SkinDef> {
       <header class="detail__head" style="--accent:${d.color}">
         <span class="detail__art"><img class="art" src="${skinPortrait(d.id)}" alt=""></span>
         <p>${d.from ? tr`Pris` : tr`Färg`}</p>
-        <h2>${d.name}</h2>
+        <h2>${d.name} ${gradeLabel(d.id)}</h2>
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${d.desc}</p></div>
       <footer class="detail__foot">

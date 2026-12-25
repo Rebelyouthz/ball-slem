@@ -76,6 +76,13 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   // The saws take what they take. Everything else can be softened, also the hardest hits.
   const ease = (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
   rpg.hp = kind.fall ? Math.max(0, Math.round(before - wanted * ease)) : hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);
+  if (rpg.heart.shield && !kind.inner && !kind.saw) {
+    const absorbed = Math.min(before - rpg.hp, rpg.heart.shield);
+    rpg.heart.shield -= absorbed;
+    rpg.hp += absorbed;
+    if (absorbed) fx.spawnShockwave(p.x, p.y, '#ff91a9', 56);
+    if (before === rpg.hp) { p.invulnTimer = SAFE; return false; }
+  }
   p.sinceHurt = 0;
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);

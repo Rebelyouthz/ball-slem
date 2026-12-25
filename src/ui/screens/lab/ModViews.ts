@@ -1,3 +1,4 @@
+import { gradeLabel } from '../../html';
 import { sfx } from '../../../audio/AudioEngine';
 import { midway, tr } from '../../../i18n';
 import { fitOf, modSlotOpen, ownsMod, withFit } from '../../../rpg/Mods';
@@ -83,7 +84,7 @@ export class PartsView extends CatalogView<WeaponModDef> {
       <header class="detail__head" style="--accent:${d.color}">
         <span class="detail__art">${art(d.id)}</span>
         <p>${slot.name}</p>
-        <h2>${d.name}</h2>
+        <h2>${d.name} ${gradeLabel(d.id)}</h2>
       </header>
       <div class="detail__body scroll">${statList(lines)}</div>
       <footer class="detail__foot">
@@ -150,7 +151,7 @@ export class PaintView extends CatalogView<PaintDef> {
       <header class="detail__head" style="--accent:${d.body[2]}">
         <span class="detail__art"><img class="art" src="${weaponPortrait(d.id)}" alt=""></span>
         <p>${tr`Lack`}</p>
-        <h2>${d.name}</h2>
+        <h2>${d.name} ${gradeLabel(d.id)}</h2>
       </header>
       <div class="detail__body scroll"><p class="detail__desc">${d.from ? tr`Ett pris från ${midway(d.from)}. Går inte att köpa.` : d.id === FACTORY.id ? tr`Som Rost lämnade det.` : tr`Köps en gång och fäster på alla vapen.`}</p></div>
       <footer class="detail__foot">${offerButton(offer, 'use', d.id, 'use')}</footer>`;

@@ -1,3 +1,4 @@
+import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
 import { outpostAfter } from '../../game/dive/Checkpoints';
 import { listed, tr, word } from '../../i18n';
@@ -67,7 +68,7 @@ export class OutpostScreen extends Screen {
     const poor = rpg.gems < item.cost;
     return `<button type="button" class="ware${poor ? ' is-poor' : ''}" data-act="buy" data-arg="${id}" data-nav="ware-${id}"${poor ? ' aria-disabled="true"' : ''}>
       <span class="ware__art">${art(SHOP_ART[id])}</span>
-      <span class="ware__text"><b>${item.title}</b>${statList(getShopStatLines(item))}</span>
+      <span class="ware__text"><b>${item.title} ${gradeLabel(item.id)}</b>${statList(getShopStatLines(item))}</span>
       <span class="ware__price num">${icon('gem')}${item.cost}</span></button>`;
   }
 
@@ -75,7 +76,7 @@ export class OutpostScreen extends Screen {
     const tags = [...new Set(r.tags)];
     return `<button type="button" class="ware ware--relic" style="--accent:${r.color}" data-act="relic" data-arg="${r.id}" data-nav="relic-${r.id}">
       <span class="ware__art">${art(r.id)}</span>
-      <span class="ware__text"><b>${r.name}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${word(t)}</span>`).join('')}</span>${statList(getRelicStatLines(r))}</span></button>`;
+      <span class="ware__text"><b>${r.name} ${gradeLabel(r.id)}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${word(t)}</span>`).join('')}</span>${statList(getRelicStatLines(r))}</span></button>`;
   }
 
   act(act: string, arg: string): void {

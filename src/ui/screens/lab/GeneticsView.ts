@@ -1,3 +1,4 @@
+import { gradeLabel } from '../../html';
 import { sfx } from '../../../audio/AudioEngine';
 import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -119,7 +120,7 @@ export class GeneticsView extends LabView {
     const missing = max ? '' : metaMissing(m);
     const status = m.mode ? (lvl ? (saveStore.modeOf(m.branch) === m.id ? tr`Påslagen` : tr`Avslagen`) : tr`Sätt att spela`) : max ? tr`Fullvuxen` : tr`Nivå ${lvl} av ${m.maxLevel}`;
     return `
-      <h2>${m.name}</h2>
+      <h2>${m.name} ${gradeLabel(m.id)}</h2>
       <p class="graft__status">${branchOf(m.branch).name}<span>${status}</span></p>
       <p class="graft__desc">${m.desc}</p>
       <ul class="graft__gain">

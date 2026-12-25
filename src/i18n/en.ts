@@ -1,5 +1,14 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Likbil": "Hearse",
+  "Vila i plåt": "Rust in peace",
+  "Sköld +{0}": "Shield +{0}",
+  "+{0} max HP direkt": "+{0} max HP now",
+  "+2 HP på första rena långfallet per zon": "+2 HP on first clean long fall per zone",
+  "+2 HP på två rena långfall per zon": "+2 HP on two clean long falls per zone",
+  "Första rena långfallet ger 5 sköld per zon": "First clean long fall gives 5 shield per zone",
+  "Fånga hjärtat efter långfall för 8 sköld, annars 3": "Catch the heart after a long fall for 8 shield, else 3",
+  "Likbil · stampa med 8 skrot": "Hearse · stomp with 8 scrap",
   "Skada per salva {0} → {1}": "Volley damage {0} → {1}",
   "Salvor/s {0} → {1}": "Volleys/s {0} → {1}",
   "Plasma/s {0} → {1}": "Plasma/s {0} → {1}",
