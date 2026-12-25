@@ -61,6 +61,7 @@ export class SettingsScreen extends Screen {
 
   update(dt: number): void {
     this.practice?.update(dt);
+    this.editor?.update(dt);
   }
 
   leave(): void {

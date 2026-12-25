@@ -228,3 +228,7 @@ The course now lends the existing slime simulation a pair of contact surfaces pe
 ## Depth Rush gameplay clip
 
 An eleven-second English gameplay trailer follows one simulated practice run from the first drop into the next zones. Captured from the game at 30 fps with an automated pilot, a trailer title and depth readout, plus a separate mix of the game's original dive music and effects. The footage is not a submitted score. The MP4 loads only when opened.
+
+## Original gel sticks in the touch editor
+
+The two static stand-ins introduced in the layout editor have been replaced with the game's green and orange GelStick controls. Both previews stretch, tear, shed drops and settle like the originals. Preview touches stay local to Settings. The game keeps its existing stick artwork, pointer handling, travel and flick detection. Checked simultaneous long drags in both orientations, including pressing action buttons during the drags.

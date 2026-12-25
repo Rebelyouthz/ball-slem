@@ -1,13 +1,13 @@
-import { profilePortrait } from '../Portraits';
+import { StickPreview } from '../TouchPad';
 import { tr } from '../../i18n';
 import { arrange, padShape, resolveLayout, touchKeys, type Layouts, type PadSpace, type TouchKey } from '../../input/TouchLayout';
 import { saveStore } from '../../rpg/SaveStore';
-import { art } from '../Art';
 
 /** A non-playing copy of the real pad, measured inside the same safe area as the game. */
 export class TouchEditor {
   private original = document.getElementById('touch-controls')!;
   private pad: HTMLElement;
+  private sticks: StickPreview;
   private help: HTMLElement;
   private observer: ResizeObserver;
   private draft: Layouts = {...saveStore.data.settings.touchLayouts};
@@ -18,10 +18,7 @@ export class TouchEditor {
 
   constructor(root:HTMLElement) {
     root.innerHTML=`<div class="pad-editor">
-      <div class="pad-editor__stage">
-        <div class="joy joy--move">${art('joy_base')}<img class="pad-face" alt="" src="${profilePortrait('cheeky',false)}"></div>
-        <div class="joy joy--aim">${art('joy_aim')}</div>
-      </div>
+      <div class="pad-editor__stage"></div>
       <header class="pad-editor__tools plate">
         <button class="btn" data-act="back" data-nav="back">${tr`Avbryt`}</button>
         <button class="btn" data-act="defaultPad" data-nav="defaultPad">${tr`Återställ`}</button>
@@ -30,6 +27,7 @@ export class TouchEditor {
       <div class="pad-editor__hint"><b></b><span role="status"></span></div>
     </div>`;
     this.pad=root.querySelector('.pad-editor__stage')!;
+    this.sticks=new StickPreview(this.pad);
     this.help=root.querySelector('.pad-editor__hint span')!;
     for(const id of touchKeys) {
       const copy=this.original.querySelector<HTMLButtonElement>('.touch-btn--'+id)!.cloneNode(true) as HTMLButtonElement;
@@ -55,6 +53,8 @@ export class TouchEditor {
     this.layout();
   }
 
+  update(dt: number) { this.sticks.update(dt); }
+
   private current() {
     const map=this.draft[this.shape]??{};
     return resolveLayout(this.space,map)?map:{};
@@ -69,6 +69,7 @@ export class TouchEditor {
       height:box.height+'px',fontSize:getComputedStyle(this.original).fontSize});
     this.pad.querySelectorAll('.touch-btn').forEach(el=>el.classList.remove('moving','blocked','chosen'));
     const {space,valid}=arrange(this.pad,this.draft[this.shape]);
+    this.sticks.place(space.em,box.width,box.height);
     this.space=space;
     this.help.previousElementSibling!.textContent=this.shape==='portrait'?tr`Stående`:tr`Liggande`;
     this.help.textContent=this.draft[this.shape] && !valid ? tr`Skärmen har ändrats. Standardläget visas.` : tr`Dra en knapp eller tryck på den och sedan på en ledig plats`;

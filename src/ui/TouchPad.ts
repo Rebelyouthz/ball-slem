@@ -543,3 +543,50 @@ export class TouchPad {
     this.buttons.get(id)!.classList.toggle('is-wait', on);
   }
 }
+
+/** The button editor gets its own pair. It can stretch the real gel without firing or moving Vex. */
+export class StickPreview {
+  private move: GelStick;
+  private aim: GelStick;
+
+  constructor(root: HTMLElement) {
+    this.move = new GelStick(root, 'move', 'joy_base');
+    this.aim = new GelStick(root, 'aim', 'joy_aim');
+    for (const side of [this.move, this.aim]) {
+      const { zone, stick } = side;
+      let box: DOMRect;
+      zone.addEventListener('pointerdown', e => {
+        if (stick.pointer !== null || e.button !== 0) return;
+        e.preventDefault();
+        zone.setPointerCapture(e.pointerId);
+        box = root.getBoundingClientRect();
+        stick.press(e.pointerId, e.clientX - box.left, e.clientY - box.top, e.timeStamp);
+        side.poke(4);
+      });
+      zone.addEventListener('pointermove', e => {
+        if (e.pointerId === stick.pointer) stick.move(e.clientX - box.left, e.clientY - box.top, e.timeStamp);
+      });
+      for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+        zone.addEventListener(event, e => {
+          if (e.pointerId === stick.pointer) stick.release();
+        });
+      }
+    }
+  }
+
+  place(em: number, width: number, height: number) {
+    const inset = (RING_EM / 2 + 1) * em;
+    this.move.stick.release();
+    this.aim.stick.release();
+    this.move.place(em, inset, height - inset);
+    this.aim.place(em, width - inset, height - inset);
+    this.update(0);
+  }
+
+  update(dt: number) {
+    this.move.stick.update(dt);
+    this.aim.stick.update(dt);
+    this.move.update(dt, vexGel());
+    this.aim.update(dt, AIM_GEL);
+  }
+}
