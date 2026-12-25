@@ -1,3 +1,4 @@
+import { pairs } from '../../rpg/CardPairs';
 import type { Mutations } from '../../game/dive/Mutations';
 import { TRICKS } from '../../game/Tricks';
 import { grade } from '../../rpg/Grade';
@@ -10,13 +11,16 @@ import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { art, mutationArt, tagArt } from '../Art';
 
 /** What Vex has picked up during this dive, as rows of small pictures. */
-export function loadoutStrip(m: Mutations): string {
+export function loadoutStrip(m: Mutations, regular: boolean): string {
   const skills = SKILL_NODES.filter((n) => rpg.unlockedSkills.has(n.id));
   const relics = rpg.relics.map((id) => RELIC_CATALOG.find((r) => r.id === id)!).filter(Boolean);
   const sets = TAG_SET_BONUSES.map((t) => ({ ...t, n: rpg.countTag(t.tag) })).filter((t) => t.n > 0);
   if (!skills.length && !relics.length) return '';
   return `<div class="loadout">
     ${skills.length ? `<div><h4>${tr`Mutationer`}</h4><ul>${skills.map((n) => `<li class="mini mini--card" style="--accent:${n.color};${mutationArt(n)}" title="${n.name}"></li>`).join('')}</ul></div>` : ''}
+    ${regular ? pairs.filter(p=>p.cards.every(c=>rpg.hasSkill(c))).map(p=>
+      `<div class="pair-result"><b style="color:${p.color}">${p.name} · ${tr`Träffar`} ${m.pairHits[p.id] ?? 0}</b><p>${p.effect}</p></div>`
+    ).join('') : ''}
     ${skills.length ? `<details class="loadout-details"><summary data-nav="my-cards">${tr`Kortens grader och effekter`}</summary>${skills.map(n=>{
       const g=grade(n.id,rpg.variant(n.id));
       const status = cardStatus(n.id, m);

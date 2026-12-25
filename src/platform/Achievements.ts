@@ -73,6 +73,7 @@ export interface SuspendedRunSnapshot {
   stuntLog?: import('../game/dive/Stunts').StuntLog;
   hardware?: {heads:number; landed:boolean; released:boolean; shots:number; urn:boolean; urnLeft?:number};
   mutations?: {reserve:boolean; huskZone:number; echo:boolean; jamZone?:number; rindUsed?:boolean; pressure?:string[];
+    pairHits?: import('../rpg/CardPairs').PairHits;
     tally?: {reeled:number; hits:number; volleys:number}};
   heart?: { grade: number; used: number; zone: number; shield: number };
   relics: string[];

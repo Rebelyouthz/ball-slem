@@ -1,4 +1,4 @@
-import { cardBook, useBook } from '../CardBook';
+import { cardBook, useBook, pairBook, refreshPairs, selectPair } from '../CardBook';
 import { buildTracker, changeBuild } from '../BuildTracker';
 import { albumFull, photos, setPhotoTarget } from '../../rpg/EyeAlbum';
 import { pinCollection } from '../RushPin';
@@ -185,7 +185,7 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
-        ${cardBook()}
+        ${cardBook()}${pairBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
@@ -357,6 +357,12 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'pair-track') {
+      selectPair(this.el, arg);
+      this.host.nav.enter(this.el, 'pair-' + arg);
+      sfx.playUiMove();
+      return;
+    }
     if (act.startsWith('book-')) {
       useBook(this.el, act, arg);
       this.host.nav.refresh();
@@ -368,6 +374,7 @@ export class CodexScreen extends Screen {
       const expanded = book.open;
       changeBuild(this.el, act, saveStore.data.recentDive?.cards ?? []);
       book.outerHTML = cardBook();
+      refreshPairs(this.el);
       this.el.querySelector<HTMLDetailsElement>('.card-book')!.open = expanded;
       this.host.nav.enter(this.el, act === 'build-pin' ? 'build-clear' : 'build-pin');
       sfx.playUiMove();

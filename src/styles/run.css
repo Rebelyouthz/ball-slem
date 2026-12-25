@@ -759,3 +759,11 @@
   border-color: #83f8eb;
 }
 .draft-star.both { width: 2.6em; color: #ffea84; border-radius: 1em }
+.draft-pair {
+  position: absolute; top: .65rem; left: 50%; transform: translateX(-50%);
+  background: #041119ec; border: 1px solid; border-radius: .4rem; white-space: nowrap;
+  font: 700 1.08rem/1 var(--font-display); padding: .22rem .45rem;
+}
+.is-upright .draft-pair { left: .65rem; transform: none }
+.pair-result { flex: 1 1 100%; font-size: .96rem }
+.pair-result p { margin: .2rem 0 0; color: var(--text-2) }

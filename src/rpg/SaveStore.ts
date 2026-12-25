@@ -27,6 +27,7 @@ export interface PersistentSaveData {
   hideHelmet?: boolean;
   buildGoal?: string[];
   cardAlbum?: CardAlbum;
+  pairs?: Partial<Record<import('./CardPairs').PairId,boolean>>;
   recentDive?: {level:number; depth:number; cards:string[]};
   bestDepth: number;
   bestHardDepth: number;

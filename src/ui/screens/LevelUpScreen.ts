@@ -1,3 +1,4 @@
+import { completesPair } from '../../rpg/CardPairs';
 import { saveStore } from '../../rpg/SaveStore';
 import { stuntCard } from '../../game/dive/Stunts';
 import { buildGoal, buildPath } from '../../rpg/Build';
@@ -64,6 +65,7 @@ export class LevelUpScreen extends Screen {
   }
 
   private card(n: SkillNodeDef, i: number, tracked: boolean, stunt: boolean): string {
+    const pair = !this.host.sim.isDailyRun && !this.host.sim.race && completesPair(n.id,rpg.unlockedSkills);
     const rarity = grade(n.id, rpg.variant(n.id));
 
     return `<button type="button" class="draft-card" style="--accent:${rarity.color};--i:${i}" data-act="pick" data-arg="${i}" data-nav="card-${i}">
@@ -75,6 +77,7 @@ export class LevelUpScreen extends Screen {
         <b class="draft-card__name">${n.name}</b>
         ${statList(getSkillStatLines(n))}
       </span>
+      ${pair ? `<span class="draft-pair" style="color:${pair.color}">+ ${pair.name}</span>` : ''}
       ${input.device === 'kb' ? `<kbd class="draft-card__key">${i + 1}</kbd>` : ''}
       ${tracked || stunt ? `<span class="draft-star${stunt ? ' stunt-mark' : ''}${stunt && tracked ? ' both' : ''}" role="img"
         aria-label="${[tracked && tr`Kortmål`, stunt && tr`Stuntkort`].filter(Boolean).join(', ')}">${tracked ? '★' : ''}${stunt ? '◆' : ''}</span>` : ''}

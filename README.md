@@ -185,3 +185,9 @@ Choose one under **The Archive → Tricks → Card stunts**. A diamond ◆ marks
 - **Grave Mates** — Land a perfect stomp so the delayed Aftershock wave hits two enemies together.
 - **Hot Swing** — Charge Pressure Cooker with three different tricks and fire while swinging.
 - **Second Opinion** — After Last Rind saves you, reflect a shot within five seconds.
+
+### Card pairs
+
+Open **The Archive → Trophies → Card pairs** to track a pair and its prerequisites. Look for its name on the second card at level-up. Your first hit with each pair earns a profile point. Pause or check the dive report for hit counts. Pairs are exclusive to regular dives.
+
+- **Acid Rain** — Combine Acid skin with Aftershock. A perfect stomp sprays three corrosive drops when the delayed pulse goes off. Catch enemies in midair or leave bubbling puddles on ledges for two seconds. Each wave deals 30% stomp damage at most once per enemy through its acid.

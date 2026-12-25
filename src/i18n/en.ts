@@ -1,5 +1,12 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Träffar": "Hits",
+  "Kortpar": "Card pairs",
+  "Välj båda korten i ett vanligt dyk. Första träffen med varje par ger en profilmerit.": "Pick both cards in a regular dive. Score a hit with the pair to earn one profile point.",
+  "Byt till kortparet": "Switch to this pair",
+  "Följ kortparet": "Track this pair",
+  "Syraregn": "Acid Rain",
+  "Efter en perfekt stamp kastar andra vågen tre syradroppar. Pölarna ligger kvar i två sekunder. Varje fiende kan ta 30 % stampskada en gång per våg.": "On a perfect stomp, the second wave sprays three acid drops. Puddles last two seconds. Each enemy can take 30% stomp damage once per wave.",
   "Kortstunt": "Card stunts",
   "Välj ett mål här så märks korten du behöver med ◆ när du går upp i nivå.": "Pick a goal below. Look for ◆ on the cards you need when you level up.",
   "Stortrålarn": "Net Profit",

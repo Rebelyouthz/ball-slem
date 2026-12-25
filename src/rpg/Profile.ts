@@ -1,3 +1,4 @@
+import { pairs } from './CardPairs';
 import { completeBranches } from './CardAlbum';
 import { albumFull } from './EyeAlbum';
 import { foundFaces, outtakes } from './Outtakes';
@@ -39,6 +40,7 @@ export function profile() {
     + achievements.unlocked.size + Object.values(d.tricks).filter(v=>v>0).length + unique(d.memories)
     + Object.values(d.stunts ?? {}).filter(n => n > 0).length
     + completeBranches(d.cardAlbum)
+    + pairs.filter(p => d.pairs?.[p.id] === true).length
     + (albumFull(d.eyePhotos) ? 4 : 0)
     + (foundFaces() === outtakes.length ? 4 : 0);
   const tier=Math.min(ranks.length-1,Math.floor(merit/32));

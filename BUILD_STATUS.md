@@ -326,3 +326,7 @@ Four branch tabs cover all 48 mutations. The book displays artwork, base and bes
 ## Card stunts
 
 Four illustrated medals bring the Archive to 15 stunts. Level-up diamonds follow the tracked stunt and coexist with build stars. Tests cover loot arriving after release, targets in one wave, paid shots on the rope and parrying just inside or outside the five-second window. Verified the Archive, overlapping goals and daily exclusions in the browser.
+
+## Acid Rain and card pairs
+
+The Archive can track both halves of a combination. Regular dives record a discovery on contact and preserve hit counts through checkpoints. Acid Rain follows scroll, ledge motion and tilt. Tests cover activation, expiry, room changes, damage limits, targets below the floor, suspended runs and profile credit. Checked card markers with both stunt and build goals at four display sizes.

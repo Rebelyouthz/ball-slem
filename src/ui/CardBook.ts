@@ -1,3 +1,4 @@
+import { pairs } from '../rpg/CardPairs';
 import { tr } from '../i18n';
 import { branches } from '../rpg/CardAlbum';
 import { buildPath, trackBuild } from '../rpg/Build';
@@ -12,9 +13,9 @@ import { statList } from './html';
 
 const byId = new Map(SKILL_NODES.map(n => [n.id, n]));
 
-function tracking(id: string) {
+function tracking(...ids: string[]) {
   const goal = buildPath(saveStore.data.buildGoal ?? []);
-  const path = buildPath([id]);
+  const path = buildPath(ids);
   return path.length === goal.length && path.every(n => goal.includes(n));
 }
 
@@ -77,9 +78,50 @@ export function useBook(root: HTMLElement, act: string, arg: string) {
   }
   if (act === 'book-track') {
     trackBuild(tracking(id) ? [] : [id]);
+    refreshPairs(root);
     const tracker = root.querySelector('.archive-build')!;
     tracker.innerHTML = buildTracker(saveStore.data.recentDive?.cards ?? []);
     tier = Number(body.querySelector<HTMLElement>('[data-act=book-tier][aria-pressed=true]')?.dataset.arg ?? 0);
   }
   body.innerHTML = page(id, tier);
+}
+
+export function pairBook() {
+  const d = saveStore.data;
+  const found = pairs.filter(p => d.pairs?.[p.id]).length;
+  return `<details class="pins pair-book">
+    <summary data-nav="pairs">${tr`Kortpar`} · ${found}/${pairs.length}</summary>
+    <p>${tr`Välj båda korten i ett vanligt dyk. Första träffen med varje par ger en profilmerit.`}</p>
+    ${pairs.map(p=>{
+      const pinned = tracking(...p.cards);
+      const [a,b] = p.cards.map(id=>byId.get(id)!);
+      return `<article style="--ink:${p.color}">
+        <div class="pair-art">${[a,b].map(n=>`<i class="mini--card" style="--accent:${n.color};${mutationArt(n)}"></i>`).join('')}</div>
+        <div><h3>${d.pairs?.[p.id]?'✓ ':''}${p.name}</h3><b>${a.name} + ${b.name}</b></div>
+        <p>${p.effect}</p>
+        <button type="button" class="btn" data-act="pair-track" data-nav="pair-${p.id}" data-arg="${p.id}" aria-pressed="${pinned}">
+          ★ ${pinned ? tr`Sluta följa kort` : d.buildGoal?.length ? tr`Byt till kortparet` : tr`Följ kortparet`}
+        </button>
+      </article>`;
+    }).join('')}
+  </details>`;
+}
+
+export function refreshPairs(root:HTMLElement) {
+  const old = root.querySelector<HTMLDetailsElement>('.pair-book')!;
+  const open = old.open;
+  old.outerHTML = pairBook();
+  root.querySelector<HTMLDetailsElement>('.pair-book')!.open = open;
+}
+
+export function selectPair(root:HTMLElement, id:string) {
+  const pair = pairs.find(p => p.id===id);
+  if (!pair) return;
+  trackBuild(tracking(...pair.cards) ? [] : pair.cards);
+  const old = root.querySelector<HTMLDetailsElement>('.card-book')!;
+  const open = old.open;
+  old.outerHTML = cardBook();
+  root.querySelector<HTMLDetailsElement>('.card-book')!.open = open;
+  root.querySelector('.archive-build')!.innerHTML = buildTracker(saveStore.data.recentDive?.cards ?? []);
+  refreshPairs(root);
 }

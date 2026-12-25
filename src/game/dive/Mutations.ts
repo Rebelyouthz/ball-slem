@@ -1,3 +1,5 @@
+import type { PairHits } from '../../rpg/CardPairs';
+import type { Pearl } from './PairEffects';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { grown } from '../../rpg/Growth';
@@ -7,6 +9,8 @@ import type { GameSimulation } from '../GameSimulation';
 
 /** Per-dive charges. Never retain a platform, saw or target across a new dive. */
 export class Mutations {
+  pairHits: PairHits = {};
+  pearls: Pearl[] = [];
   reserve = true;
   tally = { reeled: 0, hits: 0, volleys: 0 };
   jamZone = -1;

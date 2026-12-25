@@ -1,3 +1,4 @@
+import { updatePearls } from './dive/PairEffects';
 import { recordPhoto } from '../rpg/EyeAlbum';
 import { stuntGrowth } from '../rpg/Growth';
 import { perfectWindow } from './Swing';
@@ -606,6 +607,7 @@ export class GameSimulation {
     this.chains.update(this,wDt);
     if (this.mutations.quakes.length) updateQuakes(this, dt);
     combinations(this, wDt);
+    if (this.mutations.pearls.length) updatePearls(this, wDt);
     updatePlayer(this, dt, stats);
     if (this.looseEye) this.updateEye(dt);
     updateTunnel(this, dt);

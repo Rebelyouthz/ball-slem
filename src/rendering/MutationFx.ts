@@ -1,3 +1,4 @@
+import { pairFx } from './PairFx';
 import { quakeRadius } from '../rpg/Variants';
 import { W } from '../core/Constants';
 import { freeSeconds } from '../rpg/Variants';
@@ -11,6 +12,7 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
   const {husk,eye,echo} = sim.mutations;
   const {player:p,time:t} = sim;
   if (sim.home || sim.race) return;
+  pairFx(ctx, sim);
   const { shards, quakes } = sim.mutations;
   if (shards && t - shards.at < .64) {
     brokenHeart(ctx, shards.x - (sim.side?.gone ?? 0), shards.y - sim.travel, t - shards.at);
