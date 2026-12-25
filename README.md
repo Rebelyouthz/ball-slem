@@ -231,3 +231,7 @@ Select a locked gene to see the order of the missing upgrades and the total rema
 ### Ghost Train
 
 In a regular dive, hook three different shaft lanterns with Rope. Each lantern releases one small ghost. Aim for a gold release within 420 units of a regular enemy. The train chains to two more nearby enemies within 295 units per hop for 65% of stomp damage per enemy. Without a target your crew stays with you. The first successful trip earns a profile point. Track it in **The Archive → Tricks** or check passengers and hits in the pause report.
+
+### Night Shift
+
+After the first Ghost Train hit, look for Mint west of the forge, Pip between the lift and the tank and Wick east of the clinic. Jump under each ghost lantern or hook it with Rope. After all three introductions, choose a village companion in **The Archive → Trophies → Night Shift**. Pick the same ghost again to walk alone. The village companion is cosmetic and your next train always starts empty.

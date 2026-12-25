@@ -973,3 +973,11 @@
   inset: max(14vh, calc(6.6rem + env(safe-area-inset-top))) 0 auto;
   justify-items: center;
 }
+
+.home-goal .night-portrait {
+  width: 3.5em;
+}
+.home-goal:has(.night-portrait) b {
+  font-size: 1.24em;
+  line-height: 1.08;
+}

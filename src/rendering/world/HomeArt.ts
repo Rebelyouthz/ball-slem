@@ -1,3 +1,6 @@
+import { nightOpen, nightShift, greeted, shadowIndex } from '../../rpg/NightShift';
+import { spirit } from '../Spirits';
+import { spiritColors } from '../../game/dive/GhostTrain';
 import { waitingRoom } from './WaitingRoom';
 import { hasVisitor } from '../../rpg/Profile';
 import { keepsakes } from './Keepsakes';
@@ -587,7 +590,31 @@ export class HomeArt {
 
   // ---------------------------------------------------------------- In front
 
+  private night(ctx:Ctx,h:Home) {
+    if(!nightOpen()) return;
+    const t=h.awake;
+    const active=shadowIndex();
+    for(let i=0;i<nightShift.length;i++) {
+      const r=nightShift[i];
+      const lamp=LAMPS.find(l=>l.x===r.lamp)!;
+      const follow=active===i && h.companion;
+      const x=follow ? h.left+follow.x : h.left+lamp.x+Math.sin(t*2+i)*10;
+      const y=follow ? h.floor+follow.y : h.floor-lamp.up+lamp.len+53+Math.cos(t*3+i)*8;
+      if(x<-45 || x>W+45) continue;
+      ctx.save();
+      ctx.translate(x,y);
+      const met=greeted(r.id);
+      const size=follow ? 1.33 : met ? 1.14 : 1.7;
+      ctx.scale(size,size);
+      drawGlow(ctx,spiritColors[i],0,0,38,met ? .26 : .48);
+      if(follow) ctx.rotate(Math.max(-.46,Math.min(.46,follow.vx/790)));
+      spirit(ctx,i,t);
+      ctx.restore();
+    }
+  }
+
   front(ctx: Ctx, h: Home, time: number): void {
+    this.night(ctx,h);
     const { say } = h;
     if (say) {
       const at = PEOPLE_AT.find((o) => o.who === say.who);

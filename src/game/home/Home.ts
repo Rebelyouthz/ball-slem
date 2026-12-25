@@ -1,3 +1,4 @@
+import { followWorker } from './NightShift';
 import { sideRecording } from '../../audio/StoryVoices';
 import { deliver } from '../side/Freight';
 import { hasRoof, progress, project, SEALED, type Build } from './Construction';
@@ -56,6 +57,8 @@ export interface Home {
   /** Who has something new to tell. */
   caller: Speaker | null;
   /** The latest small remark over somebody's head. */
+  greeting?: {at:number; index:number; text:string};
+  companion?: {x:number; y:number; vx:number; vy:number};
   say: { overhead?:boolean; who: Speaker; text: string; t: number; dur: number } | null;
   /** The house that was just worked on: how long ago, and from how high up. */
   built: Build | null;
@@ -218,6 +221,7 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     h.goal = null;
     p.animTime += dt * 8;
   }
+  followWorker(sim,dt);
   updateProjectilesAndPickups(sim, dt, dt, stats);
   fx.update(dt, sim.platforms, spill);
   softSlime.updateMembrane(dt, sim.slimeStateAt(p.x + p.slipX, p.y + p.slipY));

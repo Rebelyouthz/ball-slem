@@ -1,3 +1,5 @@
+import { nightBook } from '../NightBook';
+import { chooseWorker } from '../../rpg/NightShift';
 import { pinLook } from '../../rpg/LastLooks';
 import { favoriteLook, lookBook } from '../LookBook';
 import { frameShelf, framedPortrait } from '../ProfileFrame';
@@ -212,7 +214,7 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
-        ${frameShelf(pic)}${cardBook()}${pairBook()}${lookBook()}
+        ${frameShelf(pic)}${cardBook()}${pairBook()}${lookBook()}${nightBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
@@ -441,6 +443,14 @@ export class CodexScreen extends Screen {
       });
       this.el.querySelector('[data-nav=eye-replay]')!.textContent = d.replayEye ? tr`Avboka omspelning` : tr`Fånga ditt öga nästa dyk`;
       sfx.playUiMove();
+      return;
+    }
+    if (act==='shadow') {
+      const who=chooseWorker(arg);
+      if(who) {
+        this.repaint();
+        void sfx.audition(who.mood);
+      }
       return;
     }
     if (act==='pin-look') {

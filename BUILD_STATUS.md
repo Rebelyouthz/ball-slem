@@ -378,3 +378,7 @@ Numbered the missing pods in each branch. The path accounts for shared prerequis
 ## Ghost Train
 
 Three passengers follow Vex on damped springs. Each shaft lantern empties once and a gold release sends the crew after up to three distinct enemies. Waiting ghosts and hits survive suspension. Verified actual attachment versus aim, bare hooks, interrupted attacks, profile credit, resumed dives and competitive exclusions.
+
+## Night Shift
+
+Three residents move in after a Ghost Train hit. Their portraits and replies temporarily use the village goal panel so a nearby doorway cannot hide the text. Verified the first meeting by jump and rope, repeat visits, saved selection, dismissal and camera motion. Checked the Archive on simulated 320 × 568, 393 × 852, 852 × 393 and 1280 × 720 displays and after reload.

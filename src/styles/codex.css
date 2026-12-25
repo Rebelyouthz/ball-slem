@@ -786,3 +786,36 @@
  @keyframes bob-look {to {translate:0 -.4rem}}
  @keyframes zap-look {0%,66%,74%,83%,100% {transform:rotate(0)} 70%,79% {transform:scale(1.2) rotate(9deg)}}
 }
+.night-book > div {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap:.5rem;
+  padding:.55rem 0 .85rem;
+}
+.night-card {
+  display:flex;
+  align-items:center;
+  gap:.68rem;
+  border-radius:.64rem;
+  border:1px solid #335466;
+  padding:.65rem;
+  background:linear-gradient(125deg,#192f41,#0a1722);
+  color:#e4f2fb;
+  text-align:left;
+  font:inherit;
+}
+.night-card[aria-pressed=true] {
+  border-color:var(--ink);
+  box-shadow:inset 0 0 1.6rem color-mix(in srgb,var(--ink) 18%,transparent);
+}
+.night-card img {
+  width:4.5rem;
+  filter:drop-shadow(0 .22rem .76rem color-mix(in srgb,var(--ink) 35%,transparent));
+}
+.night-card b {font:800 1.43rem/1.1 var(--font-display);color:var(--ink)}
+.night-card small {display:block;font-weight:700;color:var(--ink)}
+.night-card .ico {width:.85rem;height:.85rem;vertical-align:middle}
+.night-card q {display:block;margin-top:.32rem;font-size:.95rem;line-height:1.26}
+@media (prefers-reduced-motion:no-preference) {
+ .night-card[aria-pressed=true] img {animation:bob-look 1.42s ease-in-out infinite alternate}
+}

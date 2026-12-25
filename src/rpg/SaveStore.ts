@@ -21,6 +21,8 @@ export interface PersistentSaveData {
   displayRank?: number;
   profilePose?: number;
   looks?: import('./LastLooks').LookLog;
+  nights?: Partial<Record<import('./NightShift').Worker, boolean>>;
+  shadow?: import('./NightShift').Worker;
   favoriteLook?: import('./LastLooks').LookId;
   profileFrame?: import('./Profile').Frame;
   outtakes?: number;

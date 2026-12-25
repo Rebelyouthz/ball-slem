@@ -1,3 +1,5 @@
+import { nightShift, welcomed } from '../rpg/NightShift';
+import { workerPicture } from './NightBook';
 import { HOUSES } from '../game/home/Layout';
 import { targets } from '../game/home/Festival';
 import { deliveries } from '../game/side/Freight';
@@ -72,7 +74,10 @@ export class HomeHud {
     if (!h) return;
     this.set('gold', num(saveStore.data.gold));
     this.set('shards', num(saveStore.data.coreShards));
-    this.goal();
+    const g=h.greeting;
+    if(g && h.awake-g.at<4.2) {
+      this.say(`${nightShift[g.index].name} · ${welcomed()}/3`,g.text,`<img class="night-portrait" alt="" src="${workerPicture(g.index)}">`);
+    } else this.goal();
 
     const { near } = h;
     if (near?.kind === 'house' && h.built?.id === near.id && h.built.t < h.built.duration) return this.deed.hide();

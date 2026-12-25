@@ -1,3 +1,4 @@
+import { greetWorker } from '../home/NightShift';
 import { flingTeeth } from './Chatterbox';
 import { slugPct } from '../../rpg/Variants';
 import { fireProjectile } from './Weapons';
@@ -178,7 +179,10 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
     diveGoal(sim, 'escape');
   }
   throwLine(p, aimPoint.x, aimPoint.y);
-  if(aimPoint.lamp) sim.train.board(sim,aimPoint.lamp);
+  if(aimPoint.lamp) {
+    if(sim.home) greetWorker(sim,aimPoint.lamp);
+    else sim.train.board(sim,aimPoint.lamp);
+  }
   p.anchorTo = aimPoint.plat;
   p.anchorOff = aimPoint.plat ? aimPoint.x - aimPoint.plat.x : 0;
   p.grappleTimer = swingFor(stats);
