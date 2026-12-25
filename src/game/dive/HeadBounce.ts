@@ -83,7 +83,9 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   p.kicks = 0;
   p.jumpBuffer = 0;
   p.onGround = false;
-  p.invulnTimer = Math.max(p.invulnTimer, head.big ? 0.42 : 0.25);
+  const guard = grade === 3 ? sim.tank.flipGuard : 0;
+  p.invulnTimer = Math.max(p.invulnTimer, (head.big ? 0.42 : 0.25) + guard);
+  if (guard) fx.spawnShockwave(p.x, p.y, '#76eaff', p.r * 1.65, .25 + guard);
 
   payTricks(sim);
   const move = trick(sim, timed ? 'perfect' : 'stomp', timed, g.climb, airTime(sim, -stats.jumpVel * g.up * head.spring));

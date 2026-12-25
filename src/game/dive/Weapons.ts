@@ -114,7 +114,9 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   let charged=fourth && slimeware.equipped.weapon==='wpn_coffin';
   const teeth=!ring && sim.gear.teeth>=sim.time;
   if (teeth) sim.gear.teeth=-1;
-  const dmg = stats.weaponDmg * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
+  const catchBoost = volley ? sim.tank.catchBonus : 0;
+  if (catchBoost) fx.spawnShockwave(p.x, p.y, '#ffb850', 60, .18);
+  const dmg = stats.weaponDmg * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;

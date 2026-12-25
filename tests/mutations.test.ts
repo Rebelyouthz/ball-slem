@@ -18,7 +18,7 @@ beforeEach(()=>{
 
 it('limits resource gains by pool, time and dive',()=>{
   const m=sim.mutations, pool={};
-  expect(TRAITS.length).toBe(19);
+  expect(TRAITS.length).toBe(23);
   expect(grown('word')).toBe(400);
   expect([m.water(pool),m.water(pool),m.water({})]).toEqual([10,0,10]);
   expect([m.cool(0),m.cool(.99),m.cool(1)]).toEqual([5,0,5]);

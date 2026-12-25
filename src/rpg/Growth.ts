@@ -5,7 +5,8 @@ import { saveStore } from './SaveStore';
  * What the tank adds. Every time Vex dies, Kaelen grows a new one from the jam jar, and one small thing
  * about it is better than before. It costs nothing but the life, so no dive is ever for nothing.
  */
-export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat' | 'ear' | 'dry' | 'drop' | 'word';
+export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat' | 'ear' | 'dry' | 'drop' | 'word'
+  | 'silk' | 'buckler' | 'sleight' | 'bubble';
 
 export interface Trait {
   id: TraitId;
@@ -13,33 +14,40 @@ export interface Trait {
   name: string;
   /** What one step of it gives, in the unit the text uses. */
   per: number;
-  text(total: number): string;
+  text(total: string): string;
   /** What Kaelen says about it. */
   note: string;
 }
 
-const pct = (n: number): string => decimals(Math.round(n * 10) / 10);
+export function traitChange(t: Trait, rank: number): string {
+  const value = (level: number) => decimals(Math.round(t.per * level * 10) / 10);
+  return t.text(rank ? `${value(rank)} → ${value(rank + 1)}` : value(1));
+}
 
 export const TRAITS: readonly Trait[] = [
   { id: 'hide', name: tr`Segare hinna`, per: 2, text: (n) => `+${n} max HP`, note: tr`Lite mindre soppa, lite mer gelé.` },
-  { id: 'bite', name: tr`Vassare skott`, per: 1.5, text: (n) => tr`+${pct(n)} % vapenskada`, note: tr`Du spottar hårdare än förut.` },
-  { id: 'legs', name: tr`Snabbare rull`, per: 1, text: (n) => tr`+${pct(n)} % fart`, note: tr`Rundare. Jag mätte.` },
-  { id: 'spring', name: tr`Mer spänst`, per: 0.6, text: (n) => tr`+${pct(n)} % hoppkraft`, note: tr`Du studsade ur skålen två gånger.` },
-  { id: 'nose', name: tr`Klibbiga fingrar`, per: 2, text: (n) => tr`+${pct(n)} % guld`, note: tr`Mynten fastnar nästan av sig själva.` },
+  { id: 'bite', name: tr`Vassare skott`, per: 1.5, text: (n) => tr`+${n} % vapenskada`, note: tr`Du spottar hårdare än förut.` },
+  { id: 'legs', name: tr`Snabbare rull`, per: 1, text: (n) => tr`+${n} % fart`, note: tr`Rundare. Jag mätte.` },
+  { id: 'spring', name: tr`Mer spänst`, per: 0.6, text: (n) => tr`+${n} % hoppkraft`, note: tr`Du studsade ur skålen två gånger.` },
+  { id: 'nose', name: tr`Klibbiga fingrar`, per: 2, text: (n) => tr`+${n} % guld`, note: tr`Mynten fastnar nästan av sig själva.` },
   { id: 'core', name: tr`Större kärna`, per: 3, text: (n) => `+${n} max plasma`, note: tr`Den lyser när du sover. Fint, faktiskt.` },
-  { id: 'brain', name: tr`Fler veck`, per: 2, text: (n) => `+${pct(n)} % XP`, note: tr`Var de sitter vet jag inte. Men de är fler.` },
-  { id: 'pull', name: tr`Starkare dragning`, per: 4, text: (n) => tr`+${pct(n)} % räckvidd för magneten`, note: tr`Håll dig borta från mina skruvmejslar.` },
-  { id: 'heavy', name: tr`Tyngre mage`, per: 3, text: (n) => tr`+${pct(n)} % stampskada`, note: tr`Det är inte fett. Det är täthet.` },
-  { id: 'nerve', art: 'jump_wall', name: tr`Kantnerv`, per: 4, text: (n) => tr`+${pct(n)} ms efter kanten`, note: tr`Benen är valfria.` },
-  { id: 'glue', art: 'rope_swing', name: tr`Seg tråd`, per: 60, text: (n) => tr`+${pct(n)} ms combotid`, note: tr`Dra ut på lidandet.` },
-  { id: 'cell', art: 'rel_plasmacore', name: tr`Bubbelcell`, per: 2, text: (n) => tr`+${pct(n)} % plasmaregen`, note: tr`Ladda ur ansvarsfullt.` },
-  { id: 'tooth', art: 'shot_crit', name: tr`Mjölktand`, per: 0.5, text: (n) => tr`+${pct(n)} % kritisk chans`, note: tr`Hittade den i någon annan.` },
-  { id: 'brake', art: 'core_airgyro', name: tr`Dödsryck`, per: 1, text: (n) => tr`+${pct(n)} % snabbare dashladdning`, note: tr`Reflexerna överlevde.` },
-  { id: 'heat', art: 'core_berserk', name: tr`Feberdröm`, per: 1, text: (n) => tr`+${pct(n)} % mer Overdrive`, note: tr`Helt normalt. För ett lik.` },
-  { id: 'ear', art: 'rel_cryocool', name: tr`Öronpropp`, per: .5, text: n => tr`−${pct(n)} värme vid perfekt landning · 1/s`, note: tr`Jag hör inte längre när knäna går av.` },
+  { id: 'brain', name: tr`Fler veck`, per: 2, text: (n) => `+${n} % XP`, note: tr`Var de sitter vet jag inte. Men de är fler.` },
+  { id: 'pull', name: tr`Starkare dragning`, per: 4, text: (n) => tr`+${n} % räckvidd för magneten`, note: tr`Håll dig borta från mina skruvmejslar.` },
+  { id: 'heavy', name: tr`Tyngre mage`, per: 3, text: (n) => tr`+${n} % stampskada`, note: tr`Det är inte fett. Det är täthet.` },
+  { id: 'nerve', art: 'jump_wall', name: tr`Kantnerv`, per: 4, text: (n) => tr`+${n} ms efter kanten`, note: tr`Benen är valfria.` },
+  { id: 'glue', art: 'rope_swing', name: tr`Seg tråd`, per: 60, text: (n) => tr`+${n} ms combotid`, note: tr`Dra ut på lidandet.` },
+  { id: 'cell', art: 'rel_plasmacore', name: tr`Bubbelcell`, per: 2, text: (n) => tr`+${n} % plasmaregen`, note: tr`Ladda ur ansvarsfullt.` },
+  { id: 'tooth', art: 'shot_crit', name: tr`Mjölktand`, per: 0.5, text: (n) => tr`+${n} % kritisk chans`, note: tr`Hittade den i någon annan.` },
+  { id: 'brake', art: 'core_airgyro', name: tr`Dödsryck`, per: 1, text: (n) => tr`+${n} % snabbare dashladdning`, note: tr`Reflexerna överlevde.` },
+  { id: 'heat', art: 'core_berserk', name: tr`Feberdröm`, per: 1, text: (n) => tr`+${n} % mer Overdrive`, note: tr`Helt normalt. För ett lik.` },
+  { id: 'ear', art: 'rel_cryocool', name: tr`Öronpropp`, per: .5, text: n => tr`−${n} värme vid perfekt landning · 1/s`, note: tr`Jag hör inte längre när knäna går av.` },
   { id: 'dry', art: 'rel_fluxcoil', name: tr`Torr bakom ögat`, per: 1, text: n => tr`+${n} plasma när du hoppar ur vatten · en gång per bassäng`, note: tr`Handduken bad om förflyttning.` },
   { id: 'drop', art: 'rel_bioheart', name: tr`Reservdroppe`, per: 2, text: n => tr`+${n} plasma efter sista möjliga salvan · en gång per dyk`, note: tr`Alltid en skvätt kvar i kinden.` },
   { id: 'word', art: 'rel_slimewhip', name: tr`Sista ordet`, per: 40, text: n => tr`+10 % stampskada om du stampar inom ${n} ms efter perfekt linsläpp`, note: tr`Säg det med hela kroppen.` },
+  { id: 'silk', name: tr`Tarmsnöre`, per: 3, text: n => tr`+${n} px räckvidd för rep och krok`, note: tr`Dra i tråden. Ignorera skriket.` },
+  { id: 'buckler', name: tr`Returplåt`, per: 2, text: n => tr`+${n} px pareringsradie`, note: tr`Reklamationer i överljudsfart.` },
+  { id: 'sleight', name: tr`Flådig fångst`, per: 3, text: n => tr`+${n} % skada på första salvan inom 0,65 s efter vapenfångst i luften`, note: tr`Fem fingrar. Fyra efter repetitionen.` },
+  { id: 'bubble', name: tr`Hjärnbubbla`, per: 12, text: n => tr`+${n} ms skydd efter perfekt huvudstuds`, note: tr`Nu levereras hjärnan separat.` },
 ];
 
 /** Steps there are of each. */
@@ -112,4 +120,14 @@ export function pinTrait(id?:TraitId) {
   g.favorite=id;
   g.skipped=0;
   saveStore.save();
+}
+
+/** Snapshot the tank once when the dive starts. Drills and competitive dives use base ranges. */
+export function stuntGrowth(active: boolean) {
+  return {
+    extraReach: active ? grown('silk') : 0,
+    parryBonus: active ? grown('buckler') : 0,
+    catchBonus: active ? grownShare('sleight') : 0,
+    flipGuard: active ? grown('bubble') / 1000 : 0,
+  };
 }

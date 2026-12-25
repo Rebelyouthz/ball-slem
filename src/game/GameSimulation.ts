@@ -1,5 +1,6 @@
+import { stuntGrowth } from '../rpg/Growth';
 import { perfectWindow } from './Swing';
-import { nearestIncoming, PARRY_COST } from './Parry';
+import { nearestIncoming, PARRY_COST, PARRY_RANGE } from './Parry';
 import { projectLedges } from '../race/Ledges';
 import { inSight } from '../race/Rivals';
 import { LooseEye } from './dive/LooseEye';
@@ -64,6 +65,11 @@ export class GameSimulation {
   rng = new SeededRNG();
   race: Sprint | null = null;
   isDailyRun = false;
+  tank = stuntGrowth(false);
+
+  get parryRadius(): number {
+    return PARRY_RANGE + this.tank.parryBonus;
+  }
 
   mail = '';
   chains = new Chains();
@@ -280,7 +286,7 @@ export class GameSimulation {
   get parryTarget(): Projectile | undefined {
     if (!this.projectiles.length || this.race || this.mode !== 'playing' || this.checkpointPhase === 'active_bridge'
         || this.player.hijackTimer > 0 || this.hasScrapVolley || this.parryCharge < 1) return;
-    return nearestIncoming(this.projectiles, this.player.x, this.player.y);
+    return nearestIncoming(this.projectiles, this.player.x, this.player.y, this.parryRadius);
   }
 
   beams: RailBeam[] = [];
@@ -326,6 +332,7 @@ export class GameSimulation {
     this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
     rpg.reset(daily);
+    this.tank = stuntGrowth(!daily && !this.race);
     fx.clearAll();
     resetSlime();
 

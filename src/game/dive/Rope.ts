@@ -30,12 +30,14 @@ const TAU = Math.PI * 2;
 /** Where the line would hold right now. One object, filled again every time. */
 export const aimPoint = { x: 0, y: 0, plat: null as Platform | null, found: false };
 
+const ropeReach = (sim: GameSimulation) => LINE_REACH * sim.stats.perks.reach + sim.tank.extraReach;
+
 /** Looks for the best thing to throw at: lanterns before ledges, and rather ahead than behind. */
 export function findAnchor(sim: GameSimulation): boolean {
   const p = sim.player;
   const push = input.moveX;
   const way = Math.abs(push) > 0.2 ? Math.sign(push) : Math.abs(p.vx) > 60 ? Math.sign(p.vx) : p.facing;
-  const reach = LINE_REACH * sim.stats.perks.reach;
+  const reach = ropeReach(sim);
   let best = Infinity;
   aimPoint.found = false;
   const box=sim.side?.scene && catchable(sim,sim.side);
@@ -73,7 +75,7 @@ const HOOK = { cone: 0.5, speed: 980, seconds: 0.6 } as const;
 function hookOn(sim: GameSimulation): boolean {
   const p = sim.player;
   if (!input.hasManualAim) return false;
-  const reach = LINE_REACH * sim.stats.perks.reach;
+  const reach = ropeReach(sim);
   const aim = Math.atan2(input.aimY, input.aimX);
   let best: Enemy | null = null;
   let least: number = HOOK.cone;

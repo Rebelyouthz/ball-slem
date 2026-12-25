@@ -268,3 +268,7 @@ The stunt book lets you track one optional goal. The profile stores it across se
 ## Stunt mutations
 
 Forty mutations now enter the draft. Kickback, Skull Punch, Sling Slug and Blood Refund have painted illustrations and scaling stats. The chosen tier survives checkpoint saves. Tested repeated targets, daily isolation, missed releases, a three-shot parry, cooldown limits and checkpoint recovery. Checked the English card layouts at 393×852, 852×393 and 1280×720.
+
+## Permanent stunt traits
+
+Added four illustrated traits with ten ranks each. Growth cards show the offered rank and compare current and next values in the same line. The four bonuses are fixed when a regular dive starts and excluded from daily and competitive dives. Verified the rope preview against the throw, the parry cue against reflection, catch damage against a second volley, and perfect flip protection against ordinary bounces and longer immunity.

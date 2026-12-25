@@ -1,3 +1,4 @@
+import { findAnchor, throwRope } from '../src/game/dive/Rope';
 import { jump } from '../src/game/dive/Player';
 import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
 import { updateProjectilesAndPickups } from '../src/game/dive/Projectiles';
@@ -371,4 +372,67 @@ it('saves Kickback until Dash is cooling down and resets the benefit on landing'
   expect(kick()).toBeCloseTo(.25);
   sim.tricks.endFlight();
   expect(kick()).toBe(0);
+});
+
+it('matches Gut String previews to physical anchors and resets for the daily shaft', () => {
+  saveStore.data.growth.ranks = { silk: 10, bubble: 10, sleight: 10, buckler: 10 };
+  const setup = () => {
+    Object.assign(sim.player, { x: 320, y: 570, onGround: false });
+    sim.platforms = [];
+    sim.lanterns = [{ ax: 320, ay: 180, len: 30, angle: 0, angVel: 0, color: '#ffc' }];
+  };
+  setup();
+  expect(findAnchor(sim)).toBe(false);
+  sim.startRun('longer');
+  setup();
+  expect(findAnchor(sim)).toBe(true);
+  throwRope(sim, sim.stats);
+  expect(sim.player.lineLength).toBe(360);
+  sim.startRun(undefined, true);
+  setup();
+  expect(findAnchor(sim)).toBe(false);
+  expect(Object.values(sim.tank)).toEqual([0, 0, 0, 0]);
+});
+
+it('extends both the visible cue and the actual reflection by the same radius', () => {
+  saveStore.data.growth.ranks.buckler = 10;
+  sim.startRun('guard');
+  sim.checkpointPhase = 'none';
+  sim.mode = 'playing';
+  rpg.plasma = 60;
+  const { x, y } = sim.player;
+  const shots = sim.projectiles = [184, 185].map(d => ({ x: x + d, y, vx: -330, vy: 0, r: 5, dmg: 2,
+    color: '#ff0000', life: 1, kind: 'pellet' as const, fromPlayer: false, bounces: 0 }));
+  expect(sim.parryTarget).toBe(shots[0]);
+  parry(sim, sim.stats);
+  expect(shots.map(s => s.fromPlayer)).toEqual([true, false]);
+  expect(sim.parryTarget).toBeUndefined();
+});
+
+it('boosts only the first paid volley after a midair gun catch', () => {
+  saveStore.data.growth.ranks.sleight = 10;
+  sim.startRun('catch');
+  sim.checkpointPhase = 'none';
+  sim.stats.sw.critChance = 0;
+  juggle();
+  const shot = () => {
+    sim.projectiles.length = 0;
+    fireEquippedCyberWeapon(sim, sim.stats);
+    return sim.projectiles[0].dmg;
+  };
+  const first = shot();
+  expect(first).toBeCloseTo(shot() * 1.3);
+});
+
+it('extends a perfect bounce guard without shortening unrelated invulnerability', () => {
+  saveStore.data.growth.ranks.bubble = 10;
+  sim.startRun('bubble');
+  const bounce = (jumpBuffer: number, invulnTimer = 0) => {
+    Object.assign(sim.player, { jumpBuffer, invulnTimer });
+    headBounce(sim, sim.stats, { x: 320, y: 460, r: 20, spring: 1 });
+    return sim.player.invulnTimer;
+  };
+  expect(bounce(0)).toBeCloseTo(.25);
+  expect(bounce(sim.stats.timedWindow)).toBeCloseTo(.37);
+  expect(bounce(sim.stats.timedWindow, 1)).toBe(1);
 });
