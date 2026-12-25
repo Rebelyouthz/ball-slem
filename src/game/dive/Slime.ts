@@ -6,6 +6,7 @@ import { softSlime } from '../../physics/SoftBodySlime';
 import { vexGel } from '../../rpg/Looks';
 import type { Platform } from '../../world/Entities';
 import { SLIME } from '../../world/Foes';
+import { drainWall, type WallDrip } from '../../world/WallFilm';
 import { borrowSheet, returnSheet } from '../../world/SlimeSheet';
 import type { GameSimulation } from '../GameSimulation';
 import { addSurfaceDecal, addWallDecal } from './Decals';
@@ -148,7 +149,12 @@ export function wallSplash(sim: GameSimulation, side: number, hard: number): voi
   const p = sim.player;
   const x = side < 0 ? SHAFT_L + 3 : SHAFT_R - 3;
   addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, gelColor(), 18 + hard * 30);
-  for (const up of [-1, 1]) burst(x, p.y + up * p.r * 0.7, up * PI * 0.5 + side * -up * 0.35, 0.9, 3 + Math.round(hard * 5), 130 + hard * 190, 2.4 + hard * 1.6);
+  const carry = Math.max(-180, Math.min(180, p.vy * .32));
+  for (const up of [-1, 1]) {
+    const a = up * (PI * .5 + side * .57);
+    burst(x, p.y + up * p.r * .7, a, .9, 3 + Math.round(hard * 5),
+      130 + hard * 190, 2.4 + hard * 1.6, 0, carry);
+  }
 }
 
 /** In every direction at once: hurt, or pushing off thin air. */
@@ -398,19 +404,17 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
     BRIDGE_DECK.sheet.step(dt, 0, drip);
     if (sim.checkpointPhase === 'none' || sim.checkpointPhase === 'retracting') dropDeck();
   }
-  for (const w of sim.wallDecals) {
-    if (w.run <= 0) continue;
-    const step = Math.min(w.run, (3 + w.run * 0.8) * dt);
-    w.run -= step;
-    w.h += step;
-    w.y += step / 2;
-    // Send one last bead back into the shaft.
-    if (w.run === 0 && w.h > 40 && w.color === gelColor()) {
-      const left = w.side === 'L';
-      slime.spawn(left ? SHAFT_L + 6 : SHAFT_R - 6, w.y + w.h / 2, (left ? 1 : -1) * (18 + 42 * w.grain), 48, 3.2);
-    }
+  if (sim.wallDecals.length) {
+    const color = gelColor();
+    for (const w of sim.wallDecals) if (w.color === color) drainWall(w, dt, wallDrip);
   }
 }
+
+const wallDrip: WallDrip = (side, out, y, vx, vy, r) => {
+  const edge = side === 'L' ? SHAFT_L : SHAFT_R, dir = side === 'L' ? 1 : -1;
+  const head = slime.spawn(edge + dir * out, y, dir * vx, vy, r);
+  slime.spawn(edge + dir * (out - 2), y - r, dir * vx * .5, vy * .65, r * .42, head);
+};
 
 /** The hatch opens and what lay on it falls. */
 function dropDeck(): void {

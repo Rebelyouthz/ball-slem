@@ -1,3 +1,5 @@
+import { tipOut, tipDown, tipRadius, type WallSpot } from '../../world/WallFilm';
+export type { WallSpot } from '../../world/WallFilm';
 import type { DecalSpot } from '../../world/Entities';
 import type { SlimeSheet } from '../../world/SlimeSheet';
 import { rgbOf } from '../GlowSprites';
@@ -273,28 +275,32 @@ function shine(path: Path2D, sheet: SlimeSheet): void {
   }
 }
 
-export interface WallSpot {
-  side: 'L' | 'R';
-  y: number;
-  h: number;
-  /** How much further down it still has to run. */
-  run: number;
-  /** 0..1, what makes this one look unlike the next. */
-  grain: number;
-  color: string;
-}
-
 /** `except`: a colour the liquid layer already shows. */
 export function drawSmears(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[], left: number, right: number, except = ''): void {
   for (const s of spots) {
     if (s.color === except) continue;
     const g = goo(s.color);
+    const dir = s.side === 'L' ? 1 : -1;
+    const edge = dir === 1 ? left + 3 : right - 3;
     if (s.side === 'L') ctx.drawImage(g.smear, left - 1, s.y - s.h / 2, SMEAR_W, s.h);
     else {
       ctx.save();
       ctx.translate(right + 1, s.y - s.h / 2);
       ctx.scale(-1, 1);
       ctx.drawImage(g.smear, 0, 0, SMEAR_W, s.h);
+      ctx.restore();
+    }
+    if (s.bead > .02) {
+      const x = edge + dir * tipOut(s), y = tipDown(s);
+      ctx.save();
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      limb(ctx, edge, s.y + s.h / 2 - 11, 3.6, x, y, tipRadius(s), 2.8 - s.bead * 2, -dir);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.82)';
+      ctx.beginPath();
+      ctx.arc(x - 1, y - 1.3, .95, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }

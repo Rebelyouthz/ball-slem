@@ -26,18 +26,19 @@ export function addSurfaceDecal(plat: Pick<Platform, 'x' | 'w' | 'spots'>, wx: n
 }
 
 export function addWallDecal(sim: GameSimulation, side: 'L' | 'R', y: number, color: string, run = 0): void {
-  const last = sim.wallDecals[sim.wallDecals.length - 1];
-  // Sliding along the wall draws one long smear out of the latest one.
-  if (last && last.side === side && last.color === color && Math.abs(last.y - y) < last.h / 2 + 6) {
+  // A stray splash on the other wall must not cut a sliding trail in two.
+  for (let i = sim.wallDecals.length - 1; i >= 0; i--) {
+    const last = sim.wallDecals[i];
+    if (last.side !== side || last.color !== color || Math.abs(last.y - y) >= last.h / 2 + 6) continue;
     const top = Math.min(last.y - last.h / 2, y - 9);
     const bottom = Math.max(last.y + last.h / 2, y + 9);
-    if (bottom - top < 64) {
+    if (bottom - top < 64 || bottom - top <= last.h + 1e-6) {
       last.y = (top + bottom) / 2;
       last.h = bottom - top;
       last.run = Math.max(last.run, run);
       return;
     }
   }
-  if (sim.wallDecals.length > 60) sim.wallDecals.shift();
-  sim.wallDecals.push({ side, y, h: 20 + Math.random() * 16, run: run * (0.5 + Math.random()), grain: Math.random(), color });
+  if (sim.wallDecals.length >= 60) sim.wallDecals.shift();
+  sim.wallDecals.push({ side, y, h: 20 + Math.random() * 16, run: run * (0.5 + Math.random()), grain: Math.random(), bead: 0, color });
 }

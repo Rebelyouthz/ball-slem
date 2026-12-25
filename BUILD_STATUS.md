@@ -494,3 +494,7 @@ The pool at Vex's feet matches the slope. Hanging beads swing on rail accelerati
 ## Balance and skid
 
 Two more full-body recoveries use the existing stance and face rigs. Vex leans downhill on a sloped landing, or lags the deck on a fast rail catch. Six expression sequences play through the impact, overcorrection and recovery. Jump and dash interrupt the pose. Existing graded falls and rolls keep priority. Checked both directions, a slow rail, interruption and every pose curve.
+
+## Wall runoff
+
+Wall impacts fan into the shaft and carry Vex's vertical momentum. Sliding can feed an existing trail even when the opposite wall is splashed. A wet tip grows, narrows and sheds linked drops from the same position in both renderers. Tests cover mirrored spray, the 60-trail limit, fixed roots, finite runoff and matched release positions and speeds at 30, 60 and 120 Hz.

@@ -4,7 +4,8 @@ import { JellyBody, RING } from '../../physics/JellyBody';
 import type { SlimeSheet } from '../../world/SlimeSheet';
 import { drop, limb } from '../vex/ooze';
 import { GOO_SCALE } from './GooPass';
-import { sheetPath, WallSpot } from './Stains';
+import { tipOut, tipDown, tipRadius, type WallSpot } from '../../world/WallFilm';
+import { sheetPath } from './Stains';
 
 /** The blur eats a little of every edge, so shapes are drawn this much bigger. */
 const GROW = 1.7;
@@ -123,14 +124,15 @@ export class GooField {
       const x = s.side === 'L' ? left : right;
       const out = s.side === 'L' ? 1 : -1;
       const top = s.y - s.h / 2;
-      const foot = s.y + s.h / 2;
       const g = s.grain;
       const fat = min(9, 3.4 + s.h * 0.07);
       // Hit the edge of the wall and burst over its face, then three runs of different lengths.
       drop(ctx, x - out * fat * 0.5, top + fat * 1.5, fat * (1 + g * 0.35), 0, 90);
       drop(ctx, x - out * fat * 1.7, top + fat * (0.7 + g), fat * 0.52, 0, 60);
       drop(ctx, x - out * fat * (0.7 + g), top - fat * 0.3, fat * 0.34, 0, 0);
-      limb(ctx, x, top + fat, fat * 0.9, x + out * 1.6, foot, 3.3 + g * 1.4, 2.5, out, 0);
+      const edge = x + out * 3;
+      limb(ctx, x, top + fat, fat * .9, edge + out * tipOut(s), tipDown(s),
+        tipRadius(s), 3.1 - 2.3 * s.bead, -out * s.bead, 0);
       limb(ctx, x - out * 7, top + fat * 1.6, 3.6, x - out * (7.5 + g * 3), top + s.h * (0.5 + g * 0.3), 2.8, 1.7);
       if (s.h > 30) limb(ctx, x - out * 13, top + fat * 1.8, 2.8, x - out * 13.5, top + s.h * (0.72 - g * 0.3), 2.4, 1.3);
     }
