@@ -1,3 +1,5 @@
+import { nextFilm, scripts, requestFilm } from '../../../rpg/Nova';
+import { filmPortrait } from '../../Portraits';
 import { day, goals, swapGoal } from '../../../rpg/Profile';
 import { answer, canAnswer, chosen, letters } from '../../../rpg/Letters';
 import { tr } from '../../../i18n';
@@ -93,6 +95,19 @@ export class QuestsView extends LabView {
         </div></article>`).join('')}</div></section>`;
   }
 
+  private studio() {
+    const next=nextFilm();
+    const films=saveStore.data.story.cinema?.films;
+    return `<div class="nova-studio"><b>${tr`Novas filmstudio`}</b>
+      ${next!==undefined?`<p>${tr`Hitta den lila dörren i ett vanligt dyk.`} ${next===0?tr`Följ bågen och studsa på ballongen.`:tr`Svinga över pendeln och landa på nödstoppet.`}</p>`:''}
+      ${([0,1] as const).map(route=>{
+        const reel=films?.[route];
+        return `${reel?`<div class="nova-reel" data-route="${route}">${reel.poses.map((_,i)=>`<img src="${filmPortrait(reel,i)}" alt="">`).join('')}</div>
+          <p>${reel.miss?tr`Vi klipper bort skriket. Mitt, alltså.`:route===0?tr`Nu ser det ut som att du kan flyga.`:reel.perfect?tr`Snyggt! Kameran var vänd åt fel håll.`:tr`Tagning klar!`}</p>`:''}
+          <button class="btn" data-act="film" data-nav="film-${route}" data-arg="${route}" ${next===route?'disabled':''}>${next===route?tr`Nästa scen`:reel?tr`Spela igen`:tr`Välj scen`} · ${scripts[route]}</button>`;
+      }).join('')}</div>`;
+  }
+
   private letters() {
     const list=TALES.filter(t=>canAnswer(t.id));
     if (!list.length) return '';
@@ -105,12 +120,18 @@ export class QuestsView extends LabView {
           <p>${path?.complete ? path.reply : letter.ask}</p>
           ${path ? `<b style="color:${who.color}">${path.label} · ${path.complete?tr`Färdigt`:path.progress+'/'+path.target}</b>
             ${path.complete?'':`<p>${path.goal}</p>${meter(path.progress/path.target)}`}` : ''}
+          ${q.id==='tale_twins' && path?this.studio():''}
           ${path?.complete?'':letter.options.map((o,i)=>path?.pick===i?'':`<button class="btn" data-act="letter" data-nav="letter-${q.id}-${i}" data-arg="${q.id}.${i}">${path?tr`Byt väg`:tr`Svara`} · ${o.label}</button>`).join('')}
         </div></article>`;
       }).join('')}</div></section>`;
   }
 
   act(act: string, arg: string): void {
+    if (act==='film') {
+      requestFilm(arg==='1'?1:0);
+      this.refresh();
+      return;
+    }
     if (act==='swap' && swapGoal(Number(arg))) { this.refresh(); return; }
     if (act==='letter') {
       const [id,pick]=arg.split('.');

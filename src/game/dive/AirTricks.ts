@@ -1,3 +1,4 @@
+import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -66,6 +67,7 @@ function show(sim: GameSimulation, res: TrickResult): void {
   const p = sim.player;
   const { trick: move } = res;
   const n = sim.tricks.air.count;
+  post(sim,'trick');
   saveStore.recordTrick(move.id);
   sfx.playTrick(Math.min(3, move.tier + (n > 2 ? 1 : 0)) as 0 | 1 | 2 | 3, false, p.x);
   fx.spawnText(p.x, p.y + 52, n > 1 ? `${move.name} +${n - 1}` : move.name, TIER_COLORS[move.tier], 14 + move.tier * 2);

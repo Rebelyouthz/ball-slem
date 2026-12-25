@@ -233,6 +233,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   if (perfect) {
     sim.chains.throwBlade(sim);
     sim.gear.stunt(sim,'rope');
+    if (sim.side?.take && !sim.side.take.done) sim.side.take.perfect=true;
     post(sim, 'rope');
   }
   if (perfect && rpg.hasSkill('k6')) p.dashCdTimer = 0;

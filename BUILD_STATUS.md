@@ -52,3 +52,7 @@ Tjänsten lagrar ett pseudonymt spelar-ID, genererat visningsnamn, veckonummer, 
 I Arkivet under Troféer låser var fjärde profilnivå upp en ny pose. Tryck på porträttet för att byta. Gamla djuprekord ger direkt namnbricka vid 4 500 m, avtagbar hjälm vid 5 000 m, simmande tand vid 6 000 m och fyr över hissen vid 7 500 m. Djupjakten har en egen rekordlista.
 
 I Inställningar under Styrning går det att ändra tumrörelsens längd, stänga av svephopp och justera spakarnas dödzon. Standardvärdena är 100 %, på och 17 %.
+
+## Novas filmstudio
+
+Svara på Två kapslar i Brev från Randen och gå genom den lila dörren i ett vanligt dyk. Huvuduppdraget har förtur. Studsa på ballongen eller ta linan förbi pendeln och landa på stoppknappen. Även en miss ger en film. Under Uppdrag går det att spela om och byta scen. Arkivet visar Stuntdubbel när båda är filmade. Tre poser återskapas från sparad art, färg och utfall. Ingen video laddas upp.

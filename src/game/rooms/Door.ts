@@ -23,6 +23,7 @@ export interface Door {
   /** What the story needs from in there. */
   item: string | null;
   /** The part of the story it belongs to. */
+  film?: import('../../rpg/Nova').Route;
   step?: StoryStep;
   /** What is in there. Left open, it is something new every time. */
   beats?: readonly Beat[];

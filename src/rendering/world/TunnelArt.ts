@@ -1,3 +1,4 @@
+import { balloon, ledges, pendulum, stop } from '../../game/side/Nova';
 import { H, SHAFT_L, SHAFT_R, UPRIGHT, W, ZONES } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import { type Door, doorX } from '../../game/rooms/Door';
@@ -74,7 +75,68 @@ export class TunnelArt {
     for (const pit of t.pits) if (pit.x < W + 60) this.pit(ctx, t, pit, time);
     this.roof(ctx, t, zone);
     this.ground(ctx, t, zone);
+    if (t.take) this.film(ctx,t,sim.time);
     this.ending(ctx, t, zone, sim.player.x, time);
+  }
+
+  private film(ctx:Ctx,t:Tunnel,time:number) {
+    const take=t.take!;
+    ctx.save();
+    ctx.translate(-t.gone,t.floor);
+    const purple='#ec9fff';
+    const orb=(x:number,y:number,r:number,c:string)=>{
+      drawGlow(ctx,c,x,y,r*1.65,.45);
+      const gel=ctx.createRadialGradient(x-r*.36,y-r*.41,0,x,y,r);
+      gel.addColorStop(0,'#ffffff'); gel.addColorStop(.26,c); gel.addColorStop(1,'#441353');
+      ctx.fillStyle=gel;
+      ctx.strokeStyle=c; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    };
+    if (t.door.film===0) {
+      ctx.lineWidth=4; ctx.strokeStyle='#8cdad9';
+      ctx.beginPath();
+      for (let x=380;x<1150;x+=32) {
+        ctx.moveTo(x,0);ctx.lineTo(x+16,-13);ctx.lineTo(x+32,0);
+      }
+      ctx.stroke();
+      ctx.strokeStyle=purple; ctx.lineWidth=3.5; ctx.setLineDash([6,10]);ctx.lineDashOffset=-time*47;
+      ctx.beginPath(); ctx.moveTo(282,-30);
+      for(const [x,h] of ledges) ctx.quadraticCurveTo(x-38,-h-144,x+68,-h-26);
+      ctx.quadraticCurveTo(1000,-301,balloon,-154); ctx.stroke(); ctx.setLineDash([]);
+      if(!take.done){
+        ctx.beginPath();ctx.moveTo(balloon,-75);ctx.quadraticCurveTo(balloon+20,-35,balloon,0);ctx.stroke();
+        orb(balloon,-106,42,purple);
+      }
+    } else {
+      const bob=pendulum(time);
+      ctx.strokeStyle='#ddc0ff';ctx.lineWidth=6;
+      ctx.beginPath();ctx.moveTo(820,-330);ctx.lineTo(bob.x,bob.y-330);ctx.stroke();
+      orb(bob.x,bob.y-330,39,'#ff577d');
+      ctx.fillStyle='#280c32';ctx.font='bold 34px sans-serif';ctx.textAlign='center';
+      ctx.fillText('× ×',bob.x,bob.y-320);
+      ctx.fillStyle='#3a2640';ctx.fillRect(stop-66,-9,132,9);
+      const color=take.done?'#88ffd2':'#ff436c';
+      drawGlow(ctx,color,stop,-22,97,.6);
+      ctx.fillStyle=color;
+      ctx.beginPath();ctx.roundRect(stop-52,take.done?-11:-28,104,24,9);ctx.fill();
+      if(!take.done){
+        ctx.fillStyle='#ffffff';ctx.font='bold 23px sans-serif';ctx.textAlign='center';
+        ctx.fillText('STOP',stop,-8);
+      }
+    }
+    this.guest?.(ctx,'nova',1540,0,false,time,true);
+    ctx.translate(1440,-68);
+    ctx.strokeStyle='#8495b5';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(-29,68);ctx.lineTo(0,0);ctx.lineTo(29,68);ctx.stroke();
+    ctx.fillStyle='#2c1a42';ctx.strokeStyle=purple;ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(-26,-21,52,36,6);ctx.fill();ctx.stroke();
+    orb(-25,-4,11,'#51eef8');orb(13,-11,5,take.done?'#65ffa6':'#ff5470');
+    if(take.miss) {
+      const y=-24+Math.sin(time*4)*6;
+      orb(52,y,11,'#fef9dd');
+      ctx.fillStyle='#153535'; ctx.beginPath(); ctx.arc(48,y,5,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
   }
 
   // ---------------------------------------------------------------- Behind
@@ -548,7 +610,7 @@ export class TunnelArt {
       if (y < -40 || y > H + 220) continue;
       const x = doorX(d);
       const gold = !!d.item && !d.used;
-      const col = gold ? '#ffd97a' : '#ffb35c';
+      const col = d.film!==undefined ? '#d790ff' : gold ? '#ffd97a' : '#ffb35c';
       drawGlow(ctx, '#000000', x, y + 2, 80, 0.8, 10);
       drawGlow(ctx, col, x, y - 66, gold ? 150 : 110, d.used ? 0.12 : 0.34 + 0.1 * sin(time * 3));
       drawStanding(ctx, 'sd_door', DOOR * 0.86, x, y + 3);
@@ -588,7 +650,7 @@ export class TunnelArt {
       ctx.lineWidth = 6;
       ctx.strokeStyle = 'rgba(4,8,11,0.9)';
       ctx.strokeText(d.name, tx, y - DOOR * 0.86 - 10 + bob);
-      ctx.fillStyle = gold ? '#ffe7ad' : '#ffd9a8';
+      ctx.fillStyle = d.film!==undefined ? '#efc3ff' : gold ? '#ffe7ad' : '#ffd9a8';
       ctx.fillText(d.name, tx, y - DOOR * 0.86 - 10 + bob);
     }
   }

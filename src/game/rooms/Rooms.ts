@@ -1,3 +1,4 @@
+import { nextFilm, scripts } from '../../rpg/Nova';
 import { DEPTH_LINE, zoneAt, ZONES } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -64,14 +65,25 @@ export function buildRoom(sim: GameSimulation, y: number): number | null {
     return buildWaterfall(sim, rng, y, depth, saveStore.data.difficulty || 'standard');
   }
   if (!rooms.bag.length) rooms.bag = shuffled(sim);
-  const kind = step ? 'door' : rooms.bag[0];
+  const film = !step && !sim.isDailyRun && !sim.race && !rooms.doors.some(d=>d.film!==undefined)
+    ? nextFilm() : undefined;
+  const kind = step || film!==undefined ? 'door' : rooms.bag[0];
   const stop = stopAhead(sim);
   // The stop is measured where Vex is, but it clears everything below the screen.
   if (stop - depth < LENGTH[kind] + 14 && stop > sim.depth) return null;
   if (step) sim.storyAt = depth + AGAIN;
-  else rooms.bag.shift();
+  else if (film===undefined) rooms.bag.shift();
   rooms.nextAt = depth + LENGTH[kind] + rng.range(34, 60);
   const diff = saveStore.data.difficulty || 'standard';
+  if (film!==undefined) {
+    const bottom=buildDoor(sim,rng,y,depth,diff);
+    const door=rooms.doors[rooms.doors.length-1];
+    door.name='Nova · '+scripts[film];
+    door.film=film;
+    door.beats=[];
+    radio('nova',tr`Följ den lila skylten. Ta med så många ögon du har kvar.`);
+    return bottom;
+  }
   return step ? buildDoor(sim, rng, y, depth, diff, step) : BUILD[kind](sim, rng, y, depth, diff);
 }
 

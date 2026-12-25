@@ -1,3 +1,4 @@
+import type { Reel } from '../rpg/Nova';
 import type { Mood } from '../rendering/vex/Face';
 import { SlimeActor } from '../rendering/SlimeActor';
 import { drawWeapon } from '../rendering/SlimeGear';
@@ -98,6 +99,10 @@ function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE
   const url = c.toDataURL();
   cache.set(key, url);
   return url;
+}
+
+export function filmPortrait(reel:Reel, i:number) {
+  return drawVex(`nova:${reel.species}:${reel.skin}:${reel.poses[i]}`,reel.species,reel.skin,SIZE,reel.poses[i]);
 }
 
 export function profilePortrait(mood:Mood, helmet:boolean) {

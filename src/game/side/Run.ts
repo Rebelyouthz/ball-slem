@@ -1,3 +1,4 @@
+import { playTake } from './Nova';
 import { sfx } from '../../audio/AudioEngine';
 import { H, openWalls, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -239,6 +240,7 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
     p.vx = Math.min(0, -p.vx * 0.32);
   }
 
+  if (t.take) playTake(sim,t);
   updatePrize(sim, t, dt);
   // Nobody runs out in the middle of being thanked.
   const z = t.prize;

@@ -332,3 +332,8 @@
 .quest.letter {grid-template-columns: 3.2rem minmax(0,1fr);align-items:start}
 .letter > .art {width:3.2rem;height:3.2rem}
 .letter .btn {white-space:normal;width:100%;margin-top:.45rem;min-height:2.65rem;line-height:1.15;padding:.45rem}
+.nova-studio {border-top:1px solid #aa81ce80;padding-top:.7rem;margin:.75rem 0;color:#e3baff}
+.nova-reel {display:flex;gap:3px;background:#070713;border-block:4px dashed #75699b;margin-top:.7rem;padding:.3rem 0}
+.nova-reel img {width:calc((100% - 6px)/3);min-width:0;background:radial-gradient(ellipse at 60% 75%,#654a93,#192246)}
+.nova-reel[data-route="0"] img:nth-child(3){transform:rotate(180deg)}
+.nova-reel img:nth-child(2){transform:scaleX(-1)}
