@@ -126,3 +126,44 @@ for (const pick of [0,1] as const) it('keeps the parcel after a reload and deliv
   expect(saveStore.data.story.stage?.parcel).toBeUndefined();
   expect(saveStore.data.story.stage?.delivered).toBe(pick);
 });
+
+it('throws one boot away from the last landing even if the player doubles back',()=>{
+  const t=enter('tale_echo');
+  const p=sim.player;
+  for(const at of [808,426]) {
+    slide(sim,t,at-280-t.gone);
+    Object.assign(p,{x:300,y:t.floor-p.r,onGround:false});
+    playScene(sim,t,.03);
+    p.onGround=true;
+    playScene(sim,t,.03);
+  }
+  expect(t.scene?.echo).toEqual({x:426,dir:-1});
+  const result=t.scene?.finishedAt;
+  slide(sim,t,60);
+  playScene(sim,t,1.4);
+  expect(t.scene?.finishedAt).toBe(result);
+  expect(t.scene?.echo).toEqual({x:426,dir:-1});
+  expect(chosen('tale_echo')?.complete).toBe(true);
+});
+
+it('tucks Vex in at the actual nap spot and leaves the quilt behind on jump',()=>{
+  const t=enter('tale_echo',1);
+  const p=sim.player;
+  slide(sim,t,300);
+  Object.assign(p,{x:430,y:t.floor-p.r,onGround:true,vx:0});
+  playScene(sim,t,1.7);
+  expect(t.scene?.echo?.x).toBe(730);
+  slide(sim,t,75);
+  p.x=355;
+  playScene(sim,t,.1);
+  expect(t.scene?.echo?.left).toBeUndefined();
+  p.mood=null;
+  playScene(sim,t,2);
+  expect(p.mood).toBe('doze');
+  p.onGround=false;playScene(sim,t,.1);
+  expect(p.mood).toBe('wow');
+  const left=t.scene?.echo?.left;
+  expect(left).toBe(t.scene?.clock);
+  p.onGround=true;playScene(sim,t,2);
+  expect(t.scene?.echo?.left).toBe(left);
+});

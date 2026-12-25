@@ -538,3 +538,7 @@ All seven building sites use a suspended beam, rotating pulley and a pair of sli
 ## Eviction
 
 A kill during the stun caused by Noise Complaint packs the enemy in a suitcase with kicking boots and eyes on springs. The case snaps in sync with the clasp sound. The score floats to the side. Ordinary flips do not qualify. Dead Letter and Air Mail retain priority on lethal reflections. Verified single payout and unchanged death duration. The quarter-speed clip uses a staged hit in the game renderer.
+
+## Radio echo
+
+The two ice tunnel replies have separate animated endings. A laced boot with a blinking passenger bursts out of the last plate, clears the ice and bounces. Playing dead earns Vex a pillow and a breathing quilt. The covers slide off when he leaves. The keepsake by the mast matches the reply. Tested both branches, reverse landings, scrolling, staying asleep and waking up on jump.

@@ -1,3 +1,4 @@
+import { paintQuilt } from './world/EchoArt';
 import { drawUrn } from './Urn';
 import { drawBill } from './Bill';
 import { exitCue } from './Delivery';
@@ -290,6 +291,7 @@ export class WorldRenderer {
       this.platforms.front(ctx, pl, t);
       if (dx) ctx.translate(-dx, 0);
     }
+    if (side?.scene?.echo && side.scene.pick) paintQuilt(ctx, side.scene, side.gone, side.floor);
     if (side) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
     this.hints.landing(ctx, sim, wx, wy);

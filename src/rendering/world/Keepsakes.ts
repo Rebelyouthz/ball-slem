@@ -1,3 +1,4 @@
+import { echoBoot } from './EchoArt';
 import { specimenJar } from './Specimen';
 import { specimenFace } from '../../game/home/Window';
 import { paintFestival } from './FestivalArt';
@@ -79,11 +80,15 @@ export function keepsakes(c:Ctx,sim:GameSimulation,h:Home,t:number) {
     c.save();c.translate(h.left+2366,floor-174);c.rotate(Math.sin(2*t)*.16);
     c.fillStyle='#a47651';c.fillRect(-1,0,2,35);
     if (echo.pick) {
-      c.fillStyle='#926dd9';c.fillRect(-22,35,44,55);c.fillStyle='#f0daff';
-      for(let j=40;j<90;j+=13)c.fillRect(-22,j,44,3);
+      c.fillStyle='#926dd9';c.strokeStyle='#482169';c.lineWidth=3;
+      c.beginPath();c.roundRect(-22,35,44,55,5);c.fill();c.stroke();c.clip();
+      c.strokeStyle='#f0daff';c.lineWidth=1.5;c.beginPath();
+      for(let j=-80;j<=80;j+=15) {
+        c.moveTo(j,35);c.lineTo(j+48,90);c.moveTo(j,35);c.lineTo(j-48,90);
+      }
+      c.stroke();c.fillStyle='#fff4d8';c.fillRect(-22,35,44,6);
     } else {
-      c.fillStyle='#99542a';c.fillRect(-10,35,22,29);c.fillRect(-10,59,38,13);
-      c.fillStyle='#33222e';c.fillRect(-10,70,38,5);c.fillStyle='#ffbd48';c.fillRect(-11,34,24,5);
+      c.translate(5,76);c.scale(.75,.75);echoBoot(c,t);
     }
     c.restore();
   }

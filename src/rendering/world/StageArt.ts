@@ -1,3 +1,4 @@
+import { paintEcho } from './EchoArt';
 import { shipping } from '../../game/side/Freight';
 import { paintFreight } from './FreightArt';
 import type { GameSimulation } from '../../game/GameSimulation';
@@ -63,28 +64,15 @@ function plates(c:Pen,s:SceneRun,offset:number) {
     c.fillStyle='#092033';c.beginPath();c.roundRect(-w-5,-7,w*2+10,23,7);c.fill();
     line(c,color,6,[-w,-3,w,-3]);
     for(let k=-2;k<=2;k++)line(c,color,2,[k*w*.36-6,9,k*w*.36+6,9]);
-    if(nap){
-      caption(c,on?'Z z z':tr`Stå stilla`,-114+sin(3*s.clock)*3,color);
+    if(nap && !on){
+      caption(c,tr`Stå stilla`,-114+sin(3*s.clock)*3,color);
       c.fillStyle='#131b36';c.fillRect(-78,-89,156,9);
       c.fillStyle=color;c.fillRect(-78,-89,156*Math.min(1,s.still/1.6),9);
     } else if(!on) {
       const y=-80+sin(s.clock*4)*6;
       line(c,'#112535',14,[-17,y,0,y+14,17,y]);
       line(c,color,7,[-17,y,0,y+14,17,y]);
-    } else if (ice) caption(c,'✓',-60,color,34);
-    if (s.done && ice) {
-      // The ice spits out a boot or tucks Vex in.
-      const k=Math.min(1,(s.clock-s.finishedAt)/.9);
-      if (nap) {
-        c.fillStyle='#885abd';c.beginPath();c.roundRect(-123,0,246,-22*k,8);c.fill();
-        line(c,'#eeccff',5,[-114,-19*k,114,-19*k]);
-      } else if (s.hits.at(-1)===i) {
-        c.translate(64*k,-15-151*4*k*(1-k));
-        c.rotate(k*PI*2);
-        c.fillStyle='#ac592a';c.beginPath();c.roundRect(-17,-44,27,42,4);c.roundRect(-17,-18,48,21,6);c.fill();
-        line(c,'#ffb444',6,[-17,-42,10,-42]);line(c,'#241427',5,[-18,2,31,2]);
-      }
-    }
+    } else if (ice && !s.done) caption(c,'✓',-60,color,34);
     c.restore();
   }
 }
@@ -128,6 +116,7 @@ export function paintScene(c:Pen,t:Tunnel,sim:GameSimulation) {
   }
   if(s.id==='tale_answer')callAndResponse(c,s);
   else plates(c,s,t.gone);
+  if(s.echo) paintEcho(c,s,t.gone);
   if(s.id!=='tale_answer'){
     c.translate(W/2,0);
     caption(c,s.done?tr`Klart · utgång →`:s.id==='tale_echo'&&s.pick?tr`Spela död`:tr`Landa på plattorna · ${s.hits.length}/${s.pads.length}`,-284,scenes[s.id].color);

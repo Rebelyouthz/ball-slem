@@ -7,11 +7,13 @@ import { completeScene, scenes, type Scene } from '../../rpg/Scenes';
 import { radio } from '../../rpg/Story';
 import type { GameSimulation } from '../GameSimulation';
 import type { Tunnel } from './Tunnel';
+export const BOOT_FLIGHT = .78;
 export const BEAT=1.25;
 export const NEAR=.13;
 
 export interface SceneRun {
   id: Scene; pick: number; pads:number[]; hits:number[]; struck:number[]; done:boolean;
+  echo?: { x: number; dir: number; left?: number };
   haul?:{index:number; start:number; x:number; y:number};
   grounded:boolean; clock:number; still:number; last:number; finishedAt:number;
 }
@@ -55,8 +57,26 @@ export function playScene(sim:GameSimulation,t:Tunnel,dt:number) {
   const s=t.scene!;
   const prev=s.clock;
   s.clock+=dt;
-  if (s.done) return;
   const p=sim.player;
+  if (s.done) {
+    // Props stay where the ice responded, even as the camera slides in either direction.
+    if (s.echo && s.pick && s.echo.left === undefined) {
+      if (!p.onGround || Math.abs(p.x + t.gone - s.echo.x) > p.r) {
+        s.echo.left = s.clock;
+        if (p.mood === 'doze') {
+          p.mood = 'wow';
+          p.moodTimer = .42;
+        }
+      } else {
+        p.mood = 'doze';
+        p.moodTimer = .25;
+      }
+    }
+    if (s.echo && !s.pick && prev < s.finishedAt + BOOT_FLIGHT && s.clock >= s.finishedAt + BOOT_FLIGHT) {
+      sfx.playSquish(1.13,.14,s.echo.x - t.gone + s.echo.dir * 72);
+    }
+    return;
+  }
   if (shipping(s)) {
     if (pullCargo(sim,t)) solved(sim,s);
     return;
@@ -90,5 +110,11 @@ export function playScene(sim:GameSimulation,t:Tunnel,dt:number) {
   fx.spawnText(p.x,t.floor-70,`${s.hits.length}/${s.pads.length}`,color,21);
   if (s.id==='tale_weight' && s.pick===0) sfx.playSquish(.7,.5,p.x);
   else sfx.playRune(index*3,p.x);
-  if (s.hits.length===s.pads.length) solved(sim,s);
+  if (s.hits.length===s.pads.length) {
+    if (s.id === 'tale_echo') {
+      s.echo = { x: nap ? x : s.pads[index], dir: x > s.pads[index] ? -1 : 1 };
+      if (!nap) sfx.react('sick',p.x);
+    }
+    solved(sim,s);
+  }
 }

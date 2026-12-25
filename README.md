@@ -325,3 +325,7 @@ Complete two daily goals for the badge. Finish all three for **3 core shards** a
 ### Watch the Rim rise
 
 Select **Replay build** at a completed building to see the crane in action. The pulley stays upright as the walls swing into place. A steel beam supports narrow loads like the radio mast. Each section waits for the payment that covers it.
+
+### Radio echo
+
+In Chapter 3, land six long falls without taking damage. Answer the letter in **Quests** and visit the ice tunnel. Depending on your reply, land on both plates in either order or stand still on the big plate. Look under the radio mast when you get home.
