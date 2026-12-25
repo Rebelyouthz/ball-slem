@@ -9,7 +9,7 @@ import type { BossEntity, BossMove } from '../../world/Entities';
 import { fireProjectile } from '../dive/Weapons';
 import type { GameSimulation } from '../GameSimulation';
 import type { Arena } from './Arena';
-import { reflect } from './Devices';
+import { LANCE_RANGE, reflect } from './Devices';
 import { stunBoss } from './Fight';
 import { strike } from './Strikes';
 
@@ -469,7 +469,7 @@ const LANCE: Attack = {
       const dx = b.aimX - b.x;
       const dy = b.aimY - b.y;
       const d = Math.hypot(dx, dy) || 1;
-      const far = 1400;
+      const far = LANCE_RANGE;
       const mirror = reflect(sim, b.x, b.y, b.x + (dx / d) * far, b.y + (dy / d) * far);
       strike(a.strikes, 'ray', {
         x: b.x, y: b.y,

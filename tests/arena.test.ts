@@ -4,7 +4,7 @@ import * as stage from '../src/core/Constants';
 import { LYING, setStage } from '../src/core/Constants';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
-import { DEVICES, shootDevice } from '../src/game/boss/Devices';
+import { DEVICES, firstMirror, reflect, shootDevice } from '../src/game/boss/Devices';
 import { damageBoss, updateFight } from '../src/game/boss/Fight';
 import { reshapeStage } from '../src/game/dive/Reshape';
 import { rpg } from '../src/rpg/Progression';
@@ -223,4 +223,24 @@ it('stops delaying the attack after the fourth bounce but still gives the full w
     }
     expect(boss.actionState).toBe('attack');
   } finally { Math.random = real; }
+});
+
+it.each([LYING,UP])('previews the nearest ready mirror without consuming it', shape => {
+  try {
+    setStage(shape);
+    const sim=reach(4);
+    until(sim, () => sim.arena?.stage==='fight',40);
+    const a=sim.arena!;
+    const [left,right]=a.devices;
+    const hp=sim.activeBoss!.hp;
+    const beam=[stage.SHAFT_R,right.y,stage.SHAFT_L,right.y] as const;
+    expect(firstMirror(a,...beam)).toBe(right);
+    expect(firstMirror(a,...beam)).toBe(right);
+    expect(firstMirror(a,beam[0],right.y-80,beam[2],right.y-80)).toBeNull();
+    expect(sim.activeBoss!.hp).toBe(hp);
+    expect(reflect(sim,...beam)).toBe(right);
+    expect(sim.activeBoss!.hp).toBeLessThan(hp);
+    expect(firstMirror(a,...beam)).toBe(left);
+    expect(left.state).toBe('ready');
+  } finally { Math.random=real; setStage(LYING); }
 });

@@ -192,3 +192,7 @@ The crane brakes each load, the contact shadow tightens and the last bounce sett
 Arena attack choices, surprise placements, healing drops and the real mirror image now use a separate stream per dive seed, boss and endless round. Attacks still track player movement. Extra cosmetic or shaft rolls cannot advance this stream. The active move belongs to the individual arena. The regression checks compare the two final bosses with and without unrelated random draws.
 
 Repeated head bounces also respect the existing boss patience limit. Once it is reached, extra bounces still deal damage but cannot keep resetting the stagger clock. The telegraph still plays before the attack begins.
+
+## Reading the Prism Seraph
+
+At 2,550 m the warning ray now stops at the first ready mirror in its path. Mint arrows run back toward the Seraph. When the ring tightens and the line turns white, aim has locked. Step out of the way. Drawing the preview never triggers the mirror. Landscape radio captions now use only the space needed by the line. The skilled test pilot uses the same mirror tactic.

@@ -787,7 +787,8 @@
   height: max(100%, 48px);
   translate: -50% -50%;
 }
-.is-touch .hud-comms {
+.is-touch .hud-comms,
+.is-touch .hud-boss.on ~ .hud-comms {
   top: 10.4em;
   bottom: auto;
 }

@@ -524,7 +524,19 @@ export class Pilot {
     }
     if (b.actionState === 'telegraph' && b.move === 'slam') return flee(b.aimX);
     if (b.actionState === 'telegraph' && (b.move === 'hammer' || b.move === 'rush') && Math.abs(dx) < 220) return flee(b.x);
-    if (b.actionState === 'telegraph' && b.move === 'lance') return flee(p.x + (this.dice() < 0.5 ? 1 : -1));
+    if (b.actionState === 'telegraph' && b.move === 'lance') {
+      // Draw the beam onto a ready mirror, then dodge once the aim locks.
+      if (b.stateTimer > .3 && this.habits.timing >= .65) {
+        const ready = sim.arena!.devices.filter(d => d.kind === 'mirror' && d.state === 'ready');
+        ready.sort((a,c) => Math.abs(a.x-p.x) - Math.abs(c.x-p.x));
+        if (ready.length) {
+          const mirror = ready[0];
+          this.steer(mirror.x + Math.sign(mirror.x - b.x) * 47);
+          return true;
+        }
+      }
+      return flee(b.aimX);
+    }
     if (floor - b.y < 110 && Math.abs(dx) < 105 && low && b.actionState !== 'stunned') {
       if (p.dashCdTimer <= 0 && this.dice() < 0.4) this.press('dash');
       return flee(b.x);

@@ -1,7 +1,7 @@
 import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Arena } from '../../game/boss/Arena';
-import { ArenaDevice, inReach } from '../../game/boss/Devices';
+import { ArenaDevice, firstMirror, LANCE_RANGE, inReach } from '../../game/boss/Devices';
 import type { Strike } from '../../game/boss/Strikes';
 import type { BossEntity } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
@@ -275,15 +275,50 @@ export class ArenaArt {
         const dx = b.aimX - b.x;
         const dy = b.aimY - b.y;
         const d = hypot(dx, dy) || 1;
-        const far = b.move === 'lance' ? 1500 : d;
-        const sure = b.stateTimer < 0.3;
+        const sure = b.stateTimer <= .3;
+        const far = b.move === 'lance' ? LANCE_RANGE : d;
+        const x2 = b.x + (dx/d)*far, y2 = b.y + (dy/d)*far;
+        const mirror = b.move === 'lance' && firstMirror(a, b.x, b.y, x2, y2);
+        if (mirror) {
+          const mx = mirror.x - b.x, my = mirror.y - b.y;
+          const distance = hypot(mx, my);
+          ctx.save();
+          ctx.translate(b.x,b.y);
+          ctx.rotate(Math.atan2(my,mx));
+          // The incoming beam ends at the glass. Chevrons point back at the Seraph.
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#091821';
+          ctx.beginPath();
+          ctx.moveTo(40,0);
+          ctx.lineTo(distance,0);
+          ctx.stroke();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = sure ? '#ffffff' : '#f1a4ff';
+          ctx.stroke();
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#6dffdf';
+          ctx.lineWidth = 3;
+          for (let x=distance-24-(t*120)%48; x>48; x-=48) {
+            ctx.beginPath();
+            ctx.moveTo(x+7,-7);
+            ctx.lineTo(x,0);
+            ctx.lineTo(x+7,7);
+            ctx.stroke();
+          }
+          drawGlow(ctx,'#56fede', distance,0,57,.83);
+          ctx.beginPath();
+          ctx.arc(distance,0,sure?20:26,0,2*PI);
+          ctx.stroke();
+          ctx.restore();
+          break;
+        }
         ctx.strokeStyle = rgba(sure ? '#ffffff' : BOSS_LIGHT[b.tier], sure ? blink : 0.55);
         ctx.lineWidth = sure ? 4 : 1.8;
         ctx.setLineDash(sure ? [] : [14, 10]);
         ctx.lineDashOffset = -t * 160;
         ctx.beginPath();
         ctx.moveTo(b.x + (dx / d) * 40, b.y + (dy / d) * 40);
-        ctx.lineTo(b.x + (dx / d) * far, b.y + (dy / d) * far);
+        ctx.lineTo(x2,y2);
         ctx.stroke();
         ctx.setLineDash([]);
         break;

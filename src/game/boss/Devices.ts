@@ -211,13 +211,10 @@ export function shootDevicesAlong(sim: GameSimulation, x1: number, y1: number, x
   }
 }
 
-/**
- * Light from the boss on its way to (x2, y2). Returns the mirror it meets first, or null. The mirror
- * sends it back and breaks.
- */
-export function reflect(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number): ArenaDevice | null {
-  const a = sim.arena;
-  if (!a) return null;
+export const LANCE_RANGE = 1400;
+
+/** Pure so drawing a warning can never trigger a device. */
+export function firstMirror(a: Arena, x1: number, y1: number, x2: number, y2: number): ArenaDevice | null {
   let first: ArenaDevice | null = null;
   let near = Infinity;
   for (const d of a.devices) {
@@ -229,8 +226,12 @@ export function reflect(sim: GameSimulation, x1: number, y1: number, x2: number,
       first = d;
     }
   }
-  if (!first) return null;
-  const d = first;
+  return first;
+}
+
+export function reflect(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number): ArenaDevice | null {
+  const d = sim.arena && firstMirror(sim.arena, x1, y1, x2, y2);
+  if (!d) return null;
   sfx.playCrystalBreak(d.x);
   fx.spawnParticles(d.x, d.y, 22, '#f0abfc', 300, 4, 360, false, null, Math.PI * 2, true);
   bite(sim, d);
