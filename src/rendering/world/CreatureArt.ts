@@ -86,10 +86,30 @@ export class CreatureArt {
     const dir = looks ? (vexX < e.x ? -1 : 1) : walks ? (e.vx < 0 ? -1 : 1) : 1;
     const flipped = e.flippedTimer > 0 && !e.dead && e.type !== 'bat' && e.type !== 'spore' && e.type !== 'prism' && e.type !== 'drone';
 
-    if (rest.feet) {
+    // A hit from below rolls the creature around its middle. Keep the shadow on the deck.
+    if (flipped && e.knock) {
+      const age = Math.max(0, time - e.knock.at);
+      const turn = Math.min(1, age / .26, e.flippedTimer / .19);
+      const arc = 4 * turn * (1 - turn);
+      const tilt = e.plat?.angle ?? 0;
+      const offset = tilt && e.plat ? (e.x - e.plat.x - e.plat.w / 2) * Math.tan(tilt) : 0;
+      ctx.translate(0, Math.max(-12, Math.min(12, offset)) * turn - arc * 16);
+      if (age < .66) this.dizzy(ctx, age, rest.size);
+      ctx.rotate(tilt * turn);
+      if (rest.feet) {
+        const image = worldArt.image(`en_${e.type}` as WorldPicture);
+        const height = image ? rest.size * image.height / Math.max(image.width, image.height) : rest.size;
+        const urge = e.flippedTimer < .8 ? .22 : .09;
+        ctx.translate(0, FLOOR - height / 2);
+        ctx.rotate((Math.PI * e.knock.dir + Math.sin(time * 13) * urge) * turn);
+        ctx.translate(0, height / 2);
+      } else if (e.type === 'spider') {
+        // Spider legs already mirror vertically in the flipped pose.
+        ctx.rotate(-Math.PI * e.knock.dir * (1 - turn));
+      }
+    } else if (rest.feet) {
       ctx.translate(0, FLOOR);
       if (flipped) {
-        // On its back, rocking to get up. The rocking grows as it is about to succeed.
         const urge = e.flippedTimer < 0.8 ? 0.22 : 0.09;
         ctx.translate(0, -rest.size * 0.62);
         ctx.rotate(Math.PI + Math.sin(time * 13) * urge);
@@ -276,6 +296,33 @@ export class CreatureArt {
     }
     part(ctx, 'en_bat', 38, 0.5, 0.52, tint);
     if (dive) glow(ctx, '#ff5fa8', 0, -4, 26, 0.5);
+  }
+
+  private dizzy(ctx: Ctx, age: number, size: number): void {
+    const fade = Math.min(1, (.66 - age) * 5, age * 18);
+    if (fade <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= fade;
+    ctx.strokeStyle = '#53230e';
+    ctx.fillStyle = '#ffe575';
+    ctx.lineWidth = 1.4;
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3 + age * 11;
+      const x = Math.cos(a) * size * .39;
+      const y = -size * .56 - 8 + Math.sin(a) * 5;
+      const r = 5 + Math.sin(a);
+      ctx.beginPath();
+      for (let j = 0; j < 10; j++) {
+        const angle = j * Math.PI / 5 + age * 8;
+        const radius = j % 2 ? r * .46 : r;
+        ctx.lineTo(x + radius * Math.cos(angle), y + radius * Math.sin(angle));
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   private spider(ctx: Ctx, e: Enemy, time: number, dir: number, flipped: boolean, tint?: string): void {

@@ -11,6 +11,7 @@ import type { GameSimulation } from '../GameSimulation';
 export const stunts = [
   { id: 'hats', name: tr`Tre i rad`, goal: tr`Studsa på tre olika huvuden utan markkontakt.`, color: '#55f4bd', mood: 'cheeky' },
   { id: 'wall', name: tr`Vägglus`, goal: tr`Sparka från väggen och landa på ett huvud.`, color: '#7fdcff', mood: 'menace' },
+  { id: 'knock', name: tr`Störningsjouren`, goal: tr`Hoppa upp i undersidan av en avsats så att en stående fiende ovanpå välter.`, color: '#ffcf6d', mood: 'smug' },
   { id: 'bank', name: tr`Vallskott`, goal: tr`Sparka ifrån väggen eller studsa mot den efter en sving. Parera ett skott i luften inom en sekund, före nästa lina.`, color: '#67ffed', mood: 'smug' },
   { id: 'catch', name: tr`Vådaskott`, goal: tr`Håll uppåt och gör två lufttrick. Fånga vapnet och träffa med första salvan före landning.`, color: '#70ebff', mood: 'cocky' },
   { id: 'yoyo', name: tr`Jojo`, goal: tr`Svinga över ett huvud, släpp när guldringen syns och studsa tillbaka på samma huvud.`, color: '#ffde78', mood: 'smug' },

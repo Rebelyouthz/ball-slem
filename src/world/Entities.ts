@@ -250,6 +250,8 @@ export interface Enemy extends Moves {
   stateTimer: number;
   telegraphTimer: number;
   flippedTimer: number;
+  /** Time and direction of the cosmetic half-turn after an impact from below. */
+  knock?: { at: number; dir: number };
   latched: boolean;
   hijacked: boolean;
   dead: boolean;

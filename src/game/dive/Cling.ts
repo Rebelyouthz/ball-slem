@@ -1,3 +1,4 @@
+import { awardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { sheetOffset, sheetX, sheetY, slime } from '../../core/SlimeDrops';
 import { fx } from '../../core/ParticlePool';
@@ -65,12 +66,22 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
       slime.spawn(x, y, vx + along * cs * .54 - 22 * sn, along * sn * .54 + 22 * cs, 1.7, head);
     }
     if (pl.type === 'crumble') pl.crumbling = true;
-    // Whatever stands right above gets the knock.
+    // One complaint per impact, even on a crowded ledge. Refreshing a stun does not count.
+    let knocked = false;
     for (const e of sim.enemies) {
       if (e.dead || e.plat !== pl || Math.abs(e.x - p.x) > e.r + 34) continue;
+      if (e.flippedTimer <= 0 && !e.isHoloDummy && !e.hijacked && !e.latched) {
+        e.knock = { at: sim.time, dir: Math.sign(e.x - p.x) || p.facing };
+        knocked = true;
+      }
       e.flippedTimer = 3.2;
       e.vy = -190;
-      fx.spawnText(e.x, e.y - 26, tr`Underifrån`, '#38e8ff', 14);
+    }
+    if (knocked) {
+      const badge = awardStunt(sim, 'knock', p.x, pl.y);
+      fx.spawnText(p.x, pl.y - 84, badge?.name ?? tr`Underifrån`, badge?.color ?? '#38e8ff', 16);
+      sfx.playArmorClang(p.x);
+      feel(sim, 'smug', .44);
     }
     return;
   }

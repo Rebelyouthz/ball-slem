@@ -36,6 +36,8 @@ In English, the villagers also speak during side conversations. In **Quests**, u
 
 Hop up beneath a low ledge and hold **Jump**. Steer sideways while Vex crawls along the underside. Watch his belly sag as he loses his grip. Release Jump to drop early. The three strands stretch and peel away one by one.
 
+Try **Noise Complaint** in a regular dive. Hop into the underside directly below an upright enemy. Watch it roll over and see stars. One hop can flip several enemies, but earns just one completion. Wait until they get back up to earn another.
+
 ## Try a stunt
 
 [**Air Mail**](https://rebelyouthz.github.io/ball-slem/air-mail.mp4) is a special finish for chaining **Bank Shot** into **Dead Letter**. Kick off a wall or rebound after a rope launch. Parry an incoming round within one second, while the turquoise arrows frame it. A lethal return seals the enemy inside a flying envelope. Select Bank Shot in **Archive → Tricks** and open **Stunt School** to practise without spending plasma.

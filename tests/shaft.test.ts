@@ -355,6 +355,25 @@ describe('the hands', () => {
     expect(p.onGround).toBe(true);
   });
 
+  it('lands Noise Complaint with a real jump and lets the beetle right itself', () => {
+    const { sim, roof } = under(40);
+    sim.checkpointPhase = 'none';
+    const bug = chunkDirector.makeEnemy('beetle', 600, roof.y - 21, 100, 'standard', roof, new SeededRNG(8));
+    sim.enemies.push(bug);
+    keys.justPressedFrame.jump = true;
+    keys.held.jump = true;
+    run(sim, .3);
+    expect(sim.player.cling).toBeGreaterThan(0);
+    expect(bug.knock).toBeDefined();
+    expect(bug.flippedTimer).toBeGreaterThan(0);
+    expect(sim.stuntLog.knock?.count).toBe(1);
+    keys.held.jump = false;
+    run(sim, 4.4);
+    expect(bug.knock).toBeUndefined();
+    expect(bug.hp).toBe(bug.maxHp);
+    expect(sim.stuntLog.knock?.count).toBe(1);
+  });
+
   it('let whatever throws harder than a hop go through', () => {
     const { sim, roof } = under(30);
     keys.held.jump = true;

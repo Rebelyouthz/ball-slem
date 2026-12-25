@@ -42,7 +42,10 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
     e.fromX = e.x;
     e.fromY = e.y;
     if (e.hurtTimer > 0) e.hurtTimer -= dt;
-    if (e.flippedTimer > 0) e.flippedTimer -= wDt;
+    if (e.flippedTimer > 0) {
+      e.flippedTimer -= wDt;
+      if (e.flippedTimer <= 0) e.knock = undefined;
+    }
     if (e.dead) {
       const before=e.deadTimer;
       e.deadTimer -= dt;
