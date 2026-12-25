@@ -40,6 +40,12 @@ export function pickMood(s: SlimeRenderState, idle: Mood | null): Mood {
   if (s.wet) return 'puffed';
   if (s.firing) return s.feverActive ? 'fierce' : 'aim';
   if (s.feverActive) return 'fierce';
+  if (s.wallSlap) {
+    const age = s.slapAge ?? 0;
+    if (age < .105) return 'wince';
+    if (age < .275) return Math.abs(s.wallSlap) > .74 ? 'crosseyed' : 'puffed';
+    return s.wallStick ? 'strain' : 'phew';
+  }
   if (s.wallStick !== 0) return 'focus';
   if (!s.onGround && s.vy > 560) return 'falling';
   if (s.hp < 0.12) return 'sob';

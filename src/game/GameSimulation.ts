@@ -228,6 +228,8 @@ export class GameSimulation {
     /** Just touched a wall in the air: which side, and for how much longer a kick counts. */
     wallTouch: 0,
     wallTouchTimer: 0,
+    wallSlap: 0,
+    slapAt: -1,
     /** Kicks off a wall since the ground. */
     kicks: 0,
     /** Hops in time, one right after the other, and when Vex last touched down. */
@@ -452,6 +454,7 @@ export class GameSimulation {
     p.squishVy = 0;
     p.mood = null;
     p.wallTouchTimer = 0;
+    p.wallSlap = 0;
     p.kicks = 0;
     p.steps = 0;
     p.leap = 0;
@@ -820,6 +823,9 @@ export class GameSimulation {
     s.ceiling = p.cling > 0 && p.clingTo ? p.clingTo.y + p.clingTo.h - ry : undefined;
     s.fear = p.onGround ? 0 : dropDanger(p.drop, this.stats.perks.fallReach);
     s.touching = p.wallTouchTimer > 0 && !p.onGround ? p.wallTouch : 0;
+    const age = this.time - p.slapAt;
+    s.wallSlap = age >= 0 && age < .42 && !p.onGround && !this.home ? p.wallSlap : 0;
+    s.slapAge = age;
     s.flying = p.flung > 0;
     const floor = p.onGround ? p.groundPlat : null;
     s.floorL = floor ? floor.x : undefined;

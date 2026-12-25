@@ -440,3 +440,30 @@ describe('pendant slime tips', () => {
     expect(s.endRun[0]).toBe(21);
   });
 });
+
+describe('wall skin', () => {
+  it('lets just the wet side lag a slide in either direction and spring back after release', () => {
+    for (const side of [-1, 1]) for (const sign of [-1, 1]) {
+      const wall = { wallL: side === -1 ? -R : -1e4, wallR: side === 1 ? R : 1e4 };
+      const j = new JellyBody(R, dice());
+      const ref = new JellyBody(R, dice());
+      const angle = side === 1 ? 0 : Math.PI;
+      settle(j, drive({ ...wall, wall: side, vy: sign * 230 }), .35);
+      settle(ref, drive({ ...wall, vy: sign * 230 }), .35);
+      expect((ref.skinY(angle) - j.skinY(angle)) * sign).toBeGreaterThan(4);
+      expect(Math.abs(ref.skinY(angle + Math.PI) - j.skinY(angle + Math.PI))).toBeLessThan(2);
+      settle(j, drive(), 1);
+      expect(Math.abs(j.skinY(angle))).toBeLessThan(2);
+    }
+  });
+
+  it('signals the audible strand only once, on release by tension', () => {
+    const j = new JellyBody(R, dice()), s = new SlimeDrops(18);
+    s.strand(0, 100, Math.PI, 3, 60, null, true);
+    expect(s.pull(DT, 24, 100, j)).toBeUndefined();
+    expect(s.pull(DT, 96, 100, j)).toBe(0);
+    expect(s.pull(DT, 112, 100, j)).toBeUndefined();
+    s.strand(50, 100, Math.PI, 3, 60, null, true);
+    for (let i = 0; i < 80; i++) expect(s.pull(DT, 74, 100, j)).toBeUndefined();
+  });
+});

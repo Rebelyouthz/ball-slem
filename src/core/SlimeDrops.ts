@@ -69,6 +69,7 @@ export class SlimeDrops {
   private sX = new Float32Array(STRANDS);
   private sY = new Float32Array(STRANDS);
   private sSkin = new Float32Array(STRANDS);
+  private sAudible = new Uint8Array(STRANDS);
   private sW = new Float32Array(STRANDS);
   private sMax = new Float32Array(STRANDS);
   private sCurve = new Float32Array(STRANDS);
@@ -121,7 +122,7 @@ export class SlimeDrops {
   }
 
   /** Glues a point of Vex's skin to a place. On a platform the strand moves along with it. */
-  strand(x: number, y: number, skin: number, width: number, reach: number, plat: Landing | null): void {
+  strand(x: number, y: number, skin: number, width: number, reach: number, plat: Landing | null, audible = false): void {
     const i = this.sCursor;
     this.sCursor = (i + 1) % STRANDS;
     this.sOn[i] = 1;
@@ -130,6 +131,7 @@ export class SlimeDrops {
     this.sY[i] = y;
     this.sSkin[i] = skin;
     this.sW[i] = width;
+    this.sAudible[i] = Number(audible);
     this.sMax[i] = reach;
     this.sAge[i] = 0;
     this.sBead[i] = .5;
@@ -260,7 +262,8 @@ export class SlimeDrops {
   }
 
   /** Stretches the strands after Vex, and snaps the ones that are too long. */
-  pull(dt: number, bodyX: number, bodyY: number, jelly: JellyBody): void {
+  pull(dt: number, bodyX: number, bodyY: number, jelly: JellyBody): number | undefined {
+    let tearAt: number | undefined;
     for (let i = 0; i < STRANDS; i++) {
       if (!this.sOn[i]) continue;
       this.sAge[i] += dt;
@@ -298,6 +301,7 @@ export class SlimeDrops {
       if (far < this.sMax[i] && this.sAge[i] < .6 && !plat?.broken) continue;
 
       this.sSnap[i] = .001;
+      if (this.sAudible[i] && far >= this.sMax[i]) tearAt = ax;
       const bead = this.sBead[i], u = alongThread(bead);
       // Use the same inset as the drawn joint so the bead does not jump on release.
       const x = this.sBreakX[i] = ax + (dx - .2 * (bx - bodyX)) * u;
@@ -311,6 +315,7 @@ export class SlimeDrops {
       this.spawn(x + dx * split, y + dy * split,
         vx + dx * kick * .66, vy + dy * kick * .66, w * .5, first);
     }
+    return tearAt;
   }
 
   /** Whether there is anything to draw. */

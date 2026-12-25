@@ -117,6 +117,9 @@ export interface SlimeRenderState {
   cloneGrudge?: number;
   /** A wall right beside Vex in the air. */
   touching?: number;
+  /** Signed wall impact and elapsed seconds, independent of the wall kick buffer. */
+  wallSlap?: number;
+  slapAge?: number;
   /** Thrown by the line. */
   flying?: boolean;
 }
@@ -375,6 +378,10 @@ export class SoftBodySlimeRenderer {
       gx = (s.nearestEnemyX! - s.x) * 0.0075;
       gy = (s.nearestEnemyY! - s.y) * 0.0085;
     }
+    if (s.wallSlap && !s.aiming && !s.grappleActive && !threat && s.y > FEAR_LINE && !s.trick) {
+      gx = Math.sign(s.wallSlap) * ((s.slapAge ?? 0) < .24 ? 1 : -.85);
+      gy = Math.max(-.8, Math.min(.8, s.vy * .003));
+    }
     const eye=s.looseEye;
     if(eye) {
       gx=(eye.x-s.x)/45;
@@ -386,7 +393,7 @@ export class SoftBodySlimeRenderer {
       const age = s.cloneGrudge;
       this.sitterFace.update(dt, age < .17 ? 'wince' : age < .67 ? 'grit' : 'weary', 0, -.85, 2);
     }
-    face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : 1);
+    face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : s.wallSlap ? 1.8 : 1);
   }
 
   drawSlimeBody(
@@ -889,6 +896,13 @@ export class SoftBodySlimeRenderer {
         Math.sin(pose.tumble) * r * 0.74 + s.nucleusY * 0.3
       );
       if (pose.twist !== 0 || pose.tumble !== 0) ctx.scale(sideways, upright);
+      if (s.wallSlap && !isClone && !s.looseEye && !s.trick && !s.firing && !s.aiming && !s.hurtAnim) {
+        // The cheeks reach the wall after the skin, then rebound past centre.
+        const t = s.slapAge ?? 0;
+        const lag = Math.sin(t * 27) * Math.exp(-t * 8) * s.wallSlap;
+        ctx.translate(lag * r * .26, 0);
+        ctx.scale(1 - Math.abs(lag) * .24, 1 + Math.abs(lag) * .14);
+      }
       face.draw(ctx, r, s.facing, c, evo >= 3 ? coreImp.color : null,!!s.looseEye);
       if (!s.looseEye && optImp.id !== 'opt_naked' && face.value('pinch') < 0.45) drawOptic(ctx, optImp, r * 0.35, -5.2, time);
       ctx.restore();

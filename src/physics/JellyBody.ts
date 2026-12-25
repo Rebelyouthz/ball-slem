@@ -228,7 +228,16 @@ export class JellyBody {
       // Standing, the feet stay on the floor and the top does the moving.
       py += ground * d.r * (1 - sy);
       px += d.shear * (d.r - py);
-      if (d.wall !== 0) px += d.wall * d.r * (1 - sx) * (1 - ground);
+      if (d.wall !== 0) {
+        px += d.wall * d.r * (1 - sx) * (1 - ground);
+        // Only the part of the skin next to the stone lags a vertical slide.
+        // On release the same springs as the rest of the body pull it free.
+        const gap = d.wall < 0 ? px - d.wallL : d.wallR - px;
+        if (gap < r * .42) {
+          const grip = Math.max(0, 1 - Math.max(0, gap) / (r * .42));
+          py -= Math.max(-r * .41, Math.min(r * .41, d.vy * .052)) * grip * grip * (1 - ground);
+        }
+      }
       if (d.onGround) {
         const past = Math.max(d.ledgeL - px, px - d.ledgeR);
         // Beyond the edge nothing holds the gel up, so it runs down the side.

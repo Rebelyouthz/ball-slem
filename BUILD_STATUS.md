@@ -498,3 +498,7 @@ Two more full-body recoveries use the existing stance and face rigs. Vex leans d
 ## Wall runoff
 
 Wall impacts fan into the shaft and carry Vex's vertical momentum. Sliding can feed an existing trail even when the opposite wall is splashed. A wet tip grows, narrows and sheds linked drops from the same position in both renderers. Tests cover mirrored spray, the 60-trail limit, fixed roots, finite runoff and matched release positions and speeds at 30, 60 and 120 Hz.
+
+## Wall peel
+
+The wet side of the membrane lags a wall slide, then springs free. Vex flinches and looks back after a collision. Firing, damage and tricks retain their own reactions. Wall vaults after a rope launch now draw strands too. Only the centre strand cues the tear sound and only under tension. Covered both directions, slide reversal, contact speeds, expression priorities and the silent timeout.

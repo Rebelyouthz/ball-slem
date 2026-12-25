@@ -46,6 +46,8 @@ function hitWall(sim: GameSimulation, side: -1 | 1): void {
   const speed = p.vx * side;
   if (speed < 260 || p.wallTouchTimer > 0) return;
   const hard = Math.min(1, (speed - 260) / 420);
+  p.wallSlap = side * (.4 + .6 * hard);
+  p.slapAt = sim.time;
   impulseSquish(sim, 0.7 - hard * 0.2, 1.28 + hard * 0.24);
   sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
   wallSplash(sim, side, hard);
@@ -60,6 +62,8 @@ function hitDivider(sim: GameSimulation, nx: number, ny: number): void {
     const side = nx > 0 ? -1 : 1;
     if (into > 260 && p.wallTouchTimer <= 0) {
       const hard = Math.min(1, (into - 260) / 420);
+      p.wallSlap = side * (.4 + .6 * hard);
+      p.slapAt = sim.time;
       impulseSquish(sim, 0.7 - hard * 0.2, 1.28 + hard * 0.24);
       sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
       cam.kickDir(side * (2 + hard * 4), 0);
@@ -343,6 +347,7 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
     if (!p.onGround) {
       sim.tricks.endFlight();
       p.landedAt = sim.time;
+      p.wallSlap = 0;
     }
     p.onGround = true;
     p.groundPlat = landedPlat;

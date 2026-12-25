@@ -297,6 +297,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.hop = false;
     p.wallTouchTimer = 0;
     wallStrands(sim, wDir);
+    p.wallSlap = 0;
     p.vy = -stats.jumpVel * 0.98;
     p.vx = -wDir * stats.moveSpeed * 1.2;
     if (sim.mutations.kick(sim.time)) {

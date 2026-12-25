@@ -139,7 +139,7 @@ export function wallStrands(sim: GameSimulation, side: number): void {
   const x = Math.abs(p.x - outer) < p.r + 12 ? outer : p.x + side * p.r;
   for (let i = -1; i <= 1; i++) {
     const a = (side < 0 ? PI : 0) + i * 0.5 * -side;
-    slime.strand(x, p.y + i * p.r * 0.5, a, 2.4 + random() * 1.8, 54 + random() * 52, null);
+    slime.strand(x, p.y + i * p.r * 0.5, a, 2.4 + random() * 1.8, 54 + random() * 52, null, i === 0);
   }
   burst(x - side * 3, p.y, side < 0 ? 0 : PI, 2.2, 7, 170, 2.6);
   if (x === outer) addWallDecal(sim, side < 0 ? 'L' : 'R', p.y, gelColor(), 26);
@@ -368,7 +368,8 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
   plop -= dt;
   slime.update(dt, world);
   backSplats.update(dt);
-  slime.pull(dt, p.x + p.slipX, p.y + p.slipY, softSlime.jelly);
+  const tearAt = slime.pull(dt, p.x + p.slipX, p.y + p.slipY, softSlime.jelly);
+  if (tearAt !== undefined && !sim.burst) sfx.playTear(tearAt);
 
   for (const pl of sim.platforms) {
     const sheet = pl.sheet;

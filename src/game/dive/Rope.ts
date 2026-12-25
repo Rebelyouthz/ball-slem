@@ -22,7 +22,7 @@ import { payTricks } from './AirTricks';
 import { hijack } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { checkComboMilestones } from './Rewards';
-import { dropLine } from './Slime';
+import { dropLine, wallStrands } from './Slime';
 import type { Stats } from './Types';
 
 /** Seconds of flying after a throw: light, fast, and turning. */
@@ -333,6 +333,7 @@ export function fly(sim: GameSimulation, dt: number): void {
 export function kickOff(sim: GameSimulation, side: number): boolean {
   const p = sim.player;
   if (p.flung <= 0 || p.vx * side < 340) return false;
+  wallStrands(sim, side);
   p.vx *= -0.62;
   p.vy = Math.min(p.vy, -250);
   p.facing = -side;
