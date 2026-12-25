@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "+{0} plasma": "+{0} plasma",
+  "Käftsmäll": "Chatterbox",
+  "Perfekt linsläpp skickar löständerna mot närmaste fiende inom 320. Fånga dem på vägen tillbaka för plasma.": "Perfect rope release → bite the nearest enemy within 320 units. Catch the teeth for plasma.",
+  "Skarv svär att de är dina. Du känner igen en av tänderna.": "Splice swears these are yours. You recognize one tooth.",
+  "Bett · {0} % av stampskadan": "Bite · {0}% of stomp damage",
+  "Fångst · +{0} plasma": "Catch · +{0} plasma",
   "Skivpålägg": "Cold Cuts",
   "Golvplätt": "Floor Pancake",
   "Snabbpiercing": "Express Piercing",

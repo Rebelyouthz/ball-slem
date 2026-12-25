@@ -1,3 +1,4 @@
+import { bitePercent, catchPlasma } from '../slimeware/Implants';
 import { tentacleRange, quakePct, pressurePct, rindHP, quakeRadius, lootRange, toothPct, mailPct, freeSeconds, kickMs, skullPct, slugPct, refundHP, edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
 import { readSheet, sheetWithImplant } from './VexSheet';
 import { plasmaPerShot } from './Salvo';
@@ -125,6 +126,10 @@ export function compareImplantStats(def: ImplantDef, forNextMk = false): StatLin
       }
     }
     if (next.stats.sw.damageTakenMult === 0.6) lines.unshift(fact(tr`Skyddstaket nått · 40 %`));
+  }
+  if (def.id==='wet_chatter') {
+    const value=(fn:(level:number)=>number)=>equipped.id===def.id && mk<5 ? `${fn(mk)} → ${fn(mk+1)}` : String(fn(mk));
+    lines.unshift(up(tr`Bett · ${value(bitePercent)} % av stampskadan`),up(tr`Fångst · +${value(catchPlasma)} plasma`));
   }
   if (def.id==='wet_mitosis') lines.push(fact(tr`Vårdnadstvist · Huvudjägare ger en klonstuds. Klonen skjuter inte på 1 s.`));
   if (def.id==='wet_parasite') lines.push(fact(tr`Organ på avbetalning · Myco med Dödsrossel kan hoppa ur de sista 0,45 s och skicka vidare 18 syra.`));

@@ -1,8 +1,10 @@
+import { drawBite } from './Chatterbox';
 import type { GameSimulation } from '../game/GameSimulation';
 import { rpg } from '../rpg/Progression';
 
 export function comboArt(c: CanvasRenderingContext2D, sim: GameSimulation): void {
   if (sim.home) return;
+  drawBite(c,sim);
   const w = sim.wheel;
   if (w) {
     c.save();

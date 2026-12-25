@@ -1,3 +1,4 @@
+import { updateTeeth } from './Chatterbox';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { rpg } from '../../rpg/Progression';
@@ -36,6 +37,7 @@ export function landHeart(sim: GameSimulation): void {
 export function combinations(sim: GameSimulation, dt: number): void {
   const h = rpg.heart;
   if (h.zone !== sim.zoneIdx) { h.shield = 0; sim.looseHeart = null; }
+  updateTeeth(sim,dt);
   const b = sim.looseHeart;
   if (b) {
     b.age += dt;

@@ -1,3 +1,4 @@
+import { flingTeeth } from './Chatterbox';
 import { slugPct } from '../../rpg/Variants';
 import { fireProjectile } from './Weapons';
 import { eligible } from './Stunts';
@@ -269,6 +270,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   if (perfect) {
     sim.perfectSwingAt = sim.time;
     sim.chains.throwBlade(sim);
+    flingTeeth(sim);
     if (rpg.hasSkill('b10')) {
       sim.mutations.slugAt = sim.time;
       const angle = Math.atan2(p.vy, p.vx);

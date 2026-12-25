@@ -1,3 +1,4 @@
+import type { Dentures } from './Chatterbox';
 import { fx } from '../../core/ParticlePool';
 import { bus } from '../../core/EventBus';
 import { tr } from '../../i18n';
@@ -9,6 +10,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { safeTarget } from './Mutations';
 
 export class Hardware {
+  jaw?: Dentures;
   heads = new Set<Enemy>();
   carriedHeads = 0;
   get totalHeads() { return this.heads.size + this.carriedHeads; }

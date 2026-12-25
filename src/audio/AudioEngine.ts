@@ -417,6 +417,10 @@ export class AudioEngine {
   playExplosion(x=W/2,big=false):void { this.hit('burst',x,big?1:.72,big?.73:1,.09,this.impactBus); this.duckMusic(); }
   playCrystalBreak(x=W/2):void { this.hit('glass',x); }
   playWoodBreak(x=W/2):void { this.hit('wood',x); }
+  playChomp(x:number):void {
+    this.hit('metal',x,.46,1.66,.08,this.impactBus);
+    this.hit('splash',x,.54,1.27,.08,this.impactBus);
+  }
   playArmorClang(x=W/2):void { this.hit('metal',x); }
   playHurt():void { this.hit('splash',W/2,.82,.79); this.react('hurt'); }
   playBridgeRetract():void { this.hit('warn',W/2,.62,.68); }

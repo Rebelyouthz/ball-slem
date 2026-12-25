@@ -209,3 +209,7 @@ After Vex bursts, watch the two eyes break their slime thread, bump together and
 ### Last Looks
 
 When Vex loses the last life of a regular dive, check the report for a new expression. Collect six mishaps in **The Archive → Trophies → Last Looks**. Each has three rotating captions, a tally and the depth of its most recent appearance. Tap one to hear Vex react and pin its title to your profile. Tap again to remove it. The album starts with your first qualifying loss after this update. Favorites are cosmetic.
+
+### Chatterbox
+
+Find the Epic Chatterbox blueprint in a scan, a cyber chest or a boss drop. Equip it in **Ripperdoc → Wetware**. Release the rope when the strand turns gold. The brass dentures chase the closest regular enemy within 320 units. Watch for the mint trail after the bite and meet them on the way back. The bite scales from 70% to 110% of stomp damage and the catch restores 6 to 10 plasma from MK 1 to 5.

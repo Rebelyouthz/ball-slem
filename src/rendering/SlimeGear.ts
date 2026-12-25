@@ -1,3 +1,4 @@
+import { dentures } from './Chatterbox';
 import type { CyberWeaponKind, ImplantDef } from '../slimeware/Implants';
 import type { ComputedSlimewareStats } from '../slimeware/SlimewareSystem';
 import type { Fit } from '../rpg/Mods';
@@ -579,6 +580,10 @@ export function drawCore(ctx: CanvasRenderingContext2D, imp: ImplantDef, evo: nu
 
 /** Black-market splices are something living inside the gel. */
 export function drawWetware(ctx: CanvasRenderingContext2D, kind: ComputedSlimewareStats['wetwareKind'], r: number, time: number): void {
+  if (kind === 'chatter') {
+    ctx.save(); ctx.translate(-r*.36,r*.58); ctx.rotate(.26); ctx.scale(r/52,r/52);
+    dentures(ctx,.2+.18*Math.cos(time*7)); ctx.restore(); return;
+  }
   if (kind === 'mitosis') {
     for (let k = 0; k < 2; k++) {
       const a = time * 1.1 + k * Math.PI;

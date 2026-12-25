@@ -358,3 +358,7 @@ The existing 1.45-second death sequence now samples actual slime thickness and p
 ## Last Looks
 
 Six illustrated reactions and 18 captions cover the final hit in regular dives. The album records the latest depth and count per cause from this release onward. It excludes the lab introduction, daily runs, races and saves by extra lives or Last Rind. Selecting an unlocked print plays an existing Vex vocal reaction and toggles a favorite on the profile. Checked the report after a fatal bullet hit, selection across four screen sizes and persistence through reload.
+
+## Chatterbox
+
+Added a 24 MW wetware implant with a rendered inventory portrait, articulated plates and a wet metallic bite using the game's sound bank. Gold releases launch a single set of teeth. A missed catch gives no plasma. Tested the rope release, MK scaling, excluded targets, target loss and room transitions. Verified purchase in the clinic and inspected four viewport sizes.

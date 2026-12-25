@@ -9,7 +9,10 @@ export type CyberWeaponKind = 'pistol' | 'shotgun' | 'smart' | 'railgun' | 'mono
 
 export type ThrusterMode = 'naked' | 'standard' | 'curve' | 'blink' | 'wavedash' | 'hover';
 
-export type WetwareKind = 'none' | 'mitosis' | 'parasite' | 'katamari';
+export type WetwareKind = 'none' | 'mitosis' | 'parasite' | 'katamari' | 'chatter';
+
+export const bitePercent = (mk:number) => 70 + 10*(mk-1);
+export const catchPlasma = (mk:number) => 6 + mk-1;
 
 export interface ImplantDef {
   id: string;
@@ -506,6 +509,12 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
     id:'wpn_coffin', slot:'weapon', name:tr`Bårhuset`, rarity:'iconic', chromeLoad:30, costGems:39,
     color:'#ffb34e', tagline:tr`Var fjärde salva saknar lyft och skjuter ett litet lik genom upp till två fiender.`,
     desc:tr`Fri utkörning av nyligen avlidna.`, weaponDpsBonus:.26, weaponKind:'pistol',
+  },
+  {
+    id:'wet_chatter', slot:'wetware', name:tr`Käftsmäll`, rarity:'prototype', chromeLoad:24, costGems:27,
+    color:'#ff809d', wetwareKind:'chatter',
+    desc:tr`Perfekt linsläpp skickar löständerna mot närmaste fiende inom 320. Fånga dem på vägen tillbaka för plasma.`,
+    tagline:tr`Skarv svär att de är dina. Du känner igen en av tänderna.`,
   },
   {
     id:'wet_eulogy', slot:'wetware', name:tr`Gravtal`, rarity:'iconic', chromeLoad:36, costGems:45,
