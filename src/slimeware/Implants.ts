@@ -509,7 +509,7 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
   },
   {
     id:'wet_eulogy', slot:'wetware', name:tr`Gravtal`, rarity:'iconic', chromeLoad:36, costGems:45,
-    color:'#ff5764', tagline:tr`Rent långfall, tre olika huvuden och perfekt linsläpp i samma dyk ger ritningen. Med Frätande sporsäck och Dödsrossel kan du spara 18 syraskada till nästa stamp genom att hålla ner.`,
+    color:'#ff5764', tagline:tr`Rent långfall, tre olika huvuden och perfekt linsläpp i samma dyk ger ritningen. Med Frätande sporsäck och Dödsrossel kan du hålla ner och spara 18 syraskada till nästa stamp i 6 s. Bossar tar 9.`,
     desc:tr`Ta med en sista hälsning till nästa våning.`, armorBonus:.08, wetwareKind:'none',
   },
 ];

@@ -332,7 +332,7 @@ function contact(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): vo
       // Enough of that: it strikes back at once.
       if (b.actionState === 'idle' && b.row >= PATIENCE[b.phase - 1]) b.stateTimer = 0;
     }
-    damageBoss(sim, dmg);
+    damageBoss(sim, dmg + (slam ? sim.gear.spill(sim,b.x,b.y-b.r,true) : 0));
     return;
   }
   const side = p.x < b.x ? -1 : 1;

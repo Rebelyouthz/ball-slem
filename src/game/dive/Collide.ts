@@ -185,12 +185,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               const baseBlast = (stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : stats.stompDashTier >= 1 ? 130 : 105) * (1 + (heft - 1) * 0.8);
               const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
               hearse(sim, surfY);
-              const acid=sim.gear.urn ? 18 : 0;
-              if (acid) {
-                sim.gear.urn=false;
-                fx.spawnText(p.x,surfY-46,tr`Sista viljan`,'#ff7784',20);
-                fx.spawnParticles(p.x,surfY,24,'#c6fb44',330,4,490);
-              }
+              const acid=sim.gear.spill(sim,p.x,surfY);
               const stompMul = (sim.mutations.boosted?1.1:1) * (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8) * heft;
               for (const e of sim.enemies) {
                 if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {

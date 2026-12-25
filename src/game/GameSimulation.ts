@@ -555,6 +555,7 @@ export class GameSimulation {
     updateHeartbeat(this, dt);
     updateGears(this, wDt);
     updateArena(this, dt, wDt);
+    this.gear.tickUrn(dt);
     this.chains.update(this,wDt);
     combinations(this, wDt);
     updatePlayer(this, dt, stats);

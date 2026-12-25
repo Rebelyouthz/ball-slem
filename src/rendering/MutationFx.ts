@@ -40,10 +40,28 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
     }
     ctx.restore();
   }
+  if (gear.priest) {
+    const {x,y,age,side}=gear.priest;
+    const k=age/.58;
+    ctx.save();
+    ctx.translate(x+side*(20+115*k),y-13-325*age+565*age*age);
+    ctx.rotate(side*k*5);
+    ctx.globalAlpha=Math.min(1,(1-k)*5);
+    ctx.fillStyle='#1f1830'; ctx.strokeStyle='#e2d4ff';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-6,-6);ctx.lineTo(6,-6);ctx.lineTo(10,11);ctx.lineTo(-10,11);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fef5cc';ctx.fillRect(-3,-6,6,4);
+    ctx.fillStyle='#9cc955';ctx.beginPath();ctx.arc(0,-14,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff';ctx.fillRect(-6,-17,12,5);
+    ctx.fillStyle='#151221';ctx.fillRect(-4,-17,2,4);ctx.fillRect(2,-17,2,4);
+    ctx.fillRect(-2,-11,4,3);
+    ctx.fillStyle='#ffcb53';ctx.fillRect(-1,0,2,8);ctx.fillRect(-3,2,6,2);
+    ctx.restore();
+  }
   if (gear.cushion>t || gear.urn || gear.teeth>t) {
     ctx.save();ctx.strokeStyle=gear.urn?'#bafa46':gear.cushion>t?'#e7a5ff':'#fff3d4';
     ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*24;
-    ctx.beginPath();ctx.arc(p.x,p.y,p.r+8,0,Math.PI*2);ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r+8,-Math.PI/2,-Math.PI/2+Math.PI*2*(gear.urn?gear.urnLeft/6:1));ctx.stroke();ctx.restore();
   }
   if (gear.mark && gear.mark.until>t && safeTarget(sim,gear.mark.enemy)) {
     const e=gear.mark.enemy;

@@ -79,7 +79,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Bårhuset": "The Morgue",
   "Var fjärde salva saknar lyft och skjuter ett litet lik genom upp till två fiender.": "Every fourth volley loses its lift and launches a small corpse through up to two enemies.",
   "Gravtal": "Eulogy",
-  "Rent långfall, tre olika huvuden och perfekt linsläpp i samma dyk ger ritningen. Med Frätande sporsäck och Dödsrossel kan du spara 18 syraskada till nästa stamp genom att hålla ner.": "One clean long landing, three different heads and a perfect release in one dive unlock the blueprint. With Acid Nova and Death Rattle, hold down to bank 18 acid damage for your next slam.",
+  "Rent långfall, tre olika huvuden och perfekt linsläpp i samma dyk ger ritningen. Med Frätande sporsäck och Dödsrossel kan du hålla ner och spara 18 syraskada till nästa stamp i 6 s. Bossar tar 9.": "One clean long landing, three different heads and a perfect release in one dive unlock the blueprint. With Acid Nova and Death Rattle, hold down to bank 18 acid damage for your next slam within 6s. Bosses take 9.",
   "Hicka": "Hiccups",
   "Ryckig rekyl": "Uneven recoil",
   "Var fjärde salva ger 30 % mer lyft": "Every fourth volley gives 30% more lift",

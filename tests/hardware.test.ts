@@ -159,3 +159,21 @@ it('shows warm-start short circuits and respects the plasma limit',()=>{
   expect(warm.shorts).toBe(1);
   expect(warm.shots.length).toBeLessThan(testBurst(stats,100,false).shots.length);
 });
+
+it('empties the urn once, halves the boss hit and expires at six seconds',()=>{
+  slimeware.equipped.wetware='wet_eulogy';
+  const g=sim.gear;
+  g.bank(sim,53,true);
+  for(let n=0;n<719;n++) g.tickUrn(1/120);
+  expect(g.urn).toBe(true);
+  g.tickUrn(1/120);
+  expect(g.spill(sim,0,0)).toBe(0);
+  g.bank(sim,53,true);
+  expect(g.spill(sim,0,0,true)).toBe(9);
+  expect(g.spill(sim,0,0)).toBe(0);
+  g.bank(sim,53,true);
+  expect(g.spill(sim,0,0)).toBe(18);
+  expect(g.priest).toBeDefined();
+  g.tickUrn(.6);
+  expect(g.priest).toBeUndefined();
+});

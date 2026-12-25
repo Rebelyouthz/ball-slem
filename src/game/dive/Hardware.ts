@@ -14,7 +14,22 @@ export class Hardware {
   get totalHeads() { return this.heads.size + this.carriedHeads; }
   released = false;
   landed = false;
-  urn = false;
+  urnLeft = 0;
+  get urn() { return this.urnLeft>0 }
+  priest?: { x:number; y:number; age:number; side:number };
+  tickUrn(dt:number) {
+    this.urnLeft=Math.max(0,this.urnLeft-dt);
+    if (this.urnLeft<1e-8) this.urnLeft=0;
+    if (this.priest && (this.priest.age+=dt)>.58) this.priest=undefined;
+  }
+  spill(sim:GameSimulation,x:number,y:number,boss=false) {
+    if (!this.urn) return 0;
+    this.urnLeft=0;
+    this.priest={x,y,age:0,side:-sim.player.facing};
+    fx.spawnText(x,y-46,tr`Sista viljan`,'#ff7784',20);
+    fx.spawnParticles(x,y,24,'#c6fb44',330,4,490);
+    return boss ? 9 : 18;
+  }
   stitchAt = 0;
   cushion = -1;
   wind = 0;
@@ -61,7 +76,7 @@ export class Hardware {
   }
   bank(sim:GameSimulation,amount:number,down:boolean) {
     if (!down || this.urn || slimeware.equipped.wetware!=='wet_eulogy' || amount<53) return amount;
-    this.urn=true;
+    this.urnLeft=6;
     fx.spawnText(sim.player.x,sim.player.y-54,tr`Syran sparad`,'#bdf664',16);
     return amount-18;
   }
