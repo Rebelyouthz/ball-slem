@@ -45,7 +45,7 @@ import { closeTunnel, updatePassage, updateTunnel } from './side/Run';
 import type { Passage, Tunnel } from './side/Tunnel';
 import { resumeSuspendedRun, retractBridgeAndDrop, rideDown } from './dive/Checkpoints';
 import { abandonRun } from './dive/Damage';
-import { updateEnemiesAndBoss } from './dive/Enemies';
+import { updateQuakes, updateEnemiesAndBoss } from './dive/Enemies';
 import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
@@ -604,6 +604,7 @@ export class GameSimulation {
     updateArena(this, dt, wDt);
     this.gear.tickUrn(dt);
     this.chains.update(this,wDt);
+    if (this.mutations.quakes.length) updateQuakes(this, dt);
     combinations(this, wDt);
     updatePlayer(this, dt, stats);
     if (this.looseEye) this.updateEye(dt);

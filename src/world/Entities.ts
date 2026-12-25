@@ -180,6 +180,7 @@ export interface Pickup extends Moves {
   vy?: number;
   /** Grows while the magnet has hold of it. */
   pull?: number;
+  reeled?: boolean;
 }
 
 export type EnemyType =

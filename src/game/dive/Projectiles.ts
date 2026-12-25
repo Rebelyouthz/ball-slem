@@ -1,4 +1,4 @@
-import { lootRange, mailPct } from '../../rpg/Variants';
+import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
@@ -275,6 +275,9 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   }
 
   // Pickups (including physical bouncing Gold Coins 🪙, Mine Keys 🗝 & Prism Laser Relic!)
+  const reach = p.grappleActive && rpg.hasSkill('k12') ? tentacleRange(rpg.variant('k12')) : 0;
+  const lineX = p.grappleX - p.x, lineY = p.grappleY - p.y;
+  const lengthSq = lineX * lineX + lineY * lineY;
   const vacuum = sim.time < sim.mutations.lootUntil;
   const radius = stats.magnetRange + (vacuum ? lootRange(rpg.variant('k11')) : 0);
   for (let i = sim.pickups.length - 1; i >= 0; i--) {
@@ -296,7 +299,16 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     const dy = p.y - pk.y;
     const d = Math.hypot(dx, dy);
     // Lets go of the ground slowly, then snaps to Vex however fast the fall is.
-    if (d < radius * (pk.pull ? 1.6 : 1)) {
+    if (reach && lengthSq && !pk.reeled) {
+      const along = Math.max(0, Math.min(1, -(dx * lineX + dy * lineY) / lengthSq));
+      if ((dx + along * lineX) ** 2 + (dy + along * lineY) ** 2 <= reach * reach) {
+        pk.reeled = true;
+        pk.pull = Math.max(pk.pull ?? 0, .68);
+        pk.vx = pk.vy = undefined;
+        fx.spawnParticles(pk.x, pk.y, 4, '#78ffe6', 145, 2.5, 0, false, Math.atan2(dy, dx), .52);
+      }
+    }
+    if (pk.reeled || d < radius * (pk.pull ? 1.6 : 1)) {
       if (vacuum && !pk.pull) {
         pk.pull = .52;
         fx.spawnParticles(pk.x, pk.y, 3, '#ffe887', 100, 2, 0, false, Math.atan2(dy, dx), .45);

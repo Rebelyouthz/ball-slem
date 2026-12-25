@@ -144,3 +144,14 @@ Open **The Archive → Trophies → Tank favourite** to see each trait’s curre
 The eight stunt cards light up small symbols on the rim of each button. Dash gets a coin or lightning, Jump a tooth or skull, Rope a slime shot, and Parry a watch, heart or sealed letter. The watch by Vex shows how long your free parry lasts. Its hand follows game time and the rim turns coral in the last second. Incoming shots, dangerous falls and the gold release window take priority.
 
 After your first eye photo, open **Archive → Trophies → Both eyes home?** and pick a pose. The opening scene repeats on regular dives until you capture that pose or cancel. Jump, roll through the wreath or wait for two bounces. Collect all three for one profile level.
+
+### Four more ways to survive the shaft
+
+Each of these cards can appear after the first upgrade in its branch. The upper end of each range is Mythical.
+
+| Card | How to use it |
+|---|---|
+| Tentacle Tax | Sweep the rope past loot within 32–64 px. Once hooked, the loot follows you even after you let go. |
+| Aftershock | Land a perfect head stomp. A second pulse hits nearby enemies within 120 px for 45–90% of stomp damage. |
+| Pressure Cooker | Do three different tricks to give your next weapon shot +65–115% damage. Bonus ring shots leave the charge intact. |
+| Last Rind | Survive one lethal hit per dive with 8–14 HP. It breaks before a spare core is spent. |

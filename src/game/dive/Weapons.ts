@@ -1,3 +1,4 @@
+import { pressurePct } from '../../rpg/Variants';
 import { catchHit, catchVolley } from './Stunts';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { tr } from '../../i18n';
@@ -116,7 +117,16 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   if (teeth) sim.gear.teeth=-1;
   const catchBoost = volley ? sim.tank.catchBonus : 0;
   if (catchBoost) fx.spawnShockwave(p.x, p.y, '#ffb850', 60, .18);
-  const dmg = stats.weaponDmg * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
+  // The weapon has paid its plasma cost. Bonus ring shots never spend a charge.
+  const steam = !ring && sim.mutations.pressure.length === 3 ? pressurePct(rpg.variant('b12')) : 0;
+  if (steam) {
+    sim.mutations.pressure.length = 0;
+    fx.spawnParticles(p.x, p.y, 13, '#ffca76', 320, 4, -130, false, p.aimAngle, .6);
+    fx.spawnParticles(p.x, p.y, 7, '#fff8db', 165, 5, -250, false, p.aimAngle, .95);
+    p.mood = 'menace';
+    p.moodTimer = .42;
+  }
+  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;

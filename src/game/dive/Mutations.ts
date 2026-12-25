@@ -8,6 +8,20 @@ import type { GameSimulation } from '../GameSimulation';
 /** Per-dive charges. Never retain a platform, saw or target across a new dive. */
 export class Mutations {
   reserve = true;
+  rindUsed = false;
+  pressure: string[] = [];
+  quakes: {x:number; y:number; delay:number; damage:number; room:GameSimulation['side']}[] = [];
+
+  addTrick(sim: GameSimulation, id: string) {
+    if (!rpg.hasSkill('b12') || this.pressure.length >= 3 || this.pressure.includes(id)) return;
+    this.pressure.push(id);
+    if (this.pressure.length === 3) {
+      const p = sim.player;
+      fx.spawnText(p.x, p.y - 56, tr`Fullt tryck!`, '#ffc264', 17);
+      fx.spawnShockwave(p.x, p.y, '#ff972c', 63, .22);
+    }
+  }
+
   echo = false;
   huskZone = -1;
   husk?: {x:number; y:number; until:number};

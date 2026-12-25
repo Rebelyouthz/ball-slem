@@ -72,7 +72,7 @@ export interface SuspendedRunSnapshot {
   cards?: import('../rpg/Variants').CardState;
   stuntLog?: import('../game/dive/Stunts').StuntLog;
   hardware?: {heads:number; landed:boolean; released:boolean; shots:number; urn:boolean; urnLeft?:number};
-  mutations?: {reserve:boolean; huskZone:number; echo:boolean};
+  mutations?: {reserve:boolean; huskZone:number; echo:boolean; rindUsed?:boolean; pressure?:string[]};
   heart?: { grade: number; used: number; zone: number; shield: number };
   relics: string[];
   equippedSlimeware: Record<string, string>;

@@ -1,3 +1,4 @@
+import { rindHP } from '../../rpg/Variants';
 import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -113,9 +114,11 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   if (filmBroke) breakFilm(sim);
 
   if (rpg.hp <= 0) {
-    rpg.lives--;
-    if (rpg.lives > 0) {
-      rpg.hp = spareCoreHp();
+    const rind = rpg.hasSkill('v12') && !sim.mutations.rindUsed;
+    if (rind) sim.mutations.rindUsed = true;
+    else rpg.lives--;
+    if (rind || rpg.lives > 0) {
+      rpg.hp = rind ? rindHP(rpg.variant('v12')) : spareCoreHp();
       slimeware.overheat = 0;
       p.invulnTimer = 2.2;
       // Away from what killed: down when it was the ceiling, which also waits for a moment.
@@ -125,7 +128,12 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       if (sim.side) sim.side.grace = 1.8;
       if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-      fx.spawnText(p.x, p.y - 44, tr`Reservkärnan gick åt`, '#ffbe3b', 20);
+      if (rind) {
+        feel(sim, 'phew', 1.2);
+        sfx.playCrystalBreak(p.x);
+        fx.spawnParticles(p.x, p.y, 20, '#ff96d6', 230, 5, 460, false, null, Math.PI * 2, true);
+      }
+      fx.spawnText(p.x, p.y - 44, rind ? tr`Nödhud · ${rpg.hp} HP` : tr`Reservkärnan gick åt`, '#ffbe3b', 20);
     } else {
       rpg.hp = 0;
       sim.mode = 'gameover';

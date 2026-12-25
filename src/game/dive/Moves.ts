@@ -46,6 +46,7 @@ export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = fals
   p.flipTimer = trick.time;
   post(sim, 'trick');
   saveStore.recordTrick(trick.id);
+  sim.mutations.addTrick(sim, trick.id);
   sim.score += res.points * (rpg.feverTimer > 0 ? 2 : 1);
   sfx.playTrick(trick.tier, perfect, p.x);
   // A stomp already says what happened where the enemy was.

@@ -1,4 +1,4 @@
-import { bouncePlasma, skullPct } from '../../rpg/Variants';
+import { quakePct, bouncePlasma, skullPct } from '../../rpg/Variants';
 import { stompStunts } from './Stunts';
 import { diveGoal, post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
@@ -126,6 +126,12 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   if (grade === 3) {
     fx.spawnShockwave(head.x, top, '#ffffff', 74, 0.2);
     cam.triggerShockwave(head.x, top);
+    if (head.target && rpg.hasSkill('e12')) {
+      sim.mutations.quakes.push({
+        x: head.x, y: top + sim.travel, delay: .18, room: sim.side,
+        damage: stats.stompDmg * quakePct(rpg.variant('e12')) / 100,
+      });
+    }
   }
   const flight = head.target && stompStunts(sim, head.target, head.x, top);
   if (flight?.fresh && flight.count === 2) feel(sim, 'puffed', .44);

@@ -300,3 +300,7 @@ The first ledge's eye prompt and result now share the objective strip. This keep
 Four new paintings replace the framed symbols and nameplates. The wet centre reacts to pressure inside a stationary brass rim. The high-contrast names, timing cues and recharge rings stay legible during the press. Dash is between Rope and Jump in both orientations. Jump moved up slightly to keep the arc clear of the aim area. A 12 CSS pixel gap above the aim zone prevents the browser from redirecting near-edge touches to Dash. Old custom layouts keep their saved positions. Stick art, physics and pointer handling are unchanged.
 
 Checked six touch viewport sizes from 320 × 568 to 1280 × 720, including both orientations at 393 × 852. Dragging from the stick across Dash and starting at the edge did not trigger a dash. A second finger activated Dash during sustained fire.
+
+## Tentacle Tax, Aftershock, Pressure Cooker and Last Rind
+
+The four illustrated additions bring the dive catalogue to 48 mutations. Their rarity rolls, stat lines and effects use the same formulas. Suspended runs retain the three-trick charge and whether the protective rind has broken. Older checkpoints start with empty pressure and an unused rind. Tested rope range and release, delayed damage while scrolling, partial charges, failed and bonus shots, and protection order across a checkpoint. Reviewed the English draft at 393 × 852, 852 × 393 and 1280 × 720.

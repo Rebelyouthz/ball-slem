@@ -1,6 +1,6 @@
 import { baseGrades } from './Grade';
 /** One roll per offer, after selecting distinct card IDs. */
-export const refinable = ['k1','e1','b1','v6','v1','k2','e6','b2','v2','k10','e10','b10','v10','k11','e11','b11','v11'] as const;
+export const refinable = ['k1','e1','b1','v6','v1','k2','e6','b2','v2','k10','e10','b10','v10','k11','e11','b11','v11','k12','e12','b12','v12'] as const;
 export type Refined = (typeof refinable)[number];
 export const canRefine = (id:string):id is Refined => refinable.some(k=>k===id);
 export function rollGrade(depth:number,boss:boolean,dry:number,dice:()=>number, floor=0):number {
@@ -37,3 +37,8 @@ export const lootRange = (g: number) => 120 + 35 * extra('k11', g);
 export const toothPct = (g: number) => 45 + 15 * extra('e11', g);
 export const mailPct = (g: number) => 30 + 10 * extra('b11', g);
 export const freeSeconds = (g: number) => 3 + 2 * extra('v11', g);
+export const tentacleRange = (g: number) => 32 + 8 * extra('k12', g);
+export const quakePct = (g: number) => 45 + 15 * extra('e12', g);
+export const pressurePct = (g: number) => 65 + 25 * extra('b12', g);
+export const rindHP = (g: number) => 8 + 6 * extra('v12', g);
+export const quakeRadius = 120;

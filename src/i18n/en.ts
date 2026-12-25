@@ -1,5 +1,16 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Bläckfisk": "Tentacle Tax",
+  "Efterskalv": "Aftershock",
+  "Tryckkokare": "Pressure Cooker",
+  "Nödhud": "Last Rind",
+  "Linan drar in byte inom {0} px": "Rope grabs loot within {0} px",
+  "Perfekt stamp ger en extra våg": "Perfect stomp sends a second wave",
+  "{0} % stampskada inom {1} px": "{0}% stomp damage in {1} px",
+  "Tre olika trick laddar nästa skott": "3 different tricks charge the next shot",
+  "Överlev en dödlig träff per dyk med {0} HP": "Survive a lethal hit with {0} HP once per dive",
+  "Fullt tryck!": "Full steam!",
+  "Nödhud · {0} HP": "Last Rind · {0} HP",
   "Album klart · +1 profilnivå": "Album complete · +1 profile level",
   "Nytt foto · {0}/3": "New photo · {0}/3",
   "Välj ett foto att jaga i vanliga dyk. Alla tre ger en profilnivå.": "Pick a shot to chase in regular dives. Collect all three for one profile level.",

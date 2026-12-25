@@ -1,4 +1,4 @@
-import { lootRange, toothPct, mailPct, freeSeconds, kickMs, skullPct, slugPct, refundHP, edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
+import { tentacleRange, quakePct, pressurePct, rindHP, quakeRadius, lootRange, toothPct, mailPct, freeSeconds, kickMs, skullPct, slugPct, refundHP, edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
 import { readSheet, sheetWithImplant } from './VexSheet';
 import { plasmaPerShot } from './Salvo';
 import { tr, word, decimals } from '../i18n';
@@ -172,6 +172,10 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
   const boost=rpg.variant(node.id);
+  if (node.id === 'k12') return [up(tr`Linan drar in byte inom ${tentacleRange(boost)} px`)];
+  if (node.id === 'e12') return [up(tr`Perfekt stamp ger en extra våg`), fact(tr`${quakePct(boost)} % stampskada inom ${quakeRadius} px`)];
+  if (node.id === 'b12') return [up(tr`Tre olika trick laddar nästa skott`), fact(tr`+${pressurePct(boost)} % vapenskada`)];
+  if (node.id === 'v12') return [up(tr`Överlev en dödlig träff per dyk med ${rindHP(boost)} HP`)];
   if (node.id === 'k11') return [up(tr`Dash ger +${lootRange(boost)} px magneträckvidd i 0,7 s`)];
   if (node.id === 'e11') return [up(tr`Markslag skjuter två tänder åt sidorna`), fact(tr`${toothPct(boost)} % stampskada per tand`)];
   if (node.id === 'b11') return [up(tr`Döda med parerat skott för sex splitter`), fact(tr`${mailPct(boost)} % vapenskada per splitter`)];

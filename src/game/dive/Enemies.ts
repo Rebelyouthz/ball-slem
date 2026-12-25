@@ -1,3 +1,4 @@
+import { quakeRadius } from '../../rpg/Variants';
 import { input } from '../../input/InputManager';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
@@ -419,4 +420,26 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   sim.freeze(0.028);
   fx.spawnText(e.x, e.y - 12, `+${pts}`, '#fde047', 16);
   bus.emit('hud:dirty', undefined);
+}
+
+/** Follow the point of impact in shaft space, even after the first enemy dies. */
+export function updateQuakes(sim: GameSimulation, dt: number) {
+  const pulses = sim.mutations.quakes;
+  for (let i = pulses.length - 1; i >= 0; i--) {
+    const wave = pulses[i];
+    if (wave.room === sim.side && (wave.delay -= dt) > 0) continue;
+    pulses.splice(i, 1);
+    if (wave.room !== sim.side) continue;
+    const x = wave.x, y = wave.y - sim.travel;
+    fx.spawnShockwave(x, y, '#ff9027', quakeRadius, .23);
+    fx.spawnShockwave(x, y, '#ffe280', quakeRadius * .72, .29);
+    fx.spawnParticles(x, y, 13, '#ffcb57', 260, 3, 480, false, null, Math.PI * 2, true);
+    sfx.playStomp(1, false, x);
+    for (const e of sim.enemies) {
+      if (e.dead || e.isHoloDummy || e.type === 'gripen' || Math.hypot(e.x - x, e.y - y) > quakeRadius) continue;
+      e.hp -= wave.damage * softness(e);
+      e.hurtTimer = .2;
+      if (e.hp <= 0) killEnemy(sim, e, false);
+    }
+  }
 }
