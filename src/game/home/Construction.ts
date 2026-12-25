@@ -15,17 +15,39 @@ export interface Build {
 export const SEALED = 0.9;
 export const CONNECTED = .95;
 
-/** A braked descent, then a short damped bounce. Nothing hangs above the seat at rest. */
-export function hoistPose(k: number, side: number) {
+/** A part is commissioned whole. A deposit that stops in the middle of a lift
+ * must not start lowering a slab that will vanish at the end of the animation. */
+export function liftProgress(p: number, work: Build | null, start: number, stop: number): number {
+  if (p >= stop) return 1;
+  if (!work || work.to < stop || work.t >= work.duration) return 0;
+  const pickup = Math.max(start, work.from);
+  return p > pickup ? (p - pickup) / (stop - pickup) : 0;
+}
+
+/** Sample from the build clock so the house replay and live plot settle alike.
+ * Heavy loads stretch the line and kick the block down as their weight transfers.
+ * Only the small seat bounce reaches the slab itself. */
+export function hoistPose(k: number, side: number, width = 120, height = 90) {
   const fall = Math.min(1, k / .82);
   const remaining = 1 - fall * fall * (3 - 2 * fall);
   const settle = Math.max(0, (k - .82) / .18);
-  const lift = 112 * remaining + 5 * Math.abs(Math.sin(2 * Math.PI * settle)) * (1 - settle) ** 2;
+  const load = Math.min(1, Math.sqrt(width * height) / 190);
+  const bounce = Math.abs(Math.sin(2 * Math.PI * settle)) * (1 - settle) ** 2;
+  const lift = 112 * remaining + (5.8 - 3.2 * load) * bounce;
+  const roll = remaining * (.094 - .046 * load) * Math.sin(k * 8 + side);
+  // A bottom corner cannot sink into its seat as the slab swings.
+  const clearance = lift + Math.abs(Math.sin(roll)) * width / 2;
+  const unload = Math.min(1, settle * 3);
+  const slack = unload * (6 + load * 8 + bounce * 8);
   return {
-    lift,
+    lift: clearance,
     drift: side * remaining * 42,
-    roll: remaining * .072 * Math.sin(k * 8 + side),
-    contact: 1 / (1 + lift / 16),
+    roll,
+    contact: 1 / (1 + clearance / 16),
+    slack,
+    blockDrop: 5 * load * (1 - unload) + slack,
+    release: Math.max(0, (settle - .5) * 2) ** 2,
+    recoil: bounce * (1 + 3 * load),
   };
 }
 

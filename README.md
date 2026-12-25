@@ -319,3 +319,7 @@ Filter **Tank favourite** by rarity, current offers or whether you have grown a 
 ### Full Shift
 
 Complete two daily goals for the badge. Finish all three for **3 core shards** automatically. See today's progress in **Quests** or pause a regular dive. **Floor Inspector** can appear after 60 m, **Claim Denied** after 120 m and **Window Dressing** after completing either branch of The Window. The Archive counts completed shifts.
+
+### Watch the Rim rise
+
+Select **Replay build** at a completed building to see the crane in action. The pulley stays upright as the walls swing into place. A steel beam supports narrow loads like the radio mast. Each section waits for the payment that covers it.

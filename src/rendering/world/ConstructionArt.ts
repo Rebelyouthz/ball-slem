@@ -1,4 +1,4 @@
-import { installed, power, hoistPose, SEALED, CONNECTED, type Build } from '../../game/home/Construction';
+import { installed, power, hoistPose, liftProgress, SEALED, CONNECTED, type Build } from '../../game/home/Construction';
 import type { House } from '../../game/home/Layout';
 import { saveStore } from '../../rpg/SaveStore';
 import type { BuildingId } from '../../rpg/Settlement';
@@ -86,11 +86,66 @@ function frame(c: Ctx, w: number, height: number, y: number, p: number): void {
   if (rail) steel(c, -w / 2 - 7, y - height, (w + 14) * rail, 0, 12);
 }
 
+/** The sheave stays upright. Only the two pickup points rotate with the load.
+ * When the weight transfers to the seat the slings bow, unclip and reel up. */
+function rig(c: Ctx, w: number, h: number, pose: ReturnType<typeof hoistPose>): void {
+  const { lift, roll, slack, blockDrop, release } = pose;
+  const block = -46 + blockDrop - release * 38;
+  // A removable beam carries even the off-centre chimney and narrow aerial.
+  // Their source rectangles include wide transparent margins.
+  const half = w * .35;
+  const depth = max(0, h - 2);
+  const ca = cos(roll), sa = sin(roll);
+  c.save();
+  c.globalAlpha *= 1 - release;
+  c.beginPath();
+  c.moveTo(-3, -650);
+  c.lineTo(-3, block);
+  c.moveTo(3, -650);
+  c.lineTo(3, block);
+  for (const dir of [-1, 1]) {
+    const x = (dir * half * ca - depth * sa) * (1 - release * .75);
+    const y = dir * half * sa + depth * ca - release * 54;
+    c.moveTo(0, block);
+    c.quadraticCurveTo(x / 2 - dir * slack * .35, (block + y) / 2 + slack * 1.65, x, y);
+  }
+  c.strokeStyle = '#080e16';
+  c.lineWidth = 4;
+  c.stroke();
+  c.strokeStyle = '#d4c098';
+  c.lineWidth = 1.3;
+  c.stroke();
+  if (!release) {
+    c.save();
+    c.rotate(roll);
+    steel(c, -half, depth, half * 2, 0, 5);
+    c.restore();
+  }
+  c.translate(0, block);
+  c.fillStyle = '#141b20';
+  rrect(c, -10, -11, 20, 23, 5);
+  c.fill();
+  c.fillStyle = '#e29b31';
+  rrect(c, -8, -9, 16, 18, 4);
+  c.fill();
+  c.rotate((lift - blockDrop) / 12);
+  c.beginPath();
+  c.arc(0, 0, 6, 0, PI * 2);
+  c.fillStyle = '#302731';
+  c.fill();
+  c.fillStyle = '#ffdf88';
+  c.fillRect(-5, -1, 10, 2);
+  c.fillRect(-1, -5, 2, 10);
+  c.fillStyle = '#fff6db';
+  c.fillRect(-1.5, -1.5, 3, 3);
+  c.restore();
+}
+
 /** A slab swings on a bridle, drops into its seat and settles under gravity. */
-function place(c: Ctx, art: HTMLCanvasElement, p: number, flying: boolean, start: number, stop: number,
+function place(c: Ctx, art: HTMLCanvasElement, p: number, work: Build | null, start: number, stop: number,
   l: number, top: number, r: number, bottom: number, side: number): void {
-  const k = clamp((p - start) / (stop - start));
-  if (k <= 0 || (!flying && k < 1)) return;
+  const k = liftProgress(p, work, start, stop);
+  if (k <= 0) return;
   const sx = Math.round(art.width * l), sy = Math.round(art.height * top);
   const sw = Math.round(art.width * r) - sx, sh = Math.round(art.height * bottom) - sy;
   const w = sw / BAKE, h = sh / BAKE;
@@ -98,35 +153,20 @@ function place(c: Ctx, art: HTMLCanvasElement, p: number, flying: boolean, start
   const y = (sy - art.height) / BAKE;
   c.save();
   if (k < 1) {
-    const { lift, drift, roll, contact } = hoistPose(k, side);
+    const pose = hoistPose(k, side, w, h);
+    const { lift, drift, roll, contact, recoil } = pose;
     const shade = min(1, k * 6, (1 - k) * 10);
     drawGlow(c, '#010409', x + drift * .55, y + h + lift * .13,
       w * (.7 - .13 * contact), shade * (.18 + .78 * contact), 6 + lift * .14);
     c.translate(x + drift, y - lift);
-    c.rotate(roll);
-  } else c.translate(x, y);
-  if (k < 1) {
     c.globalAlpha *= min(1, k * 6);
-    c.save();
-    c.globalAlpha *= min(1, (1 - k) * 7);
-    c.beginPath();
-    c.moveTo(0, -650);
-    c.lineTo(0, -39);
-    c.lineTo(-w * .27, h * .38);
-    c.moveTo(0, -39);
-    c.lineTo(w * .27, h * .38);
-    c.strokeStyle = '#11161a';
-    c.lineWidth = 4;
-    c.stroke();
-    c.strokeStyle = '#c9ac79';
-    c.lineWidth = 1.1;
-    c.stroke();
-    c.fillStyle = '#efaf40';
-    c.fillRect(-7, -45, 14, 14);
-    c.fillStyle = '#1f292f';
-    c.fillRect(-3, -41, 6, 6);
-    c.restore();
-  }
+    rig(c, w, h, pose);
+    c.rotate(roll);
+    // Compression is anchored at the sill, so the top rail gives under the load.
+    const give = min(recoil, h * .06);
+    c.translate(0, give);
+    c.scale(1, 1 - give / h);
+  } else c.translate(x, y);
   c.drawImage(art, sx, sy, sw, sh, -w / 2, 0, w + .42, h + .42);
   c.restore();
 }
@@ -316,12 +356,12 @@ export function assemble(c: Ctx, o: House, art: HTMLCanvasElement, id: WorldPict
   if (phase < SEALED) {
     const dim = worldArt.stamp(id, o.size, 'rgba(7,15,23,0.36)') ?? art;
     if (phase < .76) frame(c, w * span, h * (base - eaves), -h * (1 - base), phase);
-    place(c, dim, phase, active, 0, .1, 0, base, 1, 1, 0);
-    place(c, dim, phase, active, .28, .39, 0, eaves, left, base, -1);
-    place(c, dim, phase, active, .39, .505, right, eaves, 1, base, 1);
-    place(c, dim, phase, active, .505, .62, left, eaves, right, base, 0);
-    place(c, dim, phase, active, .62, .76, 0, crown, 1, eaves, -1);
-    place(c, dim, phase, active, .76, SEALED, 0, 0, 1, crown, 0);
+    place(c, dim, phase, work, 0, .1, 0, base, 1, 1, 0);
+    place(c, dim, phase, work, .28, .39, 0, eaves, left, base, -1);
+    place(c, dim, phase, work, .39, .505, right, eaves, 1, base, 1);
+    place(c, dim, phase, work, .505, .62, left, eaves, right, base, 0);
+    place(c, dim, phase, work, .62, .76, 0, crown, 1, eaves, -1);
+    place(c, dim, phase, work, .76, SEALED, 0, 0, 1, crown, 0);
     if (active && work) {
       const wall = ease(clamp((phase - .087) / .102));
       const up = max(wall * (base - eaves) + 1 - base, phase - .05);

@@ -530,3 +530,7 @@ A hop splashes gel along the underside of a deck. Vex braces against its slope a
 ## Noise Complaint
 
 The 24th stunt rewards a hop that knocks a standing enemy over from below. A crowded platform counts once. Hitting a creature already on its back refreshes the normal stun without awarding another point. The flip follows the size of the creature and the angle of the board. Tested a full jump and recovery, a two-enemy hit, medal thresholds and daily exclusion. No additional damage.
+
+## Construction rigging
+
+All seven building sites use a suspended beam, rotating pulley and a pair of slings that go slack as the load settles. Heavier sections bounce less and compress their supports more. Partial payments no longer show an unfunded lift that disappears as the animation ends. Checked 28 rendered frames across the seven sites and tested payment boundaries and corner clearance. The existing build clock, roof collisions and power thresholds stay in place.
