@@ -355,3 +355,7 @@ In **The Archive → Tricks**, track **Crowning Glory**. In a regular dive, tap 
 ### Two answers
 
 Reach 4,100 m in Chapter 10. Answer Nova in **Quests**, choose **Play scene** and follow the star in a regular dive. Tap **Jump** on your two green beats. Whoever starts the duet decides how the mountain answers.
+
+### Last shift
+
+Reach 4,500 m in Chapter 11 and give the little scrap of Vex a job. Play the letter scene and use **Rope** when the moving recruit glows green. Hang around for the first shift. The exit stays open.

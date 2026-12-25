@@ -570,3 +570,7 @@ The 25th stunt rewards two consecutive perfect stomps on different heads in one 
 ## Two answers
 
 The final heartbeat in the starred room now reveals Mother. Start the duet and she copies the two little hearts, landing hard enough to throw them into the air. Let Nova start and the two names appear in separate pulses. The room clock drives both endings. Checked both sets of jump windows, the last answering beat, animation timing and the exit prompt.
+
+## Last shift
+
+The recruit takes over a temporary work platform when the rope retracts. The lift attendant presses eight buttons and loses their cap in the short circuit. The postie catches a shipment with a sweating stamp. At home the courier carries a satchel. Checked both routes with the real rope haul and the button, parcel and droplet timing.

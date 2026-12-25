@@ -1,3 +1,4 @@
+import { firstShift, postie, recruit } from './LiftArt';
 import { paintMemory } from './ReceiptArt';
 import { W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
@@ -23,6 +24,7 @@ function eye(c:Pen,x:number,y:number,r:number,col:string) {
   c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*PI);c.fill();
 }
 function parcel(c:Pen,x:number,y:number,k:number,tilt:number,person=false) {
+  if(person)return recruit(c,x,y,k,tilt,0);
   c.save();c.translate(x,y);c.rotate(tilt);c.scale(k,k);
   c.fillStyle='#452232';c.strokeStyle='#321e28';c.lineWidth=5;
   c.beginPath();c.roundRect(-38,-26,76,54,6);c.fill();c.stroke();
@@ -36,11 +38,6 @@ function parcel(c:Pen,x:number,y:number,k:number,tilt:number,person=false) {
   }
   c.fillStyle='#fff0c8';c.fillRect(10,11,22,10);
   c.fillStyle='#8c2330';for(let i=12;i<=28;i+=4)c.fillRect(i,13,2,6);
-  if(person) {
-    c.fillStyle='#254662';c.fillRect(-27,-27,54,12);c.fillRect(-26,-18,56,6);
-    eye(c,0,-22,4,'#ffdd72');
-    c.fillStyle='#fff2ca';c.beginPath();c.moveTo(-8,8);c.lineTo(0,20);c.lineTo(8,8);c.fill();
-  }
   c.restore();
 }
 
@@ -60,7 +57,7 @@ export function paintFreight(c:Pen,t:Tunnel,sim:GameSimulation) {
     c.strokeStyle='#bc8c5c';c.lineWidth=4;c.beginPath();c.moveTo(rail-t.gone,-313);c.lineTo(px,y-14);c.stroke();
     c.fillStyle='#443441';c.fillRect(rail-t.gone-23,-328,46,23);
     for(const dir of [-1,1])eye(c,rail-t.gone+dir*11,-315,6,'#ffb768');
-    if(caught || hauling) {name(c,'✓',px,y,'#85ffb0');continue}
+    if(caught || hauling) {if(!pickup || !s.done)name(c,'✓',px,y,'#85ffb0');continue}
     drawGlow(c,color,px,y,100,active?.73:.37);
     c.strokeStyle=color;c.lineWidth=4;c.beginPath();c.arc(px,y,53+4*sin(5*s.clock),0,2*PI);c.stroke();
     parcel(c,px,y,1,a,pickup);
@@ -76,7 +73,8 @@ export function paintFreight(c:Pen,t:Tunnel,sim:GameSimulation) {
     c.lineWidth=4;c.strokeStyle='#b1ffed';c.beginPath();c.moveTo(p.x,py);c.lineTo(x,y);c.stroke();
     parcel(c,x,y,1-u*.55,u*PI*2,pickup);
   }
-  if(s.hits.length)parcel(c,p.x-p.facing*38,py-33+sin(s.clock*6)*4,.48,-p.facing*.16,pickup);
+  if(pickup && s.done)firstShift(c,s.clock-s.finishedAt,s.pick,W/2,p.x-p.facing*38,py-33+sin(s.clock*6)*4);
+  else if(s.hits.length)parcel(c,p.x-p.facing*38,py-33+sin(s.clock*6)*4,.48,-p.facing*.16,pickup);
   if (s.id==='tale_receipt' && s.done) paintMemory(c,s.clock-s.finishedAt,s.pick,W/2,-191);
   const next=positions[s.pick && positions.length===2?1-s.hits.length:s.hits.length]-t.gone;
   const text=s.done?tr`Klart · utgång →`:positions.length===2?
@@ -99,6 +97,6 @@ export function homeFreight(c:Pen,sim:GameSimulation,h:Home,t:number) {
   }
   if(stage.finished?.tale_lift && chosen('tale_lift')?.pick===1) {
     const x=h.left+LIFT_X+185+113*sin(t*1.6);
-    if (x>-60 && x<W+60)parcel(c,x,h.floor-18-20*Math.abs(sin(t*7)),.56,.18*sin(t*7),true);
+    if (x>-60 && x<W+60)postie(c,x,h.floor,t);
   }
 }
