@@ -1,3 +1,4 @@
+import { bouncePlasma } from '../../rpg/Variants';
 import { stompStunts } from './Stunts';
 import { diveGoal, post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
@@ -97,7 +98,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   if (sim.combo > sim.maxCombo) sim.maxCombo = sim.combo;
   checkComboMilestones(sim);
   addFever(sim, g.fever * (head.big ? 1.3 : 1));
-  rpg.addPlasma((rpg.hasSkill('e6') ? 10 : 0) + g.plasma * (head.big ? 1.5 : 1));
+  rpg.addPlasma((rpg.hasSkill('e6') ? bouncePlasma(rpg.variant('e6')) : 0) + g.plasma * (head.big ? 1.5 : 1));
 
   const heft = head.big ? 1.35 : 1;
   feel(sim, row >= 3 ? 'menace' : timed ? 'stars' : 'fierce', row >= 3 ? 0.62 : timed ? 0.55 : 0.3);

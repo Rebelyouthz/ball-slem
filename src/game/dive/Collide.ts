@@ -1,3 +1,4 @@
+import { edgeMs } from '../../rpg/Variants';
 import { hearse } from './Combinations';
 import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
@@ -321,7 +322,7 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
     }
     p.onGround = true;
     p.groundPlat = landedPlat;
-    p.coyoteTimer = (rpg.hasSkill('k2') ? 0.2 : 0.125) + grown('nerve') / 1000;
+    p.coyoteTimer = (rpg.hasSkill('k2') ? edgeMs(rpg.variant('k2')) / 1000 : 0.125) + grown('nerve') / 1000;
     p.airLeft = stats.airJumps;
     p.flipTimer = 0;
     p.kicks = 0;

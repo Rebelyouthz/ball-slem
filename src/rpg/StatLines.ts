@@ -1,3 +1,4 @@
+import { edgeMs, bouncePlasma, hazardPct, magnetBonus } from './Variants';
 import { readSheet, sheetWithImplant } from './VexSheet';
 import { plasmaPerShot } from './Salvo';
 import { tr, word, decimals } from '../i18n';
@@ -8,7 +9,7 @@ import type { RelicDef } from './catalog/Relics';
 import type { ShopItemDef } from './catalog/Shop';
 import type { SkillNodeDef } from './catalog/Skills';
 import type { SlimeClassDef } from './catalog/Species';
-import { HP } from './Vitality';
+import { HP, membraneHeal } from './Vitality';
 
 /** Short lines that say what something does: green for gains, red for costs, grey for facts. */
 export type StatTone = 'up' | 'down' | 'neutral';
@@ -136,7 +137,6 @@ export function compareImplantStats(def: ImplantDef, forNextMk = false): StatLin
 
 const SKILL_LINES: Record<string, StatLine[]> = {
   k6: [up(tr`Perfekt släpp laddar dash`)],
-  e6: [up(tr`+10 plasma per huvudstuds`)],
   b6: [up(tr`+30 % vapenskada under halva HP`)],
   v6: [up(tr`+12 max HP direkt`)],
   k7: [up(tr`En träff laddar dash`)],
@@ -162,12 +162,9 @@ const SKILL_LINES: Record<string, StatLine[]> = {
   e4: [up(tr`Chockvåg varje gång du stampar`), fact(tr`Välter skalbaggar och spränger lådor`)],
   e5: [up(tr`+28 % skada på perfekta flippar`), up(tr`Overdrive laddar 65 % snabbare`)],
   b1: [up(tr`+28 % eldhastighet`), up('+30 max plasma')],
-  b2: [up(tr`68 % mindre skada av lava, syra och laser`)],
   b3: [up(tr`+50 % skada med markslag`), fact(tr`Krossade plattformar släpper kristaller`)],
   b4: [up(tr`+20 MW bio-tolerans`)],
   b5: [up(tr`+10 % kritisk chans`), up(tr`Full läkning vid varje utpost`)],
-  v1: [up(`+${HP.membrane} max HP`), up(tr`Läker ${HP.membraneHeal} HP var 100:e meter`)],
-  v2: [up(tr`Tre gånger längre magneträckvidd`), fact(tr`Drar loot genom plattformar`)],
   v3: [up(tr`Läker ${HP.kill} HP per besegrad fiende`), up(tr`Läker ${HP.flipKill} HP vid perfekt flip`)],
   v4: [up(tr`+50 % kristaller`), up(tr`+35 % XP`)],
   v5: [up('+1 extraliv'), up(tr`+45 % stompskada, dubbelt mot bossar`)],
@@ -175,6 +172,11 @@ const SKILL_LINES: Record<string, StatLine[]> = {
 
 export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
   const boost=rpg.variant(node.id);
+  if (node.id === 'k2') return [...SKILL_LINES.k2, up(tr`Hoppa upp till ${edgeMs(boost)} ms efter kanten`)];
+  if (node.id === 'e6') return [up(tr`+${bouncePlasma(boost)} plasma per huvudstuds`)];
+  if (node.id === 'b2') return [up(tr`${hazardPct(boost)} % mindre skada av lava, syra och laser`)];
+  if (node.id === 'v1') return [up(`+${HP.membrane} max HP`), up(tr`Läker ${membraneHeal(boost)} HP var 100:e meter`)];
+  if (node.id === 'v2') return [up(tr`Minst ${250 + magnetBonus(boost)} px magneträckvidd`), fact(tr`Drar loot genom plattformar`)];
   if (boost && node.id==='k1') return [SKILL_LINES.k1[0],up(tr`+${30+4*boost} % snabbare start och stopp`)];
   if (boost && node.id==='e1') return [...SKILL_LINES.e1,up(tr`+${120*boost} ms combotid`)];
   if (boost && node.id==='b1') return [SKILL_LINES.b1[0],up('+'+(30+4*boost)+' max plasma')];

@@ -1,3 +1,7 @@
+import { bouncePlasma, edgeMs } from "../src/rpg/Variants";
+import { getSkillStatLines } from "../src/rpg/StatLines";
+import { healWithDepth } from "../src/game/dive/Vitals";
+import { GameSimulation } from "../src/game/GameSimulation";
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
 import { newSave,saveStore } from '../src/rpg/SaveStore';
@@ -61,4 +65,59 @@ it('keeps an existing tank hand when pinning and forces the third offer',()=>{
     expect(growthOffer()!.includes('word')).toBe(i===2);
     expect(new Set(growthOffer()).size).toBe(3);
   }
+});
+
+it('normalises the Uncommon floor instead of giving it the weight of Common too', () => {
+  const count = [0,0,0,0,0,0];
+  for (let i=0; i<44; i++) count[rollGrade(0,false,0,()=>(i+.5)/44,1)]++;
+  expect(count).toEqual([0,30,11,3,0,0]);
+  expect(rollGrade(1500,false,4,()=>0,1)).toBe(2);
+  expect(rollGrade(0,false,0,()=>0,4)).toBe(4);
+});
+
+it('offers immediate starter effects and multiple branches, including on redraw', () => {
+  for (let i=0; i<100; i++) {
+    for (const redraw of [false,true]) {
+      const hand = rpg.rollLevelUpSkillChoices(3,redraw);
+      expect(hand.some(n => ['v1','b1','k1','e1','v6'].includes(n.id))).toBe(true);
+      expect(new Set(hand.map(n => n.branch)).size).toBeGreaterThan(1);
+      expect(new Set(hand.map(n => n.id)).size).toBe(3);
+    }
+  }
+});
+
+it('cannot bank an unrolled boss or pity boost through a redraw', () => {
+  rpg.pendingSkillChoices = SKILL_NODES.filter(n => ['k7','e7','b8'].includes(n.id));
+  rpg.cards.boss = true;
+  rpg.cards.dry = 4;
+  rpg.rollLevelUpSkillChoices(3,true);
+  expect(rpg.cards).toEqual({boss:true,dry:4,grades:{}});
+  rpg.rollLevelUpSkillChoices();
+  expect(rpg.cards.dry).toBe(0);
+  expect(rpg.cards.boss).toBe(false);
+  expect(Object.values(rpg.cards.grades)[0]).toBeGreaterThanOrEqual(2);
+});
+
+it('matches Mythical stats in the card text and the dive', () => {
+  rpg.cards.grades={b2:5,v2:5,k2:5,e6:5,v1:5};
+  rpg.offerDepth=280;
+  for (const [id,value] of Object.entries({k2:260,b2:80,e6:18,v1:10,v2:350})) {
+    const n=SKILL_NODES.find(n=>n.id===id)!;
+    expect(getSkillStatLines(n).some(l => l.text.includes(String(value)))).toBe(true);
+    rpg.pendingSkillChoices=[n];
+    rpg.takeSkill(n);
+  }
+  expect(rpg.getStats().magnetRange).toBe(350);
+  expect(rpg.getStats().hazardRes).toBeCloseTo(.8);
+  expect(bouncePlasma(rpg.variant('e6'))).toBe(18);
+  expect(edgeMs(rpg.variant('k2'))).toBe(260);
+  const sim = new GameSimulation();
+  rpg.hp=40;
+  sim.depth=281;
+  healWithDepth(sim);
+  expect(rpg.hp).toBe(40);
+  sim.depth=300;
+  healWithDepth(sim);
+  healWithDepth(sim);
+  expect(rpg.hp).toBe(50);
 });

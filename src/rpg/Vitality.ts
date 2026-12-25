@@ -80,3 +80,5 @@ export function hpAfter(hp: number, amount: number, most = Infinity): number {
   const left = hp - Math.min(amount, most);
   return left < FILM.sliver && hasFilm(hp) ? FILM.sliver : left;
 }
+
+export const membraneHeal = (grade: number) => HP.membraneHeal + grade;

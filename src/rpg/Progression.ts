@@ -1,4 +1,4 @@
-import { canRefine, freshCards, refinable, rollGrade } from './Variants';
+import { cardFloor, hazardPct, magnetBonus, canRefine, freshCards, refinable, rollGrade } from './Variants';
 export const heartHp = (grade: number) => grade >= 4 ? 16 : grade ? 14 : 12;
 import { SeededRNG } from '../core/SeededRNG';
 import { bus } from '../core/EventBus';
@@ -164,25 +164,28 @@ export class RPGState {
     const pool = this.availableSkills();
     const dice = () => this.dailyCards?.next() ?? Math.random();
     const hand: SkillNodeDef[] = [];
+    const draw = (options: SkillNodeDef[]) => {
+      const card = options[Math.floor(dice() * options.length)];
+      hand.push(card);
+      pool.splice(pool.indexOf(card), 1);
+    };
     if (redraw) {
       const fresh = pool.filter(n => !this.pendingSkillChoices.includes(n));
       if (!fresh.length) return [];
-      const next = fresh[Math.floor(dice() * fresh.length)];
-      hand.push(next);
-      pool.splice(pool.indexOf(next), 1);
+      draw(fresh);
     }
-    // Keep at least one path forward in a normal hand as the starter pool grows.
-    if (!redraw && count >= 3) {
-      const upgrades = pool.filter(n => n.req.length > 0);
-      if (upgrades.length) {
-        const upgrade = upgrades[Math.floor(dice() * upgrades.length)];
-        hand.push(upgrade);
-        pool.splice(pool.indexOf(upgrade), 1);
+    if (count >= 3) {
+      const upgrades = pool.filter(n => n.req.length);
+      if (upgrades.length && !hand.some(n => n.req.length)) draw(upgrades);
+      // The first choice always has an immediate change to movement, weapon or HP.
+      if (!this.unlockedSkills.size && !hand.some(n => canRefine(n.id))) {
+        const starters = pool.filter(n => canRefine(n.id));
+        if (starters.length) draw(starters);
       }
+      const other = pool.filter(n => !hand.some(c => c.branch === n.branch));
+      if (other.length && hand.length < count) draw(other);
     }
-    while (pool.length && hand.length < count) {
-      hand.push(pool.splice(Math.floor(dice() * pool.length), 1)[0]);
-    }
+    while (pool.length && hand.length < count) draw(pool);
     if (!redraw) {
       // Only a purchased grade outlives its offer. A redraw cannot improve a seen card.
       for (const id of refinable) if (!this.hasSkill(id)) {
@@ -191,17 +194,14 @@ export class RPGState {
       }
     }
     const ids=hand.map(n=>n.id).filter(canRefine);
-    const already=refinable.some(id=>!this.hasSkill(id) && this.cards.grades[id]!==undefined);
-    if (!already && ids.length) {
-      const id=ids[Math.floor(dice()*ids.length)];
-      const {dry,boss}=this.cards;
-      const g=rollGrade(this.offerDepth,!redraw && boss,this.dailyCards?0:dry,dice);
-      this.cards.grades[id]=g;
-      if (id==='v6') this.heart.grade=g;
-      if (!redraw) {
-        this.cards.boss=false;
-        if(!this.dailyCards)this.cards.dry=g>=2?0:dry+1;
-      }
+    if (!redraw && ids.length) {
+      const id = ids[Math.floor(dice() * ids.length)];
+      const { dry, boss } = this.cards;
+      const g = rollGrade(this.offerDepth, boss, this.dailyCards ? 0 : dry, dice, cardFloor(id));
+      this.cards.grades[id] = g;
+      if (id === 'v6') this.heart.grade = g;
+      this.cards.boss = false;
+      if (!this.dailyCards) this.cards.dry = g >= 2 ? 0 : dry + 1;
     }
     return this.pendingSkillChoices = hand;
   }
@@ -213,6 +213,7 @@ export class RPGState {
     if (card.id === 'v1') {
       this.maxHp += HP.membrane;
       this.hp += HP.membrane;
+      this.lastRegenDepth = Math.floor(this.offerDepth / 100);
     }
     if (card.id === 'v6') {
       const bonus = heartHp(this.heart.grade);
@@ -372,8 +373,8 @@ export class RPGState {
     if (this.hasSkill('e1')) { jumpVel *= 1.12; comboDur += .12*this.variant('e1'); }
     if (this.hasSkill('e3')) { comboDur *= 1.65; }
     if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130 + grown('core') + 4*this.variant('b1'); }
-    if (this.hasSkill('b2')) { hazardRes = Math.max(hazardRes, 0.68); }
-    if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 250); }
+    if (this.hasSkill('b2')) { hazardRes = Math.max(hazardRes, hazardPct(this.variant('b2')) / 100); }
+    if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 250) + magnetBonus(this.variant('v2')); }
     if (this.hasRelic('rel_greed')) { magnetRange *= 1.75; }
     comboDur += grown('glue') / 1000;
     dashCd /= 1 + grownShare('brake');

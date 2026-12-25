@@ -170,3 +170,7 @@ Three additional goals rotate in when eligible. Floor is lava requires a 150 m b
 ## Your next dive
 
 The regular pause and results screens show the next permanent depth reward and its distance from the saved best. Expand it for a daily objective, story lead and newly unlocked chest. Random blueprint icons disappear from previews once the pool is empty. The stunt-exclusive schematic stays exclusive. Beyond the last chest the tracker follows the remaining depth cosmetics.
+
+## More mutations with variable rarity
+
+Nine cards can now roll a variant. Reinforced membrane heals 5–10 HP per new 100 m mark. Air acrobat allows a late jump for 200–260 ms, Headhunter gives 10–18 plasma per bounce, Acid skin blocks 68–80% of hazard damage and Crystal magnet guarantees 250–350 px of reach. The last four start at Uncommon. Higher grades use the remaining relative weights. A redraw changes the selection without a second rarity roll. The first hand always includes a movement, weapon or health change you can feel immediately.
