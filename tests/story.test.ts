@@ -442,6 +442,7 @@ describe('the lift', () => {
       expect(rpg.level).toBe(1 + stop.levels);
       expect(rpg.gems).toBe(stop.gems);
       expect(sim.checkpointPhase).toBe('active_bridge');
+      expect(sim.looseEye).toBeNull();
       expect(stopAhead(sim)).toBeGreaterThanOrEqual(stop.depth);
       expect(BOSS_ROSTER[sim.nextBossRosterIdx]?.depth ?? sim.nextEndlessBossDepth).toBeGreaterThan(stop.depth);
       expect(BOSS_ROSTER[sim.nextBossRosterIdx - 1].depth).toBeLessThanOrEqual(stop.depth);

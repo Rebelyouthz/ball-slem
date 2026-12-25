@@ -80,6 +80,7 @@ export function goHome(sim: GameSimulation): void {
   });
   // Whole again after a death. While this is set the body is not drawn.
   sim.burst = null;
+  sim.looseEye = null;
   sim.tricks.reset();
   sim.hands.clear();
   openWalls(true);

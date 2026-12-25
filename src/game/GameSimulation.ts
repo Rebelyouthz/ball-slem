@@ -1,3 +1,5 @@
+import { LooseEye } from './dive/LooseEye';
+import { tr } from '../i18n';
 import { Chains } from './dive/Chains';
 import { Hardware } from './dive/Hardware';
 import { Mutations } from './dive/Mutations';
@@ -274,6 +276,7 @@ export class GameSimulation {
   rooms = emptyRooms();
   /** The claw with the other pod, and when it turns up next. */
   gripen = newChase();
+  looseEye: LooseEye | null = null;
   /** Vex has just burst for the last time in this dive. */
   burst: Burst | null = null;
   /** The tunnel Vex is in, while the shaft waits. */
@@ -346,6 +349,7 @@ export class GameSimulation {
     this.rooms = emptyRooms();
     this.gripen = newChase();
     this.burst = null;
+    this.looseEye = null;
     // Everyone gets the same shaft on the day's dive, so the story has to wait.
     this.storyAt = daily ? Infinity : storyDepth(0);
     bus.emit('boss:defeated', undefined);
@@ -438,6 +442,9 @@ export class GameSimulation {
     // The mouth of the shaft: three rows that show how a dive works. Whoever runs off the first ledge is
     // caught by the ledges along the walls, and the hole between those leads on to a third one.
     const startLedge = makePlatform(this.rng, W / 2 - 190, 270, 380, 'normal', 0, diffId);
+    if (!daily && (!saveStore.data.eyePhotos || saveStore.data.replayEye)) {
+      this.looseEye = new LooseEye(p,startLedge.y);
+    }
     const side = W / 2 - SHAFT_L - 74;
     const left = makePlatform(this.rng, SHAFT_L, 435, side, 'normal', 0, diffId);
     const right = makePlatform(this.rng, SHAFT_R - side, 435, side, 'normal', 0, diffId);
@@ -559,6 +566,7 @@ export class GameSimulation {
     this.chains.update(this,wDt);
     combinations(this, wDt);
     updatePlayer(this, dt, stats);
+    if (this.looseEye) this.updateEye(dt);
     updateTunnel(this, dt);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
@@ -645,6 +653,29 @@ export class GameSimulation {
   evolution = { tier: 0, at: -1 };
   slimeState = {} as SlimeRenderState;
 
+  private updateEye(dt:number) {
+    const eye=this.looseEye!, p=this.player;
+    if(this.burst || this.side || this.home){ this.looseEye=null;return; }
+    const cue=eye.update(p,dt,this.scrolled);
+    if(!cue)return;
+    switch(cue) {
+      case 'bounce': sfx.playSquish(1.7,.07,eye.x); return;
+      case 'gulp': sfx.playSquish(.61,.24,p.x); return;
+      case 'spit': sfx.playTear(p.x); return;
+    }
+    const d=saveStore.data;
+    const photos = d.eyePhotos ??= [];
+    if(!photos.includes(cue))photos.push(cue);
+    d.replayEye=false;
+    saveStore.save();
+    p.mood=cue==='catch'?'smug':cue==='swallow'?'sick':'phew';
+    p.moodTimer=1.05;
+    sfx.playSquish(1.45,.16,p.x);
+    fx.spawnParticles(p.x+8,p.y-6,9,'#94ffe9',105,3,240);
+    fx.spawnText(Math.max(142,Math.min(W-142,p.x)),p.y-39,tr`Båda med hem?`,'#fff2b0',21);
+    this.looseEye=null;
+  }
+
   /**
    * What the soft body needs to know about Vex. Runs 120 times a second plus once per frame, so it
    * refills the same object instead of making a new one.
@@ -702,6 +733,7 @@ export class GameSimulation {
     s.feverActive = rpg.feverTimer > 0;
     s.combo = this.combo;
     s.mood = p.mood;
+    s.looseEye = this.looseEye;
     s.hp = rpg.hp / rpg.maxHp;
     s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
     s.sick = p.onGround && !!p.groundPlat && (p.groundPlat.type === 'poison' || (p.groundPlat.patch?.kind === 'poison' && onPatch(p.groundPlat, p.x))) && s.species !== 'myco';

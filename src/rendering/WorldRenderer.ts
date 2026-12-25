@@ -1,3 +1,4 @@
+import { drawLooseEye } from './vex/LooseEyeArt';
 import { mutationFx } from './MutationFx';
 import { drawSprint } from './Sprint';
 import { comboArt } from './Combinations';
@@ -266,6 +267,7 @@ export class WorldRenderer {
       goo.drops(slime, sim.stepTime * back, wx, wy, softSlime.jelly);
       if (!sim.burst) goo.behind(wx, wy, softSlime.jelly);
     } else slime.draw(ctx, this.gel, sim.stepTime * back, wx, wy, softSlime.jelly);
+    if (sim.looseEye && !sim.burst && !home && !side) drawLooseEye(ctx,sim.looseEye,wx,wy,this.gel);
     if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
     else this.vex(wx, wy);
     if (goo && !sim.burst && p.onGround && p.groundPlat && !p.wet) goo.footing({ x: wx, y: wy + p.r, r: p.r, vx: p.vx, left: p.groundPlat.x, right: p.groundPlat.x + p.groundPlat.w }, softSlime.jelly);

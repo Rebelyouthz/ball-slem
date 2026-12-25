@@ -84,3 +84,7 @@ När ett brev är besvarat kan du välja Spela i Randen. Hoppa i de markerade ri
 ## Slem på rörliga ytor
 
 Droppar landar på den första ytan de korsar. På gungbrädor följer pölen, droppet och trådarnas fästen brädans lutning. Snabba väggträffar slungar tillbaka två små droppar. Trådarna hänger ned under sin egen tyngd och dras åt när Vex hoppar. I WebGL fångar den våta kanten ljus från omgivningen.
+
+## Fånga ditt öga
+
+Det första vanliga dyket från toppen efter uppdateringen börjar med ett öga på rymmen. Hoppa efter det, rulla genom gravkransen eller vänta två studsar. Alla tre vägar leder till samma kista och ger olika bilder i Arkivet → Troféer → Båda med hem? Där kan du boka en omspelning. Scenen förbrukar ingen resurs och ger inga extrapoäng. Hissen, sparade dyk vid utposter, Dagens dyk och Djupjakten påverkas inte.

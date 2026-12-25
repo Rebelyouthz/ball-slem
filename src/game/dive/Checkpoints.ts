@@ -130,6 +130,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
 
 /** startRun() built the mouth of the shaft. The deck of an outpost at `depth` replaces it, with Vex on it. */
 function dockAt(sim: GameSimulation, depth: number): void {
+  sim.looseEye = null;
   sim.gripen.at = depth + AFTER_LIFT;
   sim.platforms = [];
   sim.worldProps = [];

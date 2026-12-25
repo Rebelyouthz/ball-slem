@@ -141,6 +141,11 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
+        ${d.eyePhotos?.length?`<details class="pins eye-album"><summary data-nav="eye">${tr`Båda med hem?`} · ${d.eyePhotos.length}/3</summary>
+          ${([['catch','smug',tr`Hoppa efter ögat`,tr`Blinka först, fråga sen.`],['swallow','sick',tr`Rulla genom kransen`,tr`Smakar som jag ser ut.`],['return','phew',tr`Vänta två studsar`,tr`Hittade hem på lukten.`]] as const).map(([id,mood,hint,caption])=>d.eyePhotos!.includes(id)?
+          `<p><img width="58" height="58" src="${profilePortrait(mood,false)}" alt=""><b>${caption}</b></p>`:`<p>◇ ${hint}</p>`).join('')}
+          <button class="btn" data-act="eye" data-nav="eye-replay">${d.replayEye?tr`Avboka omspelning`:tr`Fånga ditt öga nästa dyk`}</button>
+        </details>`:''}
         ${fullWeeks()?`<p>${art('tab_daily')}<b>${tr`Sju liv senare`} × ${fullWeeks()}</b> · ${tr`Alla sju kistor öppnade`}</p>`:''}
         ${d.story.cinema?.films[0] && d.story.cinema.films[1]?`<p>${art('npc_nova')}<b>${tr`Stuntdubbel`}</b> · ${tr`Novas filmstudio`} 2/2</p>`:''}
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`${merit} meriter`}
@@ -255,13 +260,20 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act==='eye') {
+      saveStore.data.replayEye=!saveStore.data.replayEye;
+      saveStore.save();
+      this.repaint();
+      this.el.querySelector('.eye-album')?.setAttribute('open','');
+      return;
+    }
     if (act==='pose' || act==='helmet') {
       const pic=portraitOptions(profile().level);
       if (act==='pose') saveStore.data.profilePose=(pic.index+1)%pic.count;
       if (act==='helmet' && pic.prizes>=2) saveStore.data.hideHelmet=pic.helmet;
       saveStore.save();
       this.repaint();
-      if (act==='helmet') this.el.querySelector('details')?.setAttribute('open','');
+      if (act==='helmet') this.el.querySelector('details:not(.eye-album)')?.setAttribute('open','');
       return;
     }
     if (act==='pin') {

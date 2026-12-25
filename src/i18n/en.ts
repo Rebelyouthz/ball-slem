@@ -1,5 +1,15 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Fånga ditt öga!": "Catch your eye!",
+  "Båda med hem?": "Both eyes home?",
+  "Hoppa efter ögat": "Jump after the eye",
+  "Blinka först, fråga sen.": "Blink first, ask later.",
+  "Rulla genom kransen": "Roll through the wreath",
+  "Smakar som jag ser ut.": "I taste like I look.",
+  "Vänta två studsar": "Wait for two bounces",
+  "Hittade hem på lukten.": "Followed my nose home.",
+  "Avboka omspelning": "Cancel replay",
+  "Fånga ditt öga nästa dyk": "Catch your eye next dive",
   "Hoppa vid tanken för att fånga lampan. Hoppa igen vid lådan bredvid hissen för att skruva i den.": "Jump by the tank to grab the bulb. Jump by the crate beside the lift to screw it in.",
   "Hoppa vid tre olika hus och sedan vid anslagstavlan. Du bestämmer ordningen.": "Jump at three different buildings and then at the notice board. Pick any order.",
   "Vid hissen": "By the lift",

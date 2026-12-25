@@ -67,6 +67,7 @@ export interface SlimeRenderState {
   feverActive: boolean;
   combo: number;
   /** A feeling that something just caused. Null when nothing did. */
+  looseEye?: import('../game/dive/LooseEye').LooseEye|null;
   mood: Mood | null;
   /** 0..1 */
   hp: number;
@@ -366,7 +367,12 @@ export class SoftBodySlimeRenderer {
       gx = (s.nearestEnemyX! - s.x) * 0.0075;
       gy = (s.nearestEnemyY! - s.y) * 0.0085;
     }
-    const mood = pickMood(s, idle.mood);
+    const eye=s.looseEye;
+    if(eye) {
+      gx=(eye.x-s.x)/45;
+      gy=(eye.y-s.y)/50;
+    }
+    const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, idle.mood);
     if (face.current !== mood && this === softSlime && sfx.isPlaying) sfx.react(mood, s.x);
     face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : 1);
   }
@@ -866,8 +872,8 @@ export class SoftBodySlimeRenderer {
         Math.sin(pose.tumble) * r * 0.74 + s.nucleusY * 0.3
       );
       if (pose.twist !== 0 || pose.tumble !== 0) ctx.scale(sideways, upright);
-      face.draw(ctx, r, s.facing, c, evo >= 3 ? coreImp.color : null);
-      if (optImp.id !== 'opt_naked' && face.value('pinch') < 0.45) drawOptic(ctx, optImp, r * 0.35, -5.2, time);
+      face.draw(ctx, r, s.facing, c, evo >= 3 ? coreImp.color : null,!!s.looseEye);
+      if (!s.looseEye && optImp.id !== 'opt_naked' && face.value('pinch') < 0.45) drawOptic(ctx, optImp, r * 0.35, -5.2, time);
       ctx.restore();
     }
 

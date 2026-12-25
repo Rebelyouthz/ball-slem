@@ -40,6 +40,7 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
   const k = SHAFT_W / span;
   const lower = (docked ? BRIDGE_LINE : DEPTH_LINE) - line;
   const across = (x: number) => SHAFT_L + (x - left) * k;
+  sim.looseEye?.reshape(across, lower, k);
   const shift = (o: Moves) => {
     o.x = across(o.x);
     o.y += lower;

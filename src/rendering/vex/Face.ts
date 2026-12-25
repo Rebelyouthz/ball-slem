@@ -150,7 +150,7 @@ export class VexFace {
   }
 
   /** Draws around (0, 0), the middle of the body, facing the viewer. */
-  draw(ctx: CanvasRenderingContext2D, r: number, facing: number, col: FaceColors, ridge: string | null): void {
+  draw(ctx: CanvasRenderingContext2D, r: number, facing: number, col: FaceColors, ridge: string | null, loose=false): void {
     const v = this.at;
     const span = r * 0.35;
     const lookX = this.gazeX * 5;
@@ -171,7 +171,17 @@ export class VexFace {
     }
 
     // The eye that winks is the one away from where Vex is looking.
-    for (const side of SIDES) this.eye(ctx, side, side * span, lookX, lookY, side === -facing, col);
+    for (const side of SIDES) {
+      if (loose && side===1) {
+        ctx.beginPath();
+        ctx.ellipse(span,EYE_Y,5.6,4.7,0,0,TAU);
+        ctx.fillStyle='#061d27';
+        ctx.fill();
+        ctx.strokeStyle='#94ffda';
+        ctx.lineWidth=1.25;
+        ctx.stroke();
+      } else this.eye(ctx, side, side * span, lookX, lookY, side === -facing, col);
+    }
     this.brows(ctx, span, ridge, facing);
     this.mouth(ctx, facing);
     this.lick(ctx, facing);
