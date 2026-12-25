@@ -29,6 +29,7 @@ export interface UiHost {
   playLetter(id: string): void;
   replayStory(index: number, continuous?: boolean):void;
   openSettings(): void;
+  openStuntSchool(): void;
   /** Closes the current blocking screen and lets the run continue. */
   closeRunScreen(): void;
   celebrate(payload: RewardShowcasePayload): void;

@@ -104,3 +104,7 @@ Watch the faces as you play. Jump gets dizzy during a trick and panics at the lo
 Each touch button has two short wet sounds. A dull knock means the action is charging. Lift your finger after a longer hold to hear the gel peel away. Try them in the layout editor. The Effects slider controls their level, and the taps stay quiet during spoken lines.
 
 For touch, controller and keyboard, hold Rope to swing. Release when the line turns gold and shows a star. Gold brackets mark the nearest incoming shot in Parry range when you can reflect it. One parry can send back a whole volley.
+
+## Stunt School
+
+Open **Settings → Controls → Stunt School** or **The Archive → Tricks → Stunt School**. Hold Rope and let go when the line turns gold. In **Rope + Parry**, keep holding Rope while you parry the bat's shot between the gold brackets, then let go on the gold swing. Try slow motion before switching to full speed. Hold Rope again to retry. Use two fingers, Q and F on a keyboard, or LB and X on an Xbox or Ally controller. This is practice. Earn the stunts and their profile points in a regular dive.

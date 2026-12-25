@@ -1,3 +1,4 @@
+import { StuntSchool } from './StuntSchool';
 import { TouchEditor } from './TouchEditor';
 import { LandingPractice } from './LandingPractice';
 import { sfx } from '../../audio/AudioEngine';
@@ -56,15 +57,21 @@ export class SettingsScreen extends Screen {
   readonly opaque = true;
   private practice?: LandingPractice;
   private editor?: TouchEditor;
+  private school?: StuntSchool;
 
-  get onDrop() { return !!this.practice?.falling; }
+  private fromArchive=false;
+
+  get practising() { return !!this.practice?.falling || !!this.school?.active; }
 
   update(dt: number): void {
     this.practice?.update(dt);
+    this.school?.update(dt);
     this.editor?.update(dt);
   }
 
   leave(): void {
+    this.school?.leave();
+    this.school=undefined;
     this.editor?.leave();
     this.editor = undefined;
     if (this.practice) sfx.stopLine();
@@ -90,7 +97,7 @@ export class SettingsScreen extends Screen {
   }
 
   paint(): void {
-    if (this.practice || this.editor) return;
+    if (this.practice || this.editor || this.school) return;
     const s = saveStore.data.settings;
     const toggle = (act: string, label: string, on: boolean, note = '') =>
       `<div class="set-row"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-act="${act}" data-nav="${act}"><i></i></button></div>`;
@@ -136,6 +143,7 @@ export class SettingsScreen extends Screen {
         </div>
         <section class="plate">
           ${heading(art('set_pad'), tr`Styrning`, '', 2)}
+          <div class="set-row"><div><b>${tr`Stuntskola`}</b><span>${tr`Öva på att svinga och parera i luften.`}</span></div><button type="button" class="btn btn--go" data-act="school" data-nav="school">${tr`Till träningen`}</button></div>
           ${choice('profile', tr`Kontroll`, PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, tr`Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
           <div class="set-row"><div><b>${tr`Pekknappar`}</b><span>${tr`Egna lägen för stående och liggande spel. Djupjakten har fasta knappar.`}</span></div><button class="btn" data-act="layout" data-nav="layout">${tr`Flytta`}</button></div>
           ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,120].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Kortare rörelse når full fart tidigare.`)}
@@ -163,6 +171,13 @@ export class SettingsScreen extends Screen {
     if (id === 'effectsVolume') sfx.playUiMove();
   }
 
+  startSchool(fromArchive=false){
+    this.fromArchive=fromArchive;
+    this.school=new StuntSchool(this.el);
+    if(fromArchive)this.school.choose('double');
+    this.host.nav.enter(this.el,fromArchive?'double':'rope');
+  }
+
   act(act: string, arg: string): void {
     const s = saveStore.data.settings;
     switch (act) {
@@ -179,6 +194,13 @@ export class SettingsScreen extends Screen {
       case 'savePad':
         this.editor?.save();
         this.back();
+        return;
+      case 'school':
+        this.startSchool();
+        return;
+      case 'drill':
+      case 'speed':
+        this.school?.choose(arg);
         return;
       case 'practice':
         this.practice = new LandingPractice(this.el);
@@ -259,6 +281,14 @@ export class SettingsScreen extends Screen {
   }
 
   back(): void {
+    if(this.school){
+      if(this.fromArchive){this.close();return;}
+      this.leave();
+      this.paint();
+      this.host.nav.enter(this.el,'school');
+      this.el.querySelector('[data-nav=school]')?.scrollIntoView({block:'center'});
+      return;
+    }
     if (this.editor) {
       this.leave();
       this.paint();

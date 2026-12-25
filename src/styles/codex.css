@@ -456,6 +456,7 @@
 .stunt-book { margin: 0 0 1rem; padding: .8rem 1rem; }
 .stunt-book > p { margin: .25rem 0 .75rem; color: var(--text-2); }
 .stunt-book > p b { color: var(--slime); }
+.stunt-book > .btn { margin-bottom:.75rem; width:100%; }
 .stunt-book > .stunt-book__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: .55rem; }
 .stunt-entry {
   display: grid;

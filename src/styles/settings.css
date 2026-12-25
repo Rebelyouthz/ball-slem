@@ -344,3 +344,25 @@
 .pad-editor .touch-btn.chosen { outline:.42em solid #ffd362; box-shadow:0 0 2em #ffbf4799 }
 .pad-editor__hint { font-size:max(14px,1rem); text-shadow:0 1px 5px #000 }
 .pad-editor__tools .btn { font-size:max(14px,1.08rem) }
+
+/* Stunt School uses the gameplay keys in a separate two-thumb practice area. */
+.school .drop-field{display:grid;place-items:center}
+.school canvas{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.school .drop-console{grid-template-rows:auto auto 1fr minmax(0,1.35fr) auto}
+.school-keys{display:flex;justify-content:space-around;align-items:center;width:100%;height:100%}
+.school-key{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.7rem;min-width:40%;height:100%}
+.school-key[hidden],.school-key b:empty{display:none}
+.school-key .touch-btn{position:relative;inset:auto;flex:none;height:clamp(3.6rem,78%,8rem);aspect-ratio:1;width:auto}
+.school-key b{font:800 1rem/1 var(--font-body);color:var(--text-2)}
+.school .drop-info{min-height:0}
+.school .drop-info[data-cue=parry],.school .drop-info[data-cue=gold]{--tint:var(--gold)}
+.school .drop-info:is([data-cue=late],[data-cue=early]){--tint:#ff997e}
+@media (orientation:portrait){
+  .drop-room.school{grid-template-rows:minmax(0,1fr) minmax(0,1.35fr)}
+  .school .drop-console{grid-template-rows:auto auto 1fr minmax(6rem,1.5fr) auto}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .school .drop-console{grid-template-rows:auto auto 1fr 7.3rem auto}
+  .school-key{flex-direction:row;gap:1rem}
+  .school .drop-console small{font-size:.82rem}
+}

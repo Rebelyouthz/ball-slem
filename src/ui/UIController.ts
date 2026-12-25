@@ -348,10 +348,20 @@ export class UIController implements UiHost {
     this.open(this.settings);
   }
 
+  openStuntSchool(): void {
+    this.openSettings();
+    this.settings.startSchool(true);
+  }
+
   private closeSettings(): void {
     const back = this.returnTo;
     this.returnTo = null;
-    if (back === this.report) this.open(this.report);
+    if (back === this.codex) {
+      this.openCodex('tricks');
+      this.nav.enter(this.codex.el,'school');
+      this.codex.el.querySelector('[data-nav=school]')?.scrollIntoView({block:'center'});
+    }
+    else if (back === this.report) this.open(this.report);
     else this.openTitle();
   }
 
@@ -839,8 +849,8 @@ export class UIController implements UiHost {
   }
 
   private navigate(screen: Screen): void {
-    // Movement belongs to the practice drop until contact. Back still exits immediately.
-    if (screen === this.settings && this.settings.onDrop) {
+    // Movement belongs to the active exercise. Back still exits immediately.
+    if (screen === this.settings && this.settings.practising) {
       if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
       return;
     }

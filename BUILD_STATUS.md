@@ -256,3 +256,7 @@ The gel strand turns gold and gains a small star during the perfect release wind
 ## Head Office, Hanging Jury and Dead Letter
 
 Three new discoveries in The Archive → Tricks. A perfect swing sets up a head bounce. Reflect a shot while swinging, then let that round land the killing blow for a two-stunt combination. Dead Letter folds the defeated creature into an envelope with a skull seal. Its eyes miss the post. Each new discovery grants one profile point in regular dives. No extra damage or change to competitive scoring. Tests cover a complete parry and kill, missed attempts, repeat credit, flight resets, dummies and daily dives.
+
+## Stunt School
+
+Two repeatable drills use the 120 Hz swing solver, release test, projectile range and real player art. The second drill puts a live parry window before the release window and previews the Dead Letter finish. The school has separate actors and input, a session streak, quarter speed and full speed. It never writes to the stunt record or spends plasma. Tested a two-finger double in both orientations and the keyboard sequence from the archive, including returning to the stunt book.

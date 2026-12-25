@@ -233,6 +233,7 @@ export class CodexScreen extends Screen {
     return `<details class="pins plate stunt-book" open>
       <summary data-nav="stunt-book">${tr`Stunt i vanliga dyk`} · ${earned}/${stunts.length}</summary>
       <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · ${tr`Första gången ger ett profilpoäng.`}</p>
+      <button class="btn btn--go" data-nav="school" data-act="school">${tr`Stuntskola`} · ${tr`Lina + parering`}</button>
       <div class="stunt-book__grid">${stunts.map(s => {
         const n = counts?.[s.id] ?? 0;
         return `<article class="stunt-entry${n ? ' earned' : ''}" style="--ink:${s.color}" tabindex="-1" data-nav="stunt-${s.id}">
@@ -388,6 +389,7 @@ export class CodexScreen extends Screen {
       sfx.playUiMove();
       this.setTab(arg as CodexTab);
     }
+    if (act === 'school') { this.host.openStuntSchool(); return; }
     if (act === 'trick') this.stage.show(arg, true);
     if (act === 'claim') {
       const sum = claimTrophies(arg || undefined);
