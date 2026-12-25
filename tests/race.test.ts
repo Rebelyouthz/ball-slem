@@ -1,3 +1,4 @@
+import { keepPin, pinBest, pinTier, forgetPin } from '../src/race/Pin';
 import { ending, lastLedge } from '../src/race/AfterDive';
 import { rivalLine, overtake, inSight } from '../src/race/Rivals';
 import { localSprint, type Board } from '../src/race/Online';
@@ -88,4 +89,24 @@ it('only points to a gap or glass on the ledge Vex actually touched',()=>{
   expect(lastLedge(r)).toBe('glass');
   r.ground=false;
   expect(lastLedge(r)).toBeUndefined();
+});
+
+it('keeps the highest personal verified depth across weeks, separately from training and the campaign',()=>{
+  wipeDisk();
+  const b:Board={season:1,version:'sprint-1',top:[{place:1,metres:1098,alias:'other'}],near:[],me:null,rival:null,ends:10};
+  localStorage.setItem('abyssal.hunt.training.1','2024');
+  keepPin(b);
+  expect(pinBest()).toBe(0);
+  keepPin({...b,me:{alias:'me',place:20,metres:209}});
+  keepPin({...b,season:2,me:{alias:'me',place:1,metres:48}});
+  keepPin({...b,version:'other',me:{alias:'me',place:1,metres:1303}});
+  expect(pinBest()).toBe(209);
+  forgetPin();
+  expect(pinBest()).toBe(0);
+  expect(localStorage.getItem('abyssal.hunt.training.1')).toBe('2024');
+});
+
+it('steps through all six depth pin grades at their exact thresholds',()=>{
+  expect([0,1,49,50,149,150,299,300,599,600,999,1000,4600].map(pinTier))
+    .toEqual([-1,0,0,1,1,2,2,3,3,4,4,5,5]);
 });

@@ -320,7 +320,7 @@
 @media(max-width:620px){
   .hunt-grid{gap:.65rem}
   .hunt-grid section:first-child{display:contents}
-  .hunt-grid [data-act="forget"]{grid-row:7;justify-self:start}
+  .hunt-grid [data-act="forget"]{order:2;justify-self:start}
   .hunt-grid p,.hunt-grid small{margin:0}
   .hunt-grid small{font-size:1rem}
   .hunt-grid .hunt-empty p{margin-block:.75rem}
@@ -360,3 +360,29 @@
   .sprint-end p{margin-block:.65rem}
 }
 .in-hunt:has(#gameover-modal.show) :is(#hud,#touch-controls){visibility:hidden}
+.hunt-grid [data-cutoff]{color:#ffba81}
+.rush-pin{display:flex;align-items:center;gap:.72rem;font-size:1rem;line-height:1.35;color:#cedde7}
+.profile-log .rush-pin b,.rush-pin b,.pin-item strong{display:block;color:var(--enamel)}
+.rush-pin svg,.pin-item svg{width:3.3rem;height:3.5rem;flex:none;color:var(--enamel);filter:drop-shadow(0 .15rem .22rem #020712)}
+.hunt-grid .rush-pin{margin-block:.65rem}
+.rush-pins summary{display:flex;align-items:center;gap:.6rem;justify-content:space-between}
+.rush-pins summary:after{content:'+';font-size:1.6rem;color:#82f6c7}
+.rush-pins[open] summary:after{content:'−'}
+.profile-log .rush-pins>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-block:.8rem}
+.pin-item{display:grid;justify-items:center;align-content:center;gap:.25rem;padding:.65rem;border-radius:.85rem;background:#05141c;box-shadow:inset 0 0 0 1px var(--enamel)}
+.pin-item.locked{box-shadow:inset 0 0 0 1px #2c444d}
+.pin-item.locked svg{opacity:.55}
+@media(max-width:620px){
+  .hunt-grid .rush-pin{order:1;margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .sprint-end .rush-pin svg{animation:pin-pop .48s ease-out both}
+  @keyframes pin-pop{0%{transform:rotate(-25deg) scale(.5)}60%{transform:rotate(8deg) scale(1.13)}100%{transform:none}}
+}
+@media(max-width:750px){
+  .profile-log .rush-pins>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pin-item{padding-inline:.25rem;text-align:center}
+}
+@media(max-width:375px){
+  .profile-log .rush-pins>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

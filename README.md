@@ -86,3 +86,7 @@ Depth Rush shows the next published depth above your weekly best. Match it to ti
 After a verified dive, select **Near me** for up to two results on either side of yours. Ties share the same rank. Scroll **Top 100** with touch, LB and RB, or Q and R. The course changes Monday at 00:00 UTC. Your local reset time appears below the title.
 
 Use **Dive again** on the result screen to stay in practice or ranked play. Vex remembers the gap on your last ledge. If a ranked result needs another upload, choose **Resubmit** on the board before starting a new ranked dive.
+
+### Depth pins
+
+Open **The Archive → Trophies → Depth pin**. Your best verified Depth Rush result in this browser carries over from week to week under the same rules. Common unlocks at 1 m, Uncommon at 50 m, Rare at 150 m, Epic at 300 m, Legendary at 600 m and Mythical at 1,000 m. Pins are cosmetic. **Delete my results** also clears your pin.

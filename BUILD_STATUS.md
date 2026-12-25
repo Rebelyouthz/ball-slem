@@ -212,3 +212,7 @@ The public score service now returns a ranked player’s two neighbours on each 
 ## Depth Rush rematches
 
 Dive again starts the same mode directly. Ranked rematches wait for verification and request a new ticket, with a return to the board if a pending score needs attention. Paused runs cannot resume while submitting. Vex reacts to the actual last frame, including a missed first gap, last steel ledge direction, breakable glass, blade or the full shift. Saw and crush splashes match the cause. Local browser tests used intercepted ranked requests and checked that a practice rematch, two ranked runs and a return to the title preserved the campaign balance.
+
+## Depth pins
+
+A verified personal result earns a cosmetic enamel pin in the Archive. Each rules version stores its best verified depth locally, separately from borrowed and campaign saves. A weaker week or offline practice cannot replace it. Delete my results clears the current pin as well. A warning appears in the final 20 minutes before the weekly reset. The server already allows 15 minutes for uploading dives completed before the cutoff.

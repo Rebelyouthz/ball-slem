@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Djupmärke": "Depth pin",
+  "Bästa verifierade dyk · {0} m": "Verified best · {0} m",
+  "Nå 1 m i en verifierad tävling.": "Reach 1 m in a verified dive.",
+  "Nästa vid {0} m": "Next at {0} m",
+  "Ditt bästa verifierade dyk i Djupjakten på denna enhet. Märket är kosmetiskt och följer med till nästa vecka.": "Your best verified Depth Rush dive in this browser. The pin is cosmetic and carries over each week.",
+  "Avsluta före veckoskiftet för att rankas. Redan avslutade dyk kan skickas i 15 minuter till.": "Finish before reset to rank. Completed dives have 15 extra minutes to upload.",
   "Nu ryms du i ett kuvert. Luckan på sista avsatsen var till vänster.": "You now fit in an envelope. The gap on your last ledge was to the left.",
   "Nu ryms du i ett kuvert. Luckan på sista avsatsen var till höger.": "You now fit in an envelope. The gap on your last ledge was to the right.",
   "Taket hälsar. Spara hoppen till när du har mer plats.": "The ceiling says hi. Save your jumps for when you have more headroom.",

@@ -1,3 +1,4 @@
+import { keepPin, forgetPin } from './Pin';
 import { rivalLine, type Rival } from './Rivals';
 import { VERSION, week, createRace, metres, type Race } from './Rules';
 
@@ -39,11 +40,13 @@ export async function leaderboard():Promise<Board>{
   const token=key();
   const result=await request<Board>('board',token?{token}:undefined);
   if(result.version!==VERSION) throw new Error('version');
+  keepPin(result);
   return result;
 }
 export async function forget():Promise<void>{
   const token=key();
   if(token) await request('forget',{token});
+  forgetPin();
   localStorage.removeItem(KEY); localStorage.removeItem(PENDING);
 }
 export function localSprint(season=week()):Sprint{
@@ -65,6 +68,7 @@ export async function retry():Promise<Board>{
   if(!payload) throw new Error('missing');
   try {
     const b=await request<Board>('finish',{...JSON.parse(payload),token:key()});
+    keepPin(b);
     localStorage.removeItem(PENDING);
     return b;
   } catch(e) {

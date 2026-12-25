@@ -1,3 +1,4 @@
+import { rushPin } from '../RushPin';
 import { ending, lastLedge } from '../../race/AfterDive';
 import { type Board, type Sprint } from '../../race/Online';
 import { metres } from '../../race/Rules';
@@ -40,6 +41,7 @@ export function sprintReport(race:Sprint,paused:boolean){
     </header>
     ${line?`<p class="sprint-cause">${line}</p>`:''}
     <p data-target ${next?'':'hidden'}>${next ? escapeHtml(next.alias)+' · '+(gap===0?tr`Lika · 1 m förbi`:tr`${gap} m till lika`):''}</p>
+    <div data-pin hidden></div>
     <p role="status">${raceMessage(race)}</p>
     <footer class="hunt-actions">
       ${paused?`<button class="btn btn--go" data-act="resume" data-nav="resume">${tr`Fortsätt`}</button>`:
@@ -56,6 +58,11 @@ export function verifiedReport(root:HTMLElement,race:Sprint,b:Board|null){
   status.textContent=raceMessage(race);
   if(!b?.me || race.status!=='verified')return;
   const me=b.me;
+  if(me.metres>race.best){
+    const pin=root.querySelector<HTMLElement>('[data-pin]')!;
+    pin.innerHTML=rushPin();
+    pin.hidden=false;
+  }
   status.textContent+=' · '+(me.tied?tr`Delad #${me.place}`:'#'+me.place)+' · '+me.alias;
   root.querySelector('[data-record]')!.textContent=num(me.metres)+' m';
   const next=root.querySelector<HTMLElement>('[data-target]')!;

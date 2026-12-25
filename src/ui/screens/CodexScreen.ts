@@ -1,3 +1,4 @@
+import { pinCollection } from '../RushPin';
 import { stunts } from '../../game/dive/Stunts';
 import { foundFaces, outtakes } from '../../rpg/Outtakes';
 import { artUrl } from '../../assets/artFiles';
@@ -199,6 +200,7 @@ export class CodexScreen extends Screen {
         ${d.story.cinema?.films[0] && d.story.cinema.films[1]?`<p>${art('npc_nova')}<b>${tr`Stuntdubbel`}</b> · ${tr`Novas filmstudio`} 2/2</p>`:''}
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`${merit} meriter`}
         ${info.next ? ' · '+tr`${32-merit%32} kvar till ${info.next}`:''}</span></p>
+        ${pinCollection()}
         <details class="pins"><summary data-nav="depth-prizes">${tr`Profilposer`} · ${pic.count}${pic.next?' · '+tr`Nästa vid nivå ${pic.next}`:''} · ${tr`Djupmål`} ${pic.prizes}/4</summary>
           <p>${pic.count>1?tr`Tryck på porträttet för att byta pose.`:tr`En ny min var fjärde profilnivå.`}</p>
           ${depthPrizes.map(p=>`<p>${d.bestDepth>=p.at?'✓':'◇'} ${num(p.at)} m · ${p.name}</p>`).join('')}

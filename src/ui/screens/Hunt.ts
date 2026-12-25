@@ -1,3 +1,4 @@
+import { rushPin } from '../RushPin';
 import { saveStore } from '../../rpg/SaveStore';
 import { escapeHtml } from '../Icons';
 import { lang, tr } from '../../i18n';
@@ -56,6 +57,8 @@ export class Hunt extends Screen {
     this.lastMinute=now;
     const timer=this.el.querySelector('[data-time]');
     if(timer)timer.textContent=remaining(ends);
+    const warning=this.el.querySelector<HTMLElement>('[data-cutoff]');
+    if(warning)warning.hidden=ends-Date.now()>1200000;
   }
 
   async load(){
@@ -95,10 +98,12 @@ export class Hunt extends Screen {
       <div class="hunt-grid"><section>
         <div class="hunt-record"><b>${num(best)} m</b><strong>${rank}</strong></div>
         <p class="hunt-goal">${goal}</p>
+        ${b?`<p data-cutoff ${end-Date.now()>1200000?'hidden':''}>${tr`Avsluta före veckoskiftet för att rankas. Redan avslutade dyk kan skickas i 15 minuter till.`}</p>`:''}
         <div class="hunt-actions">${this.busy?tr`Vänta…`:pending()?btn('retry',tr`Skicka igen`,true):b?btn('race',tr`Tävla`,true):btn('reload',tr`Hämta igen`)}
         ${this.busy?'':btn('train',tr`Träna · ${num(localRecord(season))} m`)}</div>
         <p>${tr`Styr genom luckorna. Ner krossar glas. Dasha genom röda sågar. Grönt läker och laddar dash.`}</p>
         <small>${tr`20 min per försök. Din utrustning och sparfil stannar hemma. Vid tävling skickas rörelser för kontroll. Ditt slumpnamn, djup och plats visas offentligt. Identiteten finns bara i denna webbläsare.`}</small>
+        ${b?.me&&!this.busy?rushPin():''}
         ${b?.me&&!this.busy?btn('forget',this.confirm?tr`Bekräfta borttagning`:tr`Radera mina resultat`):''}
       </section><section class="hunt-board">
         ${b?.near?.length?`<div class="hunt-tabs">
