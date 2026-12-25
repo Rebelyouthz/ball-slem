@@ -1,7 +1,7 @@
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { backSplats } from '../../core/BackSplats';
-import { slime, SlimeWorld } from '../../core/SlimeDrops';
+import { sheetOffset, sheetX, sheetY, slime, SlimeWorld } from '../../core/SlimeDrops';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { vexGel } from '../../rpg/Looks';
 import type { Platform } from '../../world/Entities';
@@ -25,7 +25,7 @@ type Wettable = Pick<Platform, 'x' | 'w' | 'sheet'>;
 
 function pour(plat: Wettable, wx: number, amount: number, width: number): void {
   plat.sheet ??= borrowSheet(plat.w);
-  plat.sheet.pour(wx - plat.x, amount, width);
+  plat.sheet.pour(sheetOffset(plat,wx),amount,width);
 }
 
 /** Particles that stick: slime flows, everything else leaves a stain. */
@@ -356,7 +356,9 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
     if (pl.broken && pl.y > 0) {
       // The floor is gone, so what lay on it falls.
       for (let i = 0; i < sheet.n; i += 2) {
-        if (sheet.height[i] > 0.8) slime.spawn(pl.x + ((i + 0.5) / sheet.n) * sheet.width, pl.y, spread(50), -random() * 70, 1.4 + sheet.height[i] * 0.4);
+        if (sheet.height[i]<=.8) continue;
+        const rx=((i+.5)/sheet.n)*sheet.width;
+        slime.spawn(sheetX(pl,rx),sheetY(pl,rx),spread(50)+pl.vx*.48,-random()*70,1.4+sheet.height[i]*.4);
       }
     }
     if (!platformStays(pl)) {
@@ -402,7 +404,7 @@ function dropDeck(): void {
 let dripFrom: Platform | null = null;
 const drip = (rx: number, down: number, r: number): void => {
   const pl = dripFrom!;
-  slime.spawn(pl.x + rx, pl.y + down, 0, 24, r);
+  slime.spawn(sheetX(pl,rx,down),sheetY(pl,rx,down),pl.vx*.48+Math.sin(pl.angle)*42,24,r);
 };
 
 export function resetSlime(): void {

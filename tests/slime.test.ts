@@ -245,3 +245,50 @@ describe('loose drops', () => {
     expect(s.alive).toBe(2);
   });
 });
+
+import { sheetX,sheetY,sheetOffset } from '../src/core/SlimeDrops';
+describe('wet surfaces',()=>{
+  const slab={x:150,y:240,h:20,w:200,broken:false,angle:.28};
+  const pool=(platforms:typeof slab[],hits:number[])=>({
+    platforms,wallL:0,wallR:600,onFloor:(p:typeof slab)=>hits.push(p.y),onWall:()=>hits.push(-1)
+  });
+  it('lands along the same tilted edge as the painted film',()=>{
+    for(const angle of [-.35,0,.35]){
+      const p={...slab,angle};
+      for(const rx of [10,100,190]){
+        const x=sheetX(p,rx),y=sheetY(p,rx);
+        expect(sheetOffset(p,x)).toBeCloseTo(rx,6);
+        const s=new SlimeDrops(16),hits:number[]=[];
+        s.spawn(x,y-7,0,500,2);
+        s.update(DT,pool([p],hits));
+        expect(hits).toHaveLength(0);
+        s.update(DT,pool([p],hits));
+        expect(hits).toEqual([240]);
+      }
+    }
+  });
+  it('uses the earliest swept contact, even if the ledges are in reverse order',()=>{
+    const s=new SlimeDrops(16),hits:number[]=[];
+    const pl={...slab,angle:0};
+    s.spawn(200,225,0,3200,1.4);
+    s.update(DT,pool([pl,{...pl,y:230}],hits));
+    expect(hits).toEqual([230]);
+  });
+  it('breaks links when a slot is reused instead of pulling an unrelated bead',()=>{
+    const s=new SlimeDrops(2);
+    const old=s.spawn(200,200,0,0,4);
+    const child=s.spawn(208,200,0,0,4,old);
+    s.spawn(220,200,0,0,4);
+    s.update(DT,null);
+    expect(s.vx[child]).toBe(0);
+  });
+  it('sheds two smaller beads back into the tunnel after a heavy wall impact',()=>{
+    const s=new SlimeDrops(16),hits:number[]=[];
+    s.spawn(3,180,-600,80,4);
+    s.update(DT,pool([],hits));
+    expect(hits).toEqual([-1]);
+    expect(s.life.filter(v=>v>0)).toHaveLength(2);
+    expect(s.alive).toBe(2);
+    expect(s.vx[1]).toBeGreaterThan(0);
+  });
+});

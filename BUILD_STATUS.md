@@ -80,3 +80,7 @@ Välj Gripens kvitto, Returfrakt eller Sista skiftet i Brev från Randen. Kasta 
 ## Fönstret och Ljusfesten
 
 När ett brev är besvarat kan du välja Spela i Randen. Hoppa i de markerade ringarna. I Fönstret hämtar du glödlampan vid tanken och sätter upp den vid hissen. Klicken i burken minns hur ditt senaste vanliga dyk slutade. I Ljusfesten tänder du tre hus i valfri ordning och hoppar vid tavlan för ett extranummer. Vex upprepar sitt vanligaste trick medan tårtan flyr från skeden. Öppna Ljusfesten under Uppdrag för att läsa de personliga eftertexterna. När spelet sparas följer den pågående aktiviteten med.
+
+## Slem på rörliga ytor
+
+Droppar landar på den första ytan de korsar. På gungbrädor följer pölen, droppet och trådarnas fästen brädans lutning. Snabba väggträffar slungar tillbaka två små droppar. Trådarna hänger ned under sin egen tyngd och dras åt när Vex hoppar. I WebGL fångar den våta kanten ljus från omgivningen.

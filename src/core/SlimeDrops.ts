@@ -14,7 +14,22 @@ const DARK = 1.5;
 /** Drops smaller than this land without splashing. */
 const SPLASHES = 2.7;
 
-export type Landing = Pick<Platform, 'x' | 'y' | 'w' | 'broken'>;
+export type Landing = Pick<Platform, 'x' | 'y' | 'w' | 'broken'> & Partial<Pick<Platform,'angle'|'h'|'slack'>>;
+
+/** Use the same centre of rotation as PlatformArt and the liquid mask. */
+export function sheetX(p:Landing,rx:number,down=0):number {
+  if(!p.angle)return p.x+rx;
+  return p.x+p.w/2+(rx-p.w/2)*Math.cos(p.angle)-(down-(p.h??0)/2)*Math.sin(p.angle);
+}
+export function sheetY(p:Landing,rx:number,down=0):number {
+  if(!p.angle)return p.y+down;
+  const mid=(p.h??0)/2;
+  return p.y+mid+(rx-p.w/2)*Math.sin(p.angle)+(down-mid)*Math.cos(p.angle);
+}
+export function sheetOffset(p:Pick<Landing,'x'|'w'|'h'|'angle'>,x:number):number {
+  if(!p.angle)return x-p.x;
+  return p.w/2+(x-p.x-p.w/2-(p.h??0)/2*Math.sin(p.angle))/Math.cos(p.angle);
+}
 
 export interface SlimeWorld<P extends Landing> {
   platforms: readonly P[];
@@ -36,8 +51,11 @@ export class SlimeDrops {
   readonly life: Float32Array;
   /** Index of the drop this one still hangs together with, or -1. */
   private link: Int16Array;
+  // A reused pool slot must never drag the tail of its previous occupant.
+  private revision: Uint32Array;
+  private parentRevision: Uint32Array;
   private cursor = 0;
-  /** How many were alive after the latest step. */
+  /** Live drops, including splash fragments emitted during collisions. */
   alive = 0;
 
   // Strands from a fixed place to a point on Vex's skin.
@@ -48,6 +66,8 @@ export class SlimeDrops {
   private sSkin = new Float32Array(STRANDS);
   private sW = new Float32Array(STRANDS);
   private sMax = new Float32Array(STRANDS);
+  private sCurve = new Float32Array(STRANDS);
+  private sRate = new Float32Array(STRANDS);
   private sAge = new Float32Array(STRANDS);
   /** 0 while it holds, then 0..1 while both ends pull back. */
   private sSnap = new Float32Array(STRANDS);
@@ -63,6 +83,8 @@ export class SlimeDrops {
     this.r = new Float32Array(capacity);
     this.life = new Float32Array(capacity);
     this.link = new Int16Array(capacity).fill(-1);
+    this.revision=new Uint32Array(capacity);
+    this.parentRevision=new Uint32Array(capacity);
   }
 
   clear(): void {
@@ -82,8 +104,11 @@ export class SlimeDrops {
     this.vx[i] = vx;
     this.vy[i] = vy;
     this.r[i] = r;
+    this.alive += Number(life>0) - Number(this.life[i]>0);
     this.life[i] = life;
-    this.link[i] = link === i ? -1 : link;
+    this.revision[i]++;
+    this.link[i] = link===i || link>=this.capacity || link<0 || this.life[link]<=0 ? -1 : link;
+    if(this.link[i]>=0)this.parentRevision[i]=this.revision[link];
     return i;
   }
 
@@ -93,12 +118,13 @@ export class SlimeDrops {
     this.sCursor = (i + 1) % STRANDS;
     this.sOn[i] = 1;
     this.sPlat[i] = plat;
-    this.sX[i] = plat ? x - plat.x : x;
+    this.sX[i] = plat ? sheetOffset(plat,x) : x;
     this.sY[i] = y;
     this.sSkin[i] = skin;
     this.sW[i] = width;
     this.sMax[i] = reach;
     this.sAge[i] = 0;
+    this.sCurve[i]=this.sRate[i]=0;
     this.sSnap[i] = 0;
   }
 
@@ -121,14 +147,12 @@ export class SlimeDrops {
   }
 
   update<P extends Landing>(dt: number, world: SlimeWorld<P> | null, floor = Infinity): void {
-    let alive = 0;
     const { x, y, vx, vy, r, life, link } = this;
     for (let i = 0; i < this.capacity; i++) {
       if (life[i] <= 0) continue;
       life[i] -= dt;
-      if (life[i] <= 0) continue;
-      alive++;
-      const before = y[i];
+      if (life[i] <= 0) { this.alive--; continue; }
+      const before = y[i], fromX=x[i];
       vy[i] += GRAVITY * dt;
       vx[i] *= 1 - dt * 0.7;
       // Two drops on one thread pull at each other until it breaks.
@@ -137,7 +161,7 @@ export class SlimeDrops {
         const dx = x[o] - x[i];
         const dy = y[o] - y[i];
         const far = Math.sqrt(dx * dx + dy * dy);
-        if (life[o] <= 0 || far > 5 + (r[i] + r[o]) * 3) link[i] = -1;
+        if (this.revision[o]!==this.parentRevision[i] || life[o] <= 0 || far > 5 + (r[i] + r[o]) * 3) link[i] = -1;
         else if (far > 5) {
           const pull = (far - 5) * 60 * dt;
           vx[i] += (dx / far) * pull;
@@ -149,32 +173,63 @@ export class SlimeDrops {
       x[i] += vx[i] * dt;
       y[i] += vy[i] * dt;
       if (y[i] >= floor) {
+        this.alive--;
         life[i] = 0;
         continue;
       }
       if (!world) continue;
-      if (x[i] < world.wallL + 1 || x[i] > world.wallR - 1) {
-        world.onWall(x[i] < world.wallL + 1 ? 'L' : 'R', y[i], r[i]);
-        life[i] = 0;
+      // First intersection on this step wins, even at a corner or with overlapping shelves.
+      const dx=x[i]-fromX,dy=y[i]-before;
+      const left=x[i]<world.wallL+1, wall=left || x[i]>world.wallR-1;
+      const edge=left?world.wallL+1:world.wallR-1;
+      let first=wall ? Math.max(0,Math.min(1,dx?(edge-fromX)/dx:0)) : Infinity;
+      let hit:P|undefined;
+      if(dy>0) for(let k=0;k<world.platforms.length;k++){
+        const p=world.platforms[k];
+        if(p.broken || p.slack || Math.max(fromX,x[i])<p.x-8 || Math.min(fromX,x[i])>p.x+p.w+8) continue;
+        const tilt=p.angle??0;
+        if(!tilt && (y[i]<p.y || before>p.y+3))continue;
+        const top=tilt?sheetY(p,sheetOffset(p,fromX)):p.y;
+        const advance=dy-(tilt?Math.tan(tilt)*dx:0);
+        const gap=top-before;
+        if(advance<=0 || gap < -3 || gap>advance)continue;
+        const when=Math.max(0,gap/advance);
+        if(when>=first)continue;
+        const at=sheetOffset(p,fromX+dx*when);
+        if(at < -2 || at > p.w+2)continue;
+        hit=p;
+        first=when;
+      }
+      if(!hit && !wall)continue;
+      const radius=r[i], speedX=vx[i], speedY=vy[i], impactY=before+first*dy;
+      this.alive--;
+      life[i]=0;
+      if(!hit) {
+        world.onWall(left?'L':'R',impactY,radius);
+        if(radius>3.1 && Math.abs(speedX)>255) {
+          const dir=left?1:-1;
+          const kick=Math.min(175,Math.abs(speedX)*.27);
+          const tip=this.spawn(edge+dir*2,impactY,dir*kick,speedY*.22-120,radius*.48,-1,.86);
+          this.spawn(edge+dir,impactY+3,dir*kick*.62,speedY*.24-68,radius*.32,tip,.72);
+        }
         continue;
       }
-      if (vy[i] <= 0) continue;
-      for (let k = 0; k < world.platforms.length; k++) {
-        const p = world.platforms[k];
-        if (p.broken || y[i] < p.y || before > p.y + 3 || x[i] < p.x - 2 || x[i] > p.x + p.w + 2) continue;
-        world.onFloor(p, x[i], r[i], vy[i]);
-        if (r[i] > SPLASHES && vy[i] > 230) {
-          const n = 2 + (r[i] > 3.6 ? 1 : 0);
-          for (let c = 0; c < n; c++) {
-            const side = c === 0 ? -1 : c === 1 ? 1 : Math.random() - 0.5;
-            this.spawn(x[i], p.y - 1, vx[i] * 0.3 + side * (40 + Math.random() * 70), -60 - Math.random() * 90, r[i] * 0.38, -1, 0.8);
-          }
+      const px=fromX+dx*first, angle=hit.angle??0;
+      const sn=Math.sin(angle), cs=Math.cos(angle);
+      const normal=speedY*cs-speedX*sn;
+      const tangent=speedX*cs+speedY*sn;
+      const py=sheetY(hit,sheetOffset(hit,px));
+      world.onFloor(hit,px,radius,normal);
+      if (radius>SPLASHES && normal>230) {
+        const n=2+Number(radius>3.6);
+        for(let c=0;c<n;c++) {
+          const side=c===0?-1:c===1?1:Math.random()-.5;
+          const along=tangent*.3+side*(40+Math.random()*70);
+          const lift=55+Math.min(70,normal*.11)+Math.random()*60;
+          this.spawn(px+sn,py-cs,along*cs+lift*sn,along*sn-lift*cs,radius*.38,-1,.8);
         }
-        life[i] = 0;
-        break;
       }
     }
-    this.alive = alive;
   }
 
   /** Stretches the strands after Vex, and snaps the ones that are too long. */
@@ -191,16 +246,26 @@ export class SlimeDrops {
         continue;
       }
       const plat = this.sPlat[i];
-      const ax = plat ? plat.x + this.sX[i] : this.sX[i];
-      const ay = plat ? plat.y : this.sY[i];
+      const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
+      const ay = plat ? sheetY(plat,this.sX[i]) : this.sY[i];
       const bx = (this.sBodyX[i] = bodyX + jelly.skinX(this.sSkin[i]));
       const by = (this.sBodyY[i] = bodyY + jelly.skinY(this.sSkin[i]));
       const far = Math.hypot(bx - ax, by - ay);
+      // A slack horizontal thread droops. Tension pulls it straight before it snaps.
+      const slack=Math.max(0,1-far/this.sMax[i]);
+      const sag=Math.min(21,Math.abs(bx-ax)*.44)*Math.sqrt(slack);
+      this.sRate[i]+=(sag-this.sCurve[i])*370*dt;
+      this.sRate[i]*=Math.max(0,1-dt*20);
+      this.sCurve[i]+=this.sRate[i]*dt;
       if (far < this.sMax[i] && this.sAge[i] < 0.6 && !plat?.broken) continue;
       this.sSnap[i] = 0.001;
       const w = this.sW[i];
-      const first = this.spawn(ax + (bx - ax) * 0.4, ay + (by - ay) * 0.4, (Math.random() - 0.5) * 60, -30 - Math.random() * 50, w * 0.62);
-      this.spawn(ax + (bx - ax) * 0.62, ay + (by - ay) * 0.62, (Math.random() - 0.5) * 60, -90 - Math.random() * 60, w * 0.5, first);
+      const dx=bx-ax,dy=by-ay;
+      const snap=Math.min(2.6,160/Math.max(1,far));
+      const first=this.spawn(ax+dx*.4,ay+dy*.4+this.sCurve[i]*.72,
+        -dx*snap*.54,-dy*snap*.54-35,w*.62);
+      this.spawn(ax+dx*.62,ay+dy*.62+this.sCurve[i]*.7,
+        dx*snap*.66,dy*snap*.66-35,w*.5,first);
     }
   }
 
@@ -219,7 +284,7 @@ export class SlimeDrops {
       const size = r[i] * Math.min(1, life[i] * 5);
       drop(ctx, px, py, size + e, vx[i], vy[i]);
       const o = link[i];
-      if (o < 0 || life[o] <= 0) continue;
+      if (o < 0 || life[o] <= 0 || this.revision[o]!==this.parentRevision[i]) continue;
       const ox = x[o] - vx[o] * back;
       const oy = y[o] - vy[o] * back;
       const far = Math.hypot(ox - px, oy - py);
@@ -279,13 +344,13 @@ export class SlimeDrops {
     for (let i = 0; i < STRANDS; i++) {
       if (!this.sOn[i] || this.sSnap[i] > 0) continue;
       const plat = this.sPlat[i];
-      const ax = plat ? plat.x + this.sX[i] : this.sX[i];
-      const ay = plat ? plat.y : this.sY[i];
+      const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
+      const ay = plat ? sheetY(plat,this.sX[i]) : this.sY[i];
       const bx = bodyX + jelly.skinX(this.sSkin[i]) * 0.9;
       const by = bodyY + jelly.skinY(this.sSkin[i]) * 0.9;
       const side = this.sW[i] * 0.32;
       ctx.moveTo(ax - side * 2 + (bx - ax) * 0.16, ay + (by - ay) * 0.16);
-      ctx.quadraticCurveTo(ax + (bx - ax) * 0.5 - side * 0.4, ay + (by - ay) * 0.5, ax + (bx - ax) * 0.84 - side, ay + (by - ay) * 0.84);
+      ctx.quadraticCurveTo(ax + (bx - ax) * 0.5 - side * 0.4, ay + (by - ay) * 0.5 + this.sCurve[i], ax + (bx - ax) * 0.84 - side, ay + (by - ay) * 0.84);
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
@@ -293,8 +358,8 @@ export class SlimeDrops {
 
   private drawStrand(ctx: CanvasRenderingContext2D, i: number, e: number, bodyX: number, bodyY: number, jelly: JellyBody): void {
     const plat = this.sPlat[i];
-    const ax = plat ? plat.x + this.sX[i] : this.sX[i];
-    const ay = (plat ? plat.y : this.sY[i]) + 1;
+    const ax = plat ? sheetX(plat,this.sX[i]) : this.sX[i];
+    const ay = (plat ? sheetY(plat,this.sX[i]) : this.sY[i]) + 1;
     const w = this.sW[i];
     const t = this.sSnap[i];
     // The end on the body starts a little inside it, which hides the joint.
@@ -303,13 +368,14 @@ export class SlimeDrops {
     if (t <= 0) {
       const far = Math.hypot(bx - ax, by - ay);
       const thin = Math.max(0.16, 1 - far / this.sMax[i]);
-      const sag = plat ? 0 : far * 0.12;
+      const sag = this.sCurve[i];
       limb(ctx, ax, ay, w * 1.7 + e, bx, by, w + e, w * thin * 0.85 + e, 0, sag);
       // A bead that slides down the thread.
-      const k = 0.62 - ((this.sAge[i] * 1.6) % 0.5);
+      const travel=(this.sAge[i]*1.18)%0.64;
+      const k = by>ay ? .17+travel : .81-travel;
       const s = w * (0.45 + thin * 0.3) + e;
       const qx = ax + (bx - ax) * k;
-      const qy = ay + (by - ay) * k + sag * 0.8;
+      const qy = ay + (by - ay) * k + sag * 3*k*(1-k);
       ctx.moveTo(qx + s, qy);
       ctx.arc(qx, qy, s, 0, TAU);
       return;

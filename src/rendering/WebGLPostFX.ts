@@ -138,6 +138,9 @@ ${GOO_SHADE}
   float bumpScale = mix(0.45, 2.85, playerBodyProtect) * (1.0 - wet * 0.9);
   vec3 normal = normalize(vec3(dX * bumpScale, dY * bumpScale, 1.0));
 
+  // Wet beads catch moving lamps along their curved surface, not the rock behind them.
+  if (wet > 0.001) normal = normalize(mix(normal, gelNormal, wet * 0.86));
+
   // Sample 2D Shadow Occlusion (R = shadow visibility 0..1, GBA = soft emissive bounce)
   vec4 shadowSample = texture(uShadowTex, uv);
   float shadowVis = mix(1.0, shadowSample.a, playerBodyProtect);
@@ -156,6 +159,7 @@ ${GOO_SHADE}
   vec3 diffuseAccum = vec3(0.0);
   vec3 specAccum = vec3(0.0);
   float edgeMask = clamp(length(vec2(dX, dY)) * 3.2, 0.0, 1.0);
+  edgeMask = max(edgeMask, wet * (1.0 - gelNormal.z * 0.65));
   int count = int(uLightCount + 0.5);
 
   for (int i = 0; i < 16; i++) {

@@ -74,6 +74,7 @@ uniform vec3 uGelLine;
 
 export const GOO_SHADE = `
   float wet = 0.0;
+  vec3 gelNormal = vec3(0.,0.,1.);
   vec3 gleam = vec3(0.0);
   vec2 field = texture(uGoo, uv).rg;
   if (field.r > 0.2) {
@@ -84,8 +85,9 @@ export const GOO_SHADE = `
     vec2 b = texture(uGoo, uv + vec2(0.0, e.y)).rg - texture(uGoo, uv - vec2(0.0, e.y)).rg;
     vec2 lean = -vec2(a.r * 0.35 + a.g * 1.5, b.r * 0.35 + b.g * 1.5);
     vec3 n = normalize(vec3(lean, 0.3));
+    gelNormal = n;
     float thick = smoothstep(0.18, 0.8, field.g);
-    vec3 under = texture(uTexture, clamp(uv - n.xy * 0.014, 0.001, 0.999)).rgb;
+    vec3 under = texture(uTexture, clamp(uv - n.xy * (6.0 + thick * 7.0) / uStage, 0.001, 0.999)).rgb;
     float l = dot(n, normalize(vec3(-0.42, -0.68, 0.6)));
     vec3 gel = mix(uGelDeep, uGelMid, smoothstep(-0.35, 0.3, l));
     gel = mix(gel, uGelHi, smoothstep(0.42, 0.95, l) * 0.8);
@@ -96,6 +98,8 @@ export const GOO_SHADE = `
     albedo = mix(albedo, gel, wet);
     float shine = pow(max(dot(n, normalize(vec3(-0.34, -0.62, 0.7))), 0.0), 22.0);
     float spark = pow(max(dot(n, normalize(vec3(0.5, -0.3, 0.8))), 0.0), 60.0) * 0.35;
-    gleam = vec3(0.92, 1.0, 0.97) * (shine + spark) * wet * smoothstep(0.42, 0.6, field.r);
+    float grazing = 1.0 - n.z;
+    float rim = grazing * grazing * grazing * 0.27;
+    gleam = vec3(0.92, 1.0, 0.97) * (shine + spark + rim) * wet * smoothstep(0.42, 0.6, field.r);
   }
 `;
