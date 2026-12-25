@@ -60,12 +60,14 @@ export class SlimewareManager {
   public blueprints = new Set<string>(STARTER_KNOWN_BLUEPRINTS);
 
   loadPersistentState(data: {
+    stunts?: { hook?:number };
     foundBlueprints?: string[];
     unlockedImplants?: string[];
     equippedImplants?: Record<string, string>;
     implantLevels?: Record<string, number>;
   }): void {
     this.blueprints = new Set([...STARTER_KNOWN_BLUEPRINTS, ...(data.foundBlueprints || [])]);
+    if ((data.stunts?.hook ?? 0)>0) this.blueprints.add('wet_chatter');
     this.unlocked = new Set([...NAKED_STARTER_UNLOCKED, ...(data.unlockedImplants || [])]);
     for (const id of this.unlocked) this.blueprints.add(id);
     this.equipped = { ...NAKED_STARTER_EQUIP };

@@ -1,3 +1,5 @@
+import { awardStunt } from './Stunts';
+import { feel } from './Moves';
 import { sfx } from '../../audio/AudioEngine';
 import { H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -35,6 +37,7 @@ export function flingTeeth(sim:GameSimulation) {
   sim.gear.jaw={room:sim.side,target,x:p.x+(sim.side?.gone??0),y:p.y+sim.travel,
     angle:Math.atan2(target.y-p.y,target.x-p.x),age:0,
     power:sim.stats.stompDmg*bitePercent(mk)/100,refund:catchPlasma(mk)};
+  sim.tricks.flight.dentures=true;
   sfx.playTear(p.x);
 }
 
@@ -65,6 +68,10 @@ export function updateTeeth(sim:GameSimulation,dt:number) {
   if (d-step>goal.r+12) return;
   if (returning) {
     sim.gear.jaw=undefined;
+    if (sim.tricks.flight.dentures && !sim.player.onGround) {
+      awardStunt(sim,'grin',goal.x,goal.y);
+      feel(sim,'cheeky',.52);
+    }
     const before=rpg.plasma;
     rpg.addPlasma(jaw.refund);
     const gain=Math.round(rpg.plasma-before);

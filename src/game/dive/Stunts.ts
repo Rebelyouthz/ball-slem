@@ -1,3 +1,5 @@
+import { rpg } from '../../rpg/Progression';
+import { slimeware } from '../../slimeware/SlimewareSystem';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -9,13 +11,14 @@ export const stunts = [
   { id: 'wall', name: tr`Vägglus`, goal: tr`Sparka från väggen och landa på ett huvud.`, color: '#7fdcff', mood: 'menace' },
   { id: 'catch', name: tr`Vådaskott`, goal: tr`Håll uppåt och gör två lufttrick. Fånga vapnet och träffa med första salvan före landning.`, color: '#70ebff', mood: 'cocky' },
   { id: 'yoyo', name: tr`Jojo`, goal: tr`Svinga över ett huvud, släpp när guldringen syns och studsa tillbaka på samma huvud.`, color: '#ffde78', mood: 'smug' },
-  { id: 'hook', name: tr`Tandtråd`, goal: tr`Kroka en fiende och studsa på just den.`, color: '#c4f963', mood: 'puffed' },
+  { id: 'hook', name: tr`Tandtråd`, goal: tr`Välj Kroken. Sikta på en fiende med linan och studsa på samma huvud för ritningen till Käftsmäll.`, color: '#c4f963', mood: 'puffed' },
   { id: 'shave', name: tr`Gratis frisyr`, goal: tr`Dasha nedåt inom en kroppslängd från sågtaket.`, color: '#ffac79', mood: 'wince' },
   { id: 'blade', name: tr`Returporto`, goal: tr`Volt-9 + Krokben + Orbitala sågar. Träffa på återvägen efter ett perfekt linsläpp.`, color: '#d3a7ff', mood: 'smug' },
   { id: 'pulse', name: tr`Hjärtstartare`, goal: tr`Hoppa på ett hjärtslag och landa på en fiende.`, color: '#ff93bf', mood: 'stars' },
   { id: 'office', name: tr`Huvudkontoret`, goal: tr`Släpp den gyllene linan och studsa på ett huvud innan du landar, tar skada eller fäster en ny lina.`, color: '#fff090', mood: 'triumph' },
   { id: 'jury', name: tr`Hängande jury`, goal: tr`Parera ett skott medan du svingar i linan.`, color: '#b5c5ff', mood: 'cool' },
   { id: 'letter', name: tr`Dött brev`, goal: tr`Fäll en fiende med ett skott du parerat.`, color: '#ffacac', mood: 'evil' },
+  { id: 'grin', name: tr`Gapa stort`, goal: tr`Käftsmäll · Fånga löständerna i luften efter bettet, innan du landar eller fäster en ny lina.`, color: '#ff91a9', mood: 'cheeky' },
   { id: 'haul', name: tr`Stortrålarn`, goal: tr`Bläckfisk · Dra in två föremål med samma kast. De får nå dig efter släppet.`, color: '#62f5cc', mood: 'rich' },
   { id: 'twins', name: tr`Delad grav`, goal: tr`Efterskalv · Träffa två fiender med samma andra våg.`, color: '#ffac64', mood: 'evil' },
   { id: 'boiler', name: tr`Het gunga`, goal: tr`Tryckkokare · Skjut ett laddat skott i luften medan linan sitter fast.`, color: '#f5aeff', mood: 'cocky' },
@@ -70,9 +73,16 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
     row.target=true;
     delete saveStore.data.stuntTarget;
   }
-  const medal = stuntCard(id) ? 'medal_' + id : undefined;
-  if (target || (medal && first)) {
-    bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first,medal,target});
+  const blueprint = id==='hook' && !slimeware.hasBlueprint('wet_chatter');
+  if (blueprint) {
+    slimeware.blueprints.add('wet_chatter');
+    rpg.runBlueprintsFound.push(slimeware.getImplant('wet_chatter').name);
+    saveStore.save();
+    bus.emit('slimeware:updated',undefined);
+  }
+  const medal = blueprint || id==='grin' ? 'wet_chatter' : stuntCard(id) ? 'medal_' + id : undefined;
+  if (blueprint || target || (medal && first)) {
+    bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first,medal,target,blueprint});
   }
   saveStore.saveSoon();
   fx.spawnShockwave(x, y, def.color, 94, .29);

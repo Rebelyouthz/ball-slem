@@ -213,3 +213,9 @@ When Vex loses the last life of a regular dive, check the report for a new expre
 ### Chatterbox
 
 Find the Epic Chatterbox blueprint in a scan, a cyber chest or a boss drop. Equip it in **Ripperdoc → Wetware**. Release the rope when the strand turns gold. The brass dentures chase the closest regular enemy within 320 units. Watch for the mint trail after the bite and meet them on the way back. The bite scales from 70% to 110% of stomp damage and the catch restores 6 to 10 plasma from MK 1 to 5.
+
+### Dental floss and Open Wide
+
+For a guaranteed Chatterbox blueprint, pick **Track Dental floss** on its locked clinic card. Equip the Hook rope tip, aim at a regular enemy, throw and bounce on that same head. Tracking is optional. If you did this before the update you already have the blueprint. Installation still costs core shards.
+
+With Chatterbox installed, try **Open Wide**. Get a perfect swing and catch the returning teeth in the same flight. You can earn the stunt with a full plasma tank. Find both goals in **The Archive → Tricks**.

@@ -92,6 +92,7 @@ function hookOn(sim: GameSimulation): boolean {
   payTricks(sim);
   sim.tricks.flight.yoyo.clear();
   sim.tricks.flight.goldenRelease = false;
+  sim.tricks.flight.dentures = false;
   p.hooked = best;
   sim.tricks.flight.hooked = best;
   sim.tricks.flight.hookUntil = sim.time + HOOK.seconds + .12;
@@ -167,6 +168,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   sim.gear.wind=0;
   sim.tricks.flight.yoyo.clear(p.x);
   sim.tricks.flight.goldenRelease = false;
+  sim.tricks.flight.dentures = false;
   p.grappleActive = true;
   sim.mutations.haul = { landed: 0 };
   if (sim.tricks.flight.escaped) {

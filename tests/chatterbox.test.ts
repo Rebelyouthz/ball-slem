@@ -1,3 +1,4 @@
+import { awardStunt, stompStunts, trackStunt } from '../src/game/dive/Stunts';
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -93,4 +94,48 @@ it('expires without a refund if the player misses the catch',()=>{
   advance(130);
   expect(rpg.plasma).toBe(40);
   expect(sim.gear.jaw).toBeUndefined();
+});
+
+it('grants the blueprint once from Dental floss, even without tracking',()=>{
+  const e=setup();
+  const air=sim.tricks.flight;
+  Object.assign(air,{hooked:e,hookUntil:sim.time+1});
+  stompStunts(sim,e,e.x,e.y);
+  expect(slimeware.hasBlueprint('wet_chatter')).toBe(true);
+  awardStunt(sim,'hook',0,0);
+  expect(rpg.runBlueprintsFound.filter(name=>name===slimeware.getImplant('wet_chatter').name)).toHaveLength(1);
+});
+
+it('recognizes Dental floss from an earlier save without charging or auto-equipping',()=>{
+  const old=newSave();
+  old.stunts={hook:2};
+  slimeware.loadPersistentState(old);
+  expect(slimeware.hasBlueprint('wet_chatter')).toBe(true);
+  expect(slimeware.unlocked.has('wet_chatter')).toBe(false);
+  expect(slimeware.equipped.wetware).toBe('wet_none');
+  slimeware.loadPersistentState(newSave());
+  expect(slimeware.hasBlueprint('wet_chatter')).toBe(false);
+});
+
+it('does not grant a blueprint in daily play',()=>{
+  sim.isDailyRun=true;
+  awardStunt(sim,'hook',0,0);
+  expect(slimeware.hasBlueprint('wet_chatter')).toBe(false);
+});
+
+it('only awards Open Wide on an uninterrupted airborne catch, even with full plasma',()=>{
+  setup();
+  trackStunt('grin');
+  swing(sim,1/120,sim.stats,0);
+  advance(26);
+  sim.tricks.endFlight();
+  advance(100);
+  expect(saveStore.data.stuntTarget).toBe('grin');
+  setup();
+  rpg.plasma=rpg.maxPlasma;
+  swing(sim,1/120,sim.stats,0);
+  advance(100);
+  expect(sim.player.mood).toBe('cheeky');
+  expect(saveStore.data.stuntTarget).toBeUndefined();
+  expect(saveStore.data.stunts?.grin).toBe(1);
 });

@@ -362,3 +362,7 @@ Six illustrated reactions and 18 captions cover the final hit in regular dives. 
 ## Chatterbox
 
 Added a 24 MW wetware implant with a rendered inventory portrait, articulated plates and a wet metallic bite using the game's sound bank. Gold releases launch a single set of teeth. A missed catch gives no plasma. Tested the rope release, MK scaling, excluded targets, target loss and room transitions. Verified purchase in the clinic and inspected four viewport sizes.
+
+## Dental floss and Open Wide
+
+Dental floss awards a Chatterbox blueprint once. Old stunt records qualify when loaded. Tracking can be toggled in the clinic and survives a reload. Open Wide uses a separate flight flag so it can share a flight with a head bounce. Tested interruptions, full plasma, earlier saves and repeat awards.

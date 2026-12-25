@@ -1,5 +1,12 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Välj Kroken. Sikta på en fiende med linan och studsa på samma huvud för ritningen till Käftsmäll.": "Equip Hook. Aim the rope at an enemy and bounce on that same head for the Chatterbox blueprint.",
+  "Gapa stort": "Open Wide",
+  "Käftsmäll · Fånga löständerna i luften efter bettet, innan du landar eller fäster en ny lina.": "Chatterbox · Catch the teeth midair after a bite, before landing or attaching another rope.",
+  "Ny ritning · Käftsmäll": "New blueprint · Chatterbox",
+  "Ritning · Välj Kroken. Sikta med linan och studsa på fienden du krokar.": "Blueprint · Equip Hook. Aim your rope and bounce on the enemy you hook.",
+  "Sluta följa Tandtråd": "Stop tracking Dental floss",
+  "Följ Tandtråd": "Track Dental floss",
   "+{0} plasma": "+{0} plasma",
   "Käftsmäll": "Chatterbox",
   "Perfekt linsläpp skickar löständerna mot närmaste fiende inom 320. Fånga dem på vägen tillbaka för plasma.": "Perfect rope release → bite the nearest enemy within 320 units. Catch the teeth for plasma.",
@@ -277,7 +284,6 @@ export const EN: Readonly<Record<string, string>> = {
   "Vägglus": "Wall bug",
   "Sparka från väggen och landa på ett huvud.": "Kick off a wall and land on a head.",
   "Tandtråd": "Dental floss",
-  "Kroka en fiende och studsa på just den.": "Reel in an enemy and bounce on its head.",
   "Gratis frisyr": "Free haircut",
   "Dasha nedåt inom en kroppslängd från sågtaket.": "Dash down within one body length of the ceiling saws.",
   "Returporto": "Return postage",

@@ -1,3 +1,5 @@
+import { trackStunt } from '../../../game/dive/Stunts';
+import { saveStore } from '../../../rpg/SaveStore';
 import { range } from '../../Range';
 import { grade } from '../../../rpg/Grade';
 import { sfx } from '../../../audio/AudioEngine';
@@ -60,16 +62,19 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
   protected detail(d: ImplantDef): string {
     const offer = implantOffer(d);
     const known = slimeware.hasBlueprint(d.id);
+    const hunt=d.id==='wet_chatter' && !known;
+    const tracking=saveStore.data.stuntTarget==='hook';
     return `
       <header class="detail__head" style="--accent:${d.color}">
         <span class="detail__art${known ? '' : ' is-unknown'}">${art(d.id)}</span>
         <p style="color:${grade(d.id).color}">${grade(d.id).label}${d.chromeLoad ? ` <span>${d.chromeLoad} MW</span>` : ''}</p>
         <h2>${d.name}</h2>
       </header>
-      <div class="detail__body scroll">${known && d.slot==='weapon'?range(sheetWithImplantSafe(d)):''}<p class="detail__desc">${d.desc}</p>${statList(compareImplantStats(d))}</div>
+      <div class="detail__body scroll">${known && d.slot==='weapon'?range(sheetWithImplantSafe(d)):''}<p class="detail__desc">${hunt ? tr`Ritning · Välj Kroken. Sikta med linan och studsa på fienden du krokar.` : d.desc}</p>${hunt?`<p>${d.desc}</p>`:''}${statList(compareImplantStats(d))}</div>
       <footer class="detail__foot">
-        ${known ? '' : d.id==='wet_eulogy' ? `<p class="note">${tr`Bara genom stunt i vanliga dyk.`}</p>` : `<p class="note">${tr`Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.`}</p>`}
-        ${offerButton(offer, 'use', d.id, 'use')}
+        ${hunt ? `<button type="button" class="btn btn--wide${tracking ? '' : ' btn--go'}" data-nav="use" data-act="trackFloss" aria-pressed="${tracking}">${icon(tracking?'check':'blueprint')}${tracking ? tr`Sluta följa Tandtråd` : tr`Följ Tandtråd`}</button>` : ''}
+        ${known || hunt ? '' : d.id==='wet_eulogy' ? `<p class="note">${tr`Bara genom stunt i vanliga dyk.`}</p>` : `<p class="note">${tr`Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.`}</p>`}
+        ${hunt ? '' : offerButton(offer, 'use', d.id, 'use')}
       </footer>`;
   }
 
@@ -211,6 +216,12 @@ export class RipperView extends ImplantView {
   }
 
   act(act: string, arg: string): void {
+    if (act==='trackFloss' && this.item.id==='wet_chatter' && !slimeware.hasBlueprint('wet_chatter')) {
+      trackStunt('hook');
+      sfx.playUiMove();
+      this.refresh();
+      return;
+    }
     if (act !== 'slot') {
       super.act(act, arg);
       return;
