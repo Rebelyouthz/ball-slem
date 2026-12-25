@@ -1,3 +1,5 @@
+import { perfectWindow } from './Swing';
+import { nearestIncoming, PARRY_COST } from './Parry';
 import { projectLedges } from '../race/Ledges';
 import { inSight } from '../race/Rivals';
 import { LooseEye } from './dive/LooseEye';
@@ -265,6 +267,21 @@ export class GameSimulation {
   platforms: Platform[] = [];
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
+
+  get hasScrapVolley(): boolean {
+    return this.stats.sw.wetwareKind === 'katamari' && this.player.katamariStacks > 0;
+  }
+
+  get parryCharge(): number {
+    return rpg.feverTimer > 0 || this.hasScrapVolley ? 1 : rpg.plasma / PARRY_COST;
+  }
+
+  get parryTarget(): Projectile | undefined {
+    if (!this.projectiles.length || this.race || this.mode !== 'playing' || this.checkpointPhase === 'active_bridge'
+        || this.player.hijackTimer > 0 || this.hasScrapVolley || this.parryCharge < 1) return;
+    return nearestIncoming(this.projectiles, this.player.x, this.player.y);
+  }
+
   beams: RailBeam[] = [];
   worldProps: WorldProp[] = [];
   icicles: FallingIcicle[] = [];
@@ -756,6 +773,7 @@ export class GameSimulation {
     s.nucleusY = p.nucleusY;
     // The hook is a line too, with an enemy at the other end.
     s.grappleActive = p.grappleActive || !!p.hooked;
+    s.perfectWindow = p.grappleActive && !p.hooked && perfectWindow(p, this.stats.perks.ease);
     s.grappleX = p.hooked ? p.hooked.x : p.grappleX;
     s.grappleY = p.hooked ? p.hooked.y - p.hooked.r * 0.5 : p.grappleY;
     s.katamariStacks = p.katamariStacks;

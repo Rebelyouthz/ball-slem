@@ -261,7 +261,7 @@ export class WorldRenderer {
     if (sim.arena) this.arena.front(ctx, sim);
     comboArt(ctx, sim);
     this.shots.beams(ctx, sim.beams);
-    this.shots.projectiles(ctx, sim.projectiles, t, back);
+    this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget);
     this.trails(wx, wy, frame);
     if (goo) {
       if (sim.wallDecals.length) goo.walls(sim.wallDecals, SHAFT_L - 3, SHAFT_R + 3, this.gel.hi);

@@ -248,3 +248,7 @@ Nine new expressions bring the total to twenty. Rope checks the same angle, spee
 ## Gel button sounds
 
 Twelve original edits from the game's ElevenLabs recordings share a single 42 KiB file. Jump, Dash, Rope, Parry, a blocked tap and peeling away after a hold each have two takes. Gameplay sounds retain independent cooldowns. Silent during speech, mute and heavy action. Verified the decoded slices in Chromium and tested all four keys and a long release in the touch layout editor.
+
+## Timing cues on the rope and incoming shots
+
+The gel strand turns gold and gains a small star during the perfect release window. Its beads accelerate downhill along the rope, slow on a level strand and reverse with a short lag. Gold brackets highlight just the closest approaching projectile when Parry can send it back. The ability still reflects every nearby hostile shot. Tests cover direction changes at 30, 60 and 120 Hz, interpolated player positions, plasma limits, fever, scrap volleys, hijacking and the bridge.

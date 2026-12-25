@@ -32,10 +32,29 @@ export class ShotArt {
   }
 
   /** `back` is how much of the last step the shots are drawn behind where they are. */
-  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number): void {
+  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number, target?:Projectile): void {
     for (const pj of list) {
       const x = pj.fromX === undefined ? pj.x : pj.x + (pj.fromX - pj.x) * back;
       const y = pj.fromY === undefined ? pj.y : pj.y + (pj.fromY - pj.y) * back;
+      // Keep the roof of a jumpable orb visible between the two gold brackets.
+      if (pj === target) {
+        const r = pj.kind === 'saw' ? 20 : pj.r + 6;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const sign of [-1,1]) {
+          const a = sign < 0 ? Math.PI : 0;
+          ctx.moveTo(x + Math.cos(a-.86)*r, y + Math.sin(a-.86)*r);
+          ctx.arc(x, y, r, a-.86, a+.86);
+        }
+        ctx.strokeStyle = '#281414';
+        ctx.lineWidth = 5.2;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffed78';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        ctx.restore();
+      }
       if (pj.kind === 'saw') {
         drawGlow(ctx, GREEN, x, y, 26, 0.5);
         ctx.save();

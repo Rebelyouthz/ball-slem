@@ -73,9 +73,13 @@ export function stepSwing(p: Swinger, dt: number, push: number): number {
   return along;
 }
 
+export function perfectWindow(p: Pick<Swinger,'x'|'y'|'vx'|'vy'|'grappleX'|'grappleY'>, ease:number): boolean {
+  return releaseIsPerfect(p.x - p.grappleX, p.y - p.grappleY, p.vx, p.vy, ease);
+}
+
 /** Lets go. Vex leaves along the arc with all the speed, and good timing adds a lot to it. `ease` forgives, `sling` throws harder. */
 export function letGo(p: Swinger, jumpVel: number, moveSpeed: number, ease = 0, sling = 1): boolean {
-  const perfect = releaseIsPerfect(p.x - p.grappleX, p.y - p.grappleY, p.vx, p.vy, ease);
+  const perfect = perfectWindow(p, ease);
   const more = (perfect ? 1.28 : 1.08) * sling;
   p.vx *= more;
   p.vy = Math.min(p.vy * more, -jumpVel * (perfect ? 1.08 : 0.8));

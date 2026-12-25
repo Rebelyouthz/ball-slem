@@ -46,8 +46,8 @@ const CONTROLS: readonly [string, string][] = [
   ['slam', tr`Markslag`],
   ['whirl', tr`Skjut runt dig åt alla håll`],
   ['jump', tr`I luften: trick, spaken väljer vilket`],
-  ['grapple', tr`Lina: svinga, släpp på väg upp`],
-  ['chrono', tr`Parera skott`],
+  ['grapple', tr`Håll för att svinga. Släpp när linan blir gyllene.`],
+  ['chrono', tr`Parera skott mellan guldmärken`],
   ['interact', tr`Öppna och använd`],
   ['pause', tr`Paus`],
 ];

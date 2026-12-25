@@ -1,5 +1,5 @@
 import { letGo } from '../src/game/Swing';
-import { PARRY_RANGE } from '../src/game/Parry';
+import { nearestIncoming, PARRY_RANGE } from '../src/game/Parry';
 import { DROP } from '../src/game/Landing';
 import { jumpFace, ropeFace, shieldFace } from '../src/ui/KeyCues';
 import { expect, it } from 'vitest';
@@ -62,13 +62,14 @@ it('matches the actual swing verdict in both directions, including timing upgrad
 it('reacts only to approaching live enemy shots in reflection range when ready',()=>{
   const p={x:100,y:100};
   const shot={x:100+PARRY_RANGE-1,y:100,fromPlayer:false,vx:-150,vy:0,life:1};
-  expect(shieldFace(p,[shot],true,Infinity)).toBe('alert');
-  expect(shieldFace(p,[shot],false,Infinity)).toBeUndefined();
+  expect(nearestIncoming([shot],p.x,p.y)).toBe(shot);
+  expect(shieldFace(true,Infinity)).toBe('alert');
+  expect(shieldFace(false,Infinity)).toBeUndefined();
   for(const change of [{x:100+PARRY_RANGE},{vx:1},{vx:0,vy:5},{life:0},{fromPlayer:true}]){
-    expect(shieldFace(p,[{...shot,...change}],true,Infinity)).toBeUndefined();
+    expect(nearestIncoming([{...shot,...change}],p.x,p.y)).toBeUndefined();
   }
-  expect(shieldFace(p,[],false,.1)).toBe('shades');
-  expect(shieldFace(p,[],false,.76)).toBeUndefined();
+  expect(shieldFace(false,.1)).toBe('shades');
+  expect(shieldFace(false,.76)).toBeUndefined();
 });
 
 it('uses the upgraded drop limit and prioritises a dangerous fall over the trick',()=>{

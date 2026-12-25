@@ -102,3 +102,5 @@ In **Settings → Controls → Touch buttons → Move**, stretch both gel sticks
 Watch the faces as you play. Jump gets dizzy during a trick and panics at the long-fall limit. Dash gets lightning eyes when it recharges. Star eyes and a gold rim on Rope mark the perfect release window. Hearts confirm a perfect swing. Parry looks alarmed when an enemy shot is closing in and can be reflected. It puts on sunglasses after sending a shot back.
 
 Each touch button has two short wet sounds. A dull knock means the action is charging. Lift your finger after a longer hold to hear the gel peel away. Try them in the layout editor. The Effects slider controls their level, and the taps stay quiet during spoken lines.
+
+For touch, controller and keyboard, hold Rope to swing. Release when the line turns gold and shows a star. Gold brackets mark the nearest incoming shot in Parry range when you can reflect it. One parry can send back a whole volley.

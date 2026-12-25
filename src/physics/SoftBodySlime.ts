@@ -1,3 +1,4 @@
+import { LineBeads } from './LineBeads';
 import { sfx } from '../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../core/Constants';
 import type { TrickDef } from '../game/Tricks';
@@ -84,6 +85,7 @@ export interface SlimeRenderState {
   nucleusX: number;
   nucleusY: number;
   grappleActive: boolean;
+  perfectWindow?: boolean;
   grappleX: number;
   grappleY: number;
   katamariStacks: number;
@@ -124,6 +126,7 @@ export interface SlimeRenderState {
 
 export class SoftBodySlimeRenderer {
   readonly jelly = new JellyBody();
+  private readonly beads = new LineBeads();
   private px = new Float32Array(RING);
   private py = new Float32Array(RING);
   private drive: JellyDrive = {
@@ -181,7 +184,8 @@ export class SoftBodySlimeRenderer {
       const len = Math.hypot(dx, dy) || 1;
       d.pullX = dx / len;
       d.pullY = dy / len;
-    }
+      if (this.idle.enabled) this.beads.update(dt, dy, len);
+    } else this.beads.reset();
     this.jelly.update(dt, d);
 
     let turn = this.carryAngle(s) - this.handAngle;
@@ -991,6 +995,8 @@ export class SoftBodySlimeRenderer {
     const nx = -dy / len;
     const ny = dx / len;
     const age = this.pose.lineAge;
+    const body = s.perfectWindow ? '#ffca32' : gel.hi;
+    const rim = s.perfectWindow ? '#fffbd1' : gel.rim;
     // It shoots out, whips, and then snaps tight.
     const reach = Math.min(1, age / 0.07);
     const whip = Math.exp(-age * 11) * 20;
@@ -1015,9 +1021,9 @@ export class SoftBodySlimeRenderer {
     ctx.strokeStyle = gel.outline;
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = gel.hi;
+    ctx.fillStyle = body;
     ctx.fill();
-    ctx.strokeStyle = rgba(gel.rim, 0.9);
+    ctx.strokeStyle = rgba(rim, 0.9);
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(hx + nx * 0.6, hy + ny * 0.6);
@@ -1026,11 +1032,44 @@ export class SoftBodySlimeRenderer {
 
     if (reach >= 1) {
       // Drops run down the line, and a splat holds it to the anchor.
-      ctx.fillStyle = gel.rim;
+      const tilt = Math.atan2(dy, dx);
+      const stretch = Math.abs(this.beads.speed) / 185;
       for (let i = 0; i < 2; i++) {
-        const t = 1 - ((time * 1.5 + i * 0.5) % 1) * 0.86;
+        const t = (this.beads.phase + i * .5) % 1;
+        const bend = Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI);
+        const x = hx + dx * t + nx * bend;
+        const y = hy + dy * t + ny * bend + 1.5 * nx * nx;
+        // Blend into the hand and the anchor instead of popping at either end.
+        const size = Math.min(1, 10 * t, 10 * (1 - t)) * (i ? .84 : 1);
         ctx.beginPath();
-        ctx.arc(hx + dx * t, hy + dy * t, 2.6, 0, TAU);
+        ctx.ellipse(x,y,(4.6 + stretch * 2.2)*size,(4.3 - stretch)*size,tilt,0,TAU);
+        ctx.fillStyle = body;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x-.6*size,y-1.2*size,2.1*size,1.15*size,tilt,0,TAU);
+        ctx.fillStyle = rim;
+        ctx.fill();
+      }
+      // A single star on the strand echoes the touch button, even with no HUD.
+      if (s.perfectWindow) {
+        const t = Math.min(.55, 62 / len);
+        const offset = Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI);
+        const x = hx + dx*t + nx*offset;
+        const y = hy + dy*t + ny*offset;
+        ctx.beginPath();
+        ctx.moveTo(x,y-11);
+        ctx.lineTo(x+3,y-3);
+        ctx.lineTo(x+10,y);
+        ctx.lineTo(x+3,y+3);
+        ctx.lineTo(x,y+11);
+        ctx.lineTo(x-3,y+3);
+        ctx.lineTo(x-10,y);
+        ctx.lineTo(x-3,y-3);
+        ctx.closePath();
+        ctx.strokeStyle = '#67280b';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.fillStyle = '#fff491';
         ctx.fill();
       }
       ctx.fillStyle = gel.outline;
@@ -1045,7 +1084,7 @@ export class SoftBodySlimeRenderer {
           ctx.arc(s.grappleX + Math.cos(a) * d, s.grappleY + Math.sin(a) * d, 2.7 - (i % 3) * 0.5 + grow, 0, TAU);
         }
         ctx.fill();
-        ctx.fillStyle = gel.hi;
+        ctx.fillStyle = body;
       }
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
