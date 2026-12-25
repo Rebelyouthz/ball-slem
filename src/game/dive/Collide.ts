@@ -195,7 +195,9 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                   fx.spawnParticles(p.x, surfY - 8, 6, '#fff4cc', 270, 3, 380, false, angle, .48, true);
                 }
               }
-              const acid=sim.gear.spill(sim,p.x,surfY);
+              const contact = sim.gear.urn && sim.enemies.some(e =>
+                !e.dead && !e.isHoloDummy && Math.hypot(e.x-p.x, e.y-surfY)<blastR);
+              const acid=sim.gear.spill(sim,p.x,surfY,false,contact);
               const stompMul = (sim.mutations.boosted?1.1:1) * (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8) * heft;
               for (const e of sim.enemies) {
                 if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {

@@ -1,3 +1,5 @@
+import { sfx } from '../../audio/AudioEngine';
+import { awardStunt } from './Stunts';
 import { discoverBuild } from './WildBuilds';
 import type { Dentures } from './Chatterbox';
 import { fx } from '../../core/ParticlePool';
@@ -19,18 +21,25 @@ export class Hardware {
   landed = false;
   urnLeft = 0;
   get urn() { return this.urnLeft>0 }
-  priest?: { x:number; y:number; age:number; side:number };
-  tickUrn(dt:number) {
+  priest?: { x:number; y:number; age:number; side:number; room:GameSimulation['side'] };
+  tickUrn(dt:number, sim?:GameSimulation) {
+    const before = this.urnLeft;
     this.urnLeft=Math.max(0,this.urnLeft-dt);
     if (this.urnLeft<1e-8) this.urnLeft=0;
-    if (this.priest && (this.priest.age+=dt)>.58) this.priest=undefined;
+    if (sim && before>1 && this.urnLeft<=1 && this.urn) sfx.playRune(-4,sim.player.x,.82);
+    if (this.priest) {
+      this.priest.y -= sim?.scrolled ?? 0;
+      if ((sim && sim.side!==this.priest.room) || (this.priest.age+=dt)>.58) this.priest=undefined;
+    }
   }
-  spill(sim:GameSimulation,x:number,y:number,boss=false) {
+  spill(sim:GameSimulation,x:number,y:number,boss=false,contact=boss) {
     if (!this.urn) return 0;
     discoverBuild(sim, 'will');
+    const stunt = contact && this.urnLeft <= 1+1e-8 ? awardStunt(sim,'rites',x,y) : undefined;
     this.urnLeft=0;
-    this.priest={x,y,age:0,side:-sim.player.facing};
-    fx.spawnText(x,y-46,tr`Sista viljan`,'#ff7784',20);
+    this.priest={x,y,age:0,side:-(sim.player.facing||1),room:sim.side};
+    sfx.playSquish(.61,.23,x);
+    fx.spawnText(x,y-65,stunt?.name ?? tr`Sista viljan`,stunt?.color ?? '#ff7784',20);
     fx.spawnParticles(x,y,24,'#c6fb44',330,4,490);
     return boss ? 9 : 18;
   }
@@ -81,6 +90,7 @@ export class Hardware {
   bank(sim:GameSimulation,amount:number,down:boolean) {
     if (!down || this.urn || slimeware.equipped.wetware!=='wet_eulogy' || amount<53) return amount;
     this.urnLeft=6;
+    sfx.playRune(2,sim.player.x,.65);
     fx.spawnText(sim.player.x,sim.player.y-54,tr`Syran sparad`,'#bdf664',16);
     return amount-18;
   }

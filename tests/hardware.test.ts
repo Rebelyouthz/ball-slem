@@ -246,3 +246,22 @@ it('cancels the unpaid bill on landing and never asks Nova for a receipt',()=>{
   expect(sim.chains.bill).toBeUndefined();
   expect(sim.player.vy).toBe(350);
 });
+
+it('requires a target in the final second of Last Will and honours the boss damage cap',()=>{
+  const g=sim.gear;
+  g.urnLeft=1.01;
+  expect(g.spill(sim,300,400,false,true)).toBe(18);
+  g.urnLeft=.9;
+  expect(g.spill(sim,300,400)).toBe(18);
+  expect(sim.stuntLog.rites).toBeUndefined();
+  g.urnLeft=.1;
+  saveStore.data.stuntTarget='rites';
+  expect(g.spill(sim,300,400,true)).toBe(9);
+  expect(sim.stuntLog.rites).toMatchObject({count:1,target:true});
+  sim.scrolled=11;
+  g.tickUrn(.05,sim);
+  expect(g.priest?.y).toBe(389);
+  sim.side={} as NonNullable<GameSimulation['side']>;
+  g.tickUrn(.05,sim);
+  expect(g.priest).toBeUndefined();
+});

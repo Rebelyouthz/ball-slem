@@ -434,3 +434,7 @@ Chrono-Zero's echo now winds up on a pocket watch. The guide shows the saved dir
 ## Custody Battle and Paid in Full
 
 The sitter gets its own squash, wince, glare and weary expression while the player keeps control. A bouncing clone holds up a bill and throws it into the air. Catch it before landing for Paid in Full. Observed the delivery and stamped receipt in the game renderer. Tests cover no XP, plasma or gems, the full firing penalty, one credit, ground contact and Nova.
+
+## Last Rites
+
+Last Will now carries an animated urn, a six-second clock and an audible final-second cue. A hit during that second earns Last Rites. The priest loses his prayer book in the blast. Tested a full slam in the renderer, an early hit, empty release, half damage against a boss and cleanup on room changes.

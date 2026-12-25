@@ -1,3 +1,4 @@
+import { drawUrn } from './Urn';
 import { drawBill } from './Bill';
 import { exitCue } from './Delivery';
 import { drawSnap } from './PairFx';
@@ -274,6 +275,7 @@ export class WorldRenderer {
     if (sim.looseEye && !sim.burst && !home && !side) drawLooseEye(ctx,sim.looseEye,wx,wy,this.gel);
     if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
     else this.vex(wx, wy);
+    if (!sim.burst && !home && (sim.gear.urn || sim.gear.priest)) drawUrn(ctx,sim,wx,wy);
     if (goo && !sim.burst && p.onGround && p.groundPlat && !p.wet) goo.footing({ x: wx, y: wy + p.r, r: p.r, vx: p.vx, left: p.groundPlat.x, right: p.groundPlat.x + p.groundPlat.w }, softSlime.jelly);
     if (sim.gears.length) this.gears.wheels(ctx, wheel(false), t, back);
     for (const pl of sim.platforms) {

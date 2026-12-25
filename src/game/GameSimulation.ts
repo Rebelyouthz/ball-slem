@@ -613,7 +613,7 @@ export class GameSimulation {
     updateHeartbeat(this, dt);
     updateGears(this, wDt);
     updateArena(this, dt, wDt);
-    this.gear.tickUrn(dt);
+    this.gear.tickUrn(dt,this);
     this.chains.update(this,wDt);
     if (this.mutations.quakes.length) updateQuakes(this, dt);
     combinations(this, wDt);
