@@ -5,12 +5,14 @@ import { expect, it } from 'vitest';
 import { feedback } from '../src/audio/Lines';
 import { recording, scenes } from '../src/audio/StoryVoices';
 import { timings } from '../src/audio/Timings';
+import { INTRO, STORY } from '../src/rpg/catalog/Story';
 import { newStory } from '../src/rpg/Story';
 
 it('keeps recordings in step with the English subtitles and both language packs', () => {
   const script = scenes.flatMap(s => s.lines);
   const ids = new Set<string>();
-  expect(script).toHaveLength(40);
+  expect(script).toHaveLength(95);
+  expect(script).toEqual([...INTRO, ...STORY.flatMap(s => [...s.found, ...s.home, ...(s.built ?? [])])]);
   expect(recording(['vex', 'Unrecorded'])).toBeNull();
   script.forEach((line, i) => {
     const clip = recording(line)!;
@@ -24,6 +26,7 @@ it('keeps recordings in step with the English subtitles and both language packs'
     for (const name of [...Object.keys(feedback), 'up', 'down', ...script.slice(0, count).map((_, i) => 'talk'+i)]) {
       expect(readFileSync(`${dir}/${name}.mp3`).length).toBeGreaterThan(800);
       expect(lines[name].seconds).toBeGreaterThan(0.15);
+      if (name.startsWith('talk')) expect(lines[name].speaker).toBe(script[Number(name.slice(4))][0]);
       expect(ids.has(lines[name].generation_id)).toBe(false);
       ids.add(lines[name].generation_id);
     }
@@ -53,4 +56,24 @@ it('reveals only the introduction and scenes reached in this save', () => {
   story.told.push('radio+');
   expect(unlocked()).toContain(27);
   expect(unlocked()).not.toContain(30);
+});
+
+it('unlocks every scene once and never previews the ending ahead of the campaign', () => {
+  const d = newStory();
+  const unlocked = () => scenes.filter(s => s.unlocked(d));
+  expect(unlocked()).toHaveLength(1);
+  for (const [index, step] of STORY.entries()) {
+    const n = unlocked().length;
+    d.step = index + 1;
+    expect(unlocked()).toHaveLength(n + 1);
+    expect(unlocked().at(-1)?.lines).toBe(step.found);
+    d.told.push(step.id);
+    expect(unlocked()).toHaveLength(n + 2);
+    expect(unlocked().at(-1)?.lines).toBe(step.home);
+    if (step.built) {
+      d.told.push(step.id + '+');
+      expect(unlocked().at(-1)?.lines).toBe(step.built);
+    }
+  }
+  expect(unlocked()).toHaveLength(29);
 });

@@ -120,3 +120,7 @@ In Settings, choose Practise. Drag the green stick, move the left stick or use W
 ## The mast and the refinery
 
 Static and Lye join the voiced English cast. The Archive now offers thirteen English scenes, including the rescues and both stages of the return home. A saved game that already cleared these chapters can replay the recordings immediately. The Swedish version keeps its seven recorded scenes and uses text for the remaining ones.
+
+## Through the Heart
+
+All 95 lines of the main campaign now have English performances, with 29 scenes spanning the introduction, rescues, return visits, buildings and ending. Replay unlocks after each corresponding story event. The Archive never grants campaign rewards. The separate letters, optional conversations and ending afterthoughts are outside the main script.

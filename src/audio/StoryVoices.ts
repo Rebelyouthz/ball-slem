@@ -9,6 +9,13 @@ const chapters = [
   { id: 'smith', first: 13, home: tr`Tillbaka vid ässjan`, built: tr`Slipstenen` },
   { id: 'radio', first: 21, home: tr`Smaken av grus`, built: tr`Tolv dagar kvar` },
   { id: 'engineer', first: 30, home: tr`Hämta en stol`, built: tr`Något i kapseln` },
+  { id: 'nova', first: 40, home: tr`Ett rum åt Nova`, built: tr`Min lilla bit` },
+  { id: 'seal', first: 49, home: tr`Bara en dörr`, built: tr`Kartan i valvet` },
+  { id: 'code', first: 57, home: tr`Lovar du?` },
+  { id: 'overseer', first: 64, home: tr`Tystnaden efteråt` },
+  { id: 'roots', first: 73, home: tr`Tre slag, sedan två` },
+  { id: 'song', first: 79, home: tr`Kvarnens gata` },
+  { id: 'mother', first: 86, home: tr`Den öppna vägen` },
 ];
 
 interface Scene {
