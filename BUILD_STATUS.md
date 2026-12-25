@@ -196,3 +196,7 @@ Repeated head bounces also respect the existing boss patience limit. Once it is 
 ## Reading the Prism Seraph
 
 At 2,550 m the warning ray now stops at the first ready mirror in its path. Mint arrows run back toward the Seraph. When the ring tightens and the line turns white, aim has locked. Step out of the way. Drawing the preview never triggers the mirror. Landscape radio captions now use only the space needed by the line. The skilled test pilot uses the same mirror tactic.
+
+## Touch button layouts
+
+Settings → Controls → Touch buttons → Move uses the real sizes and safe area. Drag Jump, Dash, Rope or Parry, or tap a button and then tap a free spot. Rotate to edit the other orientation. Save keeps both layouts on this browser. Reset only clears the current orientation and Cancel discards unsaved edits. The two sticks remain fixed. A layout that no longer fits uses the original positions. Depth Rush keeps its dedicated controls.

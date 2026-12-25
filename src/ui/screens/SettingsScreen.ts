@@ -1,3 +1,4 @@
+import { TouchEditor } from './TouchEditor';
 import { LandingPractice } from './LandingPractice';
 import { sfx } from '../../audio/AudioEngine';
 import { lang, tr } from '../../i18n';
@@ -54,6 +55,7 @@ const CONTROLS: readonly [string, string][] = [
 export class SettingsScreen extends Screen {
   readonly opaque = true;
   private practice?: LandingPractice;
+  private editor?: TouchEditor;
 
   get onDrop() { return !!this.practice?.falling; }
 
@@ -62,6 +64,8 @@ export class SettingsScreen extends Screen {
   }
 
   leave(): void {
+    this.editor?.leave();
+    this.editor = undefined;
     if (this.practice) sfx.stopLine();
     this.practice = undefined;
   }
@@ -85,7 +89,7 @@ export class SettingsScreen extends Screen {
   }
 
   paint(): void {
-    if (this.practice) return;
+    if (this.practice || this.editor) return;
     const s = saveStore.data.settings;
     const toggle = (act: string, label: string, on: boolean, note = '') =>
       `<div class="set-row"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-act="${act}" data-nav="${act}"><i></i></button></div>`;
@@ -132,6 +136,7 @@ export class SettingsScreen extends Screen {
         <section class="plate">
           ${heading(art('set_pad'), tr`Styrning`, '', 2)}
           ${choice('profile', tr`Kontroll`, PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, tr`Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
+          <div class="set-row"><div><b>${tr`Pekknappar`}</b><span>${tr`Egna lägen för stående och liggande spel. Djupjakten har fasta knappar.`}</span></div><button class="btn" data-act="layout" data-nav="layout">${tr`Flytta`}</button></div>
           ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,120].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Kortare rörelse når full fart tidigare.`)}
           ${toggle('flick',tr`Hoppa med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
           ${choice('deadzone',tr`Dödzon för handkontroll`,[10,17,24].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
@@ -160,6 +165,17 @@ export class SettingsScreen extends Screen {
     const s = saveStore.data.settings;
     switch (act) {
       case 'back':
+        this.back();
+        return;
+      case 'layout':
+        this.editor = new TouchEditor(this.el);
+        this.host.nav.enter(this.el, 'savePad');
+        return;
+      case 'defaultPad':
+        this.editor?.reset();
+        return;
+      case 'savePad':
+        this.editor?.save();
         this.back();
         return;
       case 'practice':
@@ -238,6 +254,13 @@ export class SettingsScreen extends Screen {
   }
 
   back(): void {
+    if (this.editor) {
+      this.leave();
+      this.paint();
+      this.host.nav.enter(this.el, 'layout');
+      this.el.querySelector('[data-nav="layout"]')?.scrollIntoView({block:'center'});
+      return;
+    }
     if (this.practice) {
       this.leave();
       this.paint();

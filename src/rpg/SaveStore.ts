@@ -104,6 +104,7 @@ export interface PersistentSaveData {
     narration?: boolean;
     padDeadzone: number;
     touchTravel: number;
+    touchLayouts?: import('../input/TouchLayout').Layouts;
     flickJump: boolean;
     controllerProfile: ControllerProfileOverride;
     lang: 'sv' | 'en';

@@ -74,3 +74,7 @@ Reuse arrays and objects in the game loop. Cache gradients and painted layers at
 ## Credits
 
 Menu and shaft art was made for this game with FLUX.2-klein-4B by Black Forest Labs (Apache 2.0). Zone backgrounds and the base were created in Canva. Fonts are Barlow and Big Shoulders (SIL Open Font License). Rendering uses PixiJS (MIT). Music, effects and voices were generated for the game with ElevenLabs. See [audio credits](public/audio/credits.json), [English recordings](public/audio/lines/en/credits.json) and [Swedish recordings](public/audio/lines/sv/credits.json).
+
+## Adjust the touch buttons
+
+Open **Settings → Controls → Touch buttons → Move**. Drag a button, or tap it and then tap an empty spot. Rotate your phone to edit the other layout. Save keeps both orientations. Reset affects the one on screen. Depth Rush has its own fixed controls.

@@ -1,5 +1,17 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Tryck på en ledig plats": "Tap a free spot",
+  "Avbryt": "Cancel",
+  "Återställ": "Reset",
+  "Spara": "Save",
+  "Stående": "Portrait",
+  "Liggande": "Landscape",
+  "Dra en knapp eller tryck på den och sedan på en ledig plats": "Drag a button, or tap it and then tap a free spot.",
+  "Lämna plats för de andra knapparna": "Keep clear of sticks, buttons and edges",
+  "Skärmen har ändrats. Standardläget visas.": "Screen changed. Using default positions.",
+  "Pekknappar": "Touch buttons",
+  "Flytta": "Move",
+  "Egna lägen för stående och liggande spel. Djupjakten har fasta knappar.": "Save separate portrait and landscape layouts. Depth Rush uses fixed buttons.",
   "Lägger grunden": "Laying the foundation",
   "Svetsar stommen": "Welding the frame",
   "Monterar väggarna": "Fitting the walls",

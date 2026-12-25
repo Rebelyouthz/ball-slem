@@ -314,3 +314,38 @@
   0% {opacity:1;transform:translateX(-50%) scale(.5)}
   100% {opacity:0;transform:translateX(-50%) scale(2.4)}
 }
+
+#touch-controls.measuring { display:block; visibility:hidden; pointer-events:none; }
+.pad-editor {
+  position:absolute; inset:0; overflow:hidden; touch-action:none;
+  background:radial-gradient(ellipse at 50% 36%,#153840,#08121c 75%);
+}
+.pad-editor__stage {
+  position:absolute;
+  background-image:radial-gradient(#9be1da24 1px, transparent 1px);
+  background-size:2.5em 2.5em;
+}
+.pad-editor .joy { top:auto; bottom:1em; left:1em; pointer-events:none; opacity:.72 }
+.pad-editor .joy--aim { left:auto; right:1em }
+.pad-editor .touch-btn { cursor:grab; outline:2px dashed #5eecc4a8; outline-offset:1px }
+.pad-editor .touch-btn.moving { z-index:2; cursor:grabbing; outline-style:solid; box-shadow:0 0 2em #64ffc466 }
+.pad-editor .touch-btn.blocked { outline-color:#ff6565; filter:grayscale(.6); opacity:.7 }
+.pad-editor__tools {
+  position:absolute; display:flex; gap:.45rem; top:max(8px,env(safe-area-inset-top));
+  left:50%; translate:-50% 0; padding:.45rem;
+}
+.pad-editor__tools .btn { min-height:44px; padding:.3em .85em }
+.pad-editor__hint {
+  position:absolute; top:calc(max(8px,env(safe-area-inset-top)) + max(68px,5rem)); left:50%; translate:-50% 0;
+  pointer-events:none; display:grid; text-align:center; width:55%; gap:.22rem; color:#d5e7ed;
+}
+.pad-editor__hint b { color:var(--slime); font:700 clamp(20px,3.8vh,38px)/1 var(--font-display) }
+.is-upright .pad-editor__hint { top:27%; width:90% }
+.pad-editor .pad-face { position:absolute; inset:24%; width:52%; height:52%; object-fit:contain }
+.pad-editor .joy--aim::after {
+  content:''; position:absolute; inset:32%; border-radius:50%; border:2px solid #ffc06d;
+  background:radial-gradient(circle,#fff 8%,transparent 10%),linear-gradient(90deg,transparent 48%,#ffb25d 48% 52%,transparent 52%),linear-gradient(transparent 48%,#ffb25d 48% 52%,transparent 52%);
+}
+.pad-editor .touch-btn.chosen { outline:.42em solid #ffd362; box-shadow:0 0 2em #ffbf4799 }
+.pad-editor__hint { font-size:max(14px,1rem); text-shadow:0 1px 5px #000 }
+.pad-editor__tools .btn { font-size:max(14px,1.08rem) }

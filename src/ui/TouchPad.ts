@@ -1,3 +1,5 @@
+import { arrange, padShape } from '../input/TouchLayout';
+import { saveStore } from '../rpg/SaveStore';
 import { SlimeDrops } from '../core/SlimeDrops';
 import type { GameSimulation } from '../game/GameSimulation';
 import { tr } from '../i18n';
@@ -491,6 +493,7 @@ export class TouchPad {
     const half = (RING_EM * em) / 2;
     this.move.place(em, half + em, height - half - em);
     this.aim.place(em, width - half - em, height - half - em);
+    arrange(this.root, this.sim.race ? undefined : saveStore.data.settings.touchLayouts?.[padShape()]);
   }
 
   /** `live`: a dive is going on and no menu is in the way. */
