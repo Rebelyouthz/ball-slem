@@ -288,7 +288,7 @@ export class CodexScreen extends Screen {
     return `<details class="pins plate stunt-book" open>
       <summary data-nav="stunt-book">${tr`Stunt i vanliga dyk`} · ${earned}/${stunts.length}</summary>
       <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · ${tr`Första gången ger ett profilpoäng.`} ${tr`Välj ett stunt att följa tills du klarar det.`}</p>
-      <button class="btn btn--go" data-nav="school" data-act="school">${tr`Stuntskola`} · <span data-lesson>${saveStore.data.stuntTarget==='train'?tr`Spöktåget`:tr`Lina + parering`}</span></button>
+      <button class="btn btn--go" data-nav="school" data-act="school">${tr`Stuntskola`} · <span data-lesson>${saveStore.data.stuntTarget==='bank'?tr`Vallskott`:saveStore.data.stuntTarget==='train'?tr`Spöktåget`:tr`Lina + parering`}</span></button>
       <div class="stunt-book__grid">${stunts.map(s => {
         const n = counts?.[s.id] ?? 0;
         const active=saveStore.data.stuntTarget===s.id;
@@ -543,7 +543,7 @@ export class CodexScreen extends Screen {
     if (act==='targetStunt') {
       trackStunt(arg);
       const lesson=this.el.querySelector('[data-lesson]');
-      if(lesson)lesson.textContent=saveStore.data.stuntTarget==='train'?tr`Spöktåget`:tr`Lina + parering`;
+      if(lesson)lesson.textContent=saveStore.data.stuntTarget==='bank'?tr`Vallskott`:saveStore.data.stuntTarget==='train'?tr`Spöktåget`:tr`Lina + parering`;
       this.el.querySelectorAll<HTMLElement>('[data-act=targetStunt]').forEach(el=>{
         el.setAttribute('aria-pressed',String(el.dataset.arg===saveStore.data.stuntTarget));
       });

@@ -68,3 +68,34 @@ it.each([30,60,120])('chains three practice hits on gold only at %i Hz',hz=>{
     expect(tap.hits).toBe(0);
   }
 });
+
+it.each([30,60,120])('returns a Bank Shot at both speeds at %i Hz', hz => {
+  for (const slow of [false, true]) {
+    const d = new StuntDrill(true, slow, false, true);
+    d.start();
+    expect(d.p.vy).toBeLessThan(0);
+    for (let i=0; i<hz*3 && d.active; i++) {
+      d.advance(1/hz);
+      expect(d.gold).toBe(false);
+      if (d.incoming) d.parry();
+    }
+    expect(d.success).toBe(true);
+    for (let i=0; i<hz; i++) d.advance(1/hz);
+    expect(d.stamp).toBeGreaterThan(0);
+    expect(d.shots).toHaveLength(0);
+    expect(d.p.y).toBe(229);
+  }
+});
+
+it('distinguishes an early parry from letting the bat hit Vex', () => {
+  for (const early of [false,true]) {
+    const d = new StuntDrill(true, false, false, true);
+    d.start();
+    if (early) d.parry();
+    for (let i=0; i<70; i++) d.advance(1/120);
+    expect(d.active).toBe(false);
+    expect(d.block).toBe(early?'early':'missed');
+    expect(d.success).toBe(false);
+    expect(d.shots).toHaveLength(0);
+  }
+});

@@ -506,3 +506,7 @@ The wet side of the membrane lags a wall slide, then springs free. Vex flinches 
 ## Bank Shot
 
 A wall kick or rebound from a rope throw opens a one-second window for an airborne parry. Aqua arrows mark a shot inside the existing gold brackets. A successful volley counts once, can chain into Dead Letter and supports the regular stunt target, profile and dive report. Landing, damage or attaching a new rope cancels the setup. Excluded from daily and competitive dives.
+
+## Bank Shot practice
+
+Stunt School now has a fourth lesson. Select Bank Shot in the Archive for direct entry. Practise a wall jump, read the incoming brackets and reflect the shot into the bat. Uses the same wall impulse and projectile range as the dive. Practice has its own gel and counters and awards no merit. Tested both speeds at 30, 60 and 120 Hz, early and missed attempts, touch rotation and RB + X on a simulated handheld.

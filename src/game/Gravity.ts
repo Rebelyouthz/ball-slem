@@ -8,6 +8,12 @@ const HOP_RISE = 0.262;
 export const GRAVITY = Math.round((2 * HOP_HEIGHT) / HOP_RISE ** 2);
 export const HOP_SPEED = Math.round((2 * HOP_HEIGHT) / HOP_RISE);
 
+/** Shared takeoff impulse in the shaft and the wall drill. */
+export function wallImpulse(p: { vx: number; vy: number }, side: number, jump: number, speed: number) {
+  p.vy = -jump * .98;
+  p.vx = -side * speed * 1.2;
+}
+
 /** A stomp-dash pulls harder still. */
 export const SLAM_GRAVITY = GRAVITY * 1.42;
 /** Falling is heavier than rising, so a jump hangs for a moment and then drops. */

@@ -11,7 +11,7 @@ import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
-import { CUT_PULL, DIVE_PULL, DIVE_SPEED, FALL_PULL, FALL_SPEED, GRAVITY, SLAM_GRAVITY, SLAM_SPEED, TOP_PULL, TOP_SPEED } from '../Gravity';
+import { wallImpulse, CUT_PULL, DIVE_PULL, DIVE_SPEED, FALL_PULL, FALL_SPEED, GRAVITY, SLAM_GRAVITY, SLAM_SPEED, TOP_PULL, TOP_SPEED } from '../Gravity';
 import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
@@ -298,8 +298,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.wallTouchTimer = 0;
     wallStrands(sim, wDir);
     p.wallSlap = 0;
-    p.vy = -stats.jumpVel * 0.98;
-    p.vx = -wDir * stats.moveSpeed * 1.2;
+    wallImpulse(p, wDir, stats.jumpVel, stats.moveSpeed);
     if (sim.mutations.kick(sim.time)) {
       p.vx *= 1.2;
       fx.spawnText(p.x,p.y-40,tr`Aj!`,'#83ffbd',20);

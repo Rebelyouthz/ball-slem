@@ -174,7 +174,7 @@ export class SettingsScreen extends Screen {
   startSchool(fromArchive=false){
     this.fromArchive=fromArchive;
     this.school=new StuntSchool(this.el);
-    const lesson=fromArchive ? (saveStore.data.stuntTarget==='train'?'train':'double') : 'rope';
+    const lesson=fromArchive ? (saveStore.data.stuntTarget==='bank'?'bank':saveStore.data.stuntTarget==='train'?'train':'double') : 'rope';
     this.school.choose(lesson);
     this.host.nav.enter(this.el,lesson);
   }

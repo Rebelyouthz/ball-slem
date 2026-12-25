@@ -1,5 +1,13 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Sparka ifrån!": "Kick off the wall!",
+  "Tryck på Hopp. Parera när de turkosa pilarna syns.": "Tap Jump. Parry when the aqua arrows appear.",
+  "Vänta på pilarna": "Wait for the arrows",
+  "Parera innan du landar.": "Parry before you land.",
+  "Skicka tillbaka skottet till fladdermusen.": "Send the shot back to the bat.",
+  "Hoppa igen. Vänta tills skottet har pilar.": "Jump again. Wait for arrows on the shot.",
+  "Hoppa igen och parera så fort pilarna syns.": "Jump again. Parry as soon as the arrows appear.",
+  "Fladdermusen fick sitt skott tillbaka. Utan kvitto.": "The bat got a full refund. No receipt needed.",
   "Vallskott": "Bank Shot",
   "Sparka ifrån väggen eller studsa mot den efter en sving. Parera ett skott i luften inom en sekund, före nästa lina.": "Wall kick or bounce off a wall after a swing. Parry a shot in midair within one second, before the next rope.",
   "Golvinspektör": "Floor Inspector",

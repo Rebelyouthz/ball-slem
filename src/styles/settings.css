@@ -366,3 +366,6 @@
   .school-key{flex-direction:row;gap:1rem}
   .school .drop-console small{font-size:.82rem}
 }
+.school .drop-info:is([data-cue=returnShot],[data-cue=banked]){--tint:#67ffed}
+.school .drop-info:is([data-cue=bankEarly],[data-cue=bankMiss]){--tint:#ff997e}
+.school .drop-console .choice:first-child button{padding-inline:.25rem;line-height:1.05}
