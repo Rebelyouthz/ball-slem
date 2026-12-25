@@ -260,3 +260,7 @@ Three new discoveries in The Archive → Tricks. A perfect swing sets up a head 
 ## Stunt School
 
 Two repeatable drills use the 120 Hz swing solver, release test, projectile range and real player art. The second drill puts a live parry window before the release window and previews the Dead Letter finish. The school has separate actors and input, a session streak, quarter speed and full speed. It never writes to the stunt record or spends plasma. Tested a two-finger double in both orientations and the keyboard sequence from the archive, including returning to the stunt book.
+
+## Stunt goals and dive report
+
+The stunt book lets you track one optional goal. The profile stores it across sessions and clears it on a qualifying success. The dive keeps a separate record of stunt counts, first depth and discoveries, including across outpost suspends. The report reads the log without awarding anything. Daily dives, Stunt School and Depth Rush leave the goal untouched. Verified the portrait map with five upcoming targets including four separated by just one metre. Pins and metre labels stay separate.

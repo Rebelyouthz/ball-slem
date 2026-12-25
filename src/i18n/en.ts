@@ -1,5 +1,13 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Stuntmål klart · +1 profilpoäng": "Stunt goal complete · +1 profile point",
+  "Stuntmål klart": "Stunt goal complete",
+  "Välj ett stunt att följa tills du klarar det.": "Select a stunt to track until you land it.",
+  "Mitt stuntmål": "My stunt goal",
+  "Dykets stunt": "Stunts this dive",
+  "+1 profilpoäng": "+1 profile point",
+  "+{0} profilpoäng": "+{0} profile points",
+  "Första träffen vid {0} m": "First landed at {0} m",
   "Stuntskola": "Stunt School",
   "Öva på att svinga och parera i luften.": "Practise swings and midair parries.",
   "Håll in Lina": "Hold Rope",

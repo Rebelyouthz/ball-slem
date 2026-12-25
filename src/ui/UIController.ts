@@ -165,6 +165,10 @@ export class UIController implements UiHost {
   }
 
   private listen(): void {
+    bus.on('stunt:done',s=>this.toasts.push({
+      title:s.name,body:s.first?tr`Stuntmål klart · +1 profilpoäng`:tr`Stuntmål klart`,
+      mood:s.mood,art:'tab_tricks',color:s.color,seconds:2.6,
+    }));
     bus.on('hud:dirty', () => this.hud.sync());
     bus.on('slimeware:updated', () => this.hud.sync());
     bus.on('comms:show', (p) => {

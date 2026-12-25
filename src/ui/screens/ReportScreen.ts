@@ -1,3 +1,4 @@
+import { stuntRecap } from '../../game/dive/Stunts';
 import { nextReward } from '../../rpg/NextReward';
 import { MILESTONE_CHEST_NODES } from '../../rpg/catalog/Chests';
 import { CHEST_COLOR } from '../Claims';
@@ -21,7 +22,7 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { art, chestArt } from '../Art';
 import { hints, num, loot, meter } from '../html';
 import { icon } from '../Icons';
-import { bossPortrait, enemyPortrait, vexPortrait } from '../Portraits';
+import { bossPortrait, enemyPortrait, profilePortrait, vexPortrait } from '../Portraits';
 import { Screen, UiHost } from '../Screen';
 import { loadoutStrip } from './loadout';
 
@@ -128,6 +129,7 @@ export class ReportScreen extends Screen {
           ${kind==='pause' && !sim.isDailyRun && depth-sim.startDepth < growthNeed()? `<span>${tr`Nästa tankval vid ${Math.ceil(sim.startDepth+growthNeed())} m`}</span>`:''}
         </div>
         ${this.map(depth, record)}
+        ${sim.isDailyRun ? '' : this.stuntReport()}
         ${sim.isDailyRun ? '' : this.ahead()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
         ${loadoutStrip()}
@@ -137,6 +139,37 @@ export class ReportScreen extends Screen {
 
     this.counters = [...this.el.querySelectorAll<HTMLElement>('[data-count]')].map((el) => ({ el, to: Number(el.dataset.count), from: -1 }));
     if (this.countT < 1) this.count(0);
+  }
+
+  private stuntReport(): string {
+    const {entries,points,total,target}=stuntRecap(this.host.sim.stuntLog);
+    if(!entries.length && !target)return '';
+    const top=target ?? entries[0].def;
+    const credit=points===1 ? tr`+1 profilpoäng` : tr`+${points} profilpoäng`;
+    const title=!total ? tr`Mitt stuntmål` : tr`Dykets stunt`;
+    return `<details class="ahead stunt-report" style="--prize:${top.color}">
+      <summary data-nav="stunt-report">
+        <img class="art" alt="" src="${profilePortrait(top.mood,false)}">
+        <span class="ahead__label">
+          <b>${title}${total?' · '+num(total):''}</b>
+          <small>${target && total ? tr`Mitt stuntmål`+" · ":""}${top.name}${!target && entries[0].target ? ' ✓':''}</small>
+        </span>
+        ${points ? `<strong>${credit}</strong>`:''}
+        ${icon('down')}
+      </summary>
+      <div class="stunt-log">
+        ${target?`<p>${target.goal}</p>`:''}
+        ${entries.map(({def,count,depth,first,target:completed})=>`
+          <div style="--ink:${def.color}">
+            <img class="art" alt="" src="${profilePortrait(def.mood,false)}">
+            <span><b>${def.name} ×${num(count)}</b>
+              <small>${tr`Första träffen vid ${num(depth)} m`}</small>
+              ${completed ? `<small>✓ ${tr`Stuntmål klart`}</small>` : ''}
+            </span>
+            ${first ? `<strong>${tr`+1 profilpoäng`}</strong>` : ''}
+          </div>`).join('')}
+      </div>
+    </details>`;
   }
 
   private ahead(): string {
@@ -177,24 +210,30 @@ export class ReportScreen extends Screen {
   /** The shaft lying down: how far this dive went, and what waits just below. */
   private map(depth: number, record: boolean): string {
     const { sim } = this.host;
-    const shown: (Target | null)[] = targetsBelow(sim, depth).slice(0, ON_MAP);
+    const shown = targetsBelow(sim, depth).slice(0, ON_MAP);
     if (!shown.length) return '';
-    const last = shown[shown.length - 1]!.at;
-    // The way down so far gets a third, whatever its length. What is left gets the rest.
-    const at = (m: number) => (m <= depth ? (m / Math.max(1, depth)) * 34 : 34 + ((m - depth) / Math.max(1, last - depth)) * 60);
-    const points = shown.map((t) => ({ t: t!, x: at(t!.at) }));
-    // Two that are close to each other must not lie on top of each other.
-    for (let i = 0; i < points.length; i++) points[i].x = Math.max(points[i].x, (i ? points[i - 1].x : 34) + 12);
-    const over = Math.max(1, points[points.length - 1].x / 95);
-    const next = shown[0]!;
+    // Reserve room for every later icon before placing a pin. Scaling the whole
+    // row after laying it out used to squeeze adjacent targets back together.
+    const last = shown[shown.length - 1].at;
+    const gap = 16;
+    const here = Math.min(34,92-gap*shown.length);
+    let previous = here;
+    const points = shown.map((t,i)=>{
+      const ideal = here+(t.at-depth)/Math.max(1,last-depth)*(92-here);
+      const latest = 92-gap*(shown.length-i-1);
+      const x = Math.min(latest, Math.max(previous+gap,ideal));
+      previous=x;
+      return {t,x};
+    });
+    const next = shown[0];
     const old = !record && sim.prevBestDepthAtRunStart > 0;
-    return `<section class="track" style="--here:${(34 / over).toFixed(1)}%">
+    return `<section class="track" style="--here:${here}%">
       <p class="track__next"><b class="num">${num(Math.max(1, Math.ceil(next.at - depth)))} m</b> ${tr`till ${next.kind === 'lump' ? tr`din klump` : next.kind === 'record' ? tr`ditt rekord` : next.name}`}</p>
       <div class="track__shaft">
         <i class="track__done"></i>
-        <span class="track__pin track__pin--vex" style="left:${(34 / over).toFixed(1)}%"><img src="${vexPortrait()}" alt=""><b class="num">${num(depth)} m</b></span>
-        ${points.map((p, i) => `<span class="track__pin${i ? '' : ' is-next'}" data-kind="${p.t.kind}" style="left:${(p.x / over).toFixed(1)}%;--i:${i}"><img src="${this.pin(p.t)}" alt="${p.t.name}"><b class="num">${num(Math.round(p.t.at))} m</b></span>`).join('')}
-        ${old && sim.prevBestDepthAtRunStart <= depth ? `<i class="track__old" style="left:${(at(sim.prevBestDepthAtRunStart) / over).toFixed(1)}%"></i>` : ''}
+        <span class="track__pin track__pin--vex" style="left:${here}%"><img src="${vexPortrait()}" alt=""><b class="num">${num(depth)} m</b></span>
+        ${points.map((p, i) => `<span class="track__pin${i ? '' : ' is-next'}" data-kind="${p.t.kind}" style="left:${p.x.toFixed(1)}%;--i:${i}"><img src="${this.pin(p.t)}" alt="${p.t.name}"><b class="num">${num(Math.round(p.t.at))} m</b></span>`).join('')}
+        ${old && sim.prevBestDepthAtRunStart <= depth ? `<i class="track__old" style="left:${(here * sim.prevBestDepthAtRunStart / Math.max(1,depth)).toFixed(1)}%"></i>` : ''}
       </div>
     </section>`;
   }

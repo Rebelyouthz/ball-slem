@@ -108,3 +108,7 @@ For touch, controller and keyboard, hold Rope to swing. Release when the line tu
 ## Stunt School
 
 Open **Settings → Controls → Stunt School** or **The Archive → Tricks → Stunt School**. Hold Rope and let go when the line turns gold. In **Rope + Parry**, keep holding Rope while you parry the bat's shot between the gold brackets, then let go on the gold swing. Try slow motion before switching to full speed. Hold Rope again to retry. Use two fingers, Q and F on a keyboard, or LB and X on an Xbox or Ally controller. This is practice. Earn the stunts and their profile points in a regular dive.
+
+## Track a stunt
+
+In **The Archive → Tricks**, select any of the eleven stunts. Select it again to clear the goal, or pick another to replace it. Open **My stunt goal** on pause to see what to do. The goal stays selected between dives until you complete it in a regular dive. On pause or after the dive, expand **Stunts this dive** to see counts, the depth of the first success for each stunt in that dive and any new profile points. Repeats count toward the total. Only discoveries earn a point.

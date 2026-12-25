@@ -1,5 +1,5 @@
 import { pinCollection } from '../RushPin';
-import { stunts } from '../../game/dive/Stunts';
+import { stunts, trackStunt } from '../../game/dive/Stunts';
 import { foundFaces, outtakes } from '../../rpg/Outtakes';
 import { artUrl } from '../../assets/artFiles';
 import { PEOPLE } from '../../rpg/catalog/Story';
@@ -232,15 +232,16 @@ export class CodexScreen extends Screen {
     const earned = stunts.filter(s => counts?.[s.id]).length;
     return `<details class="pins plate stunt-book" open>
       <summary data-nav="stunt-book">${tr`Stunt i vanliga dyk`} · ${earned}/${stunts.length}</summary>
-      <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · ${tr`Första gången ger ett profilpoäng.`}</p>
+      <p>${tr`Huvuden i rad · rekord`} <b class="num">${bestHeadRun ?? 0}</b> · ${tr`Första gången ger ett profilpoäng.`} ${tr`Välj ett stunt att följa tills du klarar det.`}</p>
       <button class="btn btn--go" data-nav="school" data-act="school">${tr`Stuntskola`} · ${tr`Lina + parering`}</button>
       <div class="stunt-book__grid">${stunts.map(s => {
         const n = counts?.[s.id] ?? 0;
-        return `<article class="stunt-entry${n ? ' earned' : ''}" style="--ink:${s.color}" tabindex="-1" data-nav="stunt-${s.id}">
+        const active=saveStore.data.stuntTarget===s.id;
+        return `<button type="button" class="stunt-entry${n ? ' earned' : ''}" style="--ink:${s.color}" data-nav="stunt-${s.id}" data-act="targetStunt" data-arg="${s.id}" aria-pressed="${active}">
           <img alt="" src="${profilePortrait(s.mood, false)}">
-          <div><h4>${s.name} <strong class="num">${n ? '×' + num(n) : '0/1'}</strong></h4>
-          <p>${s.goal}</p></div>
-        </article>`;
+          <span><span class="stunt-title">${s.name} <strong class="num">${n ? '×' + num(n) : '0/1'}</strong></span>
+          <span class="stunt-goal">${s.goal}</span><span class="stunt-track">${icon('check')}${tr`Mitt stuntmål`}</span></span>
+        </button>`;
       }).join('')}</div>
     </details>`;
   }
@@ -388,6 +389,14 @@ export class CodexScreen extends Screen {
     if (act === 'tab') {
       sfx.playUiMove();
       this.setTab(arg as CodexTab);
+    }
+    if (act==='targetStunt') {
+      trackStunt(arg);
+      this.el.querySelectorAll<HTMLElement>('[data-act=targetStunt]').forEach(el=>{
+        el.setAttribute('aria-pressed',String(el.dataset.arg===saveStore.data.stuntTarget));
+      });
+      sfx.playUiMove();
+      return;
     }
     if (act === 'school') { this.host.openStuntSchool(); return; }
     if (act === 'trick') this.stage.show(arg, true);

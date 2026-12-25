@@ -82,6 +82,7 @@ export class GameSimulation {
   score = 0;
   displayedScore = 0;
   kills = 0;
+  stuntLog:import('./dive/Stunts').StuntLog = {};
   runShardsEarned = 0;
   combo = 0;
   comboTimer = 0;
@@ -342,6 +343,7 @@ export class GameSimulation {
     this.score = 0;
     this.displayedScore = 0;
     this.kills = 0;
+    this.stuntLog = {};
     this.runShardsEarned = 0;
     this.combo = 0;
     this.comboTimer = 0;

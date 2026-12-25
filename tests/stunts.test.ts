@@ -7,7 +7,8 @@ import type { Enemy } from "../src/world/Entities";
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach, expect, it } from 'vitest';
 import { GameSimulation } from '../src/game/GameSimulation';
-import { stompStunts } from '../src/game/dive/Stunts';
+import { resumeSuspendedRun, saveCheckpointSuspend } from '../src/game/dive/Checkpoints';
+import { awardStunt, trackStunt, stuntRecap, stompStunts } from '../src/game/dive/Stunts';
 import { rpg } from '../src/rpg/Progression';
 import { dash, parry } from '../src/game/dive/Abilities';
 import { headBounce } from '../src/game/dive/HeadBounce';
@@ -256,4 +257,51 @@ it('ignores a dry parry, a practice dummy and daily stunt credit',()=>{
   sim.isDailyRun=true;
   expect(sendBack(true).finish?.kind).toBe('letter');
   expect(saveStore.data.stunts).toBeUndefined();
+});
+
+it('keeps new discoveries separate from repeats and consumes only the tracked goal',()=>{
+  trackStunt('jury');
+  sim.depth=82.9;
+  awardStunt(sim,'office',100,200);
+  expect(saveStore.data.stuntTarget).toBe('jury');
+  sim.depth=113;
+  awardStunt(sim,'jury',100,200);
+  expect(saveStore.data.stuntTarget).toBeUndefined();
+  sim.depth=294;
+  awardStunt(sim,'jury',100,200);
+  const report=stuntRecap(sim.stuntLog);
+  expect(report).toMatchObject({points:2,total:3});
+  expect(report.entries[0]).toMatchObject({def:{id:'jury'},depth:113,count:2,target:true,first:true});
+  expect(report.entries[1].depth).toBe(82);
+  sim.startRun('next');
+  sim.checkpointPhase='none';
+  expect(stuntRecap(sim.stuntLog).total).toBe(0);
+  awardStunt(sim,'jury',100,200);
+  expect(stuntRecap(sim.stuntLog)).toMatchObject({points:0,total:1});
+});
+
+it('preserves a goal across daily runs, saving and reloading until replaced or untracked',()=>{
+  trackStunt('letter');
+  trackStunt('invalid');
+  sim.isDailyRun=true;
+  awardStunt(sim,'letter',100,200);
+  saveStore.data=newSave();
+  saveStore.load();
+  expect(stuntRecap(sim.stuntLog)).toMatchObject({total:0,target:{id:'letter'}});
+  trackStunt('hats');
+  expect(saveStore.data.stuntTarget).toBe('hats');
+  trackStunt('hats');
+  expect(saveStore.data.stuntTarget).toBeUndefined();
+});
+
+it('restores a suspended stunt log without awarding the discovery again',()=>{
+  const base=profile().merit;
+  sim.depth=240;
+  awardStunt(sim,'office',200,300);
+  saveCheckpointSuspend(sim);
+  sim.stuntLog={};
+  expect(resumeSuspendedRun(sim)).toBe(true);
+  expect(stuntRecap(sim.stuntLog)).toMatchObject({points:1,total:1});
+  expect(profile().merit).toBe(base+1);
+  expect(saveStore.data.stunts?.office).toBe(1);
 });

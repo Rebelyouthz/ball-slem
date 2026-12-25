@@ -25,6 +25,7 @@ export interface RewardShowcasePayload {
 
 export interface GameEvents {
   'hud:dirty': void;
+  'stunt:done': {name:string; color:string; mood:import('../rendering/vex/Face').Mood; first:boolean};
   'comms:show': { who?: import('../rpg/catalog/Story').Speaker; tip?: import('../audio/Lines').Tip; speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };
   'screen:changed': { top: string | null };
   'slimeware:updated': void;

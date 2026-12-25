@@ -1,3 +1,4 @@
+import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { saveStore } from '../../rpg/SaveStore';
@@ -18,6 +19,29 @@ export const stunts = [
 ] as const;
 export type Stunt = typeof stunts[number]['id'];
 
+export type StuntLog = Partial<Record<Stunt,{count:number; depth:number; first:boolean; target:boolean}>>;
+
+export function trackStunt(id:string) {
+  const match=stunts.find(s=>s.id===id);
+  if(!match)return;
+  const data=saveStore.data;
+  data.stuntTarget=data.stuntTarget===id ? undefined : match.id;
+  saveStore.save();
+}
+
+export function stuntRecap(log:StuntLog){
+  const entries=stunts.flatMap(def=>{
+    const row=log[def.id];
+    return row && Number.isSafeInteger(row.count) && row.count>0 && Number.isFinite(row.depth) ? [{def,...row}] : [];
+  }).sort((a,b)=>Number(b.target)-Number(a.target) || Number(b.first)-Number(a.first) || a.depth-b.depth);
+  return {
+    entries,
+    total:entries.reduce((n,r)=>n+r.count,0),
+    points:entries.filter(r=>r.first).length,
+    target:stunts.find(s=>s.id===saveStore.data.stuntTarget),
+  };
+}
+
 export function eligible(sim: GameSimulation): boolean {
   return !sim.home && !sim.isDailyRun && !sim.race && sim.checkpointPhase !== 'lab_intro';
 }
@@ -26,9 +50,18 @@ export function eligible(sim: GameSimulation): boolean {
 export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number) {
   if (!eligible(sim)) return;
   const counts = saveStore.data.stunts ??= {};
-  counts[id] = (counts[id] ?? 0) + 1;
-  saveStore.saveSoon();
   const def = stunts.find(s => s.id === id)!;
+  const target=saveStore.data.stuntTarget===id;
+  const first=!counts[id];
+  const row=sim.stuntLog[id] ??= {count:0,depth:Math.max(0,Math.floor(sim.depth)),first,target};
+  row.count++;
+  counts[id] = (counts[id] ?? 0) + 1;
+  if(target){
+    row.target=true;
+    delete saveStore.data.stuntTarget;
+    bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first});
+  }
+  saveStore.saveSoon();
   fx.spawnShockwave(x, y, def.color, 94, .29);
   return def;
 }
