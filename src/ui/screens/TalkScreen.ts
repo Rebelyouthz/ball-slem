@@ -10,6 +10,8 @@ import type { UiHost } from '../Screen';
 import { DialogScreen } from './DialogScreen';
 
 export interface TalkPlan {
+  /** Only the Archive opts in. A replay has no rewards or active choices. */
+  continuous?: boolean;
   lines: readonly Line[];
   /** Asked together with the last line. Without them the talk just ends. */
   answers?: readonly { label: string; pick(): void }[];
@@ -32,6 +34,26 @@ export class TalkScreen extends DialogScreen {
   private voice:ReturnType<typeof recording>=null;
   private words:HTMLElement[]=[];
   private activeWord=-1;
+  private auto = false;
+  private playToken = 0;
+  private audioState: 'loading' | 'silent' | 'playing' = 'silent';
+  private silence = 0;
+
+  private playLine() {
+    if (!this.voice) return;
+    this.silence = 0;
+    this.audioState = 'loading';
+    const token = ++this.playToken;
+    void sfx.speak(this.voice.name).then(started => {
+      if (token === this.playToken) this.audioState = started ? 'playing' : 'silent';
+    });
+  }
+
+  private autoButton() {
+    return `<button type="button" class="talk__auto" aria-label="${tr`Automatiska repliker`}" aria-pressed="${this.auto}" data-act="auto" data-nav="auto">
+      ${icon(this.auto ? 'pause' : 'play')} <span>Auto</span>
+    </button>`;
+  }
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
   private said: HTMLElement | null = null;
   private rest: HTMLElement | null = null;
@@ -46,6 +68,7 @@ export class TalkScreen extends DialogScreen {
 
   prepare(plan: TalkPlan): void {
     this.plan = plan;
+    this.auto = !!plan.continuous && !plan.answers;
     this.at = 0;
     this.shown = this.read = 0;
   }
@@ -67,6 +90,9 @@ export class TalkScreen extends DialogScreen {
     if (!line) return;
     const who = PEOPLE[line[0]];
     const answers = this.last ? this.plan!.answers : undefined;
+    this.playToken++;
+    this.silence = 0;
+    this.audioState = 'silent';
     this.voice=recording(line);
     this.activeWord=-1;
     const voiced=this.voice && sfx.canSpeak;
@@ -77,15 +103,16 @@ export class TalkScreen extends DialogScreen {
       <img class="talk__face" src="${line[0] === 'vex' ? vexPortrait() : artUrl(who.face)}" alt="">
       <div class="talk__box">
         <div class="talk__head"><h1 class="talk__who" id="talk-who">${who.name}${who.role ? `<small>${who.role}</small>` : ''}</h1>
+          ${this.plan?.continuous ? this.autoButton() : ''}
           ${voiced?`<button type="button" class="talk__listen" aria-label="${tr`Lyssna igen`}" data-act="listen" data-nav="listen">${icon('sound')}<i></i></button>`:''}
         </div>
         <p class="talk__text"><span class="sr-only">${escapeHtml(line[1])}</span><span aria-hidden="true"><span data-ref="said"></span><span class="talk__rest" data-ref="rest"></span></span></p>
         <footer class="talk__foot">
-          <span class="talk__dots" aria-hidden="true">${this.plan!.lines.map((_, i) => `<i${i === this.at ? ' class="on"' : i < this.at ? ' class="past"' : ''}></i>`).join('')}</span>
+          ${this.plan!.continuous ? `<b class="talk__count">${this.at+1} / ${this.plan!.lines.length}</b>` : `<span class="talk__dots" aria-hidden="true">${this.plan!.lines.map((_, i) => `<i${i === this.at ? ' class="on"' : i < this.at ? ' class="past"' : ''}></i>`).join('')}</span>`}
           ${
             answers
               ? answers.map((a, i) => `<button type="button" class="btn${i ? '' : ' btn--go'}" data-act="answer" data-arg="${i}" data-nav="answer-${i}"${i ? '' : ' autofocus'}>${a.label}</button>`).join('')
-              : `${this.last ? '' : `<button type="button" class="btn btn--ghost" data-act="skip" data-nav="skip">${tr`Hoppa över`}</button>`}
+              : `${this.last ? '' : `<button type="button" class="btn btn--ghost" data-act="skip" data-nav="skip">${this.plan!.continuous ? tr`Stäng repris` : tr`Hoppa över`}</button>`}
                  <button type="button" class="btn btn--go" data-act="next" data-nav="next" autofocus><span>${this.last ? tr`Klart` : tr`Vidare`}</span>${icon(this.last ? 'check' : 'next')}</button>`
           }
         </footer>
@@ -97,7 +124,7 @@ export class TalkScreen extends DialogScreen {
       this.said!.innerHTML=this.text.split(/(\s+)/).map(w=>w.trim()?`<span>${escapeHtml(w)}</span>`:w).join('');
       this.words=Array.from(this.said!.querySelectorAll('span'));
       if(voiced) {
-        void sfx.speak(this.voice.name);
+        this.playLine();
         const next=this.plan?.lines[this.at+1];
         const upcoming=next && recording(next);
         if(upcoming)sfx.warmLine(upcoming.name);
@@ -116,6 +143,7 @@ export class TalkScreen extends DialogScreen {
   }
 
   leave(): void {
+    this.playToken++;
     this.voice=null;
     this.words=[];
     sfx.stopLine();
@@ -124,6 +152,12 @@ export class TalkScreen extends DialogScreen {
   update(dt: number): void {
     if(this.voice) {
       const t=sfx.lineProgress(this.voice.name);
+      if (this.auto && !document.hidden && this.audioState !== 'loading') {
+        // Use the actual audio clock. A muted or missing take gets a reading interval.
+        this.silence = t === null ? this.silence + dt : 0;
+        const wait = this.audioState === 'playing' ? 0.65 : Math.max(2.4, this.text.length / 14);
+        if (this.silence >= wait) return this.next();
+      }
       const button=this.el.querySelector<HTMLElement>('.talk__listen');
       if(button) {
         button.classList.toggle('speaking',t!==null);
@@ -171,9 +205,15 @@ export class TalkScreen extends DialogScreen {
   }
 
   act(act: string, arg: string): void {
-    if (act==='listen' && this.voice) {
+    if (act === 'auto' && this.plan?.continuous && !this.plan.answers) {
+      this.auto = !this.auto;
+      this.silence = 0;
+      const button = this.el.querySelector<HTMLElement>('.talk__auto')!;
+      button.setAttribute('aria-pressed', String(this.auto));
+      button.querySelector('.ico')!.outerHTML = icon(this.auto ? 'pause' : 'play');
+    } else if (act==='listen' && this.voice) {
       sfx.init();
-      void sfx.speak(this.voice.name);
+      this.playLine();
     } else if (act === 'next') this.next();
     else if (act === 'skip') {
       sfx.stopLine();
@@ -196,6 +236,7 @@ export class TalkScreen extends DialogScreen {
   }
 
   back(): void {
-    this.next();
+    if (this.plan?.continuous) this.end();
+    else this.next();
   }
 }

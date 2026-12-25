@@ -949,3 +949,17 @@
   .talk__head {margin-block:-.32rem}
   .talk__text {font-size:1.16rem}
 }
+.talk__count {margin-right:auto;white-space:nowrap;color:var(--accent)}
+.talk__auto {
+  display:inline-flex;align-items:center;justify-content:center;gap:.3rem;
+  min-width:4.7rem;min-height:44px;margin-left:auto;
+  color:#c7d7e6;background:#0b141e;border:1px solid #526873;
+  border-radius:1.75rem;font-weight:700;flex-shrink:0;
+}
+.talk__auto[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+.talk__auto .ico {width:1rem;height:1rem}
+@media (max-width:370px) {
+  .talk__auto span {display:none}
+  .talk__auto {min-width:44px}
+  .talk__count ~ .btn {padding-inline:.65rem}
+}

@@ -56,3 +56,21 @@ export function recording(line: Line) {
   const marks = timings[lang][index];
   return marks ? { name: `talk${index}` as const, marks } : null;
 }
+
+/** Only return scenes the player has actually reached, even midway through a chapter. */
+export function episodes(save: StorySave) {
+  const chapters = new Map<number, number[]>();
+  scenes.forEach((s, index) => {
+    if (!s.unlocked(save)) return;
+    if (!chapters.has(s.chapter)) chapters.set(s.chapter, []);
+    chapters.get(s.chapter)!.push(index);
+  });
+  return [...chapters.values()];
+}
+
+export function replayLines(index: number, save: StorySave, continuous: boolean) {
+  const scene = scenes[index];
+  if (!scene?.unlocked(save)) return [];
+  if (!continuous) return [...scene.lines];
+  return scenes.filter(s => s.chapter === scene.chapter && s.unlocked(save)).flatMap(s => s.lines);
+}

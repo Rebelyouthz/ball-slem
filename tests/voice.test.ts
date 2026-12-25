@@ -3,7 +3,7 @@ import '../src/rpg/SaveStore';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { feedback } from '../src/audio/Lines';
-import { recording, scenes } from '../src/audio/StoryVoices';
+import { episodes, recording, replayLines, scenes } from '../src/audio/StoryVoices';
 import { timings } from '../src/audio/Timings';
 import { INTRO, STORY } from '../src/rpg/catalog/Story';
 import { newStory } from '../src/rpg/Story';
@@ -76,4 +76,21 @@ it('unlocks every scene once and never previews the ending ahead of the campaign
     }
   }
   expect(unlocked()).toHaveLength(29);
+});
+
+it('plays only the unlocked part of a chapter and cannot request locked scenes by index', () => {
+  const d = newStory();
+  expect(episodes(d)).toEqual([[0]]);
+  expect(replayLines(1, d, true)).toEqual([]);
+  expect(replayLines(999, d, false)).toEqual([]);
+  d.step = 1;
+  expect(episodes(d)).toEqual([[0], [1]]);
+  expect(replayLines(1, d, true)).toEqual(STORY[0].found);
+  d.told.push('key');
+  const snapshot = JSON.stringify(d);
+  expect(episodes(d)).toEqual([[0], [1, 2]]);
+  expect(replayLines(2, d, false)).toEqual(STORY[0].home);
+  expect(replayLines(1, d, true)).toEqual([...STORY[0].found, ...STORY[0].home]);
+  expect(replayLines(3, d, true)).toEqual([]);
+  expect(JSON.stringify(d)).toBe(snapshot);
 });

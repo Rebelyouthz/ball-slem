@@ -1,4 +1,4 @@
-import { scenes } from '../audio/StoryVoices';
+import { replayLines } from '../audio/StoryVoices';
 import { countGoal } from '../rpg/Profile';
 import { answer, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
@@ -152,7 +152,7 @@ export class UIController implements UiHost {
     document.addEventListener('pointerdown', () => sfx.init(), { passive: true });
     input.onDeviceChange(() => {
       // Key names on buttons follow the device in use.
-      if (this.current && !this.ceremony.isOpen) this.current.repaint();
+      if (this.current && this.current !== this.talk && !this.ceremony.isOpen) this.current.repaint();
     });
     this.listen();
     this.openTitle();
@@ -513,14 +513,18 @@ export class UIController implements UiHost {
     else if (wayOut(sim)) callOut(sim);
   }
 
-  replayStory(index:number):void {
-    const scene=scenes[index];
-    if(this.current!==this.codex || !scene?.unlocked(saveStore.data.story))return;
+  replayStory(index: number, continuous = false): void {
+    if (this.current !== this.codex) return;
+    const lines = replayLines(index, saveStore.data.story, continuous);
+    if (!lines.length) return;
     sfx.init();
-    this.openTalk({lines:scene.lines,done:()=>{
-      this.openCodex('memories');
-      this.nav.enter(this.codex.el,'listen-'+index);
-    }});
+    this.openTalk({
+      lines, continuous,
+      done: () => {
+        this.openCodex('memories');
+        this.nav.enter(this.codex.el, continuous ? 'listen-chapter' : 'listen-' + index);
+      },
+    });
   }
 
   private openTalk(plan: TalkPlan): void {

@@ -124,3 +124,7 @@ Static and Lye join the voiced English cast. The Archive now offers thirteen Eng
 ## Through the Heart
 
 All 95 lines of the main campaign now have English performances, with 29 scenes spanning the introduction, rescues, return visits, buildings and ending. Replay unlocks after each corresponding story event. The Archive never grants campaign rewards. The separate letters, optional conversations and ending afterthoughts are outside the main script.
+
+## Chapter playback
+
+The Archive groups recorded scenes by chapter, with character portraits and a control for playing unlocked scenes in sequence. Auto follows the audio clock and allows reading time for missing or muted lines. The toggle affects replay only. Switching from touch to controller no longer restarts a line.

@@ -1,4 +1,6 @@
-import { scenes } from '../../audio/StoryVoices';
+import { artUrl } from '../../assets/artFiles';
+import { PEOPLE } from '../../rpg/catalog/Story';
+import { episodes, scenes } from '../../audio/StoryVoices';
 import { profilePortrait } from '../Portraits';
 import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
@@ -80,6 +82,41 @@ export class CodexScreen extends Screen {
   readonly opaque = true;
   private current: CodexTab = 'trophies';
   private stage = new TrickStage();
+  private episode: number | null = null;
+
+  private recordings(): string {
+    const groups = episodes(saveStore.data.story);
+    const page = Math.min(this.episode ?? groups.length - 1, groups.length - 1);
+    const list = groups[page];
+    const start = scenes[list[0]];
+    const speaker = PEOPLE[start.lines[0][0]];
+    const title = start.chapter ? tr`Kapitel ${start.chapter}` : tr`Förspel vid Randen`;
+    const turn = (dir: number) => `<button type="button" class="btn btn--icon" data-act="episode" data-arg="${dir}" data-nav="episode-${dir}"
+      aria-label="${dir < 0 ? tr`Föregående inspelning` : tr`Nästa inspelning`}">${icon(dir < 0 ? 'back' : 'next')}</button>`;
+    return `<details class="recordings pins plate" open style="--speaker:${speaker.color}">
+      <summary data-nav="recordings">${tr`Röster från Randen`} · ${groups.flat().length}/${scenes.length}</summary>
+      <section class="recordings__deck">
+        <div class="recordings__cover">
+          <img alt="" src="${artUrl(speaker.face)}">
+          <div class="recordings__picker">
+            ${groups.length > 1 ? turn(-1) : ''}
+            <b aria-live="polite">${title}</b>
+            ${groups.length > 1 ? turn(1) : ''}
+          </div>
+          <strong>${start.title}</strong>
+          <button type="button" class="btn btn--go" data-act="chapter" data-arg="${list[0]}" data-nav="listen-chapter">
+            ${icon('play')}${tr`Spela i följd`}
+          </button>
+        </div>
+        <div class="recordings__list">${list.map((i, j) => {
+          const s = scenes[i];
+          return `<button type="button" class="btn" data-act="recording" data-arg="${i}" data-nav="listen-${i}">
+            <span>0${j+1}</span>${s.title}<small>${tr`${s.lines.length} repliker`}</small>${icon('sound')}
+          </button>`;
+        }).join('')}</div>
+      </section>
+    </details>`;
+  }
 
   constructor(host: UiHost) {
     super(host, 'codex-screen');
@@ -250,10 +287,7 @@ export class CodexScreen extends Screen {
     const found = memoriesFound().length;
     readMemories();
     return `
-      <details class="recordings pins plate" open>
-        <summary data-nav="recordings">${tr`Röster från Randen`} · ${scenes.filter(s=>s.unlocked(saveStore.data.story)).length}/${scenes.length}</summary>
-        <div>${scenes.map((s,i)=>s.unlocked(saveStore.data.story)?`<button type="button" class="btn" data-act="recording" data-arg="${i}" data-nav="listen-${i}">${icon('sound')}${s.title}</button>`:'').join('')}</div>
-      </details>
+      ${this.recordings()}
       ${heading(art('st_memory'), tr`${found} av ${MEMORIES.length} minnen`, tr`Jaga Gripen i schaktet. Tre träffar, så släpper den ett.`)}
       <div class="memories">${MEMORIES.map((m, i) => {
         const zone = ZONES.find((z) => z.id === m.zone)!;
@@ -265,6 +299,18 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'episode') {
+      const count = episodes(saveStore.data.story).length;
+      this.episode = ((this.episode ?? count - 1) + Number(arg) + count) % count;
+      sfx.playUiMove();
+      this.el.querySelector('.recordings')!.outerHTML = this.recordings();
+      this.host.nav.enter(this.el, 'episode-' + arg);
+      return;
+    }
+    if (act === 'chapter') {
+      this.host.replayStory(Number(arg), true);
+      return;
+    }
     if(act==='recording') {
       this.host.replayStory(Number(arg));
       return;

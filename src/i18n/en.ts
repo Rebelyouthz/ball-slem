@@ -1,5 +1,13 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Förspel vid Randen": "Prologue",
+  "Kapitel {0}": "Chapter {0}",
+  "Föregående inspelning": "Previous chapter",
+  "Nästa inspelning": "Next chapter",
+  "Spela i följd": "Play in sequence",
+  "Automatiska repliker": "Auto-advance",
+  "Stäng repris": "Exit replay",
+  "{0} repliker": "{0} lines",
   "Ett rum åt Nova": "Room for Nova",
   "Min lilla bit": "A little piece of me",
   "Bara en dörr": "Just a door",

@@ -8,7 +8,7 @@ You’re Vex, a little ball of slime with a very forgiving health plan. Dive bel
 
 Choose **Settings → Practise**. Start in slow motion. When Kaelen calls “Up!”, slide the green stick up. Pull it down as Vex hits the platform. You can also use the left stick on a controller or W and S on a keyboard. A jump alone saves at most half the damage. Switch to full speed when you can land cleanly three times in a row.
 
-**The Archive → Memories → Voices from the Rim** lets you replay the introduction and any recorded scenes you’ve unlocked. Tap the speaker to repeat one line. The introduction and all eleven campaign chapters have English speech and captions across 29 scenes. Swedish recordings cover the first seven. Side conversations and letters use text and character sounds. Turn off spoken dialogue and tips in Settings to keep the subtitles.
+**The Archive → Memories → Voices from the Rim** lets you replay the introduction and any recorded scenes you’ve unlocked. Select a chapter and choose **Play in sequence** to hear all its unlocked scenes. Toggle Auto to take over the pacing. Tap the speaker to repeat one line. The introduction and all eleven campaign chapters have English speech and captions across 29 scenes. Swedish recordings cover the first seven. Side conversations and letters use text and character sounds. Turn off spoken dialogue and tips in Settings to keep the subtitles.
 
 English is the default for new players. Use `?lang=en` or `?lang=sv` to set the language of an existing profile. The game saves locally in the browser. Weekly Depth Rush rankings use a separate service. Training runs stay local.
 
