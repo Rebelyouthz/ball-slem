@@ -185,7 +185,7 @@ export class ReportScreen extends Screen {
     const done=jobs.filter(g=>g.done).length;
     const earned=done>=2;
     const next=jobs.filter(g=>!g.done).sort((a,b)=>b.count/b.target-a.count/a.target)[0];
-    return `<details class="ahead stunt-report daily-report" style="--prize:${earned?'#ffd477':'#84dfff'}">
+    return `<details class="ahead daily-report" style="--prize:${earned?'#ffd477':'#84dfff'}">
       <summary data-nav="daily-goals">
         ${art(earned?'medal_gold':'tab_daily')}
         <span class="ahead__label"><b>${tr`Frivilligt i dag`} · ${done}/3</b>
@@ -194,7 +194,7 @@ export class ReportScreen extends Screen {
         <strong>${earned?tr`Dagsmärke klart`:tr`Två mål ger ett märke`}</strong>
         ${icon('down')}
       </summary>
-      <div class="stunt-log">
+      <div class="daily-log">
         ${jobs.map(g=>`<div>${g.event==='night'?workerIcon(1):art(g.art)}
           <span><b>${g.name}</b>${g.hint?`<small>${g.hint}</small>`:''}</span>
           <strong>${g.done?'✓ ':''}${g.count}/${g.target}</strong>

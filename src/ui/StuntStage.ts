@@ -1,4 +1,6 @@
-import { BAT, PAD, StuntDrill } from '../game/StuntDrill';
+import { spirit } from '../rendering/Spirits';
+import { spiritColors } from '../game/dive/GhostTrain';
+import { BAT, PAD, StuntDrill, trainStops } from '../game/StuntDrill';
 import { SlimeActor } from '../rendering/SlimeActor';
 import { drawGlow } from '../rendering/GlowSprites';
 import { CreatureArt } from '../rendering/world/CreatureArt';
@@ -18,6 +20,7 @@ export class StuntStage {
   private readonly bat:Enemy={...BAT,type:'bat',baseY:BAT.y,vx:0,vy:0,r:18,hp:1,maxHp:1,plat:null,elite:'none',
     attackTimer:1,stateTimer:0,telegraphTimer:0,flippedTimer:0,hurtTimer:0,deadTimer:0,
     latched:false,hijacked:false,dead:false,finish:{kind:'letter',dir:1,speed:.8}};
+  private readonly targets=trainStops.map(p=>({...this.bat,...p,baseY:p.y,finish:undefined}));
   private readonly calm=matchMedia('(prefers-reduced-motion: reduce)');
   private clock=0;
   private path=new Path2D();
@@ -34,6 +37,56 @@ export class StuntStage {
       demo.advance(1/120);
       this.path.lineTo(demo.p.x,demo.p.y);
       if(demo.gold)this.star={x:demo.p.x,y:demo.p.y};
+    }
+  }
+
+  private ghosts(d:StuntDrill,waiting:boolean){
+    const c=this.ctx;
+    for(let i=0;i<trainStops.length;i++) {
+      const bat=this.targets[i];
+      const age=waiting?-Infinity:d.flight-(d.arrivals[i]??Infinity);
+      bat.dead=age>=0;
+      bat.deadTimer=.55-Math.max(0,age);
+      if(age<.55)this.enemies.enemy(c,bat,this.clock,d.p.x);
+      if(age>=0 && age<.26 && !this.calm.matches) {
+        c.save();c.translate(bat.x,bat.y);
+        c.strokeStyle=c.fillStyle=spiritColors[i];
+        c.globalAlpha=1-age/.26;c.lineWidth=3;
+        c.beginPath();c.arc(0,0,14+age*134,0,TAU);c.stroke();
+        for(let j=0;j<8;j++) {
+          c.rotate(TAU/8);
+          c.beginPath();c.ellipse(17+age*(170+42*(j%3)),0,5,2.4,0,0,TAU);c.fill();
+        }
+        c.restore();
+      }
+    }
+    const p=waiting?PAD:d.p;
+    const time=this.calm.matches?0:this.clock;
+    for(let i=2;i>=0;i--){
+      const color=spiritColors[i];
+      const flight=d.flight-i*.049;
+      const charge=!waiting && d.success && flight>=0;
+      if(charge && flight>d.arrivals[2]+.1)continue;
+      let x=p.x-30-i*16,y=p.y-22+i*12+Math.sin(time*5+i)*3;
+      if(charge){
+        const head=d.passenger(flight), tail=d.passenger(flight-.057);
+        x=head.x;y=head.y;
+        c.strokeStyle=color+'ad';c.lineWidth=4;
+        c.beginPath();c.moveTo(tail.x,tail.y);c.lineTo(x,y);c.stroke();
+      }else if(waiting){
+        x=[30,66,235][i];y=[132,121,102][i]+Math.sin(time*4+i)*4;
+      }else if(i===2){
+        const t=Math.min(1,d.time/.17);
+        x=235+(x-235)*t;y=102+(y-102)*t;
+      }
+      c.save();c.translate(x,y);
+      drawGlow(c,color,0,0,30,.56);
+      if(charge){
+        const fade=Math.min(1,(d.arrivals[2]+.1-flight)*10);
+        c.scale(1.05*fade,.9*fade);
+      }
+      spirit(c,i,time,charge);
+      c.restore();
     }
   }
 
@@ -69,6 +122,7 @@ export class StuntStage {
       c.lineTo(4,3);c.lineTo(0,13);c.lineTo(-4,3);c.lineTo(-12,0);c.lineTo(-4,-3);c.fill();
       c.restore();
     }
+    if(d.train)this.ghosts(d,waiting);
     if(d.combo){
       this.bat.dead=d.stamp>=0 && !waiting;
       this.bat.deadTimer=.55-Math.max(0,d.stamp);

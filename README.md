@@ -243,3 +243,7 @@ Open **Optional today** in a regular pause or dive report to see all three daily
 * **Lights Out** enters the rotation at a personal best of 60 m. Pick up two ghosts with Rope in regular dives.
 * **Return to Sender** requires Chatterbox equipped. Release Rope on gold near a foe and catch the teeth after they bite. A full plasma tank still counts.
 * **Graveyard Shift** unlocks with Night Shift. You can greet an old friend.
+
+### Practice the last lantern
+
+In **Settings → Stunt School → Ghost Train**, hold Rope (LB on Ally, Q on keyboard) and release when it glows gold. Two passengers are already waiting. The third joins as you hook the lantern. Try slow motion or full speed. To go straight to this lesson from **The Archive → Tricks**, select Ghost Train as your stunt goal and open Stunt School. Only real dives count for rewards.

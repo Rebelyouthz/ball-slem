@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Håll in Lina · 2/3": "Hold Rope · 2/3",
+  "Hämta sista spöket. Släpp på guld nära en fiende.": "Pick up the last ghost. Release on gold near a foe.",
+  "Alla ombord · 3/3": "All aboard · 3/3",
+  "Håll kvar tills linan blir gyllene.": "Hold until the rope turns gold.",
+  "Spöktåget!": "Ghost Train!",
+  "I schaktet behöver du tre olika lyktor. Lik ingår inte.": "Hook three different lanterns in a dive. Corpses sold separately.",
   "Siste man släcker": "Lights Out",
   "Fäst linan i två olika lyktor under vanliga dyk.": "Pick up two ghosts with Rope from different lanterns in regular dives.",
   "Returtänder": "Return to Sender",

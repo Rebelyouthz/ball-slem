@@ -4,6 +4,8 @@ import { nearestIncoming } from './Parry';
 import type { Projectile } from './dive/Types';
 
 const FRAME=1/120;
+// The practice train starts with two passengers. Only the last lamp needs a swing.
+export const trainStops=[{x:332,y:208},{x:412,y:126},{x:306,y:59}] as const;
 export const BAT={x:410,y:206};
 export const PAD={x:58,y:177};
 type Release='early'|'perfect'|'late';
@@ -23,7 +25,26 @@ export class StuntDrill {
   sentAt=Infinity;
   private releasedAt=Infinity;
 
-  constructor(readonly combo:boolean, readonly slow:boolean) {}
+  private origin={...PAD};
+  readonly arrivals:number[]=[];
+
+  constructor(readonly combo:boolean, readonly slow:boolean, readonly train=false) {}
+
+  get hits() { return this.arrivals.filter(t=>this.flight>=t).length; }
+
+  // Follow the same path for each passenger with a small delay between them.
+  passenger(seconds:number) {
+    let prev=this.origin, start=0;
+    for(let i=0;i<this.arrivals.length;i++){
+      const stop=trainStops[i], end=this.arrivals[i];
+      if(seconds<end){
+        const t=Math.max(0,(seconds-start)/(end-start));
+        return {x:prev.x+(stop.x-prev.x)*t,y:prev.y+(stop.y-prev.y)*t-12*Math.sin(t*Math.PI)};
+      }
+      prev=stop; start=end;
+    }
+    return prev;
+  }
 
   get gold() { return this.active && perfectWindow(this.p,0); }
   get incoming() {
@@ -61,6 +82,15 @@ export class StuntDrill {
     this.release=perfect?'perfect':this.opened?'late':'early';
     this.active=false;
     this.releasedAt=this.time;
+    if(this.train && perfect) {
+      this.origin={x:this.p.x,y:this.p.y};
+      let prev=this.origin, at=0;
+      for(const stop of trainStops){
+        at+=Math.hypot(stop.x-prev.x,stop.y-prev.y)/690;
+        this.arrivals.push(at);
+        prev=stop;
+      }
+    }
     if(this.block!=='sent')this.shots.length=0;
   }
 

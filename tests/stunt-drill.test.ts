@@ -44,3 +44,27 @@ it('requires a new attempt after a premature parry',()=>{
   expect(d.block).toBe('early');
   expect(d.success).toBe(false);
 });
+
+it.each([30,60,120])('chains three practice hits on gold only at %i Hz',hz=>{
+  for(const slow of [true,false]){
+    const drill=new StuntDrill(false,slow,true);
+    drill.start();
+    for(let i=0;i<3*hz && drill.active;i++){
+      drill.advance(1/hz);
+      if(drill.gold)drill.letGo();
+    }
+    expect(drill.arrivals).toHaveLength(3);
+    expect(drill.hits).toBe(0);
+    const hits=new Set();
+    for(let i=0;i<hz;i++){
+      drill.advance(1/hz);
+      hits.add(drill.hits);
+    }
+    expect([...hits]).toEqual([0,1,2,3]);
+    expect(drill.passenger(1)).toMatchObject({x:306,y:59});
+    const tap=new StuntDrill(false,slow,true);
+    tap.start();tap.letGo();
+    for(let i=0;i<hz;i++)tap.advance(1/hz);
+    expect(tap.hits).toBe(0);
+  }
+});

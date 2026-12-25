@@ -11,6 +11,9 @@ import { StuntStage } from '../StuntStage';
 type Key='grapple'|'chrono';
 const lesson={
   rope:[tr`Håll in Lina`,tr`Släpp när linan blir gyllene.`],
+  train:[tr`Håll in Lina · 2/3`,tr`Hämta sista spöket. Släpp på guld nära en fiende.`],
+  full:[tr`Alla ombord · 3/3`,tr`Håll kvar tills linan blir gyllene.`],
+  express:[tr`Spöktåget!`,tr`I schaktet behöver du tre olika lyktor. Lik ingår inte.`],
   combo:[tr`Håll in Lina`,tr`Parera när skottet får guldmärken. Släpp när linan blir gyllene.`],
   hold:[tr`Håll kvar!`,tr`Vänta på den gyllene linan.`],
   aim:[tr`Vänta på skottet`,tr`Håll kvar linan medan du parerar.`],
@@ -50,6 +53,7 @@ export class StuntSchool {
         <div class="choice">
           <button data-nav="rope" data-act="drill" data-arg="rope">${tr`Lina`}</button>
           <button data-nav="double" data-act="drill" data-arg="double">${tr`Lina + parering`}</button>
+          <button data-nav="train" data-act="drill" data-arg="train">${tr`Spöktåget`}</button>
         </div>
         <div class="choice">
           <button data-nav="easySwing" data-act="speed" data-arg="slow">${tr`Lugn takt`}</button>
@@ -96,21 +100,23 @@ export class StuntSchool {
 
   choose(arg:string){
     if(this.active)return;
-    const combo=arg==='double' || (arg!=='rope' && this.d.combo);
+    const speed=arg==='slow' || arg==='fast';
+    const combo=speed ? this.d.combo : arg==='double';
+    const train=speed ? this.d.train : arg==='train';
     const slow=arg==='slow' || (arg!=='fast' && this.d.slow);
-    if(combo===this.d.combo && slow===this.d.slow)return;
+    if(combo===this.d.combo && slow===this.d.slow && train===this.d.train)return;
     this.streak=0;
-    this.reset(combo,slow);
+    this.reset(combo,slow,train);
   }
 
-  private reset(combo=this.d.combo,slow=this.d.slow){
-    this.d=new StuntDrill(combo,slow);
+  private reset(combo=this.d.combo,slow=this.d.slow,train=this.d.train){
+    this.d=new StuntDrill(combo,slow,train);
     this.pointers.clear();
     this.held.grapple=this.held.chrono=false;
     this.feedback.grapple.reset();this.feedback.chrono.reset();
     this.buttons.chrono.parentElement!.hidden=!combo;
     this.root.querySelectorAll<HTMLButtonElement>('.school .choice button').forEach(el=>{
-      const active=el.dataset.arg===(combo?'double':'rope') || el.dataset.arg===(slow?'slow':'fast');
+      const active=el.dataset.arg===(train?'train':combo?'double':'rope') || el.dataset.arg===(slow?'slow':'fast');
       el.classList.toggle('is-on',active);
       el.setAttribute('aria-pressed',String(active));
     });
@@ -128,7 +134,7 @@ export class StuntSchool {
     else this.feedback[key].release();
     if(key==='grapple'){
       if(down){
-        this.d=new StuntDrill(this.d.combo,this.d.slow);
+        this.d=new StuntDrill(this.d.combo,this.d.slow,this.d.train);
         this.d.start();
       }else if(this.active){
         this.d.letGo();
@@ -155,8 +161,8 @@ export class StuntSchool {
 
   private describe(){
     const d=this.d;
-    const cue=d.release ? (d.release!=='perfect'?d.release:d.success?(d.combo?'double':'solo'):d.block==='early'?'rushed':'missed')
-      : !d.active ? (d.combo?'combo':'rope') : d.gold?'gold':d.incoming?'parry':d.combo&&d.block==='waiting'?'aim':'hold';
+    const cue=d.release ? (d.release!=='perfect'?d.release:d.success?(d.train?'express':d.combo?'double':'solo'):d.block==='early'?'rushed':'missed')
+      : !d.active ? (d.train?'train':d.combo?'combo':'rope') : d.gold?'gold':d.train?'full':d.incoming?'parry':d.combo&&d.block==='waiting'?'aim':'hold';
     if(cue===this.last)return;
     this.last=cue;
     this.info.dataset.cue=cue;
@@ -174,9 +180,10 @@ export class StuntSchool {
     }
     this.device=input.device;
     const d=this.d;
-    const active=d.active, stamp=d.stamp;
+    const active=d.active, stamp=d.stamp, hits=d.hits;
     d.advance(dt);
     if(active && !d.active)this.finish();
+    if(d.hits>hits)sfx.playSquish(.96+d.hits*.24,.19);
     if(stamp<0 && d.stamp>=0)sfx.playSquish(1.15,.16);
     this.describe();
     this.feedback.grapple.update(dt,this.held.grapple,1,d.gold?'stars':d.release==='perfect'&&d.flight<.72?'smitten':undefined);
