@@ -1,3 +1,4 @@
+import { wildGoal } from '../../../rpg/Build';
 import { gradeLabel } from '../../html';
 import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -42,7 +43,7 @@ class KindsView extends CatalogView<SlimeClassDef> {
             ? `<span class="row__state num">${icon('lock')}${num(c.minDepth)} m</span>`
             : `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${price(offer.price!)}</span>`;
     return `<span class="row__art" style="--accent:${c.color}"><img class="art" src="${speciesPortrait(c.id)}" alt=""></span>
-      <span class="row__text"><b>${c.name}</b><span>${c.title}</span></span>${state}`;
+      <span class="row__text"><b>${wildGoal()?.species === c.id ? '<span class="wild-star">★ </span>' : ''}${c.name}</b><span>${c.title}</span></span>${state}`;
   }
 
   protected stage(): string {

@@ -1,4 +1,5 @@
-import { wildBook } from '../WildBook';
+import { trackWild } from '../../rpg/Build';
+import { wildBook, refreshWild } from '../WildBook';
 import { PairStage } from '../PairStage';
 import { nightBook } from '../NightBook';
 import { chooseWorker } from '../../rpg/NightShift';
@@ -403,8 +404,16 @@ export class CodexScreen extends Screen {
       this.host.nav.enter(this.el,'demo-'+arg,true);
       return;
     }
+    if (act === 'wild-track') {
+      trackWild(arg);
+      this.repaint();
+      this.host.nav.enter(this.el, 'wild-' + arg, true);
+      sfx.playUiMove();
+      return;
+    }
     if (act === 'pair-track') {
       selectPair(this.el, arg);
+      refreshWild(this.el);
       this.demo?.mount(this.el);
       this.host.nav.enter(this.el, 'pair-' + arg, true);
       sfx.playUiMove();
@@ -412,7 +421,10 @@ export class CodexScreen extends Screen {
     }
     if (act.startsWith('book-')) {
       useBook(this.el, act, arg);
-      if(act==='book-track')this.demo?.mount(this.el);
+      if (act === 'book-track') {
+        refreshWild(this.el);
+        this.demo?.mount(this.el);
+      }
       this.host.nav.refresh();
       sfx.playUiMove();
       return;
@@ -423,6 +435,7 @@ export class CodexScreen extends Screen {
       changeBuild(this.el, act, saveStore.data.recentDive?.cards ?? []);
       book.outerHTML = cardBook();
       refreshPairs(this.el);
+      refreshWild(this.el);
       this.demo?.mount(this.el);
       this.el.querySelector<HTMLDetailsElement>('.card-book')!.open = expanded;
       this.host.nav.enter(this.el, act === 'build-pin' ? 'build-clear' : 'build-pin');

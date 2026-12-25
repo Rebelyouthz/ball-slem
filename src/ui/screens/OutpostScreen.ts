@@ -1,3 +1,4 @@
+import { wildGoal } from '../../rpg/Build';
 import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
 import { outpostAfter } from '../../game/dive/Checkpoints';
@@ -76,7 +77,7 @@ export class OutpostScreen extends Screen {
     const tags = [...new Set(r.tags)];
     return `<button type="button" class="ware ware--relic" style="--accent:${r.color}" data-act="relic" data-arg="${r.id}" data-nav="relic-${r.id}">
       <span class="ware__art">${art(r.id)}</span>
-      <span class="ware__text"><b>${r.name} ${gradeLabel(r.id)}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${word(t)}</span>`).join('')}</span>${statList(getRelicStatLines(r))}</span></button>`;
+      <span class="ware__text"><b>${!this.host.sim.isDailyRun && !this.host.sim.race && wildGoal()?.relic === r.id ? '<span class="wild-star">★ </span>' : ''}${r.name} ${gradeLabel(r.id)}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${word(t)}</span>`).join('')}</span>${statList(getRelicStatLines(r))}</span></button>`;
   }
 
   act(act: string, arg: string): void {

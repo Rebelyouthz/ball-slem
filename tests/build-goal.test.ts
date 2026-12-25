@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
-import { buildGoal, buildPath, trackBuild } from '../src/rpg/Build';
+import { buildGoal, buildPath, trackBuild, trackWild, wildGoal } from '../src/rpg/Build';
 import { saveStore, newSave } from '../src/rpg/SaveStore';
 import { rpg } from '../src/rpg/Progression';
 import { SKILL_NODES } from '../src/rpg/catalog/Skills';
@@ -47,4 +47,26 @@ it('leaves a rolled hand and its rarity rolls alone when the player tracks anoth
   trackBuild(['e12']);
   buildGoal(rpg.unlockedSkills);
   expect(JSON.stringify([rpg.pendingSkillChoices, rpg.cards, rpg.gems])).toBe(snapshot);
+});
+
+it('links the recipe, card path and relic without equipping or rerolling anything', () => {
+  const hand = rpg.rollLevelUpSkillChoices();
+  const before = JSON.stringify([hand, rpg.cards, saveStore.data.selectedClass, rpg.relics]);
+  trackWild('future');
+  saveStore.load();
+  expect(wildGoal()?.relic).toBe('rel_chrono_re');
+  expect(saveStore.data.buildGoal).toEqual(buildPath(['k8']).map(n => n.id));
+  expect(JSON.stringify([rpg.pendingSkillChoices, rpg.cards, saveStore.data.selectedClass, rpg.relics])).toBe(before);
+  trackBuild(['b7']);
+  expect(wildGoal()).toBeUndefined();
+});
+
+it('switches between recipes with the same card and clears the entire goal on untick', () => {
+  trackWild('will');
+  trackWild('organs');
+  expect(wildGoal()?.species).toBe('myco');
+  expect(saveStore.data.buildGoal?.at(-1)).toBe('b7');
+  trackWild('organs');
+  expect(wildGoal()).toBeUndefined();
+  expect(saveStore.data.buildGoal).toBeUndefined();
 });

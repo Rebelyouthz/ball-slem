@@ -410,3 +410,7 @@ Published an 18-second English showcase drawn with the Archive previews and orig
 ## Wild Builds
 
 Six cross-system recipes live under Archive → Trophies. The first activation of each in an ordinary dive earns one profile point. Previous saves have no activation history and start at zero. Tested all six triggers, duplicate use, exclusions and reload. Checked the English shelf at 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.
+
+## Wild Build tracking
+
+One shared card goal powers the Archive, level-up offers and the pause checklist. A recipe also marks species, implants and outpost relics. Verified switching all six builds by touch, replacing a goal with Blood Money, gamepad selection and stop, the Last Will checklist with and without equipment, the urn timer and clearing from pause. Only regular dives get hints.

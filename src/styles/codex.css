@@ -864,3 +864,10 @@
 .wild-book strong {color:#81ffca}
 .wild-parts i {flex:none;width:2.2rem;height:2.4rem;background:center/cover;border-radius:.34rem;box-shadow:0 0 0 1px var(--ink)}
 .wild-book article p {margin:0;padding-top:.48rem;border-top:1px solid #ffffff24;color:#c9dbed;font-size:.93rem}
+.wild-book article .btn {margin-top:auto;flex:none;width:100%}
+.wild-book article .btn[aria-pressed=true] {color:var(--ink);border-color:var(--ink)}
+.wild-route,.wild-status b {color:var(--ink);font-weight:800}
+.wild-star {color:#ffd36f}
+.wild-status {line-height:1.35;font-size:.95rem;border-left:3px solid var(--ink);padding-left:.6rem}
+.wild-status > div {display:flex;flex-wrap:wrap;gap:.25rem .8rem;color:#ffc58c;margin:.35rem 0}
+.wild-status .is-ready {color:#80fec2}

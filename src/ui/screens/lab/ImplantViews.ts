@@ -1,3 +1,4 @@
+import { wildGoal } from '../../../rpg/Build';
 import { trackStunt } from '../../../game/dive/Stunts';
 import { saveStore } from '../../../rpg/SaveStore';
 import { range } from '../../Range';
@@ -52,7 +53,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
           ? `<span class="row__state num${offer.affordable ? '' : ' is-poor'}">${offer.price ? price(offer.price) : tr`För tung`}</span>`
           : `<span class="row__state">${icon('blueprint')}${tr`Saknas`}</span>`;
     return `<span class="row__art${known ? '' : ' is-unknown'}" style="--accent:${d.color}">${art(d.id)}</span>
-      <span class="row__text"><b>${d.name}</b>${
+      <span class="row__text"><b>${wildGoal()?.part === d.id ? '<span class="wild-star">★ </span>' : ''}${d.name}</b>${
         slimeware.unlocked.has(d.id) && (d.chromeLoad > 0 || d.id === 'wpn_pistol')
           ? pips(slimeware.getLevel(d.id), IMPLANT_MAX_MK)
           : `<span style="color:${grade(d.id).color}">${grade(d.id).label}</span>`

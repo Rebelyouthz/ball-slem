@@ -30,6 +30,7 @@ export interface PersistentSaveData {
   replayEye?: boolean;
   eyeTarget?: import('../game/dive/LooseEye').Snapshot;
   hideHelmet?: boolean;
+  wildGoal?: import('./WildBuilds').WildId;
   buildGoal?: string[];
   cardAlbum?: CardAlbum;
   wild?: Partial<Record<import('./WildBuilds').WildId, number>>;

@@ -8,6 +8,8 @@ You’re Vex, a little ball of slime with a very forgiving health plan. Dive bel
 
 Open **The Archive → Trophies → Wild Builds**. Each recipe separates what to equip before leaving from the card and optional relic to find on the way down. Try Hearse first. Fit the Scrap magnet, pick Tombstone and slam with eight scraps. Each of the six builds gives one profile point the first time you trigger it in a regular dive. Repeat activations count towards your personal tally.
 
+**Track build** replaces the card goal. Look for stars on species, gear, level-up cards and outpost relics. The pause screen checks your loadout and shows the trigger. Tracking never buys or equips anything, changes a draw or reserves a reward.
+
 ## Collect Vex’s outtakes
 
 Tap Vex on the title screen, press E or use Y on an Xbox-style controller. Let each reaction play. All six together give one permanent profile level. Replay your collection under **The Archive → Trophies → Vex outtakes**.
