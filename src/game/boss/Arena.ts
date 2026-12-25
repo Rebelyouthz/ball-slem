@@ -1,3 +1,5 @@
+import { SeededRNG } from '../../core/SeededRNG';
+import type { Attack } from './Minds';
 import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -32,6 +34,9 @@ export const arenaCalls = [
  * wreck burns. break: the floor cracks.
  */
 export interface Arena {
+  /** Combat decisions must not consume the shaft's stream or depend on cosmetic randomness. */
+  pattern: SeededRNG;
+  attack: Attack | null;
   tier: number;
   scale: number;
   endless: boolean;
@@ -92,6 +97,8 @@ export function openArena(sim: GameSimulation, tier: number, scale = 1, endless 
   const ledges = [blank('bounce', 20), blank('bounce', 20), blank('normal', 26), blank('normal', 26), blank('normal', 26)];
   ledges[0].spring = ledges[1].spring = 1.24;
   const a: Arena = {
+    pattern: new SeededRNG(`${sim.rng.seedString}/boss/${tier}/${endless ? sim.endlessLoopCount : 0}`),
+    attack: null,
     tier, scale, endless, stage: 'fall', timer: 0, floor, ledges,
     devices: [], strikes: makeStrikes(), wind: 0,
   };

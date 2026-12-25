@@ -5,7 +5,7 @@ import { LYING, setStage } from '../src/core/Constants';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { DEVICES, shootDevice } from '../src/game/boss/Devices';
-import { damageBoss } from '../src/game/boss/Fight';
+import { damageBoss, updateFight } from '../src/game/boss/Fight';
 import { reshapeStage } from '../src/game/dive/Reshape';
 import { rpg } from '../src/rpg/Progression';
 import { BOSS_ROSTER } from '../src/world/Entities';
@@ -20,6 +20,8 @@ const real = Math.random;
 function reach(tier: number, seed = `B${tier}`): GameSimulation {
   Math.random = mulberry(tier * 77 + 5);
   const sim = new GameSimulation();
+  // A previous arena can end with fire or a direction still held.
+  new Pilot(sim, HABITS.skilled, mulberry(tier + 1)).rest();
   sim.startRun(seed);
   sim.depth = BOSS_ROSTER[tier].depth;
   sim.nextBossRosterIdx = tier;
@@ -160,4 +162,65 @@ describe('boss arenas', () => {
     expect(sim.runShardsEarned - shards).toBe(paid);
     expect(rpg.relics.length).toBeLessThanOrEqual(lives + 1);
   });
+});
+
+it.each([4,5])('keeps boss %i stable across cosmetic draws and shaft loot rolls', tier => {
+  function readPattern(noise: boolean, seed: string) {
+    const sim = reach(tier, seed);
+    sim.rooms.nextAt = 1e9;
+    until(sim, () => sim.arena?.stage === 'fight', 40);
+    const boss = sim.activeBoss!;
+    boss.hp *= .61;
+    const moves: string[] = [];
+    let last = '';
+    // Sample the boss with a fixed target, independent of automatic bounces or device hits.
+    for (let step=0; step<120*27; step++) {
+      if (noise) {
+        Math.random();
+        sim.rng.next();
+      }
+      sim.time = step * STEP;
+      Object.assign(sim.player, { x:stage.SHAFT_L+34, y:sim.arena!.floor.y-20, vy:-100, invulnTimer:1 });
+      updateFight(sim,STEP,STEP,sim.stats);
+      if (boss.actionState==='telegraph' && last!==boss.actionState) moves.push(boss.move!);
+      last = boss.actionState;
+    }
+    return { moves, clone: boss.trueCloneIdx, next:sim.arena!.pattern.next() };
+  }
+  try {
+    const first = readPattern(false,'repeat');
+    expect(first.moves.length).toBeGreaterThan(2);
+    expect(readPattern(true,'repeat')).toEqual(first);
+    expect(readPattern(false,'another').next).not.toEqual(first.next);
+  } finally { Math.random = real; }
+});
+
+it('stops delaying the attack after the fourth bounce but still gives the full warning', () => {
+  try {
+    const sim = reach(4);
+    until(sim, () => sim.arena?.stage === 'fight', 40);
+    const boss=sim.activeBoss!;
+    const stamp=()=>{
+      Object.assign(sim.player, {x:boss.x,y:boss.y-boss.r,vy:150,onGround:false});
+      updateFight(sim,STEP,STEP,sim.stats);
+    };
+    for(let i=0;i<3;i++) {
+      stamp();
+      expect(boss.stagger).toBeGreaterThan(0);
+    }
+    stamp();
+    expect(boss.stagger).toBe(0);
+    sim.player.y=0;
+    updateFight(sim,STEP,STEP,sim.stats);
+    expect(boss.actionState).toBe('telegraph');
+    expect(boss.stateTimer).toBeGreaterThan(.25);
+    for(let i=0;i<240 && boss.actionState==='telegraph';i++) {
+      if (i%24===0) stamp();
+      else {
+        sim.player.y=0;
+        updateFight(sim,STEP,STEP,sim.stats);
+      }
+    }
+    expect(boss.actionState).toBe('attack');
+  } finally { Math.random = real; }
 });

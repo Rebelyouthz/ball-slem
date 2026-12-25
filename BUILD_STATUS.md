@@ -186,3 +186,9 @@ A completed airborne gun toss cues a blue flash and haptic tick. Fire within 0.6
 ## Construction, from the first slab to the lights
 
 The crane brakes each load, the contact shadow tightens and the last bounce settles. Wet stone catches the moving torch and the nearest working lamps. The first power cable connects after the roof seats. Nearby talk buttons move above the work and the HUD names each step. Payment and roof timing are unchanged. Reloading after payment restores the finished, powered building.
+
+## Repeatable boss patterns
+
+Arena attack choices, surprise placements, healing drops and the real mirror image now use a separate stream per dive seed, boss and endless round. Attacks still track player movement. Extra cosmetic or shaft rolls cannot advance this stream. The active move belongs to the individual arena. The regression checks compare the two final bosses with and without unrelated random draws.
+
+Repeated head bounces also respect the existing boss patience limit. Once it is reached, extra bounces still deal damage but cannot keep resetting the stagger clock. The telegraph still plays before the attack begins.

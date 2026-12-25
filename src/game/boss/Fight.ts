@@ -125,18 +125,17 @@ export function stunBoss(sim: GameSimulation, seconds: number): void {
   }
 }
 
-function pick(b: BossEntity, mind: Mind): Attack {
+function pick(b: BossEntity, mind: Mind, arena: Arena): Attack {
   const can = mind.attacks.filter((m) => m.from <= b.phase);
   // What came with the phase is shown first.
   const fresh = can.find((m) => m.from === b.phase && b.phase > 1 && b.row < 0);
   if (fresh) return fresh;
   const other = can.filter((m) => m.move !== b.lastMove);
   const list = other.length ? other : can;
-  return list[Math.floor(Math.random() * list.length)];
+  return arena.pattern.pick(list);
 }
 
 const scene = {} as Scene;
-let current: Attack | null = null;
 
 export function updateFight(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const b = sim.activeBoss;
@@ -183,7 +182,7 @@ function turnPhase(sim: GameSimulation, a: Arena, b: BossEntity): void {
   fx.spawnParticles(b.x, b.y, 30, '#ff5a72', 420, 5, 200, false, null, PI * 2, true);
   fx.spawnText(b.x, b.y - b.r - 40, phase === 3 ? tr`Sista krafterna` : tr`Nu blir den arg`, '#ff3358', 22);
   // A breather before it goes on: something to heal with, and energy to shoot with.
-  sim.pickups.push({ x: W / 2 + (Math.random() - 0.5) * SHAFT_W * 0.4, y: a.floor.y - 190, kind: 'heal', anim: 0, vx: 0, vy: 0 });
+  sim.pickups.push({ x: W / 2 + a.pattern.range(-.2,.2) * SHAFT_W, y: a.floor.y - 190, kind: 'heal', anim: 0, vx: 0, vy: 0 });
   rpg.addPlasma(40);
   bus.emit('boss:update', { hp: b.hp, maxHp: b.maxHp, phase });
   if (b.actionState !== 'stunned') {
@@ -206,7 +205,8 @@ function think(s: Scene, mind: Mind): void {
     b.age += dt;
     mind.idle(s);
     if (b.stateTimer > 0 || (b.tier === 2 && b.step === 1)) return;
-    current = pick(b, mind);
+    const current = pick(b, mind, s.a);
+    s.a.attack = current;
     b.move = b.lastMove = current.move;
     b.actionState = 'telegraph';
     b.stateTimer = current.warn / Math.sqrt(s.haste);
@@ -218,15 +218,15 @@ function think(s: Scene, mind: Mind): void {
     b.aimY = s.sim.player.y;
     sfx.playWarning(b.x);
   } else if (b.actionState === 'telegraph') {
-    current?.aim?.(s);
+    s.a.attack?.aim?.(s);
     b.age += dt;
     if (b.stateTimer > 0) return;
     b.actionState = 'attack';
     b.age = 0;
     if (b.move !== 'sweep') b.step = 0;
-    current?.begin?.(s);
+    s.a.attack?.begin?.(s);
   } else if (b.actionState === 'attack') {
-    const over = !current || current.run(s);
+    const over = !s.a.attack || s.a.attack.run(s);
     b.age += dt;
     if (over && b.actionState === 'attack') rest0(b, mind.rest[b.phase - 1]);
   } else if (b.actionState === 'stunned') {
@@ -328,9 +328,10 @@ function contact(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): vo
     const dmg = stats.stompDmg * (rpg.hasSkill('v5') ? 1.55 : 1.1) * (slam ? 1.5 : 1) * open * crit;
     if (stunned && b.row < DOWN_ROW) b.stateTimer = max(b.stateTimer, 0.95);
     else if (b.actionState === 'idle' || b.actionState === 'telegraph') {
-      b.stagger = 0.5;
-      // Enough of that: it strikes back at once.
-      if (b.actionState === 'idle' && b.row >= PATIENCE[b.phase - 1]) b.stateTimer = 0;
+      // A quick bounce chain used to refresh the pause faster than the warning could advance.
+      const impatient = b.row >= PATIENCE[b.phase - 1];
+      b.stagger = impatient ? 0 : .5;
+      if (b.actionState === 'idle' && impatient) b.stateTimer = 0;
     }
     damageBoss(sim, dmg + (slam ? sim.gear.spill(sim,b.x,b.y-b.r,true) : 0));
     return;

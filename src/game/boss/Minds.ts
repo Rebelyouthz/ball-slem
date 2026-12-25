@@ -84,7 +84,7 @@ function dust(s: Scene, x: number, n: number, color = '#94a3b8'): void {
 function rocks(s: Scene, n: number, kind: 'rock' | 'bomb'): void {
   for (let i = 0; i < n; i++) {
     // The first one is meant for Vex, the rest are spread out.
-    const x = i === 0 ? s.sim.player.x : SHAFT_L + 50 + Math.random() * (SHAFT_W - 100);
+    const x = i === 0 ? s.sim.player.x : SHAFT_L + 50 + s.a.pattern.next() * (SHAFT_W - 100);
     strike(s.a.strikes, kind, { x: clamp(x, SHAFT_L + 30, SHAFT_R - 30), y: CEIL_SPIKE_H, life: 3, warn: 0.7 + i * 0.22, w: 44, dmg: 20 });
   }
 }
@@ -259,7 +259,7 @@ const BLIZZARD: Attack = {
   from: 3,
   warn: 0.6,
   begin(s) {
-    s.b.aimX = Math.random() < 0.5 ? -1 : 1;
+    s.b.aimX = s.a.pattern.sign();
     sfx.playStompDiveWhistle(W / 2);
   },
   run(s) {
@@ -273,7 +273,7 @@ const BLIZZARD: Attack = {
     if (b.age > b.step * 0.42 + 0.2 && !over) {
       b.step++;
       const x = b.aimX > 0 ? SHAFT_L + 20 : SHAFT_R - 20;
-      fireProjectile(s.sim, x, s.floor - 40 - Math.random() * 190, b.aimX > 0 ? 0 : PI, 16, 'cryo', '#67e8f9', 330, 0, false);
+      fireProjectile(s.sim, x, s.floor - 40 - s.a.pattern.next() * 190, b.aimX > 0 ? 0 : PI, 16, 'cryo', '#67e8f9', 330, 0, false);
     }
     return over;
   },
@@ -404,7 +404,7 @@ const COLUMNS: Attack = {
     cam.addTrauma(0.3);
     const n = 2 + b.phase;
     for (let i = 0; i < n; i++) {
-      const x = i === 0 ? sim.player.x : SHAFT_L + 40 + ((i - 0.5 + Math.random() * 0.4) / (n - 1)) * (SHAFT_W - 80);
+      const x = i === 0 ? sim.player.x : SHAFT_L + 40 + ((i - 0.5 + s.a.pattern.next() * 0.4) / (n - 1)) * (SHAFT_W - 80);
       strike(s.a.strikes, 'column', { x: clamp(x, SHAFT_L + 30, SHAFT_R - 30), y: s.floor, warn: 0.85 + i * 0.12, life: 0.55, w: 54, h: 300, dmg: 22 });
     }
   },
@@ -504,8 +504,8 @@ const MIRAGE: Attack = {
   from: 2,
   warn: 0.5,
   begin(s) {
-    const { b, sim } = s;
-    b.trueCloneIdx = sim.rng.int(0, 2);
+    const { b } = s;
+    b.trueCloneIdx = s.a.pattern.int(0, 2);
     b.clonePositions.forEach((c, i) => {
       c.x = SHAFT_L + SHAFT_W * (0.18 + i * 0.32);
       c.y = b.y;
