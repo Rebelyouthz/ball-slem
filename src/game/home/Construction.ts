@@ -13,6 +13,21 @@ export interface Build {
 }
 
 export const SEALED = 0.9;
+export const CONNECTED = .95;
+
+/** A braked descent, then a short damped bounce. Nothing hangs above the seat at rest. */
+export function hoistPose(k: number, side: number) {
+  const fall = Math.min(1, k / .82);
+  const remaining = 1 - fall * fall * (3 - 2 * fall);
+  const settle = Math.max(0, (k - .82) / .18);
+  const lift = 112 * remaining + 5 * Math.abs(Math.sin(2 * Math.PI * settle)) * (1 - settle) ** 2;
+  return {
+    lift,
+    drift: side * remaining * 42,
+    roll: remaining * .072 * Math.sin(k * 8 + side),
+    contact: 1 / (1 + lift / 16),
+  };
+}
 
 // Keep the final lift and commissioning for the last payment.
 const PARTIAL = .88;
@@ -57,5 +72,6 @@ export function power(id: BuildingId, work: Build | null): number {
   if (!saveStore.getBuildingLevel(id)) return 0;
   const phase = work?.id === id ? work : null;
   if (!phase || phase.to !== 1) return saveStore.getBuildingLevel(id);
-  return phase.tier - 1 + Math.max(0, (progress(phase) - SEALED) / (1 - SEALED));
+  const start = phase.tier === 1 ? CONNECTED : SEALED;
+  return phase.tier - 1 + Math.max(0, (progress(phase) - start) / (1 - start));
 }

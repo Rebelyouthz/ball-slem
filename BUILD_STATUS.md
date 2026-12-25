@@ -182,3 +182,7 @@ Swing above a real enemy. When the gold ring pulses at the turn, let go and stee
 ## Negligent discharge
 
 A completed airborne gun toss cues a blue flash and haptic tick. Fire within 0.65 seconds and hit before touching down. Only that volley qualifies. Direct hits with wire or rail, projectiles, clones and ricochets all share one credit. Holograms, blocked pellets and invulnerable bosses do not qualify.
+
+## Construction, from the first slab to the lights
+
+The crane brakes each load, the contact shadow tightens and the last bounce settles. Wet stone catches the moving torch and the nearest working lamps. The first power cable connects after the roof seats. Nearby talk buttons move above the work and the HUD names each step. Payment and roof timing are unchanged. Reloading after payment restores the finished, powered building.

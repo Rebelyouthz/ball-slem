@@ -5,7 +5,7 @@ import { bus } from '../src/core/EventBus';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { sendTo, spotAt } from '../src/game/home/Guide';
-import { hasRoof, installed, paidPercent, power } from '../src/game/home/Construction';
+import { hasRoof, installed, paidPercent, power, hoistPose, project, SEALED, CONNECTED } from '../src/game/home/Construction';
 import { callLift, celebrateHouse, layHouse, reshapeHome } from '../src/game/home/Home';
 import { HOUSES, LENGTH, LIFT_X, PEOPLE_AT, PIT } from '../src/game/home/Layout';
 import { outpostAfter } from '../src/game/dive/Checkpoints';
@@ -493,4 +493,32 @@ describe('saves from before the story', () => {
     saveStore.bringBack();
     expect(saveStore.data.gold).toBe(12);
   });
+});
+
+it('brakes each load before seating it and tightens the shadow as the gap closes', () => {
+  const high = hoistPose(.1,1);
+  const mid = hoistPose(.51,1);
+  const low = hoistPose(.8,1);
+  expect(high.contact).toBeLessThan(mid.contact);
+  expect(low.contact).toBeGreaterThan(mid.contact);
+  expect(low.lift).toBeLessThan(1);
+  expect(hoistPose(.86,-1).lift).toBeGreaterThan(hoistPose(.95,-1).lift);
+  expect(Math.abs(hoistPose(1,-1).roll)).toBe(0);
+  expect(hoistPose(1,1).lift).toBeCloseTo(0);
+});
+
+it.each([0,.66,.92,.975])('preserves one building payment when quitting at %f', phase => {
+  saveStore.data.gold = saveStore.getBuildingCost('clinic')! + 13;
+  expect(saveStore.upgradeBuilding('clinic')).toBe(true);
+  const work = project('clinic',0,true);
+  work.t = phase * work.duration;
+  expect(hasRoof('clinic',work)).toBe(phase >= SEALED);
+  if (phase <= CONNECTED) expect(power('clinic',work)).toBe(0);
+  else expect(power('clinic',work)).toBeCloseTo(.5);
+  saveStore.data = newSave();
+  saveStore.load();
+  expect(saveStore.data.gold).toBe(13);
+  expect(saveStore.getBuildingLevel('clinic')).toBe(1);
+  expect(hasRoof('clinic',null)).toBe(true);
+  expect(power('clinic',null)).toBe(1);
 });

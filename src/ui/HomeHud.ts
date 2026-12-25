@@ -1,6 +1,7 @@
+import { HOUSES } from '../game/home/Layout';
 import { targets } from '../game/home/Festival';
 import { deliveries } from '../game/side/Freight';
-import { paidPercent } from '../game/home/Construction';
+import { paidPercent, progress, SEALED, CONNECTED } from '../game/home/Construction';
 import type { GameSimulation } from '../game/GameSimulation';
 import { signUp } from '../game/home/Guide';
 import type { Spot } from '../game/home/Home';
@@ -80,7 +81,12 @@ export class HomeHud {
     const d = deedAt(near, near.kind === 'person' && near.who === h.caller);
     const price = priceOf(near, d);
     if (price) d.extra = `<span class="deed__cost num${saveStore.data.gold < price ? ' is-poor' : ''}">${icon('coin')}${num(price)}</span>`;
-    this.deed.show(`${near.kind}${near.kind === 'house' ? near.id : near.kind === 'person' ? near.who : ''}`, d, h.left + near.x, h.floor - signUp(near, h.caller, h.built));
+    let height = signUp(near, h.caller, h.built);
+    if (h.built && h.built.t < h.built.duration) {
+      const plot = HOUSES.find(o => o.id === h.built!.id)!;
+      if (Math.abs(plot.x - near.x) < plot.size) height = Math.max(height, Math.min(h.floor * .61, plot.size + 45));
+    }
+    this.deed.show(`${near.kind}${near.kind === 'house' ? near.id : near.kind === 'person' ? near.who : ''}`, d, h.left + near.x, h.floor - height);
   }
 
   /** One thing to do next, always: somebody to talk to, a house to build, or a door to find. */
@@ -89,7 +95,14 @@ export class HomeHud {
     if (built) {
       const b = buildingDef(built.id);
       const amount = paidPercent(built);
-      return this.say(`${b.name} · ${amount} %`, b.stages[built.tier - 1], icon('hammer'));
+      const phase = progress(built);
+      const step = built.tier !== 1 || built.t >= built.duration ? b.stages[built.tier - 1]
+        : phase < .1 ? tr`Lägger grunden`
+        : phase < .28 ? tr`Svetsar stommen`
+        : phase < .62 ? tr`Monterar väggarna`
+        : phase < SEALED ? tr`Lyfter taket`
+        : phase < CONNECTED ? tr`Ansluter kabeln` : tr`Slår på strömmen`;
+      return this.say(`${b.name} · ${amount} %`, step, icon('hammer'));
     }
     const step = storyStep();
     const house = storyHouse();

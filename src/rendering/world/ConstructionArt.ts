@@ -1,4 +1,4 @@
-import { installed, power, SEALED, type Build } from '../../game/home/Construction';
+import { installed, power, hoistPose, SEALED, CONNECTED, type Build } from '../../game/home/Construction';
 import type { House } from '../../game/home/Layout';
 import { saveStore } from '../../rpg/SaveStore';
 import type { BuildingId } from '../../rpg/Settlement';
@@ -94,11 +94,17 @@ function place(c: Ctx, art: HTMLCanvasElement, p: number, flying: boolean, start
   const sx = Math.round(art.width * l), sy = Math.round(art.height * top);
   const sw = Math.round(art.width * r) - sx, sh = Math.round(art.height * bottom) - sy;
   const w = sw / BAKE, h = sh / BAKE;
-  const rem = 1 - ease(min(1, k * 1.22));
-  const bounce = k > .82 ? sin((k - .82) * PI / .18) * 3 : 0;
+  const x = (sx + sw / 2 - art.width / 2) / BAKE;
+  const y = (sy - art.height) / BAKE;
   c.save();
-  c.translate((sx + sw / 2 - art.width / 2) / BAKE + side * rem * 42, (sy - art.height) / BAKE - rem * 112 - bounce);
-  c.rotate(rem * .072 * sin(k * 8 + side));
+  if (k < 1) {
+    const { lift, drift, roll, contact } = hoistPose(k, side);
+    const shade = min(1, k * 6, (1 - k) * 10);
+    drawGlow(c, '#010409', x + drift * .55, y + h + lift * .13,
+      w * (.7 - .13 * contact), shade * (.18 + .78 * contact), 6 + lift * .14);
+    c.translate(x + drift, y - lift);
+    c.rotate(roll);
+  } else c.translate(x, y);
   if (k < 1) {
     c.globalAlpha *= min(1, k * 6);
     c.save();
@@ -167,10 +173,12 @@ function welder(): HTMLCanvasElement {
   return tile;
 }
 
+function torchReach(work: Build): number {
+  return min(ease(clamp(work.t / .32)), ease(clamp((work.duration - work.t) / .32)));
+}
+
 function bot(c: Ctx, x: number, y: number, t: number, work: Build): void {
-  const enter = ease(clamp(work.t / .32));
-  const leave = ease(clamp((work.duration - work.t) / .32));
-  const reach = min(enter, leave);
+  const reach = torchReach(work);
   const lift = sin(t * 7) * 4;
   c.save();
   c.translate(x - 24, y - 36 + lift - (1 - reach) * 80);
@@ -267,6 +275,33 @@ function serviceUnit(c: Ctx, o: House, w: number, k: number, color: string, t: n
   c.restore();
 }
 
+function seamX(id: BuildingId, width: number, phase: number): number {
+  const edge = phase < .19 ? -.5 : -.5 * cos((phase - .19) * 4 * PI);
+  return width * plans[id][5] * edge;
+}
+
+/** Route a temporary supply lead to the first service port. Tuck it behind the panel once live. */
+function connect(c: Ctx, id: BuildingId, w: number, h: number, phase: number, volts: number): void {
+  const k = ease(clamp((phase - SEALED) / (CONNECTED - SEALED)));
+  const [u,v] = ports[id];
+  const x = w * (u - .5), y = h * (v - 1);
+  const pin = x - (1 - k) * w * .17;
+  const high = -5 + k * (y + 5);
+  c.save();
+  c.globalAlpha *= 1 - volts;
+  c.beginPath();
+  c.moveTo(x - w * .17, -4);
+  c.bezierCurveTo(x + 24, 0, pin - 19, high + 32, pin, high);
+  c.lineCap = 'round';
+  c.strokeStyle = '#09121a'; c.lineWidth = 6; c.stroke();
+  c.strokeStyle = '#dd8f32'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#101b26'; c.fillRect(x-8, y-8, 16, 16);
+  c.fillStyle = '#9daab2'; c.fillRect(x-4, y-4, 8, 8);
+  c.fillStyle = '#ffc561'; c.fillRect(pin-5, high-6, 10, 13);
+  c.fillStyle = '#41311c'; c.fillRect(pin-5, high, 10, 3);
+  c.restore();
+}
+
 export function assemble(c: Ctx, o: House, art: HTMLCanvasElement, id: WorldPicture, work: Build | null, color: string, time: number): void {
   const w = art.width / BAKE, h = art.height / BAKE;
   const phase = installed(o.id, 1, work);
@@ -290,8 +325,7 @@ export function assemble(c: Ctx, o: House, art: HTMLCanvasElement, id: WorldPict
     if (active && work) {
       const wall = ease(clamp((phase - .087) / .102));
       const up = max(wall * (base - eaves) + 1 - base, phase - .05);
-      const edge = phase < .19 ? -.5 : -.5 * cos((phase - .19) * 4 * PI);
-      bot(c, w * span * edge, -h * up, time, work);
+      bot(c, seamX(o.id,w,phase), -h * up, time, work);
     }
     return;
   }
@@ -301,6 +335,7 @@ export function assemble(c: Ctx, o: House, art: HTMLCanvasElement, id: WorldPict
     c.globalAlpha *= 1 - volts;
     c.drawImage(worldArt.stamp(id, o.size, 'rgba(7,15,23,0.36)') ?? art, -w / 2, -h, w, h);
     c.restore();
+    connect(c, o.id, w, h, phase, volts);
   }
   const lights = ports[o.id];
   const pulse = .9 + .09 * sin(time * 2 + o.x) + .08 * flicker(time, o.x);
@@ -324,16 +359,35 @@ export function assemble(c: Ctx, o: House, art: HTMLCanvasElement, id: WorldPict
 }
 
 /** Short broken reflections on the wet lip, sampled from the actual building. */
-export function reflection(c: Ctx, art: HTMLCanvasElement, x: number, floor: number, t: number, color: string, power: number): void {
+export function reflection(c: Ctx, art: HTMLCanvasElement, x: number, floor: number, t: number, color: string, id: BuildingId, work: Build | null): void {
   const w = art.width / BAKE;
+  const volts = power(id, work);
+  if (work?.id === id && work.t < work.duration && torchReach(work) > .8) {
+    const p = installed(id, work.tier, work);
+    if (work.tier > 1 || p < SEALED) {
+      const torch = x + (work.tier === 1 ? seamX(id,w,p) : w * .82 * (p - .5));
+      const strength = saveStore.data.settings.flashEnabled ? .42 + .27 * flicker(t * 2, 4) : .24;
+      drawGlow(c, '#63cbfe', torch, floor + 5, 42, strength, 9);
+      for (let j = 0; j < 5; j++) {
+        drawGlow(c, '#a3efff', torch + sin(t * 4 + j) * j, floor + 4 + j * 3, 15 + j, strength / (1 + .55 * j), 2);
+      }
+    }
+  }
+  if (!volts) return;
   c.save();
   c.translate(x, floor + 1);
   c.scale(1, -1);
   for (let i = 0; i < 8; i++) {
     const dx = sin(3 * t + i * 1.65 + x * .02) * (.28 + i * .33);
-    c.globalAlpha = .29 * exp(-i * .29);
+    c.globalAlpha = .29 * min(1, volts) * exp(-i * .29);
     c.drawImage(art, 0, art.height * (1 - (i + 1) * .09375), art.width, art.height * .09375, dx - w / 2, -4 * (i + 1), w, 4.1);
   }
   c.restore();
-  drawGlow(c, color, x, floor + 5, w * .44, .23 * min(power, 2), 8);
+  const lights = ports[id];
+  for (let i=0; i<lights.length; i+=2) {
+    const lamp = x + w * (lights[i] - .5);
+    const amount = min(1, volts) * lights[i+1];
+    drawGlow(c, color, lamp, floor + 5, w * .24, amount * .45, 10);
+    drawGlow(c, color, lamp + sin(t*3+i)*3, floor + 11, w * .11, amount * .28, 3);
+  }
 }

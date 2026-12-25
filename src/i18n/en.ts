@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Lägger grunden": "Laying the foundation",
+  "Svetsar stommen": "Welding the frame",
+  "Monterar väggarna": "Fitting the walls",
+  "Lyfter taket": "Setting the roof",
+  "Ansluter kabeln": "Connecting the cable",
+  "Slår på strömmen": "Powering up",
   "Vådaskott": "Negligent discharge",
   "Håll uppåt och gör två lufttrick. Fånga vapnet och träffa med första salvan före landning.": "Hold up for two air tricks. Catch the gun, then hit with your first volley before landing.",
   "Svinga över ett huvud, släpp när guldringen syns och studsa tillbaka på samma huvud.": "Swing over a head. Release at the gold ring and bounce back onto that same head.",

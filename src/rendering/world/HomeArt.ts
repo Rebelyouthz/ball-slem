@@ -82,9 +82,9 @@ export class HomeArt {
     this.tunnel.ground(ctx, { floor: h.floor, gone: -h.left, pits: [{ x: h.left + PIT.x, w: PIT.w }] }, 0);
     for (const o of HOUSES) {
       const x = h.left + o.x;
-      if (abs(x - W / 2) > W / 2 + o.size * .6 || !hasRoof(o.id, h.built)) continue;
+      if (abs(x - W / 2) > W / 2 + o.size * .6 || (!hasRoof(o.id, h.built) && h.built?.id !== o.id)) continue;
       const art = worldArt.stamp(HOUSE_ART[o.id], o.size);
-      if (art) reflection(ctx, art, x, h.floor, time, buildingDef(o.id).color, power(o.id, h.built));
+      if (art) reflection(ctx, art, x, h.floor, time, buildingDef(o.id).color, o.id, h.built);
     }
     keepsakes(ctx, sim, h, time);
     this.people(ctx, sim, h, time);
