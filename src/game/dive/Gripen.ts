@@ -62,7 +62,7 @@ function free(sim: GameSimulation): boolean {
   return Math.min(stopAhead(sim), sim.storyAt < sim.depth ? Infinity : sim.storyAt) - sim.depth > ROOM;
 }
 
-const say = (text: string, dur = 2.6): void => bus.emit('comms:show', { speaker: tr`Gripen`, avatar: 'GR', text, dur, tone: 'overseer' });
+const say = (text: string, dur = 2.6): void => bus.emit('comms:show', { who: 'gripen', speaker: tr`Gripen`, avatar: 'GR', text, dur, tone: 'overseer' });
 
 function turnUp(sim: GameSimulation, c: Chase): void {
   const { rng, stats } = sim;

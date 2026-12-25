@@ -78,7 +78,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
     rpg.cards.boss=true;
     gainXP(sim, 180 + b.tier * 60);
     bus.emit('comms:show', {
-      speaker: 'Dr Kaelen',
+      who: 'kaelen', speaker: 'Dr Kaelen',
       avatar: 'DK',
       text: tr`Snyggt, Vex! Vid nästa utpost väntar en relik till.`,
       dur: 5.5,

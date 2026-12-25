@@ -1,3 +1,5 @@
+import { sfx } from '../audio/AudioEngine';
+import type { VoiceLine } from '../audio/Lines';
 import { PEOPLE } from '../rpg/catalog/Story';
 import { grown } from '../rpg/Growth';
 import { H, W, ZONES } from '../core/Constants';
@@ -57,6 +59,7 @@ export class Hud {
   private ref: Record<string, HTMLElement> = {};
   private last: Record<string, string | number | boolean> = {};
   private commsLeft = 0;
+  private transmission?: VoiceLine;
   private bossTier = 0;
   private comboDur = 3.8;
   private covers: Cover[] = [];
@@ -325,6 +328,11 @@ export class Hud {
       this.ratio('comboBar', sim.comboTimer / this.comboDur);
     }
 
+    if (this.transmission) {
+      const t = sfx.lineProgress(this.transmission);
+      if (t !== null) this.commsLeft = Math.max(this.commsLeft, .7);
+      this.ref.comms.style.setProperty('--elapsed', String(t ?? 0));
+    }
     if (this.commsLeft > 0 && (this.commsLeft -= dt) <= 0) this.hideComms();
   }
 
@@ -394,9 +402,14 @@ export class Hud {
     return this.commsLeft > 0;
   }
 
-  comms(p: GameEvents['comms:show']): void {
+  comms(p: GameEvents['comms:show'], voice?: VoiceLine): void {
     const img = this.ref.commsImg as HTMLImageElement;
-    img.src = p.avatar === 'VX' ? vexPortrait() : artUrl(p.who && PEOPLE[p.who].face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen'));
+    const actor = p.who && PEOPLE[p.who];
+    const face = actor?.face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen');
+    img.src = p.avatar === 'VX' || p.who === 'vex' ? vexPortrait() : artUrl(face);
+    this.transmission = voice;
+    this.ref.comms.style.setProperty('--radio', actor?.color ?? 'var(--slime)');
+    this.ref.comms.style.removeProperty('--elapsed');
     this.ref.commsName.textContent = p.speaker;
     this.ref.commsText.textContent = p.text;
     this.ref.comms.classList.remove('on');
@@ -408,6 +421,7 @@ export class Hud {
 
   private hideComms(): void {
     this.commsLeft = 0;
+    this.transmission = undefined;
     this.ref.comms.classList.remove('on');
   }
 

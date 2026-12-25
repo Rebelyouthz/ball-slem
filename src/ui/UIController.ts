@@ -8,7 +8,7 @@ import type { Sprint } from '../race/Online';
 import { sfx } from '../audio/AudioEngine';
 import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
-import { H, W } from '../core/Constants';
+import { H, W, ZONE_LORE } from '../core/Constants';
 import { callDoor, doorHere } from '../game/rooms/Door';
 import { arrive, callOut, wayOut } from '../game/side/Run';
 import { sendTo, spotAt } from '../game/home/Guide';
@@ -170,7 +170,7 @@ export class UIController implements UiHost {
     bus.on('comms:show', (p) => {
       if(p.tip && (this.hud.onAir || this.isScreenOpen()))return;
       const clip = p.who && sideRecording([p.who, p.text]);
-      this.hud.comms(clip ? { ...p, dur: Math.max(p.dur ?? 5, clip.seconds + 1) } : p);
+      this.hud.comms(clip ? { ...p, dur: Math.max(p.dur ?? 5, clip.seconds + 1) } : p, clip?.name);
       if(p.tip){sfx.landingFeedback(p.tip);return;}
       if (clip) {
         if (!this.isScreenOpen()) void sfx.speak(clip.name);
@@ -197,7 +197,10 @@ export class UIController implements UiHost {
       coach.completeCurrent(false);
       this.beginRun();
       if (stop) this.sim.rideDown(stop);
-      else this.sim.startRun();
+      else {
+        this.sim.startRun();
+        this.introPending = !saveStore.data.runsPlayed;
+      }
       this.hud.sync();
     });
     bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
@@ -376,6 +379,7 @@ export class UIController implements UiHost {
       this.homeHud.show(false);
       this.beginRun();
       this.sim.startRun(undefined, daily);
+      if (!daily) this.introPending = !saveStore.data.runsPlayed;
       this.hud.sync();
     };
     if (this.current === this.title) {
@@ -413,7 +417,18 @@ export class UIController implements UiHost {
     this.hud.sync();
   }
 
+  // The first zone has no boundary crossing. Do not repeat this on lift rides or retries.
+  private introPending = false;
+  private firstTransmission(): void {
+    if (this.sim.depth > 38 || this.sim.side || this.sim.arena) this.introPending = false;
+    if (!this.introPending || this.sim.looseEye || this.sim.depth < 4 || this.hud.onAir || coach.activeStep) return;
+    this.introPending = false;
+    const [, , line, who] = ZONE_LORE[0];
+    radio(who, line, 7);
+  }
+
   private beginRun(): void {
+    this.introPending = false;
     sfx.stopLine();
     coach.completeCurrent(false);
     this.resetRunFlow();
@@ -787,6 +802,7 @@ export class UIController implements UiHost {
       else if (this.sim.home) this.atHome();
       else {
         if (input.consumePress('interact')) this.useDoor();
+        if (this.introPending) this.firstTransmission();
         this.hud.update(rawDt);
       }
     }

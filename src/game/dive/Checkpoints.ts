@@ -79,7 +79,7 @@ export function triggerCheckpointBridge(sim: GameSimulation): void {
   sim.enemies = sim.enemies.filter((e) => e.y < BRIDGE_LINE * 0.69);
   fx.spawnText(W / 2, BRIDGE_LINE * 0.69, tr`Utpostens bro fälls ut`, '#2ef79f', 22);
   bus.emit('comms:show', {
-    speaker: 'Dr Kaelen',
+    who: 'kaelen', speaker: 'Dr Kaelen',
     avatar: 'DK',
     text: tr`Landa på bron. Där finns läkning, nycklar och reliker.`,
     dur: 4.5,

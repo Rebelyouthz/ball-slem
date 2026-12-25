@@ -41,3 +41,24 @@ it('records both routes through each side room in the voice of its author', () =
     for (const text of scene.tips) expect(recording([letters[id].who, text]), text).toBeTruthy();
   }
 });
+
+it('unlocks radio transmissions in depth order and never previews deeper zones', async () => {
+  const { ZONE_LORE, ZONES } = await import('../src/core/Constants');
+  expect(ZONE_LORE.length).toBe(ZONES.length);
+  for (const [i, zone] of ZONES.entries()) {
+    saveStore.data.bestDepth = zone.min;
+    const lines = memoryLines('radio');
+    expect(lines).toHaveLength(i+1);
+    expect(recording(lines[i]), zone.name).toBeTruthy();
+    expect(lines[i][1]).toBe(ZONE_LORE[i][2]);
+  }
+});
+
+it('gives each boss an individual call and Gripper all eight chase lines', async () => {
+  const { arenaCalls } = await import('../src/game/boss/Arena');
+  const { BOSS_ROSTER } = await import('../src/world/Entities');
+  const { TAUNTS, FAREWELLS } = await import('../src/rpg/catalog/Memories');
+  expect(arenaCalls).toHaveLength(BOSS_ROSTER.length);
+  for (const text of arenaCalls) expect(recording(['overseer', text]), text).toBeTruthy();
+  for (const text of [...TAUNTS, ...FAREWELLS]) expect(recording(['gripen', text]), text).toBeTruthy();
+});

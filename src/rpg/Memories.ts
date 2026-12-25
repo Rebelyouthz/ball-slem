@@ -1,3 +1,4 @@
+import { ZONES, ZONE_LORE } from '../core/Constants';
 import type { Line } from './catalog/Story';
 import { saveStore } from './SaveStore';
 import { ASIDES, MEMORIES, type Memory } from './catalog/Memories';
@@ -26,6 +27,11 @@ export function readMemories(): void {
 
 /** Play found fragments in catalogue order. Attach each conversation once, after its last clue. */
 export function memoryLines(id: string): Line[] {
+  if (id === 'radio') {
+    // Older saves can recover transmissions they passed before the radio was voiced.
+    const { bestDepth } = saveStore.data;
+    return ZONE_LORE.filter((_, i) => bestDepth >= ZONES[i].min).map(([, , text, who]) => [who, text]);
+  }
   const lines: Line[] = [];
   const told = saveStore.data.story.told;
   for (const m of memoriesFound()) {

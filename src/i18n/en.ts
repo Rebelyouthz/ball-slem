@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Spela radiologgen": "Play radio log",
+  "Borrväktaren vill prata. Akta tänderna.": "The Drill Warden wants a word. Mind the teeth.",
+  "Kryomatriarken har spunnit en vagga åt dig. Försök se tacksam ut.": "The Cryo Matriarch has spun you a cradle. Try to look grateful.",
+  "Möt Alkemistkolossen. Du är lösningsmedlet.": "Meet the Alchemist Colossus. You’re the solvent.",
+  "Vulkansmeden tar beställningar. Hur vill du vara stekt?": "The Volcano Smith is taking orders. How would you like yourself done?",
+  "Prismaserafen har övat på din spegelbild.": "The Prism Seraph has been practising on your reflection.",
   "Spela alla hittade minnen": "Play all recovered memories",
   "Spela minne": "Play memory",
   "Spela upp": "Play",
@@ -622,7 +628,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Kulsnurr 360': 'Bullet spin 360',
   'Kulstorm 720': 'Bullet storm 720',
   'Jag är själva schaktet, Vex. Kom ner.': 'I am the shaft itself, Vex. Come down.',
-  '{0} väntar på golvet där nere.': '{0} is waiting on the floor down there.',
   'Snyggt, Vex! Vid nästa utpost väntar en relik till.': 'Nice one, Vex! Another relic is waiting at the next outpost.',
   'Krossad av berget': 'Crushed by the mountain',
   'Spetsad av sin egen is': 'Speared by its own ice',

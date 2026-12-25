@@ -148,3 +148,7 @@ The nine English letters now have 54 recordings, including the initial messages,
 ## The recovered tape
 
 Archive → Memories plays individual fragments or the complete collection in story order. Vex narrates 14 recovered memories. The seven conversations are attached to the relevant clues only after they happen at home. Auto playback gives Kaelen a moment of silence before he answers. The 40 new English takes also cover the twelve side-room routes, Nova's film shoots, deliveries, first encounters and returning saves.
+
+## Field radio
+
+The ten zone transmissions, eight Gripper chase calls, six individual boss entrances and two outpost messages have new English performances. Archive → Memories → Play radio log uses best depth, including on returning saves. The HUD uses the sender's color and a small playback line driven by the audio clock. The first transmission waits for the loose eye scene and leaves space for coaching.

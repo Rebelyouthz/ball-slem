@@ -299,6 +299,9 @@ export class CodexScreen extends Screen {
     return `
       ${this.recordings()}
       ${heading(art('st_memory'), tr`${found} av ${MEMORIES.length} minnen`, tr`Jaga Gripen i schaktet. Tre träffar, så släpper den ett.`)}
+      ${lang === 'en' ? `<button type="button" class="btn memory__play" data-act="memory" data-nav="memory-radio" data-arg="radio">
+        ${icon('sound')} ${tr`Spela radiologgen`} · ${memoryLines('radio').length}/${ZONES.length}
+      </button>` : ''}
       ${lang === 'en' && found > 1 ? `<button type="button" class="btn memory__play" data-act="memory" data-nav="memory-all" data-arg="all">
         ${icon('play')} ${tr`Spela alla hittade minnen`}
       </button>` : ''}

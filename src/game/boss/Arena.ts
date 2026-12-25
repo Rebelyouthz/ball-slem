@@ -5,7 +5,7 @@ import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
-import { BOSS_ROSTER, Platform, PlatformType } from '../../world/Entities';
+import { Platform, PlatformType } from '../../world/Entities';
 import { PLATFORM_CLEARANCE } from '../../world/PlatformLayout';
 import { clearWorldBelow } from '../dive/Checkpoints';
 import { breakRooms } from '../rooms/Rooms';
@@ -13,6 +13,15 @@ import type { GameSimulation } from '../GameSimulation';
 import { ArenaDevice, makeDevices, updateDevices } from './Devices';
 import { enterBoss, summonBoss } from './Fight';
 import { Strike, clearStrikes, makeStrikes, updateStrikes } from './Strikes';
+
+export const arenaCalls = [
+  tr`Borrväktaren vill prata. Akta tänderna.`,
+  tr`Kryomatriarken har spunnit en vagga åt dig. Försök se tacksam ut.`,
+  tr`Möt Alkemistkolossen. Du är lösningsmedlet.`,
+  tr`Vulkansmeden tar beställningar. Hur vill du vara stekt?`,
+  tr`Prismaserafen har övat på din spegelbild.`,
+  tr`Jag är själva schaktet, Vex. Kom ner.`,
+] as const;
 
 /**
  * Where a boss is fought: a floor over the whole width of the shaft, with springs, ledges and machinery
@@ -97,13 +106,12 @@ export function openArena(sim: GameSimulation, tier: number, scale = 1, endless 
   sim.platforms.push(floor, ...ledges);
   sim.arena = a;
 
-  sfx.playVoiceComms('overseer');
   cam.addTrauma(0.35);
   input.rumble(0.5, 0.3, 260);
   bus.emit('comms:show', {
-    speaker: 'Overseer-9',
+    who: 'overseer', speaker: 'Overseer-9',
     avatar: 'AI',
-    text: tier === 5 ? tr`Jag är själva schaktet, Vex. Kom ner.` : tr`${BOSS_ROSTER[tier].name} väntar på golvet där nere.`,
+    text: arenaCalls[tier],
     dur: 3.6,
     tone: 'overseer',
   });

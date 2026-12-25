@@ -42,7 +42,7 @@ export function enterZones(sim: GameSimulation): void {
         fx.spawnText(W / 2, 155, ZONES[i].name, ZONES[i].accent, 23);
         const lore = ZONE_LORE[i];
         if (lore) {
-          bus.emit('comms:show', { speaker: lore[0], avatar: lore[1], text: lore[2], dur: 6.2, tone: lore[3] });
+          bus.emit('comms:show', { who: lore[3], speaker: lore[0], avatar: lore[1], text: lore[2], dur: 6.2, tone: lore[3] });
         }
         bus.emit('zone:entered', { index: i, name: ZONES[i].name, accent: ZONES[i].accent });
       }
