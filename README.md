@@ -283,3 +283,7 @@ Choose the jar in **The Window** and finish teaching it to jump. Jump near the l
 ### Reunions
 
 On a regular dive, look for a little ghost above the gold you left behind. Collect the lump to recover the gold and earn a profile point the first time you bring back each of the six faces. **Last Looks** shows your tally and the depth of any waiting gold. A smaller loss leaves the bigger stash and its original face in place.
+
+### Wake Crasher
+
+Dash through your lost gold to break nearby enemy shots and deal twice your stomp damage around the lump. Blink works too. Walking over it still returns your gold and health. You can track **Wake Crasher** in the stunt list.

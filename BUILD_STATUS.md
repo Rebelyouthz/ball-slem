@@ -454,3 +454,7 @@ The Rim remembers all six final expressions. The specimen watches Vex, hops in i
 ## Reunions
 
 Gold from a final hit remembers its own Last Look and plays a miniature scene above the ledge. Each distinct recovered face earns a permanent merit. Tested saving, resuming, repeated pickups, daily isolation, older unmarked lumps, preservation of a larger stash and the album on four viewport sizes. The recovery text now reports actual healing.
+
+## Wake Crasher
+
+A dash through lost gold releases a blast with a radius of 175 game units. Tested path crossings, blink, rope reels, near misses, subsequent pickups, friendly fire, dummies and the stunt goal. A staged encounter with two enemies and two incoming shots produced two kills and one recovery. Movement and input settings are unchanged.

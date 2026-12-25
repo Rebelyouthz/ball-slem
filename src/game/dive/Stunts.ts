@@ -27,6 +27,7 @@ export const stunts = [
   { id: 'twins', name: tr`Delad grav`, goal: tr`Efterskalv · Träffa två fiender med samma andra våg.`, color: '#ffac64', mood: 'evil' },
   { id: 'boiler', name: tr`Het gunga`, goal: tr`Tryckkokare · Skjut ett laddat skott i luften medan linan sitter fast.`, color: '#f5aeff', mood: 'cocky' },
   { id: 'second', name: tr`Andra utlåtandet`, goal: tr`Nödhud · Parera ett skott inom fem sekunder efter att huden spruckit.`, color: '#ffa6c8', mood: 'phew' },
+  { id: 'wake', name: tr`Gravfrid störd`, goal: tr`Dasha genom din gamla klump. Smällen gör dubbel stampskada och löser upp skott i närheten.`, color:'#ffce73', mood:'evil' },
   { id: 'group', name: tr`Grupprabatt`, goal: tr`Skrotmagnet + Gravsten · Stampa med 8 skrot och träffa tre olika fiender med samma hjul.`, color: '#ffc673', mood: 'weary' },
 ] as const;
 export type Stunt = typeof stunts[number]['id'];
@@ -38,7 +39,7 @@ export function stuntCard(id?: Stunt) {
 }
 
 const stuntItems: Partial<Record<Stunt,string>> = {
-  rites:'wet_eulogy', sitter:'wet_mitosis', late:'rel_chrono_re', train:'pr_lantern', grin:'wet_chatter',
+  wake:'st_remains', rites:'wet_eulogy', sitter:'wet_mitosis', late:'rel_chrono_re', train:'pr_lantern', grin:'wet_chatter',
 };
 
 export function stuntArt(id:Stunt) {

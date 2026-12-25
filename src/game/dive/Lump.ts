@@ -1,3 +1,7 @@
+import { reflectable } from '../Parry';
+import { awardStunt, eligible } from './Stunts';
+import { killEnemy } from './Enemies';
+import { softness } from './Ammo';
 import { lookEntry, type LookId } from '../../rpg/LastLooks';
 import { saveStore } from '../../rpg/SaveStore';
 import { post } from './Letters';
@@ -23,6 +27,8 @@ export interface LumpHere {
   /** Metres where it should lie. */
   at: number;
   face?: LookId;
+  /** Only a real dash arms a wake. Reeling the rope also uses dashTimer. */
+  dashing?: boolean;
   gold: number;
   /** On its ledge, once that has been built. */
   prop: WorldProp | null;
@@ -85,7 +91,7 @@ export function placeLump(sim: GameSimulation): void {
 }
 
 /** Two of the same kind become one again. */
-export function takeLump(sim: GameSimulation, pr: WorldProp): void {
+export function takeLump(sim: GameSimulation, pr: WorldProp, wake=false): void {
   if (pr.broken || sim.isDailyRun || sim.race || sim.lump?.prop!==pr) return;
   pr.broken = true;
   sim.lump = null;
@@ -99,17 +105,18 @@ export function takeLump(sim: GameSimulation, pr: WorldProp): void {
   if(face) {
     const first=recovered(face.id)===1;
     fx.spawnShockwave(pr.x,pr.y-26,face.tint,90);
-    fx.spawnText(pr.x,pr.y-76,first ? tr`${face.title} · +1 profilpoäng` : face.title,face.tint,21);
+    fx.spawnText(pr.x,pr.y-76,first ? tr`${face.title} · +1 profilpoäng` : face.title,face.tint,16);
     sfx.react(face.mood,pr.x);
   }
   p.invulnTimer = Math.max(p.invulnTimer, 0.6);
-  feel(sim, 'yum', 1.3);
+  if(wake) crashWake(sim,pr,face?.tint??'#ffcf61');
+  feel(sim, wake?'evil':'yum', 1.3);
   impulseSquish(sim, 1.35, 0.72);
   burstRing(pr.x, pr.y, 16, 300);
   for (let i = 0; i < 14; i++) slime.spawn(pr.x, pr.y, (p.x - pr.x) * 3 + (Math.random() - 0.5) * 320, -120 - Math.random() * 260, 2.4 + Math.random() * 2.6);
   fx.spawnParticles(pr.x, pr.y, 26, '#ffd75e', 300, 4, 420, false, -Math.PI / 2, 2.4, true);
   fx.spawnShockwave(pr.x, pr.y, '#2ef79f', 150);
-  fx.spawnText(pr.x, pr.y - 40, hp===0 ? tr`Hel igen · +${gold} guld` : tr`Hel igen: +${gold} guld, +${hp} HP`, '#ffe28a', 20);
+  fx.spawnText(pr.x, pr.y - 40, hp===0 ? tr`Hel igen · +${gold} guld` : tr`Hel igen: +${gold} guld, +${hp} HP`, '#ffe28a', 17);
   cam.kickZoom(1.07);
   cam.addTrauma(0.25);
   sim.freeze(0.05);
@@ -117,4 +124,43 @@ export function takeLump(sim: GameSimulation, pr: WorldProp): void {
   sfx.playSquish(0.8, 0.5, pr.x);
   sfx.playDopamineReward('epic');
   bus.emit('hud:dirty', undefined);
+}
+
+/** Sweep in screen space after camera travel and before enemy contact, including instant blinks. */
+export function sweepLump(sim:GameSimulation,x:number,y:number) {
+  const l=sim.lump, p=sim.player;
+  if(!l?.dashing) return;
+  l.dashing=p.dashTimer>0;
+  const pr=l.prop;
+  if(!pr || pr.broken || pr.plat?.broken || !eligible(sim) || sim.side || sim.mode!=='playing')return;
+  const dx=p.x-x,dy=p.y-y;
+  const at=Math.max(0,Math.min(1,((pr.x-x)*dx+(pr.y-y)*dy)/(dx*dx+dy*dy || 1)));
+  if(Math.hypot(pr.x-x-at*dx,pr.y-y-at*dy)<p.r+30) takeLump(sim,pr,true);
+}
+
+function crashWake(sim:GameSimulation,{x,y}:WorldProp,tint:string) {
+  const radius=175;
+  awardStunt(sim,'wake',x,y);
+  const power=sim.stats.stompDmg*2;
+  for(let i=sim.projectiles.length-1;i>=0;i--) {
+    const shot=sim.projectiles[i];
+    if(!reflectable(shot,x,y,radius))continue;
+    sim.projectiles.splice(i,1);
+    fx.spawnParticles(shot.x,shot.y,5,tint,127,3,200);
+  }
+  for(const e of sim.enemies) {
+    if(e.dead || e.isHoloDummy || e.type==='gripen' || Math.hypot(e.x-x,e.y-y)>radius+e.r) continue;
+    e.hp-=power*softness(e);
+    e.hurtTimer=.2;
+    sim.beams.push({x1:x,y1:y,x2:e.x,y2:e.y,color:tint,life:.14,maxLife:.14});
+    fx.spawnParticles(e.x,e.y,12,tint,235,4,270,true,Math.atan2(e.y-y,e.x-x),1.6);
+    if(e.hp<=0)killEnemy(sim,e,false);
+  }
+  fx.spawnShockwave(x,y,tint,radius,.25);
+  fx.spawnSlash(x,y,'#fff2bd',radius*.9);
+  for(let n=0;n<12;n++){
+    const a=2*Math.PI*n/12;
+    slime.spawn(x,y,Math.cos(a)*480,Math.sin(a)*480,5+n%3);
+  }
+  sfx.playExplosion(x,false);
 }

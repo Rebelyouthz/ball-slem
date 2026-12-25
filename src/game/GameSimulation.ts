@@ -55,7 +55,7 @@ import { updatePlayer } from './dive/Player';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
 import { evaluateActiveContracts } from './dive/Rewards';
-import { Ending, LumpHere, lumpAhead } from './dive/Lump';
+import { Ending, LumpHere, lumpAhead, sweepLump } from './dive/Lump';
 import { bringNova } from './dive/Rewards';
 import { resetSlime, spill, updateSlime } from './dive/Slime';
 import { scrollWorld } from './dive/Scroll';
@@ -621,7 +621,9 @@ export class GameSimulation {
     if (this.mutations.snaps.length) updateSnaps(this, dt);
     if (this.mutations.sharks.length) updateSharks(this, wDt);
     if (this.mutations.pearls.length) updatePearls(this, wDt);
+    const startX=p.x, startY=p.y;
     updatePlayer(this, dt, stats);
+    if(this.lump?.dashing) sweepLump(this,startX,startY);
     if (this.looseEye) this.updateEye(dt);
     updateTunnel(this, dt);
     updateGripen(this, dt, wDt);

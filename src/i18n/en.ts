@@ -1,5 +1,8 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Gravfrid störd": "Wake Crasher",
+  "Dasha genom din gamla klump. Smällen gör dubbel stampskada och löser upp skott i närheten.": "Dash through your old lump. The blast deals double stomp damage and dissolves nearby enemy shots.",
+  "Dasha genom klumpen för att spränga den.": "Dash through it to set off a blast.",
   "Återföreningar": "Reunions",
   "Hämta ditt guld i schaktet. Första gången med varje min ger en profilpoäng.": "Recover your gold in the shaft. Each different face you bring back earns one profile point.",
   "{0} · +1 profilpoäng": "{0} · +1 profile point",

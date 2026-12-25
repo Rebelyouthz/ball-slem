@@ -111,7 +111,7 @@ export class ReportScreen extends Screen {
     const end = kind === 'pause' ? null : sim.ending;
     if (end?.grew) notes.push(`${art('gw_core')}<span><b>${tr`Något växer i tanken.`}</b> ${tr`Välj vad du behåller.`}</span>`);
     else if (end?.short) notes.push(`${art('gw_core')}<span><b>${tr`${num(end.short)} m till`}</b> ${tr`hade räckt för att tanken skulle växa.`}</span>`);
-    if (end?.left) notes.push(`${art('st_remains')}<span><b>${tr`${num(end.left)} guld`}</b> ${tr`ligger kvar i klumpen på ${num(saveStore.data.remains?.depth ?? depth)} m. Hämta det nästa gång.`}</span>`);
+    if (end?.left) notes.push(`${art('st_remains')}<span><b>${tr`${num(end.left)} guld`}</b> ${tr`ligger kvar i klumpen på ${num(saveStore.data.remains?.depth ?? depth)} m. Hämta det nästa gång.`} ${tr`Dasha genom klumpen för att spränga den.`}</span>`);
     if (kind !== 'pause' && talkWaiting()) notes.push(`${art('npc_kaelen')}<span><b>${tr`Någon hemma`}</b> ${tr`har något att berätta.`}</span>`);
     else if (kind !== 'pause' && BUILDINGS.some((b) => buildingOffer(b.id).price && buildingOffer(b.id).affordable)) notes.push(`${art('tab_base')}<span>${tr`Guldet räcker till att`} <b>${tr`bygga hemma i Randen`}</b>.</span>`);
     if (kind !== 'pause' && waiting) notes.push(`${art('chest_gold')}<span><b>${waiting} ${waiting === 1 ? tr`belöning` : tr`belöningar`}</b> ${tr`väntar vid anslagstavlan.`}</span>`);

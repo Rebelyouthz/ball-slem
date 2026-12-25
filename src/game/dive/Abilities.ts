@@ -150,6 +150,7 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     dx = p.facing;
     dy = 0;
   }
+  if(sim.lump?.prop && !sim.side) sim.lump.dashing=true;
   sim.chains.dash(sim);
   if (rpg.hasSkill('k11')) {
     sim.mutations.lootUntil = sim.time + .7;
