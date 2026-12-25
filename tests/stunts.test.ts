@@ -1,3 +1,7 @@
+import { vi } from "vitest";
+import { swing } from "../src/game/dive/Rope";
+import { input } from "../src/input/InputManager";
+import type { Enemy } from "../src/world/Entities";
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach, expect, it } from 'vitest';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -98,4 +102,55 @@ it('leaves the record book alone in daily, practice and competitive runs', () =>
   hit({});
   expect(saveStore.data.stunts).toBeUndefined();
   expect(saveStore.data.bestHeadRun).toBeUndefined();
+});
+
+it.each([1,-1])('registers a Yo-yo off an actual swing in direction %i', dir => {
+  const p = sim.player;
+  const e = { x: 290, y: 536, r: 16 } as Enemy;
+  sim.enemies = [e];
+  Object.assign(p,{x:290-dir*24,y:438,vx:dir*410,vy:0,grappleX:290,grappleY:258,
+    lineLength:180,lineTarget:180,grappleActive:true,grappleTimer:3,onGround:false});
+  sim.tricks.flight.yoyo.clear(p.x);
+  const held = vi.spyOn(input,'isHeld').mockImplementation(a=>a==='grapple');
+  try {
+    for(let i=0;i<100 && p.grappleActive;i++){
+      if (p.swingDir===-dir) held.mockReturnValue(false);
+      swing(sim,1/120,sim.stats,0);
+      p.x+=p.vx/120;
+      p.y+=p.vy/120;
+      sim.time+=1/120;
+    }
+    expect(p.grappleActive).toBe(false);
+    expect(p.mood).toBe('scared');
+    expect((p.x-e.x)*dir).toBeGreaterThan(32);
+    p.x=e.x;
+    sim.time+=.6;
+    headBounce(sim,sim.stats,{target:e,x:e.x,y:e.y,r:e.r,spring:1});
+    expect(p.mood).toBe('smug');
+    expect(saveStore.data.stunts?.yoyo).toBe(1);
+    expect(hit(e)?.badge).toBeUndefined();
+  } finally { held.mockRestore(); }
+});
+
+it('cancels a Yo-yo on a late release, wrong head, short return, hit, landing or another line', () => {
+  const yo=sim.tricks.flight.yoyo;
+  const e={x:200,y:480,r:18} as Enemy;
+  const setup=()=>{
+    yo.clear(185);
+    yo.sweep(205,400,[e],0);
+    expect(yo.atTurn(245,450,.1)).toBeNull();
+    expect(yo.atTurn(310,70,.3)).toBe(e);
+    expect(yo.atTurn(310,0,.32)).toBeNull();
+  };
+  setup();
+  expect(yo.letGo(310,.56)).toBe(false);
+  for(const cancel of [()=>hit({}),()=>sim.tricks.hurt(),()=>sim.tricks.endFlight(),()=>yo.clear(245),()=>yo.bounce(e,304,.6)]) {
+    setup();
+    expect(yo.letGo(310,.44)).toBe(true);
+    cancel();
+    expect(yo.bounce(e,205,.85)).toBe(false);
+  }
+  setup();
+  yo.letGo(310,.44);
+  expect(yo.bounce(e,205,2)).toBe(false);
 });

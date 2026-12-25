@@ -18,7 +18,7 @@ In English, the villagers also speak during side conversations. In **Quests**, u
 
 ## Try a stunt
 
-Bounce on three different heads without touching the ground for **Hat trick**. Watch Vex's cheeks on the second bounce. **The Archive → Tricks** lists six stunts for regular dives and your best head streak. Each first completion earns one profile point.
+Bounce on three different heads without touching the ground for **Hat trick**. Watch Vex's cheeks on the second bounce. **The Archive → Tricks** lists seven stunts for regular dives and your best head streak. Each first completion earns one profile point. For **Yo-yo**, swing over an enemy, let go at the gold ring near the turn and steer back onto that same head.
 
 English is the default for new players. Use `?lang=en` or `?lang=sv` to set the language of an existing profile. The game saves locally in the browser. Weekly Depth Rush rankings use a separate service. Training runs stay local.
 

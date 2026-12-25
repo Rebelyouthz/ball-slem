@@ -132,6 +132,10 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
     diveGoal(sim, 'hats');
     fx.spawnText(head.x, head.y + head.r + 10, tr`Pall`, '#ffe1a0', 13);
   }
+  if (flight?.badge?.id === 'yoyo') {
+    feel(sim, 'smug', .82);
+    fx.spawnParticles(head.x, top, 12, flight.badge.color, 210, 3, 0, false, -Math.PI / 2, 1.4, true);
+  }
   const name = move ? move.trick.name : g.name;
   const said = flight?.badge?.name ?? (row === 3 ? tr`Hattprovning` : row === 6 ? tr`Massgrav` : grade === 3 ? tr`Klockren ${name}` : name);
   fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, flight?.badge?.color ?? g.color, 15 + grade * 2 + Math.min(4, row * 0.5));

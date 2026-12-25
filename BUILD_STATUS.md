@@ -174,3 +174,7 @@ The regular pause and results screens show the next permanent depth reward and i
 ## More mutations with variable rarity
 
 Nine cards can now roll a variant. Reinforced membrane heals 5–10 HP per new 100 m mark. Air acrobat allows a late jump for 200–260 ms, Headhunter gives 10–18 plasma per bounce, Acid skin blocks 68–80% of hazard damage and Crystal magnet guarantees 250–350 px of reach. The last four start at Uncommon. Higher grades use the remaining relative weights. A redraw changes the selection without a second rarity roll. The first hand always includes a movement, weapon or health change you can feel immediately.
+
+## Yo-yo
+
+Swing above a real enemy. When the gold ring pulses at the turn, let go and steer onto that same head. Vex panics first, then looks smug. A fresh cast, damage, landing or another target clears the attempt. The Archive records each success in regular dives. No targeting assistance or extra damage.

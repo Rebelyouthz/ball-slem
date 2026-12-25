@@ -6,6 +6,7 @@ import type { GameSimulation } from '../GameSimulation';
 export const stunts = [
   { id: 'hats', name: tr`Tre i rad`, goal: tr`Studsa på tre olika huvuden utan markkontakt.`, color: '#55f4bd', mood: 'cheeky' },
   { id: 'wall', name: tr`Vägglus`, goal: tr`Sparka från väggen och landa på ett huvud.`, color: '#7fdcff', mood: 'menace' },
+  { id: 'yoyo', name: tr`Jojo`, goal: tr`Svinga över ett huvud, släpp när guldringen syns och studsa tillbaka på samma huvud.`, color: '#ffde78', mood: 'smug' },
   { id: 'hook', name: tr`Tandtråd`, goal: tr`Kroka en fiende och studsa på just den.`, color: '#c4f963', mood: 'puffed' },
   { id: 'shave', name: tr`Gratis frisyr`, goal: tr`Dasha nedåt inom en kroppslängd från sågtaket.`, color: '#ffac79', mood: 'wince' },
   { id: 'blade', name: tr`Returporto`, goal: tr`Volt-9 + Krokben + Orbitala sågar. Träffa på återvägen efter ett perfekt linsläpp.`, color: '#d3a7ff', mood: 'smug' },
@@ -45,6 +46,7 @@ export function stompStunts(sim: GameSimulation, target: object, x: number, y: n
   if (air.wall) badge = awardStunt(sim, 'wall', x, y);
   if (air.pulse) badge = awardStunt(sim, 'pulse', x, y);
   if (fresh && count === 3) badge = awardStunt(sim, 'hats', x, y);
+  if (air.yoyo.bounce(target, sim.player.x, sim.time)) badge = awardStunt(sim, 'yoyo', x, y);
   air.wall = air.pulse = false;
   air.hooked = null;
   return { count, fresh, badge };

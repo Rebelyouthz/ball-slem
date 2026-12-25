@@ -1,3 +1,4 @@
+import { eligible } from './Stunts';
 import { catchable, startHaul } from '../side/Freight';
 import { diveGoal, post } from './Letters';
 import { grown } from '../../rpg/Growth';
@@ -84,6 +85,7 @@ function hookOn(sim: GameSimulation): boolean {
   }
   if (!best) return false;
   payTricks(sim);
+  sim.tricks.flight.yoyo.clear();
   p.hooked = best;
   sim.tricks.flight.hooked = best;
   sim.tricks.flight.hookUntil = sim.time + HOOK.seconds + .12;
@@ -157,6 +159,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
     fx.spawnShockwave(p.x, p.y, '#c8f04f', 70, 0.24);
   }
   sim.gear.wind=0;
+  sim.tricks.flight.yoyo.clear(p.x);
   p.grappleActive = true;
   if (sim.tricks.flight.escaped) {
     sim.tricks.flight.escaped = false;
@@ -196,6 +199,15 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
   const way = speed > 40 ? Math.sign(along) : 0;
   const below = p.y > p.grappleY;
   const out = Math.abs(p.x - p.grappleX) > Math.abs(p.y - p.grappleY) * 0.5;
+  const yo = sim.tricks.flight.yoyo;
+  if (below && !p.onGround && eligible(sim)) {
+    yo.sweep(p.x, p.y, sim.enemies, sim.time);
+    const head = out && yo.atTurn(p.x, along, sim.time);
+    if (head) {
+      fx.spawnShockwave(head.x, head.y - head.r, '#ffde78', 46, .26);
+      input.rumble(.08, .2, 45);
+    }
+  } else yo.clear();
   // Turning around far out on the arc is time for a twirl.
   if (way && p.swingDir && way !== p.swingDir) {
     p.swept = 0;
@@ -225,7 +237,10 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
   const jump = p.jumpBuffer > 0;
   const landed = p.onGround && age > 0.3;
   if (!jump && !landed && !pl?.broken && input.isHeld('grapple') && p.grappleTimer > 0 && p.grappleY > roofOf(sim) + 14) return;
+  const manual = jump || !input.isHeld('grapple');
+  if (!manual || pl?.broken || p.grappleTimer <= 0 || p.grappleY <= roofOf(sim) + 14) yo.clear();
   fling(sim, stats, age);
+  if (yo.letGo(p.x, sim.time)) feel(sim, 'scared', .54);
 }
 
 /** Off the line and into the air. */
