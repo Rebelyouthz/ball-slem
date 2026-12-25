@@ -5,6 +5,8 @@ export const pairs = [
     effect: tr`Efter en perfekt stamp kastar andra vågen tre syradroppar. Pölarna ligger kvar i två sekunder. Varje fiende kan ta 30 % stampskada en gång per våg.` },
   { id: 'shark', cards: ['k12','b12'], name: tr`Lånehajen`, color: '#62efff',
     effect: tr`Dra in byte med linan. Ladda med tre olika trick. Nästa laddade skott släpper en slemhaj som söker upp en fiende och biter för 75 % vapenskada.` },
+  { id: 'stitch', cards: ['v10','v12'], name: tr`Hjärtstygn`, color: '#ff92c1',
+    effect: tr`Parera ett skott inom fem sekunder efter att Nödhud räddat dig. Det lagade hjärtat tar nästa träff utom sågar, fall och inre skador.` },
 ] as const;
 export type PairId = typeof pairs[number]['id'];
 export type PairHits = Partial<Record<PairId,number>>;

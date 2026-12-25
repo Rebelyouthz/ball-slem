@@ -673,3 +673,6 @@
 .pair-book article p,.pair-book article button { grid-column: 1/-1 }
 .pair-book article p { color: var(--text-2); margin: 0 }
 .pair-book article button[aria-pressed=true] { color: var(--ink) }
+.is-upright .pair-book article { padding: .6rem; gap: .38rem; margin-top: .55rem }
+.is-upright .pair-book article p { line-height: 1.28; font-size: .97rem }
+.is-upright .pair-book .pair-art { height: 4.35rem }

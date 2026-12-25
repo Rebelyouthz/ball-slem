@@ -334,3 +334,7 @@ The Archive can track both halves of a combination. Regular dives record a disco
 ## Loan Shark
 
 Reeled loot banks one bait for Pressure Cooker. The shark launches with a charged shot, turns toward a target and can retarget if it dies. Lethal hits use the bite finisher. Unspent bait survives a checkpoint. Only first contact earns profile credit and triggers the discovery toast for either pair. Tests cover protected targets, spending, reloading, expiry, turning and changing rooms. Verified both Archive entries and draft markers in portrait and landscape.
+
+## Heart Stitch
+
+A countdown beside Vex shows the parry window. The two halves close and pick up three stitches on a successful reflection. The shield absorbs one ordinary hit, after scrap and mirror protection. Pause and the dive report show the current state. Tests cover late, empty and multiple reflections, the damage exclusions, the saved time window and carrying an intact shield through a checkpoint. The three pairs fit together in the 393 × 852 phone layout.

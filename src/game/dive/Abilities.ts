@@ -1,3 +1,4 @@
+import { mendHeart } from './PairEffects';
 import { refundHP } from '../../rpg/Variants';
 import { PARRY_COST, reflectable } from '../Parry';
 import { awardStunt, cardStunt } from './Stunts';
@@ -121,6 +122,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       sim.freeze(0.07);
       feel(sim, 'cool', 0.9);
       if (sim.time <= sim.mutations.comebackUntil) {
+        mendHeart(sim);
         sim.mutations.comebackUntil = -1;
         cardStunt(sim, 'second', p.x, p.y);
       }

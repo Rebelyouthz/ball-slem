@@ -1,3 +1,5 @@
+import { damagePlayer } from '../src/game/dive/Damage';
+import { parry } from '../src/game/dive/Abilities';
 import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
 import { updateProjectilesAndPickups } from '../src/game/dive/Projectiles';
 import { reelBait, updateSharks } from '../src/game/dive/PairEffects';
@@ -39,7 +41,10 @@ it('tracks both prerequisites regardless of pick order',()=>{
     expect(completesPair(a,new Set())).toBeUndefined();
     expect(completesPair(a,new Set([b]))).toBe(pair);
     expect(completesPair(b,new Set([a]))).toBe(pair);
-    expect(buildPath(pair.cards).length).toBe(4);
+    const route = buildPath(pair.cards);
+    expect(route.map(n=>n.id)).toContain(a);
+    expect(route.map(n=>n.id)).toContain(b);
+    expect(route.length).toBe(pair.id === 'stitch' ? 3 : 4);
   }
 });
 
@@ -193,4 +198,86 @@ it('never carries sharks through doors or earns bait in a daily run',()=>{
   sim.isDailyRun=true;
   reelBait(sim);
   expect(sim.mutations.bait).toBe(false);
+});
+
+function shatter() {
+  rpg.unlockedSkills = new Set(['v1','v10','v12']);
+  sim.player.invulnTimer=0;
+  sim.time=15;
+  rpg.hp=1;
+  damagePlayer(sim,1000,0,{saw:true});
+  expect(sim.mutations.rindUsed).toBe(true);
+}
+function reflect() {
+  const {x,y}=sim.player;
+  rpg.plasma=100;
+  sim.projectiles=[30,50].map(dx=>({x:x+dx,y,vx:-330,vy:0,r:5,dmg:2,color:'#ff0000',life:1,kind:'pellet',fromPlayer:false,bounces:0}));
+  parry(sim,sim.stats);
+}
+
+it('only mends on a real reflection before the timer expires and consumes the shield once',()=>{
+  shatter();
+  sim.projectiles=[];
+  rpg.plasma=100;
+  parry(sim,sim.stats);
+  expect(sim.mutations.stitched).toBe(false);
+  sim.time+=4.99;
+  reflect();
+  expect(sim.mutations.stitched).toBe(true);
+  expect(sim.mutations.pairHits.stitch).toBe(1);
+  const before=rpg.hp;
+  sim.player.invulnTimer=0;
+  damagePlayer(sim,5);
+  expect(rpg.hp).toBe(before);
+  expect(sim.mutations.stitched).toBe(false);
+  sim.player.invulnTimer=0;
+  damagePlayer(sim,5);
+  expect(rpg.hp).toBeLessThan(before);
+  reflect();
+  expect(sim.mutations.stitched).toBe(false);
+});
+
+it.each([{saw:true},{inner:true},{fall:true}])('leaves the heart alone for %o', kind=>{
+  shatter();
+  reflect();
+  const before=rpg.hp;
+  sim.player.invulnTimer=0;
+  damagePlayer(sim,4,0,kind);
+  expect(rpg.hp).toBeLessThan(before);
+  expect(sim.mutations.stitched).toBe(true);
+});
+
+it('preserves the unexpired window and later the mended heart at a checkpoint',()=>{
+  shatter();
+  sim.time+=3;
+  sim.depth=240;
+  saveCheckpointSuspend(sim);
+  expect(resumeSuspendedRun(sim)).toBe(true);
+  expect(sim.mutations.comebackUntil-sim.time).toBeCloseTo(2);
+  sim.checkpointPhase='none';
+  sim.mode='playing';
+  reflect();
+  expect(sim.mutations.stitched).toBe(true);
+  saveCheckpointSuspend(sim);
+  expect(resumeSuspendedRun(sim)).toBe(true);
+  expect(sim.mutations.stitched).toBe(true);
+  expect(sim.mutations.comebackUntil).toBe(-1);
+  sim.startRun('next');
+  expect(sim.mutations.stitched).toBe(false);
+});
+
+it('does not mend on late reflections, daily dives or with a missing partner',()=>{
+  shatter();
+  sim.time+=5.01;
+  reflect();
+  expect(sim.mutations.stitched).toBe(false);
+  sim.mutations.comebackUntil=sim.time+1;
+  sim.isDailyRun=true;
+  reflect();
+  expect(sim.mutations.stitched).toBe(false);
+  sim.isDailyRun=false;
+  sim.mutations.comebackUntil=sim.time+1;
+  rpg.unlockedSkills.delete('v10');
+  reflect();
+  expect(sim.mutations.stitched).toBe(false);
 });

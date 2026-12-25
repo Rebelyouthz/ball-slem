@@ -133,7 +133,7 @@ export class ReportScreen extends Screen {
         ${sim.isDailyRun ? '' : this.stuntReport()}
         ${sim.isDailyRun ? '' : this.ahead()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
-        ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race)}
+        ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race, sim.time)}
         ${sim.isDailyRun ? '' : buildTracker(rpg.unlockedSkills, rpg.unlockedSkills)}
         <footer class="report__foot">${this.buttons()}</footer>
       </div>

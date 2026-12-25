@@ -70,6 +70,17 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     return false;
   }
 
+  if (sim.mutations.stitched && !kind.inner && !kind.saw && !kind.fall && rawAmount > 0) {
+    sim.mutations.stitched = false;
+    p.invulnTimer = SAFE;
+    sfx.playCrystalBreak(p.x);
+    fx.spawnShockwave(p.x,p.y,'#ffbdda',92,.23);
+    fx.spawnParticles(p.x,p.y,14,'#ff6587',175,4,270,true);
+    fx.spawnText(p.x,p.y-47,tr`Hjärtat tog smällen`,'#ffa5ca',17);
+    feel(sim,'phew',.78);
+    return false;
+  }
+
   if (rpg.hasSkill('k7')) p.dashCdTimer = 0;
   sim.lastHurt = kind.by ?? sim.lastHurt;
   const before = rpg.hp;
@@ -128,6 +139,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       if (sim.side) sim.side.grace = 1.8;
       if (above) sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.4);
       fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
+      if (!rind) sim.mutations.comebackUntil = -1;
       if (rind) {
         sim.mutations.comebackUntil = sim.time + 5;
         sim.mutations.shards = { x: p.x + (sim.side?.gone ?? 0), y: p.y + sim.travel, at: sim.time };

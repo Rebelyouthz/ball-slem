@@ -188,7 +188,8 @@ Choose one under **The Archive → Tricks → Card stunts**. A diamond ◆ marks
 
 ### Card pairs
 
-Open **The Archive → Trophies → Card pairs** to track a pair and its prerequisites. Look for its name on the second card at level-up. Your first hit with each pair earns a profile point. Pause or check the dive report for hit counts. Pairs are exclusive to regular dives.
+Open **The Archive → Trophies → Card pairs** to track a pair and its prerequisites. Look for its name on the second card at level-up. Your first hit or repair with each pair earns a profile point. Pause or check the dive report for hit counts. Pairs are exclusive to regular dives.
 
 - **Acid Rain** — Combine Acid skin with Aftershock. A perfect stomp sprays three corrosive drops when the delayed pulse goes off. Catch enemies in midair or leave bubbling puddles on ledges for two seconds. Each wave deals 30% stomp damage at most once per enemy through its acid.
 - **Loan Shark** — Combine Tentacle Tax with Pressure Cooker. Reel in an item to bait the shark. It swims beside Vex and grows when the three-trick charge is ready. Fire a charged shot to send it after an enemy for 75% weapon damage. Only one bait can be banked at a time.
+- **Heart Stitch** — Combine Blood Refund with Last Rind. Reflect an enemy shot within five seconds of losing the shell to stitch the heart back together. The heart absorbs the next ordinary hit. Saws, falls and internal damage bypass it. Completing this repair also qualifies for Second Opinion.

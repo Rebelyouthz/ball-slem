@@ -1,4 +1,4 @@
-import { pairs } from '../../rpg/CardPairs';
+import { pairs, type PairId } from '../../rpg/CardPairs';
 import type { Mutations } from '../../game/dive/Mutations';
 import { TRICKS } from '../../game/Tricks';
 import { grade } from '../../rpg/Grade';
@@ -11,7 +11,7 @@ import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { art, mutationArt, tagArt } from '../Art';
 
 /** What Vex has picked up during this dive, as rows of small pictures. */
-export function loadoutStrip(m: Mutations, regular: boolean): string {
+export function loadoutStrip(m: Mutations, regular: boolean, time:number): string {
   const skills = SKILL_NODES.filter((n) => rpg.unlockedSkills.has(n.id));
   const relics = rpg.relics.map((id) => RELIC_CATALOG.find((r) => r.id === id)!).filter(Boolean);
   const sets = TAG_SET_BONUSES.map((t) => ({ ...t, n: rpg.countTag(t.tag) })).filter((t) => t.n > 0);
@@ -19,7 +19,7 @@ export function loadoutStrip(m: Mutations, regular: boolean): string {
   return `<div class="loadout">
     ${skills.length ? `<div><h4>${tr`Mutationer`}</h4><ul>${skills.map((n) => `<li class="mini mini--card" style="--accent:${n.color};${mutationArt(n)}" title="${n.name}"></li>`).join('')}</ul></div>` : ''}
     ${regular ? pairs.filter(p=>p.cards.every(c=>rpg.hasSkill(c))).map(p=>
-      `<div class="pair-result"><b style="color:${p.color}">${p.name} · ${tr`Träffar`} ${m.pairHits[p.id] ?? 0}${p.id === 'shark' ? ' · ' + (m.bait ? tr`Betet är klart` : tr`Dra in ett föremål`) : ''}</b><p>${p.effect}</p></div>`
+      `<div class="pair-result"><b style="color:${p.color}">${p.name} · ${pairStatus(p.id,m,time)}</b><p>${p.effect}</p></div>`
     ).join('') : ''}
     ${skills.length ? `<details class="loadout-details"><summary data-nav="my-cards">${tr`Kortens grader och effekter`}</summary>${skills.map(n=>{
       const g=grade(n.id,rpg.variant(n.id));
@@ -50,4 +50,15 @@ export function cardStatus(id: string, m: Mutations): string {
     }
     default: return '';
   }
+}
+
+function pairStatus(id:PairId, m:Mutations, time:number) {
+  if (id === 'stitch') {
+    if (m.stitched) return tr`Lagningen håller`;
+    if (m.pairHits.stitch) return tr`Lagningen sprack`;
+    if (!m.rindUsed) return tr`Väntar på Nödhud`;
+    return m.comebackUntil>=time ? tr`Väntar på parering`+' · '+Math.ceil(m.comebackUntil-time)+' s' : tr`För sent att laga`;
+  }
+  const hits = tr`Träffar`+' '+(m.pairHits[id] ?? 0);
+  return id === 'shark' ? hits+' · '+(m.bait ? tr`Betet är klart` : tr`Dra in ett föremål`) : hits;
 }

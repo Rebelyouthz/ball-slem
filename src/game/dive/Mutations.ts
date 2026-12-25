@@ -18,6 +18,8 @@ export class Mutations {
   jamZone = -1;
   haul = { landed: 0 };
   comebackUntil = -1;
+  stitched = false;
+  mendAt = -Infinity;
   rindUsed = false;
   shards?: {x:number; y:number; at:number};
   pressure: string[] = [];

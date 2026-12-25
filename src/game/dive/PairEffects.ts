@@ -211,3 +211,17 @@ export function updateSharks(sim:GameSimulation, dt:number) {
     }
   }
 }
+
+/** One mend per Last Rind, even if the parry reflects an entire volley. */
+export function mendHeart(sim:GameSimulation) {
+  const m = sim.mutations;
+  if (!eligible(sim) || !m.rindUsed || sim.time>m.comebackUntil || m.pairHits.stitch ||
+      !rpg.hasSkill('v10') || !rpg.hasSkill('v12')) return;
+  m.stitched = true;
+  m.mendAt = sim.time;
+  m.shards = undefined;
+  const {x,y} = sim.player;
+  credit(sim,'stitch',x,y-45);
+  sfx.playPulse();
+  fx.spawnParticles(x,y,16,'#ff86be',134,3,-95,false,null,Math.PI*2,true);
+}

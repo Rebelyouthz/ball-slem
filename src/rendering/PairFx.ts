@@ -1,6 +1,9 @@
+import { W } from "../core/Constants";
+import { rpg } from '../rpg/Progression';
 import type { GameSimulation } from '../game/GameSimulation';
 
 export function pairFx(c: CanvasRenderingContext2D, sim: GameSimulation) {
+  if (sim.mutations.stitched || (sim.mutations.comebackUntil >= sim.time && !sim.isDailyRun && rpg.hasSkill('v10'))) stitch(c,sim);
   if (sim.mutations.bait || sim.mutations.sharks.length) school(c,sim);
   for (const p of sim.mutations.pearls) {
     c.save();
@@ -141,4 +144,51 @@ function school(c:CanvasRenderingContext2D, sim:GameSimulation) {
     shark(c,s.age,s.angle,!!s.target);
     c.restore();
   }
+}
+
+function stitch(c:CanvasRenderingContext2D, sim:GameSimulation) {
+  const {player:p,time,mutations:m}=sim;
+  const left = Math.max(0,m.comebackUntil-time);
+  const close = m.stitched ? Math.max(0,1-(time-m.mendAt)/.38) : 1;
+  const beat = Math.sin(time*(left && left<1.6 ? 16 : 7));
+  const size = 1+.08*beat+.25*Math.sin(close*Math.PI);
+  c.save();
+  const side = p.x > W/2 ? -1 : 1;
+  c.translate(p.x+side*(p.r+29),p.y-p.r-12-3*beat);
+  if (!m.stitched) {
+    c.fillStyle='#280d21c9';
+    c.beginPath(); c.arc(0,0,20,0,2*Math.PI); c.fill();
+    c.strokeStyle=left<=1.5 ? '#ffdf76' : '#ff81b6';
+    c.lineWidth=3.5;
+    c.lineCap='round';
+    c.beginPath(); c.arc(0,0,19,-Math.PI/2,Math.PI*(.4*left-.5)); c.stroke();
+  }
+  c.scale(size,size);
+  const gel=c.createLinearGradient(0,-12,0,11);
+  gel.addColorStop(0,'#ffbcd5'); gel.addColorStop(.4,'#ff3475'); gel.addColorStop(1,'#ae1844');
+  for(const side of [-1,1]) {
+    c.save();
+    c.translate(side*3*close+(m.stitched ? side*25*close**2 : 0),0);
+    c.rotate(side*close*.21);
+    c.scale(side,1);
+    c.fillStyle=gel;
+    c.strokeStyle='#490c25';c.lineWidth=2.2;
+    c.beginPath();
+    c.moveTo(0,-6);c.bezierCurveTo(8,-18,23,-4,0,12);
+    c.lineTo(1,4);c.lineTo(-1,1);c.lineTo(1,-2);c.closePath();
+    c.stroke(); c.fill();
+    c.fillStyle='#ffedf7';c.beginPath();c.ellipse(6,-6.2,3,1.5,.4,0,Math.PI*2);c.fill();
+    c.restore();
+  }
+  if(m.stitched) {
+    c.lineCap='round';
+    for(let i=0;i<3;i++) {
+      if (close>.5-.16*i) continue;
+      for(const width of [3.7,1.9]) {
+        c.lineWidth=width; c.strokeStyle=width>2 ? '#68102f' : '#ffedb0';
+        c.beginPath(); c.moveTo(-3,-2+4*i);c.lineTo(3,-4+4*i);c.stroke();
+      }
+    }
+  }
+  c.restore();
 }
