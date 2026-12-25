@@ -5,7 +5,7 @@ import { quakeRadius } from '../rpg/Variants';
 import { W } from '../core/Constants';
 import { freeSeconds } from '../rpg/Variants';
 import { rpg } from '../rpg/Progression';
-import { drawSawBlade } from './SlimeGear';
+import { drawMolar } from './Molar';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../game/GameSimulation';
 import { safeTarget } from '../game/dive/Mutations';
@@ -40,7 +40,7 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
   }
   const gear=sim.gear;
   const {blade}=sim.chains;
-  if (blade) drawSawBlade(ctx,blade.x,blade.y,16,t*23,'#63ffc8');
+  if (blade) drawMolar(ctx,blade,t);
   drawDelivery(ctx,sim);
   drawEcho(ctx,sim);
   if (sim.stats.fit.barrel==='mod_hic' || slimeware.equipped.weapon==='wpn_coffin') {

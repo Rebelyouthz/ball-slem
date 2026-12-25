@@ -438,3 +438,7 @@ The sitter gets its own squash, wince, glare and weary expression while the play
 ## Last Rites
 
 Last Will now carries an animated urn, a six-second clock and an audible final-second cue. A hit during that second earns Last Rites. The priest loses his prayer book in the blast. Tested a full slam in the renderer, an early hit, empty release, half damage against a boss and cleanup on room changes.
+
+## Fear of Dentists
+
+The detached orbital saw now has an enamel tooth and changes trail colour from mint to gold at turnaround. During ordinary dives its return bends towards the moving player, with path checks for contacts between frames. Verified one hit per direction, one Return postage credit even after a dummy, camera adjustments, a bounded trail and the missing blade returning after 0.8 seconds.

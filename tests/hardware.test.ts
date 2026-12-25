@@ -265,3 +265,35 @@ it('requires a target in the final second of Last Will and honours the boss dama
   g.tickUrn(.05,sim);
   expect(g.priest).toBeUndefined();
 });
+
+it('takes the blade back to the moving player and only awards one return stunt',()=>{
+  saveStore.data.selectedClass='volt9';
+  rpg.unlockedSkills.add('k6');
+  slimeware.equipped.weapon='wpn_orbitalsaw';
+  Object.assign(sim.player,{x:300,y:400,vx:440,vy:0});
+  sim.chains.throwBlade(sim);
+  const blade=sim.chains.blade!;
+  sim.chains.update(sim,.4);
+  expect(blade.x).toBeCloseTo(608);
+  sim.player.y=470;
+  sim.enemies=[{x:570,y:398,r:20,hp:500,isHoloDummy:true},
+    {x:445,y:414,r:20,hp:500},{x:348,y:449,r:20,hp:500}] as Enemy[];
+  for(let i=0;i<50;i++)sim.chains.update(sim,1/120);
+  expect(sim.chains.blade).toBeUndefined();
+  expect(blade.x).toBeCloseTo(300);
+  expect(blade.y).toBeCloseTo(470);
+  expect(sim.stuntLog.blade?.count).toBe(1);
+  expect(blade.tail.length).toBeLessThanOrEqual(10);
+  expect(sim.enemies.map(e=>e.hp)).toEqual(Array(3).fill(500-blade.power));
+});
+
+it('cancels the detached blade when the player enters a different room',()=>{
+  saveStore.data.selectedClass='volt9';
+  rpg.unlockedSkills.add('k6');
+  slimeware.equipped.weapon='wpn_orbitalsaw';
+  sim.chains.throwBlade(sim);
+  expect(sim.chains.blade).toBeDefined();
+  sim.side={} as NonNullable<GameSimulation['side']>;
+  sim.chains.update(sim,.01);
+  expect(sim.chains.blade).toBeUndefined();
+});

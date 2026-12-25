@@ -199,6 +199,12 @@ export function slide(sim: GameSimulation, t: Tunnel, step: number): void {
     if (p.anchorTo === t.roofRock) p.anchorOff -= step;
   }
   if (sim.gear.priest) sim.gear.priest.x -= step;
+  const blade = sim.chains.blade;
+  if (blade) {
+    blade.x -= step;
+    blade.crestX -= step;
+    for (const point of blade.tail) point.x -= step;
+  }
   if (sim.chains.bill) sim.chains.bill.x -= step;
   if (sim.chains.ghost) sim.chains.ghost.x -= step;
   if (sim.chains.runner) sim.chains.runner.x -= step;

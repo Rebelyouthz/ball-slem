@@ -63,6 +63,13 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
     for (const i of pl.icicles) i.rx *= k;
   }
   if (sim.gear.priest) shift(sim.gear.priest);
+  const blade = sim.chains.blade;
+  if (blade) {
+    shift(blade);
+    blade.crestX = across(blade.crestX);
+    blade.crestY += lower;
+    blade.tail.length = 0;
+  }
   if (sim.chains.bill) shift(sim.chains.bill);
   if (sim.chains.ghost) shift(sim.chains.ghost);
   if (sim.chains.runner) shift(sim.chains.runner);

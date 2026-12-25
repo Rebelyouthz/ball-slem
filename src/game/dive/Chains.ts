@@ -36,7 +36,10 @@ export class Chains {
   muteUntil = 0;
   acidHeld = false;
   runner?: {x:number;y:number;side:number;age:number;room:GameSimulation['side']};
-  blade?: Bolt & {hit:Set<Enemy>;back:boolean};
+  blade?: Bolt & {
+    hit:Set<Enemy>; back:boolean; room:GameSimulation['side']; credited:boolean;
+    tail:{x:number;y:number}[]; crestX:number; crestY:number;
+  };
   armed = false;
   shot?: {angle:number; power:number};
   ghost?: Bolt & {room: GameSimulation['side']; travelled: number};
@@ -84,7 +87,9 @@ export class Chains {
     const {x,y,vx,vy}=sim.player;
     const scale=770/Math.max(1,Math.hypot(vx,vy));
     discoverBuild(sim, 'dentist');
-    this.blade={x,y,vx:vx*scale,vy:vy*scale,age:0,power:sim.stats.weaponDmg*.7,hit:new Set(),back:false};
+    this.blade={x,y,vx:vx*scale,vy:vy*scale,age:0,power:sim.stats.weaponDmg*.7,hit:new Set(),back:false,
+      room:sim.side,credited:false,tail:[],crestX:x,crestY:y};
+    if (eligible(sim)) sfx.playGearBite(x);
     feel(sim,'scared',.8);
     fx.spawnText(x,y-38,tr`Tandläkarskräck`,'#ffb44c',17);
   }
@@ -182,11 +187,70 @@ export class Chains {
     }
   }
 
+  private advanceBlade(sim:GameSimulation,b:NonNullable<Chains['blade']>,dt:number) {
+    if (b.room!==sim.side) { this.blade=undefined; return; }
+    const p=sim.player;
+    b.y-=sim.scrolled;
+    b.crestY-=sim.scrolled;
+    for (const point of b.tail) point.y-=sim.scrolled;
+    b.tail.push({x:b.x,y:b.y});
+    if (b.tail.length>10) b.tail.shift();
+    const until=Math.min(.8,b.age+dt);
+    // Split at the turnaround so targets on the tip get one contact on each leg.
+    while (b.age<until) {
+      const fromX=b.x, fromY=b.y;
+      if (!b.back && b.age>=.4) {
+        b.back=true;
+        b.hit.clear();
+        b.crestX=b.x;
+        b.crestY=b.y;
+        sfx.playSwoosh(1,b.x);
+        fx.spawnParticles(b.x,b.y,8,'#ffb44c',130,2.4,260);
+      }
+      if (!b.back) {
+        const step=Math.min(.4,until)-b.age;
+        b.x=inside(b.x+b.vx*step);
+        b.y=Math.max(68,b.y+b.vy*step);
+        b.age=Math.min(.4,until);
+      } else {
+        const u=(until-.4)/.4;
+        const bend=4*u*(1-u)*.068;
+        const dx=p.x-b.crestX, dy=p.y-b.crestY;
+        b.x=inside(b.crestX+dx*u-dy*bend);
+        b.y=Math.max(68,b.crestY+dy*u+dx*bend);
+        b.age=until;
+      }
+      const dx=b.x-fromX, dy=b.y-fromY;
+      for (const e of sim.enemies) {
+        if (e.dead || b.hit.has(e)) continue;
+        const along=((e.x-fromX)*dx+(e.y-fromY)*dy)/(dx*dx+dy*dy || 1);
+        const t=Math.max(0,Math.min(1,along));
+        if (Math.hypot(e.x-fromX-dx*t,e.y-fromY-dy*t)>e.r+16) continue;
+        if (b.back && !b.credited && !e.isHoloDummy) {
+          b.credited=true;
+          const stunt=awardStunt(sim,'blade',e.x,e.y);
+          if (stunt) fx.spawnText(e.x,e.y-36,stunt.name,stunt.color,18);
+        }
+        b.hit.add(e);
+        hurt(sim,e,b.power);
+        sfx.playTear(e.x);
+        fx.spawnParticles(e.x,e.y,8,b.back?'#ffc463':'#65ffdd',180,2.4,290);
+      }
+    }
+    if (b.age>=.8) {
+      this.blade=undefined;
+      if (!sim.burst && p.hurtAnim<=0) feel(sim,'phew',.5);
+      sfx.playChomp(p.x);
+      fx.spawnShockwave(p.x,p.y,'#ffdf95',35,.16);
+    }
+  }
+
   update(sim:GameSimulation,dt:number) {
     this.passBill(sim,dt);
     this.bounce(sim);
     const p=sim.player,b=this.blade,r=this.runner,g=this.ghost;
-    if (b) {
+    if (b && eligible(sim)) this.advanceBlade(sim,b,dt);
+    else if (b) {
       b.age+=dt;
       b.y-=sim.scrolled;
       if (b.age>=.4 && !b.back) {b.back=true;b.hit.clear()}

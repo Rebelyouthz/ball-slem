@@ -29,6 +29,7 @@ export function faceOf(t: TrickDef): Mood {
 /** The one feeling that shows. What matters most right now wins. */
 export function pickMood(s: SlimeRenderState, idle: Mood | null): Mood {
   if (s.hurtAnim > 0) return 'hurt';
+  if (s.missingBlade) return 'scared';
   if (s.mood) return s.mood;
   if (s.meteorSlamActive) return 'grit';
   if (s.y < FEAR_LINE && !s.grappleActive) return 'scared';
