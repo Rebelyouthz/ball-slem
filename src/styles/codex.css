@@ -442,3 +442,13 @@
   .outtake-book > div {grid-template-columns:repeat(3,minmax(0,1fr))}
   .outtake-book .btn {font-size:.92rem}
 }
+
+.memory__play.btn {
+  margin: .55rem 0;
+  color: var(--accent, #e0baff);
+  font-size: .96rem;
+  min-height: 2.85rem;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.15;
+}

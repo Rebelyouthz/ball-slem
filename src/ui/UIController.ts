@@ -1,3 +1,4 @@
+import { memoryLines } from '../rpg/Memories';
 import { TALES } from '../rpg/catalog/Quests';
 import { replayLines, sideRecording } from '../audio/StoryVoices';
 import { countGoal } from '../rpg/Profile';
@@ -396,9 +397,10 @@ export class UIController implements UiHost {
   }
 
   private openGrowth(done: () => void): void {
-    this.growth.prepare(this.wake || tr`Det var lite kvar av dig i syltburken. Lite räcker.`, done);
+    const words = this.wake || tr`Det var lite kvar av dig i syltburken. Lite räcker.`;
+    this.growth.prepare(words, done);
     this.open(this.growth);
-    const clip = sideRecording(['kaelen', this.wake]);
+    const clip = sideRecording(['kaelen', words]);
     if (clip) void sfx.speak(clip.name);
     this.syncRunMode();
   }
@@ -517,6 +519,21 @@ export class UIController implements UiHost {
     const door = doorHere(sim);
     if (door) callDoor(sim, door);
     else if (wayOut(sim)) callOut(sim);
+  }
+
+  playMemory(id: string): void {
+    if (this.current !== this.codex) return;
+    const lines = memoryLines(id);
+    if (!lines.length) return;
+    sfx.init();
+    this.openTalk({
+      lines, continuous: true,
+      done: () => {
+        this.openCodex('memories');
+        this.nav.enter(this.codex.el, 'memory-' + id);
+        this.nav.focused?.scrollIntoView({ block: 'nearest' });
+      },
+    });
   }
 
   playLetter(id: string): void {

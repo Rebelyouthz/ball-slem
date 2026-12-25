@@ -10,7 +10,7 @@ import type { UiHost } from '../Screen';
 import { DialogScreen } from './DialogScreen';
 
 export interface TalkPlan {
-  /** Only the Archive opts in. A replay has no rewards or active choices. */
+  /** Only the Archive and read-only quest replays opt in. A replay has no rewards or active choices. */
   continuous?: boolean;
   lines: readonly Line[];
   /** Asked together with the last line. Without them the talk just ends. */
@@ -96,7 +96,7 @@ export class TalkScreen extends DialogScreen {
     this.voice=recording(line);
     this.activeWord=-1;
     const voiced=this.voice && sfx.canSpeak;
-    if (this.calm.matches || this.voice) this.shown = this.text.length;
+    if (this.calm.matches || this.voice || this.text === '…') this.shown = this.text.length;
     this.el.style.setProperty('--accent', who.color);
     this.el.dataset.side = line[0] === 'vex' ? 'right' : 'left';
     this.el.innerHTML = `
@@ -131,7 +131,7 @@ export class TalkScreen extends DialogScreen {
       }
     } else {
       this.write();
-      if(this.shown===0)sfx.playVoiceComms(voiceOf(line[0]));
+      if(this.shown===0 && this.text !== '…')sfx.playVoiceComms(voiceOf(line[0]));
     }
   }
 
@@ -171,6 +171,11 @@ export class TalkScreen extends DialogScreen {
         this.words[word]?.classList.add('said-now');
         this.activeWord=word;
       }
+    }
+    // Kaelen's hesitation is a beat of silence, including in continuous playback.
+    if (!this.voice && this.auto && !document.hidden && this.shown >= this.text.length) {
+      this.silence += dt;
+      if (this.silence >= (this.text === '…' ? 1.45 : Math.max(2.4, this.text.length / 14))) return this.next();
     }
     if (this.shown >= this.text.length) {
       this.read += dt;

@@ -1,5 +1,6 @@
+import type { Line } from './catalog/Story';
 import { saveStore } from './SaveStore';
-import { MEMORIES, type Memory } from './catalog/Memories';
+import { ASIDES, MEMORIES, type Memory } from './catalog/Memories';
 
 const got = (): string[] => saveStore.data.memories;
 
@@ -21,4 +22,19 @@ export function readMemories(): void {
   if (!memoriesUnread()) return;
   saveStore.data.memoriesRead = got().length;
   saveStore.saveSoon();
+}
+
+/** Play found fragments in catalogue order. Attach each conversation once, after its last clue. */
+export function memoryLines(id: string): Line[] {
+  const lines: Line[] = [];
+  const told = saveStore.data.story.told;
+  for (const m of memoriesFound()) {
+    if (id !== 'all' && m.id !== id) continue;
+    lines.push(['vex', m.text]);
+    for (const aside of ASIDES) {
+      if (aside.needs.at(-1) !== m.id || !told.includes(aside.id) || !aside.needs.every(hasMemory)) continue;
+      lines.push(...aside.lines);
+    }
+  }
+  return lines;
 }

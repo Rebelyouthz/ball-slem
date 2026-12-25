@@ -7,14 +7,14 @@ import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
 import { ZONES } from '../../core/Constants';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
-import { tr, word } from '../../i18n';
+import { lang, tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { timesGrown } from '../../rpg/Growth';
 import { cycleRank, profile, title, fullWeeks, portraitOptions, depthPrizes } from '../../rpg/Profile';
 import { growthNeed, pinTrait, rankOf, RANKS, TRAITS, type TraitId } from '../../rpg/Growth';
 import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { saveStore } from '../../rpg/SaveStore';
-import { hasMemory, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
+import { hasMemory, memoryLines, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
 import { MEMORIES } from '../../rpg/catalog/Memories';
 import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
 import { getRelicStatLines } from '../../rpg/StatLines';
@@ -299,16 +299,25 @@ export class CodexScreen extends Screen {
     return `
       ${this.recordings()}
       ${heading(art('st_memory'), tr`${found} av ${MEMORIES.length} minnen`, tr`Jaga Gripen i schaktet. Tre träffar, så släpper den ett.`)}
+      ${lang === 'en' && found > 1 ? `<button type="button" class="btn memory__play" data-act="memory" data-nav="memory-all" data-arg="all">
+        ${icon('play')} ${tr`Spela alla hittade minnen`}
+      </button>` : ''}
       <div class="memories">${MEMORIES.map((m, i) => {
         const zone = ZONES.find((z) => z.id === m.zone)!;
         const got = hasMemory(m.id);
+        const entries = got && lang === 'en' ? memoryLines(m.id).length : 0;
         return `<article class="memory plate${got ? '' : ' is-unseen'}" style="--accent:${zone.accent}" tabindex="-1" data-nav="m-${m.id}">
           ${art('st_memory')}<div><p class="memory__where"><b class="num">${i + 1}</b>${saveStore.data.bestDepth >= zone.min ? zone.name : tr`${num(zone.min)} m ner`}</p>
-          <h4>${got ? m.title : tr`Inte hittat än`}</h4>${got ? `<p>${m.text}</p>` : ''}</div></article>`;
+          <h4>${got ? m.title : tr`Inte hittat än`}</h4>${got ? `<p>${m.text}</p>` : ''}
+          ${entries ? `<button type="button" class="btn memory__play" data-act="memory" data-nav="memory-${m.id}" data-arg="${m.id}">
+            ${icon('sound')} ${entries > 1 ? tr`Spela upp` + ' · ' + tr`${entries} repliker` : tr`Spela minne`}
+          </button>` : ''}
+          </div></article>`;
       }).join('')}</div>`;
   }
 
   act(act: string, arg: string): void {
+    if (act === 'memory') return this.host.playMemory(arg);
     if (act === 'outtake') {
       const i = Number(arg);
       if (outtakes[i] && i < foundFaces()) void sfx.audition(outtakes[i].mood);
