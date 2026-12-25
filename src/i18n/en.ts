@@ -1,5 +1,17 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Hissvärdens namnbricka": "Lift operator’s name tag",
+  "För liten skyddshjälm": "Undersized hard hat",
+  "Simmande tand": "Swimming tooth",
+  "Randens fyr": "Rim beacon",
+  "Byt pose": "Change pose",
+  "Profilposer": "Poses",
+  "Nästa vid nivå {0}": "Next at level {0}",
+  "Djupmål": "Depth milestones",
+  "Tryck på porträttet för att byta pose.": "Tap the portrait to change pose.",
+  "En ny min var fjärde profilnivå.": "A new face every four profile levels.",
+  "Ta av hjälmen": "Take off helmet",
+  "Ta på hjälmen": "Put on helmet",
   "Tumrörelse på skärmen": "Touch stick travel",
   "Kortare rörelse når full fart tidigare.": "Shorter travel reaches full speed sooner.",
   "Hoppa med svep uppåt": "Flick up to jump",

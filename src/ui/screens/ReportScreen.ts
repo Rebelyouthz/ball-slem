@@ -1,5 +1,5 @@
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import { profile } from '../../rpg/Profile';
+import { depthPrizes, profile } from '../../rpg/Profile';
 import { growthNeed, timesGrown } from '../../rpg/Growth';
 import { finish } from '../../race/Online';
 import { raceMessage } from './Hunt';
@@ -83,6 +83,9 @@ export class ReportScreen extends Screen {
 
     const info=profile();
     const notes: string[] = [];
+    if (record) {
+      for (const p of depthPrizes) if (before<p.at && saveStore.data.bestDepth>=p.at) notes.push(`${p.at} m · ${p.name}`);
+    }
     if (kind === 'gameover' && sim.burst) {
       const jokes = {
         saw: [tr`Nu finns du i skivor.`, tr`Sågen vann med en hårsmån. Och resten av dig.`, tr`Skarv behöver en mopp.`],

@@ -1,7 +1,7 @@
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
 import { newSave,saveStore } from '../src/rpg/SaveStore';
-import { countGoal,cycleRank,day,goals,profile,swapGoal } from '../src/rpg/Profile';
+import { countGoal,cycleRank,day,goals,profile,portraitOptions,swapGoal } from '../src/rpg/Profile';
 import { achievements } from '../src/platform/Achievements';
 
 beforeEach(()=>{wipeDisk();saveStore.data=newSave();achievements.unlocked.clear()});
@@ -37,4 +37,25 @@ it('keeps title cosmetic and unique merits separate from run level',()=>{
   expect(profile()).toMatchObject({merit:32,level:9,tier:1,shown:0});
   cycleRank();
   expect(profile().shown).toBe(1);
+});
+
+it('unlocks a pose every four levels and ignores a locked selection',()=>{
+  saveStore.data.profilePose=1;
+  expect(portraitOptions(3)).toMatchObject({index:0,count:1,next:4});
+  expect(portraitOptions(4)).toMatchObject({index:1,count:2,next:8});
+  expect(portraitOptions(48)).toMatchObject({count:13,next:0});
+});
+it('grants cosmetic prizes retroactively without paying the old milestones again',()=>{
+  const d=saveStore.data;
+  const gold=d.gold;
+  for(const [prizes,best] of [4499,4500,5000,6000,7500].entries()){
+    d.bestDepth=best;
+    expect(portraitOptions(1)).toMatchObject({prizes,helmet:prizes>=2});
+  }
+  d.hideHelmet=true;
+  saveStore.save();
+  saveStore.data=newSave();
+  saveStore.load();
+  expect(portraitOptions(1)).toMatchObject({prizes:4,helmet:false});
+  expect(saveStore.data.gold).toBe(gold);
 });

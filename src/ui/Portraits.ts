@@ -1,3 +1,4 @@
+import type { Mood } from '../rendering/vex/Face';
 import { SlimeActor } from '../rendering/SlimeActor';
 import { drawWeapon } from '../rendering/SlimeGear';
 import { skinById } from '../rpg/catalog/Looks';
@@ -63,7 +64,7 @@ export function bossPortrait(tier: number): string {
   return creature(`boss${tier}`, tier % 6);
 }
 
-function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE): string {
+function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE, pose?: Mood, helmet=false): string {
   const known = cache.get(key);
   if (known) return known;
   const actor = new SlimeActor();
@@ -72,13 +73,37 @@ function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE
     actor.state.species = species;
     actor.state.skin = skin;
   }
-  actor.update(1 / 60);
+  if (pose) actor.feel(pose);
+  for (let i=0; i<(pose ? 14 : 1); i++) actor.update(1 / 60);
   const c = document.createElement('canvas');
   c.width = c.height = size;
   actor.draw(c.getContext('2d')!, size / 2, size * 0.84, size / 64);
+  if (helmet) {
+    const g=c.getContext('2d')!;
+    g.scale(size/100,size/100);
+    g.translate(45,23);
+    g.rotate(-0.2);
+    g.lineWidth=2;
+    g.strokeStyle='#502608';
+    const gold=g.createLinearGradient(-10,-8,8,2);
+    gold.addColorStop(0,'#fffa94');
+    gold.addColorStop(.42,'#ffbd13');
+    gold.addColorStop(1,'#e87200');
+    g.fillStyle=gold;
+    g.beginPath(); g.arc(0,0,12,Math.PI,0); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.roundRect(-3,-14,6,12,2); g.fill(); g.stroke();
+    g.beginPath(); g.roundRect(-14,-3,31,5,2); g.fill(); g.stroke();
+    g.fillStyle='#fffdbe'; g.fillRect(-10,-2,19,1);
+  }
   const url = c.toDataURL();
   cache.set(key, url);
   return url;
+}
+
+export function profilePortrait(mood:Mood, helmet:boolean) {
+  const d=saveStore.data;
+  return drawVex(`profile:${d.selectedClass}:${d.skin}:${mood}:${helmet}:${JSON.stringify(fitOf(slimeware.equipped.weapon))}:${Object.values(slimeware.equipped).join()}`,
+    undefined,undefined,SIZE,mood,helmet);
 }
 
 /** Vex as they look right now, for the radio and the report. */

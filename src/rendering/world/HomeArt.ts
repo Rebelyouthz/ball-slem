@@ -200,6 +200,27 @@ export class HomeArt {
     if (x < -320 || x > W + 320) return;
     drawGlow(ctx, '#2ef79f', x, h.floor - 60, 260, 0.34 + 0.05 * sin(time * 1.3), 220);
     this.standing(ctx, 'hs_tower', TOWER, x, h.floor + 7);
+    if (saveStore.data.bestDepth >= 7500) {
+      ctx.save();
+      ctx.translate(x, h.floor - TOWER * 0.86);
+      const turn = sin(time * 0.74);
+      ctx.scale(turn, 1);
+      const beam = ctx.createLinearGradient(0,0,500,0);
+      beam.addColorStop(0,'rgba(255,244,183,.55)');
+      beam.addColorStop(.38,'rgba(139,255,219,.19)');
+      beam.addColorStop(1,'rgba(121,247,233,0)');
+      ctx.fillStyle=beam;
+      ctx.beginPath();
+      ctx.moveTo(0,-6); ctx.lineTo(500,-60); ctx.lineTo(500,162); ctx.lineTo(0,6);
+      ctx.fill();
+      ctx.restore();
+      const y=h.floor - TOWER * 0.86;
+      drawGlow(ctx,'#72ffde',x,y,115,0.64-0.25*turn*turn);
+      drawGlow(ctx,'#fffebe',x,y,32,1);
+      ctx.fillStyle='#feffdd';
+      ctx.beginPath();
+      ctx.arc(x,y,6,0,Math.PI*2); ctx.fill();
+    }
     drawGlow(ctx, '#ffb35c', x, h.floor - TOWER * 0.86, 90, 0.2 + 0.12 * flicker(time, 3));
   }
 

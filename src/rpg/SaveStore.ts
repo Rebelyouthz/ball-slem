@@ -18,6 +18,8 @@ export interface PersistentSaveData {
   goals?: import('./Profile').Day;
   badges?: number;
   displayRank?: number;
+  profilePose?: number;
+  hideHelmet?: boolean;
   recentDive?: {level:number; depth:number; cards:string[]};
   bestDepth: number;
   bestHardDepth: number;

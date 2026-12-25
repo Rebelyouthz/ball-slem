@@ -46,3 +46,9 @@ Kör `npm test` och bygg med `npm run build`. Webbläsartesterna omfattar ståen
 [Resultattjänsten](https://ball-slem-djupjakten.aquaticmulberry32.chatgpt.site) tar emot styrningen och räknar djupet genom att köra om loppet i 120 steg per sekund. Delade regler ligger i `src/race/Rules.ts`. Vid ändringar av reglerna behöver både klient och server en ny gemensam version. Kör `node server/verify.mjs` med Node 24 för databasprov och omspelningar. Lokala webbadresser har enbart träning.
 
 Tjänsten lagrar ett pseudonymt spelar-ID, genererat visningsnamn, veckonummer, bästa djup och uppgifter om senaste försöket. Den sparar inte själva rörelselistan. Webbläsaren behåller en slumpnyckel samt ett eventuellt oskickat lopp. Radera resultaten från samma webbläsare innan du rensar lokal lagring. Omspelning kontrollerar att ett djup kan uppnås med skickade rörelser. Den utesluter inte automatiserade försök.
+
+## Porträtt och styrning
+
+I Arkivet under Troféer låser var fjärde profilnivå upp en ny pose. Tryck på porträttet för att byta. Gamla djuprekord ger direkt namnbricka vid 4 500 m, avtagbar hjälm vid 5 000 m, simmande tand vid 6 000 m och fyr över hissen vid 7 500 m. Djupjakten har en egen rekordlista.
+
+I Inställningar under Styrning går det att ändra tumrörelsens längd, stänga av svephopp och justera spakarnas dödzon. Standardvärdena är 100 %, på och 17 %.

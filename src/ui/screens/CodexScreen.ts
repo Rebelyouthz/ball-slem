@@ -1,3 +1,4 @@
+import { profilePortrait } from '../Portraits';
 import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
 import { ZONES } from '../../core/Constants';
@@ -5,7 +6,7 @@ import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type 
 import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { timesGrown } from '../../rpg/Growth';
-import { cycleRank, profile, title } from '../../rpg/Profile';
+import { cycleRank, profile, title, portraitOptions, depthPrizes } from '../../rpg/Profile';
 import { growthNeed, pinTrait, rankOf, RANKS, TRAITS, type TraitId } from '../../rpg/Growth';
 import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { saveStore } from '../../rpg/SaveStore';
@@ -122,12 +123,18 @@ export class CodexScreen extends Screen {
     const list = [...ACHIEVEMENTS].sort((a, b) => rank(a.id) - rank(b.id));
     const d = saveStore.data;
     const info=profile(), merit=info.merit, growth=timesGrown();
+    const pic=portraitOptions(info.level);
     const last=d.recentDive;
     const favorite=TRICKS.filter(t=>d.tricks[t.id]).sort((a,b)=>d.tricks[b.id]-d.tricks[a.id])[0];
     const waiting = list.filter((a) => can(a.id)).length;
     return `
       <div class="rank-line">
-        <div>${art('tab_trophies')}<span>${tr`Profil`} · ${tr`Nivå`} ${1 + Math.floor(merit / 4)}<b>${info.name}</b>
+        <div><button class="vex-photo${pic.prizes>=3?' fishbowl':''}" aria-label="${tr`Byt pose`}" data-act="pose" data-nav="pose" ${pic.count===1?'disabled':''}>
+          <img alt="" src="${profilePortrait(pic.mood,pic.helmet)}">
+          ${pic.prizes>=3?`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="ivory" stroke="#034461" stroke-width="2" d="M12 4Q0 -2 3 10T8 21Q12 10 16 21Q20 23 21 9Q23 0 12 4Z"/></svg>`:''}
+          ${pic.prizes?`<em>VEX · 01</em>`:''}
+          <small>${pic.index+1}/${pic.count} ${pic.count>1?'↻':''}</small>
+        </button><span>${tr`Profil`} · ${tr`Nivå`} ${1 + Math.floor(merit / 4)}<b>${info.name}</b>
         ${info.tier?`<button class="btn" data-nav="title" data-act="title">${tr`Byt titel`}</button>`:''}
         <small>${merit % 4}/4 · ${tr`Kapitel, trick och bedrifter`}</small></span></div>
         <div>${art('gw_core')}<span>${tr`Slem`} · ${tr`Nivå`} ${growth + 1}<b>${title(growth)}</b>
@@ -136,6 +143,11 @@ export class CodexScreen extends Screen {
       <div class="profile-log">
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`${merit} meriter`}
         ${info.next ? ' · '+tr`${32-merit%32} kvar till ${info.next}`:''}</span></p>
+        <details class="pins"><summary data-nav="depth-prizes">${tr`Profilposer`} · ${pic.count}${pic.next?' · '+tr`Nästa vid nivå ${pic.next}`:''} · ${tr`Djupmål`} ${pic.prizes}/4</summary>
+          <p>${pic.count>1?tr`Tryck på porträttet för att byta pose.`:tr`En ny min var fjärde profilnivå.`}</p>
+          ${depthPrizes.map(p=>`<p>${d.bestDepth>=p.at?'✓':'◇'} ${num(p.at)} m · ${p.name}</p>`).join('')}
+          ${pic.prizes>=2?`<button class="btn" data-act="helmet" data-nav="helmet">${pic.helmet?tr`Ta av hjälmen`:tr`Ta på hjälmen`}</button>`:''}
+        </details>
         <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
         ${growth<TRAITS.length*RANKS?`<details class="pins"><summary data-nav="favorites">${tr`Favorit i tanken`} · ${TRAITS.find(t=>t.id===d.growth.favorite)?.name??tr`Välj ett kort`}</summary>
           <p>${tr`Favoriten kommer senast i tredje nya handen. Ett väntande val ändras aldrig.`}</p>
@@ -241,6 +253,15 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act==='pose' || act==='helmet') {
+      const pic=portraitOptions(profile().level);
+      if (act==='pose') saveStore.data.profilePose=(pic.index+1)%pic.count;
+      if (act==='helmet' && pic.prizes>=2) saveStore.data.hideHelmet=pic.helmet;
+      saveStore.save();
+      this.repaint();
+      if (act==='helmet') this.el.querySelector('details')?.setAttribute('open','');
+      return;
+    }
     if (act==='pin') {
       pinTrait(saveStore.data.growth.favorite===arg?undefined:arg as TraitId);
       this.repaint();return;

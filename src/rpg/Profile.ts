@@ -6,6 +6,23 @@ import { getLocalCalendarDateKey } from './StoryAndRewards';
 
 const ranks = [tr`Provrör`, tr`Gravgrävare`, tr`Sågtämjare`, tr`Odödlig`, tr`Randens väktare`];
 export const title = (points:number) => ranks[Math.min(ranks.length-1,Math.floor(points/32))];
+export const depthPrizes = [
+  {at:4500, name:tr`Hissvärdens namnbricka`},
+  {at:5000, name:tr`För liten skyddshjälm`},
+  {at:6000, name:tr`Simmande tand`},
+  {at:7500, name:tr`Randens fyr`},
+] as const;
+const poses = ['joy','cheeky','cool','stars','dizzy','triumph','evil','crosseyed','love','rich','whee','scared','goofy'] as const;
+
+export function portraitOptions(level:number) {
+  const d=saveStore.data;
+  const count=Math.min(poses.length,1+Math.floor(level/4));
+  const index=d.profilePose && d.profilePose<count && d.profilePose>0 && Number.isInteger(d.profilePose) ? d.profilePose : 0;
+  const prizes=depthPrizes.filter(p=>d.bestDepth>=p.at).length;
+  return {count,index,mood:poses[index],next:count<poses.length ? count*4 : 0,
+    prizes,helmet:prizes>=2 && !d.hideHelmet};
+}
+
 export function profile() {
   const d=saveStore.data;
   const unique=(items:string[])=>new Set(items).size;
