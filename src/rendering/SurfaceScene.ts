@@ -1,3 +1,4 @@
+import type { Outtake } from '../rpg/Outtakes';
 import artUrl from '../assets/art/base-key.webp';
 import { BUILDINGS, BuildingId } from '../rpg/Settlement';
 import { drawGlow, flicker } from './GlowSprites';
@@ -191,16 +192,43 @@ export class SurfaceScene {
     this.vex.poke(-6);
   }
 
-  /** Is this page position on Vex? If so Vex shows off. */
-  pokeVex(clientX: number, clientY: number): boolean {
+  private readonly spray: { x:number; y:number; vx:number; vy:number; r:number; life:number }[] = [];
+  private face?: Outtake;
+
+  /** Test against the moving body, with room for a thumb over a small screen. */
+  onVex(clientX: number, clientY: number): boolean {
     if (this.dive || !this.canvas.classList.contains('on')) return false;
     const css = innerWidth / this.canvas.width;
     const x = (PERCH[0] * this.scale + this.originX) * css;
     const y = (PERCH[1] * this.scale + this.originY) * css;
-    const reach = 76 * this.scale * css;
-    if (Math.hypot(clientX - x, clientY - (y - reach * 0.8)) > reach) return false;
-    this.vex.play();
-    return true;
+    const reach = Math.max(26, 82 * this.scale * css);
+    const centre = y - (this.vex.height + this.vex.state.r) * 3.2 * this.scale * css;
+    return Math.hypot(clientX - x, clientY - centre) <= reach;
+  }
+
+  performFace(face: Outtake): void {
+    this.face = face;
+    this.vex.feel(face.mood, 1.65);
+    this.spray.length = 0;
+    if (this.calm.matches) return;
+    switch (face.mood) {
+      case 'smug': this.vex.hop(195); this.vex.perform('double'); break;
+      case 'sick': this.vex.poke(6.5); break;
+      case 'scared': this.vex.hop(244); break;
+      case 'sleepy': this.vex.poke(2.2); break;
+      case 'dazed': this.vex.hop(112); this.vex.perform(); break;
+      case 'love': this.vex.poke(-4.4); break;
+    }
+    const floating = face.mood === 'love' || face.mood === 'sleepy';
+    for (let i=0; i<(floating ? 6 : 16); i++) {
+      const side = i%2 ? 1 : -1;
+      this.spray.push({
+        x: side * 36, y: -56 - 3.2 * this.vex.height,
+        vx: side * (floating ? 30 + Math.random()*45 : 72 + Math.random()*147),
+        vy: floating ? -65 - Math.random()*107 : -84 - Math.random()*218,
+        r: floating ? 7 + Math.random()*9 : 3 + Math.random()*7, life: .85 + Math.random()*.55,
+      });
+    }
   }
 
   update(dt: number): void {
@@ -233,6 +261,24 @@ export class SurfaceScene {
     this.vex.lookAt(this.pointer.sx * 150, this.pointer.sy * 110);
     if (!this.calm.matches && !this.dive && Math.random() < dt * 0.12) this.vex.hop(120 + Math.random() * 60);
     this.vex.update(dt);
+    const floats = this.face?.mood === 'love' || this.face?.mood === 'sleepy';
+    for (let i=this.spray.length-1;i>=0;i--) {
+      const p = this.spray[i];
+      p.life -= dt;
+      if (p.life <= 0 || this.dive) {
+        this.spray[i] = this.spray[this.spray.length-1];
+        this.spray.pop();
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.vy += (floats ? -24 : 670) * dt;
+      p.y += p.vy * dt;
+      if (p.y > 0) {
+        p.y = 0;
+        p.vy *= -.36;
+        p.vx *= .64;
+      }
+    }
 
     if (this.dive) {
       this.dive.t += dt;
@@ -384,6 +430,30 @@ export class SurfaceScene {
       ctx.globalCompositeOperation = 'source-over';
     }
     this.vex.draw(ctx, x, y, scale);
+    if (!this.face || !this.spray.length) return;
+    ctx.save();
+    ctx.translate(x, y);
+    const mood = this.face.mood;
+    for (const p of this.spray) {
+      const r = p.r;
+      ctx.globalAlpha = Math.min(1, p.life * 3.2);
+      ctx.fillStyle = this.face.color;
+      if (mood === 'sleepy' || mood === 'love') {
+        ctx.font = `900 ${2*r}px sans-serif`;
+        ctx.fillText(mood === 'sleepy' ? 'Z' : '♥', p.x, p.y);
+      } else {
+        const flat = p.y > -r;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, r * (flat ? 1.65 : 1.25), r * (flat ? .48 : .88),
+          flat ? 0 : Math.atan2(p.vy,p.vx), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#faffff';
+        ctx.beginPath();
+        ctx.arc(p.x - .25*r, p.y - .22*r, r*.24, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   // ---------------------------------------------------------------- Buildings

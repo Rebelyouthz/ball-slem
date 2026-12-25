@@ -1,3 +1,5 @@
+import { collectFace, outtakes } from '../../rpg/Outtakes';
+import { input } from '../../input/InputManager';
 import { sfx } from '../../audio/AudioEngine';
 import { tr } from '../../i18n';
 import { toggleSound } from '../../platform/Settings';
@@ -27,6 +29,26 @@ export class TitleScreen extends Screen {
   readonly opaque = true;
 
   private placed = '';
+  private nextPoke = 0;
+  private repeat = 0;
+
+  poke(): void {
+    const now = performance.now();
+    if (now < this.nextPoke) return;
+    this.nextPoke = now + 1250;
+    const { face, discovered, count } = collectFace(this.repeat);
+    if (!discovered) this.repeat++;
+    this.host.scene.performFace(face);
+    void sfx.audition(face.mood);
+    if (discovered) this.host.toasts.push({
+      title: face.name, mood: face.mood, art: 'st_memory', color: face.color, seconds: 1.18,
+      body: count === outtakes.length ? tr`Alla sex · +1 profilnivå` : `${tr`Bortklippta miner`} · ${count}/${outtakes.length}`,
+    });
+  }
+
+  keys(): void {
+    if (input.consumePress('interact')) this.poke();
+  }
 
   startFocus(): string {
     return achievements.loadSuspendedRun() ? 'resume' : 'start';
@@ -86,7 +108,7 @@ export class TitleScreen extends Screen {
           <div><dt>${tr`Bästa combo`}</dt><dd>x${num(d.maxCombo)}</dd></div>
         </dl>
       </aside>
-      ${hints(['nav', tr`Välj`], ['confirm', tr`Öppna`], ['tabNext', tr`Byt svårighet`])}`;
+      ${hints(['nav', tr`Välj`], ['confirm', tr`Öppna`], ['tabNext', tr`Byt svårighet`], ['interact', tr`Peta på Vex`])}`;
   }
 
   /** Upright, Vex stands in the gap between the logo and the mission. */

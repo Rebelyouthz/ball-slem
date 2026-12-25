@@ -75,7 +75,10 @@ export class AudioEngine {
   }
 
   private lineClip(name:VoiceLine) {
-    const key=lineRoot+name;
+    return this.fetchClip(lineRoot + name);
+  }
+
+  private fetchClip(key: string) {
     const ready=this.clips.get(key);
     if(ready)return Promise.resolve(ready);
     const pending=this.loading.get(key);
@@ -245,10 +248,7 @@ export class AudioEngine {
     const worker = async () => {
       while (queue.length) {
         const name = queue.shift()!;
-        try {
-          const file = await fetch('./audio/'+name+'.mp3');
-          if (file.ok) this.clips.set(name, await this.ctx!.decodeAudioData(await file.arrayBuffer()));
-        } catch { /* Missing audio must not block a dive. */ }
+        await this.fetchClip(name);
       }
     };
     await Promise.all([worker(),worker(),worker(),worker()]);
@@ -312,6 +312,20 @@ export class AudioEngine {
     if (this.speech || !this.ctx || !voice || this.ctx.currentTime - this.lastVoice < 1.65) return;
     this.lastVoice = this.ctx.currentTime;
     this.hit(voice,x,.59,.9 + (names.indexOf(mood) % 9) * .058,.5,this.voiceBus);
+  }
+
+  /** A direct request in the album may be the first gesture that enables audio. */
+  private preview = 0;
+  async audition(mood: Mood) {
+    this.init();
+    const voice = reactions[mood];
+    if (!voice || !this.ctx || this.speech || this.muted) return;
+    const token = ++this.preview;
+    const at = performance.now();
+    const request = this.request;
+    await this.fetchClip(voice + '0');
+    if (token !== this.preview || request !== this.request || performance.now() - at > 950 || document.hidden) return;
+    this.hit(voice, W/2, .74, 1, .45, this.voiceBus);
   }
 
   playDeath(x:number):void {

@@ -1049,6 +1049,7 @@
 }
 .toast__icon {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   width: 2.9rem;
   height: 2.9rem;

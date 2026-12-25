@@ -4,6 +4,10 @@ You’re Vex, a little ball of slime with a very forgiving health plan. Dive bel
 
 [Play in English](https://rebelyouthz.github.io/ball-slem/?lang=en) · [Depth Rush](https://rebelyouthz.github.io/ball-slem/?lang=en&hunt=1) · [Watch the trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) · [Watch four finishers](https://rebelyouthz.github.io/ball-slem/finishers.mp4) · [Svenska](README.sv.md)
 
+## Collect Vex’s outtakes
+
+Tap Vex on the title screen, press E or use Y on an Xbox-style controller. Let each reaction play. All six together give one permanent profile level. Replay your collection under **The Archive → Trophies → Vex outtakes**.
+
 ## Try a landing
 
 Choose **Settings → Practise**. Start in slow motion. When Kaelen calls “Up!”, slide the green stick up. Pull it down as Vex hits the platform. You can also use the left stick on a controller or W and S on a keyboard. A jump alone saves at most half the damage. Switch to full speed when you can land cleanly three times in a row.

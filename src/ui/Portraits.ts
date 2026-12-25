@@ -74,7 +74,10 @@ function drawVex(key: string, species?: SlimeClassId, skin?: string, size = SIZE
     actor.state.species = species;
     actor.state.skin = skin;
   }
-  if (pose) actor.feel(pose);
+  if (pose) {
+    actor.state.portrait = true;
+    actor.feel(pose);
+  }
   for (let i=0; i<(pose ? 14 : 1); i++) actor.update(1 / 60);
   const c = document.createElement('canvas');
   c.width = c.height = size;

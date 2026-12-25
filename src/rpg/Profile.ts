@@ -1,3 +1,4 @@
+import { foundFaces, outtakes } from './Outtakes';
 import { tr } from '../i18n';
 import { achievements } from '../platform/Achievements';
 import { saveStore } from './SaveStore';
@@ -33,7 +34,8 @@ export function profile() {
   const d=saveStore.data;
   const unique=(items:string[])=>new Set(items).size;
   const merit=stepsDone()*4 + unique(d.completedContracts) + unique(d.claimedQuests)
-    + achievements.unlocked.size + Object.values(d.tricks).filter(v=>v>0).length + unique(d.memories);
+    + achievements.unlocked.size + Object.values(d.tricks).filter(v=>v>0).length + unique(d.memories)
+    + (foundFaces() === outtakes.length ? 4 : 0);
   const tier=Math.min(ranks.length-1,Math.floor(merit/32));
   const shown=d.displayRank!==undefined && d.displayRank>=0 && d.displayRank<=tier ? d.displayRank : tier;
   return {merit,tier,shown,name:ranks[shown],level:1+Math.floor(merit/4),next:ranks[tier+1]};

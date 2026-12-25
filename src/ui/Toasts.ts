@@ -1,3 +1,5 @@
+import type { Mood } from '../rendering/vex/Face';
+import { profilePortrait } from './Portraits';
 import { art } from './Art';
 
 export interface ToastOptions {
@@ -5,6 +7,7 @@ export interface ToastOptions {
   body?: string;
   /** Id of the painted picture to the left. */
   art: string;
+  mood?: Mood;
   color?: string;
   /** Extra HTML on the right, for example what was earned. */
   aside?: string;
@@ -60,7 +63,7 @@ export class Toasts {
     el.className = 'toast';
     if (t.color) el.style.setProperty('--accent', t.color);
     el.innerHTML = `
-      <span class="toast__icon">${art(t.art)}</span>
+      <span class="toast__icon">${t.mood ? `<img class="art" alt="" src="${profilePortrait(t.mood, false)}">` : art(t.art)}</span>
       <span class="toast__text"><b>${t.title}</b>${t.body ? `<span>${t.body}</span>` : ''}</span>
       ${t.aside ? `<span class="toast__aside num">${t.aside}</span>` : ''}`;
     el.style.setProperty('--life', `${t.seconds ?? 4.2}s`);

@@ -425,3 +425,20 @@
   .recordings__cover {min-height:12rem}
   .recordings__list .btn {min-height:44px}
 }
+.outtake-book > div {
+  display:grid;grid-template-columns:repeat(6, minmax(0,1fr));
+  margin:.6rem 0 1rem;
+}
+.outtake-book > div > span, .outtake-book .btn {
+  text-align:center;display:grid;place-items:center;
+  min-height:6rem;position:relative;
+}
+.outtake-book > div > span {color:#738996;background:#101b22;border-radius:.5rem}
+.outtake-book .btn {padding:.3rem .5rem .65rem;white-space:normal;line-height:1.13}
+.outtake-book .btn img {width:5.4rem;max-width:100%;margin-bottom:.2rem}
+.outtake-book .btn .ico {position:absolute;top:.5rem;right:.45rem;color:var(--ink)}
+.outtake-book .btn:active img {transform:scale(1.09,.84)}
+@media (max-width:920px) {
+  .outtake-book > div {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .outtake-book .btn {font-size:.92rem}
+}

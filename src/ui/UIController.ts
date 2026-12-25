@@ -698,7 +698,7 @@ export class UIController implements UiHost {
     if (this.ceremony.isOpen || this.diving) return;
     if (!el) {
       if (this.sim.home && !this.current && this.sim.mode === 'playing') return this.tapHome(e);
-      if (this.scene.pokeVex(e.clientX, e.clientY)) sfx.playJump(1.2);
+      if (this.current === this.title && this.scene.onVex(e.clientX, e.clientY)) this.title.poke();
       return;
     }
     if (el.dataset.act === 'pause' || el.dataset.act === 'menu') {

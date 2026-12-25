@@ -59,3 +59,23 @@ it('grants cosmetic prizes retroactively without paying the old milestones again
   expect(portraitOptions(1)).toMatchObject({prizes:4,helmet:false});
   expect(saveStore.data.gold).toBe(gold);
 });
+
+it('records all six outtakes across reloads and gives the profile exactly one level', async () => {
+  const { collectFace, foundFaces, outtakes } = await import('../src/rpg/Outtakes');
+  const start = profile();
+  const gold = saveStore.data.gold;
+  for (const [i, face] of outtakes.entries()) {
+    expect(profile().level).toBe(start.level);
+    expect(collectFace(0)).toEqual({ face, discovered: true, count: i+1 });
+    saveStore.data = newSave();
+    saveStore.load();
+    expect(foundFaces()).toBe(i + 1);
+  }
+  expect(profile().level).toBe(start.level + 1);
+  for (let i=0; i<24; i++) expect(collectFace(i).discovered).toBe(false);
+  expect(profile().merit).toBe(start.merit + 4);
+  expect(saveStore.data.gold).toBe(gold);
+  saveStore.data.outtakes = 900;
+  expect(foundFaces()).toBe(0);
+  expect(profile().level).toBe(start.level);
+});

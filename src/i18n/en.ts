@@ -1,5 +1,16 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Oskyldig tills upplöst": "Innocent until dissolved",
+  "Lunch på återbesök": "Lunch strikes back",
+  "Såg du sågen?": "Saw that coming",
+  "Tillfälligt avliden": "Temporarily deceased",
+  "Vems skalle var det?": "Whose skull was that?",
+  "Dödligt förälskad": "Drop-dead gorgeous",
+  "Peta på Vex": "Poke Vex",
+  "Bortklippta miner": "Vex outtakes",
+  "Alla sex · +1 profilnivå": "All six · +1 profile level",
+  "Peta på Vex på startskärmen. Alla sex ger en profilnivå.": "Poke Vex on the title screen. Collect all six for one profile level.",
+  "Tryck på en min för att höra den igen.": "Choose a face to hear it again.",
   "Förspel vid Randen": "Prologue",
   "Kapitel {0}": "Chapter {0}",
   "Föregående inspelning": "Previous chapter",

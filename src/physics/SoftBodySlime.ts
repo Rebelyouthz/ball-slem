@@ -53,6 +53,7 @@ export interface SlimeRenderState {
   /** 0..1, how well the dive is flowing. */
   flow: number;
   evolutionTier: number; // 0 (naked starter) .. 4 (apex cyber-slime!)
+  portrait?: boolean;
   pistolMk?: number;     // 1..5 starter pistol upgrade visual
   skillGlow?: number;    // 0 (no glow) .. 1 (blazing combo / fever skill aura!)
   wallStick: number;
@@ -700,7 +701,7 @@ export class SoftBodySlimeRenderer {
       if (flight.turn !== 0) ctx.rotate(-flight.turn * TAU);
       ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
       ctx.translate(-GRIP_X, -GRIP_Y);
-      if (s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time, fitOf(wpnImp.id));
+      if (!s.portrait && s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time, fitOf(wpnImp.id));
       ctx.restore();
     };
     grown(1.7);

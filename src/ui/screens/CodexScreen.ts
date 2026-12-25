@@ -1,3 +1,4 @@
+import { foundFaces, outtakes } from '../../rpg/Outtakes';
 import { artUrl } from '../../assets/artFiles';
 import { PEOPLE } from '../../rpg/catalog/Story';
 import { episodes, scenes } from '../../audio/StoryVoices';
@@ -179,6 +180,15 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
+        <details class="pins outtake-book">
+          <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
+          <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
+          ${foundFaces() ? `<small>${tr`Tryck på en min för att höra den igen.`}</small>` : ''}
+          <div>${outtakes.map((face, i) => i < foundFaces() ?
+            `<button type="button" class="btn" data-act="outtake" data-arg="${i}" data-nav="outtake-${i}" style="--ink:${face.color}">
+              <img src="${profilePortrait(face.mood, false)}" alt="">${face.name} ${icon('sound')}
+            </button>` : `<span aria-hidden="true">${icon('lock')}</span>`).join('')}</div>
+        </details>
         ${d.eyePhotos?.length?`<details class="pins eye-album"><summary data-nav="eye">${tr`Båda med hem?`} · ${d.eyePhotos.length}/3</summary>
           ${([['catch','smug',tr`Hoppa efter ögat`,tr`Blinka först, fråga sen.`],['swallow','sick',tr`Rulla genom kransen`,tr`Smakar som jag ser ut.`],['return','phew',tr`Vänta två studsar`,tr`Hittade hem på lukten.`]] as const).map(([id,mood,hint,caption])=>d.eyePhotos!.includes(id)?
           `<p><img width="58" height="58" src="${profilePortrait(mood,false)}" alt=""><b>${caption}</b></p>`:`<p>◇ ${hint}</p>`).join('')}
@@ -299,6 +309,11 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'outtake') {
+      const i = Number(arg);
+      if (outtakes[i] && i < foundFaces()) void sfx.audition(outtakes[i].mood);
+      return;
+    }
     if (act === 'episode') {
       const count = episodes(saveStore.data.story).length;
       this.episode = ((this.episode ?? count - 1) + Number(arg) + count) % count;
@@ -328,7 +343,7 @@ export class CodexScreen extends Screen {
       if (act==='helmet' && pic.prizes>=2) saveStore.data.hideHelmet=pic.helmet;
       saveStore.save();
       this.repaint();
-      if (act==='helmet') this.el.querySelector('details:not(.eye-album)')?.setAttribute('open','');
+      if (act==='helmet') this.el.querySelector('[data-nav=depth-prizes]')?.closest('details')?.setAttribute('open','');
       return;
     }
     if (act==='pin') {

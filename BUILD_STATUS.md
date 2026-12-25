@@ -132,3 +132,7 @@ The Archive groups recorded scenes by chapter, with character portraits and a co
 ## Warning sounds and reactions
 
 The mixer has 84 original effect takes. Spikes click when armed and strike at the damaging threshold. Jellyfish signal their charge 450 ms before discharge at normal speed. The Heart, pools, waterfall curtains and bursting gel each have dedicated recordings. The mixer reserves space for warning cues in busy fights. Vex can snore, snicker, squeal, belch, blow a kiss or make a dazed grunt. These clips use the voice slider.
+
+## Vex outtakes
+
+Six title interactions combine character performances with spring motion, bouncing gel or floating hearts. Reduced motion keeps the expressions without the new bursts. Each new face goes into the Archive under Trophies. The first complete set is worth four profile merits, equivalent to one level. Replaying a face does not award more points.
