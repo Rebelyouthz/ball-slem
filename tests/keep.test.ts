@@ -1,3 +1,6 @@
+import { HP } from '../src/rpg/Vitality';
+import type { WorldProp } from '../src/world/Entities';
+import { smashWorldProp } from '../src/game/dive/Props';
 import { pinLook, recordLook, lastLooks } from '../src/rpg/LastLooks';
 import { meritSources } from '../src/rpg/Profile';
 import { wipeDisk } from '../tools/balance/browser';
@@ -283,4 +286,30 @@ describe('reunions',()=>{
     expect(lump()?.face).toBe('pop');
     expect(meritSources().reunions).toBe(0);
   });
+});
+
+it('heals extra on a wooden chest once and leaves daily chest health alone',()=>{
+  saveStore.data.growth.ranks.lunch=6;
+  for(const daily of [false,true]) {
+    const sim=dive();
+    sim.startRun('lunch',daily);
+    sim.checkpointPhase='none';
+    rpg.hp=10;
+    const chest:WorldProp={x:355,y:410,type:'chest_wood',broken:false,fuse:0,lit:false,plat:null};
+    smashWorldProp(sim,chest);
+    smashWorldProp(sim,chest);
+    expect(rpg.hp).toBe(10+HP.woodChest+(daily?0:6));
+  }
+});
+
+it('extends reunion protection without overwriting a longer effect',()=>{
+  saveStore.data.growth.ranks.veil=10;
+  for(const time of [0,1.5]){
+    saveStore.data.remains={depth:160,gold:14};
+    const sim=dive(152);
+    placeLump(sim);
+    sim.player.invulnTimer=time;
+    takeLump(sim,sim.lump!.prop!);
+    expect(sim.player.invulnTimer).toBe(Math.max(1,time));
+  }
 });

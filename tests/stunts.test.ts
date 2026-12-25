@@ -1,3 +1,4 @@
+import { slimeware } from '../src/slimeware/SlimewareSystem';
 import { cardFace } from '../src/ui/KeyCues';
 import { awaitLanding } from '../src/game/dive/Falls';
 import { LATE } from '../src/game/Landing';
@@ -595,4 +596,32 @@ it('keeps the jam while full and spends it at most once per zone across a checkp
   expect(land(20)).toBe(normal);
   sim.zoneIdx++;
   expect(land(20)).toBe(bonus);
+});
+
+it('cools only on a perfect release and only during a regular dive',()=>{
+  saveStore.data.growth.ranks.frostline=7;
+  sim.startRun('cold');
+  slimeware.overheat=20;
+  goldSwing(80);
+  expect(slimeware.overheat).toBe(20);
+  goldSwing();
+  expect(slimeware.overheat).toBe(13);
+  sim.startRun('today',true);
+  slimeware.overheat=20;
+  goldSwing();
+  expect(slimeware.overheat).toBe(20);
+});
+
+it('takes time off dash cooldown exactly once per two different heads in a flight',()=>{
+  saveStore.data.growth.ranks.skates=10;
+  sim.startRun('skates');
+  const a={},b={};
+  sim.player.dashCdTimer=.5;
+  hit(a);hit(a);
+  expect(sim.player.dashCdTimer).toBe(.5);
+  hit(b);hit(b);hit({});
+  expect(sim.player.dashCdTimer).toBeCloseTo(.15);
+  sim.tricks.endFlight();
+  hit(b);hit(a);
+  expect(sim.player.dashCdTimer).toBe(0);
 });

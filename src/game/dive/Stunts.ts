@@ -124,6 +124,10 @@ export function stompStunts(sim: GameSimulation, target: object, x: number, y: n
   if (air.hooked === target && sim.time <= air.hookUntil) badge = awardStunt(sim, 'hook', x, y);
   if (air.wall) badge = awardStunt(sim, 'wall', x, y);
   if (air.pulse) badge = awardStunt(sim, 'pulse', x, y);
+  if (fresh && count===2 && sim.tank.secondHead && sim.player.dashCdTimer>0) {
+    sim.player.dashCdTimer=Math.max(0,sim.player.dashCdTimer-sim.tank.secondHead);
+    fx.spawnParticles(x,y,7,'#ffc156',185,4,270);
+  }
   if (fresh && count === 3) badge = awardStunt(sim, 'hats', x, y);
   if (air.yoyo.bounce(target, sim.player.x, sim.time)) badge = awardStunt(sim, 'yoyo', x, y);
   air.wall = air.pulse = false;

@@ -1,5 +1,17 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Iskrok": "Cold Snap",
+  "Skallskridskor": "Skull Skates",
+  "Matlåda": "Lunch Box",
+  "Spökhinna": "Ghost Skin",
+  "−{0} värme vid perfekt linsläpp": "Vent {0} heat on a perfect rope release",
+  "−{0} ms dashladdning på andra huvudet i samma hopp": "Cut dash cooldown by {0} ms on the second distinct head per jump",
+  "+{0} HP från träkistor": "+{0} HP from wooden chests",
+  "+{0} ms skydd när du hämtar din gamla klump": "+{0} ms protection when reclaiming your lump",
+  "Tungan satt fast till våren.": "Your tongue stayed stuck until spring.",
+  "Hjul ingår. Hjälm säljs separat.": "Wheels included. Helmet sold separately.",
+  "Ät runt spikarna.": "Eat around the nails.",
+  "Du passar i dig själv.": "You look good in you.",
   "Leveranser · {0}": "Deliveries · {0}",
   "Tandfen": "Tooth Fairy",
   "Stampa på en plattform. En flygande tand hämtar det mest avlägsna myntet, kristallen eller skärvan inom 500 px och ger 5 plasma vid leverans.": "Slam a platform. A winged tooth fetches the farthest coin, gem or shard within 500 px. Each delivery restores 5 plasma.",

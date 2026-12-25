@@ -1,3 +1,4 @@
+import { slimeware } from '../../slimeware/SlimewareSystem';
 import { primeSnap } from './PairEffects';
 import { greetWorker } from '../home/NightShift';
 import { flingTeeth } from './Chatterbox';
@@ -265,6 +266,10 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   sim.mutations.slamUntil = perfect && grown('word') ? sim.time + grown('word') / 1000 : -1;
   sim.gear.release(sim);
   if (perfect) {
+    if(sim.tank.coolRelease && slimeware.overheat>0 && eligible(sim)) {
+      slimeware.coolOverheat(sim.tank.coolRelease);
+      fx.spawnParticles(p.x,p.y,8,'#94faff',167,3.8,182);
+    }
     sim.perfectSwingAt = sim.time;
     sim.chains.throwBlade(sim);
     flingTeeth(sim);

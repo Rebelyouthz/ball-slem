@@ -398,12 +398,13 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     const gotKey = Math.random() < (stats.perks.mode.pocket === 'pm_chest' ? 0.5 : 0.24);
     if (gotKey) rpg.keys += 1;
     rpg.gems += bonusGems;
-    rpg.heal(HP.woodChest);
+    const lunch=HP.woodChest+sim.tank.chestHP;
+    rpg.heal(lunch);
     rpg.addPlasma(22);
     saveStore.save();
     spawnGoldCoins(sim, pr.x, pr.y - 14, 2);
     gainXP(sim, 16);
-    announceWoodChest({ gold: bonusGold, gems: bonusGems, hp: HP.woodChest, key: gotKey });
+    announceWoodChest({ gold: bonusGold, gems: bonusGems, hp: lunch, key: gotKey });
   } else if (pr.type === 'chest_gold' || pr.type === 'chest_cyber' || pr.type === 'chest_mythic') {
     const reqKeys = pr.free ? 0 : pr.type === 'chest_mythic' ? 2 : 1;
     if (rpg.keys < reqKeys) {

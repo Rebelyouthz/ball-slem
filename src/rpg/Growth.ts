@@ -6,7 +6,7 @@ import { saveStore } from './SaveStore';
  * about it is better than before. It costs nothing but the life, so no dive is ever for nothing.
  */
 export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat' | 'ear' | 'dry' | 'drop' | 'word'
-  | 'silk' | 'buckler' | 'sleight' | 'bubble' | 'boot' | 'salvage' | 'jam' | 'dynamo';
+  | 'silk' | 'buckler' | 'sleight' | 'bubble' | 'boot' | 'salvage' | 'jam' | 'dynamo' | 'frostline' | 'skates' | 'lunch' | 'veil';
 
 export interface Trait {
   id: TraitId;
@@ -53,6 +53,10 @@ export const TRAITS: readonly Trait[] = [
   { id: 'salvage', name: tr`Broskatt`, per: 24, text: n => tr`+${n} px magneträckvidd vid utposten`, note: tr`Allt som inte sitter fast är ditt. Även skruvarna.` },
   { id: 'jam', name: tr`Geléreserv`, per: 1, text: n => tr`+${n} HP vid perfekt långlandning · en gång per zon`, note: tr`Jordgubbssmak. Vi har inga jordgubbar.` },
   { id: 'dynamo', name: tr`Bakström`, per: 2, text: n => tr`+${n} % skada från parerade skott`, note: tr`Nu med extra ånger hos avsändaren.` },
+  { id: 'frostline', name: tr`Iskrok`, per: 1, text: n => tr`−${n} värme vid perfekt linsläpp`, note: tr`Tungan satt fast till våren.` },
+  { id: 'skates', name: tr`Skallskridskor`, per: 35, text: n => tr`−${n} ms dashladdning på andra huvudet i samma hopp`, note: tr`Hjul ingår. Hjälm säljs separat.` },
+  { id: 'lunch', name: tr`Matlåda`, per: 1, text: n => tr`+${n} HP från träkistor`, note: tr`Ät runt spikarna.` },
+  { id: 'veil', name: tr`Spökhinna`, per: 40, text: n => tr`+${n} ms skydd när du hämtar din gamla klump`, note: tr`Du passar i dig själv.` },
 ];
 
 /** Steps there are of each. */
@@ -130,6 +134,10 @@ export function pinTrait(id?:TraitId) {
 /** Snapshot the tank once when the dive starts. Drills and competitive dives use base ranges. */
 export function stuntGrowth(active: boolean) {
   return {
+    coolRelease: active ? grown('frostline') : 0,
+    secondHead: active ? grown('skates') / 1000 : 0,
+    chestHP: active ? grown('lunch') : 0,
+    reunionGuard: active ? grown('veil') / 1000 : 0,
     wallBoost: active ? grownShare('boot') : 0,
     dockRange: active ? grown('salvage') : 0,
     jamHP: active ? grown('jam') : 0,

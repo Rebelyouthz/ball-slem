@@ -466,3 +466,7 @@ The frame tracks six unique recoveries, persists across sessions and respects re
 ## Tooth Fairy
 
 The sixth card pair adds a flying courier to a slam without replacing either of the original projectiles. Tested reach, pickup filters, real landings, one payout per delivery, the first-use frame and profile merit, and a non-paying Archive demo. Daily and ranked runs are excluded.
+
+## Cold Snap, Skull Skates, Lunch Box and Ghost Skin
+
+The tank now offers 31 permanent traits with 310 ranks. Four new illustrated cards use the existing hand, favourite guarantee and rarity system. Verified clamping, actual rope releases, distinct heads, one chest payout, protection duration and daily exclusions. Tested offer selection and favourite persistence on mobile layouts.

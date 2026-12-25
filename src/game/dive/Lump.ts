@@ -108,7 +108,8 @@ export function takeLump(sim: GameSimulation, pr: WorldProp, wake=false): void {
     fx.spawnText(pr.x,pr.y-76,first ? tr`${face.title} · +1 profilpoäng` : face.title,face.tint,16);
     sfx.react(face.mood,pr.x);
   }
-  p.invulnTimer = Math.max(p.invulnTimer, 0.6);
+  p.invulnTimer = Math.max(p.invulnTimer, 0.6+sim.tank.reunionGuard);
+  if(sim.tank.reunionGuard) fx.spawnShockwave(p.x,p.y,'#ce96ff',p.r+19,.52);
   if(wake) crashWake(sim,pr,face?.tint??'#ffcf61');
   feel(sim, wake?'evil':'yum', 1.3);
   impulseSquish(sim, 1.35, 0.72);
