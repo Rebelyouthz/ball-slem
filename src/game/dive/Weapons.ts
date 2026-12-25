@@ -1,3 +1,4 @@
+import { launchShark } from './PairEffects';
 import { pressurePct } from '../../rpg/Variants';
 import { cardStunt, catchHit, catchVolley } from './Stunts';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -121,6 +122,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const steam = !ring && sim.mutations.pressure.length === 3 ? pressurePct(rpg.variant('b12')) : 0;
   if (steam) {
     sim.mutations.tally.volleys++;
+    launchShark(sim, stats.weaponDmg);
     sim.mutations.pressure.length = 0;
     fx.spawnParticles(p.x, p.y, 13, '#ffca76', 320, 4, -130, false, p.aimAngle, .6);
     fx.spawnParticles(p.x, p.y, 7, '#fff8db', 165, 5, -250, false, p.aimAngle, .95);

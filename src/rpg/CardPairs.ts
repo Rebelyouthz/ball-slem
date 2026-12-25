@@ -3,6 +3,8 @@ import { tr } from '../i18n';
 export const pairs = [
   { id: 'rain', cards: ['b2','e12'], name: tr`Syraregn`, color: '#bdff61',
     effect: tr`Efter en perfekt stamp kastar andra vågen tre syradroppar. Pölarna ligger kvar i två sekunder. Varje fiende kan ta 30 % stampskada en gång per våg.` },
+  { id: 'shark', cards: ['k12','b12'], name: tr`Lånehajen`, color: '#62efff',
+    effect: tr`Dra in byte med linan. Ladda med tre olika trick. Nästa laddade skott släpper en slemhaj som söker upp en fiende och biter för 75 % vapenskada.` },
 ] as const;
 export type PairId = typeof pairs[number]['id'];
 export type PairHits = Partial<Record<PairId,number>>;

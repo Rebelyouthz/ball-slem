@@ -1,3 +1,5 @@
+import { bus } from '../../core/EventBus';
+import { tr } from '../../i18n';
 import { sfx } from '../../audio/AudioEngine';
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -8,7 +10,7 @@ import type { Enemy, Platform } from '../../world/Entities';
 import { tilts } from '../../world/Ground';
 import type { GameSimulation } from '../GameSimulation';
 import { softness } from './Ammo';
-import { killEnemy } from './Enemies';
+import { finishEnemy, killEnemy } from './Enemies';
 import { eligible } from './Stunts';
 
 function credit(sim: GameSimulation, id: PairId, x: number, y: number) {
@@ -21,6 +23,7 @@ function credit(sim: GameSimulation, id: PairId, x: number, y: number) {
     if (!found[id]) {
       found[id] = true;
       saveStore.saveSoon();
+      bus.emit('pair:found',{name:pair.name,color:pair.color,art:pair.cards[1]});
       sfx.playTrick(2, true, x);
     }
   }
@@ -111,6 +114,100 @@ export function updatePearls(sim: GameSimulation, dt:number) {
       credit(sim,'rain',e.x,e.y);
       fx.spawnParticles(e.x,e.y,9,'#b3ff4a',145,3.8,380,true);
       if (e.hp<=0) killEnemy(sim,e,false);
+    }
+  }
+}
+
+export interface Shark {
+  room: GameSimulation['side'];
+  x:number; y:number; angle:number; age:number; power:number;
+  target?: Enemy;
+}
+
+export function reelBait(sim: GameSimulation) {
+  if (sim.mutations.bait || !eligible(sim) || !rpg.hasSkill('k12') || !rpg.hasSkill('b12')) return;
+  sim.mutations.bait = true;
+  fx.spawnText(sim.player.x,sim.player.y-40,tr`Betet är klart`,'#62efff',15);
+  sfx.playSquish(1.46,.13,sim.player.x);
+}
+
+export function launchShark(sim: GameSimulation, power: number) {
+  const m = sim.mutations;
+  if (!m.bait || !eligible(sim) || !rpg.hasSkill('b12') || !rpg.hasSkill('k12')) return;
+  m.bait = false;
+  const {x,y,aimAngle} = sim.player;
+  m.sharks.push({room:sim.side,x:x+(sim.side?.gone ?? 0),y:y+sim.travel,angle:aimAngle,age:0,power:power*.75});
+  fx.spawnText(x,y-48,tr`Inkasso!`,'#ffec8c',17);
+  sfx.playTear(x);
+}
+
+const prey = (e:Enemy) => !e.dead && !e.isHoloDummy && e.type!=='gripen';
+
+/** Prefer prey in the firing direction. A disappearing target releases the lock. */
+function hunt(sim:GameSimulation, x:number, y:number, angle:number) {
+  let best:Enemy|undefined;
+  let least = Infinity;
+  for (const e of sim.enemies) {
+    if (!prey(e) || e.y<0 || e.y>H) continue;
+    const dx=e.x-x, dy=e.y-y;
+    const d = Math.hypot(dx,dy);
+    if (d>490) continue;
+    const score = d*1.65-.65*(dx*Math.cos(angle)+dy*Math.sin(angle));
+    if (score<least) { best=e; least=score; }
+  }
+  return best;
+}
+
+export function updateSharks(sim:GameSimulation, dt:number) {
+  const list = sim.mutations.sharks;
+  const offset = sim.side?.gone ?? 0;
+  for (let i=list.length-1;i>=0;i--) {
+    const s = list[i];
+    s.age += dt;
+    if (s.room!==sim.side || s.age>1.25) {
+      list.splice(i,1);
+      if (s.room===sim.side) fx.spawnParticles(s.x-offset,s.y-sim.travel,7,'#66efed',120,3,200);
+      continue;
+    }
+    let x = s.x-offset, y = s.y-sim.travel;
+    if (!s.target || !prey(s.target) || !sim.enemies.includes(s.target)) {
+      s.target = hunt(sim,x,y,s.angle);
+    }
+    const e = s.target;
+    let speed = Math.min(650,280+940*s.age);
+    if (e) {
+      const dx=e.x-x, dy=e.y-y;
+      const diff = Math.atan2(dy,dx)-s.angle;
+      const turn = Math.atan2(Math.sin(diff),Math.cos(diff));
+      const limit = 14*dt;
+      s.angle += Math.max(-limit,Math.min(limit,turn));
+      // Slow through tight turns so a close target cannot get stuck in the turning circle.
+      speed *= Math.max(.19,Math.cos(turn));
+    }
+    x += Math.cos(s.angle)*speed*dt;
+    y += Math.sin(s.angle)*speed*dt;
+    if (x<SHAFT_L+12 || x>SHAFT_R-12) {
+      x = Math.max(SHAFT_L+12,Math.min(SHAFT_R-12,x));
+      s.angle = Math.PI-s.angle;
+    }
+    s.x = x+offset;
+    s.y = y+sim.travel;
+    for (const victim of sim.enemies) {
+      if (!prey(victim) || (x-victim.x)**2+(y-victim.y)**2 > (victim.r+17)**2) continue;
+      victim.hp -= s.power*softness(victim);
+      victim.hurtTimer = .2;
+      credit(sim,'shark',victim.x,victim.y);
+      fx.spawnShockwave(x,y,'#85fff0',54,.18);
+      fx.spawnParticles(x,y,13,'#5ee6ff',188,4,375,true);
+      sfx.playSquish(.61,.26,x);
+      if (victim.hp<=0) {
+        finishEnemy(sim,victim,false,'bite',speed);
+        fx.spawnText(x,y+36,tr`Skuldfri!`,'#ffcf65',16);
+        sim.player.mood='rich';
+        sim.player.moodTimer=.76;
+      }
+      list.splice(i,1);
+      break;
     }
   }
 }

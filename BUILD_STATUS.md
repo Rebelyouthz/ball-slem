@@ -330,3 +330,7 @@ Four illustrated medals bring the Archive to 15 stunts. Level-up diamonds follow
 ## Acid Rain and card pairs
 
 The Archive can track both halves of a combination. Regular dives record a discovery on contact and preserve hit counts through checkpoints. Acid Rain follows scroll, ledge motion and tilt. Tests cover activation, expiry, room changes, damage limits, targets below the floor, suspended runs and profile credit. Checked card markers with both stunt and build goals at four display sizes.
+
+## Loan Shark
+
+Reeled loot banks one bait for Pressure Cooker. The shark launches with a charged shot, turns toward a target and can retarget if it dies. Lethal hits use the bite finisher. Unspent bait survives a checkpoint. Only first contact earns profile credit and triggers the discovery toast for either pair. Tests cover protected targets, spending, reloading, expiry, turning and changing rooms. Verified both Archive entries and draft markers in portrait and landscape.

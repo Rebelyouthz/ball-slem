@@ -1,3 +1,4 @@
+import { reelBait } from './PairEffects';
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, cardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
@@ -324,6 +325,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     if (d < p.r + 22) {
       if (pk.reeled) {
         sim.mutations.tally.reeled++;
+        reelBait(sim);
         if (++pk.reeled.landed === 2) cardStunt(sim, 'haul', p.x, p.y);
       }
       slimeware.coolOverheat(12);

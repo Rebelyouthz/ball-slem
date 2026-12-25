@@ -1,5 +1,12 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Nytt kortpar · +1 profilpoäng": "New card pair · +1 profile point",
+  "Lånehajen": "Loan Shark",
+  "Dra in byte med linan. Ladda med tre olika trick. Nästa laddade skott släpper en slemhaj som söker upp en fiende och biter för 75 % vapenskada.": "Reel in loot. Charge up with three different tricks. The next charged shot launches a slime shark that hunts down one enemy for 75% weapon damage.",
+  "Betet är klart": "Bait ready",
+  "Dra in ett föremål": "Reel in an item",
+  "Inkasso!": "Pay up!",
+  "Skuldfri!": "Debt cleared!",
   "Träffar": "Hits",
   "Kortpar": "Card pairs",
   "Välj båda korten i ett vanligt dyk. Första träffen med varje par ger en profilmerit.": "Pick both cards in a regular dive. Score a hit with the pair to earn one profile point.",

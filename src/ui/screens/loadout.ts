@@ -19,7 +19,7 @@ export function loadoutStrip(m: Mutations, regular: boolean): string {
   return `<div class="loadout">
     ${skills.length ? `<div><h4>${tr`Mutationer`}</h4><ul>${skills.map((n) => `<li class="mini mini--card" style="--accent:${n.color};${mutationArt(n)}" title="${n.name}"></li>`).join('')}</ul></div>` : ''}
     ${regular ? pairs.filter(p=>p.cards.every(c=>rpg.hasSkill(c))).map(p=>
-      `<div class="pair-result"><b style="color:${p.color}">${p.name} · ${tr`Träffar`} ${m.pairHits[p.id] ?? 0}</b><p>${p.effect}</p></div>`
+      `<div class="pair-result"><b style="color:${p.color}">${p.name} · ${tr`Träffar`} ${m.pairHits[p.id] ?? 0}${p.id === 'shark' ? ' · ' + (m.bait ? tr`Betet är klart` : tr`Dra in ett föremål`) : ''}</b><p>${p.effect}</p></div>`
     ).join('') : ''}
     ${skills.length ? `<details class="loadout-details"><summary data-nav="my-cards">${tr`Kortens grader och effekter`}</summary>${skills.map(n=>{
       const g=grade(n.id,rpg.variant(n.id));

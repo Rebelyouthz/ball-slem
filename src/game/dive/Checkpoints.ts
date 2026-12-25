@@ -123,7 +123,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     unlockedSkills: [...rpg.unlockedSkills],
     cards:{...rpg.cards,grades:{...rpg.cards.grades}},
     hardware:{heads:sim.gear.totalHeads, landed:sim.gear.landed, released:sim.gear.released, shots:sim.gear.shots, urn:sim.gear.urn, urnLeft:sim.gear.urnLeft},
-    mutations: {pairHits:{...sim.mutations.pairHits},reserve:sim.mutations.reserve, huskZone:sim.mutations.huskZone, echo:sim.mutations.echo,
+    mutations: {bait:sim.mutations.bait,pairHits:{...sim.mutations.pairHits},reserve:sim.mutations.reserve, huskZone:sim.mutations.huskZone, echo:sim.mutations.echo,
       jamZone:sim.mutations.jamZone, rindUsed:sim.mutations.rindUsed, pressure:[...sim.mutations.pressure], tally:{...sim.mutations.tally}},
     heart: { ...rpg.heart },
     relics: [...rpg.relics],
@@ -215,6 +215,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   if (snap.mutations) {
     const {reserve,huskZone,echo} = snap.mutations;
     Object.assign(sim.mutations, {reserve,huskZone,echo});
+    sim.mutations.bait = !!snap.mutations.bait && rpg.hasSkill('k12') && rpg.hasSkill('b12');
     sim.mutations.pairHits = {...snap.mutations.pairHits};
     Object.assign(sim.mutations.tally, snap.mutations.tally);
     sim.mutations.jamZone = snap.mutations.jamZone ?? -1;

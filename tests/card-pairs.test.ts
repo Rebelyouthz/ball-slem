@@ -1,3 +1,6 @@
+import { fireEquippedCyberWeapon } from '../src/game/dive/Weapons';
+import { updateProjectilesAndPickups } from '../src/game/dive/Projectiles';
+import { reelBait, updateSharks } from '../src/game/dive/PairEffects';
 import { beforeEach, expect, it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -111,4 +114,83 @@ it('hits airborne targets, caps rapid casts and evaporates all unclaimed puddles
   expect(sim.mutations.pairHits.rain).toBe(6);
   tick(400);
   expect(sim.mutations.pearls).toHaveLength(0);
+});
+
+function bait() {
+  rpg.unlockedSkills = new Set(['k12','b12']);
+  Object.assign(sim.player,{x:360,y:420,aimAngle:0});
+  sim.pickups = [{x:360,y:420,kind:'gem',anim:0}];
+  updateProjectilesAndPickups(sim,.01,.01,sim.stats);
+  expect(sim.mutations.bait).toBe(false);
+  sim.pickups = [{x:360,y:420,kind:'gem',anim:0,reeled:{landed:0}}];
+  updateProjectilesAndPickups(sim,.01,.01,sim.stats);
+  expect(sim.mutations.bait).toBe(true);
+  for (const id of ['one','two','three']) sim.mutations.addTrick(sim,id);
+}
+function shoot() {
+  rpg.plasma = 100;
+  fireEquippedCyberWeapon(sim,sim.stats);
+}
+function hunt(n=160) {
+  for (let i=0;i<n;i++) updateSharks(sim,1/120);
+}
+
+it('keeps the bait on dry shots, bonus shots and ordinary fire',()=>{
+  bait();
+  rpg.plasma = 0;
+  fireEquippedCyberWeapon(sim,sim.stats);
+  fireEquippedCyberWeapon(sim,sim.stats,{damage:.5,loud:false});
+  expect(sim.mutations.bait).toBe(true);
+  expect(sim.mutations.sharks).toHaveLength(0);
+  shoot();
+  expect(sim.mutations.sharks).toHaveLength(1);
+  expect(sim.mutations.bait).toBe(false);
+  reelBait(sim);
+  shoot();
+  expect(sim.mutations.bait).toBe(true);
+  hunt();
+  expect(sim.mutations.sharks).toHaveLength(0);
+  expect(saveStore.data.pairs).toBeUndefined();
+});
+
+it('hunts only real targets and snaps at just one even after a target disappears',()=>{
+  bait();
+  const decoy = target(501,420);
+  sim.enemies = [{...target(390,420),isHoloDummy:true},{...target(410,420),type:'gripen'},decoy,target(520,510),target(520,510)];
+  shoot();
+  hunt(4);
+  expect(sim.mutations.sharks[0].target).toBe(decoy);
+  decoy.dead = true;
+  hunt();
+  expect(sim.enemies.map(e=>e.hp)).toEqual([1000,1000,1000,1000-sim.stats.weaponDmg*.75,1000]);
+  expect(sim.mutations.pairHits.shark).toBe(1);
+  expect(saveStore.data.pairs?.shark).toBe(true);
+});
+
+it('can turn around for a bite finish and preserves only unspent bait at checkpoints',()=>{
+  bait();
+  sim.depth=240;
+  saveCheckpointSuspend(sim);
+  expect(resumeSuspendedRun(sim)).toBe(true);
+  expect(sim.mutations.bait).toBe(true);
+  sim.checkpointPhase='none';
+  Object.assign(sim.player,{x:360,y:420,aimAngle:0});
+  sim.enemies=[{...target(310,420),hp:1,type:'bat',elite:'none'}];
+  shoot();
+  hunt();
+  expect(sim.enemies[0].finish?.kind).toBe('bite');
+  expect(sim.mutations.bait).toBe(false);
+  sim.startRun('clean');
+  expect(sim.mutations.bait).toBe(false);
+});
+
+it('never carries sharks through doors or earns bait in a daily run',()=>{
+  bait();
+  shoot();
+  sim.side = {gone:42} as NonNullable<GameSimulation['side']>;
+  hunt(1);
+  expect(sim.mutations.sharks).toHaveLength(0);
+  sim.isDailyRun=true;
+  reelBait(sim);
+  expect(sim.mutations.bait).toBe(false);
 });
