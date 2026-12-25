@@ -77,3 +77,22 @@ it('requires three distinct contacts in one flight and a real post-hijack anchor
   expect(goals()[1].done).toBe(true);
   expect(saveStore.data.badges).toBe(1);
 });
+
+it('unlocks new jobs separately and preserves finished wetware jobs',()=>{
+  day().slots=[4,4,3];
+  expect(goals().map(g=>g.event)).toEqual(['jump','chest','chat']);
+  const d=saveStore.data;
+  d.bestDepth=60;
+  d.stunts={train:1};
+  d.equippedImplants.wetware='wet_chatter';
+  day().slots=[4,4,3];
+  expect(goals().map(g=>g.event)).toEqual(['lantern','chatter','night']);
+  d.equippedImplants.wetware='wet_none';
+  expect(goals()[1].event).toBe('chest');
+  expect(day().changed).toBe(false);
+  d.equippedImplants.wetware='wet_chatter';
+  day().slots[1]=4;
+  countGoal('chatter');
+  d.equippedImplants.wetware='wet_none';
+  expect(goals()[1]).toMatchObject({event:'chatter',done:true});
+});

@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Siste man släcker": "Lights Out",
+  "Fäst linan i två olika lyktor under vanliga dyk.": "Pick up two ghosts with Rope from different lanterns in regular dives.",
+  "Returtänder": "Return to Sender",
+  "Släpp på guld nära en fiende och fånga tänderna efter bettet.": "Release Rope on gold near an enemy. Catch the Chatterbox teeth after the bite.",
+  "Dödspasset": "Graveyard Shift",
+  "Hoppa under en spöklykta i byn eller fäst linan i den.": "Jump under a ghost lantern in the village or hook it with Rope.",
   "Nattskiftet": "Night Shift",
   "Väster om smedjan": "West of the forge",
   "Mellan hissen och tanken": "Between the lift and the tank",

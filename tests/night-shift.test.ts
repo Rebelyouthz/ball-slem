@@ -1,3 +1,4 @@
+import { day, goals } from '../src/rpg/Profile';
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -70,4 +71,16 @@ it('tracks village movement independently of the camera and dismisses cleanly',(
   chooseWorker('wick');
   followWorker(sim,1/120);
   expect(h.companion).toBeUndefined();
+});
+
+it('can earn the badge visiting an old friend without a second introduction',()=>{
+  saveStore.data.stunts={train:1};
+  day().slots=[0,0,0];
+  visit(1);
+  day().slots[2]=3;
+  day().counts[0]=8;
+  visit(1);visit(1);
+  expect(goals()[2]).toMatchObject({event:'night',done:true});
+  expect(saveStore.data.badges).toBe(1);
+  expect(welcomed()).toBe(1);
 });

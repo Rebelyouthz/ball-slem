@@ -1,3 +1,4 @@
+import { diveGoal } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -46,6 +47,7 @@ export class GhostTrain {
     if(!eligible(sim) || sim.side || lamp.hook || lamp.spent || this.crew.length>=3) return;
     const x=lamp.ax+Math.sin(lamp.angle)*lamp.len;
     const y=lamp.ay+Math.cos(lamp.angle)*lamp.len;
+    diveGoal(sim,'lantern');
     lamp.spent=true;
     const i=this.crew.length;
     this.crew.push(wisp(x,y));

@@ -1,3 +1,4 @@
+import { workerIcon } from '../../NightBook';
 import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { isJob, jobs, schedule } from '../../../game/home/Festival';
 import { TRICKS } from '../../../game/Tricks';
@@ -105,7 +106,7 @@ export class QuestsView extends LabView {
         ${jobs.map(j=>`<i class="${j.done?'done':''}"></i>`).join('')}
       </div>
       <div class="cards3">${jobs.map((j,i)=>`<article class="quest plate letter">
-        ${art(j.done?'medal_gold':j.art)}<div>
+        ${j.done?art('medal_gold'):j.event==='night'?workerIcon(1):art(j.art)}<div>
           <h4>${j.name}</h4>${j.hint?`<p>${j.hint}</p>`:''}
           <div class="quest__prog">${meter(j.count/j.target)}<b>${j.count}/${j.target}</b></div>
           ${!d.changed&&!j.done?`<button class="btn" data-act="swap" data-nav="swap-${i}" data-arg="${i}">${tr`Byt mål`}</button>`:''}

@@ -235,3 +235,11 @@ In a regular dive, hook three different shaft lanterns with Rope. Each lantern r
 ### Night Shift
 
 After the first Ghost Train hit, look for Mint west of the forge, Pip between the lift and the tank and Wick east of the clinic. Jump under each ghost lantern or hook it with Rope. After all three introductions, choose a village companion in **The Archive → Trophies → Night Shift**. Pick the same ghost again to walk alone. The village companion is cosmetic and your next train always starts empty.
+
+### Optional today
+
+Open **Optional today** in a regular pause or dive report to see all three daily goals. Complete any two for the daily badge. You can swap one unfinished goal for free at the noticeboard.
+
+* **Lights Out** enters the rotation at a personal best of 60 m. Pick up two ghosts with Rope in regular dives.
+* **Return to Sender** requires Chatterbox equipped. Release Rope on gold near a foe and catch the teeth after they bite. A full plasma tank still counts.
+* **Graveyard Shift** unlocks with Night Shift. You can greet an old friend.

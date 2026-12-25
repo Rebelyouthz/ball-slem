@@ -1,3 +1,4 @@
+import { day, goals } from '../src/rpg/Profile';
 import { awardStunt, stompStunts, trackStunt } from '../src/game/dive/Stunts';
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
@@ -138,4 +139,19 @@ it('only awards Open Wide on an uninterrupted airborne catch, even with full pla
   expect(sim.player.mood).toBe('cheeky');
   expect(saveStore.data.stuntTarget).toBeUndefined();
   expect(saveStore.data.stunts?.grin).toBe(1);
+});
+
+it('completes Return to Sender on the catch even with full plasma',()=>{
+  setup();
+  saveStore.data.equippedImplants.wetware='wet_chatter';
+  day().slots[1]=4;
+  rpg.addPlasma(999);
+  const full=rpg.plasma;
+  flingTeeth(sim);
+  advance(26);
+  expect(goals()[1].done).toBe(false);
+  expect(sim.gear.jaw?.bittenAt).toBeDefined();
+  advance(120);
+  expect(goals()[1]).toMatchObject({event:'chatter',done:true});
+  expect(rpg.plasma).toBe(full);
 });

@@ -1,3 +1,5 @@
+import { countGoal } from '../../rpg/Profile';
+import { bus } from '../../core/EventBus';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -21,6 +23,7 @@ export function greetWorker(sim:GameSimulation,lamp?:Lantern) {
     (d.nights??={})[worker.id]=true;
     saveStore.save();
   }
+  if(countGoal('night')) bus.emit('home:badge',undefined);
   const done=first && welcomed()===nightShift.length;
   const text=done ? tr`Skiftet är fullt! Välj en följeslagare i Arkivet.` : worker.lines[first?0:1];
   h.greeting={at:h.awake,index,text};

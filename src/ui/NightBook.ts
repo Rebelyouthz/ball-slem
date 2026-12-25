@@ -17,6 +17,10 @@ export function workerPicture(index:number) {
   return pictures[index];
 }
 
+export function workerIcon(index:number) {
+  return `<img class="art" alt="" src="${workerPicture(index)}">`;
+}
+
 export function nightBook() {
   const count=welcomed();
   const ready=count===nightShift.length;

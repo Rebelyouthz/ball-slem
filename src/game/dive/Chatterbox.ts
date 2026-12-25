@@ -1,3 +1,4 @@
+import { diveGoal } from './Letters';
 import { awardStunt } from './Stunts';
 import { feel } from './Moves';
 import { sfx } from '../../audio/AudioEngine';
@@ -72,6 +73,7 @@ export function updateTeeth(sim:GameSimulation,dt:number) {
       awardStunt(sim,'grin',goal.x,goal.y);
       feel(sim,'cheeky',.52);
     }
+    diveGoal(sim,'chatter');
     const before=rpg.plasma;
     rpg.addPlasma(jaw.refund);
     const gain=Math.round(rpg.plasma-before);

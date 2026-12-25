@@ -1,3 +1,4 @@
+import { nightOpen } from './NightShift';
 import { pairs } from './CardPairs';
 import { completeBranches } from './CardAlbum';
 import { albumFull } from './EyeAlbum';
@@ -101,7 +102,7 @@ export function cycleRank() {
   saveStore.save();
 }
 
-export type GoalEvent='hats'|'escape'|'visit'|'jump'|'head'|'trick'|'chest'|'land'|'rope'|'chat'|'homeJump';
+export type GoalEvent='hats'|'escape'|'visit'|'jump'|'head'|'trick'|'chest'|'land'|'rope'|'chat'|'homeJump'|'lantern'|'chatter'|'night';
 interface Job {
   name:string; event:GoalEvent; target:number; art:string;
   hint?:string; available?:()=>boolean;
@@ -117,6 +118,8 @@ const pools:Job[][]=[
     {event:'trick',target:5,name:tr`Gör 5 trick i schaktet`,art:'tab_tricks'},
     {event:'hats', target:1, name:tr`Golvet är upptaget`, art:'tab_tricks',
       hint:tr`Studsa på tre olika huvuden utan markkontakt.`, available:()=>saveStore.data.bestDepth >= 150},
+    {event:'lantern', target:2, name:tr`Siste man släcker`, art:'pr_lantern',
+      hint:tr`Fäst linan i två olika lyktor under vanliga dyk.`, available:()=>saveStore.data.bestDepth >= 60},
   ],
   [
     {event:'chest',target:2,name:tr`Öppna 2 kistor i schaktet`,art:'chest_gold'},
@@ -124,12 +127,16 @@ const pools:Job[][]=[
     {event:'land',target:1,name:tr`Landa ett långfall oskadd.`,art:'fall_soft'},
     {event:'escape', target:1, name:tr`Begagnad kropp`, art:'wet_parasite',
       hint:tr`Lämna en kapad kropp och fånga linan före marken.`, available:()=>saveStore.data.equippedImplants.wetware === 'wet_parasite'},
+    {event:'chatter', target:1, name:tr`Returtänder`, art:'wet_chatter',
+      hint:tr`Släpp på guld nära en fiende och fånga tänderna efter bettet.`, available:()=>saveStore.data.equippedImplants.wetware === 'wet_chatter'},
   ],
   [
     {event:'chat',target:1,name:tr`Prata med någon i Randen`,art:'npc_kaelen'},
     {event:'homeJump',target:4,name:tr`Hoppa 4 gånger i byn`,art:'gw_spring'},
     {event:'visit', target:1, name:tr`Besökstider`, art:'npc_ripper',
       hint:tr`Hälsa på din gamla kropp genom att prata med Skarv.`, available:hasVisitor},
+    {event:'night', target:1, name:tr`Dödspasset`, art:'tab_daily',
+      hint:tr`Hoppa under en spöklykta i byn eller fäst linan i den.`, available:nightOpen},
   ],
 ];
 // Save the original indices. Locked jobs never change the meaning of yesterday's slots.
@@ -149,7 +156,7 @@ export function day(now=new Date()):Day {
     }),counts:[0,0,0],changed:false,earned:false};
   }
   const board = d.goals;
-  // Removing the parasite between dives must not burn the daily swap or erase a win.
+  // Removing wetware between dives must not burn the daily swap or erase a win.
   pools.forEach((pool, i) => {
     const job = pool[board.slots[i]];
     if (!job || (board.counts[i] < job.target && job.available?.() === false)) {

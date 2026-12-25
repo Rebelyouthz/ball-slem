@@ -1,3 +1,4 @@
+import { day, goals } from '../src/rpg/Profile';
 import { wipeDisk } from '../tools/balance/browser';
 import { beforeEach,expect,it } from 'vitest';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -111,4 +112,19 @@ it('excludes the introduction, daily runs and Depth Rush',()=>{
   sim.checkpointPhase='none';sim.isDailyRun=true;board();
   sim.isDailyRun=false;sim.race={} as NonNullable<GameSimulation['race']>;board();
   expect(sim.train.waiting).toBe(0);
+});
+
+it('counts two boardings for Lights Out, ignoring spent lamps, hooks and competition',()=>{
+  saveStore.data.bestDepth=80;
+  day().slots[0]=4;
+  const one=lamp();
+  sim.train.board(sim,{...one,hook:true});
+  sim.isDailyRun=true;
+  sim.train.board(sim,lamp());
+  sim.isDailyRun=false;
+  sim.train.board(sim,one);
+  sim.train.board(sim,one);
+  expect(goals()[0]).toMatchObject({event:'lantern',count:1,done:false});
+  sim.train.board(sim,lamp());
+  expect(goals()[0].done).toBe(true);
 });

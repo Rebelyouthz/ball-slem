@@ -382,3 +382,7 @@ Three passengers follow Vex on damped springs. Each shaft lantern empties once a
 ## Night Shift
 
 Three residents move in after a Ghost Train hit. Their portraits and replies temporarily use the village goal panel so a nearby doorway cannot hide the text. Verified the first meeting by jump and rope, repeat visits, saved selection, dismissal and camera motion. Checked the Archive on simulated 320 × 568, 393 × 852, 852 × 393 and 1280 × 720 displays and after reload.
+
+## Optional today
+
+Appended three jobs to the existing daily pools, retaining saved slot numbers. The regular pause and dive reports show all three jobs, targets, hints and badge progress. Tested eligibility, repeats, full plasma, an implant change and competitive exclusions. Checked the panel at 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.

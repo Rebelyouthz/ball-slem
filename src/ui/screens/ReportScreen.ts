@@ -1,3 +1,4 @@
+import { workerIcon } from '../NightBook';
 import { lastLooks } from '../../rpg/LastLooks';
 import { lookReport } from '../LookBook';
 import { meritPanel } from '../MeritPanel';
@@ -136,7 +137,7 @@ export class ReportScreen extends Screen {
         ${kind==='gameover' && sim.finalLook ? lookReport(sim.finalLook,sim.lastHurt) : ''}
         ${this.map(depth, record)}
         ${sim.isDailyRun ? '' : this.stuntReport()}
-        ${sim.isDailyRun ? '' : this.ahead()}
+        ${sim.isDailyRun ? '' : this.ahead() + this.today()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
         ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race, sim.time)}
         ${sim.isDailyRun ? '' : buildTracker(rpg.unlockedSkills, rpg.unlockedSkills)}
@@ -179,12 +180,34 @@ export class ReportScreen extends Screen {
     </details>`;
   }
 
+  private today(): string {
+    const jobs=goals();
+    const done=jobs.filter(g=>g.done).length;
+    const earned=done>=2;
+    const next=jobs.filter(g=>!g.done).sort((a,b)=>b.count/b.target-a.count/a.target)[0];
+    return `<details class="ahead stunt-report daily-report" style="--prize:${earned?'#ffd477':'#84dfff'}">
+      <summary data-nav="daily-goals">
+        ${art(earned?'medal_gold':'tab_daily')}
+        <span class="ahead__label"><b>${tr`Frivilligt i dag`} · ${done}/3</b>
+          <small>${next ? `${next.name} · ${next.count}/${next.target}` : tr`Alla dagens mål är klara`}</small>
+        </span>
+        <strong>${earned?tr`Dagsmärke klart`:tr`Två mål ger ett märke`}</strong>
+        ${icon('down')}
+      </summary>
+      <div class="stunt-log">
+        ${jobs.map(g=>`<div>${g.event==='night'?workerIcon(1):art(g.art)}
+          <span><b>${g.name}</b>${g.hint?`<small>${g.hint}</small>`:''}</span>
+          <strong>${g.done?'✓ ':''}${g.count}/${g.target}</strong>
+        </div>`).join('')}
+      </div>
+    </details>`;
+  }
+
   private ahead(): string {
     const prize = nextReward();
     const chest = prize?.chest;
     const before = this.host.sim.prevBestDepthAtRunStart;
     const reached = MILESTONE_CHEST_NODES.filter(m => m.depthReq > before && storyRewards.canClaimMilestone(m.id)).at(-1);
-    const goal = goals().filter(g => !g.done).sort((a,b) => b.count/b.target - a.count/a.target)[0];
     const house = storyHouse();
     const step = storyStep();
     const next = talkWaiting() ? tr`Någon hemma i Randen vill prata med dig.`
@@ -208,7 +231,6 @@ export class ReportScreen extends Screen {
       <div class="ahead__more">
         ${prize ? `<p>${tr`Nästa djupbelöning`} · ${num(saveStore.data.bestDepth)} / ${num(prize.at)} m</p>${meter(prize.progress)}` : ''}
         ${reached ? `<p><b>${tr`Nytt i Belöningar`}</b> · ${reached.title} · ${tr`Öppna i Belöningar`}</p>` : ''}
-        ${goal ? `<p><b>${tr`Frivilligt i dag`}</b> · ${goal.hint ?? goal.name} · ${goal.count}/${goal.target}</p>` : `<p>${tr`Alla dagens mål är klara`}</p>`}
         ${next ? `<p><b>${tr`Nästa steg hemma`}</b> · ${next}</p>` : ''}
       </div>
     </details>`;
