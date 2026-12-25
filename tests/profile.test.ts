@@ -1,0 +1,40 @@
+import { wipeDisk } from '../tools/balance/browser';
+import { beforeEach,expect,it } from 'vitest';
+import { newSave,saveStore } from '../src/rpg/SaveStore';
+import { countGoal,cycleRank,day,goals,profile,swapGoal } from '../src/rpg/Profile';
+import { achievements } from '../src/platform/Achievements';
+
+beforeEach(()=>{wipeDisk();saveStore.data=newSave();achievements.unlocked.clear()});
+it('rolls one unfinished goal and awards one badge for two goals',()=>{
+  const first=goals();
+  countGoal(first[0].event);
+  expect(swapGoal(0)).toBe(true);
+  expect(goals()[0].event).not.toBe(first[0].event);
+  expect(goals()[0].count).toBe(0);
+  expect(swapGoal(1)).toBe(false);
+  for (const [i,g] of goals().entries()) {
+    for(let n=0;n<g.target+1;n++) countGoal(g.event);
+    expect(saveStore.data.badges??0).toBe(i===0?0:1);
+    expect(goals()[i].count).toBe(g.target);
+  }
+  saveStore.data=newSave();
+  saveStore.load();
+  expect(day().earned).toBe(true);
+  const next=new Date();
+  next.setDate(next.getDate()+1);
+  expect(day(next).counts).toEqual([0,0,0]);
+  expect(day().changed).toBe(false);
+  expect(saveStore.data.badges).toBe(1);
+});
+it('keeps title cosmetic and unique merits separate from run level',()=>{
+  const d=saveStore.data;
+  d.story.step=7;
+  d.completedContracts=['one','one'];
+  d.tricks={first:19,second:1};
+  d.memories=['x'];
+  expect(profile()).toMatchObject({merit:32,level:9,tier:1,shown:1});
+  cycleRank();
+  expect(profile()).toMatchObject({merit:32,level:9,tier:1,shown:0});
+  cycleRank();
+  expect(profile().shown).toBe(1);
+});

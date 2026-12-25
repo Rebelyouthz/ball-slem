@@ -15,6 +15,10 @@ import type { ModId } from './catalog/WeaponMods';
 export interface PersistentSaveData {
   version: number;
   runsPlayed: number;
+  goals?: import('./Profile').Day;
+  badges?: number;
+  displayRank?: number;
+  recentDive?: {level:number; depth:number; cards:string[]};
   bestDepth: number;
   bestHardDepth: number;
   bestScore: number;

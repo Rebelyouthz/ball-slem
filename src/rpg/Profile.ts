@@ -1,0 +1,80 @@
+import { tr } from '../i18n';
+import { achievements } from '../platform/Achievements';
+import { saveStore } from './SaveStore';
+import { stepsDone } from './Story';
+import { getLocalCalendarDateKey } from './StoryAndRewards';
+
+const ranks = [tr`Provrör`, tr`Gravgrävare`, tr`Sågtämjare`, tr`Odödlig`, tr`Randens väktare`];
+export const title = (points:number) => ranks[Math.min(ranks.length-1,Math.floor(points/32))];
+export function profile() {
+  const d=saveStore.data;
+  const unique=(items:string[])=>new Set(items).size;
+  const merit=stepsDone()*4 + unique(d.completedContracts) + unique(d.claimedQuests)
+    + achievements.unlocked.size + Object.values(d.tricks).filter(v=>v>0).length + unique(d.memories);
+  const tier=Math.min(ranks.length-1,Math.floor(merit/32));
+  const shown=d.displayRank!==undefined && d.displayRank>=0 && d.displayRank<=tier ? d.displayRank : tier;
+  return {merit,tier,shown,name:ranks[shown],level:1+Math.floor(merit/4),next:ranks[tier+1]};
+}
+export function cycleRank() {
+  const {tier,shown}=profile();
+  const next=(shown+1)%(tier+1);
+  saveStore.data.displayRank=next===tier?undefined:next;
+  saveStore.save();
+}
+
+type Event='jump'|'head'|'trick'|'chest'|'land'|'rope'|'chat'|'homeJump';
+interface Job { name:string; event:Event; target:number; art:string }
+const pools:Job[][]=[
+  [
+    {event:'jump',target:8,name:tr`Hoppa 8 gånger i schaktet`,art:'jump_wall'},
+    {event:'head',target:3,name:tr`Studsa på huvuden 3 gånger`,art:'e1'},
+    {event:'trick',target:5,name:tr`Gör 5 trick i schaktet`,art:'tab_tricks'},
+  ],
+  [
+    {event:'chest',target:2,name:tr`Öppna 2 kistor i schaktet`,art:'chest_gold'},
+    {event:'rope',target:1,name:tr`Släpp linan med perfekt tajming.`,art:'rope_swing'},
+    {event:'land',target:1,name:tr`Landa ett långfall oskadd.`,art:'fall_soft'},
+  ],
+  [
+    {event:'chat',target:1,name:tr`Prata med någon i Randen`,art:'npc_kaelen'},
+    {event:'homeJump',target:4,name:tr`Hoppa 4 gånger i byn`,art:'gw_spring'},
+  ],
+];
+export interface Day {
+  date:string; slots:number[]; counts:number[]; changed:boolean; earned:boolean;
+}
+export function day(now=new Date()):Day {
+  const d=saveStore.data, date=getLocalCalendarDateKey(now);
+  if (!d.goals || d.goals.date<date) {
+    const n=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+    d.goals={date,slots:pools.map((p,i)=>(n+i)%p.length),counts:[0,0,0],changed:false,earned:false};
+  }
+  return d.goals;
+}
+export function goals(d=day()) {
+  return pools.map((pool,i)=>{
+    const job=pool[d.slots[i]];
+    return {...job,count:d.counts[i],done:d.counts[i]>=job.target};
+  });
+}
+export function swapGoal(i:number) {
+  const d=day(),job=goals(d)[i];
+  if (!job || !Number.isInteger(i) || d.changed || job.done) return false;
+  d.slots[i]=(d.slots[i]+1)%pools[i].length;
+  d.counts[i]=0; d.changed=true;
+  saveStore.save();
+  return true;
+}
+export function countGoal(event:string) {
+  const d=day();
+  const i=pools.findIndex((p,j)=>p[d.slots[j]].event===event);
+  if (i<0 || d.counts[i]>=pools[i][d.slots[i]].target) return;
+  d.counts[i]++;
+  if (!d.earned && goals(d).filter(g=>g.done).length>=2) {
+    d.earned=true;
+    saveStore.data.badges=(saveStore.data.badges??0)+1;
+    saveStore.save();
+    return true;
+  }
+  saveStore.saveSoon();
+}

@@ -1,3 +1,4 @@
+import { day, goals, swapGoal } from '../../../rpg/Profile';
 import { answer, canAnswer, chosen, letters } from '../../../rpg/Letters';
 import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -38,6 +39,7 @@ export class QuestsView extends LabView {
           </div>
           <ol class="chapters">${STORY.map((s, i) => this.chapter(s, i, done)).join('')}</ol>
         </section>
+        ${this.today()}
         ${main ? `<section>${heading(art('record'), tr`Milstolpe`)}${this.quest(main, true)}</section>` : ''}
         <section>
           ${heading(art('tab_quests'), tr`Sidouppdrag`)}
@@ -80,6 +82,17 @@ export class QuestsView extends LabView {
       </div></article>`;
   }
 
+  private today() {
+    const d=day(), jobs=goals(d);
+    return `<section>${heading(art('tab_daily'), tr`Dagens tre mål`,d.earned?tr`Dagsmärke klart`:tr`Klara två för ett dagsmärke · ett gratis byte`)}
+      <div class="cards3">${jobs.map((j,i)=>`<article class="quest plate letter">
+        ${art(j.done?'medal_gold':j.art)}<div>
+          <h4>${j.name}</h4>
+          <div class="quest__prog">${meter(j.count/j.target)}<b>${j.count}/${j.target}</b></div>
+          ${!d.changed&&!j.done?`<button class="btn" data-act="swap" data-nav="swap-${i}" data-arg="${i}">${tr`Byt mål`}</button>`:''}
+        </div></article>`).join('')}</div></section>`;
+  }
+
   private letters() {
     const list=TALES.filter(t=>canAnswer(t.id));
     if (!list.length) return '';
@@ -98,6 +111,7 @@ export class QuestsView extends LabView {
   }
 
   act(act: string, arg: string): void {
+    if (act==='swap' && swapGoal(Number(arg))) { this.refresh(); return; }
     if (act==='letter') {
       const [id,pick]=arg.split('.');
       if (answer(id,Number(pick))) this.refresh();

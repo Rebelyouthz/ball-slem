@@ -5,7 +5,9 @@ import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type 
 import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { timesGrown } from '../../rpg/Growth';
-import { stepsDone } from '../../rpg/Story';
+import { cycleRank, profile, title } from '../../rpg/Profile';
+import { growthNeed, RANKS, TRAITS } from '../../rpg/Growth';
+import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { saveStore } from '../../rpg/SaveStore';
 import { hasMemory, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
 import { MEMORIES } from '../../rpg/catalog/Memories';
@@ -119,17 +121,24 @@ export class CodexScreen extends Screen {
     const rank = (id: string) => (can(id) ? 0 : achievements.unlocked.has(id) ? 2 : 1);
     const list = [...ACHIEVEMENTS].sort((a, b) => rank(a.id) - rank(b.id));
     const d = saveStore.data;
-    const merit = stepsDone() * 4 + d.completedContracts.length + d.claimedQuests.length + achievements.unlocked.size + Object.keys(d.tricks).length + d.memories.length;
-    const ranks = [tr`Provrör`, tr`Gravgrävare`, tr`Sågtämjare`, tr`Odödlig`, tr`Randens väktare`];
-    const growth = timesGrown();
-    const title = (points: number) => ranks[Math.min(ranks.length - 1, Math.floor(points / 32))];
+    const info=profile(), merit=info.merit, growth=timesGrown();
+    const last=d.recentDive;
+    const favorite=TRICKS.filter(t=>d.tricks[t.id]).sort((a,b)=>d.tricks[b.id]-d.tricks[a.id])[0];
     const waiting = list.filter((a) => can(a.id)).length;
     return `
       <div class="rank-line">
-        <div>${art('tab_trophies')}<span>${tr`Profil`} · ${tr`Nivå`} ${1 + Math.floor(merit / 4)}<b>${title(merit)}</b>
+        <div>${art('tab_trophies')}<span>${tr`Profil`} · ${tr`Nivå`} ${1 + Math.floor(merit / 4)}<b>${info.name}</b>
+        ${info.tier?`<button class="btn" data-nav="title" data-act="title">${tr`Byt titel`}</button>`:''}
         <small>${merit % 4}/4 · ${tr`Kapitel, trick och bedrifter`}</small></span></div>
         <div>${art('gw_core')}<span>${tr`Slem`} · ${tr`Nivå`} ${growth + 1}<b>${title(growth)}</b>
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
+      </div>
+      <div class="profile-log">
+        <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`${merit} meriter`}
+        ${info.next ? ' · '+tr`${32-merit%32} kvar till ${info.next}`:''}</span></p>
+        <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
+        ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
+          ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
       </div>
       <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> ${tr`troféer hittade`}</p>
         ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : `alla ${waiting}`}`}</span></button>` : ''}</header>
@@ -228,6 +237,7 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'title') { cycleRank(); this.repaint(); return; }
     if (act === 'back') this.back();
     if (act === 'tab') {
       sfx.playUiMove();

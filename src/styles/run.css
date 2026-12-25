@@ -617,3 +617,23 @@
 .grade-label { font: 700 .84rem/1.26 var(--font-body, sans-serif); letter-spacing: .025em; white-space: nowrap; }
 .draft-card__branch { gap:.25rem; flex-wrap:wrap }
 .grade-label::before { content:"◆"; display:inline-block; font-size:.72em; margin-right:.4em; }
+.dive-rank {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.35rem 1rem;
+  padding:.65rem .8rem;
+  color:#e7bcff;
+  background:linear-gradient(115deg,#103737,#201d38);
+  border-radius:.6rem;
+  font-weight:700;
+}
+.dive-rank span:first-child {color:#83faca}
+.loadout-details {flex:1 0 100%;order:4;line-height:1.4}
+.loadout-details summary {cursor:pointer;padding:.7rem;background:#122d39;border-radius:.45rem;color:#97f2de}
+.loadout-details article {padding:.6rem .5rem;border-bottom:1px solid #36505e}
+@media (prefers-reduced-motion:no-preference) {
+  .report:not(.report--pause) .dive-rank {animation: rank-in .45s ease-out both}
+  @keyframes rank-in {from {opacity:0; transform:translateY(.6rem)}}
+}

@@ -1,3 +1,4 @@
+import { countGoal } from '../rpg/Profile';
 import { answer, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
 import type { Sprint } from '../race/Online';
@@ -461,6 +462,7 @@ export class UIController implements UiHost {
     sfx.init();
     input.clearPresses();
     if (near.kind === 'person') {
+      if (countGoal('chat')) this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'});
       const talk = near.who === this.sim.home!.caller ? talkWaiting() : null;
       if (talk) return this.holdTalk(talk);
       const [line] = chatWith(near.who);

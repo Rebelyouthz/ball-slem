@@ -1,3 +1,4 @@
+import { saveStore } from '../../rpg/SaveStore';
 import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
@@ -45,6 +46,7 @@ export function lumpAhead(from: number): LumpHere | null {
 export function endDive(sim: GameSimulation, died: boolean): Ending {
   // In an arena it would lie behind the boss. It is thrown back up over the edge.
   const depth = sim.arena ? sim.depth - 14 : sim.depth;
+  if (!sim.isDailyRun) saveStore.data.recentDive={level:rpg.level,depth:Math.floor(sim.depth),cards:[...rpg.unlockedSkills]};
   if (died) post(sim, 'death');
   const left = sim.isDailyRun ? 0 : leaveLump(depth, rpg.runGoldEarned);
   const metres = sim.depth - sim.startDepth;

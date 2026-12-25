@@ -1,3 +1,5 @@
+import { profile } from '../../rpg/Profile';
+import { growthNeed, timesGrown } from '../../rpg/Growth';
 import { finish } from '../../race/Online';
 import { raceMessage } from './Hunt';
 import { sfx } from '../../audio/AudioEngine';
@@ -78,6 +80,7 @@ export class ReportScreen extends Screen {
               : tr`Nu finns det en siffra att slå.`
             : tr`Rekordet är ${num(saveStore.data.bestDepth)} m.`;
 
+    const info=profile();
     const notes: string[] = [];
     if (kind === 'gameover' && sim.burst) {
       const jokes = {
@@ -112,6 +115,10 @@ export class ReportScreen extends Screen {
           ${this.stat(art('chest_wood'), tr`Kistor`, rpg.runChestsOpened)}
           ${this.stat(`<img class="art" src="${enemyPortrait('bat')}" alt="">`, tr`Besegrade`, sim.kills)}
         </dl>
+        <div class="dive-rank"><span>${tr`Profil`} ${info.level} · ${info.name} · ${info.merit%4}/4</span>
+          <span>${tr`Slem`} ${timesGrown()+1}</span><span>${tr`Dyk`} ${rpg.level}</span>
+          ${kind==='pause' && !sim.isDailyRun && depth-sim.startDepth < growthNeed()? `<span>${tr`Nästa tankval vid ${Math.ceil(sim.startDepth+growthNeed())} m`}</span>`:''}
+        </div>
         ${this.map(depth, record)}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
         ${loadoutStrip()}

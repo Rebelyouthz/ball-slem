@@ -328,3 +328,15 @@
 .weekly-bonus h3 { margin: 0 0 .6rem; color:#e7bcff; }
 .weekly-bonus .btn { flex:1; min-width:0; }
 .is-upright .rank-line { flex-direction:column; }
+.profile-log {
+  background: linear-gradient(110deg, #10232c, #131c2a);
+  border: 1px solid #283946;
+  padding: .6rem .9rem;
+  margin-top: .6rem;
+  border-radius: .7rem;
+  color: #c8dfe9;
+}
+.profile-log p {display:flex;align-items:center;gap:.65rem;line-height:1.45;margin:.25rem 0}
+.profile-log .art {flex:0 0 1.65rem;height:1.65rem}
+.profile-log b {color:#ffd697}
+.rank-line .btn {display:block;margin:.4rem 0}
