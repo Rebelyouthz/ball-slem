@@ -685,3 +685,29 @@ html.is-upright {
 .is-upright .lab-catalog:has(.burst[open]) .stage:has(.sheet) .stage__canvas {inset:0}
 /* Leave the sticky trick preview clear when a medal comes into focus. */
 .is-upright .stunt-book :is(.stunt-divider, button) { scroll-margin-block-start: 12rem }
+
+/* Leave the Core and Wetware buttons clear of the meter on short phones. */
+@media (max-height: 690px) {
+  .is-upright .lab-catalog:has(#implant-list) .catalog__list .row {
+    --row-art: 2.75rem !important;
+    min-height: 7.3rem;
+    padding-block: .22rem;
+  }
+  .is-upright .stage:has(.slots) .load {
+    display:flex;
+    align-items:center;
+    padding:.3rem .6rem;
+    gap:.6rem;
+    pointer-events:none;
+  }
+  .is-upright .stage:has(.slots) .load p:first-child {gap:.6rem}
+  .is-upright .stage:has(.slots) .load .num {font-size:1.04rem}
+  .is-upright .stage:has(.slots) .load__bar {flex:1;height:.65rem}
+  .is-upright .slots {bottom:2.1rem;width:7.6rem}
+  .is-upright .slot small {font-size:.8rem}
+  .is-upright .lab-catalog:has(#implant-list) .catalog__foot .btn > span:not(.btn__cost) {
+    position:absolute;
+    clip-path:inset(50%);
+  }
+  .is-upright .lab-catalog:has(#implant-list) .catalog__foot .btn > .ico {display:block}
+}

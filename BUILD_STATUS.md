@@ -366,3 +366,7 @@ Added a 24 MW wetware implant with a rendered inventory portrait, articulated pl
 ## Dental floss and Open Wide
 
 Dental floss awards a Chatterbox blueprint once. Old stunt records qualify when loaded. Tracking can be toggled in the clinic and survives a reload. Open Wide uses a separate flight flag so it can share a flight with a head bounce. Tested interruptions, full plasma, earlier saves and repeat awards.
+
+## The clinic's glass eye
+
+The Chatterbox demo uses the in-game articulated teeth against a spring-mounted glass eye. Vex watches it, bites and catches the teeth. Replay on tap uses the game effects bus. Checked the implant selection through screen rotation, a 320 × 568 meter layout, both tracking states, replay and reduced motion.

@@ -219,3 +219,7 @@ Find the Epic Chatterbox blueprint in a scan, a cyber chest or a boss drop. Equi
 For a guaranteed Chatterbox blueprint, pick **Track Dental floss** on its locked clinic card. Equip the Hook rope tip, aim at a regular enemy, throw and bounce on that same head. Tracking is optional. If you did this before the update you already have the blueprint. Installation still costs core shards.
 
 With Chatterbox installed, try **Open Wide**. Get a perfect swing and catch the returning teeth in the same flight. You can earn the stunt with a full plasma tank. Find both goals in **The Archive → Tricks**.
+
+### Try the bite at the clinic
+
+Select Chatterbox in **Ripperdoc → Wetware** to see how the bite and return work, even before you have the blueprint. Tap Vex to replay with sound. The automatic loop stays silent and reduced motion gives a still preview.

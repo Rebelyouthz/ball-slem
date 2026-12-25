@@ -46,6 +46,7 @@ export class LabScreen extends Screen {
 
   constructor(host: UiHost) {
     super(host, 'lab-screen');
+    new ResizeObserver(() => this.revealImplant()).observe(this.el);
     const refresh = () => this.repaint();
     this.views = {
       meta: new GeneticsView(host, refresh),
@@ -55,6 +56,18 @@ export class LabScreen extends Screen {
       story: new QuestsView(host, refresh),
       rewards: new RewardsView(host, refresh),
     };
+  }
+
+  /** Rotation changes the catalog from a vertical list to a horizontal shelf. */
+  private revealImplant(): void {
+    if (this.current!=='ripper') return;
+    const selected=this.el.querySelector<HTMLElement>('#implant-list .row.is-on');
+    if (!selected || !selected.offsetWidth) return;
+    const card=selected.getBoundingClientRect();
+    const list=selected.parentElement!.getBoundingClientRect();
+    if (card.left<list.left || card.right>list.right || card.top<list.top || card.bottom>list.bottom) {
+      selected.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    }
   }
 
   private get view(): LabView {
@@ -112,6 +125,7 @@ export class LabScreen extends Screen {
       const at = kept.get(s.dataset.keep!);
       if (at) [s.scrollTop, s.scrollLeft] = at;
     });
+    this.revealImplant();
   }
 
   act(act: string, arg: string, el: HTMLElement): void {

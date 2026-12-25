@@ -1,3 +1,4 @@
+import { BitePreview } from './BitePreview';
 import wallUrl from '../assets/art/zone-mine.webp';
 import { drawGlow, flicker, rgba } from '../rendering/GlowSprites';
 import { SlimeActor } from '../rendering/SlimeActor';
@@ -51,6 +52,7 @@ export class Paperdoll {
   private wall = new Image();
   private time = 0;
 
+  private bite = new BitePreview();
   private mode: DollMode = 'genetics';
   private accent = '#3df2a0';
   private tryOn: ImplantDef | null = null;
@@ -88,7 +90,7 @@ export class Paperdoll {
     this.wall.src = wallUrl;
     this.wall.onload = () => (this.backdropKey = '');
     new ResizeObserver(() => this.resize()).observe(canvas);
-    canvas.addEventListener('click', () => this.vex.play());
+    canvas.addEventListener('click', () => { if (!this.bite.replay()) this.vex.play(); });
   }
 
   private resize(): void {
@@ -105,6 +107,7 @@ export class Paperdoll {
   // ---------------------------------------------------------------- What to show
   setMode(mode: DollMode, accent: string): void {
     this.mode = mode;
+    this.bite.select(false);
     this.accent = accent;
     this.tryOn = null;
     this.tryFit = null;
@@ -130,6 +133,7 @@ export class Paperdoll {
 
   /** Try an implant on without buying it. Null goes back to what is equipped. */
   preview(def: ImplantDef | null, known = true): void {
+    this.bite.select(this.mode === 'ripper' && def?.id === 'wet_chatter');
     const next = def && known && slimeware.equipped[def.slot] !== def.id ? def : null;
     if (next?.id === this.tryOn?.id) return;
     this.tryOn = next;
@@ -220,6 +224,7 @@ export class Paperdoll {
       s.aimAngle = -0.12 + Math.sin(this.time * 0.7) * 0.16;
       this.vex.lookAt(Math.sin(this.time * 0.5) * 90, -10 + Math.cos(this.time * 0.33) * 30);
     }
+    this.bite.update(dt,this.vex);
     s.dashTimer = this.dash > 0.35 ? 0.1 : 0;
     s.vx = this.dash > 0.35 ? 460 : 0;
     const wasUp = this.vex.airborne;
@@ -298,6 +303,7 @@ export class Paperdoll {
 
     if (this.mode === 'armory') this.drawRange();
     if (this.mode === 'ripper') this.drawXray(x, floor, scale);
+    this.bite.draw(ctx,x,this.h);
     this.drawBits();
   }
 
