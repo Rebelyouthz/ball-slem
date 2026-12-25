@@ -546,3 +546,7 @@ The two ice tunnel replies have separate animated endings. A laced boot with a b
 ## Noise Complaint practice
 
 A fifth Stunt School lesson teaches the timing of the hop. The beetle patrols both ways. Gold brackets predict its position at contact. A short tap cuts the jump and a mistimed hop can still stick to the beam. The grip and gel live only in practice. Tested both speeds at 30, 60 and 120 Hz, touchscreen rotation, the jump button on a simulated handheld and switching back to rope and parry.
+
+## The claw’s receipt
+
+Hauling both parcels in the requested order projects four seconds of Vex’s childhood above the trolley. Kaelen remembers the microphone. Nova remembers a scream that ended a relationship between balloons. The film uses the room clock and leaves the exit open. Checked both haul orders, timing, captions and the end of the reel.

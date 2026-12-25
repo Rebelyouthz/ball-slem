@@ -331,3 +331,7 @@ Select **Replay build** at a completed building to see the crane in action. The 
 ### Radio echo
 
 In Chapter 3, land six long falls without taking damage. Answer the letter in **Quests** and visit the ice tunnel. Depending on your reply, land on both plates in either order or stand still on the big plate. Look under the radio mast when you get home.
+
+### The claw’s receipt
+
+Find four memories in Chapter 6, answer the letter in **Quests** and select **Play scene**. In the starred room, use **Rope** on the green crate, then collect the second parcel. Your reply decides which home movie plays.

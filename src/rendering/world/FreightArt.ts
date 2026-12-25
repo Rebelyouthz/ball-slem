@@ -1,3 +1,4 @@
+import { paintMemory } from './ReceiptArt';
 import { W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
@@ -76,30 +77,7 @@ export function paintFreight(c:Pen,t:Tunnel,sim:GameSimulation) {
     parcel(c,x,y,1-u*.55,u*PI*2,pickup);
   }
   if(s.hits.length)parcel(c,p.x-p.facing*38,py-33+sin(s.clock*6)*4,.48,-p.facing*.16,pickup);
-  if(s.id==='tale_receipt' && s.done && s.clock-s.finishedAt<4) {
-    // The four missing seconds play out on a tiny strip of film.
-    const age=s.clock-s.finishedAt, x=W/2;
-    c.save();c.translate(x,-191);
-    c.globalAlpha=Math.min(1,age*8,4-age);
-    c.fillStyle='#061019ed';c.beginPath();c.roundRect(-159,-85,318,170,11);c.fill();
-    c.fillStyle='#7faeba';
-    for(let i=-9;i<=9;i++)for(const d of [-1,1])c.fillRect(15*i,d*73,8,4);
-    name(c,`0${Math.floor(age)} / 04`,0,-41,'#ffe091',19);
-    const bob=Math.abs(sin(age*PI*2));
-    eye(c,-33,-3,31,'#116261');eye(c,-33,-5,28,'#5cdcb3');
-    for(const dir of [-1,1]){
-      eye(c,-33+dir*11,-10,9,'white');eye(c,-31+dir*11,-9,5,'#121329');
-    }
-    eye(c,-27,6,s.pick?8+bob*8:age>2?16:4+bob*5,'#412340');
-    c.save();c.translate(70-Math.min(1,Math.max(0,age-1.6))*97,0);
-    if(age<2.6 || s.pick) {
-      c.rotate(-.8+.1*bob);c.fillStyle='#8c95ae';c.fillRect(-6,-9,12,34);eye(c,0,-14,12,'#383d50');
-      eye(c,-4,-18,4,'#a5bacd');
-    }
-    c.restore();
-    name(c,s.pick?'AAAAA!':age<2?'Pa…':'KRRNSCH!',0,53,'#fffada');
-    c.restore();
-  }
+  if (s.id==='tale_receipt' && s.done) paintMemory(c,s.clock-s.finishedAt,s.pick,W/2,-191);
   const next=positions[s.pick && positions.length===2?1-s.hits.length:s.hits.length]-t.gone;
   const text=s.done?tr`Klart · utgång →`:positions.length===2?
     (next<p.x?'← ':'')+tr`Paket · ${s.hits.length}/2`+(next>=p.x?' →':''):tr`Kroka den gröna lådan`;
