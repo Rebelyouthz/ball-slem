@@ -1,3 +1,4 @@
+import { inSight } from '../race/Rivals';
 import { LooseEye } from './dive/LooseEye';
 import { tr } from '../i18n';
 import { Chains } from './dive/Chains';
@@ -756,6 +757,10 @@ export class GameSimulation {
     s.mirrorShieldReady = p.mirrorShieldCd <= 0;
     s.nearestEnemyX = bestE ? bestE.x : null;
     s.nearestEnemyY = bestE ? bestE.y : null;
+    if (this.race?.target && inSight(this.race.target.metres-this.depth)) {
+      s.nearestEnemyX = 64;
+      s.nearestEnemyY = this.race.target.metres*26+296-this.race.state.cam;
+    }
     s.species = saveStore.data.selectedClass;
     s.skin = saveStore.data.skin;
     s.aiming = p.aiming;

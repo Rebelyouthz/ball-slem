@@ -271,7 +271,9 @@ export class Hud {
       this.text('raceDash',r.cool?tr`Laddar`:tr`Dash redo`);
       this.text('depth',num(sim.depth));
       const mark=sim.race.target?.metres??sim.race.best;
-      this.text('zone',mark && mark>=sim.depth ? tr`${mark+1-sim.depth} m kvar` : sim.race.ticket?tr`Djupjakten`:tr`Träning`);
+      const left=mark-sim.depth;
+      this.text('zone',mark && left>=0 ? (left===0 ? tr`Lika · 1 m förbi` : tr`${left} m till lika`)
+        : sim.race.ticket?tr`Djupjakten`:tr`Träning`);
       return;
     }
     this.uncover();

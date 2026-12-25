@@ -200,3 +200,7 @@ At 2,550 m the warning ray now stops at the first ready mirror in its path. Mint
 ## Touch button layouts
 
 Settings → Controls → Touch buttons → Move uses the real sizes and safe area. Drag Jump, Dash, Rope or Parry, or tap a button and then tap a free spot. Rotate to edit the other orientation. Save keeps both layouts on this browser. Reset only clears the current orientation and Cancel discards unsaved edits. The two sticks remain fixed. A layout that no longer fits uses the original positions. Depth Rush keeps its dedicated controls.
+
+## Depth Rush rivals
+
+Ranked dives take a snapshot of the next rival and the weekly top 100. Ties share one marker. The HUD counts down to a tie, then calls for one more metre. Vex glances toward nearby records and celebrates a pass. Pause and results show marks passed and the next target. Ranked records update only after verification. Rival display is optional and never affects replay inputs or scoring.

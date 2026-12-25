@@ -140,6 +140,7 @@ export class SettingsScreen extends Screen {
           ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,120].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Kortare rörelse når full fart tidigare.`)}
           ${toggle('flick',tr`Hoppa med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
           ${choice('deadzone',tr`Dödzon för handkontroll`,[10,17,24].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
+          ${toggle('rivals',tr`Rivaler i Djupjakten`,s.showRivals!==false,tr`Visa nästa spelares djup under tävlingen. Ditt rekord syns när rivalerna är avstängda.`)}
           ${toggle('haptics', 'Vibration', s.hapticsEnabled)}
           <ul class="controls">${CONTROLS.map(([k, label]) => `<li>${key(k)}<span>${label}</span></li>`).join('')}</ul>
         </section>
@@ -201,6 +202,9 @@ export class SettingsScreen extends Screen {
         return;
       case 'flash':
         s.flashEnabled = !s.flashEnabled;
+        break;
+      case 'rivals':
+        s.showRivals = s.showRivals===false;
         break;
       case 'haptics':
         s.hapticsEnabled = !s.hapticsEnabled;

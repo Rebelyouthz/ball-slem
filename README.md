@@ -78,3 +78,7 @@ Menu and shaft art was made for this game with FLUX.2-klein-4B by Black Forest L
 ## Adjust the touch buttons
 
 Open **Settings → Controls → Touch buttons → Move**. Drag a button, or tap it and then tap an empty spot. Rotate your phone to edit the other layout. Save keeps both orientations. Reset affects the one on screen. Depth Rush has its own fixed controls.
+
+## Chase a rival
+
+Depth Rush shows the next published depth above your weekly best. Match it to tie, then go one metre deeper to pass. The next marker comes from the weekly top 100. Switch off **Settings → Controls → Depth Rush rivals** to chase just your own record.

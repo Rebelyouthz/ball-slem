@@ -1,5 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Passerade djup": "Rival marks passed",
+  "Rivaler i Djupjakten": "Depth Rush rivals",
+  "Visa nästa spelares djup under tävlingen. Ditt rekord syns när rivalerna är avstängda.": "Track the next competitor during ranked dives. Turn off to chase your own best.",
+  "Förbi {0}": "Passed {0}",
+  "Lika · 1 m förbi": "Tied · 1 m to pass",
+  "{0} m till lika": "{0} m to tie",
   "Tryck på en ledig plats": "Tap a free spot",
   "Avbryt": "Cancel",
   "Återställ": "Reset",

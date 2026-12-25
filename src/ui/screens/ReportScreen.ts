@@ -20,7 +20,7 @@ import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { art, chestArt } from '../Art';
 import { hints, num, loot, meter } from '../html';
-import { icon } from '../Icons';
+import { escapeHtml, icon } from '../Icons';
 import { bossPortrait, enemyPortrait, vexPortrait } from '../Portraits';
 import { Screen, UiHost } from '../Screen';
 import { loadoutStrip } from './loadout';
@@ -56,8 +56,13 @@ export class ReportScreen extends Screen {
     if(sim.race){
       const race=sim.race;
       const paused=kind==='pause';
+      const best=race.ticket || paused ? race.best : Math.max(race.best,depth);
+      const next=race.target;
+      const gap=next ? next.metres-depth : 0;
       this.el.innerHTML=`<section class="hunt plate plate--riveted scroll"><header>${art('medal_gold')}<div><small>${race.ticket?tr`Djupjakten`:tr`Träning`}</small><h1>${num(depth)} m</h1></div></header>
-      <p>${tr`Bästa kedja`} ×${race.state.maxChain} · ${tr`Rekord`} ${num(Math.max(race.best,paused?0:depth))} m</p>
+      <p>${tr`Bästa kedja`} ×${race.state.maxChain} · ${tr`Rekord`} <span data-record>${num(best)} m</span></p>
+      ${race.passed ? `<p>${tr`Passerade djup`} · ${race.passed}</p>` : ''}
+      ${next ? `<p>${escapeHtml(next.alias)} · ${gap===0 ? tr`Lika · 1 m förbi` : tr`${gap} m till lika`}</p>` : ''}
       <p role="status">${raceMessage(race)}</p>
       <footer class="hunt-actions">
       <button class="btn" data-act="hunt" data-nav="home">${paused?tr`Avsluta och spara`:tr`Topplista`}</button>
@@ -65,7 +70,10 @@ export class ReportScreen extends Screen {
       this.counters=[];
       if(!paused)void finish(race).then(b=>{
         const el=this.el.querySelector('[role=status]');
-        if(el && sim.race===race)el.textContent=raceMessage(race)+(b?.me?' · #'+b.me.place+' · '+b.me.alias:'');
+        if (!el || sim.race!==race) return;
+        el.textContent=raceMessage(race)+(b?.me?' · #'+b.me.place+' · '+b.me.alias:'');
+        const record=this.el.querySelector('[data-record]');
+        if (record && b?.me && race.status==='verified') record.textContent=num(b.me.metres)+' m';
       });
       return;
     }

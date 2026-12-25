@@ -1,3 +1,5 @@
+import { rivalLine, overtake, inSight } from '../src/race/Rivals';
+import { localSprint, type Board } from '../src/race/Online';
 import { wipeDisk } from '../tools/balance/browser';
 import { expect, it } from 'vitest';
 import { advance, createRace, metres, opens, replay, week } from '../src/race/Rules';
@@ -30,4 +32,30 @@ it('keeps the original campaign when a sprint ends', () => {
   saveStore.returnCampaign();
   expect(saveStore.data).toBe(old);
   expect(saveStore.data.gold).toBe(175);
+});
+
+it('uses distinct verified depths, includes the server rival below the top 100 and keeps ties',()=>{
+  const board:Board={season:4, ends:0,version:'sprint-1',me:{alias:'me',metres:250,place:103},
+    rival:{alias:'near',metres:251},top:[{alias:'top',metres:800,place:1},{alias:'twin',metres:800,place:1},
+    {alias:'last',metres:445,place:100}]};
+  const line=rivalLine(board);
+  expect(line.map(t=>t.metres)).toEqual([251,445,800]);
+  expect(board.top[0].place).toBe(1);
+  expect(rivalLine({...board,me:board.top[0],rival:null})).toEqual([]);
+  const s=localSprint(4);
+  [s.target,...s.upcoming]=line;
+  const before=JSON.stringify(s.state);
+  expect(overtake(s,251)).toBeUndefined();
+  expect(overtake(s,252)?.alias).toBe('near');
+  expect(overtake(s,252)).toBeUndefined();
+  expect(overtake(s,800)?.alias).toBe('last');
+  expect(overtake(s,801)?.metres).toBe(800);
+  expect(s.target).toBeUndefined();
+  expect(s.passed).toBe(3);
+  expect(s.commands).toEqual([]);
+  expect(JSON.stringify(s.state)).toBe(before);
+});
+
+it('shows a rival from 25 m away through the tied metre',()=>{
+  expect([26,25,1,0,-1].map(inSight)).toEqual([false,true,true,true,false]);
 });

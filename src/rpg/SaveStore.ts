@@ -102,6 +102,7 @@ export interface PersistentSaveData {
     hapticsEnabled: boolean;
     tutorialEnabled: boolean;
     narration?: boolean;
+    showRivals?: boolean;
     padDeadzone: number;
     touchTravel: number;
     touchLayouts?: import('../input/TouchLayout').Layouts;

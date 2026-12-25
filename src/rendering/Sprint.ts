@@ -1,3 +1,4 @@
+import { inSight } from '../race/Rivals';
 import type { Sprint } from '../race/Online';
 import { tr } from '../i18n';
 import { metres } from '../race/Rules';
@@ -44,9 +45,23 @@ export function drawSprint(c: CanvasRenderingContext2D,s:Sprint) {
   }
   const target=s.target?.metres??s.best;
   const y=target*26+296-r.cam;
-  if(target && metres(r)<=target && y<900){
-    c.strokeStyle='#ffd67a';c.setLineDash([12,10]);c.lineWidth=3;c.beginPath();c.moveTo(48,y);c.lineTo(852,y);c.stroke();
-    c.font='bold 22px sans-serif';c.fillStyle='#ffe897';c.fillText((s.target?.alias??tr`Rekord`)+ ' · '+target+' m',70,y-12);
+  const left=target-metres(r);
+  if(target && inSight(left)) {
+    const edge=Math.min(863,Math.max(108,y));
+    const ink=left ? '#ffd67a' : '#75ffc3';
+    if(y<900 && y>72) {
+      c.strokeStyle=ink;
+      c.setLineDash([12,10]); c.lineWidth=3;
+      c.beginPath(); c.moveTo(48,y); c.lineTo(852,y); c.stroke();
+      c.setLineDash([]);
+    }
+    const label=(s.target?.alias??tr`Rekord`)+' · '+target+' m';
+    c.font='bold 23px sans-serif';
+    const width=c.measureText(label).width+36;
+    const x=r.x<width+90 ? 844-width : 56;
+    c.fillStyle='#06121eee'; c.beginPath(); c.roundRect(x,edge-43,width,38,8); c.fill();
+    c.fillStyle=ink; c.textAlign='left'; c.fillText(label,x+18,edge-16);
+    c.beginPath(); c.moveTo(49,edge-10); c.lineTo(68,edge); c.lineTo(49,edge+10); c.fill();
   }
   c.restore();
 }

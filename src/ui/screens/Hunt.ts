@@ -1,3 +1,4 @@
+import { saveStore } from '../../rpg/SaveStore';
 import { tr } from '../../i18n';
 import { localRecord, localSprint, ranked, forget, leaderboard, pending, retry, type Board, type Sprint } from '../../race/Online';
 import { week, opens } from '../../race/Rules';
@@ -63,7 +64,7 @@ export class Hunt extends Screen {
     this.busy=true;this.repaint();sfx.init();
     try {
       if(action==='race'&&this.board){
-        const s=await ranked(this.board);
+        const s=await ranked(this.board,saveStore.data.settings.showRivals!==false);
         if(visit===this.visit)this.host.startSprint(s);
         return;
       }

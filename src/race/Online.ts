@@ -1,14 +1,16 @@
+import { rivalLine, type Rival } from './Rivals';
 import { VERSION, week, createRace, metres, type Race } from './Rules';
 
 const API='https://ball-slem-djupjakten.aquaticmulberry32.chatgpt.site';
 const KEY='abyssal.hunt.player', PENDING='abyssal.hunt.pending';
 export interface Score { alias:string; place:number; metres:number }
 export interface Board {
-  version:string; season:number; ends:number; top:Score[]; me:Score|null; rival:Score|null;
+  version:string; season:number; ends:number; top:Score[]; me:Score|null; rival:Rival|null;
 }
 interface Ticket { attempt:string; season:number; alias:string; version:string }
 export interface Sprint {
-  state: Race; commands:number[]; previous:number; ticket?: Ticket; target?: Score;
+  state: Race; commands:number[]; previous:number; ticket?: Ticket; target?: Rival;
+  upcoming?: Rival[]; passed?: number;
   best:number; result?:Promise<Board|null>; status:'training'|'running'|'waiting'|'verified'|'retry'|'invalid';
 }
 const localKey=(season:number)=>'abyssal.hunt.training.'+season;
@@ -47,12 +49,13 @@ export async function forget():Promise<void>{
 export function localSprint(season=week()):Sprint{
   return {state:createRace(season),previous:-1,commands:[],best:localRecord(season),status:'training'};
 }
-export async function ranked(b:Board):Promise<Sprint>{
+export async function ranked(b:Board, showRivals=true):Promise<Sprint>{
   const ticket=await request<Ticket>('start',{token:key(true),version:VERSION});
   if(ticket.version!==VERSION) throw new Error('version');
   const same=ticket.season===b.season;
+  const [target,...upcoming] = same && showRivals ? rivalLine(b) : [];
   return {...localSprint(ticket.season),ticket,best:same?b.me?.metres??0:0,
-    target:same?b.rival??undefined:undefined,status:'running'};
+    target,upcoming,status:'running'};
 }
 export function pending():boolean {
   try {return !!localStorage.getItem(PENDING)}catch{return false}

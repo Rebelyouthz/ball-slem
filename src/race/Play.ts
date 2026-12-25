@@ -1,3 +1,4 @@
+import { overtake } from './Rivals';
 import { settleSquash } from '../game/dive/Body';
 import { sfx } from '../audio/AudioEngine';
 import { fx } from '../core/ParticlePool';
@@ -19,6 +20,7 @@ export function stepSprint(sim:GameSimulation,dt:number):void {
   if(cmd!==race.previous){
     race.commands.push(r.step+1,cmd);race.previous=cmd;
   }
+  const before=metres(r);
   const old=r.cam;
   const event=advance(r,cmd);
   sim.depth=metres(r);
@@ -47,9 +49,13 @@ export function stepSprint(sim:GameSimulation,dt:number):void {
     feel(sim,'cocky',.46);
   }
   const marker=race.target?.metres??race.best;
-  if(marker && !sim.passedBestRecordThisRun && sim.depth>marker){
-    sim.passedBestRecordThisRun=true;feel(sim,'cheeky',.8);sfx.playComboMilestone(2);
-    fx.spawnText(p.x,p.y-58,tr`Förbi med 1 m`,'#ffde72',19);
+  const passed=overtake(race,sim.depth);
+  const ahead=marker && before<=marker && sim.depth>marker;
+  if (ahead) {
+    sim.passedBestRecordThisRun=true;
+    if (!(event&HIT)) feel(sim,'cheeky',.8);
+    sfx.playComboMilestone(2);
+    fx.spawnText(p.x,p.y-58,passed ? tr`Förbi ${passed.alias}` : tr`Förbi med 1 m`,'#ffde72',19);
   }
   settleSquash(p,dt);
   if(r.end){
