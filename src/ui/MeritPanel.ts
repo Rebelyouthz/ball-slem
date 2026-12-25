@@ -1,3 +1,4 @@
+import { framedPortrait } from './ProfileFrame';
 import { tr } from '../i18n';
 import { diveProgress, type Merits } from '../rpg/Profile';
 import { profilePortrait } from './Portraits';
@@ -16,7 +17,7 @@ export function meritPanel(start:Merits, dive:number, slime:number, tankAt:numbe
   const gainKeys=(Object.keys(names) as (keyof Merits)[]).filter(k=>d.gains[k]);
   return `<details class="merit-panel${levelled?' levelled':''}">
     <summary data-nav="merit-panel">
-      <img class="merit-photo" alt="" src="${profilePortrait(pic.mood,pic.helmet)}">
+      <span class="merit-photo">${framedPortrait(pic)}</span>
       <span class="merit-level">
         <b>${tr`Profil`} ${levelled ? d.oldLevel+' → ' : ''}${d.level} · ${d.name}</b>
         <span class="merit-meter" role="meter" aria-label="${tr`Profilpoäng`}" aria-valuenow="${d.merit%4}" aria-valuemin="0" aria-valuemax="4">

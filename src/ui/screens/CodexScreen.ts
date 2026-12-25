@@ -1,3 +1,5 @@
+import { frameShelf, framedPortrait } from '../ProfileFrame';
+import { equipFrame } from '../../rpg/Profile';
 import { cardBook, useBook, pairBook, refreshPairs, selectPair } from '../CardBook';
 import { buildTracker, changeBuild } from '../BuildTracker';
 import { albumFull, photos, setPhotoTarget } from '../../rpg/EyeAlbum';
@@ -197,7 +199,7 @@ export class CodexScreen extends Screen {
     return `
       <div class="rank-line">
         <div><button class="vex-photo${pic.prizes>=3?' fishbowl':''}" aria-label="${tr`Byt pose`}" data-act="pose" data-nav="pose" ${pic.count===1?'disabled':''}>
-          <img alt="" src="${profilePortrait(pic.mood,pic.helmet)}">
+          ${framedPortrait(pic)}
           ${pic.prizes>=3?`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="ivory" stroke="#034461" stroke-width="2" d="M12 4Q0 -2 3 10T8 21Q12 10 16 21Q20 23 21 9Q23 0 12 4Z"/></svg>`:''}
           ${pic.prizes?`<em>VEX · 01</em>`:''}
           <small>${pic.index+1}/${pic.count} ${pic.count>1?'↻':''}</small>
@@ -208,7 +210,7 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
-        ${cardBook()}${pairBook()}
+        ${frameShelf(pic)}${cardBook()}${pairBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
@@ -437,6 +439,13 @@ export class CodexScreen extends Screen {
       });
       this.el.querySelector('[data-nav=eye-replay]')!.textContent = d.replayEye ? tr`Avboka omspelning` : tr`Fånga ditt öga nästa dyk`;
       sfx.playUiMove();
+      return;
+    }
+    if (act==='frame') {
+      if (equipFrame(arg)) {
+        sfx.playUiMove();
+        this.repaint();
+      }
       return;
     }
     if (act==='pose' || act==='helmet') {

@@ -20,6 +20,7 @@ export interface PersistentSaveData {
   badges?: number;
   displayRank?: number;
   profilePose?: number;
+  profileFrame?: import('./Profile').Frame;
   outtakes?: number;
   eyePhotos?: import('../game/dive/LooseEye').Snapshot[];
   replayEye?: boolean;

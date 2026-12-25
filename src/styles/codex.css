@@ -353,9 +353,9 @@
 .vex-photo em {font:900 .63rem/1.35 monospace;letter-spacing:.04em;color:#3c2408;border-radius:.2rem;background:linear-gradient(140deg,#d4832d,#fff1ad,#e69941)}
 .vex-photo small {font-size:.84rem;margin:.1rem}
 .vex-photo.fishbowl {border:1px solid #9deafa;box-shadow:inset 0 .2rem .65rem #a7faff50,0 0 .65rem #52cdff33}
-.fishbowl svg {position:absolute;width:1.26rem;left:-.25rem;top:24%;filter:drop-shadow(0 1px 3px #08bbdc)}
+.fishbowl > svg {position:absolute;width:1.26rem;left:-.25rem;top:24%;filter:drop-shadow(0 1px 3px #08bbdc)}
 @media(prefers-reduced-motion:no-preference) {
- .fishbowl svg {animation:tooth-swim 6s ease-in-out infinite alternate}
+ .fishbowl > svg {animation:tooth-swim 6s ease-in-out infinite alternate}
  @keyframes tooth-swim {
    0% {transform:translate(0,.1rem) rotate(25deg)}
    45% {transform:translate(2.1rem,2rem) rotate(-35deg)}
@@ -676,3 +676,45 @@
 .is-upright .pair-book article { padding: .6rem; gap: .38rem; margin-top: .55rem }
 .is-upright .pair-book article p { line-height: 1.28; font-size: .97rem }
 .is-upright .pair-book .pair-art { height: 4.35rem }
+.portrait-frame {
+  position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;
+  border-radius:22%;background:radial-gradient(ellipse at 38% 38%,#174e59,#091c2b 76%);
+  isolation:isolate;
+}
+.portrait-frame img {display:block;width:100%;height:100%;object-fit:contain}
+.portrait-frame:not(.frame-classic) img {transform:scale(.75)}
+.portrait-frame > svg {position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.portrait-frame.frame-classic {background:none}
+.frame-shelf > div {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.55rem; max-width:42rem;
+  padding:.55rem 0 .85rem;
+}
+.frame-swatch {
+  background:linear-gradient(150deg,#173344,#07121c);
+  border:1px solid #345162; border-radius:.7rem;
+  padding:.65rem .45rem; color:#e7f6fb; font:inherit;
+  display:flex; flex-direction:column; gap:.3rem; align-items:center;
+  cursor:pointer; line-height:1.13;
+}
+.frame-swatch[aria-disabled=true] {cursor:default}
+.frame-swatch[aria-pressed=true] {border-color:var(--ink);box-shadow:inset 0 0 .9rem color-mix(in srgb,var(--ink) 24%,transparent)}
+.frame-swatch .portrait-frame {max-width:6.25rem}
+.frame-swatch[aria-disabled=true] img {opacity:.6}
+.frame-swatch .ico {width:.95rem; height:.95rem}
+.frame-swatch small {color:var(--text-2);display:flex;align-items:center;gap:.22rem}
+.frame-swatch b,.frame-swatch[aria-pressed=true] small {color:var(--ink)}
+.frame-swatch b {font:700 1.18rem/1.1 var(--font-display)}
+.is-upright .frame-shelf > div {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(prefers-reduced-motion:no-preference) {
+ .portrait-frame .acid-thread { transform-origin:25px 15px; animation:stretch-drop 2.5s ease-in-out infinite }
+ .portrait-frame :is(.bubble-a,.bubble-b) {animation:frame-bubble 2.1s ease-in infinite}
+ .portrait-frame .bubble-b {animation-delay:-1.1s}
+ .portrait-frame .chomp {animation:frame-chomp 3.4s ease-in-out infinite}
+ .portrait-frame .gold-glint {transform-origin:67px 74px;animation:glint-tooth 3.4s ease-in-out infinite}
+ .portrait-frame .stitch-beat {transform-origin:74px 15px;animation:mend-beat 1.65s ease-in-out infinite}
+ @keyframes stretch-drop {0%,100% {transform:scaleY(.5)} 76% {transform:scaleY(1.37)} 87% {transform:scaleY(.45)}}
+ @keyframes frame-bubble {0% {transform:translateY(8px);opacity:0} 27%,70% {opacity:1} 100% {transform:translateY(-21px);opacity:0}}
+ @keyframes frame-chomp {0%,74%,88%,100% {transform:none} 82%,95% {transform:translateY(-7px)}}
+ @keyframes glint-tooth {0%,25%,55%,100% {transform:scale(0)} 43% {transform:scale(1.18) rotate(90deg)}}
+ @keyframes mend-beat {0%,30%,100% {transform:none} 9%,22% {transform:scale(1.18)} 15% {transform:scale(.95)}}
+}

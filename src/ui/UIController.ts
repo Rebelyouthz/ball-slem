@@ -166,7 +166,7 @@ export class UIController implements UiHost {
 
   private listen(): void {
     bus.on('pair:found',p=>this.toasts.push({
-      title:p.name,body:tr`Nytt kortpar · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,
+      title:p.name,body:tr`Ny profilram · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,
     }));
     bus.on('stunt:done',s=>this.toasts.push({
       title:s.name,body:!s.target ? tr`Nytt stunt · +1 profilpoäng` : s.first?tr`Stuntmål klart · +1 profilpoäng`:tr`Stuntmål klart`,

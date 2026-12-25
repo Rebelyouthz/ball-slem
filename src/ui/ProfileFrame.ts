@@ -1,0 +1,76 @@
+import { tr } from '../i18n';
+import { pairs, type PairId } from '../rpg/CardPairs';
+import { frameOf, type Frame, type portraitOptions } from '../rpg/Profile';
+import { saveStore } from '../rpg/SaveStore';
+import { icon } from './Icons';
+import { profilePortrait } from './Portraits';
+
+type Portrait = ReturnType<typeof portraitOptions>;
+
+// A common brass mounting with a moving insert. Paths stay in the rim, clear of the face.
+function inlay(id:PairId) {
+  switch (id) {
+    case 'rain': return `
+      <path d="M7 29Q3 10 20 8H78Q96 8 93 27Q85 17 74 20T53 17T33 21T7 29" fill="#529910"/>
+      <path d="M10 20Q11 10 26 11H79Q90 12 90 19Q77 12 65 17Q48 11 31 16Z" fill="#c6ff32" stroke="none"/>
+      <path class="acid-thread" d="M24 15C24 23 14 36 23 37C33 38 26 24 31 15" fill="#99ef17"/>
+      <path d="M7 68Q22 91 38 82T66 83T93 68V80Q93 94 76 94H26Q6 95 7 80Z" fill="#9ad61a"/>
+      <path d="M19 85Q25 89 34 85M44 83Q52 80 57 84M74 89L82 86M15 15L25 13" fill="none" stroke="#faffb6" stroke-width="3"/>
+      <g fill="#c3fc31" stroke="#efffa2" stroke-width="1.7">
+        <circle class="bubble-a" cx="76" cy="80" r="4.3"/><circle class="bubble-b" cx="83" cy="66" r="2.8"/>
+        <circle class="bubble-b" cx="20" cy="76" r="3"/>
+      </g>`;
+    case 'shark': return `
+      <path d="M7 39Q-2 17 21 9Q30 0 46 8Q53 3 67 8Q91 5 94 34L76 23Q44 13 7 39" fill="#2491c1"/>
+      <path d="M12 27Q40 -2 85 19Q46 10 12 27" fill="#8efffa" stroke="none"/>
+      <path fill="#fffada" d="M14 28L24 40L28 21L39 32L43 17L54 29L59 17L67 31L74 21L80 35L87 26Q50 3 14 28Z"/>
+      <g class="chomp">
+        <path d="M6 69Q45 94 94 68L90 86Q69 100 19 93Q6 89 6 69" fill="#1388a4"/>
+        <path d="M10 72L18 60L24 77L32 69L38 81L49 70L56 81L65 67L71 78L79 63L87 72Q55 95 10 72Z" fill="#fffde7"/>
+        <path d="M56 82L65 67L71 79Z" fill="#ffb502" stroke="#95451a"/>
+        <path d="M25 88Q46 95 72 88" stroke="#b1fffe" fill="none"/>
+      </g>
+      <path class="gold-glint" stroke="none" fill="#fffbe0" d="M67 64L69 72L76 74L69 76L67 84L65 76L58 74L65 72Z"/>`;
+    case 'stitch': return `
+      <path d="M15 13Q46 6 79 12M11 68V29M89 33V65M20 88H78" fill="none" stroke="#bd245e" stroke-width="8"/>
+      <path d="M18 10H55M88 43V58M22 86H70" fill="none" stroke="#ff98c8" stroke-width="2.5"/>
+      <path stroke="#ffe88b" stroke-width="4" d="M22 7L27 17M33 6L38 16M44 6L49 16M5 38L17 32M5 50L17 44M5 62L17 56M83 47L95 41M83 59L95 53M83 71L95 65M58 84L64 94M70 84L76 94"/>
+      <g class="stitch-beat">
+        <path d="M74 10C65 -4 48 10 74 30C103 9 84 -3 74 10Z" fill="#ff3365"/>
+        <path d="M73 9L75 24M68 13L78 11M70 19L80 17" stroke="#ffebb5" stroke-width="2.6"/>
+        <path d="M63 12Q64 7 68 9" stroke="#fff" fill="none"/>
+      </g>
+      <path d="M3 83Q4 71 16 72H34Q41 73 42 84L35 95H14Z" fill="#ff91b6"/>
+      <path d="M14 83H30M22 76V90" stroke="white" stroke-width="5"/>`;
+  }
+}
+
+export function framedPortrait(pic:Portrait, frame:Frame=frameOf()) {
+  const img = `<img alt="" src="${profilePortrait(pic.mood,pic.helmet)}">`;
+  return `<span class="portrait-frame frame-${frame}">${img}${frame==='classic'?'':`
+    <svg aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke="#142331" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7" y="7" width="86" height="86" rx="18" stroke="#04121d" stroke-width="12"/>
+      <rect x="7" y="7" width="86" height="86" rx="18" stroke="#b27831" stroke-width="8"/>
+      <rect x="5" y="5" width="89" height="89" rx="19" stroke="#ffe393" stroke-width="2.6"/>
+      ${inlay(frame)}
+      <g fill="#ffcc72"><circle cx="9" cy="21" r="4"/><circle cx="91" cy="79" r="4"/></g>
+    </svg>`}</span>`;
+}
+
+export function frameShelf(pic:Portrait) {
+  const current = frameOf();
+  const unlocked = pairs.filter(p=>saveStore.data.pairs?.[p.id]===true).length;
+  const choices = [{id:'classic' as const, name:tr`Klassisk`,color:'#75f8c3'}, ...pairs];
+  return `<details class="pins frame-shelf">
+    <summary data-nav="frames">${tr`Profilramar`} · ${unlocked}/${pairs.length}</summary>
+    <p>${tr`Träffa en fiende eller laga hjärtat med ett kortpar för att få dess ram.`}</p>
+    <div>${choices.map(f=>{
+      const locked=f.id!=='classic' && !saveStore.data.pairs?.[f.id];
+      return `<button type="button" class="frame-swatch" style="--ink:${f.color}" data-nav="frame-${f.id}"
+        data-act="frame" data-arg="${f.id}" aria-pressed="${current===f.id}" aria-disabled="${locked}">
+        ${framedPortrait(pic,f.id)}<b>${f.name}</b>
+        ${locked ? `<small>${icon('lock')}${tr`Låst`}</small>` : current===f.id ? `<small>✓ ${tr`Vald ram`}</small>` : ''}
+      </button>`;
+    }).join('')}</div>
+  </details>`;
+}

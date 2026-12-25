@@ -346,3 +346,7 @@ Switching to a gamepad keeps Archive shelves open, including the selected mutati
 ## Profile progress in dive reports
 
 The expandable profile row uses the same sources as the Archive. It distinguishes the equipped title from actual rank gains, previews the next portrait and keeps per-source gains across suspended dives. Village progress while suspended stays out of the dive totals. Checked a level-up with five points, the zero-point hint, 320 × 568 and 393 × 852 portraits, 852 × 393 landscape and 1280 × 720.
+
+## Three animated portrait frames
+
+Card pair discoveries unlock a dripping acid frame, chomping shark teeth or a beating stitched heart. The frames follow the player's pose and helmet and support reduced motion. Tested locking, switching, saving and removal, a reload into the pause report, all four viewport sizes and the swimming tooth accessory.

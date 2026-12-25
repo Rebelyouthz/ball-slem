@@ -197,3 +197,7 @@ Open **The Archive → Trophies → Card pairs** to track a pair and its prerequ
 ### Profile progress
 
 Open the profile row on pause or at the end of a regular dive. It shows where new points came from, progress toward your next rank and a preview of the next pose. Four points earn a level. Every fourth level unlocks a pose until the collection is complete. Change pose in **The Archive → Trophies**.
+
+### Profile frames
+
+Find **Profile frames** under **The Archive → Trophies**. Earn Acid Rain, Loan Shark and Heart Stitch by landing a hit or completing a repair with the corresponding card pair. Previously discovered pairs count. Preview all three with your current pose and helmet, then equip one for the Archive and regular dive reports. Choose Classic to remove it.

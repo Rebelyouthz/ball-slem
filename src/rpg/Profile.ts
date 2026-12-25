@@ -187,3 +187,15 @@ export function countGoal(event:string) {
   }
   saveStore.saveSoon();
 }
+
+export type Frame = 'classic' | typeof pairs[number]['id'];
+export function frameOf(id:string|undefined=saveStore.data.profileFrame):Frame {
+  return pairs.find(p=>p.id===id && saveStore.data.pairs?.[p.id]===true)?.id ?? 'classic';
+}
+export function equipFrame(id:string) {
+  const frame=frameOf(id);
+  if (frame!==id || frame===frameOf()) return false;
+  saveStore.data.profileFrame=frame;
+  saveStore.save();
+  return true;
+}

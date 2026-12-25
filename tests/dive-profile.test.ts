@@ -2,7 +2,7 @@ import { beforeEach,expect,it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
 import { achievements } from '../src/platform/Achievements';
 import { newSave,saveStore } from '../src/rpg/SaveStore';
-import { diveProgress, meritSources, resumeMerits, profile } from '../src/rpg/Profile';
+import { diveProgress, meritSources, resumeMerits, profile, equipFrame, frameOf } from '../src/rpg/Profile';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { resumeSuspendedRun, saveCheckpointSuspend } from '../src/game/dive/Checkpoints';
 
@@ -64,4 +64,23 @@ it('does not recreate profile points when loading legacy or invalid checkpoint f
   for (const saved of [undefined,{}, {memories:-3}, {memories:NaN}]) {
     expect(resumeMerits(saved)).toEqual(now);
   }
+});
+
+it('unlocks frames from existing pair discoveries and keeps them cosmetic across reloads',()=>{
+  const d=saveStore.data;
+  d.pairs={rain:true,stitch:true};
+  const before=profile();
+  expect(frameOf()).toBe('classic');
+  expect(equipFrame('retired')).toBe(false);
+  expect(equipFrame('shark')).toBe(false);
+  expect(equipFrame('rain')).toBe(true);
+  expect(equipFrame('stitch')).toBe(true);
+  saveStore.data=newSave();
+  saveStore.load();
+  expect(frameOf()).toBe('stitch');
+  expect(profile()).toEqual(before);
+  expect(equipFrame('classic')).toBe(true);
+  expect(frameOf()).toBe('classic');
+  saveStore.data.profileFrame='shark';
+  expect(frameOf()).toBe('classic');
 });

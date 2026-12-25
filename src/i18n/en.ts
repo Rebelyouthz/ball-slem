@@ -1,5 +1,9 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Profilramar": "Profile frames",
+  "Träffa en fiende eller laga hjärtat med ett kortpar för att få dess ram.": "Hit an enemy or mend your heart with a card pair to earn its frame.",
+  "Vald ram": "Equipped",
+  "Klassisk": "Classic",
   "Kapitel": "Chapters",
   "Stunt": "Stunts",
   "Kortgrenar": "Card branches",
@@ -20,7 +24,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Väntar på parering": "Waiting for a parry",
   "För sent att laga": "Repair window closed",
   "Väntar på Nödhud": "Waiting for Last Rind",
-  "Nytt kortpar · +1 profilpoäng": "New card pair · +1 profile point",
+  "Ny profilram · +1 profilpoäng": "New profile frame · +1 profile point",
   "Lånehajen": "Loan Shark",
   "Dra in byte med linan. Ladda med tre olika trick. Nästa laddade skott släpper en slemhaj som söker upp en fiende och biter för 75 % vapenskada.": "Reel in loot and land three different tricks. Your charged shot sends a slime shark after one enemy for 75% weapon damage.",
   "Betet är klart": "Bait ready",
