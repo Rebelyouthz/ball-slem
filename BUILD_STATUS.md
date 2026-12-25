@@ -156,3 +156,9 @@ The ten zone transmissions, eight Gripper chase calls, six individual boss entra
 ## Six regular dive stunts
 
 Archive → Tricks shows the best distinct-head streak, six stunt conditions and personal counts. The second distinct head puffs Vex's cheeks twice. The third earns Hat trick and a wink. Landing, taking damage and starting another dive reset the flight. Wall bug, Dental floss, Free haircut, Return postage and Defibrillator each use their own movement or weapon checks. Each first discovery contributes one point toward the profile. Repeats only increase the recorded count. Daily and ranked attempts are excluded.
+
+## Voices from the Rim
+
+[Watch the English cast reel](https://rebelyouthz.github.io/ball-slem/voices.mp4) · [Timed transcript](https://rebelyouthz.github.io/ball-slem/voices.vtt)
+
+A 40-second portrait cut with nine characters, word highlighting and the game's own effects. The video is a separate download. Opening the game doesn't fetch it.

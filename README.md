@@ -2,7 +2,7 @@
 
 You’re Vex, a little ball of slime with a very forgiving health plan. Dive below the Rim, rescue the missing villagers and rebuild their homes. If the saws catch you, Dr Kaelen can grow you back. Mostly.
 
-[Play in English](https://rebelyouthz.github.io/ball-slem/?lang=en) · [Depth Rush](https://rebelyouthz.github.io/ball-slem/?lang=en&hunt=1) · [Watch the trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) · [Watch four finishers](https://rebelyouthz.github.io/ball-slem/finishers.mp4) · [Svenska](README.sv.md)
+[Play in English](https://rebelyouthz.github.io/ball-slem/?lang=en) · [Depth Rush](https://rebelyouthz.github.io/ball-slem/?lang=en&hunt=1) · [Watch the trailer](https://rebelyouthz.github.io/ball-slem/trailer.mp4) · [Watch four finishers](https://rebelyouthz.github.io/ball-slem/finishers.mp4) · [Meet the English cast](https://rebelyouthz.github.io/ball-slem/voices.mp4) · [Svenska](README.sv.md)
 
 ## Collect Vex’s outtakes
 
@@ -12,7 +12,13 @@ Tap Vex on the title screen, press E or use Y on an Xbox-style controller. Let e
 
 Choose **Settings → Practise**. Start in slow motion. When Kaelen calls “Up!”, slide the green stick up. Pull it down as Vex hits the platform. You can also use the left stick on a controller or W and S on a keyboard. A jump alone saves at most half the damage. Switch to full speed when you can land cleanly three times in a row.
 
-**The Archive → Memories → Voices from the Rim** lets you replay the introduction and any recorded scenes you’ve unlocked. Select a chapter and choose **Play in sequence** to hear all its unlocked scenes. Toggle Auto to take over the pacing. Tap the speaker to repeat one line. The introduction and all eleven campaign chapters have English speech and captions across 29 scenes. Swedish recordings cover the first seven. Side conversations and letters use text and character sounds. Turn off spoken dialogue and tips in Settings to keep the subtitles.
+**The Archive → Memories → Voices from the Rim** lets you replay the introduction and any recorded scenes you’ve unlocked. Select a chapter and choose **Play in sequence** to hear all its unlocked scenes. Toggle Auto to take over the pacing. Tap the speaker to repeat one line. The introduction and all eleven campaign chapters have English speech and captions across 29 scenes. Swedish recordings cover the first seven. Turn off spoken dialogue and tips in Settings to keep the subtitles.
+
+In English, the villagers also speak during side conversations. In **Quests**, use **Read aloud** for the opening of a letter or **Listen to letter** for the conversation and the ending you've earned. Replays don't change your choice. **The Archive → Memories** includes Vex's recovered memories, the conversations you’ve had about them and a radio log for the zones you've reached.
+
+## Try a stunt
+
+Bounce on three different heads without touching the ground for **Hat trick**. Watch Vex's cheeks on the second bounce. **The Archive → Tricks** lists six stunts for regular dives and your best head streak. Each first completion earns one profile point.
 
 English is the default for new players. Use `?lang=en` or `?lang=sv` to set the language of an existing profile. The game saves locally in the browser. Weekly Depth Rush rankings use a separate service. Training runs stay local.
 
