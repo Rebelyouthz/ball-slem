@@ -1,3 +1,5 @@
+import { countGoal } from '../../rpg/Profile';
+import { bus } from '../../core/EventBus';
 import { sfx } from '../../audio/AudioEngine';
 import { chosen } from '../../rpg/Letters';
 import { lastLooks, lookEntry, type LookId } from '../../rpg/LastLooks';
@@ -20,6 +22,7 @@ export function cueWindow(sim:GameSimulation) {
   if(Math.abs(x-sim.player.x)>270) return;
   const face=light.pick && light.complete ? specimenFace() : undefined;
   h.cue={at:h.awake,face};
+  if(light.complete && countGoal('window'))bus.emit('home:badge',undefined);
   if(light.pick) {
     const look=lastLooks.find(l=>l.id===face);
     if(look) sfx.react(look.mood,x);

@@ -8,7 +8,7 @@ import { nextReward } from '../../rpg/NextReward';
 import { MILESTONE_CHEST_NODES } from '../../rpg/catalog/Chests';
 import { CHEST_COLOR } from '../Claims';
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import { depthPrizes, goals, profile } from '../../rpg/Profile';
+import { depthPrizes, day, goals, profile, shiftHint } from '../../rpg/Profile';
 import { growthNeed, timesGrown, tankFull, growthOffer } from '../../rpg/Growth';
 import { sprintReport, verifiedReport } from './SprintReport';
 import { finish, localSprint, ranked, pending } from '../../race/Online';
@@ -181,7 +181,7 @@ export class ReportScreen extends Screen {
   }
 
   private today(): string {
-    const jobs=goals();
+    const board=day(),jobs=goals(board);
     const done=jobs.filter(g=>g.done).length;
     const earned=done>=2;
     const next=jobs.filter(g=>!g.done).sort((a,b)=>b.count/b.target-a.count/a.target)[0];
@@ -195,6 +195,7 @@ export class ReportScreen extends Screen {
         ${icon('down')}
       </summary>
       <div class="daily-log">
+        <p class="shift-prize${board.paid?' paid':''}">${shiftHint(!!board.paid)}</p>
         ${jobs.map(g=>`<div>${g.event==='night'?workerIcon(1):art(g.art)}
           <span><b>${g.name}</b>${g.hint?`<small>${g.hint}</small>`:''}</span>
           <strong>${g.done?'✓ ':''}${g.count}/${g.target}</strong>

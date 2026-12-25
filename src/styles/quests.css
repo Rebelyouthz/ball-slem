@@ -363,3 +363,6 @@
 .day-stamp:not(.earned) .art { filter: grayscale(1); opacity: .63; }
 .day-stamp i { height: .58rem; background: #05131c; border-radius: .2rem; }
 .day-stamp i.done { background: var(--slime); box-shadow: 0 0 .45rem #4effbc63; }
+.shift-prize, .daily-log p.shift-prize {display:flex;align-items:center;gap:.45rem;color:#debdff;font-weight:700;margin-bottom:.6rem;padding:.38rem .72rem;background:linear-gradient(90deg,#31203e,#151d2b);border-radius:.5rem}
+.shift-prize .art {width:1.75rem;height:1.75rem}
+.shift-prize.paid, .daily-log p.shift-prize.paid {color:#b4ffdb;background:linear-gradient(90deg,#154438,#101c2a)}

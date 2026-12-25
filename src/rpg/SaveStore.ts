@@ -18,6 +18,7 @@ export interface PersistentSaveData {
   runsPlayed: number;
   goals?: import('./Profile').Day;
   badges?: number;
+  fullShifts?: number;
   displayRank?: number;
   profilePose?: number;
   looks?: import('./LastLooks').LookLog;

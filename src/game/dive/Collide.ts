@@ -1,3 +1,4 @@
+import { diveGoal } from './Letters';
 import { sendFairy } from './PairEffects';
 import { fireProjectile } from './Weapons';
 import { edgeMs, toothPct } from '../../rpg/Variants';
@@ -187,6 +188,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               const heft = stats.perks.mode.fall === 'fm_anchor' ? 1 + Math.min(1, p.drop / 700) : 1;
               const baseBlast = (stats.stompDashTier >= 3 ? 205 : stats.stompDashTier >= 2 ? 175 : stats.stompDashTier >= 1 ? 130 : 105) * (1 + (heft - 1) * 0.8);
               const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
+              diveGoal(sim,'slam');
               hearse(sim, surfY);
               if (rpg.hasSkill('e11')) {
                 sim.mutations.teethAt = sim.time;

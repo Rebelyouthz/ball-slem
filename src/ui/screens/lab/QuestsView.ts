@@ -5,7 +5,7 @@ import { TRICKS } from '../../../game/Tricks';
 import { bookedScene, bookScene, scenes, isScene } from '../../../rpg/Scenes';
 import { nextFilm, scripts, requestFilm } from '../../../rpg/Nova';
 import { filmPortrait } from '../../Portraits';
-import { day, goals, swapGoal } from '../../../rpg/Profile';
+import { day, goals, swapGoal, shiftHint } from '../../../rpg/Profile';
 import { answer, canAnswer, chosen, letters } from '../../../rpg/Letters';
 import { lang, tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -105,6 +105,7 @@ export class QuestsView extends LabView {
         <span>${jobs.filter(j=>j.done).length}/3</span>
         ${jobs.map(j=>`<i class="${j.done?'done':''}"></i>`).join('')}
       </div>
+      <p class="shift-prize${d.paid?' paid':''}">${art('cur_shards')}${shiftHint(!!d.paid)}</p>
       <div class="cards3">${jobs.map((j,i)=>`<article class="quest plate letter">
         ${j.done?art('medal_gold'):j.event==='night'?workerIcon(1):art(j.art)}<div>
           <h4>${j.name}</h4>${j.hint?`<p>${j.hint}</p>`:''}

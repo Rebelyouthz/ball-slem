@@ -44,6 +44,7 @@ export interface GameEvents {
   /** Gripen has let go of a memory. */
   'memory:found': { id: string };
   /** Vex has jumped into the shaft from home. */
+  'shift:done': undefined;
   'home:badge': undefined;
   'home:dive': Stop | null;
 }

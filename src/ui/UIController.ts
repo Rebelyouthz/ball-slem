@@ -1,7 +1,7 @@
 import { memoryLines } from '../rpg/Memories';
 import { TALES } from '../rpg/catalog/Quests';
 import { replayLines, sideRecording } from '../audio/StoryVoices';
-import { countGoal, hasVisitor } from '../rpg/Profile';
+import { countGoal, hasVisitor, shiftHint } from '../rpg/Profile';
 import { answer, canAnswer, letterLines, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
 import type { Sprint } from '../race/Online';
@@ -203,6 +203,11 @@ export class UIController implements UiHost {
       radio('vex', m.text, 9);
     });
     bus.on('story:found', ({ id }) => this.enqueueRunScreen({ kind: 'talk', id }));
+    bus.on('shift:done',()=>{
+      sfx.playDopamineReward('iconic');
+      this.toasts.push({title:shiftHint(true),art:'cur_shards',color:'#e4acff',seconds:3});
+      bus.emit('hud:dirty',undefined);
+    });
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('home:dive', (stop) => {
       coach.completeCurrent(false);

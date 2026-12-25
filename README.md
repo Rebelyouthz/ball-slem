@@ -303,3 +303,7 @@ Choose a favourite in **The Archive → Trophies → Tank favourite**. Each rank
 ### Finding permanent cards
 
 Filter **Tank favourite** by rarity, current offers or whether you have grown a trait. Tap the active rarity again to clear it. A star marks the favourite when it appears in the tank. Only new hands count towards its guarantee. Reopening or reloading a hand keeps the same choices.
+
+### Full Shift
+
+Complete two daily goals for the badge. Finish all three for **3 core shards** automatically. See today's progress in **Quests** or pause a regular dive. **Floor Inspector** can appear after 60 m, **Claim Denied** after 120 m and **Window Dressing** after completing either branch of The Window. The Archive counts completed shifts.

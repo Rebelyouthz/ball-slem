@@ -1,3 +1,4 @@
+import { diveGoal } from './Letters';
 import { fireSnap, mendHeart } from "./PairEffects";
 import { refundHP } from '../../rpg/Variants';
 import { PARRY_COST, reflectable } from '../Parry';
@@ -113,6 +114,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       }
     }
     if (parried > 0) {
+      diveGoal(sim,'parry');
       sim.reflectedAt = sim.time;
       if (rpg.hasSkill('v10') && rpg.hp < rpg.maxHp) {
         const before = rpg.hp;

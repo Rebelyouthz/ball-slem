@@ -1,5 +1,14 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Golvinspektör": "Floor Inspector",
+  "Stampa på två plattformar i vanliga dyk. Studsplattor räknas inte.": "Land two slams in regular dives. Bounce pads don’t count.",
+  "Avvisad reklamation": "Claim Denied",
+  "Parera ett fiendeskott i ett vanligt dyk. Myntskölden räknas inte.": "Parry an enemy shot in a regular dive. Coin shields don’t count.",
+  "Fönsterputs": "Window Dressing",
+  "Hoppa vid hissen i Randen för att väcka lampan eller klicken.": "Jump by the lift in the Rim to wake the lamp or the little blob.",
+  "Helt skift · +{0} kärnskärvor": "Full Shift · +{0} core shards",
+  "Klara alla tre för {0} kärnskärvor.": "Finish all three for {0} core shards.",
+  "Hela skift": "Full shifts",
   "Ett val väntar i tanken.": "A choice is waiting in the tank.",
   "Din favorit väntar i tanken.": "Your favourite is waiting in the tank.",
   "Garanterad i nästa nya hand.": "Guaranteed in the next new hand.",

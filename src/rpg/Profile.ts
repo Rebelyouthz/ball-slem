@@ -1,3 +1,5 @@
+import { bus } from '../core/EventBus';
+import { chosen } from './Letters';
 import { lastLooks } from './LastLooks';
 import { reunionMerits } from './Remains';
 import { wildBuilds } from './WildBuilds';
@@ -107,7 +109,7 @@ export function cycleRank() {
   saveStore.save();
 }
 
-export type GoalEvent='hats'|'escape'|'visit'|'jump'|'head'|'trick'|'chest'|'land'|'rope'|'chat'|'homeJump'|'lantern'|'chatter'|'night';
+export type GoalEvent='hats'|'escape'|'visit'|'jump'|'head'|'trick'|'chest'|'land'|'rope'|'chat'|'homeJump'|'lantern'|'chatter'|'night'|'slam'|'parry'|'window';
 interface Job {
   name:string; event:GoalEvent; target:number; art:string;
   hint?:string; available?:()=>boolean;
@@ -125,6 +127,8 @@ const pools:Job[][]=[
       hint:tr`Studsa på tre olika huvuden utan markkontakt.`, available:()=>saveStore.data.bestDepth >= 150},
     {event:'lantern', target:2, name:tr`Siste man släcker`, art:'pr_lantern',
       hint:tr`Fäst linan i två olika lyktor under vanliga dyk.`, available:()=>saveStore.data.bestDepth >= 60},
+    {event:'slam', target:2, name:tr`Golvinspektör`, art:'gw_skates',
+      hint:tr`Stampa på två plattformar i vanliga dyk. Studsplattor räknas inte.`, available:()=>saveStore.data.bestDepth>=60},
   ],
   [
     {event:'chest',target:2,name:tr`Öppna 2 kistor i schaktet`,art:'chest_gold'},
@@ -134,6 +138,8 @@ const pools:Job[][]=[
       hint:tr`Lämna en kapad kropp och fånga linan före marken.`, available:()=>saveStore.data.equippedImplants.wetware === 'wet_parasite'},
     {event:'chatter', target:1, name:tr`Returtänder`, art:'wet_chatter',
       hint:tr`Släpp på guld nära en fiende och fånga tänderna efter bettet.`, available:()=>saveStore.data.equippedImplants.wetware === 'wet_chatter'},
+    {event:'parry', target:1, name:tr`Avvisad reklamation`, art:'btn_parry',
+      hint:tr`Parera ett fiendeskott i ett vanligt dyk. Myntskölden räknas inte.`, available:()=>saveStore.data.bestDepth>=120},
   ],
   [
     {event:'chat',target:1,name:tr`Prata med någon i Randen`,art:'npc_kaelen'},
@@ -142,13 +148,19 @@ const pools:Job[][]=[
       hint:tr`Hälsa på din gamla kropp genom att prata med Skarv.`, available:hasVisitor},
     {event:'night', target:1, name:tr`Dödspasset`, art:'tab_daily',
       hint:tr`Hoppa under en spöklykta i byn eller fäst linan i den.`, available:nightOpen},
+    {event:'window', target:1, name:tr`Fönsterputs`, art:'gw_veil',
+      hint:tr`Hoppa vid hissen i Randen för att väcka lampan eller klicken.`, available:()=>!!chosen('tale_light')?.complete},
   ],
 ];
 // Save the original indices. Locked jobs never change the meaning of yesterday's slots.
 function choices(pool: Job[]) {
   return pool.map((_, i) => i).filter(i => pool[i].available?.() !== false);
 }
+export const SHIFT_SHARDS=3;
+export const shiftHint=(paid:boolean)=>paid ? tr`Helt skift · +${SHIFT_SHARDS} kärnskärvor` : tr`Klara alla tre för ${SHIFT_SHARDS} kärnskärvor.`;
+
 export interface Day {
+  paid?:boolean;
   date:string; slots:number[]; counts:number[]; changed:boolean; earned:boolean;
 }
 export function day(now=new Date()):Day {
@@ -169,7 +181,19 @@ export function day(now=new Date()):Day {
       board.counts[i] = 0;
     }
   });
+  // Earlier versions stored a completed board without a payout flag.
+  if(board.earned && !board.paid && pools.every((pool,i)=>board.counts[i]>=pool[board.slots[i]].target))payShift(board);
   return board;
+}
+
+function payShift(board:Day) {
+  if(board.paid)return;
+  board.paid=true;
+  const data=saveStore.data;
+  data.fullShifts=(data.fullShifts??0)+1;
+  saveStore.addCoreShards(SHIFT_SHARDS);
+  saveStore.save();
+  bus.emit('shift:done',undefined);
 }
 export function goals(d=day()) {
   return pools.map((pool,i)=>{
@@ -191,7 +215,9 @@ export function countGoal(event:string) {
   const i=pools.findIndex((p,j)=>p[d.slots[j]].event===event);
   if (i<0 || d.counts[i]>=pools[i][d.slots[i]].target) return;
   d.counts[i]++;
-  if (!d.earned && goals(d).filter(g=>g.done).length>=2) {
+  const complete=goals(d).filter(g=>g.done).length;
+  if(complete===3)payShift(d);
+  if (!d.earned && complete>=2) {
     d.earned=true;
     saveStore.data.badges=(saveStore.data.badges??0)+1;
     saveStore.save();

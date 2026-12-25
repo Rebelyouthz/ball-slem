@@ -474,3 +474,7 @@ The tank now offers 31 permanent traits with 310 ranks. Four new illustrated car
 ## Tank presentation
 
 Permanent cards have rarity-coloured glass, progress lights, a favourite star and a distinct sound at max rank. Filters and the favourite countdown stay in sync after a redraw. The dive report and Archive recognise pending choices and a full tank. Tested all 31 entries, a guaranteed third hand across reloads, a pending favourite, final-rank selection and layouts from 320 × 568 to 1280 × 720.
+
+## Full Shift
+
+Three additional daily jobs check real slam impacts, manual parries and the lamp at the lift. The third completed task awards three permanent shards. Preserved previous slot numbers, unfinished goals, swaps and the two-goal badge. Tested payout across reloads, upgrading a completed board, unlock conditions, daily exclusion, rollover and four viewport sizes in the quest log and pause report.
