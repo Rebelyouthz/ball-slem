@@ -14,7 +14,7 @@ import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { ENEMY_INFO, type Enemy } from '../../world/Entities';
-import { MATTER } from '../../world/Foes';
+import { CASE_CLOSE, MATTER } from '../../world/Foes';
 import { softness } from './Ammo';
 import type { GameSimulation } from '../GameSimulation';
 import { updateWreck } from '../boss/Defeat';
@@ -30,6 +30,8 @@ import { awardGold, gainXP, spawnMitosisClone } from './Rewards';
 import type { Stats } from './Types';
 import { fireProjectile } from './Weapons';
 import { HP, hitDamage } from '../../rpg/Vitality';
+
+const latchTime = .55 * (1 - CASE_CLOSE);
 
 export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
@@ -58,6 +60,9 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
             e.vx = e.finish.dir * (160 + e.finish.speed * 130);
             sfx.playSwoosh(.85, e.x);
           }
+        }
+        if (e.finish.kind === 'eviction' && before > latchTime && e.deadTimer <= latchTime) {
+          sfx.playChomp(e.x);
         }
         if(e.finish.kind==='press' && before>.2475 && e.deadTimer<=.2475) sfx.playSquish(.7,.12,e.x);
         if(e.finish.kind==='bite' && before>.38 && e.deadTimer<=.38) sfx.playArmorClang(e.x);
@@ -335,7 +340,9 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 export function finishEnemy(sim:GameSimulation,e:Enemy,timed:boolean,kind:NonNullable<Enemy['finish']>['kind'],speed=Math.hypot(sim.player.vx,sim.player.vy)) {
   if(e.dead)return;
   killEnemy(sim,e,timed);
-  if(!e.dead || e.type==='gripen' || e.isHoloDummy)return;
+  if (!e.dead || e.type === 'gripen' || e.isHoloDummy) return;
+  // A lethal reflection still delivers its letter, including the Air Mail variant.
+  if (e.finish?.kind === 'eviction' && kind !== 'letter') return;
   const dir=Math.sign(e.x-sim.player.x) || sim.player.facing || 1;
   e.finish={kind,dir,speed:Math.min(1,speed/860)};
   if(kind==='saw')sfx.playTear(e.x);
@@ -368,6 +375,9 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   if (e.type === 'gripen') return catchGripen(sim, e);
   e.dead = true;
   e.deadTimer = 0.55;
+  if (e.knock && e.flippedTimer > 0) {
+    e.finish = { kind: 'eviction', dir: e.knock.dir, speed: 0 };
+  }
   sim.kills++;
   if (e.type === 'beetle') achievements.unlock('ach_beetleflip');
   if (e.elite !== 'none') {
@@ -436,7 +446,10 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   if (sparks) fx.spawnParticles(e.x, e.y, 12, sparks, 380, 3.2, 460, false, null, Math.PI * 2, true);
   fx.spawnShockwave(e.x, e.y, sparks ?? spray, 62, 0.24);
   sim.freeze(0.028);
-  fx.spawnText(e.x, e.y - 12, `+${pts}`, '#fde047', 16);
+  // Keep the payout clear of the spring-loaded eyes, even against a wall.
+  const bag = e.finish?.kind === 'eviction';
+  const scoreX = bag ? e.x + (e.x < (SHAFT_L + SHAFT_R) / 2 ? 80 : -80) : e.x;
+  fx.spawnText(scoreX, e.y - (bag ? 48 : 12), `+${pts}`, '#fde047', 16);
   bus.emit('hud:dirty', undefined);
 }
 

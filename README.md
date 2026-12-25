@@ -38,6 +38,8 @@ Hop up beneath a low ledge and hold **Jump**. Steer sideways while Vex crawls al
 
 Try **Noise Complaint** in a regular dive. Hop into the underside directly below an upright enemy. Watch it roll over and see stars. One hop can flip several enemies, but earns just one completion. Wait until they get back up to earn another.
 
+[Watch Eviction](https://rebelyouthz.github.io/ball-slem/eviction.mp4) · Finish the neighbour before it gets back up. The suitcase closes with a snap. It packs everything except the boots and eyeballs. A lethal reflected round still gets the Dead Letter finish.
+
 ## Try a stunt
 
 [**Air Mail**](https://rebelyouthz.github.io/ball-slem/air-mail.mp4) is a special finish for chaining **Bank Shot** into **Dead Letter**. Kick off a wall or rebound after a rope launch. Parry an incoming round within one second, while the turquoise arrows frame it. A lethal return seals the enemy inside a flying envelope. Select Bank Shot in **Archive → Tricks** and open **Stunt School** to practise without spending plasma.

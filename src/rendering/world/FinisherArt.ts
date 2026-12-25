@@ -1,5 +1,6 @@
 import type { Enemy } from '../../world/Entities';
 import { MATTER } from '../../world/Foes';
+import { eviction } from './EvictionArt';
 import type { Ctx } from './Parts';
 
 const tau=Math.PI*2;
@@ -52,7 +53,9 @@ export function finishArt(c:Ctx,e:Enemy,t:number,paint:()=>void) {
   c.lineCap='round';
   c.globalAlpha*=Math.min(1,4*(1-t));
   const d=cut.dir;
-  if(cut.kind==='letter'){
+  if (cut.kind === 'eviction') {
+    eviction(c,t,d,paint);
+  } else if(cut.kind==='letter'){
     // An open envelope catches the body. The flap shuts just too late for the eyes.
     const tuck=Math.min(1,t/.42);
     const shut=Math.max(0,Math.min(1,(t-.24)/.21));

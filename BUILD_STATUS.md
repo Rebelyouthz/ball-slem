@@ -534,3 +534,7 @@ The 24th stunt rewards a hop that knocks a standing enemy over from below. A cro
 ## Construction rigging
 
 All seven building sites use a suspended beam, rotating pulley and a pair of slings that go slack as the load settles. Heavier sections bounce less and compress their supports more. Partial payments no longer show an unfunded lift that disappears as the animation ends. Checked 28 rendered frames across the seven sites and tested payment boundaries and corner clearance. The existing build clock, roof collisions and power thresholds stay in place.
+
+## Eviction
+
+A kill during the stun caused by Noise Complaint packs the enemy in a suitcase with kicking boots and eyes on springs. The case snaps in sync with the clasp sound. The score floats to the side. Ordinary flips do not qualify. Dead Letter and Air Mail retain priority on lethal reflections. Verified single payout and unchanged death duration. The quarter-speed clip uses a staged hit in the game renderer.

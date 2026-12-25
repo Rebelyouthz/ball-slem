@@ -10,6 +10,9 @@ export interface Matter {
   gibs: readonly [string, string];
 }
 
+/** Fraction of the death animation when the eviction suitcase snaps shut. */
+export const CASE_CLOSE = .4;
+
 export const BLOOD = '#c8162a';
 export const SLIME = '#2ef79f';
 const OIL = '#26313b';
