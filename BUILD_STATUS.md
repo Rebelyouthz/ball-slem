@@ -370,3 +370,7 @@ Dental floss awards a Chatterbox blueprint once. Old stunt records qualify when 
 ## The clinic's glass eye
 
 The Chatterbox demo uses the in-game articulated teeth against a spring-mounted glass eye. Vex watches it, bites and catches the teeth. Replay on tap uses the game effects bus. Checked the implant selection through screen rotation, a 320 × 568 meter layout, both tracking states, replay and reduced motion.
+
+## Genetics paths
+
+Numbered the missing pods in each branch. The path accounts for shared prerequisites and rank pricing. Verified the full purchase sequence for all 18 specializations against the actual shop. Checked the five steps to Hook through rotation and at 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.

@@ -223,3 +223,7 @@ With Chatterbox installed, try **Open Wide**. Get a perfect swing and catch the 
 ### Try the bite at the clinic
 
 Select Chatterbox in **Ripperdoc → Wetware** to see how the bite and return work, even before you have the blueprint. Tap Vex to replay with sound. The automatic loop stays silent and reduced motion gives a still preview.
+
+### Genetics paths
+
+Select a locked gene to see the order of the missing upgrades and the total remaining gold, including the selected gene. Solid gold numbers mark the steps you can start now. Follow the numbers or take either side of a fork first. Prices update after each purchase. With Dental floss tracked, opening Genetics takes you to **Rope → Hook** until you equip it. You still decide what to buy.

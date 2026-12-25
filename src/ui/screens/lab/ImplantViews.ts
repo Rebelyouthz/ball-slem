@@ -70,7 +70,7 @@ abstract class ImplantView extends CatalogView<ImplantDef> {
         <p style="color:${grade(d.id).color}">${grade(d.id).label}${d.chromeLoad ? ` <span>${d.chromeLoad} MW</span>` : ''}</p>
         <h2>${d.name}</h2>
       </header>
-      <div class="detail__body scroll">${known && d.slot==='weapon'?range(sheetWithImplantSafe(d)):''}<p class="detail__desc">${hunt ? tr`Ritning · Välj Kroken. Sikta med linan och studsa på fienden du krokar.` : d.desc}</p>${hunt?`<p>${d.desc}</p>`:''}${statList(compareImplantStats(d))}</div>
+      <div class="detail__body scroll">${known && d.slot==='weapon'?range(sheetWithImplantSafe(d)):''}<p class="detail__desc">${hunt ? tr`Genetik → Lina → Kroken. Sikta med linan och studsa på fienden du krokar för ritningen.` : d.desc}</p>${hunt?`<p>${d.desc}</p>`:''}${statList(compareImplantStats(d))}</div>
       <footer class="detail__foot">
         ${hunt ? `<button type="button" class="btn btn--wide${tracking ? '' : ' btn--go'}" data-nav="use" data-act="trackFloss" aria-pressed="${tracking}">${icon(tracking?'check':'blueprint')}${tracking ? tr`Sluta följa Tandtråd` : tr`Följ Tandtråd`}</button>` : ''}
         ${known || hunt ? '' : d.id==='wet_eulogy' ? `<p class="note">${tr`Bara genom stunt i vanliga dyk.`}</p>` : `<p class="note">${tr`Ritningen finns i cyberkistor och hos bossar. Du kan också skanna fram en.`}</p>`}

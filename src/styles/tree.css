@@ -577,3 +577,32 @@
     grid-auto-columns: calc((100% - 0.5rem) / 2);
   }
 }
+
+/* The upper corner stays free of prices, lock icons and growth rings. */
+.pod__step:not(:empty) {
+  position:absolute;z-index:2;right:-.2rem;top:-.28rem;
+  display:grid;place-items:center;
+  width:1.55rem;height:1.55rem;border-radius:50%;
+  font:800 1rem/1 var(--font-display);
+  color:#fff1b1;background:#302214;border:1px solid #ffc45b;
+  box-shadow:0 2px 3px #040b12;
+}
+.pod:not(.is-locked) .pod__step:not(:empty) {
+  color:#331704;background:linear-gradient(#fff6ac,#ffad2d);
+  border-color:#fff1b1;
+}
+.gene-path {
+  color:#ffd67c;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.28rem .48rem;gap:.45rem;
+  background:#ffc34a12;border-radius:.32rem;
+  font-size:.94rem;font-weight:700;line-height:1.12;
+}
+.gene-path .ico {width:1.2em;height:1.2em;vertical-align:middle}
+.gene-path strong {display:flex;align-items:center;gap:.22rem}
+@container tree (max-height: 19rem) and (max-width: 32rem) {
+  /* Pod names stay accessible, with the selected name in the detail pane. */
+  .pod__name {clip-path:inset(50%);width:1px;height:1px;padding:0}
+  .pod__step:not(:empty) {font-size:.92rem;width:1.35rem;height:1.35rem}
+  .branch__bed {--bulb:3.2rem}
+}

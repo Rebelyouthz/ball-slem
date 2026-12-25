@@ -1,3 +1,4 @@
+import { genePath } from '../../../rpg/GenePath';
 import { gradeLabel } from '../../html';
 import { sfx } from '../../../audio/AudioEngine';
 import { tr } from '../../../i18n';
@@ -43,6 +44,20 @@ function ring(lvl: number, max: number): string {
  */
 export class GeneticsView extends LabView {
   private chosen = '';
+  private destination?: MetaUpgradeDef;
+  private path?: ReturnType<typeof genePath>;
+
+  private plan() {
+    const m=this.def;
+    if (this.destination && (this.destination.branch!==m.branch || (m.mode && m!==this.destination) || saveStore.getMetaLevel(this.destination.id))) this.destination=undefined;
+    if (!saveStore.metaOpen(m) && !this.path?.steps.some(step=>step.id===m.id)) this.destination=m;
+    this.path=this.destination ? genePath(this.destination,saveStore.data.metaLevels) : undefined;
+  }
+
+  private mark(id:string) {
+    const index=this.path?.steps.findIndex(step=>step.id===id) ?? -1;
+    return index<0 ? '' : String(index+1);
+  }
   /** Bought just now, so the strand to it grows. */
   private fresh = '';
   private veins = new Map<BranchId, Veins>();
@@ -59,6 +74,7 @@ export class GeneticsView extends LabView {
 
   html(): string {
     if (!this.chosen) this.chosen = this.bestIn(META_UPGRADES).id;
+    this.plan();
     return `
       <div class="lab-tree">
         <nav class="twigs" aria-label="${tr`Grenar`}">${BRANCHES.map((b) => this.chip(b)).join('')}</nav>
@@ -105,6 +121,7 @@ export class GeneticsView extends LabView {
     // One mark in one place says it all: shut, what it costs, on or off, or fully grown.
     const mark = state === 'locked' ? icon('lock') : offer.price ? price(offer.price) : m.mode ? (state === 'alive' ? tr`På` : tr`Av`) : icon('check');
     return `<button type="button" class="${cls.filter(Boolean).join(' ')}" style="--s:${m.at[0]};--x:${m.at[1]}" data-act="pick" data-arg="${m.id}" data-nav="${m.id}" aria-pressed="${on}">
+      <span class="pod__step">${this.mark(m.id)}</span>
       <span class="pod__bulb" data-bulb="${m.id}" style="--ring:${ring(lvl, m.maxLevel)}">${art(m.id)}</span>
       <span class="pod__mark num">${mark}</span><span class="pod__name">${m.name}</span>
     </button>`;
@@ -122,6 +139,7 @@ export class GeneticsView extends LabView {
     return `
       <h2>${m.name} ${gradeLabel(m.id)}</h2>
       <p class="graft__status">${branchOf(m.branch).name}<span>${status}</span></p>
+      ${this.path ? `<p class="gene-path"><span>${tr`Till ${this.path.goal.name}`}</span><strong>${price({gold:this.path.cost})}</strong></p>` : ''}
       <p class="graft__desc">${m.desc}</p>
       <ul class="graft__gain">
         ${lvl && !m.mode ? `<li class="is-now"><small>${tr`Nu`}</small><span>${say(m.shortEffect(lvl))}</span></li>` : ''}
@@ -145,7 +163,9 @@ export class GeneticsView extends LabView {
 
   // ---------------------------------------------------------------- Life of the tab
   enter(): void {
-    this.chosen = '';
+    this.destination=undefined;
+    this.path=undefined;
+    this.chosen=saveStore.data.stuntTarget==='hook' && saveStore.modeOf('rope')!=='rm_hook' ? 'rm_hook' : '';
     this.host.doll.setMode('genetics', branchOf(this.def.branch).color);
   }
 
@@ -155,6 +175,9 @@ export class GeneticsView extends LabView {
     this.unwatch();
     const tree = root.querySelector<HTMLElement>('[data-ref="tree"]')!;
     const beds = [...tree.querySelectorAll<HTMLElement>('.branch')];
+    // Ignore the old snap position until the selected branch is visible.
+    this.bound = this.def.branch;
+    if (!this.inView()) this.goTo(this.def.branch,false);
     this.veins.clear();
     this.seen.clear();
     for (const bed of beds) {
@@ -245,10 +268,12 @@ export class GeneticsView extends LabView {
     if (m.id === this.chosen) return;
     const moved = m.branch !== this.def.branch;
     this.chosen = m.id;
+    this.plan();
     const { color } = branchOf(m.branch);
     this.root.querySelectorAll<HTMLElement>('.pod').forEach((p) => {
       const on = p.dataset.arg === m.id;
       p.classList.toggle('is-chosen', on);
+      p.querySelector('.pod__step')!.textContent=this.mark(p.dataset.arg!);
       p.setAttribute('aria-pressed', String(on));
     });
     if (moved) {

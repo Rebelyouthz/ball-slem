@@ -1,10 +1,11 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Till {0}": "Path to {0}",
   "Välj Kroken. Sikta på en fiende med linan och studsa på samma huvud för ritningen till Käftsmäll.": "Equip Hook. Aim the rope at an enemy and bounce on that same head for the Chatterbox blueprint.",
   "Gapa stort": "Open Wide",
   "Käftsmäll · Fånga löständerna i luften efter bettet, innan du landar eller fäster en ny lina.": "Chatterbox · Catch the teeth midair after a bite, before landing or attaching another rope.",
   "Ny ritning · Käftsmäll": "New blueprint · Chatterbox",
-  "Ritning · Välj Kroken. Sikta med linan och studsa på fienden du krokar.": "Blueprint · Equip Hook. Aim your rope and bounce on the enemy you hook.",
+  "Genetik → Lina → Kroken. Sikta med linan och studsa på fienden du krokar för ritningen.": "Genetics → Rope → Hook. For the blueprint, bounce on the enemy you hook.",
   "Sluta följa Tandtråd": "Stop tracking Dental floss",
   "Följ Tandtråd": "Track Dental floss",
   "+{0} plasma": "+{0} plasma",
