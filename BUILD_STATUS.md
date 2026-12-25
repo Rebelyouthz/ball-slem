@@ -578,3 +578,7 @@ The recruit takes over a temporary work platform when the rope retracts. The lif
 ## Return postage
 
 A delivered parcel gets a physical landing at its destination. The clinic tucks it in and Nova gets a spring-loaded lid. The parcel rests there across reloads. Tested both addresses, a wrong address, the one-time hand-off and reloading. The separate After Hours trailer stages four performances from the actual game renderers, with the game's English voices and captions. It is not downloaded at game startup.
+
+## Story sound
+
+Four playable letters now have separate sound cues for each reply. A button run builds to an electrical snap. A stamp sheds a bead, a microphone gets eaten and two little landings lead into one huge one. The parcel only sounds on the delivery visit. Props use the game's own recordings, follow the animation clock, pan with the action and play more quietly during dialogue. Tested crossings at 30, 60 and 120 Hz, dropped frames, replay and off-screen delivery.

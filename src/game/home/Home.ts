@@ -1,6 +1,7 @@
 import { followWorker } from './NightShift';
 import { sideRecording } from '../../audio/StoryVoices';
-import { deliver } from '../side/Freight';
+import { parcelFoley } from '../../audio/SceneFoley';
+import { deliver, deliveries } from '../side/Freight';
 import { hasRoof, progress, project, SEALED, type Build } from './Construction';
 import { input } from '../../input/InputManager';
 import { saveStore } from '../../rpg/SaveStore';
@@ -185,7 +186,10 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
   const live = sim.mode === 'playing';
   sim.scrolled = 0;
   h.slid = 0;
+  const before=h.awake;
   h.awake += dt;
+  const route=saveStore.data.story.stage?.delivered;
+  if (live && route!==undefined) parcelFoley(h,before,route,deliveries[route]);
   if (h.say && (h.say.t += dt) > h.say.dur) h.say = null;
   if (h.built) updateBuild(sim, h, h.built, dt);
   if (h.daily && h.daily.opened >= 0) {

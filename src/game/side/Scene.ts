@@ -1,4 +1,5 @@
 import { shipping, pullCargo } from './Freight';
+import { sceneFoley } from '../../audio/SceneFoley';
 import { sfx } from '../../audio/AudioEngine';
 import { W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -77,6 +78,8 @@ export function playScene(sim:GameSimulation,t:Tunnel,dt:number) {
     if(s.done && !s.pick && prev<s.finishedAt+1.1 && s.clock>=s.finishedAt+1.1) sfx.react('doze',p.x);
   }
   if (s.done) {
+    // The shipping room only books the parcel. The hand-off happens back in the village.
+    if(s.id!=='tale_parcel')sceneFoley(s.id,s.pick,s.finishedAt,prev,s.clock);
     // Props stay where the ice responded, even as the camera slides in either direction.
     if (s.echo && s.pick && s.echo.left === undefined) {
       if (!p.onGround || Math.abs(p.x + t.gone - s.echo.x) > p.r) {

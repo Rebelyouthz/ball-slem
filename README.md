@@ -365,3 +365,7 @@ Reach 4,500 m in Chapter 11 and give the little scrap of Vex a job. Play the let
 Collect eight memories in Chapter 11. Answer the letter, play the scene and reel the box in with **Rope**. Walk it to the clinic or Nova in the village. The box has something to say.
 
 [Watch After Hours](https://rebelyouthz.github.io/ball-slem/after-hours.mp4) · Four short scenes in English with captions. Includes story spoilers.
+
+### Story sound
+
+Listen for the two little heartbeats and the much heavier third landing. The elevator, home movies and deliveries also follow your choices. The sound effects and voice sliders in **Settings** control the props and character reactions.

@@ -363,6 +363,12 @@ export class AudioEngine {
     this.hit('gib',x,.58,.97,.2,this.impactBus);
     this.duckMusic(.15,.7);
   }
+  /** Quiet, spatial props. Dialogue keeps the foreground even on a phone speaker. */
+  playFoley(sound:typeof effects[number],x:number,level:number,rate:number):void {
+    const vocal=sound==='snore'||sound==='wow'||sound==='strain';
+    this.hit(sound,x,level*(this.speech ? .58 : 1),rate,.065,vocal?this.voiceBus:this.sfxBus);
+  }
+
   playStick(x:number):void { this.hit('wall',x,.8); }
   playTear(x:number):void { this.hit('tear',x,.77); }
   // Keep the reserved impact channels for timing cues when the ordinary effects pool is busy.
