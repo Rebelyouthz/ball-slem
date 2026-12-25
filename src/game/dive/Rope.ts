@@ -9,9 +9,7 @@ import { diveGoal, post } from './Letters';
 import { grown } from '../../rpg/Growth';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
-import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
-import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { TIER_COLORS } from '../../rendering/vex/shared';
 import { rpg } from '../../rpg/Progression';
@@ -20,7 +18,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
 import { anchorCost, letGo, LINE_REACH, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
 import { payTricks } from './AirTricks';
-import { killEnemy } from './Enemies';
+import { hijack } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { checkComboMilestones } from './Rewards';
 import { dropLine } from './Slime';
@@ -146,18 +144,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   if (startHaul(sim)) return;
   if (stats.sw.wetwareKind === 'parasite') {
     for (const e of sim.enemies) {
-      if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
-        p.x = e.x;
-        p.y = e.y;
-        killEnemy(sim, e, true);
-        p.hijackTimer = 3.4;
-        p.hijackFireCd = 0.05;
-        achievements.unlock('ach_parasite');
-        sfx.playRipperSurgery();
-        fx.spawnShockwave(p.x, p.y, '#ff3358', 135);
-        fx.spawnText(p.x, p.y - 36, tr`Kapad`, '#ff3358', 19);
-        return;
-      }
+      if (Math.hypot(e.x - p.x, e.y - p.y) < 190 && hijack(sim, e, 'rope')) return;
     }
   }
   if (stats.perks.mode.rope === 'rm_hook' && hookOn(sim)) return;

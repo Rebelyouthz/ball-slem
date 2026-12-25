@@ -24,7 +24,11 @@ import { fireProjectile, updateAimAngle } from './Weapons';
 /** Parasite wetware: steers the enemy that was taken over until Vex breaks out. */
 export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): void {
   const p = sim.player;
+  const before = p.hijackTimer;
   p.hijackTimer -= dt;
+  if (sim.chains.acidHeld && before > .45 && p.hijackTimer <= .45 && p.hijackTimer > 0) {
+    sfx.playRune(4, p.x, .85);
+  }
   p.onGround = false;
   p.invulnTimer = 0.4;
   p.vx = input.moveX * stats.moveSpeed * 1.35;

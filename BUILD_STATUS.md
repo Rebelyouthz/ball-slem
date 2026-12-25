@@ -422,3 +422,7 @@ An eight-piece scrap wheel can bank once in a regular dive. It keeps spinning in
 ## Group Discount
 
 One Hearse hitting three distinct enemies earns a fifth card stunt medal. Training dummies do not count. Verified nonlethal hits, goal completion, the new medal and touch selection in four layouts. The 5.5-second clip uses a staged three-spider encounter from the game renderer at half speed with the game's own effects mixed for the replay. It loads only via its direct link.
+
+## Organs on Credit
+
+Myco can now defer Death rattle on a rope takeover as well as a dash in a regular dive. Follow the trajectory marker and jump on the lime signal during the last 0.45 seconds. The courier takes four wet steps to deliver 18 acid damage. Verified both entry paths, a missed window, no double payment, room changes and the exit animation on a portrait stage.

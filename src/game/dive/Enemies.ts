@@ -1,5 +1,5 @@
 import { rain } from './PairEffects';
-import { cardStunt } from './Stunts';
+import { cardStunt, eligible } from './Stunts';
 import { quakeRadius } from '../../rpg/Variants';
 import { input } from '../../input/InputManager';
 import { sfx } from '../../audio/AudioEngine';
@@ -227,20 +227,8 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         continue;
       }
 
-      //Parasite Auto-Hijack on Dash into Mech or Drone.
-      if (sw.wetwareKind === 'parasite' && p.dashTimer > 0 && (e.type === 'mech' || e.type === 'drone' || e.type === 'beetle')) {
-        p.x = e.x;
-        p.y = e.y;
-        sim.chains.acidHeld=saveStore.data.selectedClass==='myco' && rpg.hasSkill('b7');
-        killEnemy(sim, e, true, true, sim.chains.acidHeld);
-        p.hijackTimer = 3.4;
-        p.hijackFireCd = 0.05;
-        achievements.unlock('ach_parasite');
-        sfx.playRipperSurgery();
-        fx.spawnShockwave(p.x, p.y, '#ff3358', 140);
-        fx.spawnText(p.x, p.y - 36, tr`Kapad`, '#ff3358', 19);
-        continue;
-      }
+      if (sw.wetwareKind === 'parasite' && p.dashTimer > 0 &&
+          (e.type === 'mech' || e.type === 'drone' || e.type === 'beetle') && hijack(sim, e, 'dash')) continue;
 
       const isRazorCut = sw.hasRazorGel && (p.dashTimer > 0 || Math.hypot(p.vx, p.vy) > 540);
       const isDashKill = p.dashTimer > 0 && (stats.hasPhantomDash || isRazorCut);
@@ -340,6 +328,23 @@ export function finishEnemy(sim:GameSimulation,e:Enemy,timed:boolean,kind:NonNul
   const dir=Math.sign(e.x-sim.player.x) || sim.player.facing || 1;
   e.finish={kind,dir,speed:Math.min(1,speed/860)};
   if(kind==='saw')sfx.playTear(e.x);
+}
+
+// Both entries reserve the same Death rattle charge. Keep challenge rope damage unchanged.
+export function hijack(sim: GameSimulation, e: Enemy, entry: 'dash' | 'rope') {
+  const p = sim.player;
+  if (e.dead || (eligible(sim) && (p.hijackTimer > 0 || e.isHoloDummy || e.type === 'gripen'))) return false;
+  p.x = e.x;
+  p.y = e.y;
+  sim.chains.acidHeld = (entry === 'dash' || eligible(sim)) && saveStore.data.selectedClass === 'myco' && rpg.hasSkill('b7');
+  killEnemy(sim, e, true, true, sim.chains.acidHeld);
+  p.hijackTimer = 3.4;
+  p.hijackFireCd = .05;
+  achievements.unlock('ach_parasite');
+  sfx.playRipperSurgery();
+  fx.spawnShockwave(p.x, p.y, '#ff3358', entry === 'dash' ? 140 : 135);
+  fx.spawnText(p.x, p.y - 36, tr`Kapad`, '#ff3358', 19);
+  return true;
 }
 
 export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, collectScrap = true, deferAcid = false): void {

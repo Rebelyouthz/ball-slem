@@ -1,3 +1,4 @@
+import { exitCue } from './Delivery';
 import { drawSnap } from './PairFx';
 import { drawLooseEye } from './vex/LooseEyeArt';
 import { mutationFx } from './MutationFx';
@@ -505,11 +506,14 @@ export class WorldRenderer {
     if (p.hijackTimer > 0) {
       drawGlow(ctx, RED, rx, ry, 64, 0.5);
       this.creatures.ride(ctx, rx, ry, p.facing, Math.abs(p.vx) > 30 ? rx * 0.13 : 0);
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(rx, ry, 36 + Math.sin(t * 25) * 4, 0, TWO_PI);
-      ctx.stroke();
+      if (sim.chains.acidHeld) exitCue(ctx, rx, ry, p.hijackTimer, p.facing);
+      else {
+        ctx.strokeStyle = RED;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 36 + Math.sin(t * 25) * 4, 0, TWO_PI);
+        ctx.stroke();
+      }
     } else softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, false);
   }
 

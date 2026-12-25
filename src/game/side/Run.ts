@@ -198,6 +198,7 @@ export function slide(sim: GameSimulation, t: Tunnel, step: number): void {
     p.grappleX -= step;
     if (p.anchorTo === t.roofRock) p.anchorOff -= step;
   }
+  if (sim.chains.runner) sim.chains.runner.x -= step;
   if (p.mitosisTimer > 0) p.cloneX -= step;
   fx.scrollAll(0, step);
   slime.scroll(0, step);

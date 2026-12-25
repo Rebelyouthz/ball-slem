@@ -1,3 +1,4 @@
+import { sfx } from '../../audio/AudioEngine';
 import { discoverBuild } from './WildBuilds';
 import { awardStunt } from './Stunts';
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
@@ -21,11 +22,15 @@ function hurt(sim:GameSimulation,e:Enemy,power:number) {
   if(e.hp<=0)killEnemy(sim,e,false);
 }
 
+export const strideTime = .16;
+export const deliveryTime = 4 * strideTime;
+export const deliveryX = (x:number, side:number, elapsed = 0) => inside(x + side * 260 * (deliveryTime - elapsed));
+
 export class Chains {
   babysitter = false;
   muteUntil = 0;
   acidHeld = false;
-  runner?: {x:number;y:number;side:number;age:number};
+  runner?: {x:number;y:number;side:number;age:number;room:GameSimulation['side']};
   blade?: Bolt & {hit:Set<Enemy>;back:boolean};
   armed = false;
   shot?: {angle:number; power:number};
@@ -70,9 +75,10 @@ export class Chains {
   deliver(sim:GameSimulation) {
     const {x,y,facing}=sim.player;
     discoverBuild(sim, 'organs');
-    this.runner={x,y,side:facing||1,age:0};
+    this.runner={x,y,side:facing||1,age:0,room:sim.side};
+    sfx.playTear(x);
     this.acidHeld=false;
-    fx.spawnText(x,y-42,tr`Organ på avbetalning`,'#c7ff77',16);
+    fx.spawnText(x,y+49,tr`Organ på avbetalning`,'#c7ff77',16);
   }
   update(sim:GameSimulation,dt:number) {
     this.bounce(sim);
@@ -112,10 +118,18 @@ export class Chains {
       }
     }
     if (r) {
-      r.age+=dt;
-      r.y-=sim.scrolled;
-      r.x=inside(r.x+dt*r.side*260);
-      if(r.age>=.64) {
+      if (r.room !== sim.side) { this.runner=undefined; return; }
+      const prev = r.age;
+      r.age = Math.min(deliveryTime, prev + dt);
+      r.y -= sim.scrolled;
+      r.x = inside(r.x + (r.age-prev)*r.side*260);
+      const step = Math.floor(r.age/strideTime);
+      if (step > Math.floor(prev/strideTime)) {
+        fx.spawnParticles(r.x, r.y+19, 4, '#aaff45', 84, 2.4, 310);
+        sfx.playSquish(.96 + step * .14, .105, r.x);
+      }
+      if (r.age>=deliveryTime) {
+        sfx.playExplosion(r.x, false);
         this.runner=undefined;
         fx.spawnShockwave(r.x,r.y,'#b3ff4f',115);
         fx.spawnGibs(r.x,r.y,14,'#deff65','#87db37');

@@ -1,3 +1,4 @@
+import { drawDelivery } from './Delivery';
 import { pairFx } from './PairFx';
 import { quakeRadius } from '../rpg/Variants';
 import { W } from '../core/Constants';
@@ -37,17 +38,9 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
     watch(ctx, x, p.y - p.r - 9 + Math.sin(t * 5) * 2, left / freeSeconds(rpg.variant('v11')), left <= 1);
   }
   const gear=sim.gear;
-  const {blade,runner,ghost,muteUntil}=sim.chains;
+  const {blade,ghost,muteUntil}=sim.chains;
   if (blade) drawSawBlade(ctx,blade.x,blade.y,16,t*23,'#63ffc8');
-  if (runner) {
-    ctx.save();ctx.translate(runner.x,runner.y-8*Math.abs(Math.sin(runner.age*Math.PI/.16)));
-    ctx.scale(runner.side,1);
-    ctx.strokeStyle='#c2df75';ctx.lineWidth=5;
-    const kick=9*Math.sin(runner.age*Math.PI/.16);
-    ctx.beginPath();ctx.moveTo(-kick,22);ctx.lineTo(0,7);ctx.lineTo(kick,22);ctx.stroke();
-    ctx.fillStyle='#618232';ctx.fillRect(-13,-12,26,24);
-    ctx.fillStyle='#ebff92';ctx.fillRect(1,-6,9,5);ctx.restore();
-  }
+  drawDelivery(ctx,sim);
   if (ghost) {
     ctx.save();ctx.translate(ghost.x,ghost.y);
     ctx.strokeStyle='#d5bcff';ctx.fillStyle='#cca6ff70';ctx.lineWidth=2;
