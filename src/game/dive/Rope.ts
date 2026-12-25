@@ -1,3 +1,4 @@
+import { primeSnap } from './PairEffects';
 import { greetWorker } from '../home/NightShift';
 import { flingTeeth } from './Chatterbox';
 import { slugPct } from '../../rpg/Variants';
@@ -281,6 +282,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
     sim.chains.throwBlade(sim);
     flingTeeth(sim);
     sim.train.depart(sim);
+    primeSnap(sim);
     if (rpg.hasSkill('b10')) {
       sim.mutations.slugAt = sim.time;
       const angle = Math.atan2(p.vy, p.vx);

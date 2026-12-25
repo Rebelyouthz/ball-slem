@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { snapDistance, stretchTime } from '../game/dive/PairEffects';
 import { W } from "../core/Constants";
 import { rpg } from '../rpg/Progression';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -191,4 +193,72 @@ function stitch(c:CanvasRenderingContext2D, sim:GameSimulation) {
     }
   }
   c.restore();
+}
+
+/** The spare glob winds up, stretches away from the dash, then bites through its own tail. */
+export function drawSnap(c:CanvasRenderingContext2D, sim:GameSimulation) {
+  const m=sim.mutations,p=sim.player;
+  if(m.snapUntil>sim.time){
+    c.save();
+    const x=Math.max(50,Math.min(W-50,p.x-p.facing*32));
+    c.translate(x,p.y<110?p.y+64:p.y-46+Math.sin(sim.time*11)*4);
+    c.font='800 16px Barlow, sans-serif';c.textAlign='center';
+    c.lineWidth=4;c.strokeStyle='#240f34';c.fillStyle='#ffceff';
+    c.strokeText(tr`Dasha!`,0,-22);c.fillText(tr`Dasha!`,0,-22);
+    c.strokeStyle='#ffda65';c.lineWidth=3;c.beginPath();
+    c.arc(0,0,17,-Math.PI/2,Math.PI*(m.snapUntil-sim.time-.5));c.stroke();
+    c.scale(.69*p.facing,.69);
+    glob(c,0);
+    c.restore();
+  }
+  for(const s of m.snaps){
+    const distance=snapDistance(s.age);
+    const loading=s.age<stretchTime;
+    c.save();
+    c.translate(s.x-(sim.side?.gone??0),s.y-sim.travel);
+    c.rotate(s.angle);c.translate(distance,0);
+    if(loading) {
+      // The end stays attached even during a blink or a wall collision.
+      const dx=p.x-s.x+(sim.side?.gone??0),dy=p.y-s.y+sim.travel;
+      c.save();c.rotate(Math.atan2(dy,dx)-s.angle);
+      tendon(c,Math.hypot(dx,dy),s.age/stretchTime);
+      c.restore();
+    }else{
+      c.save();c.scale(-1,1);
+      tendon(c,Math.min(distance,92),.94);
+      c.restore();
+    }
+    const stretch=loading?1-.34*s.age/stretchTime:1.24+.12*Math.sin(s.age*47);
+    c.scale(stretch,1/stretch);
+    glob(c,loading?0:1);
+    c.restore();
+  }
+}
+function tendon(c:CanvasRenderingContext2D,len:number,tension:number){
+  const half=len*.52,w=7-5*tension,drop=9-6*tension;
+  c.lineCap='round';
+  for(const [color,width,y] of [['#461868',w+3,0],['#cd62ff',w,0],['#fff2ff',1.25,-w*.22]] as const){
+    c.beginPath();c.moveTo(6,y);c.quadraticCurveTo(half,drop+y,len,y);
+    c.lineWidth=width;c.strokeStyle=color;c.stroke();
+  }
+  for(const n of [.31,.64,.83]){
+    c.fillStyle='#dd7aff';c.beginPath();c.ellipse(len*n,drop*2*n*(1-n),6,4,0,0,2*Math.PI);c.fill();
+    c.fillStyle='#fff4ff';c.fillRect(len*n-2,drop*2*n*(1-n)-2,3,1.4);
+  }
+}
+function glob(c:CanvasRenderingContext2D,biting:number){
+  const gel=c.createRadialGradient(-5,-9,1,1,1,20);
+  gel.addColorStop(0,'#ffd7ff');gel.addColorStop(.4,'#de72ff');gel.addColorStop(.85,'#801ecb');gel.addColorStop(1,'#4e1978');
+  c.beginPath();c.arc(0,0,17,0,Math.PI*2);c.fillStyle=gel;c.fill();
+  c.strokeStyle='#290e40';c.lineWidth=2;c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.ellipse(-8,-11,5,1.7,-.48,0,Math.PI*2);c.fill();
+  for(const side of [-1,1]){
+    c.save();c.translate(4+side*6,-4);c.rotate(-side*.48);
+    c.beginPath();c.ellipse(0,0,5.9,4.7,0,0,Math.PI*2);c.fillStyle='#fff7bf';c.fill();c.stroke();
+    c.fillStyle='#2e1339';c.beginPath();c.arc(2,0,2.4,0,Math.PI*2);c.fill();c.restore();
+  }
+  c.fillStyle='#310d39';c.beginPath();c.ellipse(4,6,9,3+biting*3,-.05,0,Math.PI*2);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.moveTo(-2,3);c.lineTo(2,8);c.lineTo(4,3);
+  c.lineTo(8,7);c.lineTo(10,2);c.fill();
+  if(biting){c.fillStyle='#ff5595';c.beginPath();c.ellipse(3,10,5,1.8,0,0,Math.PI*2);c.fill();}
 }

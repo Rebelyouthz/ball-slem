@@ -390,3 +390,7 @@ Appended three jobs to the existing daily pools, retaining saved slot numbers. T
 ## Ghost Train practice
 
 The new Stunt School exercise uses the swing physics and gold window from normal play, with a staged three-bat chain. A tracked Ghost Train goal selects the exercise from the Archive. Verified release timing at 30, 60 and 120 Hz, slow and full speed, plus touch and a simulated Ally LB release. The drill does not record a stunt. Separated the daily and stunt report selectors so they can be opened and tested independently.
+
+## Snapback
+
+A perfect swing with Hooked and Sling Slug primes the next dash. The glob sweeps for hits in travel order and the original slug still fires. Tested at 30 and 120 Hz and in a single long step. Verified timeout, a room transition, suspending the charge, first-hit credit and frame selection after reload. Field-tested the animation in a staged three-drone encounter.

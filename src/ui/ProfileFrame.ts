@@ -31,6 +31,17 @@ function inlay(id:PairId) {
         <path d="M25 88Q46 95 72 88" stroke="#b1fffe" fill="none"/>
       </g>
       <path class="gold-glint" stroke="none" fill="#fffbe0" d="M67 64L69 72L76 74L69 76L67 84L65 76L58 74L65 72Z"/>`;
+    case 'snap': return `
+      <path d="M7 64Q-1 35 13 14Q46 1 88 16M14 85Q52 97 85 85Q96 70 91 44" fill="none" stroke="#8120b6" stroke-width="9"/>
+      <path d="M9 49Q4 14 29 12L74 11M22 88Q84 98 88 75" stroke="#f497ff" stroke-width="4"/>
+      <path d="M14 28Q29 19 43 23M57 83Q79 80 82 66" stroke="#ffce71" stroke-width="4"/>
+      <g class="snap-glob">
+        <circle cx="74" cy="14" r="13" fill="#c755ff"/>
+        <path d="M63 11L73 14Q67 23 63 11M85 11L75 14Q81 23 85 11" fill="#fffae5" stroke-width="1.3"/>
+        <path d="M69 21Q73 17 79 21M67 8L72 6" stroke="#fff" stroke-width="2.6"/>
+      </g>
+      <path d="M5 80Q13 70 23 81T49 89Q34 98 18 94T5 80" fill="#ce5fff"/>
+      <path d="M10 80L16 79M28 89L34 90" stroke="#fff" stroke-width="3"/>`;
     case 'stitch': return `
       <path d="M15 13Q46 6 79 12M11 68V29M89 33V65M20 88H78" fill="none" stroke="#bd245e" stroke-width="8"/>
       <path d="M18 10H55M88 43V58M22 86H70" fill="none" stroke="#ff98c8" stroke-width="2.5"/>

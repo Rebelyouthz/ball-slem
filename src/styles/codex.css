@@ -686,7 +686,7 @@
 .portrait-frame > svg {position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
 .portrait-frame.frame-classic {background:none}
 .frame-shelf > div {
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.55rem; max-width:42rem;
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.55rem; max-width:48rem;
   padding:.55rem 0 .85rem;
 }
 .frame-swatch {
@@ -711,6 +711,8 @@
  .portrait-frame .bubble-b {animation-delay:-1.1s}
  .portrait-frame .chomp {animation:frame-chomp 3.4s ease-in-out infinite}
  .portrait-frame .gold-glint {transform-origin:67px 74px;animation:glint-tooth 3.4s ease-in-out infinite}
+ .portrait-frame .snap-glob {transform-origin:74px 14px;animation:snap-ball 2.7s ease-in-out infinite}
+ @keyframes snap-ball {0%,62%,100% {transform:none} 75% {transform:translateX(-22px) scale(.8,1.12)} 83% {transform:translateX(6px) scale(1.2,.9)}}
  .portrait-frame .stitch-beat {transform-origin:74px 15px;animation:mend-beat 1.65s ease-in-out infinite}
  @keyframes stretch-drop {0%,100% {transform:scaleY(.5)} 76% {transform:scaleY(1.37)} 87% {transform:scaleY(.45)}}
  @keyframes frame-bubble {0% {transform:translateY(8px);opacity:0} 27%,70% {opacity:1} 100% {transform:translateY(-21px);opacity:0}}

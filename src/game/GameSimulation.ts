@@ -1,6 +1,6 @@
 import { GhostTrain } from './dive/GhostTrain';
 import { meritSources, type Merits } from '../rpg/Profile';
-import { updatePearls, updateSharks } from './dive/PairEffects';
+import { updatePearls, updateSharks, updateSnaps } from './dive/PairEffects';
 import { recordPhoto } from '../rpg/EyeAlbum';
 import { stuntGrowth } from '../rpg/Growth';
 import { perfectWindow } from './Swing';
@@ -616,6 +616,7 @@ export class GameSimulation {
     if (this.mutations.quakes.length) updateQuakes(this, dt);
     combinations(this, wDt);
     this.train.update(this,wDt);
+    if (this.mutations.snaps.length) updateSnaps(this, dt);
     if (this.mutations.sharks.length) updateSharks(this, wDt);
     if (this.mutations.pearls.length) updatePearls(this, wDt);
     updatePlayer(this, dt, stats);

@@ -1,3 +1,4 @@
+import { drawSnap } from './PairFx';
 import { drawLooseEye } from './vex/LooseEyeArt';
 import { mutationFx } from './MutationFx';
 import { drawSprint } from './Sprint';
@@ -286,6 +287,7 @@ export class WorldRenderer {
     this.hints.anchor(ctx, sim);
 
     fx.renderWorld(ctx, sim.stepTime * back);
+    if(!home && !sim.race && !sim.burst && (sim.mutations.snaps.length || sim.mutations.snapUntil>sim.time))drawSnap(ctx,sim);
     ctx.restore();
     if (!side && !home) this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
     ctx.save();

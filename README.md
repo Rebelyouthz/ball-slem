@@ -247,3 +247,7 @@ Open **Optional today** in a regular pause or dive report to see all three daily
 ### Practice the last lantern
 
 In **Settings → Stunt School → Ghost Train**, hold Rope (LB on Ally, Q on keyboard) and release when it glows gold. Two passengers are already waiting. The third joins as you hook the lantern. Try slow motion or full speed. To go straight to this lesson from **The Archive → Tricks**, select Ghost Train as your stunt goal and open Stunt School. Only real dives count for rewards.
+
+### Snapback
+
+Track **Hooked + Sling Slug** under **The Archive → Trophies → Card pairs**. In a regular dive, release Rope on gold and dash within two seconds. A purple glob hangs back for 115 ms before shooting 360 units along the dash. Each of the first three regular enemies takes 75% of stomp damage. Your first hit earns a profile merit and a moving Snapback frame.

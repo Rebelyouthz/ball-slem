@@ -83,6 +83,7 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
   for (const sc of sim.secrets) sc.y += lower;
   reshapeRooms(sim, across, lower);
   sim.wallDecals = [];
+  sim.mutations.snaps.length=0;
   sim.projectiles = [];
   sim.beams = [];
 

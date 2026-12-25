@@ -7,6 +7,8 @@ export const pairs = [
     effect: tr`Dra in byte med linan. Ladda med tre olika trick. Nästa laddade skott släpper en slemhaj som söker upp en fiende och biter för 75 % vapenskada.` },
   { id: 'stitch', cards: ['v10','v12'], name: tr`Hjärtstygn`, color: '#ff92c1',
     effect: tr`Parera ett skott inom fem sekunder efter att Nödhud räddat dig. Det lagade hjärtat tar nästa träff utom sågar, fall och inre skador.` },
+  { id: 'snap', cards: ['k6','b10'], name: tr`Snärt`, color:'#e695ff',
+    effect: tr`Dasha inom två sekunder efter ett perfekt linsläpp. Slemklumpen skjuter fram i dashens riktning och träffar upp till tre fiender för 75 % stampskada var.` },
 ] as const;
 export type PairId = typeof pairs[number]['id'];
 export type PairHits = Partial<Record<PairId,number>>;

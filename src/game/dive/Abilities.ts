@@ -1,4 +1,4 @@
-import { mendHeart } from './PairEffects';
+import { fireSnap, mendHeart } from "./PairEffects";
 import { refundHP } from '../../rpg/Variants';
 import { PARRY_COST, reflectable } from '../Parry';
 import { awardStunt, cardStunt } from './Stunts';
@@ -152,6 +152,7 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     fx.spawnShockwave(p.x, p.y, '#ffdc72', 78, .18);
   }
   p.dashAngle = Math.atan2(dy, dx);
+  fireSnap(sim);
   const gap = p.y - p.r - CEIL_SPIKE_H;
   if (!sim.side && !p.onGround && gap > 0 && gap <= 2 * p.r && Math.sin(p.dashAngle) > .5) {
     const stunt = awardStunt(sim, 'shave', p.x, p.y);

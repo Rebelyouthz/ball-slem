@@ -1,5 +1,5 @@
 import type { PairHits } from '../../rpg/CardPairs';
-import type { Pearl, Shark } from './PairEffects';
+import type { Pearl, Shark, Snap } from './PairEffects';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { grown } from '../../rpg/Growth';
@@ -13,6 +13,8 @@ export class Mutations {
   pearls: Pearl[] = [];
   bait = false;
   sharks: Shark[] = [];
+  snaps: Snap[] = [];
+  snapUntil = -1;
   reserve = true;
   tally = { reeled: 0, hits: 0, volleys: 0 };
   jamZone = -1;

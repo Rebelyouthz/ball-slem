@@ -225,3 +225,72 @@ export function mendHeart(sim:GameSimulation) {
   sfx.playPulse();
   fx.spawnParticles(x,y,16,'#ff86be',134,3,-95,false,null,Math.PI*2,true);
 }
+
+export interface Snap {
+  room:GameSimulation['side'];
+  x:number; y:number; angle:number; age:number; power:number; hit:Set<Enemy>;
+}
+const snapColor='#e695ff';
+export const stretchTime=.115;
+export const snapRange=360;
+export function snapDistance(age:number) {
+  return Math.min(snapRange, Math.max(0,age-stretchTime)*1120);
+}
+
+export function primeSnap(sim:GameSimulation) {
+  if(!eligible(sim) || !rpg.hasSkill('k6') || !rpg.hasSkill('b10'))return;
+  sim.mutations.snapUntil=sim.time+2;
+}
+
+export function fireSnap(sim:GameSimulation) {
+  const m=sim.mutations;
+  if(sim.time>=m.snapUntil || !eligible(sim) || !rpg.hasSkill('k6') || !rpg.hasSkill('b10'))return;
+  m.snapUntil=-1;
+  const p=sim.player;
+  m.snaps.push({room:sim.side,x:p.x+(sim.side?.gone??0),y:p.y+sim.travel,angle:p.dashAngle,
+    age:0,power:sim.stats.stompDmg*.75,hit:new Set()});
+}
+
+/** Sweep the whole path since the previous step. The nearest targets take the three hits. */
+export function updateSnaps(sim:GameSimulation,dt:number) {
+  const list=sim.mutations.snaps;
+  for(let i=list.length-1;i>=0;i--){
+    const s=list[i];
+    if(s.room!==sim.side || !eligible(sim)){list.splice(i,1);continue;}
+    const start=snapDistance(s.age);
+    s.age+=dt;
+    const end=snapDistance(s.age);
+    if(!end)continue;
+    const x=s.x-(sim.side?.gone??0),y=s.y-sim.travel;
+    if(!start)sfx.playTear(x);
+    const dx=Math.cos(s.angle),dy=Math.sin(s.angle);
+    const contacts:{e:Enemy;at:number}[]=[];
+    for(const e of sim.enemies){
+      if(!prey(e) || e.y<0 || e.y>H || s.hit.has(e))continue;
+      const a=e.x-x,b=e.y-y,along=a*dx+b*dy;
+      const chord=(e.r+15)**2-(a*dy-b*dx)**2;
+      if(chord<0)continue;
+      const half=Math.sqrt(chord);
+      if(along-half<=end && along+half>=start)contacts.push({e,at:Math.max(start,along-half)});
+    }
+    let at=end;
+    for(const contact of contacts.sort((a,b)=>a.at-b.at)){
+      const e=contact.e;
+      if(e.dead)continue;
+      s.hit.add(e);
+      e.hp-=s.power*softness(e);
+      e.hurtTimer=.2;
+      credit(sim,'snap',e.x,e.y);
+      fx.spawnShockwave(e.x,e.y,snapColor,52,.16);
+      fx.spawnParticles(e.x,e.y,9,snapColor,178,3,430,true,s.angle,2.4);
+      sfx.playSquish(.79+s.hit.size*.2,.2,e.x);
+      if(e.hp<=0)killEnemy(sim,e,false);
+      if(s.hit.size===3){at=contact.at;break;}
+    }
+    const px=x+dx*at,py=y+dy*at;
+    if(s.hit.size===3 || end>=snapRange || px<SHAFT_L || px>SHAFT_R || py<0 || py>H){
+      fx.spawnParticles(px,py,14,snapColor,154,4,340,true);
+      list.splice(i,1);
+    }
+  }
+}

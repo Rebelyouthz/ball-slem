@@ -1,5 +1,8 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Snärt": "Snapback",
+  "Dasha!": "Dash now!",
+  "Dasha inom två sekunder efter ett perfekt linsläpp. Slemklumpen skjuter fram i dashens riktning och träffar upp till tre fiender för 75 % stampskada var.": "Dash within two seconds of a gold Rope release. A slime ball shoots along your dash, hitting up to three enemies for 75% stomp damage each.",
   "Håll in Lina · 2/3": "Hold Rope · 2/3",
   "Hämta sista spöket. Släpp på guld nära en fiende.": "Pick up the last ghost. Release on gold near a foe.",
   "Alla ombord · 3/3": "All aboard · 3/3",
