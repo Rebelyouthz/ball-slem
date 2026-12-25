@@ -205,3 +205,7 @@ Find **Profile frames** under **The Archive → Trophies**. Earn Acid Rain, Loan
 ### The last look
 
 After Vex bursts, watch the two eyes break their slime thread, bump together and bounce on the gel left on a ledge. A thick coating cushions each impact. The ghost has its own problems with the floor and the saws.
+
+### Last Looks
+
+When Vex loses the last life of a regular dive, check the report for a new expression. Collect six mishaps in **The Archive → Trophies → Last Looks**. Each has three rotating captions, a tally and the depth of its most recent appearance. Tap one to hear Vex react and pin its title to your profile. Tap again to remove it. The album starts with your first qualifying loss after this update. Favorites are cosmetic.

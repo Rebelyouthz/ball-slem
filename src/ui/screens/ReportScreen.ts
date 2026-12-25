@@ -1,3 +1,5 @@
+import { lastLooks } from '../../rpg/LastLooks';
+import { lookReport } from '../LookBook';
 import { meritPanel } from '../MeritPanel';
 import { buildTracker, changeBuild } from '../BuildTracker';
 import { stuntRecap } from '../../game/dive/Stunts';
@@ -90,13 +92,9 @@ export class ReportScreen extends Screen {
     if (record) {
       for (const p of depthPrizes) if (before<p.at && saveStore.data.bestDepth>=p.at) notes.push(`${p.at} m · ${p.name}`);
     }
-    if (kind === 'gameover' && sim.burst) {
-      const jokes = {
-        saw: [tr`Nu finns du i skivor.`, tr`Sågen vann med en hårsmån. Och resten av dig.`, tr`Skarv behöver en mopp.`],
-        pancake: [tr`Ny art upptäckt. Golvplätt.`, tr`Du är tvådimensionell nu.`, tr`Golvet kramade tillbaka.`],
-        pop: [tr`Vi har sparat det mesta av dig.`, tr`Organdonation klar. Oklart till vem.`, tr`Begravningen är inställd. Du rör på dig.`],
-      };
-      const line = jokes[sim.burst.cause][saveStore.data.runsPlayed % 3];
+    if (kind === 'gameover' && sim.burst && !sim.finalLook) {
+      const def=lastLooks.find(l=>l.id===sim.burst!.cause)!;
+      const line=def.lines[saveStore.data.runsPlayed % def.lines.length];
       notes.push(`${art('gw_hide')}<span><b>${sim.lastHurt || title}</b> · ${line}</span>`);
     }
     if (kind==='pause' && !sim.isDailyRun && !slimeware.hasBlueprint('wet_eulogy')) {
@@ -130,6 +128,7 @@ export class ReportScreen extends Screen {
         ${info ? `<div class="dive-rank"><span>${tr`Profil`} ${info.level} · ${info.name} · ${info.merit%4}/4</span>
           <span>${tr`Slem`} ${timesGrown()+1}</span><span>${tr`Dyk`} ${rpg.level}</span>
         </div>` : meritPanel(sim.meritStart!, rpg.level, timesGrown()+1, tankAt)}
+        ${kind==='gameover' && sim.finalLook ? lookReport(sim.finalLook,sim.lastHurt) : ''}
         ${this.map(depth, record)}
         ${sim.isDailyRun ? '' : this.stuntReport()}
         ${sim.isDailyRun ? '' : this.ahead()}

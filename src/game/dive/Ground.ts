@@ -21,7 +21,7 @@ const WET_FALL = 260;
 function burn(sim: GameSimulation, stats: Stats): void {
   if (stats.setSupernovaLava || sim.player.invulnTimer > 0) return;
   const p = sim.player;
-  damagePlayer(sim, hazardDamage(26, sim.depth) * (1 - stats.hazardRes), -410, { by: tr`Lavan` });
+  damagePlayer(sim, hazardDamage(26, sim.depth) * (1 - stats.hazardRes), -410, { by: tr`Lavan`, look:'soup' });
   fx.spawnParticles(p.x, p.y + p.r, 16, '#f97316', 240, 4.5, 320);
 }
 
@@ -30,7 +30,7 @@ function corrode(sim: GameSimulation, stats: Stats, dt: number): void {
   if (saveStore.data.selectedClass === 'myco') {
     rpg.heal(8 * dt);
   } else if (p.invulnTimer <= 0) {
-    damagePlayer(sim, hazardDamage(14, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran` });
+    damagePlayer(sim, hazardDamage(14, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran`, look:'soup' });
     fx.spawnParticles(p.x, p.y + p.r, 10, '#84cc16', 155, 4, 240);
   }
 }

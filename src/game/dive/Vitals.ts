@@ -26,7 +26,7 @@ export function burnAndRecharge(sim: GameSimulation, dt: number, sw: Implants): 
     if (slimeware.overheat >= 100) {
       slimeware.overheat = 45;
       fx.spawnText(p.x, p.y - 36, tr`Kortslutning`, '#f0abfc', 17);
-      damagePlayer(sim, 16, -180, { inner: true, by: tr`En kortslutning` });
+      damagePlayer(sim, 16, -180, { inner: true, by: tr`En kortslutning`, look:'short' });
     }
   } else {
     slimeware.coolOverheat(-heatRate(0) * dt);

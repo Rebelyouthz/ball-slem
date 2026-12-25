@@ -268,7 +268,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           fx.spawnText(pj.x, pj.y - 24, tr`Isstuds x${sim.combo}`, '#67e8f9', 16);
           sim.projectiles.splice(i, 1);
         } else {
-          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott` });
+          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot' });
           sim.projectiles.splice(i, 1);
         }
       }

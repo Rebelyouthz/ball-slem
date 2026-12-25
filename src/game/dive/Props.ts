@@ -57,7 +57,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         p.x < pl.x + pl.w - 12 &&
         Math.abs(p.y - (pl.y - 26)) < 24
       ) {
-        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: tr`En lasergrind` });
+        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: tr`En lasergrind`, look:'short' });
       }
     }
 

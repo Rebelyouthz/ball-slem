@@ -1,3 +1,5 @@
+import { recordLook } from '../../rpg/LastLooks';
+import { eligible } from './Stunts';
 import { rindHP } from '../../rpg/Variants';
 import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H } from '../../core/Constants';
@@ -29,6 +31,7 @@ export interface HitKind {
   fall?: boolean;
   /** Whose fault it was, for the report. */
   by?: string;
+  look?: 'shot'|'short'|'soup';
 }
 
 /** Seconds nothing hurts after a hit, and after the film broke, when there is only a sliver left. */
@@ -156,6 +159,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       saveStore.data.runsPlayed++;
       saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
       if (!sim.isDailyRun && !sim.race) (saveStore.data.story.stage??={}).lastFace=kind.saw?'saw':kind.fall?'pancake':'pop';
+      if (eligible(sim)) sim.finalLook=recordLook(kind.saw?'saw':kind.fall?'pancake':kind.look??'pop',sim.depth);
       endDive(sim, true);
       saveStore.save();
       // The report comes when there is nothing left to see.

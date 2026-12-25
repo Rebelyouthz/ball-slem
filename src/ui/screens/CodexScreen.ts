@@ -1,3 +1,5 @@
+import { pinLook } from '../../rpg/LastLooks';
+import { favoriteLook, lookBook } from '../LookBook';
 import { frameShelf, framedPortrait } from '../ProfileFrame';
 import { equipFrame } from '../../rpg/Profile';
 import { cardBook, useBook, pairBook, refreshPairs, selectPair } from '../CardBook';
@@ -205,12 +207,12 @@ export class CodexScreen extends Screen {
           <small>${pic.index+1}/${pic.count} ${pic.count>1?'↻':''}</small>
         </button><span>${tr`Profil`} · ${tr`Nivå`} ${1 + Math.floor(merit / 4)}<b>${info.name}</b>
         ${info.tier?`<button class="btn" data-nav="title" data-act="title">${tr`Byt titel`}</button>`:''}
-        <small>${merit % 4}/4 · ${tr`Kapitel, trick och bedrifter`}</small></span></div>
+        <small>${merit % 4}/4 · ${tr`Kapitel, trick och bedrifter`}</small>${favoriteLook()}</span></div>
         <div>${art('gw_core')}<span>${tr`Slem`} · ${tr`Nivå`} ${growth + 1}<b>${title(growth)}</b>
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
-        ${frameShelf(pic)}${cardBook()}${pairBook()}
+        ${frameShelf(pic)}${cardBook()}${pairBook()}${lookBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
@@ -439,6 +441,14 @@ export class CodexScreen extends Screen {
       });
       this.el.querySelector('[data-nav=eye-replay]')!.textContent = d.replayEye ? tr`Avboka omspelning` : tr`Fånga ditt öga nästa dyk`;
       sfx.playUiMove();
+      return;
+    }
+    if (act==='pin-look') {
+      const found=pinLook(arg);
+      if (found) {
+        this.repaint();
+        void sfx.audition(found.mood);
+      }
       return;
     }
     if (act==='frame') {

@@ -98,6 +98,7 @@ export class GameSimulation {
   maxCombo = 0;
   /** What hurt Vex last. */
   lastHurt = '';
+  finalLook?: import('../rpg/LastLooks').LookResult;
   /** Long falls this dive that ended in a roll. */
   landings = 0;
   comboMilestoneTier = 0;
@@ -362,6 +363,7 @@ export class GameSimulation {
     this.maxCombo = 0;
     this.landings = 0;
     this.lastHurt = '';
+    this.finalLook = undefined;
     this.comboMilestoneTier = 0;
     this.hitstop = 0;
     this.slowMoTimer = 0;

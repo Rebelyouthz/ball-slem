@@ -354,3 +354,7 @@ Card pair discoveries unlock a dripping acid frame, chomping shark teeth or a be
 ## The last look
 
 The existing 1.45-second death sequence now samples actual slime thickness and platform tilt, with a damped bounce, an elastic strand that snaps into beads, eye contact and distinct ghost reactions to saws and falls. Verified with fixed-step collision tests and in-engine captures of all three endings.
+
+## Last Looks
+
+Six illustrated reactions and 18 captions cover the final hit in regular dives. The album records the latest depth and count per cause from this release onward. It excludes the lab introduction, daily runs, races and saves by extra lives or Last Rind. Selecting an unlocked print plays an existing Vex vocal reaction and toggles a favorite on the profile. Checked the report after a fatal bullet hit, selection across four screen sizes and persistence through reload.

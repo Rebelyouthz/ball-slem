@@ -274,7 +274,7 @@ function acid(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): void 
   const p = sim.player;
   if (b.acidLevel < 8 || p.y + p.r < a.floor.y - b.acidLevel) return;
   const likesIt = saveStore.data.selectedClass === 'myco';
-  if (!likesIt && p.invulnTimer <= 0) damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran` });
+  if (!likesIt && p.invulnTimer <= 0) damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran`, look:'soup' });
   if (p.vy > -100) throwUp(sim, stats.jumpVel * 1.15);
 }
 
