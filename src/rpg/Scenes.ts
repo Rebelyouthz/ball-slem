@@ -36,7 +36,7 @@ export interface StageBooking {
   bulb?:boolean;
   lamp?:boolean;
   encore?:string;
-  lastFace?:'saw'|'pancake'|'pop';
+  lastFace?:import('./LastLooks').LookId;
   parcel?:0|1;
   delivered?:0|1;
   finished?:Partial<Record<Scene,boolean>>;

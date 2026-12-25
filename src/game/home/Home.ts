@@ -68,6 +68,7 @@ export interface Home {
   ride: (Stop & { v: number }) | null;
   /** Seconds since Vex came out of the tank. */
   awake: number;
+  cue?: import('./Window').WindowCue;
   cakeAt?:number;
   visitAt?:number;
 }

@@ -275,3 +275,7 @@ Pick **Snatch & Dash + Grave robber** in a regular dive. Three gold coins drawn 
 ### Watch a card pair
 
 Select a locked profile frame to jump to its pair. Or go to **The Archive → Trophies → Card pairs** and press **Demo**. Replay as often as you like. Each preview uses a practice target, your current Vex and the effect from the game. With reduced motion enabled, you get a still preview. Only **Track this pair** changes your build goal.
+
+### The Window
+
+Choose the jar in **The Window** and finish teaching it to jump. Jump near the lift or the tank to see your little understudy perform the last expression from a regular dive. Pin a favourite in **The Archive → Trophies → Last Looks** to change the act. The other ending gives you a moving spotlight over the shaft.

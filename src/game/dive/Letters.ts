@@ -1,3 +1,4 @@
+import { cueWindow } from '../home/Window';
 import { greetWorker } from '../home/NightShift';
 import { homeJump } from '../home/Festival';
 import { countGoal, type GoalEvent } from '../../rpg/Profile';
@@ -20,6 +21,7 @@ export function post(sim:GameSimulation, event:Parameters<typeof advanceLetters>
     if (countGoal('homeJump')) bus.emit('home:badge', undefined);
     homeJump(sim,sim.home);
     greetWorker(sim);
+    cueWindow(sim);
   }
   if (sim.home || sim.isDailyRun || sim.race || sim.checkpointPhase==='lab_intro') return;
   diveGoal(sim, event);

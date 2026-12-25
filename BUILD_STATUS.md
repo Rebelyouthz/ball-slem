@@ -446,3 +446,7 @@ The detached orbital saw now has an enamel tooth and changes trail colour from m
 ## Wild Builds replay
 
 The Archive plays all six combinations on demand in a 19.2-second English reel. The footage uses staged encounters, the game renderer, slow motion and a custom mix of the game's own effects. Verified no video request before pressing play, inline playback, rotation, pause and resume, stopping on shelf collapse and removing the player when leaving the tab. Tested 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.
+
+## The Window
+
+The Rim remembers all six final expressions. The specimen watches Vex, hops in its brass and glass tank and performs a pinned or recent Last Look after training. The shaft route lights the jump instead. Both paths use the existing letter progress and jump event. Verified saved lives, daily exclusions, switching favourites, distance and replay timing.

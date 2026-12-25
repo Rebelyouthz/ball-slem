@@ -52,3 +52,29 @@ it('lights three different houses in any order and performs the favourite withou
   expect(sim.score).toBe(score);
   expect(d.gold).toBe(gold);
 });
+
+import { cueWindow } from '../src/game/home/Window';
+import { pinLook, recordLook } from '../src/rpg/LastLooks';
+
+it('copies a pinned or last face on a nearby jump only after training',()=>{
+  const d=saveStore.data,h=sim.home!;
+  d.story.stage={lastFace:'shot'};
+  hop(CRATE_X);
+  cueWindow(sim);
+  expect(h.cue?.face).toBeUndefined();
+  d.story.decisions!.tale_light.progress=5;
+  h.awake+=2;
+  cueWindow(sim);
+  expect(h.cue?.face).toBe('shot');
+  recordLook('short',31);
+  pinLook('short');
+  cueWindow(sim);
+  expect(h.cue?.face).toBe('shot');
+  h.awake+=2;
+  hop(BOARD_X);
+  cueWindow(sim);
+  expect(h.cue?.face).toBe('shot');
+  hop(TANK_X);
+  cueWindow(sim);
+  expect(h.cue?.face).toBe('short');
+});

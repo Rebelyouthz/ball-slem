@@ -28,6 +28,7 @@ it.each(lastLooks)('records the final $id once even if damage continues',({id})=
   fatal(hit);
   expect(sim.mode).toBe('gameover');
   damagePlayer(sim,1000,0,hit);
+  expect(saveStore.data.story.stage?.lastFace).toBe(id);
   expect(sim.finalLook).toEqual({id,count:1,depth:176});
   expect(lookEntry(id)?.count).toBe(1);
   sim.startRun('again');

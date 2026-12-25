@@ -1,3 +1,5 @@
+import { specimenJar } from './Specimen';
+import { specimenFace } from '../../game/home/Window';
 import { paintFestival } from './FestivalArt';
 import { homeFreight } from './FreightArt';
 import { W } from '../../core/Constants';
@@ -18,19 +20,14 @@ function bulb(c:Ctx,x:number,y:number,col:string,t:number) {
   drawGlow(c,col,x,y,39, .54+.19*Math.sin(t));
   dot(c,x,y,5,col); dot(c,x-1,y-2,2,'#fff8dd');
 }
-function little(c:Ctx,x:number,y:number,flat:boolean,face?:'saw'|'pancake'|'pop') {
+function little(c:Ctx,x:number,y:number) {
   c.save();
   c.translate(x,y);
-  c.scale(1,face==='pancake'?.45:flat?.58:1);
   dot(c,0,0,13,'#085650');dot(c,0,-1,11,'#41e48f');
   for(const s of [-1,1]) {
     dot(c,s*4,-3,3.8,'#fff');dot(c,s*4,-2,2,'#18262f');
   }
-  dot(c,0,5,face==='pop'?5:2,'#2b3639');
-  if(face==='saw'){
-    c.lineWidth=2;c.strokeStyle='#183d37';c.beginPath();c.moveTo(-14,-4);c.lineTo(13,2);c.stroke();
-    c.fillStyle='#e6fff6';for(let i=-2;i<=2;i++)c.fillRect(i*4,-1+i,2,3);
-  }
+  dot(c,0,5,2,'#2b3639');
   c.restore();
 }
 
@@ -43,28 +40,37 @@ export function keepsakes(c:Ctx,sim:GameSimulation,h:Home,t:number) {
   const floor=h.floor, pole=h.left+PIT.x+PIT.w+25;
   const light=chosen('tale_light');
   if (light && pole>-260 && pole<W+260) {
-    c.fillStyle='#543f2b';c.fillRect(pole-4,floor-156,8,156);
-    c.fillStyle='#b88b4c';c.fillRect(pole-3,floor-154,2,152);
-    c.fillRect(pole-30,floor-156,38,5);
-    const x=pole-26, y=floor-141;
-    const jar=pole+37;
-    const aim=light.pick?jar:Math.min(pole,Math.max(pole-220,sim.player.x));
-    const g=c.createLinearGradient(0,y,0,floor);
+    const age=h.awake-(h.cue?.at??-10);
+    const reach=age<1.15 ? Math.sin(Math.PI*age/1.15) : 0;
+    const jar=pole+28, top=floor-260;
+    c.fillStyle='#30242b';c.fillRect(pole-5,top,10,260);
+    c.fillStyle='#a87645';c.fillRect(pole-3,top,5,258);
+    c.fillStyle='#ffe6a3';c.fillRect(pole-3,top,1,258);
+    c.fillStyle='#684229';c.fillRect(pole-32,top,light.pick?89:38,9);
+    c.fillStyle='#e8a963';c.fillRect(pole-32,top,light.pick?89:38,2);
+    dot(c,pole,top+5,3,'#ffecac');
+    const x=light.pick?jar:pole-26, y=top+17;
+    const aim=light.pick?jar:Math.min(pole,Math.max(pole-280,sim.player.x));
+    const end=light.pick?floor-124:floor+(sim.player.y-floor)*reach;
+    const g=c.createLinearGradient(0,y,0,end);
     g.addColorStop(0,'rgba(255,215,119,.44)');g.addColorStop(1,'rgba(255,226,138,0)');
-    c.fillStyle=g;c.beginPath();c.moveTo(x,y);c.lineTo(aim-50,floor);c.lineTo(aim+50,floor);c.fill();
+    c.fillStyle=g;c.beginPath();c.moveTo(x,y);c.lineTo(aim-50,end);c.lineTo(aim+50,end);c.fill();
     bulb(c,x,y,'#ffd267',t*3);
-    if(stage?.lamp) drawGlow(c,'#ffea9d',aim,floor-12,96,.49,34);
     if(light.pick) {
-      c.fillStyle='#84e7ec50';c.strokeStyle='#9cc6c6';c.lineWidth=2;
-      c.beginPath();c.roundRect(jar-19,floor-56,38,55,9);c.fill();c.stroke();
-      c.fillStyle='#cf8c57';c.fillRect(jar-16,floor-58,32,5);
-      little(c,jar,floor-14-(sim.player.onGround?0:19),sim.player.onGround,stage?.lamp?stage.lastFace:undefined);
+      const face=light.complete ? (age<1.15 ? h.cue?.face : specimenFace()) : undefined;
+      specimenJar(c,jar,floor-180,face,t,age,sim.player.x-jar);
+    } else if(light.complete) {
+      drawGlow(c,'#ffea9d',aim,end-12,96,.49,34+reach*46);
+      for(let i=0;i<8;i++) {
+        const f=(t*.44+i*.125)%1;
+        dot(c,x+(aim-x+40*Math.sin(i*9+t))*f,y+(end-y)*f,1.8*Math.sin(f*Math.PI),'#ffdf89');
+      }
     }
   }
   const guest=chosen('tale_lift');
   if (guest?.complete && guest.pick===0) {
     const x=h.left+LIFT_X, y=floor-26+Math.sin(4*t)*3;
-    little(c,x,y,false);
+    little(c,x,y);
     c.fillStyle='#202e68';c.fillRect(x-11,y-15,22,6);
     c.fillStyle='#edbf5c';c.fillRect(x-13,y-10,26,2);
   }
