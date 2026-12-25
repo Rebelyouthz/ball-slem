@@ -165,6 +165,7 @@ export interface Lantern {
   angle: number;
   angVel: number;
   color: string;
+  spent?:boolean;
   /** An iron hook without a light. */
   hook?: boolean;
 }

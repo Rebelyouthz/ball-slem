@@ -110,6 +110,7 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     score: sim.score,
     kills: sim.kills,
     meritGains:meritDifference(sim.meritStart),
+    train:{waiting:sim.train.waiting,stops:sim.train.stops},
     stuntLog:sim.stuntLog,
     zoneIdx: sim.zoneIdx,
     nextCheckpointDepth: sim.nextCheckpointDepth,
@@ -192,6 +193,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   sim.displayedScore = snap.score;
   sim.kills = snap.kills;
   sim.stuntLog=snap.stuntLog ?? {};
+  sim.train.restore(sim,snap.train?.waiting,snap.train?.stops);
   // Areas have been added since some of these were saved.
   sim.zoneIdx = zoneAt(snap.depth);
   sim.nextCheckpointDepth = snap.nextCheckpointDepth;

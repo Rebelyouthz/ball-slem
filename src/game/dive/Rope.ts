@@ -13,7 +13,7 @@ import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { TIER_COLORS } from '../../rendering/vex/shared';
 import { rpg } from '../../rpg/Progression';
-import type { Enemy, Platform } from '../../world/Entities';
+import type { Enemy, Lantern, Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
 import { anchorCost, letGo, LINE_REACH, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
@@ -29,7 +29,7 @@ const FLIGHT = { perfect: 1.15, plain: 0.72 } as const;
 const TAU = Math.PI * 2;
 
 /** Where the line would hold right now. One object, filled again every time. */
-export const aimPoint = { x: 0, y: 0, plat: null as Platform | null, found: false };
+export const aimPoint = { x: 0, y: 0, lamp: undefined as Lantern | undefined, plat: null as Platform | null, found: false };
 
 const ropeReach = (sim: GameSimulation) => LINE_REACH * sim.stats.perks.reach + sim.tank.extraReach;
 
@@ -41,12 +41,13 @@ export function findAnchor(sim: GameSimulation): boolean {
   const reach = ropeReach(sim);
   let best = Infinity;
   aimPoint.found = false;
+  aimPoint.lamp = undefined;
   const box=sim.side?.scene && catchable(sim,sim.side);
   if(box) {
     aimPoint.x=box.x;aimPoint.y=box.y;aimPoint.plat=null;aimPoint.found=true;
     return true;
   }
-  const offer = (x: number, y: number, plat: Platform | null, bonus: number) => {
+  const offer = (x: number, y: number, plat: Platform | null, bonus: number, lamp?:Lantern) => {
     if (y < roofOf(sim) + 22) return;
     // Not straight back to where the line just let go.
     const again = p.lineRest > 0 && Math.hypot(x - p.grappleX, y - p.grappleY) < 46;
@@ -55,10 +56,11 @@ export function findAnchor(sim: GameSimulation): boolean {
     best = cost;
     aimPoint.x = x;
     aimPoint.y = y;
+    aimPoint.lamp = lamp;
     aimPoint.plat = plat;
     aimPoint.found = true;
   };
-  for (const lt of sim.lanterns) offer(lt.ax + Math.sin(lt.angle) * lt.len, lt.ay + Math.cos(lt.angle) * lt.len, null, 90);
+  for (const lt of sim.lanterns) offer(lt.ax + Math.sin(lt.angle) * lt.len, lt.ay + Math.cos(lt.angle) * lt.len, null, 90, lt);
   for (const pl of sim.platforms) {
     if (pl.broken || pl.slack || pl.y > p.y - 25) continue;
     const x = Math.max(pl.x + 12, Math.min(pl.x + pl.w - 12, p.x + way * 130));
@@ -176,6 +178,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
     diveGoal(sim, 'escape');
   }
   throwLine(p, aimPoint.x, aimPoint.y);
+  if(aimPoint.lamp) sim.train.board(sim,aimPoint.lamp);
   p.anchorTo = aimPoint.plat;
   p.anchorOff = aimPoint.plat ? aimPoint.x - aimPoint.plat.x : 0;
   p.grappleTimer = swingFor(stats);
@@ -273,6 +276,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
     sim.perfectSwingAt = sim.time;
     sim.chains.throwBlade(sim);
     flingTeeth(sim);
+    sim.train.depart(sim);
     if (rpg.hasSkill('b10')) {
       sim.mutations.slugAt = sim.time;
       const angle = Math.atan2(p.vy, p.vx);

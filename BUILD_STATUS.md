@@ -374,3 +374,7 @@ The Chatterbox demo uses the in-game articulated teeth against a spring-mounted 
 ## Genetics paths
 
 Numbered the missing pods in each branch. The path accounts for shared prerequisites and rank pricing. Verified the full purchase sequence for all 18 specializations against the actual shop. Checked the five steps to Hook through rotation and at 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.
+
+## Ghost Train
+
+Three passengers follow Vex on damped springs. Each shaft lantern empties once and a gold release sends the crew after up to three distinct enemies. Waiting ghosts and hits survive suspension. Verified actual attachment versus aim, bare hooks, interrupted attacks, profile credit, resumed dives and competitive exclusions.

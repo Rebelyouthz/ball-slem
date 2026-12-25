@@ -69,7 +69,7 @@ export class PropArt {
         continue;
       }
       const f = flicker(time, lt.ax);
-      drawGlow(ctx, lt.color, lx, ly + 4, 92, 0.34 + 0.12 * f);
+      if (!lt.spent) drawGlow(ctx, lt.color, lx, ly + 4, 92, 0.34 + 0.12 * f);
       ctx.save();
       ctx.translate(lx, ly);
       ctx.rotate(-lt.angle * 0.8);
@@ -78,7 +78,11 @@ export class PropArt {
         ctx.fillRect(-6, -6, 12, 16);
       }
       ctx.restore();
-      drawGlow(ctx, lt.color, lx, ly + 7, 17, 0.75);
+      if (!lt.spent) drawGlow(ctx, lt.color, lx, ly + 7, 17, 0.75);
+      else {
+        ctx.fillStyle = "#182841cd";
+        ctx.beginPath(); ctx.ellipse(lx, ly + 6, 8, 10, -lt.angle * .8, 0, Math.PI * 2); ctx.fill();
+      }
     }
   }
 

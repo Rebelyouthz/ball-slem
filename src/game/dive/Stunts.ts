@@ -19,6 +19,7 @@ export const stunts = [
   { id: 'jury', name: tr`Hängande jury`, goal: tr`Parera ett skott medan du svingar i linan.`, color: '#b5c5ff', mood: 'cool' },
   { id: 'letter', name: tr`Dött brev`, goal: tr`Fäll en fiende med ett skott du parerat.`, color: '#ffacac', mood: 'evil' },
   { id: 'grin', name: tr`Gapa stort`, goal: tr`Käftsmäll · Fånga löständerna i luften efter bettet, innan du landar eller fäster en ny lina.`, color: '#ff91a9', mood: 'cheeky' },
+  { id: 'train', name: tr`Spöktåget`, goal: tr`Fäst linan i tre olika lyktor i schaktet. Släpp perfekt nära en fiende så spöktåget träffar.`, color: '#78ffdc', mood: 'evil' },
   { id: 'haul', name: tr`Stortrålarn`, goal: tr`Bläckfisk · Dra in två föremål med samma kast. De får nå dig efter släppet.`, color: '#62f5cc', mood: 'rich' },
   { id: 'twins', name: tr`Delad grav`, goal: tr`Efterskalv · Träffa två fiender med samma andra våg.`, color: '#ffac64', mood: 'evil' },
   { id: 'boiler', name: tr`Het gunga`, goal: tr`Tryckkokare · Skjut ett laddat skott i luften medan linan sitter fast.`, color: '#f5aeff', mood: 'cocky' },
@@ -80,7 +81,7 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
     saveStore.save();
     bus.emit('slimeware:updated',undefined);
   }
-  const medal = blueprint || id==='grin' ? 'wet_chatter' : stuntCard(id) ? 'medal_' + id : undefined;
+  const medal = id==='train' ? 'pr_lantern' : blueprint || id==='grin' ? 'wet_chatter' : stuntCard(id) ? 'medal_' + id : undefined;
   if (blueprint || target || (medal && first)) {
     bus.emit('stunt:done',{name:def.name,color:def.color,mood:def.mood,first,medal,target,blueprint});
   }

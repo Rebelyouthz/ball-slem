@@ -1,3 +1,4 @@
+import { GhostTrain } from './dive/GhostTrain';
 import { meritSources, type Merits } from '../rpg/Profile';
 import { updatePearls, updateSharks } from './dive/PairEffects';
 import { recordPhoto } from '../rpg/EyeAlbum';
@@ -91,6 +92,7 @@ export class GameSimulation {
   displayedScore = 0;
   kills = 0;
   meritStart?: Merits;
+  train = new GhostTrain();
   stuntLog:import('./dive/Stunts').StuntLog = {};
   runShardsEarned = 0;
   combo = 0;
@@ -356,6 +358,7 @@ export class GameSimulation {
     this.score = 0;
     this.displayedScore = 0;
     this.kills = 0;
+    this.train = new GhostTrain();
     this.stuntLog = {};
     this.runShardsEarned = 0;
     this.combo = 0;
@@ -612,6 +615,7 @@ export class GameSimulation {
     this.chains.update(this,wDt);
     if (this.mutations.quakes.length) updateQuakes(this, dt);
     combinations(this, wDt);
+    this.train.update(this,wDt);
     if (this.mutations.sharks.length) updateSharks(this, wDt);
     if (this.mutations.pearls.length) updatePearls(this, wDt);
     updatePlayer(this, dt, stats);

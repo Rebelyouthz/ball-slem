@@ -75,6 +75,7 @@ export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
     g.midY += lower;
     if (g.kind === 'rail') g.reach *= k;
   }
+  for (const s of sim.train.crew) shift(s);
   for (const lt of sim.lanterns) {
     lt.ax = across(lt.ax);
     lt.ay += lower;

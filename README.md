@@ -227,3 +227,7 @@ Select Chatterbox in **Ripperdoc → Wetware** to see how the bite and return wo
 ### Genetics paths
 
 Select a locked gene to see the order of the missing upgrades and the total remaining gold, including the selected gene. Solid gold numbers mark the steps you can start now. Follow the numbers or take either side of a fork first. Prices update after each purchase. With Dental floss tracked, opening Genetics takes you to **Rope → Hook** until you equip it. You still decide what to buy.
+
+### Ghost Train
+
+In a regular dive, hook three different shaft lanterns with Rope. Each lantern releases one small ghost. Aim for a gold release within 420 units of a regular enemy. The train chains to two more nearby enemies within 295 units per hop for 65% of stomp damage per enemy. Without a target your crew stays with you. The first successful trip earns a profile point. Track it in **The Archive → Tricks** or check passengers and hits in the pause report.

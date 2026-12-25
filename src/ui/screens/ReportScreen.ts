@@ -101,6 +101,11 @@ export class ReportScreen extends Screen {
       const g=sim.gear;
       notes.push(art('wet_eulogy')+`<span><b>${slimeware.getImplant('wet_eulogy').name}</b> · ${tr`Tre olika huvuden`} ${g.totalHeads}/3 · ${tr`Perfekt linsläpp`} ${g.released?'✓':'○'} · ${tr`Rent långfall`} ${g.landed?'✓':'○'}</span>`);
     }
+    if (!sim.isDailyRun && !sim.race && (sim.train.waiting || sim.train.stops || saveStore.data.stuntTarget==='train')) {
+      const t=sim.train;
+      const tip=t.waiting===3 ? tr`Släpp perfekt nära en fiende.` : tr`Fäst linan i olika lyktor i schaktet.`;
+      notes.push(art('pr_lantern')+`<span><b>${tr`Spöktåget`} · ${t.waiting}/3</b> · ${tr`Träffar ${t.stops}`}${kind==='pause'?' · '+tip:''}</span>`);
+    }
     if (sim.mail) notes.push(art('tab_quests')+'<span>'+sim.mail+'</span>');
     const end = kind === 'pause' ? null : sim.ending;
     if (end?.grew) notes.push(`${art('gw_core')}<span><b>${tr`Något växer i tanken.`}</b> ${tr`Välj vad du behåller.`}</span>`);

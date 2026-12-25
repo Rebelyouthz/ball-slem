@@ -1,5 +1,12 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Spöktåget": "Ghost Train",
+  "Spöktåg {0}/3": "Ghost Train {0}/3",
+  "Perfekt släpp!": "Go for gold!",
+  "Fäst linan i tre olika lyktor i schaktet. Släpp perfekt nära en fiende så spöktåget träffar.": "Hook three different shaft lanterns. Release on gold near an enemy to land a Ghost Train hit.",
+  "Släpp perfekt nära en fiende.": "Release on gold near an enemy.",
+  "Fäst linan i olika lyktor i schaktet.": "Hook different shaft lanterns.",
+  "Träffar {0}": "Hits {0}",
   "Till {0}": "Path to {0}",
   "Välj Kroken. Sikta på en fiende med linan och studsa på samma huvud för ritningen till Käftsmäll.": "Equip Hook. Aim the rope at an enemy and bounce on that same head for the Chatterbox blueprint.",
   "Gapa stort": "Open Wide",
