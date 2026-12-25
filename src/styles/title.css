@@ -267,7 +267,7 @@
 .race-meter{display:none}
 .in-hunt #gameCanvas{position:absolute;top:0;left:50%;transform:translateX(-50%);width:auto;height:100%;aspect-ratio:1/1}
 .is-upright.in-hunt #gameCanvas{width:100%;height:auto;max-height:100%}
-.in-hunt #hud>:not(.hud-purse,.hud-depth,.race-meter),.in-hunt #hud .hud-purse>span,.in-hunt #hud .hud-goal{display:none}
+.in-hunt #hud>:not(.hud-purse,.hud-depth,.race-meter,.hunt-strip),.in-hunt #hud .hud-purse>span,.in-hunt #hud .hud-goal{display:none}
 .in-hunt .race-meter{display:grid;position:absolute;top:1.1rem;left:1.2rem;color:#6bffbf;text-shadow:0 2px 3px #000}
 .race-meter b{color:#ff6b87;font-size:1.6rem;letter-spacing:.16em}
 @media(max-width:620px){
@@ -286,6 +286,17 @@
 .in-hunt.in-run:not(.menu-open) .hunt-strip{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.3em;right:1.75%;width:13%;top:20%;font-size:clamp(.84rem,1.3vw,1.4rem);text-align:center;pointer-events:none;color:#b1c9ce}
 .hunt-strip b{font:800 1.6em var(--font-display);color:#72f5bf}
 .hunt-strip strong{color:#ffd579}
-.is-upright.in-hunt.in-run:not(.menu-open) .hunt-strip{top:calc(100vw + .6rem);left:6%;width:88%;display:grid;grid-template-columns:1fr 1fr;gap:.4em;font-size:1rem}
+.is-upright.in-hunt.in-run:not(.menu-open) .hunt-strip{top:calc(var(--head) + 100vw + .9rem);left:6%;width:88%;display:grid;grid-template-columns:1fr 1fr;gap:.4em;font-size:1rem}
 .is-upright.in-hunt .hunt-strip small{grid-column:span 2;color:#b5c9d4}
 @media (max-aspect-ratio: 5/4) and (min-aspect-ratio: 5/8){.in-hunt.in-run .hunt-strip{visibility:hidden}}
+.is-upright.in-hunt .hunt-strip {
+  background: linear-gradient(110deg,#133635da,#0b1926e6);
+  padding:.8rem;
+  border:1px solid #34706e;
+  border-radius:.9rem;
+  box-shadow:inset 0 1px #ffffff18,0 .3rem .9rem #0005;
+}
+.is-upright.in-hunt .race-meter {top:calc(var(--inset-t) + .75rem)}
+@media(max-aspect-ratio: 5/8) and (min-aspect-ratio: 11/20) {
+  .is-upright.in-hunt.in-run:not(.menu-open) .hunt-strip {display:none}
+}

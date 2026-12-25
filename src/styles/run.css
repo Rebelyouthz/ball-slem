@@ -637,3 +637,23 @@
   .report:not(.report--pause) .dive-rank {animation: rank-in .45s ease-out both}
   @keyframes rank-in {from {opacity:0; transform:translateY(.6rem)}}
 }
+@media (max-width: 930px), (max-height: 580px) {
+  .report__foot {
+    position:sticky;
+    bottom:-.85rem;
+    z-index:2;
+    padding:.7rem 0;
+    background:linear-gradient(to bottom,#0b1720dd,#0a151d 30%);
+    box-shadow:0 .9rem 0 #0a151d;
+  }
+  .report {scroll-padding-bottom:6rem}
+}
+.is-upright .report--pause .report__depth {
+  grid-column:auto;
+  margin:0;
+  white-space:nowrap;
+}
+.is-upright .report--pause .report__depth b {font-size:2.55rem}
+.is-upright .report--pause .report__head {grid-template-columns:3.75rem minmax(0,1fr) auto}
+.is-upright .report--pause .report__medal {width:3.5rem;height:3.5rem}
+.is-upright .report {scroll-padding-bottom:9.5rem}
