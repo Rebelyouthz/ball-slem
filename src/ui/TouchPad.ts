@@ -1,5 +1,5 @@
 import { sfx } from '../audio/AudioEngine';
-import { jumpFace, ropeFace, shieldFace } from './KeyCues';
+import { cardFace, jumpFace, ropeFace, shieldFace } from './KeyCues';
 import { arrange, padShape, touchKeys, type TouchKey as Button } from '../input/TouchLayout';
 import { saveStore } from '../rpg/SaveStore';
 import { SlimeDrops } from '../core/SlimeDrops';
@@ -551,13 +551,14 @@ export class TouchPad {
 
     const dashDuration = this.sim.race ? 85 / 120 : this.sim.stats.dashCd;
     const { stats, time, race } = this.sim;
-    this.feedback.get('dash')!.update(dt, this.down.has('dash'), 1 - Math.max(0, p.dashCdTimer) / dashDuration);
+    this.feedback.get('dash')!.update(dt, this.down.has('dash'), 1 - Math.max(0, p.dashCdTimer) / dashDuration,
+      cardFace('dash', this.sim));
     this.feedback.get('jump')!.update(dt, this.down.has('jump'), 1,
-      race ? undefined : jumpFace(p, stats.perks.fallReach));
+      race ? undefined : cardFace('jump', this.sim, jumpFace(p, stats.perks.fallReach)));
     this.feedback.get('chrono')!.update(dt, this.down.has('chrono'), this.sim.parryCharge,
-      race ? undefined : shieldFace(!!this.sim.parryTarget, time - this.sim.reflectedAt));
+      race ? undefined : cardFace('chrono', this.sim, shieldFace(!!this.sim.parryTarget, time - this.sim.reflectedAt)));
     this.feedback.get('grapple')!.update(dt, this.down.has('grapple'), 1,
-      race ? undefined : ropeFace(p, stats.perks.ease, time - this.sim.perfectSwingAt));
+      race ? undefined : cardFace('grapple', this.sim, ropeFace(p, stats.perks.ease, time - this.sim.perfectSwingAt)));
   }
 }
 

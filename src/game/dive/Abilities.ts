@@ -112,6 +112,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       if (rpg.hasSkill('v10') && rpg.hp < rpg.maxHp) {
         const before = rpg.hp;
         rpg.heal(refundHP(rpg.variant('v10')));
+        sim.mutations.refundAt = sim.time;
         fx.spawnText(p.x, p.y + p.r + 10, `+${rpg.hp - before} HP`, '#8bffbf', 15);
         fx.spawnParticles(p.x, p.y, 7, '#8bffbf', 115, 3, -95);
       }

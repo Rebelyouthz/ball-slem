@@ -1,3 +1,4 @@
+import { cardFace } from '../src/ui/KeyCues';
 import { awaitLanding } from '../src/game/dive/Falls';
 import { LATE } from '../src/game/Landing';
 import { findAnchor, throwRope } from '../src/game/dive/Rope';
@@ -487,4 +488,43 @@ it('grants one timed free parry on a clean perfect long fall and preserves it in
   land();
   sim.time += 3;
   expect(sim.parryCharge).toBe(0);
+});
+
+it('shows card faces only while their bonuses are live and protects urgent cues', () => {
+  const m = sim.mutations;
+  expect(cardFace('chrono', sim)).toBeUndefined();
+  m.freeParryUntil = sim.time + 3;
+  expect(cardFace('chrono', sim)).toBe('clock');
+  m.teethAt = m.slugAt = m.mailAt = sim.time;
+  m.lootUntil = sim.time + .7;
+  expect(cardFace('jump', sim)).toBe('gaps');
+  expect(cardFace('jump', sim, 'panic')).toBe('panic');
+  expect(cardFace('grapple', sim)).toBe('spit');
+  expect(cardFace('grapple', sim, 'stars')).toBe('stars');
+  expect(cardFace('chrono', sim)).toBe('posted');
+  expect(cardFace('chrono', sim, 'alert')).toBe('alert');
+  expect(cardFace('dash', sim)).toBe('coins');
+  sim.time += .71;
+  expect(cardFace('dash', sim)).toBeUndefined();
+  expect(cardFace('jump', sim)).toBeUndefined();
+  expect(cardFace('grapple', sim)).toBeUndefined();
+  expect(cardFace('chrono', sim)).toBe('clock');
+  m.punchAt = m.kickAt = m.refundAt = sim.time;
+  expect(cardFace('jump', sim)).toBe('skull');
+  expect(cardFace('dash', sim)).toBe('wired');
+  expect(cardFace('chrono', sim)).toBe('smitten');
+  sim.startRun('again');
+  expect(cardFace('chrono', sim)).toBeUndefined();
+  expect(cardFace('jump', sim)).toBeUndefined();
+});
+
+it('links the parry face to a real reflected kill, with priority over the heal', () => {
+  rpg.unlockedSkills.add('b11');
+  rpg.unlockedSkills.add('v10');
+  rpg.hp = 30;
+  sendBack(false);
+  expect(cardFace('chrono', sim, 'shades')).toBe('posted');
+  expect(rpg.hp).toBeGreaterThan(30);
+  sim.race = {} as NonNullable<GameSimulation['race']>;
+  expect(cardFace('chrono', sim)).toBeUndefined();
 });

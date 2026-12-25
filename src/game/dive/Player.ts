@@ -314,6 +314,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     flight.wall = true;
     if (p.dashCdTimer > 0 && !flight.kickRefunded && rpg.hasSkill('k10')) {
       flight.kickRefunded = true;
+      sim.mutations.kickAt = sim.time;
       p.dashCdTimer = Math.max(0, p.dashCdTimer - kickMs(rpg.variant('k10')) / 1000);
       fx.spawnShockwave(p.x + wDir * p.r, p.y, '#38e8ff', 54);
       fx.spawnParticles(p.x, p.y, 8, '#b8ffff', 190, 3, 180, false, wDir > 0 ? Math.PI : 0, .8, true);

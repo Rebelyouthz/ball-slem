@@ -280,3 +280,7 @@ Expanded the existing favourite selector in Trophies. It now shows artwork, rari
 ## Dash, slam, reflection and landing cards
 
 The draft now contains 44 mutations. Four new cards have scaling rarities and original paintings. Teeth, letters and the Sling Slug shot use dedicated animated art on the normal projectile path. Tests cover a physical slam, timed pickup attraction, reflection kills, immunity to dummy targets and free parries with zero plasma.
+
+## Reactive card faces
+
+Added six new expressions and linked eight mutation effects to the four gel buttons. The buttons use simulation events, including actual healing and confirmed kills. The small watch beside Vex works with the touch controls hidden. Checked the clock, the priority of a live incoming shot, a touch parry at zero plasma and its return to empty in portrait and landscape. No changes to stick rendering, input ownership, thresholds or release behaviour.

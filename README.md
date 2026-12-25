@@ -138,3 +138,7 @@ Open **The Archive → Trophies → Tank favourite** to see each trait’s curre
 | Loose Teeth | Slam a floor to fire a molar in each direction. Each deals 45–90% stomp damage. |
 | Letter Bomb | Kill an enemy with a reflected shot. Six envelopes fly out at 30–50% weapon damage each. They cannot trigger another Letter Bomb. |
 | Borrowed Clock | Land a long fall at Perfect or Amazing for one free parry within 3–5 seconds. Overdrive and scrap volleys preserve the charge while the timer runs. |
+
+### Watch the buttons
+
+The eight stunt cards now change the button faces when their effects trigger. Dash gets coin eyes or lightning, Jump shows missing teeth or a skull, Rope spits a little slug, and Parry shows a watch, hearts or a sealed letter. The watch by Vex shows how long your free parry lasts. Its hand follows game time and the rim turns coral in the last second. Incoming shots, dangerous falls and the gold release window take priority.

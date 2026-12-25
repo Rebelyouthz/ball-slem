@@ -131,6 +131,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   if (flight?.fresh && flight.count === 2) feel(sim, 'puffed', .44);
   const punch = flight?.fresh && flight.count === 3 && rpg.hasSkill('e10');
   if (punch) {
+    sim.mutations.punchAt = sim.time;
     fx.spawnShockwave(head.x, top, '#ffbe3b', 110, .28);
     fx.spawnParticles(head.x, top, 12, '#ffdd6b', 310, 4, 490);
   }

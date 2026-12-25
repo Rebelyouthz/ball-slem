@@ -20,6 +20,18 @@ const teeth=`<path d="M-11 9Q-1 13 10 7L9 14Q-2 19 -10 15Z" fill="${white}" stro
 const twins=(shape:string)=>[-9,9].map(x=>`<g transform="translate(${x} 0)">${shape}</g>`).join('');
 const bigGrin=`<path d="M-11 8Q0 11 11 7Q5 23 -6 16Z"/><path d="M-5 14Q0 10 6 13Q1 19 -5 14" fill="#ff7491"/>`;
 const faces={
+  coins:twins('<circle r="9" stroke="#3b2411" stroke-width="2.6" fill="#ffdd37"/><path d="M1 -6L5 0L-1 6L-5 0Z" fill="#a55313"/>'+line('M-6 -3L-3 -6',2.4,'white'))+bigGrin,
+  gaps:twins(line('M-5 0Q0 -8 5 0',4))+
+    '<path d="M-15 5Q0 9 15 4Q13 19 0 19Q-13 18 -15 5"/><path d="M-12 8L-5 9L-6 14L-10 13ZM5 9L12 7L10 13L6 13" fill="#fffdf3"/><ellipse cy="16" rx="5" ry="2.5" fill="#ff7f9a"/>',
+  posted:wink+eye(9,-1,8,1,1)+
+    '<rect x="-13" y="6" width="26" height="15" rx="2" fill="#fff1be" stroke="#301823" stroke-width="2.4"/>'+
+    line('M-12 8L0 15L12 8',2.5)+'<circle cy="14" r="4.3" fill="#ee293e"/>',
+  clock:eye(-10,0,8,3,0)+'<circle cx="9" r="11" fill="#ffda59" stroke="#352124" stroke-width="2.8"/><circle cx="9" r="8" fill="#fffbeb"/>'+
+    line('M9 -6V0L14 3',3)+line('M-9 10Q-3 18 5 13'),
+  spit:eye(-8,-2,7,2,1)+eye(8,-2,7,2,1)+line('M-15 -11L-3 -6M3 -6L15 -11',3.3)+
+    '<ellipse cy="8" rx="6" ry="5"/><path d="M1 7Q5 2 14 3C25 5 20 18 11 15Z" fill="#b9ff39" stroke="#102029" stroke-width="2.5"/>'+line('M10 6H14',2.4,'white'),
+  skull:'<path d="M-16 0C-16 -17 16 -17 16 0Q16 6 9 7V14H-9V7Q-16 6 -16 0Z" fill="#fff5ce" stroke="#1b1624" stroke-width="3"/><circle cx="-7" cy="-1" r="5"/><circle cx="7" cy="-1" r="5"/><path d="M0 2L3 7H-3Z"/>'+line('M-4 12V15M4 12V15',2),
+
   panic:eye(-9,-2,10,1,4)+eye(10,-2,9,-1,4)+
     '<ellipse cy="12" rx="8" ry="7"/><path d="M-5 16Q0 10 5 16Q0 20 -5 16" fill="#ff7095"/><path d="M18 -11Q28 -3 21 0Q15 0 18 -11" fill="#fff"/>',
   spin:twins('<circle r="8.6" fill="white" stroke="#07141f" stroke-width="2"/>'+line('M0 0C0 4 6 2 4 -2C2 -8 -7 -5 -5 2Q-4 6 1 6',2.4))+tongue,

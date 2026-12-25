@@ -64,6 +64,7 @@ it('reacts only to approaching live enemy shots in reflection range when ready',
   const shot={x:100+PARRY_RANGE-1,y:100,fromPlayer:false,vx:-150,vy:0,life:1};
   expect(nearestIncoming([shot],p.x,p.y)).toBe(shot);
   expect(shieldFace(true,Infinity)).toBe('alert');
+  expect(shieldFace(true,.15)).toBe('alert');
   expect(shieldFace(false,Infinity)).toBeUndefined();
   for(const change of [{x:100+PARRY_RANGE},{vx:1},{vx:0,vy:5},{life:0},{fromPlayer:true}]){
     expect(nearestIncoming([{...shot,...change}],p.x,p.y)).toBeUndefined();

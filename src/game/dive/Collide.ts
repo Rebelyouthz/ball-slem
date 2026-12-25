@@ -188,6 +188,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
               const blastR = rpg.hasRelic('rel_nitro') ? baseBlast + 55 : baseBlast;
               hearse(sim, surfY);
               if (rpg.hasSkill('e11')) {
+                sim.mutations.teethAt = sim.time;
                 const damage = stats.stompDmg * toothPct(rpg.variant('e11')) / 100;
                 for (const angle of [-.055, Math.PI + .055]) {
                   fireProjectile(sim, p.x, surfY - 13, angle, damage, 'pellet', '#fff4cc', 670, 0, true, true, 'tooth');

@@ -727,7 +727,10 @@
   background:radial-gradient(circle at 34% 27%,white 9%,var(--gleam) 19%,var(--juice) 45%,var(--shade) 90%);
   border-radius:60% 48% 48% 60%;box-shadow:0 .14em .14em #03121f8a;
 }
-.touch-btn.is-wait:not(.is-poked):not([data-face="shades"]) .gel-cap{opacity:.55}
+.touch-btn.is-wait:not(.is-poked,[data-face="shades"],[data-face="posted"],[data-face="smitten"],[data-face="coins"],[data-face="wired"]) .gel-cap{opacity:.55}
+.touch-btn[data-face="clock"] .gel-charge{stroke:#ffe084;stroke-width:5;opacity:1}
+.touch-btn[data-face="clock"] .gel-name rect{stroke:#ffe084;fill:#36230f}
+.touch-btn:is([data-face="coins"],[data-face="posted"]) .gel-name rect{stroke:#ffdc79}
 .touch-btn[data-face="stars"] .gel-charge,.touch-btn[data-face="alert"] .gel-charge{
   opacity:1;stroke:#ffed78;stroke-width:6
 }
@@ -743,7 +746,7 @@
     72%{transform:scale(1.04,.94)}
     100%{transform:scale(1)}
   }
-  .touch-btn:is([data-face="shades"],[data-face="wired"],[data-face="smitten"],[data-face="bubble"],[data-face="panic"]) .gel-expression{
+  .touch-btn:is([data-face="spit"],[data-face="skull"],[data-face="gaps"],[data-face="coins"],[data-face="posted"],[data-face="clock"],[data-face="shades"],[data-face="wired"],[data-face="smitten"],[data-face="bubble"],[data-face="panic"]) .gel-expression{
     transform-box:fill-box;transform-origin:center;animation:gel-grin .27s ease-out
   }
   .gel-cap{transition:transform .35s cubic-bezier(.18,1.9,.45,1)}

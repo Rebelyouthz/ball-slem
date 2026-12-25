@@ -14,6 +14,13 @@ export class Mutations {
   eye?: {enemy:Enemy; links:number; until:number};
   pools = new WeakSet<object>();
   grazed = new WeakSet<object>();
+  // These times belong to the successful effects, independent of input and render rate.
+  kickAt = -Infinity;
+  punchAt = -Infinity;
+  slugAt = -Infinity;
+  refundAt = -Infinity;
+  teethAt = -Infinity;
+  mailAt = -Infinity;
   lootUntil = -1;
   freeParryUntil = -1;
   kickUntil = -1;

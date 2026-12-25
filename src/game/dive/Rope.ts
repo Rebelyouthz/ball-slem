@@ -269,6 +269,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
     sim.perfectSwingAt = sim.time;
     sim.chains.throwBlade(sim);
     if (rpg.hasSkill('b10')) {
+      sim.mutations.slugAt = sim.time;
       const angle = Math.atan2(p.vy, p.vx);
       const damage = stats.weaponDmg * slugPct(rpg.variant('b10')) / 100;
       fireProjectile(sim, p.x, p.y, angle, damage, 'pellet', '#a6ff42', Math.max(900, speed + 280), 1, true, true, 'slug');

@@ -111,7 +111,7 @@ export class KeyFeedback {
     }
     const action=reaction(this.key,this.age,held,this.blocked,this.alternate);
     // Let a fast tap read first. Timing windows and confirmed successes take priority.
-    if(cue==='stars' || cue==='smitten' || cue==='shades')return this.face(cue);
+    if(cue==='stars' || cue==='alert' || cue==='panic' || cue==='smitten' || cue==='shades')return this.face(cue);
     if(this.age<SURPRISE || (this.blocked && (held || this.age<REST)))return this.face(action);
     if(cue)return this.face(cue);
     if(this.chargedFor>0)return this.face('wired');

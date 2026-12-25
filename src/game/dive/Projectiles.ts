@@ -183,6 +183,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             finishEnemy(sim, e, false, 'letter', Math.hypot(pj.vx,pj.vy));
             if (e.finish?.kind === 'letter') {
               if (rpg.hasSkill('b11')) {
+                sim.mutations.mailAt = sim.time;
                 const damage = stats.weaponDmg * mailPct(rpg.variant('b11')) / 100;
                 for (let j = 0; j < 6; j++) {
                   fireProjectile(sim, e.x, e.y, hitAng + j * Math.PI / 3, damage, 'pellet', '#ffbc55', 575, 0, true, true, 'mail');

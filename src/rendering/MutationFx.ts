@@ -1,3 +1,6 @@
+import { W } from '../core/Constants';
+import { freeSeconds } from '../rpg/Variants';
+import { rpg } from '../rpg/Progression';
 import { drawSawBlade } from './SlimeGear';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -7,6 +10,12 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
   const {husk,eye,echo} = sim.mutations;
   const {player:p,time:t} = sim;
   if (sim.home || sim.race) return;
+  const left = sim.mutations.freeParryUntil - t;
+  if (left > 0) {
+    // Stay on the inside of the shaft. The gold rim and hand run on simulation time.
+    const x = p.x + (p.x > W / 2 ? -1 : 1) * (p.r + 10);
+    watch(ctx, x, p.y - p.r - 9 + Math.sin(t * 5) * 2, left / freeSeconds(rpg.variant('v11')), left <= 1);
+  }
   const gear=sim.gear;
   const {blade,runner,ghost,muteUntil}=sim.chains;
   if (blade) drawSawBlade(ctx,blade.x,blade.y,16,t*23,'#63ffc8');
@@ -121,4 +130,35 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
     ctx.beginPath();ctx.moveTo(-p.r-17,0);ctx.lineTo(-p.r-7,-5);ctx.lineTo(-p.r-7,5);ctx.fill();
     ctx.restore();
   }
+}
+
+function watch(ctx: CanvasRenderingContext2D, x: number, y: number, fraction: number, urgent: boolean) {
+  const rim = urgent ? '#ff8b67' : '#ffe07a';
+  const noon = -Math.PI / 2;
+  const hand = noon + (1 - fraction) * 2 * Math.PI;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineCap = 'round';
+  ctx.fillStyle = rim;
+  ctx.fillRect(-3.5, -17, 7, 5);
+  ctx.beginPath();
+  ctx.arc(0, 0, 13, 0, Math.PI * 2);
+  ctx.fillStyle = '#12243d';
+  ctx.fill();
+  ctx.strokeStyle = '#071521';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 11, hand, noon + 2 * Math.PI);
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-4, 3);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(Math.cos(hand) * 8, Math.sin(hand) * 8);
+  ctx.strokeStyle = '#faffff';
+  ctx.lineWidth = 2.8;
+  ctx.stroke();
+  ctx.restore();
 }
