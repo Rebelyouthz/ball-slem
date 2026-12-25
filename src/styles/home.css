@@ -963,3 +963,13 @@
   .talk__auto {min-width:44px}
   .talk__count ~ .btn {padding-inline:.65rem}
 }
+
+/* Keep the sticks and both action clusters clear while talking to a villager. */
+.is-touch.at-home:not(.menu-open) #toasts {
+  inset: auto 0 max(.6rem, env(safe-area-inset-bottom));
+  justify-items: center;
+}
+.is-upright.at-home:not(.menu-open) #toasts {
+  inset: max(14vh, calc(6.6rem + env(safe-area-inset-top))) 0 auto;
+  justify-items: center;
+}

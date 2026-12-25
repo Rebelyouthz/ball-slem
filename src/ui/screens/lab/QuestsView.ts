@@ -98,10 +98,14 @@ export class QuestsView extends LabView {
 
   private today() {
     const d=day(), jobs=goals(d);
-    return `<section>${heading(art('tab_daily'), tr`Dagens tre mål`,d.earned?tr`Dagsmärke klart`:tr`Klara två för ett dagsmärke · ett gratis byte`)}
+    return `<section>${heading(art('tab_daily'), tr`Dagens tre mål`,d.earned?tr`Dagsmärke klart`:d.changed?tr`Gratisbytet använt`:tr`Klara två för ett dagsmärke · ett gratis byte`)}
+      <div class="day-stamp${d.earned?' earned':''}">${art('medal_gold')}<b>${d.earned?tr`Dagens märke`:tr`Två mål ger ett märke`}</b>
+        <span>${jobs.filter(j=>j.done).length}/3</span>
+        ${jobs.map(j=>`<i class="${j.done?'done':''}"></i>`).join('')}
+      </div>
       <div class="cards3">${jobs.map((j,i)=>`<article class="quest plate letter">
         ${art(j.done?'medal_gold':j.art)}<div>
-          <h4>${j.name}</h4>
+          <h4>${j.name}</h4>${j.hint?`<p>${j.hint}</p>`:''}
           <div class="quest__prog">${meter(j.count/j.target)}<b>${j.count}/${j.target}</b></div>
           ${!d.changed&&!j.done?`<button class="btn" data-act="swap" data-nav="swap-${i}" data-arg="${i}">${tr`Byt mål`}</button>`:''}
         </div></article>`).join('')}</div></section>`;

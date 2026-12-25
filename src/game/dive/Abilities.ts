@@ -22,6 +22,7 @@ import { fireProjectile, updateAimAngle } from './Weapons';
 export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): void {
   const p = sim.player;
   p.hijackTimer -= dt;
+  p.onGround = false;
   p.invulnTimer = 0.4;
   p.vx = input.moveX * stats.moveSpeed * 1.35;
   p.vy = input.moveY * 320;
@@ -37,6 +38,8 @@ export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): voi
   if (sim.chains.acidHeld && p.hijackTimer>0 && p.hijackTimer<=.45 && input.consumePress('jump')) {
     sim.chains.deliver(sim);
     p.hijackTimer=0;
+    sim.tricks.endFlight();
+    sim.tricks.flight.escaped = true;
     p.vy=-stats.jumpVel;
     sfx.playJump(1.3,p.x);
     return;
@@ -44,6 +47,8 @@ export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): voi
   if (p.hijackTimer <= 0) {
     const acid=sim.chains.acidHeld?18:0;
     sim.chains.acidHeld=false;
+    sim.tricks.endFlight();
+    sim.tricks.flight.escaped = true;
     // Chestburst slow-mo explosion.
     sfx.playExplosion(p.x, true);
     sim.slowMoTimer = 0.35;

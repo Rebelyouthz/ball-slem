@@ -197,10 +197,11 @@ export class TrickDirector {
   /** Goes up with every move, so a listener can tell that something new happened. */
   serial = 0;
   // The flip ladder can skip steps on a perfect bounce. Stunt records use actual bodies.
-  readonly flight = { heads: new Set<object>(), wall: false, pulse: false, hooked: null as object | null, hookUntil: 0 };
+  readonly flight = { heads: new Set<object>(), escaped: false, wall: false, pulse: false, hooked: null as object | null, hookUntil: 0 };
 
   endFlight(): void {
     this.flight.heads.clear();
+    this.flight.escaped = false;
     this.flight.hooked = null;
     this.flight.wall = this.flight.pulse = false;
   }

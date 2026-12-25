@@ -1,5 +1,5 @@
 import { catchable, startHaul } from '../side/Freight';
-import { post } from './Letters';
+import { diveGoal, post } from './Letters';
 import { grown } from '../../rpg/Growth';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
@@ -158,6 +158,10 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   }
   sim.gear.wind=0;
   p.grappleActive = true;
+  if (sim.tricks.flight.escaped) {
+    sim.tricks.flight.escaped = false;
+    diveGoal(sim, 'escape');
+  }
   throwLine(p, aimPoint.x, aimPoint.y);
   p.anchorTo = aimPoint.plat;
   p.anchorOff = aimPoint.plat ? aimPoint.x - aimPoint.plat.x : 0;

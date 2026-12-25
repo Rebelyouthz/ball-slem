@@ -1,0 +1,72 @@
+import { drawGlow } from '../GlowSprites';
+
+/** The last body Splice stitched back together. Its ticket is always one ahead of Vex. */
+export function waitingRoom(ctx: CanvasRenderingContext2D, x: number, floor: number, time: number, sinceVisit: number, look: number) {
+  const wave = Math.max(0, 1 - sinceVisit / 3);
+  const bob = Math.sin(time * 2.5) * 1.5;
+  ctx.save();
+  ctx.translate(x, floor);
+  drawGlow(ctx, '#001117', 0, 0, 48, .85, 7);
+  ctx.fillStyle = '#162836';
+  ctx.fillRect(-28, -24, 6, 25);
+  ctx.fillRect(22, -24, 6, 25);
+  ctx.fillStyle = '#466478';
+  ctx.fillRect(-36, -27, 72, 7);
+  ctx.fillStyle = '#81b1b8';
+  ctx.fillRect(-36, -27, 72, 2);
+  drawGlow(ctx, '#28fda8', 0, -44, 44 + 12 * wave, .27 + .23 * wave);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#8edfe5';
+  ctx.fillStyle = '#083847da';
+  ctx.beginPath();
+  ctx.roundRect(-27, -86, 54, 58, 9);
+  ctx.fill();
+  ctx.stroke();
+  const gel = ctx.createLinearGradient(0, -69, 0, -28);
+  gel.addColorStop(0, '#acff9b');
+  gel.addColorStop(.58, '#32dca2');
+  gel.addColorStop(1, '#087768');
+  ctx.fillStyle = gel;
+  ctx.beginPath();
+  ctx.moveTo(-24, -33);
+  ctx.bezierCurveTo(-24, -82 + bob, 17, -83 - bob, 22, -40);
+  ctx.quadraticCurveTo(23, -29, 13, -30);
+  ctx.lineTo(-18, -30);
+  ctx.fill();
+  const blink = Math.cos(time * 1.55) > .986 ? .16 : 1;
+  for (const side of [-1, 1]) {
+    const eye = -51 + bob + side * 2;
+    ctx.fillStyle = '#eefff6';
+    ctx.beginPath();
+    ctx.ellipse(side * 8, eye, 6, 7 * blink, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#092331';
+    ctx.beginPath();
+    ctx.ellipse(side * 8 + look * 2.6, eye, 3.2, 4 * blink, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#093944';
+  ctx.beginPath();
+  ctx.moveTo(-5, -39);
+  ctx.quadraticCurveTo(1, -39 + 9 * wave, 6, -40);
+  ctx.stroke();
+  ctx.strokeStyle = '#dcffff9e';
+  ctx.beginPath();
+  ctx.moveTo(-21, -76); ctx.lineTo(-21, -56);
+  ctx.moveTo(20, -44); ctx.lineTo(20, -39);
+  ctx.stroke();
+  ctx.fillStyle = '#658493';
+  ctx.fillRect(-26, -89, 52, 7);
+  ctx.fillStyle = '#152932';
+  ctx.fillRect(-26, -84, 52, 3);
+  ctx.translate(9, -84);
+  ctx.rotate(-.16 + wave * Math.sin(sinceVisit * 12) * .35);
+  ctx.fillStyle = '#ffe4a0';
+  ctx.fillRect(-16, -25, 32, 24);
+  ctx.fillStyle = '#16232b';
+  ctx.font = 'bold 18px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('01', 0, -12);
+  ctx.restore();
+}

@@ -66,6 +66,7 @@ export interface Home {
   /** Seconds since Vex came out of the tank. */
   awake: number;
   cakeAt?:number;
+  visitAt?:number;
 }
 
 const REACH = 82;

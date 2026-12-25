@@ -48,24 +48,41 @@ export function cycleRank() {
   saveStore.save();
 }
 
-type Event='jump'|'head'|'trick'|'chest'|'land'|'rope'|'chat'|'homeJump';
-interface Job { name:string; event:Event; target:number; art:string }
+export type GoalEvent='hats'|'escape'|'visit'|'jump'|'head'|'trick'|'chest'|'land'|'rope'|'chat'|'homeJump';
+interface Job {
+  name:string; event:GoalEvent; target:number; art:string;
+  hint?:string; available?:()=>boolean;
+}
+
+export function hasVisitor(): boolean {
+  return saveStore.data.runsPlayed > 0 && saveStore.getBuildingLevel('clinic') > 0;
+}
 const pools:Job[][]=[
   [
     {event:'jump',target:8,name:tr`Hoppa 8 gånger i schaktet`,art:'jump_wall'},
     {event:'head',target:3,name:tr`Studsa på huvuden 3 gånger`,art:'e1'},
     {event:'trick',target:5,name:tr`Gör 5 trick i schaktet`,art:'tab_tricks'},
+    {event:'hats', target:1, name:tr`Golvet är upptaget`, art:'tab_tricks',
+      hint:tr`Studsa på tre olika huvuden utan markkontakt.`, available:()=>saveStore.data.bestDepth >= 150},
   ],
   [
     {event:'chest',target:2,name:tr`Öppna 2 kistor i schaktet`,art:'chest_gold'},
     {event:'rope',target:1,name:tr`Släpp linan med perfekt tajming.`,art:'rope_swing'},
     {event:'land',target:1,name:tr`Landa ett långfall oskadd.`,art:'fall_soft'},
+    {event:'escape', target:1, name:tr`Begagnad kropp`, art:'wet_parasite',
+      hint:tr`Lämna en kapad kropp och fånga linan före marken.`, available:()=>saveStore.data.equippedImplants.wetware === 'wet_parasite'},
   ],
   [
     {event:'chat',target:1,name:tr`Prata med någon i Randen`,art:'npc_kaelen'},
     {event:'homeJump',target:4,name:tr`Hoppa 4 gånger i byn`,art:'gw_spring'},
+    {event:'visit', target:1, name:tr`Besökstider`, art:'npc_ripper',
+      hint:tr`Hälsa på din gamla kropp genom att prata med Skarv.`, available:hasVisitor},
   ],
 ];
+// Save the original indices. Locked jobs never change the meaning of yesterday's slots.
+function choices(pool: Job[]) {
+  return pool.map((_, i) => i).filter(i => pool[i].available?.() !== false);
+}
 export interface Day {
   date:string; slots:number[]; counts:number[]; changed:boolean; earned:boolean;
 }
@@ -73,9 +90,21 @@ export function day(now=new Date()):Day {
   const d=saveStore.data, date=getLocalCalendarDateKey(now);
   if (!d.goals || d.goals.date<date) {
     const n=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
-    d.goals={date,slots:pools.map((p,i)=>(n+i)%p.length),counts:[0,0,0],changed:false,earned:false};
+    d.goals={date,slots:pools.map((pool, i) => {
+      const valid = choices(pool);
+      return valid[(n+i)%valid.length];
+    }),counts:[0,0,0],changed:false,earned:false};
   }
-  return d.goals;
+  const board = d.goals;
+  // Removing the parasite between dives must not burn the daily swap or erase a win.
+  pools.forEach((pool, i) => {
+    const job = pool[board.slots[i]];
+    if (!job || (board.counts[i] < job.target && job.available?.() === false)) {
+      board.slots[i] = choices(pool)[0];
+      board.counts[i] = 0;
+    }
+  });
+  return board;
 }
 export function goals(d=day()) {
   return pools.map((pool,i)=>{
@@ -86,7 +115,8 @@ export function goals(d=day()) {
 export function swapGoal(i:number) {
   const d=day(),job=goals(d)[i];
   if (!job || !Number.isInteger(i) || d.changed || job.done) return false;
-  d.slots[i]=(d.slots[i]+1)%pools[i].length;
+  const valid = choices(pools[i]);
+  d.slots[i] = valid[(valid.indexOf(d.slots[i]) + 1) % valid.length];
   d.counts[i]=0; d.changed=true;
   saveStore.save();
   return true;

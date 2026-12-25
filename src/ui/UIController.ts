@@ -1,7 +1,7 @@
 import { memoryLines } from '../rpg/Memories';
 import { TALES } from '../rpg/catalog/Quests';
 import { replayLines, sideRecording } from '../audio/StoryVoices';
-import { countGoal } from '../rpg/Profile';
+import { countGoal, hasVisitor } from '../rpg/Profile';
 import { answer, canAnswer, letterLines, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
 import type { Sprint } from '../race/Online';
@@ -193,6 +193,7 @@ export class UIController implements UiHost {
       radio('vex', m.text, 9);
     });
     bus.on('story:found', ({ id }) => this.enqueueRunScreen({ kind: 'talk', id }));
+    bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('home:dive', (stop) => {
       coach.completeCurrent(false);
       this.beginRun();
@@ -490,7 +491,19 @@ export class UIController implements UiHost {
     sfx.init();
     input.clearPresses();
     if (near.kind === 'person') {
-      if (countGoal('chat')) this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'});
+      const badge = countGoal('chat');
+      if (near.who === 'ripper' && hasVisitor()) {
+        const h = this.sim.home;
+        const earned = countGoal('visit') || badge;
+        if (h.visitAt === undefined) {
+          this.toasts.push({
+            title: earned ? tr`Nytt dagsmärke i Arkivet` : tr`Besökstider`,
+            body: tr`Din gamla kropp har nummer 01. Du har 02.`,
+            art: earned ? 'medal_gold' : 'npc_ripper', color: earned ? '#ffc857' : '#7adfff',
+          });
+        } else if (earned) bus.emit('home:badge', undefined);
+        h.visitAt = h.awake;
+      } else if (badge) bus.emit('home:badge', undefined);
       const talk = near.who === this.sim.home!.caller ? talkWaiting() : null;
       if (talk) return this.holdTalk(talk);
       const [line] = chatWith(near.who);

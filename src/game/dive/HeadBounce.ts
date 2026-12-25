@@ -1,5 +1,5 @@
 import { stompStunts } from './Stunts';
-import { post } from './Letters';
+import { diveGoal, post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
@@ -126,7 +126,11 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   }
   const flight = head.target && stompStunts(sim, head.target, head.x, top);
   if (flight?.fresh && flight.count === 2) feel(sim, 'puffed', .44);
-  if (flight?.fresh && flight.count === 3) feel(sim, 'cheeky', .68);
+  if (flight?.fresh && flight.count === 3) {
+    feel(sim, 'cheeky', .68);
+    diveGoal(sim, 'hats');
+    fx.spawnText(head.x, head.y + head.r + 10, tr`Pall`, '#ffe1a0', 13);
+  }
   const name = move ? move.trick.name : g.name;
   const said = flight?.badge?.name ?? (row === 3 ? tr`Hattprovning` : row === 6 ? tr`Massgrav` : grade === 3 ? tr`Klockren ${name}` : name);
   fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, flight?.badge?.color ?? g.color, 15 + grade * 2 + Math.min(4, row * 0.5));

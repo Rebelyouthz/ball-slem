@@ -1,5 +1,15 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Golvet är upptaget": "Floor is lava",
+  "Begagnad kropp": "Second-hand body",
+  "Besökstider": "Visiting hours",
+  "Lämna en kapad kropp och fånga linan före marken.": "Burst out of a hijacked body and catch a rope before landing.",
+  "Hälsa på din gamla kropp genom att prata med Skarv.": "Talk to Splice to visit your old body. It got here first.",
+  "Pall": "Footstool",
+  "Gratisbytet använt": "Free swap used",
+  "Dagens märke": "Daily badge",
+  "Två mål ger ett märke": "Two goals earn a badge",
+  "Din gamla kropp har nummer 01. Du har 02.": "Your old body has ticket 01. You’re 02.",
   "Tre i rad": "Hat trick",
   "Studsa på tre olika huvuden utan markkontakt.": "Bounce on three different heads without touching the ground.",
   "Vägglus": "Wall bug",

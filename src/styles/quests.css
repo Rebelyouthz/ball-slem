@@ -347,3 +347,19 @@
   font-size: .96rem;
   white-space: normal;
 }
+
+.day-stamp {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0,1fr) auto repeat(3, 1.3rem);
+  gap: .45rem;
+  align-items: center;
+  margin-bottom: .65rem;
+  border-radius: var(--r-m);
+  padding: .35rem .85rem;
+  background: linear-gradient(90deg, #15333a, #101d28);
+}
+.day-stamp.earned { background: linear-gradient(90deg, #554025, #161d23); color: #ffda81; }
+.day-stamp .art { width: 2.3rem; height: 2.3rem; }
+.day-stamp:not(.earned) .art { filter: grayscale(1); opacity: .63; }
+.day-stamp i { height: .58rem; background: #05131c; border-radius: .2rem; }
+.day-stamp i.done { background: var(--slime); box-shadow: 0 0 .45rem #4effbc63; }

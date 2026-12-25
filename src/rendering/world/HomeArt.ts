@@ -1,3 +1,5 @@
+import { waitingRoom } from './WaitingRoom';
+import { hasVisitor } from '../../rpg/Profile';
 import { keepsakes } from './Keepsakes';
 import { assemble, reflection } from './ConstructionArt';
 import { hasRoof, installed, power, signHeight } from '../../game/home/Construction';
@@ -509,6 +511,10 @@ export class HomeArt {
     for (const o of PEOPLE_AT) {
       const x = h.left + o.x;
       if (!isHome(o.who) || x < -90 || x > W + 90) continue;
+      if (o.who === 'ripper' && hasVisitor() && power('clinic', h.built) > .8) {
+        const seat = x + 70;
+        waitingRoom(ctx, seat, h.floor, time, h.awake - (h.visitAt ?? -10), Math.tanh((sim.player.x - seat) / 42));
+      }
       this.person(ctx, o.who, x, h.floor + 4, sim.player.x > x, time, h.say?.who === o.who);
       const tall = TALL[o.who] ?? 130;
       if (h.caller === o.who) this.mark(ctx, x, h.floor - tall - 30, time);
