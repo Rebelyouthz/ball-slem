@@ -1,3 +1,4 @@
+import { projectLedges } from '../race/Ledges';
 import { inSight } from '../race/Rivals';
 import { LooseEye } from './dive/LooseEye';
 import { tr } from '../i18n';
@@ -433,6 +434,7 @@ export class GameSimulation {
 
       this.stats = rpg.getStats();
       const {x,y}=this.race.state;
+      p.groundPlat=projectLedges(this.race.state,this.platforms);
       Object.assign(p,{x,y,prevX:x,prevY:y,r:22,onGround:true});
       this.prevBestDepthAtRunStart = this.race.best;
       this.passedBestRecordThisRun = false;

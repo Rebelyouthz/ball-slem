@@ -92,3 +92,5 @@ Use **Dive again** on the result screen to stay in practice or ranked play. Vex 
 Open **The Archive → Trophies → Depth pin**. Your best verified Depth Rush result in this browser carries over from week to week under the same rules. Common unlocks at 1 m, Uncommon at 50 m, Rare at 150 m, Epic at 300 m, Legendary at 600 m and Mythical at 1,000 m. Pins are cosmetic. **Delete my results** also clears your pin.
 
 For local verification of Depth Rush scores, run `node server/verify.mjs` with Node 24. It uses an in-memory database, including a 20-minute replay with continuous stick input.
+
+In Depth Rush, gel sticks to ledges, drips off the edges and falls through broken glass. It leaves a trail without slowing you down. Green crystals restore one heart and recharge Dash.

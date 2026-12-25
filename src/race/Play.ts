@@ -1,3 +1,7 @@
+import { projectLedges } from './Ledges';
+import { backSplats } from '../core/BackSplats';
+import { slime } from '../core/SlimeDrops';
+import { jumpStrands, landSplash, loseSlime, sprayAround, sprayDown } from '../game/dive/Slime';
 import { ending } from './AfterDive';
 import { overtake } from './Rivals';
 import { settleSquash } from '../game/dive/Body';
@@ -21,12 +25,19 @@ export function stepSprint(sim:GameSimulation,dt:number):void {
   if(cmd!==race.previous){
     race.commands.push(r.step+1,cmd);race.previous=cmd;
   }
+  const takeOff=p.groundPlat;
+  const fallSpeed=r.vy;
   const before=metres(r);
   const old=r.cam;
   const event=advance(r,cmd);
   sim.depth=metres(r);
   sim.scrolled=r.cam-old;
   sim.scrollSpeed=sim.scrolled/dt;
+  slime.scroll(sim.scrolled);
+  backSplats.scroll(sim.scrolled);
+  fx.scrollAll(sim.scrolled);
+  for(const stain of sim.wallDecals)stain.y-=sim.scrolled;
+  p.groundPlat=projectLedges(r,sim.platforms);
   sim.travel=r.cam;
   sim.stepTime=dt;
   sim.zoneIdx=Math.floor(sim.depth/100)%10;
@@ -38,6 +49,14 @@ export function stepSprint(sim:GameSimulation,dt:number):void {
   if(!p.moodTimer)p.mood=null;
   rpg.hp=r.hp;
   rpg.plasma=100*(1-r.cool/85);
+  if(event&LEAP)jumpStrands(sim,takeOff);
+  if((event&BOUNCE) && p.groundPlat){
+    const force=Math.min(1.25,Math.max(.25,fallSpeed/850));
+    landSplash(sim,p.groundPlat,p.groundPlat.y,force);
+  }
+  if(event&SMASH)sprayDown(sim,10,350);
+  if(event&HIT)sprayAround(sim,12,230,3);
+  loseSlime(sim,dt);
   if(event&LEAP) {sfx.playJump(1,p.x);impulseSquish(sim,.72,1.35)}
   if(event&BURST) {sfx.playDash(p.x);feel(sim,'fierce',.23)}
   if(event&BOUNCE) {sfx.playSquish(.95,.26,p.x);impulseSquish(sim,1.42,.65)}

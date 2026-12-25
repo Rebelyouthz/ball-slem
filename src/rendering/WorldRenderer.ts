@@ -212,6 +212,8 @@ export class WorldRenderer {
     this.gears.tracks(ctx, sim.gears);
     const wheel = (wall: boolean) => sim.gears.filter((g) => (g.kind === 'wall') === wall && g.y > -90 && g.y < H + 90);
     if (sim.gears.length) this.gears.wheels(ctx, wheel(true), t, back);
+    // Paint the metal and glass first. The ordinary surface pass adds stains and flowing gel.
+    if (sim.race) drawSprint(ctx,sim.race);
 
     for (const pl of sim.platforms) {
       if (pl.y < -70 || pl.y > H + 70 || pl.broken || pl.x > W + 60) continue;
@@ -235,8 +237,7 @@ export class WorldRenderer {
       this.props.prop(ctx, pr, t, rpg.keys);
       if (dx) ctx.translate(-dx, 0);
     }
-    if (sim.race) drawSprint(ctx,sim.race);
-    else this.recordLine();
+    if (!sim.race) this.recordLine();
     mutationFx(ctx, sim);
     this.props.pickups(ctx, sim.pickups, t, back);
     if (sim.checkpointPhase !== 'none') this.bridge();

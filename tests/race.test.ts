@@ -1,3 +1,5 @@
+import { projectLedges } from '../src/race/Ledges';
+import type { Platform } from '../src/world/Entities';
 import { keepPin, pinBest, pinTier, forgetPin } from '../src/race/Pin';
 import { ending, lastLedge } from '../src/race/AfterDive';
 import { rivalLine, overtake, inSight } from '../src/race/Rivals';
@@ -128,4 +130,34 @@ it('checks lengths, illegal axes and post-death input for compact runs too',()=>
   expect(replay(8,1,'****')).toBeNull();
   expect(replay(8,1,btoa(String.fromCharCode(31)))).toBeNull();
   expect(replay(8,2000,btoa(raw.repeat(2000)))).toBeNull();
+});
+
+it('keeps slime on the same ledge while scrolling and releases a shattered sheet for exactly one tick',()=>{
+  const r=createRace(4), surfaces:Platform[]=[];
+  const floor=projectLedges(r,surfaces)!;
+  const oldY=floor.y;
+  r.cam+=9;
+  expect(projectLedges(r,surfaces)).toBe(floor);
+  expect(floor.y).toBe(oldY-9);
+  r.rows[0].half=900;
+  expect(projectLedges(r,surfaces)).toBeNull();
+  expect(floor.broken).toBe(true);
+  expect(surfaces).toContain(floor);
+  projectLedges(r,surfaces);
+  expect(surfaces).not.toContain(floor);
+});
+
+it('keeps a bounded number of surfaces and leaves the verified race untouched',()=>{
+  const a=createRace(1), b=createRace(1), surfaces:Platform[]=[];
+  let peak=0;
+  while(!a.end && a.step<5000){
+    const next=a.rows.find(p=>p.y>=a.y+21)!;
+    const cmd=Math.abs(next.centre-a.x)<16?15:next.centre>a.x?30:0;
+    advance(a,cmd);
+    projectLedges(a,surfaces);
+    peak=Math.max(peak,surfaces.length);
+    advance(b,cmd);
+  }
+  expect(peak).toBeLessThanOrEqual(16);
+  expect(a).toEqual(b);
 });

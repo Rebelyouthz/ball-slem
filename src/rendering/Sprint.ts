@@ -1,3 +1,5 @@
+import { worldArt } from './world/WorldArt';
+import { drawGlow } from './GlowSprites';
 import { inSight } from '../race/Rivals';
 import type { Sprint } from '../race/Online';
 import { tr } from '../i18n';
@@ -32,15 +34,30 @@ export function drawSprint(c: CanvasRenderingContext2D,s:Sprint) {
       }
     }
     if(p.gem){
-      c.save();c.translate(p.gem,y);c.rotate(Math.PI/4);c.shadowBlur=15;c.shadowColor='#69ffb8';
-      c.fillStyle='#35eb95';c.fillRect(-12,-12,24,24);c.fillStyle='#d5fff3';c.fillRect(-9,-9,8,8);c.restore();
+      const size=15+1.6*Math.sin(r.step*.036+p.index);
+      drawGlow(c,'#00ffa8',p.gem,y,55,.62);
+      c.save();
+      c.translate(p.gem,y);
+      c.rotate(Math.PI/4);
+      c.fillStyle='#0c695c';c.fillRect(-size,-size,2*size,2*size);
+      c.fillStyle='#38ef9d';c.fillRect(-size,-size,1.66*size,1.66*size);
+      c.fillStyle='#d5fff3';c.fillRect(-size,-size,size*.6,size*.6);
+      c.strokeStyle='#acffce';c.lineWidth=2;c.strokeRect(-size,-size,2*size,2*size);
+      c.restore();
     }
     if(p.hazard){
-      c.save();c.translate(p.hazard,y-19);c.rotate(r.step*.08);
+      const x=p.hazard,blade=worldArt.image('saw_blade');
+      drawGlow(c,'#ff3142',x,y-24,63,.75);
+      c.save();c.translate(x,y-24);c.rotate(r.step*.058);
       c.beginPath();
-      for(let i=0;i<24;i++){c.rotate(Math.PI/12);c.lineTo(i%2?17:25,0)}
-      c.closePath();c.fillStyle='#ff5460';c.fill();c.strokeStyle='#ffd2a3';c.lineWidth=2;c.stroke();
-      c.fillStyle='#2e1724';c.beginPath();c.arc(0,0,10,0,7);c.fill();c.restore();
+      for(let i=0;i<24;i++){c.rotate(Math.PI/12);c.lineTo(i%2?18:26,0)}
+      c.closePath();c.fillStyle='#fa3443';c.fill();c.strokeStyle='#ffc894';c.lineWidth=2;c.stroke();
+      if(blade){c.globalAlpha=.72;c.drawImage(blade,-22,-22,44,44);c.globalAlpha=1}
+      c.fillStyle='#370e24';c.beginPath();c.arc(0,0,10,0,7);c.fill();
+      c.fillStyle='#ff4254';c.beginPath();c.arc(0,0,7,0,7);c.fill();
+      c.fillStyle='#ffe0b6';c.fillRect(-4,-2,8,4);
+      c.restore();
+      drawGlow(c,'#ff3142',x,y+3,49,.55,10);
     }
   }
   const target=s.target?.metres??s.best;

@@ -220,3 +220,7 @@ A verified personal result earns a cosmetic enamel pin in the Archive. Each rule
 ## Full-length analogue replays
 
 When a ranked run exceeds 25,000 input changes the client switches from step and command pairs to one command byte per simulation tick. The largest upload uses 192,000 base64 characters plus metadata. The verifier still checks command values, length, elapsed time and the terminal frame. Existing sparse runs and pending scores remain compatible. The local Worker test submits a simulated full shift with 144,000 input changes and compares the verified result with the original simulation. This test never submits to the public board.
+
+## Wet ledges in Depth Rush
+
+The course now lends the existing slime simulation a pair of contact surfaces per visible row. Landings throw a fan of droplets, moving feet smear the gel, and jumping or rolling off a lip pulls it into strands. Shattering glass releases its coating into the shaft. Splatters, particles, shadows and loose eyes follow the same ledges as Vex. Metal blades and healing gems have distinct silhouettes and local glows. The score verifier has no dependency on these surfaces. A 5,000-tick comparison checks that the rendered run and the scoring rules end in the same state.
