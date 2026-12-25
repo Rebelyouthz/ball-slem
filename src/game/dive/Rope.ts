@@ -231,6 +231,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   sim.mutations.slamUntil = perfect && grown('word') ? sim.time + grown('word') / 1000 : -1;
   sim.gear.release(sim);
   if (perfect) {
+    sim.chains.throwBlade(sim);
     sim.gear.stunt(sim,'rope');
     post(sim, 'rope');
   }

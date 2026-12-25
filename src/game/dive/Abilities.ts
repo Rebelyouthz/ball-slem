@@ -33,7 +33,16 @@ export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): voi
     fireProjectile(sim, p.x, p.y, p.aimAngle, stats.weaponDmg * 1.4, 'pellet', '#ff3358', 820);
     sfx.playCyberWeapon('smart', p.x);
   }
+  if (sim.chains.acidHeld && p.hijackTimer>0 && p.hijackTimer<=.45 && input.consumePress('jump')) {
+    sim.chains.deliver(sim);
+    p.hijackTimer=0;
+    p.vy=-stats.jumpVel;
+    sfx.playJump(1.3,p.x);
+    return;
+  }
   if (p.hijackTimer <= 0) {
+    const acid=sim.chains.acidHeld?18:0;
+    sim.chains.acidHeld=false;
     // Chestburst slow-mo explosion.
     sfx.playExplosion(p.x, true);
     sim.slowMoTimer = 0.35;
@@ -45,7 +54,7 @@ export function rideHijacked(sim: GameSimulation, dt: number, stats: Stats): voi
     fx.spawnText(p.x, p.y - 40, tr`Utbrytning`, '#ff3358', 20);
     for (const e of sim.enemies) {
       if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
-        e.hp -= 160;
+        e.hp -= 160 + (Math.hypot(e.x-p.x,e.y-p.y)<115?acid:0);
         if (e.hp <= 0) killEnemy(sim, e, true);
       }
     }
@@ -111,6 +120,7 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     dx = p.facing;
     dy = 0;
   }
+  sim.chains.dash(sim);
   p.dashAngle = Math.atan2(dy, dx);
   p.dashCdTimer = stats.dashCd;
   p.invulnTimer = Math.max(p.invulnTimer, 0.28);

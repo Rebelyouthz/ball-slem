@@ -79,3 +79,56 @@ it('can bounce a wrapped projectile off a wall once',()=>{
   step();
   expect(sim.projectiles).toHaveLength(0);
 });
+
+it('uses up one clone bounce without awarding plasma, kills or XP',()=>{
+  rpg.unlockedSkills.add('e6');
+  sim.stats.sw.wetwareKind='mitosis';
+  Object.assign(sim.player,{x:300,y:480,cloneX:300,cloneY:510,vy:350,onGround:false,mitosisTimer:3,nova:false});
+  const chain=sim.chains;
+  chain.babysitter=true;
+  const before=[rpg.plasma,rpg.xp,sim.kills];
+  chain.bounce(sim);
+  expect(sim.player.vy).toBeLessThan(0);
+  expect([rpg.plasma,rpg.xp,sim.kills]).toEqual(before);
+  expect(chain.muteUntil).toBe(sim.time+1);
+  sim.player.vy=350;
+  chain.bounce(sim);
+  expect(sim.player.vy).toBe(350);
+});
+
+it('catches a saw after hitting the same target once in each direction',()=>{
+  saveStore.data.selectedClass='volt9';
+  rpg.unlockedSkills.add('k6');
+  slimeware.equipped.weapon='wpn_orbitalsaw';
+  Object.assign(sim.player,{x:300,y:400,vx:440,vy:0});
+  sim.enemies=[{x:430,y:400,r:20,hp:5000} as Enemy];
+  sim.chains.throwBlade(sim);
+  const blade=sim.chains.blade!;
+  sim.chains.throwBlade(sim);
+  expect(sim.chains.blade).toBe(blade);
+  for(let i=0;i<100;i++)sim.chains.update(sim,1/120);
+  expect(sim.enemies[0].hp).toBeCloseTo(5000-2*blade.power);
+  expect(sim.chains.blade).toBeUndefined();
+});
+
+it('fires the stored shot after the delay and charges one second for a miss',()=>{
+  const chain=sim.chains;
+  saveStore.data.selectedClass='chronozero';
+  rpg.relics=['rel_chrono_re'];rpg.unlockedSkills.add('k8');
+  sim.comboTimer=2;
+  chain.shot={angle:0,power:100};chain.arm();chain.dash(sim);
+  expect(chain.ghost?.power).toBe(45);
+  for(let i=0;i<80;i++)chain.update(sim,1/120);
+  expect(chain.ghost?.x).toBe(sim.player.x);
+  for(let i=0;i<160;i++)chain.update(sim,1/120);
+  expect(chain.ghost).toBeUndefined();
+  expect(sim.comboTimer).toBeCloseTo(1);
+});
+
+it('delivers the delayed acid exactly once',()=>{
+  Object.assign(sim.player,{x:300,y:400,facing:1});
+  sim.chains.deliver(sim);
+  sim.enemies=[{x:466,y:400,hp:100} as Enemy,{x:300,y:400,hp:100} as Enemy];
+  for(let i=0;i<150;i++)sim.chains.update(sim,1/120);
+  expect(sim.enemies.map(e=>e.hp)).toEqual([82,100]);
+});

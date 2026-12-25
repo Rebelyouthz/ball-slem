@@ -284,6 +284,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   const prize = PRIZES[v.grade as keyof typeof PRIZES];
   const { color } = prize;
   const top = rankOf(v.grade) >= rankOf('perfect');
+  if (top) sim.chains.arm();
   if (top && slimeware.equipped.core==='core_stitch' && sim.time>=sim.gear.stitchAt) {
     sim.gear.stitchAt=sim.time+4;
     slimeware.coolOverheat(12);

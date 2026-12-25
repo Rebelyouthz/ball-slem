@@ -85,6 +85,7 @@ export interface SlimeRenderState {
   grappleX: number;
   grappleY: number;
   katamariStacks: number;
+  missingBlade?:boolean;
   mirrorShieldReady: boolean;
   nearestEnemyX: number | null;
   nearestEnemyY: number | null;
@@ -413,7 +414,7 @@ export class SoftBodySlimeRenderer {
 
     // 4. Orbital Saw-Drones & Katamari Scrap Ring
     if (sw.weaponKind === 'saw') {
-      const bladeCount = isClone ? 2 : 3;
+      const bladeCount = isClone || s.missingBlade ? 2 : 3;
       for (let i = 0; i < bladeCount; i++) {
         const a = time * 6.5 + (i / bladeCount) * Math.PI * 2;
         drawSawBlade(ctx, s.x + Math.cos(a) * (s.r + 20), s.y + Math.sin(a) * (s.r + 20), 9, time * 18, '#2ef79f');

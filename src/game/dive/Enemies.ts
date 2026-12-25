@@ -201,7 +201,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 
     // Orbital Saw-Drone passive shred.
     if (hasOrbitalSaws && dist < p.r + e.r + 24) {
-      e.hp -= stats.weaponDmg * 2.4 * dt;
+      e.hp -= stats.weaponDmg * (sim.chains.blade?1.6:2.4) * dt;
       e.hurtTimer = 0.1;
       if (e.hp <= 0) {
         killEnemy(sim, e, false);
@@ -221,7 +221,8 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       if (sw.wetwareKind === 'parasite' && p.dashTimer > 0 && (e.type === 'mech' || e.type === 'drone' || e.type === 'beetle')) {
         p.x = e.x;
         p.y = e.y;
-        killEnemy(sim, e, true);
+        sim.chains.acidHeld=saveStore.data.selectedClass==='myco' && rpg.hasSkill('b7');
+        killEnemy(sim, e, true, true, sim.chains.acidHeld);
         p.hijackTimer = 3.4;
         p.hijackFireCd = 0.05;
         achievements.unlock('ach_parasite');
@@ -316,7 +317,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   updateWreck(sim, wDt);
 }
 
-export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, collectScrap = true): void {
+export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, collectScrap = true, deferAcid = false): void {
   if (e.dead) return;
   if (e.isHoloDummy) {
     e.hp = 9999;
@@ -373,7 +374,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   if (healAmt > 0) rpg.heal(healAmt);
 
   // Acid Crawler / Acid Nova Relic poison explosion.
-  const acid = sim.gear.bank(sim,(rpg.hasRelic('rel_acid_nova') ? 35 : 0) + (rpg.hasSkill('b7') ? 18 : 0), input.isHeld('slam') || input.moveY>.65);
+  const acid = sim.gear.bank(sim,(rpg.hasRelic('rel_acid_nova') ? 35 : 0) + (!deferAcid && rpg.hasSkill('b7') ? 18 : 0), input.isHeld('slam') || input.moveY>.65);
   if (e.type === 'crawler' || acid) {
     fx.spawnShockwave(e.x, e.y, '#84cc16', 110);
     if (acid) {

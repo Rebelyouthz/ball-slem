@@ -52,7 +52,11 @@ export function bringNova(sim: GameSimulation): void {
 export function spawnMitosisClone(sim: GameSimulation): void {
   const p = sim.player;
   const hadClone = p.mitosisTimer > 0;
-  if (!hadClone) p.nova = false;
+  if (!hadClone) {
+    sim.chains.babysitter=true;
+    sim.chains.muteUntil=0;
+    p.nova = false;
+  }
   p.mitosisTimer = Math.max(p.mitosisTimer, 5.2);
   if (!hadClone) {
     achievements.unlock('ach_mitosis');

@@ -1,5 +1,14 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Vårdnadstvist": "Custody Battle",
+  "Lånad framtid": "Borrowed Future",
+  "Tandläkarskräck": "Fear of Dentists",
+  "Organ på avbetalning": "Organs on Credit",
+  "Vårdnadstvist · Huvudjägare ger en klonstuds. Klonen skjuter inte på 1 s.": "Custody Battle · Headhunter grants a clone bounce. The clone stops shooting for 1s.",
+  "Organ på avbetalning · Myco med Dödsrossel kan hoppa ur de sista 0,45 s och skicka vidare 18 syra.": "Organs on Credit · Myco with Death Rattle can jump out in the last 0.45s and send 18 acid damage ahead.",
+  "Tandläkarskräck · Volt-9 och Krokben kastar en klinga i 0,8 s vid perfekt linsläpp.": "Fear of Dentists · Volt-9 with Hook Kick throws a blade for 0.8s on perfect release.",
+  "Likbil · Gravsten och stamp med 8 skrot träffar upp till 3 fiender.": "Hearse · Gravestone and a slam with 8 scrap hit up to 3 enemies.",
+  "Lånad framtid · Chrono-Zero med Tidsspole får 45 % skotteko vid dash efter perfekt landning. Miss kostar 1 s combo.": "Borrowed Future · Chrono-Zero with Time Coil echoes a shot at 45% on dash after a perfect landing. A miss costs 1s of combo.",
   "Var tredje söm är från en tidigare kund.": "Every third stitch came from a previous customer.",
   "Titta innan du hoppar. Helst med båda.": "Look before you leap. Preferably with both.",
   "Går att dra åt. Försök inte knyta rosett.": "Pull to tighten. Do not tie a bow.",

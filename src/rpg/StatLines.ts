@@ -125,6 +125,10 @@ export function compareImplantStats(def: ImplantDef, forNextMk = false): StatLin
     }
     if (next.stats.sw.damageTakenMult === 0.6) lines.unshift(fact(tr`Skyddstaket nått · 40 %`));
   }
+  if (def.id==='wet_mitosis') lines.push(fact(tr`Vårdnadstvist · Huvudjägare ger en klonstuds. Klonen skjuter inte på 1 s.`));
+  if (def.id==='wet_parasite') lines.push(fact(tr`Organ på avbetalning · Myco med Dödsrossel kan hoppa ur de sista 0,45 s och skicka vidare 18 syra.`));
+  if (def.id==='wpn_orbitalsaw') lines.push(fact(tr`Tandläkarskräck · Volt-9 och Krokben kastar en klinga i 0,8 s vid perfekt linsläpp.`));
+  if (def.id==='wet_katamari') lines.push(fact(tr`Likbil · Gravsten och stamp med 8 skrot träffar upp till 3 fiender.`));
   const note = IMPLANT_NOTES[def.id] ?? def.tagline;
   if (note) lines.push({ tone: 'neutral', text: note });
   return lines;
@@ -179,6 +183,7 @@ export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
     if (g === 5) text.push(up(tr`Fånga hjärtat efter långfall för 8 sköld, annars 3`));
     return text;
   }
+  if (node.id==='k8') return [...SKILL_LINES.k8, fact(tr`Lånad framtid · Chrono-Zero med Tidsspole får 45 % skotteko vid dash efter perfekt landning. Miss kostar 1 s combo.`)];
   if (node.id === 'e7' && slimeware.equipped.wetware === 'wet_katamari')
     return [...SKILL_LINES.e7, up(tr`Likbil · stampa med 8 skrot`)];
   return SKILL_LINES[node.id] ?? [];

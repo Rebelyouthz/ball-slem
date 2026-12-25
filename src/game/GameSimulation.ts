@@ -1,3 +1,4 @@
+import { Chains } from './dive/Chains';
 import { Hardware } from './dive/Hardware';
 import { Mutations } from './dive/Mutations';
 import type { Sprint } from '../race/Online';
@@ -59,6 +60,7 @@ export class GameSimulation {
   isDailyRun = false;
 
   mail = '';
+  chains = new Chains();
   gear = new Hardware();
   mutations = new Mutations();
   wheel: Wheel | null = null;
@@ -301,6 +303,7 @@ export class GameSimulation {
     resetSlime();
 
     this.mail = '';
+    this.chains = new Chains();
     this.gear = new Hardware();
     this.mutations = new Mutations();
     this.wheel = this.looseHeart = null;
@@ -552,6 +555,7 @@ export class GameSimulation {
     updateHeartbeat(this, dt);
     updateGears(this, wDt);
     updateArena(this, dt, wDt);
+    this.chains.update(this,wDt);
     combinations(this, wDt);
     updatePlayer(this, dt, stats);
     updateTunnel(this, dt);
@@ -710,6 +714,7 @@ export class GameSimulation {
     s.grappleX = p.hooked ? p.hooked.x : p.grappleX;
     s.grappleY = p.hooked ? p.hooked.y - p.hooked.r * 0.5 : p.grappleY;
     s.katamariStacks = p.katamariStacks;
+    s.missingBlade=!!this.chains.blade;
     s.mirrorShieldReady = p.mirrorShieldCd <= 0;
     s.nearestEnemyX = bestE ? bestE.x : null;
     s.nearestEnemyY = bestE ? bestE.y : null;

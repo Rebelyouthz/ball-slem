@@ -134,6 +134,7 @@ export function useImplant(id: string): Outcome {
   if (!def) return fail('');
   const offer = implantOffer(def);
   if (offer.action === 'blocked') {
+    if (def.id==='wet_eulogy' && !slimeware.hasBlueprint(def.id)) return fail(tr`Bara genom stunt i vanliga dyk.`);
     return fail(offer.label === tr`Ritning saknas` ? tr`Hitta ritningen i en cyberkista eller hos en boss` : tr`Över gränsen på 150 MW`);
   }
   if (offer.action === 'none') return fail(offer.label);

@@ -1,3 +1,4 @@
+import { drawSawBlade } from './SlimeGear';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import type { GameSimulation } from '../game/GameSimulation';
 import { safeTarget } from '../game/dive/Mutations';
@@ -7,6 +8,30 @@ export function mutationFx(ctx:CanvasRenderingContext2D, sim:GameSimulation):voi
   const {player:p,time:t} = sim;
   if (sim.home || sim.race) return;
   const gear=sim.gear;
+  const {blade,runner,ghost,muteUntil}=sim.chains;
+  if (blade) drawSawBlade(ctx,blade.x,blade.y,16,t*23,'#63ffc8');
+  if (runner) {
+    ctx.save();ctx.translate(runner.x,runner.y-8*Math.abs(Math.sin(runner.age*Math.PI/.16)));
+    ctx.scale(runner.side,1);
+    ctx.strokeStyle='#c2df75';ctx.lineWidth=5;
+    const kick=9*Math.sin(runner.age*Math.PI/.16);
+    ctx.beginPath();ctx.moveTo(-kick,22);ctx.lineTo(0,7);ctx.lineTo(kick,22);ctx.stroke();
+    ctx.fillStyle='#618232';ctx.fillRect(-13,-12,26,24);
+    ctx.fillStyle='#ebff92';ctx.fillRect(1,-6,9,5);ctx.restore();
+  }
+  if (ghost) {
+    ctx.save();ctx.translate(ghost.x,ghost.y);
+    ctx.strokeStyle='#d5bcff';ctx.fillStyle='#cca6ff70';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,ghost.age<0?22:9,0,Math.PI*2);ctx.fill();ctx.stroke();
+    if(ghost.age<0){ctx.rotate(Math.atan2(ghost.vy,ghost.vx));ctx.fillRect(13,-4,25,8)}
+    ctx.restore();
+  }
+  if (p.mitosisTimer>0 && t<muteUntil) {
+    ctx.save();ctx.translate(p.cloneX+18,p.cloneY-28);ctx.rotate(-.18);
+    ctx.fillStyle='#feeac2';ctx.fillRect(0,-29,26,34);
+    ctx.fillStyle='#6d3027';for(let i=0;i<4;i++)ctx.fillRect(4,-23+5*i,i%2?17:12,2);
+    ctx.fillStyle='#de4f3a';ctx.fillRect(13,-6,9,7);ctx.restore();
+  }
   if (sim.stats.fit.barrel==='mod_hic' || slimeware.equipped.weapon==='wpn_coffin') {
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.aimAngle);
     for(let i=0;i<4;i++) {
