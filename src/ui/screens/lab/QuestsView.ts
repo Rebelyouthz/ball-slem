@@ -1,3 +1,4 @@
+import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { isJob, jobs, schedule } from '../../../game/home/Festival';
 import { TRICKS } from '../../../game/Tricks';
 import { bookedScene, bookScene, scenes, isScene } from '../../../rpg/Scenes';
@@ -56,7 +57,7 @@ export class QuestsView extends LabView {
           <div class="cards3">${
             saveStore
               .getActiveContracts()
-              .map((c) => `<article class="quest plate">${art('contract')}<div><h4>${c.title}</h4><p>${c.desc}</p>${loot(c.rewardGold, c.rewardShards, c.grantsBlueprint)}</div></article>`)
+              .map((c) => `<article class="quest plate">${art('contract')}<div><h4>${c.title}</h4><p>${c.desc}</p>${loot(c.rewardGold, c.rewardShards, c.grantsBlueprint && slimeware.canDiscoverBlueprint())}</div></article>`)
               .join('') || `<p class="note">${tr`Alla kontrakt är uppfyllda.`}</p>`
           }</div>
         </section>
@@ -91,7 +92,7 @@ export class QuestsView extends LabView {
         ${
           ready
             ? `<button type="button" class="btn btn--gold btn--wide" data-act="claim" data-arg="${q.id}" data-nav="quest-${q.id}"><span>${tr`Öppna kistan`}</span></button>`
-            : `<div class="quest__prog">${meter(value / q.target)}<b class="num">${num(value)}/${num(q.target)}</b></div>${loot(q.rewardGold, q.rewardShards, q.grantsBlueprint)}`
+            : `<div class="quest__prog">${meter(value / q.target)}<b class="num">${num(value)}/${num(q.target)}</b></div>${loot(q.rewardGold, q.rewardShards, q.grantsBlueprint && slimeware.canDiscoverBlueprint())}`
         }
       </div></article>`;
   }

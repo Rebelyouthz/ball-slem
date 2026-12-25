@@ -166,3 +166,7 @@ A 40-second portrait cut with nine characters, word highlighting and the game's 
 ## The daily board and Splice's waiting room
 
 Three additional goals rotate in when eligible. Floor is lava requires a 150 m best and three different heads in one flight. Second-hand body needs the Parasite hijacker equipped. Break out and connect to a rope before landing. Visiting hours unlocks after a run and a completed clinic. Talk to Splice by the patient with ticket 01. Removing the implant replaces an unfinished goal without spending the free swap. Completed jobs and earned badges stay earned.
+
+## Your next dive
+
+The regular pause and results screens show the next permanent depth reward and its distance from the saved best. Expand it for a daily objective, story lead and newly unlocked chest. Random blueprint icons disappear from previews once the pool is empty. The stunt-exclusive schematic stays exclusive. Beyond the last chest the tracker follows the remaining depth cosmetics.

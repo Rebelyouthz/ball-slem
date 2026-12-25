@@ -1,5 +1,14 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Nästa djupbelöning": "Next depth reward",
+  "{0} m från ditt rekord": "{0} m beyond your best",
+  "Nästa steg hemma": "Next story goal",
+  "Frivilligt i dag": "Optional today",
+  "Alla dagens mål är klara": "All daily goals complete",
+  "Öppna i Belöningar": "Open in Rewards",
+  "Upphittade ritningar är kompletta": "All random blueprints collected",
+  "Djupbelöningar hämtade": "Depth track complete",
+  "Nytt i Belöningar": "Chest unlocked",
   "Golvet är upptaget": "Floor is lava",
   "Begagnad kropp": "Second-hand body",
   "Besökstider": "Visiting hours",

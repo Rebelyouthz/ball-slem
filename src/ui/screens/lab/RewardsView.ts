@@ -1,3 +1,4 @@
+import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { weeklyPurchases } from '../../LabEconomy';
 import type { LootLine } from '../../../core/EventBus';
 import { tr } from '../../../i18n';
@@ -92,7 +93,7 @@ export class RewardsView extends LabView {
             const done = claimedDays.includes(d.day);
             const ready = storyRewards.canClaimLoginDay(d.day);
             return `<li><button type="button" class="day${done ? ' is-done' : ''}${ready ? ' is-ready' : ''}" style="--accent:${CHEST_COLOR[d.chestTier]}" data-act="login" data-arg="${d.day}" data-nav="day-${d.day}"${ready ? '' : ' aria-disabled="true"'}>
-              <small>${tr`Dag ${d.day}`}</small><span class="day__art">${chestArt(d.chestTier, done)}${this.lookOn(d.looks, done)}</span><b>${done ? tr`Hämtad` : d.title}</b>${loot(d.gold, d.shards, d.grantsBlueprint)}</button></li>`;
+              <small>${tr`Dag ${d.day}`}</small><span class="day__art">${chestArt(d.chestTier, done)}${this.lookOn(d.looks, done)}</span><b>${done ? tr`Hämtad` : d.title}</b>${loot(d.gold, d.shards, d.grantsBlueprint && slimeware.canDiscoverBlueprint())}</button></li>`;
           }).join('')}</ol>
         </section>
         <section>
@@ -102,7 +103,7 @@ export class RewardsView extends LabView {
             const ready = storyRewards.canClaimMilestone(m.id);
             const from = i ? MILESTONE_CHEST_NODES[i - 1].depthReq : 0;
             return `<li style="--v:${Math.max(0, Math.min(1, (best - from) / (m.depthReq - from)))}"><button type="button" class="day${done ? ' is-done' : ''}${ready ? ' is-ready' : ''}" style="--accent:${CHEST_COLOR[m.chestTier]}" data-act="milestone" data-arg="${m.id}" data-nav="ms-${m.id}"${ready ? '' : ' aria-disabled="true"'}>
-              <span class="day__art">${chestArt(m.chestTier, done)}${this.lookOn(m.looks, done)}</span><b class="num">${m.title}</b>${loot(m.gold, m.shards, m.grantsBlueprint)}</button></li>`;
+              <span class="day__art">${chestArt(m.chestTier, done)}${this.lookOn(m.looks, done)}</span><b class="num">${m.title}</b>${loot(m.gold, m.shards, m.grantsBlueprint && slimeware.canDiscoverBlueprint())}</button></li>`;
           }).join('')}</ol>
         </section>
         <section class="plate trophies-line">

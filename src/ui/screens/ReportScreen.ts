@@ -1,13 +1,16 @@
+import { nextReward } from '../../rpg/NextReward';
+import { MILESTONE_CHEST_NODES } from '../../rpg/catalog/Chests';
+import { CHEST_COLOR } from '../Claims';
 import { slimeware } from '../../slimeware/SlimewareSystem';
-import { depthPrizes, profile } from '../../rpg/Profile';
+import { depthPrizes, goals, profile } from '../../rpg/Profile';
 import { growthNeed, timesGrown } from '../../rpg/Growth';
 import { finish } from '../../race/Online';
 import { raceMessage } from './Hunt';
 import { sfx } from '../../audio/AudioEngine';
 import { Target, targetsBelow } from '../../game/dive/Targets';
 import { tr } from '../../i18n';
-import { BUILDINGS } from '../../rpg/Settlement';
-import { talkWaiting } from '../../rpg/Story';
+import { BUILDINGS, buildingDef } from '../../rpg/Settlement';
+import { storyHouse, storyStep, talkWaiting } from '../../rpg/Story';
 import { buildingOffer } from '../LabEconomy';
 import { artUrl } from '../../assets/artFiles';
 import { TARGET_ART } from '../Hud';
@@ -15,8 +18,8 @@ import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
-import { art } from '../Art';
-import { hints, num } from '../html';
+import { art, chestArt } from '../Art';
+import { hints, num, loot, meter } from '../html';
 import { icon } from '../Icons';
 import { bossPortrait, enemyPortrait, vexPortrait } from '../Portraits';
 import { Screen, UiHost } from '../Screen';
@@ -128,6 +131,7 @@ export class ReportScreen extends Screen {
           ${kind==='pause' && !sim.isDailyRun && depth-sim.startDepth < growthNeed()? `<span>${tr`Nästa tankval vid ${Math.ceil(sim.startDepth+growthNeed())} m`}</span>`:''}
         </div>
         ${this.map(depth, record)}
+        ${sim.isDailyRun ? '' : this.ahead()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
         ${loadoutStrip()}
         <footer class="report__foot">${this.buttons()}</footer>
@@ -136,6 +140,41 @@ export class ReportScreen extends Screen {
 
     this.counters = [...this.el.querySelectorAll<HTMLElement>('[data-count]')].map((el) => ({ el, to: Number(el.dataset.count), from: -1 }));
     if (this.countT < 1) this.count(0);
+  }
+
+  private ahead(): string {
+    const prize = nextReward();
+    const chest = prize?.chest;
+    const before = this.host.sim.prevBestDepthAtRunStart;
+    const reached = MILESTONE_CHEST_NODES.filter(m => m.depthReq > before && storyRewards.canClaimMilestone(m.id)).at(-1);
+    const goal = goals().filter(g => !g.done).sort((a,b) => b.count/b.target - a.count/a.target)[0];
+    const house = storyHouse();
+    const step = storyStep();
+    const next = talkWaiting() ? tr`Någon hemma i Randen vill prata med dig.`
+      : house ? tr`Bygg ${buildingDef(house).name}` : step?.goal;
+    const kinds = { wood: tr`Träkista`, gold: tr`Guldkista`, cyber: tr`Cyberkista`, mythic: tr`Mytisk kista` };
+    const title = chest ? kinds[chest.chestTier] : prize?.appearance ?? tr`Djupbelöningar hämtade`;
+    const extra = chest && [
+      prize?.blueprint ? tr`Ritning` : chest.grantsBlueprint ? tr`Upphittade ritningar är kompletta` : '',
+      prize?.appearance,
+    ].filter(Boolean).join(' · ');
+    return `<details class="ahead" style="--prize:${chest ? CHEST_COLOR[chest.chestTier] : '#65f3bd'}">
+      <summary data-nav="next-reward">
+        ${chest ? chestArt(chest.chestTier) : art('medal_gold')}
+        <span class="ahead__label"><b>${prize ? num(prize.at)+' m · ' : ''}${title}</b>
+          ${prize ? `<small>${tr`${num(prize.left)} m från ditt rekord`}</small>` : ''}
+          ${extra ? `<small class="ahead__extra">${extra}</small>` : ''}
+        </span>
+        ${chest ? loot(chest.gold, chest.shards, prize?.blueprint) : ''}
+        ${icon('down')}
+      </summary>
+      <div class="ahead__more">
+        ${prize ? `<p>${tr`Nästa djupbelöning`} · ${num(saveStore.data.bestDepth)} / ${num(prize.at)} m</p>${meter(prize.progress)}` : ''}
+        ${reached ? `<p><b>${tr`Nytt i Belöningar`}</b> · ${reached.title} · ${tr`Öppna i Belöningar`}</p>` : ''}
+        ${goal ? `<p><b>${tr`Frivilligt i dag`}</b> · ${goal.hint ?? goal.name} · ${goal.count}/${goal.target}</p>` : `<p>${tr`Alla dagens mål är klara`}</p>`}
+        ${next ? `<p><b>${tr`Nästa steg hemma`}</b> · ${next}</p>` : ''}
+      </div>
+    </details>`;
   }
 
   /** The shaft lying down: how far this dive went, and what waits just below. */
