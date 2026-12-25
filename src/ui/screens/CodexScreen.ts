@@ -1,3 +1,4 @@
+import { cardBook, useBook } from '../CardBook';
 import { buildTracker, changeBuild } from '../BuildTracker';
 import { albumFull, photos, setPhotoTarget } from '../../rpg/EyeAlbum';
 import { pinCollection } from '../RushPin';
@@ -184,6 +185,7 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
+        ${cardBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
@@ -219,7 +221,7 @@ export class CodexScreen extends Screen {
         ${tankBook()}
         ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
-        ${buildTracker(last?.cards ?? [])}
+        <div class="archive-build">${buildTracker(last?.cards ?? [])}</div>
       </div>
       <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> ${tr`troféer hittade`}</p>
         ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : tr`alla ${waiting}`}`}</span></button>` : ''}</header>
@@ -349,8 +351,18 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act.startsWith('book-')) {
+      useBook(this.el, act, arg);
+      this.host.nav.refresh();
+      sfx.playUiMove();
+      return;
+    }
     if (act === 'build-pin' || act === 'build-clear') {
+      const book = this.el.querySelector<HTMLDetailsElement>('.card-book')!;
+      const expanded = book.open;
       changeBuild(this.el, act, saveStore.data.recentDive?.cards ?? []);
+      book.outerHTML = cardBook();
+      this.el.querySelector<HTMLDetailsElement>('.card-book')!.open = expanded;
       this.host.nav.enter(this.el, act === 'build-pin' ? 'build-clear' : 'build-pin');
       sfx.playUiMove();
       return;

@@ -170,3 +170,9 @@ These permanent effects apply to regular dives. Each has ten ranks and a new ill
 ### Track a build
 
 Choose **Track this build** while paused or in the dive report. You can also track your last regular dive under **The Archive → Trophies**. A gold star marks matching cards during level-ups. The counter starts again in each dive and also works after resuming at an outpost. Tracking changes neither the odds nor the grade of a draw. It stays off in daily dives and Depth Rush.
+
+### Mutation book
+
+Open **The Archive → Trophies → Mutation book** to browse the 48 cards. A check mark means you have chosen that card. Pick a grade to preview its effects without changing your character. **Track card path** stars the selected card and its prerequisites during regular dives. Each complete branch gives one permanent profile point.
+
+The book remembers the highest grade you actually pick in regular dives. Older saves kept only the last dive’s card IDs, so those cards enter the book at their base grade. Resuming an outpost restores any saved higher grades.

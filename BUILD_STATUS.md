@@ -318,3 +318,7 @@ Wall Spring, Bridge Toll, Emergency Jam and Backfeed bring the tank to 27 perman
 ## Build goals
 
 A regular dive's mutation list can be saved as a goal from the report or the Archive. Tracking follows card IDs across languages, includes prerequisite cards, skips obsolete IDs and survives reloads. The level-up screen shows count and stars, with a short message on the last pick. Tested in portrait down to 320 × 568, landscape and a 1280 × 720 layout. The controller and touch inputs are unchanged.
+
+## Mutation book
+
+Four branch tabs cover all 48 mutations. The book displays artwork, base and best grades, stat previews and prerequisite order. A path can replace the tracked build and can be cleared. Each completed branch contributes one profile point. Verified regular versus daily picks, old saves, every refinable card, profile points and the five-step Supernova path. Tested the book at 320 × 568, 393 × 852, 852 × 393 and 1280 × 720.

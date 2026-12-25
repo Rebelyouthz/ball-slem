@@ -1,5 +1,14 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Kortboken": "Mutation book",
+  "Följ kortvägen": "Track card path",
+  "Byt till kortvägen": "Replace goal with path",
+  "Välj kort i vanliga dyk. En hel gren ger en profilmerit.": "Pick cards in regular dives. Each complete branch earns one profile point.",
+  "Högsta valda grad": "Best pick",
+  "Inte valt än": "Not picked yet",
+  "Välj i ordning": "Pick in order",
+  "Öppet från början": "Available from the start",
+  "Förhandsvisa grad": "Preview grade",
   "Kortmål": "Build goal",
   "Kortmålet klart": "Build complete",
   "Byt till dessa kort": "Track these instead",

@@ -1,3 +1,5 @@
+import { saveStore } from '../../rpg/SaveStore';
+import { recordCard } from '../../rpg/CardAlbum';
 import { AFTER_LIFT } from './Gripen';
 import { sfx } from '../../audio/AudioEngine';
 import { BRIDGE_LINE, H, W, zoneAt, ZONES } from '../../core/Constants';
@@ -219,6 +221,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
     sim.mutations.pressure = snap.mutations.pressure?.slice(0, 3) ?? [];
   }
   if (snap.heart && rpg.hasSkill('v6')) rpg.heart = { ...snap.heart };
+  for (const id of rpg.unlockedSkills) recordCard(saveStore.data.cardAlbum ??= {}, id, rpg.variant(id));
   rpg.relics = [...snap.relics];
   Object.assign(slimeware.equipped, snap.equippedSlimeware);
   Object.values(snap.equippedSlimeware).forEach((id) => slimeware.unlocked.add(id));

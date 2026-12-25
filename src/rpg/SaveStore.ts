@@ -1,3 +1,4 @@
+import { restoreAlbum, type CardAlbum } from './CardAlbum';
 import type { ControllerProfileOverride } from '../input/InputManager';
 import { NAKED_STARTER_EQUIP, NAKED_STARTER_UNLOCKED, STARTER_KNOWN_BLUEPRINTS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
@@ -25,6 +26,7 @@ export interface PersistentSaveData {
   eyeTarget?: import('../game/dive/LooseEye').Snapshot;
   hideHelmet?: boolean;
   buildGoal?: string[];
+  cardAlbum?: CardAlbum;
   recentDive?: {level:number; depth:number; cards:string[]};
   bestDepth: number;
   bestHardDepth: number;
@@ -230,6 +232,7 @@ export class SaveManager {
         this.data = {
           ...this.data,
           ...parsed,
+          cardAlbum: restoreAlbum(parsed.cardAlbum, parsed.recentDive?.cards),
           story: { ...newStory(), ...(parsed.story || {}) },
           growth: { ...newGrowth(), ...(parsed.growth || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },

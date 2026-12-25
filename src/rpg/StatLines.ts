@@ -170,8 +170,7 @@ const SKILL_LINES: Record<string, StatLine[]> = {
   v5: [up('+1 extraliv'), up(tr`+45 % stompskada, dubbelt mot bossar`)],
 };
 
-export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
-  const boost=rpg.variant(node.id);
+export function getSkillStatLines(node: SkillNodeDef, boost = rpg.variant(node.id)): StatLine[] {
   if (node.id === 'k12') return [up(tr`Linan drar in byte inom ${tentacleRange(boost)} px`)];
   if (node.id === 'e12') return [up(tr`Perfekt stamp ger en extra våg`), fact(tr`${quakePct(boost)} % stampskada inom ${quakeRadius} px`)];
   if (node.id === 'b12') return [up(tr`Tre olika trick laddar nästa skott`), fact(tr`+${pressurePct(boost)} % vapenskada`)];
@@ -192,8 +191,8 @@ export function getSkillStatLines(node: SkillNodeDef): StatLine[] {
   if (boost && node.id==='k1') return [SKILL_LINES.k1[0],up(tr`+${30+4*boost} % snabbare start och stopp`)];
   if (boost && node.id==='e1') return [...SKILL_LINES.e1,up(tr`+${120*boost} ms combotid`)];
   if (boost && node.id==='b1') return [SKILL_LINES.b1[0],up('+'+(30+4*boost)+' max plasma')];
-  if (node.id === 'v6' && rpg.heart.grade) {
-    const g = rpg.heart.grade;
+  if (node.id === 'v6' && boost) {
+    const g = boost;
     const text = [up(tr`+${heartHp(g)} max HP direkt`)];
     if (g === 2) text.push(up(tr`+2 HP på första rena långfallet per zon`));
     if (g === 3) text.push(up(tr`+2 HP på två rena långfall per zon`));

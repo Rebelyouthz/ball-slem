@@ -1,3 +1,4 @@
+import { recordCard } from './CardAlbum';
 import { cardFloor, hazardPct, magnetBonus, canRefine, freshCards, refinable, rollGrade } from './Variants';
 export const heartHp = (grade: number) => grade >= 4 ? 16 : grade ? 14 : 12;
 import { SeededRNG } from '../core/SeededRNG';
@@ -209,6 +210,9 @@ export class RPGState {
   takeSkill(card: SkillNodeDef): void {
     if (!this.pendingSkillChoices.includes(card) || this.hasSkill(card.id)) return;
     this.unlockedSkills.add(card.id);
+    if (!this.dailyCards && recordCard(saveStore.data.cardAlbum ??= {}, card.id, this.variant(card.id))) {
+      saveStore.saveSoon();
+    }
     this.pendingSkillChoices = [];
     if (card.id === 'v1') {
       this.maxHp += HP.membrane;
