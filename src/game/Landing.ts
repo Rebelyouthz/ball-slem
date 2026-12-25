@@ -180,3 +180,12 @@ export class LandingHands implements Hands {
     return this.down < Infinity;
   }
 }
+
+export const GUIDED_SPEED = 0.34;
+export const SLOW_AT = 0.85;
+export const DOWN_CALL = 0.105;
+
+/** Translate input ages to offsets from floor contact, including the late grace period. */
+export function contactHands(hands: Hands, since: number): Hands {
+  return { up: hands.up - since, down: hands.down - since, both: hands.both - since, button: hands.button - since };
+}

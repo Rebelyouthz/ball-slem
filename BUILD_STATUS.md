@@ -108,3 +108,7 @@ Dr Kaelen calls “Up!” as the landing window opens, then “Down!” just bef
 ## Voices from the Rim
 
 The introduction and the first two rescues have 21 recorded lines across seven scenes, with English and Swedish audio. Tap the speaker to repeat a line. Subtitles work even when audio is unavailable. Reduced motion disables word highlighting. The Archive → Memories lets you replay unlocked conversations without changing your save or receiving rewards twice.
+
+## Landing practice
+
+In Settings, choose Practise. Drag the green stick, move the left stick or use W and S. Try slow motion first, then full speed. Results show the grade, the timing of the catch in simulation milliseconds and a clean streak for the selected speed. The drill uses a fixed ledge, base timing and the regular landing judge. It does not award XP, affect records or use tutorial attempts. Leaving cancels any pending spoken feedback.

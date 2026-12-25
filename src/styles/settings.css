@@ -213,3 +213,104 @@
     min-height: 44px;
   }
 }
+
+/* Landing practice */
+.drop-streak {margin-left:auto;color:var(--slime);font-weight:750;font-size:1rem}
+.drop-room {
+  --fall:0;
+  --tint:var(--slime);
+  width:min(100%,72rem);
+  margin-inline:auto;
+  display:grid;
+  grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+  gap:clamp(.65rem,2vw,2rem);
+  min-height:0;
+}
+.drop-field {
+  position:relative; isolation:isolate;overflow:hidden;
+  border:1px solid #47747e;border-radius:1rem;
+  background:linear-gradient(180deg,#06172970,#102f4140 65%,#051322b0),var(--mine) center / cover;
+  box-shadow:inset 0 0 4rem #010913;
+}
+.drop-lane {position:absolute;inset:min(8rem,28%) 0 12%}
+.drop-lane::before {
+  content:"";position:absolute;inset:0 50% 0 auto;
+  border-right:2px dashed #c3fff58a;
+}
+.drop-line {
+  position:absolute;top:10%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  padding:.42rem .85rem;background:#05121ef0;color:var(--tint);
+  border-radius:1rem;font-weight:bold;display:none;
+}
+.drop-room:is([data-phase=miss],[data-phase=success]) .drop-line {display:block}
+.drop-face {
+  position:absolute;left:50%;top:calc(var(--fall)*100%);
+  height:min(9rem,47%);transform:translate(-50%,-85%);
+  transform-origin:50% 85%;z-index:1;pointer-events:none;
+  filter:drop-shadow(0 0 10px #52fff799);
+}
+.in-flight .drop-face {transform:translate(-50%,-85%) scale(.91,1.09)}
+.drop-shadow, .drop-ripple {
+  position:absolute;bottom:-.5rem;left:50%;width:7rem;height:1.2rem;
+  transform:translateX(-50%) scale(calc(.43 + var(--fall)*.57));
+  border-radius:50%;background:#000a;box-shadow:0 0 1.1rem var(--tint);z-index:0;
+  border:2px solid var(--tint);
+}
+.drop-floor {
+  position:absolute;left:7%;width:86%;top:88%;height:13%;z-index:-1;
+  background:var(--ledge) center top / 100% 100% no-repeat;
+}
+.drop-ripple {opacity:0}
+.drop-room[data-phase=down] {--tint:#ffd263}
+.drop-room[data-phase=miss] {--tint:#ff9990}
+.drop-console {
+  min-height:0;display:grid;align-items:center;justify-items:center;
+  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  gap:.6rem; padding-block:.5rem;
+}
+.drop-console .choice {justify-self:stretch}
+.drop-console .choice button {flex:1}
+.drop-room.in-flight .choice {opacity:.55}
+.drop-info {text-align:center;min-height:6rem;display:grid;align-content:center;gap:.45rem}
+.drop-info b {font:900 2.2rem/1.1 var(--font-display); color:var(--tint);text-transform:uppercase}
+.drop-info p {line-height:1.25;text-wrap:balance;font-size:1.12rem;max-width:28rem}
+.drop-console small {font-size:1rem;color:#c0d0da;text-align:center}
+.drop-pad {
+  touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;position:relative;
+  height:min(100%,19rem);width:min(80%,12rem);font:800 2.1rem/1 var(--font-display);
+  color:#90cabf;border-radius:2rem;
+  background:linear-gradient(90deg,transparent 46%,#101b2370 46% 54%,transparent 54%),linear-gradient(180deg,#1c3e41,#0f202c 50%,#1c3e41);
+  border:1px solid #417279;box-shadow:inset 0 0 1rem #020810aa;
+}
+.drop-pad i {
+  position:absolute;top:calc(50% + var(--tilt,0)*32%);left:50%;transform:translate(-50%,-50%);
+  height:min(5.2rem,37%);aspect-ratio:1;border-radius:50%;
+  box-shadow:0 .2rem .55rem #010408,inset 0 0 .4rem #ffffffb0;
+  background:radial-gradient(circle at 34% 23%,#ebfff6 1%,#66f8c7 15%,#0eba87 50%,#055449 78%);
+}
+.drop-pad span {height:29%;display:flex;align-items:center;pointer-events:none}
+[data-phase=up] .drop-pad span:first-child,[data-phase=down] .drop-pad span:last-child {
+  color:var(--tint);text-shadow:0 0 .8rem currentColor;transform:scale(1.3)
+}
+.drop-console .btn {width:100%}
+@media (orientation:portrait) {
+  .drop-room {grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.2fr)}
+  .drop-console {gap:.4rem;padding:0}
+  .drop-streak {font-size:.87rem}
+}
+@media (max-height:520px), (orientation:portrait) and (max-height:750px) {
+  .drop-info {min-height:4rem;gap:.12rem}
+  .drop-info b {font-size:1.64rem}
+  .drop-info p {font-size:1rem}
+  .drop-console {gap:.22rem;padding:0}
+  .drop-pad {width:52%}
+  .drop-pad span {font-size:1.4rem}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .drop-room:is([data-phase=miss],[data-phase=success]) .drop-ripple {animation:drop-spray .5s ease-out}
+}
+@keyframes drop-spray {
+  0% {opacity:1;transform:translateX(-50%) scale(.5)}
+  100% {opacity:0;transform:translateX(-50%) scale(2.4)}
+}

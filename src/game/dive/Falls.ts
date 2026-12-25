@@ -1,6 +1,6 @@
 import { bus } from '../../core/EventBus';
-import { feedback, type Tip } from '../../audio/Lines';
-import { leadTime } from '../Landing';
+import { feedback, landingTip, landingName } from '../../audio/Lines';
+import { leadTime, GUIDED_SPEED, DOWN_CALL, SLOW_AT, contactHands } from '../Landing';
 import { post } from './Letters';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { landHeart } from './Combinations';
@@ -17,7 +17,7 @@ import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { throwUp } from './HeadBounce';
 import { FALL_SPEED, fallTime } from '../Gravity';
-import { crashShare, DROP, dropDanger, heightOf, judgeLanding, LATE, rankOf, type LandingGrade, type Verdict } from '../Landing';
+import { crashShare, DROP, dropDanger, heightOf, judgeLanding, LATE, rankOf, type Verdict } from '../Landing';
 import { STANCE_OF, STANCES, type StanceId } from '../../rendering/vex/Stances';
 import { saveStore } from '../../rpg/SaveStore';
 import { damagePlayer } from './Damage';
@@ -99,7 +99,7 @@ function callLanding(sim:GameSimulation):void {
     sim.fallCue='up';
     if(hands.up>lead)void sfx.speak('up');
   }
-  if(sim.fallCue!=='down' && hands.up<=lead && ahead.left<=.105 && ahead.left>.034){
+  if(sim.fallCue!=='down' && hands.up<=lead && ahead.left<=DOWN_CALL && ahead.left>.034){
     sim.fallCue='down';
     void sfx.speak('down');
   }
@@ -108,8 +108,8 @@ function callLanding(sim:GameSimulation):void {
 /** The first long falls go slower near the ground, for Vex too, so there is time to see what to do. */
 export function lessonPace(sim: GameSimulation, dt: number): number {
   const guided=guidedFall(sim);
-  const wants = sim.ahead.height > 1 && sim.ahead.left < 0.85 && (guided || (saveStore.data.landed < 3 && saveStore.data.settings.tutorialEnabled));
-  const slow=guided ? .34 : .5;
+  const wants = sim.ahead.height > 1 && sim.ahead.left < SLOW_AT && (guided || (saveStore.data.landed < 3 && saveStore.data.settings.tutorialEnabled));
+  const slow=guided ? GUIDED_SPEED : .5;
   sim.lesson += ((wants || (sim.player.judge > 0 && sim.lesson < 0.8) ? slow : 1) - sim.lesson) * Math.min(1, dt * 14);
   return sim.lesson > 0.99 ? 1 : sim.lesson;
 }
@@ -188,7 +188,7 @@ export function awaitLanding(sim: GameSimulation, dt: number, stats: Stats): voi
   if (p.judge > 0 && !hands.done) return;
   const since = LATE - Math.max(0, p.judge);
   p.judge = 0;
-  const seen = { up: hands.up - since, down: hands.down - since, both: hands.both - since, button: hands.button - since };
+  const seen = contactHands(hands, since);
   hands.clear();
   const height = heightOf(p.judged, stats.perks.fallReach);
   const verdict = judgeLanding(seen, height, stats.landWindow);
@@ -208,7 +208,7 @@ export function awaitLanding(sim: GameSimulation, dt: number, stats: Stats): voi
     const take=(d.guidedFalls??0)+1;
     d.guidedFalls=take;
     saveStore.save();
-    const tip:Tip=verdict.slip==='none'?'fine':verdict.slip==='button'?'jump':verdict.slip==='uncaught'?'miss':verdict.slip==='untried'?'guide':verdict.slip;
+    const tip = landingTip(verdict.slip);
     bus.emit('comms:show',{speaker:'Dr Kaelen · '+take+'/3',avatar:'KA',text:feedback[tip],dur:3.6,tip});
   }
 }
@@ -286,18 +286,6 @@ const PRIZES: Record<'good' | 'great' | 'perfect' | 'amazing', Prize> = {
   perfect: { color: '#ffbe3b', plasma: 28, fever: 18, score: 26, freeze: 0.085, slow: 0.22, kick: 13, zoom: 1.07, ring: 156, sparks: 22, combo: 1, heal: HP.landing, speed: 1.35, size: 23 },
   amazing: { color: '#ff7ad9', plasma: 45, fever: 28, score: 42, freeze: 0.13, slow: 0.4, kick: 17, zoom: 1.11, ring: 196, sparks: 34, combo: 2, heal: HP.landing * 2, speed: 1.5, size: 27 },
 };
-
-export const landingName = (g: LandingGrade): string =>
-  ({
-    dead: tr`Falldöd`,
-    awful: tr`Kraschlandning`,
-    bad: tr`Dålig landning`,
-    okay: tr`Okej landning`,
-    good: tr`Bra landning`,
-    great: tr`Riktigt bra landning`,
-    perfect: tr`Perfekt landning`,
-    amazing: tr`Magisk landning`,
-  })[g];
 
 /** What to do better next time. */
 function advice(v: Verdict): string {

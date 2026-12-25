@@ -168,7 +168,7 @@ export class UIController implements UiHost {
     bus.on('comms:show', (p) => {
       if(p.tip && (this.hud.onAir || this.isScreenOpen()))return;
       this.hud.comms(p);
-      if(p.tip){void sfx.speak(p.tip);return;}
+      if(p.tip){sfx.landingFeedback(p.tip);return;}
       sfx.playVoiceComms(p.tone ?? 'kaelen');
     });
     bus.on('boss:spawn', (p) => this.hud.showBoss(p, this.sim.activeBoss?.tier ?? 0));
@@ -765,6 +765,11 @@ export class UIController implements UiHost {
   }
 
   private navigate(screen: Screen): void {
+    // Movement belongs to the practice drop until contact. Back still exits immediately.
+    if (screen === this.settings && this.settings.onDrop) {
+      if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
+      return;
+    }
     for (const dir of ['up', 'down', 'left', 'right'] as const) {
       const action = `menu${dir[0].toUpperCase()}${dir.slice(1)}` as 'menuUp' | 'menuDown' | 'menuLeft' | 'menuRight';
       if (!input.consumePress(action)) continue;

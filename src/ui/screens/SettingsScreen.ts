@@ -1,3 +1,4 @@
+import { LandingPractice } from './LandingPractice';
 import { sfx } from '../../audio/AudioEngine';
 import { lang, tr } from '../../i18n';
 import { chooseLang, type Lang } from '../../i18n/choice';
@@ -52,6 +53,18 @@ const CONTROLS: readonly [string, string][] = [
 
 export class SettingsScreen extends Screen {
   readonly opaque = true;
+  private practice?: LandingPractice;
+
+  get onDrop() { return !!this.practice?.falling; }
+
+  update(dt: number): void {
+    this.practice?.update(dt);
+  }
+
+  leave(): void {
+    if (this.practice) sfx.stopLine();
+    this.practice = undefined;
+  }
 
   constructor(host: UiHost, private close: () => void) {
     super(host, 'settings-screen');
@@ -72,6 +85,7 @@ export class SettingsScreen extends Screen {
   }
 
   paint(): void {
+    if (this.practice) return;
     const s = saveStore.data.settings;
     const toggle = (act: string, label: string, on: boolean, note = '') =>
       `<div class="set-row"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-act="${act}" data-nav="${act}"><i></i></button></div>`;
@@ -98,6 +112,7 @@ export class SettingsScreen extends Screen {
             ${slider('musicVolume', tr`Musik`)}
             ${slider('effectsVolume', tr`Effekter`)}
             ${slider('voiceVolume', tr`Vex och röster`)}
+            <div class="set-row"><div><b>${tr`Landningsträning`}</b><span>${tr`Öva långfall utan att förlora liv.`}</span></div><button type="button" class="btn btn--go" data-act="practice" data-nav="practice">${tr`Till träningen`}</button></div>
             ${toggle('narration',tr`Talade repliker och tips`,s.narration!==false,tr`Texten syns även utan tal.`)}
           </section>
           <section class="plate">
@@ -146,6 +161,16 @@ export class SettingsScreen extends Screen {
     switch (act) {
       case 'back':
         this.back();
+        return;
+      case 'practice':
+        this.practice = new LandingPractice(this.el);
+        this.host.nav.enter(this.el, 'drop');
+        return;
+      case 'drop':
+        this.practice?.start();
+        return;
+      case 'pace':
+        this.practice?.setPace(arg === 'slow');
         return;
       case 'narration':
         s.narration=s.narration===false;
@@ -213,6 +238,12 @@ export class SettingsScreen extends Screen {
   }
 
   back(): void {
+    if (this.practice) {
+      this.leave();
+      this.paint();
+      this.host.nav.enter(this.el, 'practice');
+      return;
+    }
     this.close();
   }
 }

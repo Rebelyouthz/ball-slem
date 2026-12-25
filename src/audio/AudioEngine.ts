@@ -1,4 +1,4 @@
-import type { VoiceLine } from './Lines';
+import type { Tip, VoiceLine } from './Lines';
 import { lang } from '../i18n';
 const lineRoot='lines/'+lang+'/';
 import { W } from '../core/Constants';
@@ -90,6 +90,20 @@ export class AudioEngine {
 
   warmLine(name:VoiceLine) {
     if(this.ctx && this.narration && !this.muted)void this.lineClip(name);
+  }
+
+  /** Even at full speed, let the last syllable of the direction finish before the verdict. */
+  landingFeedback(tip: Tip) {
+    const active = this.speech;
+    if (active?.name !== 'down' && active?.name !== 'up') {
+      void this.speak(tip);
+      return;
+    }
+    const token = this.request;
+    this.warmLine(tip);
+    active.source.addEventListener('ended', () => {
+      if (token === this.request) void this.speak(tip);
+    }, { once: true });
   }
 
   async speak(name:VoiceLine):Promise<boolean> {
