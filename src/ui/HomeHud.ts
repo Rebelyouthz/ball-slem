@@ -1,3 +1,4 @@
+import { paidPercent } from '../game/home/Construction';
 import type { GameSimulation } from '../game/GameSimulation';
 import { signUp } from '../game/home/Guide';
 import type { Spot } from '../game/home/Home';
@@ -71,17 +72,23 @@ export class HomeHud {
     this.goal();
 
     const { near } = h;
+    if (near?.kind === 'house' && h.built?.id === near.id && h.built.t < h.built.duration) return this.deed.hide();
     // Whoever is talking has a bubble over the head already.
     if (!near || (near.kind === 'person' && h.say?.who === near.who)) return this.deed.hide();
     const d = deedAt(near, near.kind === 'person' && near.who === h.caller);
     const price = priceOf(near, d);
     if (price) d.extra = `<span class="deed__cost num${saveStore.data.gold < price ? ' is-poor' : ''}">${icon('coin')}${num(price)}</span>`;
-    this.deed.show(`${near.kind}${near.kind === 'house' ? near.id : near.kind === 'person' ? near.who : ''}`, d, h.left + near.x, h.floor - signUp(near, h.caller));
+    this.deed.show(`${near.kind}${near.kind === 'house' ? near.id : near.kind === 'person' ? near.who : ''}`, d, h.left + near.x, h.floor - signUp(near, h.caller, h.built));
   }
 
   /** One thing to do next, always: somebody to talk to, a house to build, or a door to find. */
   private goal(): void {
-    const { caller } = this.sim.home!;
+    const { caller, built } = this.sim.home!;
+    if (built) {
+      const b = buildingDef(built.id);
+      const amount = paidPercent(built);
+      return this.say(`${b.name} · ${amount} %`, b.stages[built.tier - 1], icon('hammer'));
+    }
     const step = storyStep();
     const house = storyHouse();
     if (growthOffer()) {

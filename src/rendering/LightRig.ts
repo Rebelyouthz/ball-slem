@@ -3,9 +3,8 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { doorX } from '../game/rooms/Door';
 import { HOUSES, PIT } from '../game/home/Layout';
 import { rpg } from '../rpg/Progression';
-import { saveStore } from '../rpg/SaveStore';
 import { BUILDINGS, BuildingId } from '../rpg/Settlement';
-import { houseOpen } from '../rpg/Story';
+import { power } from '../game/home/Construction';
 import { cam } from './Camera2D';
 import { rgbOf } from './GlowSprites';
 import { BOSS_LIGHT } from './world/BossArt';
@@ -137,8 +136,8 @@ export class LightRig {
     if (home) {
       this.push(home.left + PIT.x + PIT.w / 2, home.floor + 30, 70, 340, CLINIC, 1.1);
       for (const o of HOUSES) {
-        const level = houseOpen(o.id) ? saveStore.getBuildingLevel(o.id) : 0;
-        if (level) this.push(home.left + o.x, home.floor - 96, 84, 280 + level * 34, HOUSE_LIGHT[o.id], 0.62 + level * 0.14);
+        const level = power(o.id, home.built);
+        if (level) this.push(home.left + o.x, home.floor - 96, 84, 280 + level * 34, HOUSE_LIGHT[o.id], Math.min(1, level) * (0.62 + level * 0.14));
       }
     } else if (side) {
       this.push(side.saw + 20, (side.floor + side.roof) / 2, 65, 260, RED, 0.9);

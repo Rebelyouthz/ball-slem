@@ -1,7 +1,9 @@
+import { assemble, reflection } from './ConstructionArt';
+import { hasRoof, installed, power, signHeight } from '../../game/home/Construction';
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
+import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
 import { tr } from '../../i18n';
 import { packable, packedNow, packRoom, PACKS } from '../../rpg/Pack';
 import { saveStore } from '../../rpg/SaveStore';
@@ -17,7 +19,7 @@ import type { TunnelArt } from './TunnelArt';
 import { BAKE, drawSign, drawStamp, drawStanding, makeCanvas, rrect, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
-const { sin, cos, min, max, PI, exp, abs } = Math;
+const { sin, min, max, PI, abs } = Math;
 const TAU = PI * 2;
 
 export const HOUSE_ART: Record<BuildingId, WorldPicture> = {
@@ -28,10 +30,6 @@ const BODY: Partial<Record<Speaker, WorldPicture>> = { kaelen: 'nb_kaelen', ripp
 /** Share of the ground's speed the far cavern moves at. */
 const FAR = 0.2;
 const TOWER = 460;
-/** Nobody has lit this house yet. */
-const UNLIT = 'rgba(7,12,17,0.8)';
-const BUILD_TIME = 1.1;
-
 /** Lines of a remark, measured once. */
 interface Bubble {
   text: string;
@@ -53,6 +51,23 @@ export class HomeArt {
   back(ctx: Ctx, sim: GameSimulation, h: Home, time: number, lagX: number): void {
     this.cavern(ctx, h, time, lagX * (1 - FAR));
     this.cliffs(ctx, h);
+    // The walkways are independent of future buildings. Hang them from the cavern.
+    for (const [mid, up, wide] of LEDGES) {
+      const px = h.left + mid;
+      if (px < -wide || px > W + wide) continue;
+      for (let side = -1; side <= 1; side += 2) {
+        const x = px + side * (wide / 2 - 12);
+        const y = h.floor - up;
+        ctx.fillStyle = '#0c141bc4';
+        ctx.fillRect(x - 1.8, -60, 3.6, y + 60);
+        ctx.fillStyle = '#83919466';
+        ctx.fillRect(x - 1.8, -60, 1, y + 60);
+        ctx.fillStyle = '#6f5135';
+        ctx.fillRect(x - 4, y - 10, 8, 11);
+        ctx.fillStyle = '#c99c62';
+        ctx.fillRect(x - 4, y - 9, 8, 2);
+      }
+    }
     this.wires(ctx, h);
     this.tower(ctx, h, time);
     for (const o of HOUSES) if (abs(h.left + o.x - W / 2) < W / 2 + o.size * 0.6) this.house(ctx, h, o, time);
@@ -62,6 +77,12 @@ export class HomeArt {
     this.hole(ctx, h, time);
     if (h.lift) this.lift(ctx, h, h.lift, time);
     this.tunnel.ground(ctx, { floor: h.floor, gone: -h.left, pits: [{ x: h.left + PIT.x, w: PIT.w }] }, 0);
+    for (const o of HOUSES) {
+      const x = h.left + o.x;
+      if (abs(x - W / 2) > W / 2 + o.size * .6 || !hasRoof(o.id, h.built)) continue;
+      const art = worldArt.stamp(HOUSE_ART[o.id], o.size);
+      if (art) reflection(ctx, art, x, h.floor, time, buildingDef(o.id).color, power(o.id, h.built));
+    }
     this.people(ctx, sim, h, time);
   }
 
@@ -206,52 +227,40 @@ export class HomeArt {
     const def = buildingDef(o.id);
     const level = saveStore.getBuildingLevel(o.id);
     const open = houseOpen(o.id);
-    const lit = open && level > 0;
+    const lit = power(o.id, h.built);
     const x = h.left + o.x;
     const y = h.floor + 5;
     const id = HOUSE_ART[o.id];
     drawGlow(ctx, '#000000', x, y, o.size * 0.56, 0.85, 14);
 
     const work = h.built?.id === o.id ? h.built : null;
-    const raising = work && work.t < BUILD_TIME ? work.t / BUILD_TIME : 1;
-    // How much of it stands: all, or as much as has been paid for.
-    const goal = lit ? 1 : open ? saveStore.getBuildingDone(o.id) * 0.9 : 0;
-    const start = work ? min(goal, work.from * 0.9) : 0;
-    const k = raising < 1 ? start + (goal - start) * raising * raising * (3 - 2 * raising) : goal;
-    if (lit) drawGlow(ctx, def.color, x, y - o.size * 0.36, o.size * 0.72, (0.2 + level * 0.05 + 0.05 * flicker(time, o.x)) * raising, o.size * 0.5);
-    if (k < 1) this.standing(ctx, id, o.size, x, y, UNLIT);
-    if (k > 0) {
-      const s = worldArt.stamp(id, o.size);
-      if (s) {
-        // Fresh paint from the ground and up, with a bounce when it is done.
-        const w = s.width / BAKE;
-        const tall = s.height / BAKE;
-        const bounce = raising < 1 || !work ? 1 : 1 + (lit ? 0.07 : 0.03) * exp(-(work.t - BUILD_TIME) * 6) * cos(work.t * 22);
+    const stamp = worldArt.stamp(id, o.size);
+    if (stamp) {
+      const w = stamp.width / BAKE;
+      const tall = stamp.height / BAKE;
+      if (lit) {
+        drawGlow(ctx, def.color, x, y - tall * .36, o.size * .72, (.2 + lit * .05 + .05 * flicker(time, o.x)) * min(lit, 1), tall * .5);
+        // Raking light from the shaft casts the outline towards the outside of town.
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(2 - bounce, bounce);
-        ctx.drawImage(s, 0, s.height * (1 - k), s.width, s.height * k, -w / 2, -tall * k, w, tall * k);
-        if (k < 1) {
-          // As far as the builders have come: a plank across, and a lamp to work by.
-          ctx.fillStyle = '#7a5534';
-          ctx.fillRect(-w * 0.52, -tall * k - 3, w * 1.04, 5);
-          ctx.fillStyle = 'rgba(255,226,170,0.55)';
-          ctx.fillRect(-w * 0.52, -tall * k - 3, w * 1.04, 1.4);
-        }
-        if (raising < 1) {
-          ctx.globalCompositeOperation = 'lighter';
-          drawGlow(ctx, '#ffe9ae', 0, -tall * k, w * 0.62, 0.9, 16);
-        }
+        ctx.transform(1, 0, o.x < PIT.x ? .16 : -.16, .86, 0, 0);
+        ctx.globalAlpha *= .52 * min(lit, 1);
+        ctx.drawImage(worldArt.stamp(id, o.size, '#02070c')!, -w / 2, -tall, w, tall);
         ctx.restore();
-        if (lit) this.extras(ctx, o, level, x, y, w, tall, def.color, time);
       }
+      ctx.save();
+      ctx.translate(x, y);
+      assemble(ctx, o, stamp, id, work, open ? def.color : '#86969d', time);
+      ctx.restore();
+      if (lit) this.extras(ctx, o, level, x, y, w, tall, def.color, time, installed(o.id, 2, work), installed(o.id, 3, work));
     }
+    if (work && work.t < work.duration) return;
 
     // Name and level over the roof, so nobody has to guess what it is.
     const near = h.near?.kind === 'house' && h.near.id === o.id;
-    const sy = y - o.size * 0.9;
+    const sy = y - signHeight(o, h.built);
     const size = UPRIGHT ? 27 : 20;
-    if (!near) drawSign(ctx, def.name, lit ? def.color : '#8da2ab', x, sy, size);
+    if (!near) drawSign(ctx, def.name, open ? def.color : '#8da2ab', x, sy, size);
     if (!open) this.lock(ctx, x, sy + size * 0.95, size * 0.42);
     else for (let i = 0; i < BUILDING_MAX_LEVEL; i++) {
       const px = x + (i - 1) * size * 0.72;
@@ -282,7 +291,7 @@ export class HomeArt {
   }
 
   /** What the second and the third level add: a garland along the front, then pennants in the wind. */
-  private extras(ctx: Ctx, o: House, level: number, x: number, y: number, w: number, tall: number, color: string, time: number): void {
+  private extras(ctx: Ctx, o: House, level: number, x: number, y: number, w: number, tall: number, color: string, time: number, wiring: number, flags: number): void {
     if (o.id === 'forge' || o.id === 'refinery') {
       const from = o.id === 'forge' ? w * 0.26 : -w * 0.1;
       for (let i = 0; i < 4 + level; i++) {
@@ -290,12 +299,23 @@ export class HomeArt {
         drawGlow(ctx, '#5b6872', x + from + sin(k * 5 + i) * 10 + k * 26, y - tall - 6 - k * 130, 16 + k * 40, (1 - k) * 0.34);
       }
     }
-    if (level >= 2) {
+    const mount = o.id === 'mast' ? .43 : o.id === 'forge' ? .59 : o.id === 'refinery' ? .52 : o.id === 'genelab' ? .65 : .94;
+    const cable = tall * (o.id === 'mast' ? .36 : o.id === 'forge' || o.id === 'refinery' ? .45 : .56);
+    if (wiring > 0) {
       const n = 9;
+      ctx.strokeStyle = '#0c141b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const k = wiring * i / 20;
+        ctx.lineTo(x + (k - .5) * w * .82, y - cable + sin(k * PI) * 12);
+      }
+      ctx.stroke();
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1);
+        if (t > wiring) break;
         const px = x + (t - 0.5) * w * 0.82;
-        const py = y - tall * 0.56 + sin(t * PI) * 12;
+        const py = y - cable + sin(t * PI) * 12;
         const on = 0.45 + 0.55 * max(0, sin(time * 2.6 - i * 0.7));
         drawGlow(ctx, color, px, py, 14, 0.75 * on);
         ctx.fillStyle = rgba('#ffffff', 0.5 + on * 0.5);
@@ -304,16 +324,24 @@ export class HomeArt {
         ctx.fill();
       }
     }
-    if (level < 3) return;
+    if (!flags) return;
     for (const s of [-1, 1]) {
-      const px = x + s * w * 0.34;
-      const top = y - tall * 0.98;
+      const px = x + s * w * (o.id === 'refinery' ? .25 : .34);
+      const rise = min(1, max(0, flags * 2 - (s > 0 ? 1 : 0)));
+      if (!rise) continue;
+      const base = y - tall * mount + 10;
+      const top = base + 22 - rise * 68;
       ctx.strokeStyle = '#6e8591';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(px, top + 46);
+      ctx.moveTo(px, base);
       ctx.lineTo(px, top - 22);
       ctx.stroke();
+      ctx.fillStyle = '#28333a';
+      ctx.fillRect(px - 6, base - 4, 12, 9);
+      ctx.fillStyle = '#d5b277';
+      ctx.fillRect(px - 4, base - 3, 8, 2);
+      if (rise < .68) continue;
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.moveTo(px, top - 22);

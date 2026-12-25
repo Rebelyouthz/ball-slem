@@ -1,3 +1,4 @@
+import { signHeight, type Build } from './Construction';
 import { input } from '../../input/InputManager';
 import { sfx } from '../../audio/AudioEngine';
 import type { Speaker } from '../../rpg/catalog/Story';
@@ -16,9 +17,9 @@ const PATIENCE = 7;
 const tallOf = (who: Speaker): number => TALL[who] ?? 130;
 
 /** How high over the ground the sign of a spot hangs. */
-export function signUp(s: Spot, caller: Speaker | null): number {
+export function signUp(s: Spot, caller: Speaker | null, work: Build | null = null): number {
   switch (s.kind) {
-    case 'house': return HOUSES.find((o) => o.id === s.id)!.size * 0.9 - 16;
+    case 'house': return signHeight(HOUSES.find((o) => o.id === s.id)!, work) - 16;
     case 'person': return tallOf(s.who) + (s.who === caller ? 58 : 8);
     case 'board': return 134;
     case 'crate': return 88;
@@ -34,7 +35,7 @@ export function spotAt(h: Home, x: number, y: number): Spot | null {
   let best: Spot | null = null;
   for (const s of h.spots) {
     const wide = s.kind === 'house' ? HOUSES.find((o) => o.id === s.id)!.size * 0.4 : s.kind === 'person' ? 34 : 52;
-    if (Math.abs(h.left + s.x - x) > wide + ROOM || up < -ROOM || up > signUp(s, h.caller) + 44) continue;
+    if (Math.abs(h.left + s.x - x) > wide + ROOM || up < -ROOM || up > signUp(s, h.caller, h.built) + 44) continue;
     if (!best || order[s.kind] < order[best.kind]) best = s;
   }
   return best;

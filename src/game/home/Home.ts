@@ -1,3 +1,5 @@
+import { hasRoof, progress, project, SEALED, type Build } from './Construction';
+import { input } from '../../input/InputManager';
 import { saveStore } from '../../rpg/SaveStore';
 import { sfx } from '../../audio/AudioEngine';
 import { openWalls, setStage, StageShape, W } from '../../core/Constants';
@@ -54,7 +56,7 @@ export interface Home {
   /** The latest small remark over somebody's head. */
   say: { who: Speaker; text: string; t: number; dur: number } | null;
   /** The house that was just worked on: how long ago, and from how high up. */
-  built: { id: BuildingId; t: number; from: number } | null;
+  built: Build | null;
   /** The floor of the lift, once it works again. */
   lift: Platform | null;
   /** Where it is on its way with Vex in it, and how fast. */
@@ -127,11 +129,8 @@ export function refreshHome(sim: GameSimulation): void {
   if (h.lift) h.spots.push({ kind: 'lift', x: LIFT_X });
 }
 
-/** Puts ground, roofs, planks and lamps where they belong, seen from Vex at `x` in the village. */
-function lay(sim: GameSimulation, x: number): void {
+function builder(sim: GameSimulation) {
   const h = sim.home!;
-  h.floor = floorLevel();
-  h.left = leftFor(x);
   const rng = new SeededRNG('randen');
   const put = (from: number, up: number, w: number, plank: boolean): Platform => {
     const pl = makePlatform(rng, h.left + from, h.floor - up, w, 'normal', 0, 'standard');
@@ -141,11 +140,26 @@ function lay(sim: GameSimulation, x: number): void {
     sim.platforms.push(pl);
     return pl;
   };
+  return put;
+}
+
+function addRoof(sim: GameSimulation, id: BuildingId): void {
+  const o = HOUSES.find(o => o.id === id)!;
+  const put = builder(sim);
+  for (const [dx, up, w] of o.roofs) put(o.x + dx - w / 2, up, w, false);
+}
+
+/** Puts ground, roofs, planks and lamps where they belong, seen from Vex at `x` in the village. */
+function lay(sim: GameSimulation, x: number): void {
+  const h = sim.home!;
+  h.floor = floorLevel();
+  h.left = leftFor(x);
+  const put = builder(sim);
   sim.platforms = [];
   put(-400, 0, 400 + PIT.x, false);
   h.lift = liftStop() ? put(LIFT_X - LIFT_W / 2, 0, LIFT_W, false) : null;
   put(PIT.x + PIT.w, 0, LENGTH + 400 - PIT.x - PIT.w, false);
-  for (const o of HOUSES) for (const [dx, up, w] of o.roofs) put(o.x + dx - w / 2, up, w, false);
+  for (const o of HOUSES) if (hasRoof(o.id, h.built)) addRoof(sim, o.id);
   for (const [mid, up, w] of LEDGES) put(mid - w / 2, up, w, true);
   sim.lanterns = LAMPS.map((l, i) => ({ ax: h.left + l.x, ay: h.floor - l.up, len: l.len, angle: 0, angVel: 0.1 * (i % 2 ? 1 : -1), color: i % 3 === 1 ? '#2ef79f' : '#ffd9a0' }));
   sim.player.x = h.left + x;
@@ -161,7 +175,7 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
   h.slid = 0;
   h.awake += dt;
   if (h.say && (h.say.t += dt) > h.say.dur) h.say = null;
-  if (h.built && (h.built.t += dt) > 4) h.built = null;
+  if (h.built) updateBuild(sim, h, h.built, dt);
   if (h.daily && h.daily.opened >= 0) {
     const before = h.daily.opened;
     h.daily.opened += dt;
@@ -305,36 +319,50 @@ export function callLift(sim: GameSimulation, stop: Stop): void {
   fx.spawnParticles(x, h.floor - 6, 20, '#ffd59a', 240, 3.4, 420, false, -Math.PI / 2, 2, true);
 }
 
-/** Some more of the walls: dust, a few sparks and a satisfied slime. */
-export function layHouse(sim: GameSimulation, id: BuildingId, from: number): void {
+function startBuild(sim: GameSimulation, id: BuildingId, from: number, complete: boolean): void {
   const h = sim.home;
-  const o = HOUSES.find((v) => v.id === id);
-  if (!h || !o) return;
-  h.built = { id, t: 0, from };
-  const x = h.left + o.x;
-  cam.addTrauma(0.22);
-  for (let i = -2; i <= 2; i++) fx.spawnParticles(x + i * o.size * 0.18, h.floor - 8, 7, '#b9a58a', 150, 4.4, -40, false, -Math.PI / 2, 2.2);
-  fx.spawnParticles(x, h.floor - 90, 18, '#ffe9ae', 260, 3.4, 260, false, null, Math.PI * 2, true);
-  feel(sim, 'joy', 1.2);
+  if (!h) return;
+  // A second order can arrive before the first animation finishes.
+  const prior = h.built;
+  if (prior?.tier === 1 && prior.to === 1 && progress(prior) < SEALED) addRoof(sim, prior.id);
+  h.built = project(id, from, complete);
+  feel(sim, 'joy', 0.85);
+  refreshHome(sim);
 }
 
-/** A house has been built or built out: hammering, dust, and light in the windows. */
+export function layHouse(sim: GameSimulation, id: BuildingId, from: number): void {
+  startBuild(sim, id, from, false);
+}
+
 export function celebrateHouse(sim: GameSimulation, id: BuildingId, from = 0): void {
-  const h = sim.home;
-  const o = HOUSES.find((v) => v.id === id);
-  if (!h || !o) return;
-  h.built = { id, t: 0, from };
+  startBuild(sim, id, from, true);
+}
+
+const JOINTS = [0.1, 0.19, 0.28, 0.39, 0.505, 0.62, 0.76, SEALED];
+
+function updateBuild(sim: GameSimulation, h: Home, work: Build, dt: number): void {
+  const before = progress(work);
+  work.t += dt;
+  const now = progress(work);
+  if (work.t > work.duration + 1.15) h.built = null;
+  if (now === before) return;
+  if (work.tier === 1 && work.to === 1 && before < SEALED && now >= SEALED) addRoof(sim, work.id);
+  const o = HOUSES.find(v => v.id === work.id)!;
   const x = h.left + o.x;
-  const w = o.size * 0.42;
-  cam.addTrauma(0.5);
-  cam.kickZoom(1.05);
-  cam.triggerShockwave(x, h.floor - 90);
-  fx.spawnShockwave(x, h.floor - 80, '#ffd97a', 240, 0.5);
-  for (let i = -2; i <= 2; i++) fx.spawnParticles(x + (i / 2) * w, h.floor - 8, 12, '#b9a58a', 210, 5, -40, false, -Math.PI / 2, 2.2);
-  fx.spawnParticles(x, h.floor - 130, 46, '#ffe9ae', 390, 4, 260, false, null, Math.PI * 2, true);
-  feel(sim, 'triumph', 1.6);
-  // Whoever lives there has something to say about it, and something for the crate.
-  refreshHome(sim);
+  if (x < -o.size / 2 || x > W + o.size / 2) return;
+  for (const joint of JOINTS) {
+    if (before >= joint || now < joint) continue;
+    cam.addTrauma(joint === SEALED ? 0.18 : 0.065);
+    input.rumble(0.13, 0.24, 35);
+    for (let side = -1; side <= 1; side += 2)
+      fx.spawnParticles(x + side * o.size * 0.32, h.floor - 5, 5, '#b9a58a', 100, 3.2, 65, false, -Math.PI / 2, 2.2);
+  }
+  if (now === 1) {
+    cam.addTrauma(0.22);
+    input.rumble(0.36, 0.26, 110);
+    fx.spawnParticles(x, h.floor - 124, 26, '#ffe9ae', 220, 3, 240, false, -Math.PI / 2, 2.5, true);
+    feel(sim, 'triumph', 1.35);
+  }
 }
 
 export function sayAt(sim: GameSimulation, who: Speaker, text: string): void {

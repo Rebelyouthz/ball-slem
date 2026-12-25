@@ -13,6 +13,12 @@ Spelet är spelbart från början till slut i webbläsare, med tangentbord, hand
 | Automatisk publicering via GitHub Actions | Stoppad av ett faktureringslås på kontot. Publicering sker via grenen `gh-pages` |
 | Skrivbordsversion (`src-tauri`, `steam`) | Konfiguration finns, inte byggd eller testad |
 
+## Byggtest i Randen
+
+- Gå till en öppen tomt och lägg in en del av kostnaden. Kontrollera återstående pris och att huset har kommit lika långt efter omladdning.
+- Betala resten. Följ grund, balkar, väggar, tak och belysning. Vrid mobilen under bygget. Vex ska kunna stå på taket när det är monterat.
+- Kontrollera att andra och tredje nivån lägger till utrustning, lampor och flaggor. Öppna husets meny och tryck på **Se bygget**. Reprisen av första nivån ska varken ändra saldot eller nivån.
+
 ## Speltest av Vex efter döden
 
 - Starta ett dyk och välj ett kort som öppnar en gren. Vid nästa ordinarie val ska minst en tillgänglig fortsättning finnas med. Det finns 32 mutationer för dyket och 15 permanenta egenskaper med tio steg var i tanken.

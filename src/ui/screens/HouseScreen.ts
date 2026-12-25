@@ -1,3 +1,7 @@
+import { HOUSES } from '../../game/home/Layout';
+import type { Build } from '../../game/home/Construction';
+import { assemble } from '../../rendering/world/ConstructionArt';
+import { worldArt } from '../../rendering/world/WorldArt';
 import { sfx } from '../../audio/AudioEngine';
 import { celebrateHouse, layHouse } from '../../game/home/Home';
 import { tr } from '../../i18n';
@@ -17,6 +21,7 @@ import { DialogScreen } from './DialogScreen';
 export class HouseScreen extends DialogScreen {
   private id: BuildingId = 'genelab';
   private trouble = '';
+  private replay: { work: Build; ctx: CanvasRenderingContext2D } | null = null;
 
   constructor(host: UiHost, private close: () => void) {
     super(host, 'house-dialog');
@@ -27,6 +32,7 @@ export class HouseScreen extends DialogScreen {
   }
 
   prepare(id: BuildingId): void {
+    this.replay = null;
     this.id = id;
     this.trouble = '';
   }
@@ -38,6 +44,7 @@ export class HouseScreen extends DialogScreen {
   }
 
   paint(): void {
+    this.replay = null;
     const b = buildingDef(this.id);
     const level = saveStore.getBuildingLevel(b.id);
     const open = houseOpen(b.id);
@@ -52,11 +59,13 @@ export class HouseScreen extends DialogScreen {
     this.el.innerHTML = `
       <div class="house plate plate--riveted">
         <button type="button" class="btn btn--icon house__close" data-act="back" data-nav="back" aria-label="${tr`Stäng`}">${icon('close')}</button>
-        <div class="house__art${open && level ? '' : ' is-dark'}">${art(HOUSE_ART[b.id])}</div>
+        <div class="house__art${open && level ? '' : ' is-dark'}">${art(HOUSE_ART[b.id])}
+          ${level ? `<button type="button" class="house__replay" data-nav="replay" data-act="replay">${icon('play')}${tr`Se bygget`}</button>` : ''}
+        </div>
         <div class="house__text">
           <h1 id="house-name">${b.name}</h1>
           ${open ? pips(level, BUILDING_MAX_LEVEL) : ''}
-          <p>${open ? b.desc : step?.who ? tr`Här är det mörkt. ${PEOPLE[step.who].name} har nyckeln och är kvar i schaktet.` : tr`Dörren är låst.`}</p>
+          <p>${open ? b.desc : step?.who ? tr`Rädda ${PEOPLE[step.who].name} ur schaktet för att börja bygga.` : tr`Tomten är låst.`}</p>
           ${
             open
               ? `<ul class="build__bonus">
@@ -72,7 +81,7 @@ export class HouseScreen extends DialogScreen {
           ${wallet()}
           ${
             lay
-              ? `<button type="button" class="btn btn--gold btn--wide" data-act="lay" data-nav="build"><span>${tr`Lägg in ${num(gold)} guld`}</span><span class="btn__cost">${tr`${num(offer.price!.gold!)} kvar`}</span></button>`
+              ? `<button type="button" class="btn btn--gold btn--wide" data-act="lay" data-nav="build"><span>${tr`Lägg in ${num(gold)} guld`}</span><span class="btn__cost">${tr`${num(offer.price!.gold! - gold)} kvar`}</span></button>`
               : open ? offerButton(offer, 'build', b.id, 'build') : ''
           }
           ${b.room && open && level ? `<button type="button" class="btn btn--go" data-act="enter" data-nav="enter" autofocus><span>${tr`Gå in`}</span>${icon('next')}</button>` : ''}
@@ -84,12 +93,55 @@ export class HouseScreen extends DialogScreen {
   act(act: string): void {
     if (act === 'back') this.back();
     else if (act === 'enter') this.host.openLab(buildingDef(this.id).room!);
+    else if (act === 'replay') this.playBuild();
     else if (act === 'build') this.build();
     else if (act === 'lay') this.lay();
   }
 
+  /** Replay the first assembly in the illustration slot. No transaction or world state changes. */
+  private playBuild(): void {
+    if (!saveStore.getBuildingLevel(this.id)) return;
+    if (this.replay) {
+      this.replay.work.t = 0;
+      return;
+    }
+    const box = this.el.querySelector<HTMLElement>('.house__art')!;
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    box.prepend(canvas);
+    this.replay = { work: { id: this.id, tier: 1, t: 0, duration: 5.2, from: 0, to: 1 }, ctx };
+  }
+
+  update(dt: number): void {
+    if (!this.replay) return;
+    const { ctx, work } = this.replay;
+    work.t += dt;
+    if (work.t >= work.duration + .5) {
+      this.leave();
+      return;
+    }
+    const o = HOUSES.find(o => o.id === work.id)!;
+    const id = HOUSE_ART[o.id];
+    const stamp = worldArt.stamp(id, o.size);
+    if (!stamp) return;
+    ctx.clearRect(0, 0, 640, 512);
+    ctx.save();
+    ctx.translate(320, 466);
+    ctx.scale(420 / o.size, 420 / o.size);
+    assemble(ctx, o, stamp, id, work, buildingDef(o.id).color, work.t);
+    ctx.restore();
+  }
+
+  leave(): void {
+    this.replay?.ctx.canvas.remove();
+    this.replay = null;
+  }
+
   private build(): void {
-    const from = saveStore.getBuildingLevel(this.id) ? 1 : saveStore.getBuildingDone(this.id);
+    const from = saveStore.getBuildingDone(this.id);
     const res = build(this.id);
     if (!res.ok) {
       // A message in the corner would end up behind the panel.

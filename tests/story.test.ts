@@ -5,7 +5,8 @@ import { bus } from '../src/core/EventBus';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { sendTo, spotAt } from '../src/game/home/Guide';
-import { callLift } from '../src/game/home/Home';
+import { hasRoof, installed, paidPercent, power } from '../src/game/home/Construction';
+import { callLift, celebrateHouse, layHouse, reshapeHome } from '../src/game/home/Home';
 import { HOUSES, LENGTH, LIFT_X, PEOPLE_AT, PIT } from '../src/game/home/Layout';
 import { outpostAfter } from '../src/game/dive/Checkpoints';
 import { buildRoom, stopAhead } from '../src/game/rooms/Rooms';
@@ -180,7 +181,78 @@ describe('Randen', () => {
     }
   });
 
+  it('never leaves invisible roofs over vacant sites, even after turning the phone', () => {
+    const sim = new GameSimulation();
+    sim.goHome();
+    const plot = HOUSES.find(o => o.id === 'genelab')!;
+    const roofs = () => sim.platforms.filter(pl => pl.rock === 'floor' && pl.y < sim.home!.floor);
+    expect(roofs()).toHaveLength(0);
+    saveStore.data.gold = 39;
+    expect(saveStore.layGold(plot.id)).toBe(true);
+    layHouse(sim, plot.id, 0);
+    run(sim, 6);
+    expect(roofs()).toHaveLength(0);
+    expect(power(plot.id, sim.home!.built)).toBe(0);
+    const paid = saveStore.getBuildingDone(plot.id);
+    const phase = installed(plot.id, 1, null);
+    saveStore.data.gold = 1;
+    expect(saveStore.upgradeBuilding(plot.id)).toBe(true);
+    celebrateHouse(sim, plot.id, paid);
+    expect(installed(plot.id, 1, sim.home!.built)).toBeCloseTo(phase);
+    reshapeHome(sim, SHAPES[1]);
+    expect(roofs()).toHaveLength(0);
+    run(sim, 1.4);
+    expect(roofs()).toHaveLength(plot.roofs.length);
+    expect(power(plot.id, sim.home!.built)).toBeCloseTo(1);
+    reshapeHome(sim, LYING);
+    expect(roofs()).toHaveLength(plot.roofs.length);
+    expect(saveStore.data.gold).toBe(0);
+  });
+
+  it('carries a second project and a return home without charging twice or losing the first roof', () => {
+    const sim = new GameSimulation();
+    sim.goHome();
+    saveStore.data.gold = 100;
+    expect(saveStore.upgradeBuilding('genelab')).toBe(true);
+    celebrateHouse(sim, 'genelab');
+    run(sim, 1.4);
+    expect(hasRoof('genelab', sim.home!.built)).toBe(false);
+    expect(saveStore.upgradeBuilding('clinic')).toBe(true);
+    celebrateHouse(sim, 'clinic');
+    expect(hasRoof('genelab', sim.home!.built)).toBe(true);
+    expect(hasRoof('clinic', sim.home!.built)).toBe(false);
+    const count = () => sim.platforms.filter(pl => pl.rock === 'floor' && pl.y < sim.home!.floor).length;
+    expect(count()).toBe(5);
+    saveStore.load();
+    sim.goHome();
+    expect(count()).toBe(6);
+    expect(saveStore.data.gold).toBe(0);
+  });
+
+  it('keeps installed equipment visible while a third level is paid in parts', () => {
+    const sim = new GameSimulation();
+    saveStore.data.settlement.mast = 2;
+    sim.goHome();
+    saveStore.data.gold = 800;
+    expect(saveStore.layGold('mast')).toBe(true);
+    layHouse(sim, 'mast', 0);
+    run(sim, 2.4);
+    expect(power('mast', sim.home!.built)).toBe(2);
+    expect(installed('mast', 2, sim.home!.built)).toBe(1);
+    expect(installed('mast', 3, sim.home!.built)).toBeCloseTo(.44);
+    expect(paidPercent(sim.home!.built!)).toBe(50);
+    const paid = saveStore.getBuildingDone('mast');
+    saveStore.data.gold = 800;
+    expect(saveStore.upgradeBuilding('mast')).toBe(true);
+    celebrateHouse(sim, 'mast', paid);
+    expect(power('mast', sim.home!.built)).toBe(2);
+    run(sim, 2.6);
+    expect(power('mast', sim.home!.built)).toBe(3);
+    expect(paidPercent(sim.home!.built!)).toBe(100);
+  });
+
   it('has a roof or a plank to stand on wherever one is painted', () => {
+    for (const o of HOUSES) saveStore.data.settlement[o.id] = 1;
     const sim = new GameSimulation();
     sim.goHome();
     run(sim, 1);
@@ -203,6 +275,7 @@ describe('Randen', () => {
   });
 
   it('takes Vex to whatever is tapped, also over the hole and down from a roof', () => {
+    saveStore.data.settlement.clinic = 1;
     for (const shape of SHAPES) {
       setStage(shape);
       const sim = new GameSimulation();

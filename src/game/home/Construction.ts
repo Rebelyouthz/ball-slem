@@ -1,0 +1,61 @@
+import { saveStore } from '../../rpg/SaveStore';
+import type { BuildingId } from '../../rpg/Settlement';
+import type { House } from './Layout';
+
+/** The purchase is saved immediately. Only the time taken to install it is transient. */
+export interface Build {
+  id: BuildingId;
+  tier: number;
+  from: number;
+  to: number;
+  t: number;
+  duration: number;
+}
+
+export const SEALED = 0.9;
+
+// Keep the final lift and commissioning for the last payment.
+const PARTIAL = .88;
+const constructionShare = (value: number) => value * PARTIAL;
+
+export function paidPercent(work: Build): number {
+  const start = work.from / PARTIAL;
+  const goal = work.to === 1 ? 1 : work.to / PARTIAL;
+  if (work.t >= work.duration && work.to === 1) return 100;
+  return Math.min(99, Math.round(100 * (start + (goal - start) * Math.min(1, work.t / work.duration))));
+}
+
+export function project(id: BuildingId, from: number, complete: boolean): Build {
+  const tier = saveStore.getBuildingLevel(id) + (complete ? 0 : 1);
+  from = constructionShare(from);
+  const to = complete ? 1 : constructionShare(saveStore.getBuildingDone(id));
+  const duration = 0.55 + (to - from) * (tier === 1 ? 4.65 : 2.45);
+  return { id, tier, from, to, duration, t: 0 };
+}
+
+export function progress(work: Build): number {
+  return work.t >= work.duration ? work.to : work.from + (work.to - work.from) * (work.t / work.duration);
+}
+
+export function installed(id: BuildingId, tier: number, work: Build | null): number {
+  if (work?.id === id && work.tier === tier) return progress(work);
+  const level = saveStore.getBuildingLevel(id);
+  return level >= tier ? 1 : level + 1 === tier ? constructionShare(saveStore.getBuildingDone(id)) : 0;
+}
+
+/** Never leave a roof in midair on a partly paid plot. */
+export function hasRoof(id: BuildingId, work: Build | null): boolean {
+  return saveStore.getBuildingLevel(id) > 0 && installed(id, 1, work) >= SEALED;
+}
+
+export function signHeight(o: House, work: Build | null): number {
+  const height = o.size * 0.9;
+  return 142 + (height - 142) * Math.min(1, installed(o.id, 1, work) * 2.6);
+}
+
+export function power(id: BuildingId, work: Build | null): number {
+  if (!saveStore.getBuildingLevel(id)) return 0;
+  const phase = work?.id === id ? work : null;
+  if (!phase || phase.to !== 1) return saveStore.getBuildingLevel(id);
+  return phase.tier - 1 + Math.max(0, (progress(phase) - SEALED) / (1 - SEALED));
+}
