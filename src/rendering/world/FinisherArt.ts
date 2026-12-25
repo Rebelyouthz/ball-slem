@@ -5,6 +5,35 @@ import type { Ctx } from './Parts';
 const tau=Math.PI*2;
 const sides=[-1,1] as const;
 
+/** A folded pair of bat wings opens with the seal. The outer joint trails the downstroke. */
+function mailWings(c: Ctx, sent: number) {
+  const phase = sent * tau * 1.65;
+  const extension = Math.min(1, sent * 6);
+  for (const side of sides) {
+    c.save();
+    c.translate(21 * side, 4);
+    c.scale(side * extension, extension);
+    c.rotate(-.43 - Math.sin(phase) * .64);
+    const tip = 10 * Math.cos(phase) - 7;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(-2, 1);
+    c.quadraticCurveTo(9, -19, 20, -14);
+    c.quadraticCurveTo(29, -14, 38, tip);
+    c.quadraticCurveTo(25, tip + 1, 23, 8);
+    c.quadraticCurveTo(15, 2, 12, 12);
+    c.quadraticCurveTo(6, 6, 1, 10);
+    c.closePath();
+    c.fillStyle = '#294f7d'; c.fill();
+    c.strokeStyle = '#11172b'; c.lineWidth = 3.6; c.stroke();
+    c.strokeStyle = '#75fbef'; c.lineWidth = 1.7; c.stroke();
+    c.beginPath();
+    c.moveTo(12, 11); c.quadraticCurveTo(12, -6, 19, -13);
+    c.lineTo(23, 7); c.stroke();
+    c.restore();
+  }
+}
+
 /** Local to the enemy. Its actual body handles gravity, scrolling and interpolation. */
 export function finishArt(c:Ctx,e:Enemy,t:number,paint:()=>void) {
   const cut=e.finish!;
@@ -29,7 +58,13 @@ export function finishArt(c:Ctx,e:Enemy,t:number,paint:()=>void) {
     const shut=Math.max(0,Math.min(1,(t-.24)/.21));
     const sent=Math.max(0,(t-.45)/.55);
     const stamp=Math.min(1,sent*4);
-    c.rotate(d*(t*1.1-.18));
+    if (cut.banked) {
+      // Compression on the stamping frame, then a short damped rebound.
+      const k = .29 * Math.exp(-sent * 7) * Math.sin(sent * 18);
+      c.rotate(d * (.11 * Math.sin(t * tau) + sent * .24));
+      c.scale(1 + k, 1 / (1 + k));
+      if (sent > 0) mailWings(c, sent);
+    } else c.rotate(d*(t*1.1-.18));
     c.lineJoin='round';
     const flap=(height:number,color:string)=>{
       c.beginPath();c.moveTo(-26,-13);c.lineTo(0,-13+height);c.lineTo(26,-13);
@@ -52,20 +87,26 @@ export function finishArt(c:Ctx,e:Enemy,t:number,paint:()=>void) {
     c.translate(0,24*(1-tuck));
     c.beginPath();c.moveTo(-26,-13);c.lineTo(0,4);c.lineTo(26,-13);
     c.lineTo(26,19);c.lineTo(-26,19);c.closePath();
-    c.fillStyle='#f9d59e';c.fill();c.strokeStyle=dark;c.lineWidth=2.6;c.stroke();
+    c.fillStyle=cut.banked?'#88efe1':'#f9d59e';c.fill();c.strokeStyle=dark;c.lineWidth=2.6;c.stroke();
     line(-25,18,-5,1,'#b08156',2);line(25,18,5,1,'#b08156',2);
     if(shut>=.5)flap(42*shut-21,rim);
+    if (cut.banked && shut > .5) {
+      c.lineWidth = 2.5;
+      for (let i=0; i<10; i++) line(-23+i*5,16,-21+i*5,13,i%2?'#13527b':rim,2.4);
+    }
     if(sent>0){
       // A red wax skull hits the seam. The eyes leave in opposite directions.
       c.save();
       c.translate(0,6);c.scale(1.6-.6*stamp,1.6-.6*stamp);
-      oval(0,0,10,10,dark);oval(0,0,8.5,8.5,'#ef345a');
+      oval(0,0,10,10,dark);oval(0,0,8.5,8.5,cut.banked?'#ffad29':'#ef345a');
+      if(cut.banked)oval(0,0,6.6,6.6,'#13364e');
       oval(0,-1,5.5,4.7,rim);c.fillStyle=rim;c.fillRect(-3,1,6,4);
       for(const side of sides)oval(side*2.2,-1,1.6,1.9,dark);
       c.restore();
       for(const side of sides){
         const x=side*(11+sent*(24+cut.speed*14));
-        const y=-14-(102+side*25)*sent+92*sent*sent;
+        const y=cut.banked ? -14-(146+side*24)*sent+118*sent*sent
+          : -14-(102+side*25)*sent+92*sent*sent;
         if(sent<.42)line(side*12,-8,x,y,ink,3.8-8*sent);
         oval(x,y,7,8,dark);oval(x,y,5.6,6.6,rim);oval(x-side*2,y+2,2.7,3,dark);
       }

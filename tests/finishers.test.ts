@@ -47,3 +47,20 @@ it('keeps the practice dummy intact',()=>{
   expect(target.dead).toBe(false);
   expect(sim.kills).toBe(0);
 });
+
+it('stamps a Bank Shot letter once and sends it off along the reflected round', () => {
+  finishEnemy(sim,target,false,'letter',860);
+  Object.assign(target.finish!, { banked:true, dir:-1 });
+  const score = sim.score;
+  for (let i = 0; i < 29; i++) updateEnemiesAndBoss(sim,dt,dt,sim.stats);
+  expect(target.vy).toBeGreaterThan(0);
+  updateEnemiesAndBoss(sim,dt,dt,sim.stats);
+  expect(target.vy).toBeLessThan(-300);
+  expect(target.vx).toBeLessThan(0);
+  const launch = target.vy;
+  for (let i = 0; i < 40; i++) updateEnemiesAndBoss(sim,dt,dt,sim.stats);
+  expect(target.vy).toBeGreaterThan(launch);
+  expect(sim.enemies).not.toContain(target);
+  expect(sim.score).toBe(score);
+  expect(sim.kills).toBe(1);
+});

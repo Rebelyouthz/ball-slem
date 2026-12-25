@@ -106,6 +106,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
       if (reflectable(pj, p.x, p.y, sim.parryRadius)) {
         pj.fromPlayer = true;
         pj.reflected = true;
+        pj.banked = sim.bankReady;
         pj.vx *= -1.8;
         pj.vy *= -1.8;
         pj.dmg = stats.weaponDmg * (1 + sim.tank.reflectedBoost) * (rpg.hasRelic('rel_chrono_re') ? 3.5 : 2.2);

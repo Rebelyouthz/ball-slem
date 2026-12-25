@@ -15,6 +15,8 @@ export interface Projectile extends Moves {
   life: number;
   fromPlayer: boolean;
   reflected?: boolean;
+  /** This particular round was returned during Bank Shot. */
+  banked?: boolean;
   kind: 'pellet' | 'smart' | 'graviton' | 'saw' | 'cryo' | 'laser_orb';
   bounces: number;
   /** What it bounced off last, so it does not hit the same one again. */

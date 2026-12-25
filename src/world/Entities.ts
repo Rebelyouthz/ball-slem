@@ -255,7 +255,7 @@ export interface Enemy extends Moves {
   dead: boolean;
   deadTimer: number;
   /** Cosmetic only. Collision, drops and the corpse lifetime stay the same. */
-  finish?: {kind:'saw'|'press'|'bite'|'letter';dir:number;speed:number};
+  finish?: {kind:'saw'|'press'|'bite'|'letter';dir:number;speed:number;banked?:boolean};
   plat: Platform | null;
 }
 

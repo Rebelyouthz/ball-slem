@@ -34,7 +34,9 @@ In English, the villagers also speak during side conversations. In **Quests**, u
 
 ## Try a stunt
 
-Bounce on three different heads without touching the ground for **Hat trick**. Watch Vex's cheeks on the second bounce. **The Archive → Tricks** lists fifteen stunts for regular dives and your best head streak. Each first completion earns one profile point. For **Head Office**, release the golden rope and bounce on a head before landing, taking a hit or latching on again. For **Hanging Jury**, parry a shot while swinging. Finish an enemy with a reflected shot for **Dead Letter**. You can earn both from a single parry. For **Yo-yo**, swing over an enemy, let go at the gold ring near the turn and steer back onto that same head. For **Negligent discharge**, hold up and perform two air tricks. Fire within 0.65 seconds of catching the gun and hit before landing.
+**Air Mail** is a special finish for chaining **Bank Shot** into **Dead Letter**. Kick off a wall or rebound after a rope launch. Parry an incoming round within one second, while the turquoise arrows frame it. A lethal return seals the enemy inside a flying envelope. Select Bank Shot in **Archive → Tricks** and open **Stunt School** to practise without spending plasma.
+
+Bounce on three different heads without touching the ground for **Hat trick**. Watch Vex's cheeks on the second bounce. **The Archive → Tricks** lists stunts for regular dives and your best head streak. Each first completion earns one profile point. For **Head Office**, release the golden rope and bounce on a head before landing, taking a hit or latching on again. For **Hanging Jury**, parry a shot while swinging. Finish an enemy with a reflected shot for **Dead Letter**. You can earn both from a single parry. For **Yo-yo**, swing over an enemy, let go at the gold ring near the turn and steer back onto that same head. For **Negligent discharge**, hold up and perform two air tricks. Fire within 0.65 seconds of catching the gun and hit before landing.
 
 English is the default for new players. Use `?lang=en` or `?lang=sv` to set the language of an existing profile. The game saves locally in the browser. Weekly Depth Rush rankings use a separate service. Training runs stay local.
 
@@ -127,7 +129,7 @@ Open **Settings → Controls → Stunt School** or **The Archive → Tricks → 
 
 ## Track a stunt
 
-In **The Archive → Tricks**, select any of the fifteen stunts. Select it again to clear the goal, or pick another to replace it. Open **My stunt goal** on pause to see what to do. The goal stays selected between dives until you complete it in a regular dive. On pause or after the dive, expand **Stunts this dive** to see counts, the depth of the first success for each stunt in that dive and any new profile points. Repeats count toward the total. Only discoveries earn a point.
+In **The Archive → Tricks**, select any stunt. Select it again to clear the goal, or pick another to replace it. Open **My stunt goal** on pause to see what to do. The goal stays selected between dives until you complete it in a regular dive. On pause or after the dive, expand **Stunts this dive** to see counts, the depth of the first success for each stunt in that dive and any new profile points. Repeats count toward the total. Only discoveries earn a point.
 
 ### Four stunt mutations
 

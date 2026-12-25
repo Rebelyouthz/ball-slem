@@ -246,6 +246,7 @@ function sendBack(hanging:boolean,damageable=true) {
 it('can chain Hanging Jury into Dead Letter on the same reflected round',()=>{
   const enemy=sendBack(true);
   expect(enemy.finish?.kind).toBe('letter');
+  expect(enemy.finish?.banked).toBeFalsy();
   expect(sim.kills).toBe(1);
   expect(saveStore.data.stunts).toEqual({jury:1,letter:1});
   const merit=profile().merit;
@@ -636,7 +637,8 @@ it('banks one airborne volley per wall kick, tracks the goal and chains into Dea
   wallKick();
   expect(sim.bankReady).toBe(true);
   sim.time += 1;
-  sendBack(false);
+  const bat = sendBack(false);
+  expect(bat.finish).toMatchObject({ kind:'letter', banked:true, dir:1 });
   expect(sim.stuntLog.bank).toMatchObject({ first:true, target:true, count:1 });
   expect(saveStore.data.stuntTarget).toBeUndefined();
   expect(sim.bankReady).toBe(false);
