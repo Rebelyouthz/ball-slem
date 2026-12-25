@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import worker from './worker.mjs';
-import { VERSION, advance, createRace, metres, replay, week } from '../src/race/Rules.ts';
+import { VERSION, MAX_STEPS, encodeReplay, opens, advance, createRace, metres, replay, week } from '../src/race/Rules.ts';
 const d=new DatabaseSync(':memory:');
 d.exec(readFileSync(new URL('./drizzle/0000_sprint.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const stmt=d.prepare(sql);return {bind(...v){return {first:()=>stmt.get(...v),run:()=>({meta:stmt.run(...v)}),all:()=>({results:stmt.all(...v)})}}}},batch(q){q.forEach(s=>s.run())}};
@@ -58,3 +58,24 @@ for(let seed=0;seed<100;seed++){
  assert.equal(metres(r),replay(seed,r.step,log));
 }
 console.log('100 replays, ties, limits, forged score, retries and deletion OK');
+
+// A continuously moving stick, one change per tick through the full 20 minutes.
+now=opens(1)+10000;
+const ticket=await api('start',{});
+const long=createRace(ticket.season), history=[];
+while(!long.end){
+ const p=long.rows.find(p=>p.y>=long.y+21);
+ let v=Math.abs(p.centre-long.x)<16?15:p.centre>long.x?30:0;
+ if(long.step%2)v+=v===30?-1:1;
+ if(p.hazard && Math.abs(long.x-p.hazard)<48 && Math.abs(long.y-p.y+24)<49 && !long.cool)v|=64;
+ history.push(long.step+1,v);
+ advance(long,v);
+}
+assert.equal(long.step,MAX_STEPS);
+const changes=encodeReplay(long.step,history);
+assert.equal(typeof changes,'string');
+assert.equal(changes.length,192000);
+now+=1200000;
+const result=await api('finish',{attempt:ticket.attempt,steps:long.step,changes});
+assert.equal(result.me.metres,metres(long));
+console.log('Full shift verified',long.step,'ticks,',result.me.metres,'m');

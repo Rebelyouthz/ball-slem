@@ -216,3 +216,7 @@ Dive again starts the same mode directly. Ranked rematches wait for verification
 ## Depth pins
 
 A verified personal result earns a cosmetic enamel pin in the Archive. Each rules version stores its best verified depth locally, separately from borrowed and campaign saves. A weaker week or offline practice cannot replace it. Delete my results clears the current pin as well. A warning appears in the final 20 minutes before the weekly reset. The server already allows 15 minutes for uploading dives completed before the cutoff.
+
+## Full-length analogue replays
+
+When a ranked run exceeds 25,000 input changes the client switches from step and command pairs to one command byte per simulation tick. The largest upload uses 192,000 base64 characters plus metadata. The verifier still checks command values, length, elapsed time and the terminal frame. Existing sparse runs and pending scores remain compatible. The local Worker test submits a simulated full shift with 144,000 input changes and compares the verified result with the original simulation. This test never submits to the public board.

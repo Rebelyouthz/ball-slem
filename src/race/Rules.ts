@@ -93,9 +93,35 @@ export function advance(r: Race, command: number): number {
   return event;
 }
 
-export function replay(seed:number, steps:number, changes:number[]) {
-  if (!Number.isInteger(steps) || steps<1 || steps>MAX_STEPS || !Array.isArray(changes) ||
-      changes.length>50000 || changes.length%2 || changes[0]!==1) return null;
+// Keep short runs sparse. In a long analogue run a command can change every tick.
+// One byte per tick fits the whole shift in 192,000 base64 characters.
+export function encodeReplay(steps:number,changes:number[]):number[]|string{
+  if(changes.length<=50000)return changes;
+  const bytes=new Uint8Array(steps);
+  for(let i=0;i<changes.length;i+=2){
+    bytes.fill(changes[i+1],changes[i]-1,(changes[i+2]??steps+1)-1);
+  }
+  let raw='';
+  for(let i=0;i<steps;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(raw);
+}
+
+export function replay(seed:number, steps:number, changes:number[]|string) {
+  if (!Number.isInteger(steps) || steps<1 || steps>MAX_STEPS) return null;
+  if (typeof changes==='string'){
+    if(changes.length!==4*Math.ceil(steps/3))return null;
+    let bytes:string;
+    try{bytes=atob(changes)}catch{return null}
+    if(bytes.length!==steps)return null;
+    const r=createRace(seed);
+    for(let i=0;i<steps;i++){
+      const cmd=bytes.charCodeAt(i);
+      if(r.end || (cmd&31)===31)return null;
+      advance(r,cmd);
+    }
+    return metres(r);
+  }
+  if(!Array.isArray(changes) || changes.length>50000 || changes.length%2 || changes[0]!==1) return null;
   let prior=0;
   for (let i=0;i<changes.length;i+=2) {
     const t=changes[i], v=changes[i+1];

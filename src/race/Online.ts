@@ -1,6 +1,6 @@
 import { keepPin, forgetPin } from './Pin';
 import { rivalLine, type Rival } from './Rivals';
-import { VERSION, week, createRace, metres, type Race } from './Rules';
+import { VERSION, week, createRace, encodeReplay, metres, type Race } from './Rules';
 
 const API='https://ball-slem-djupjakten.aquaticmulberry32.chatgpt.site';
 const KEY='abyssal.hunt.player', PENDING='abyssal.hunt.pending';
@@ -84,7 +84,7 @@ export function finish(s:Sprint):Promise<Board|null>{
     }
     s.status='waiting';
     try{
-      localStorage.setItem(PENDING,JSON.stringify({version:VERSION,attempt:s.ticket.attempt,steps:s.state.step,changes:s.commands}));
+      localStorage.setItem(PENDING,JSON.stringify({version:VERSION,attempt:s.ticket.attempt,steps:s.state.step,changes:encodeReplay(s.state.step,s.commands)}));
       const b=await retry();
       s.status=b.me && b.me.metres>=metres(s.state)?'verified':'invalid';
       return b;

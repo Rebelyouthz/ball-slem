@@ -4,7 +4,7 @@ import { rivalLine, overtake, inSight } from '../src/race/Rivals';
 import { localSprint, type Board } from '../src/race/Online';
 import { wipeDisk } from '../tools/balance/browser';
 import { expect, it } from 'vitest';
-import { advance, createRace, metres, opens, replay, week } from '../src/race/Rules';
+import { advance, createRace, encodeReplay, metres, opens, replay, week } from '../src/race/Rules';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 
 it('changes shafts on Monday at UTC midnight', () => {
@@ -109,4 +109,23 @@ it('keeps the highest personal verified depth across weeks, separately from trai
 it('steps through all six depth pin grades at their exact thresholds',()=>{
   expect([0,1,49,50,149,150,299,300,599,600,999,1000,4600].map(pinTier))
     .toEqual([-1,0,0,1,1,2,2,3,3,4,4,5,5]);
+});
+
+it('preserves every active command across a compact replay including held inputs at the end',()=>{
+  const changes:number[]=[];
+  for(let n=1;n<26002;n++)changes.push(n, n%2?7:201);
+  const bytes=atob(encodeReplay(26100,changes) as string);
+  expect(bytes.length).toBe(26100);
+  expect([...bytes.slice(0,26001)].every((v,i)=>v.charCodeAt(0)===(i%2?201:7))).toBe(true);
+  expect(bytes.slice(26001)).toBe(String.fromCharCode(7).repeat(99));
+  expect(encodeReplay(17,[1,30])).toEqual([1,30]);
+});
+
+it('checks lengths, illegal axes and post-death input for compact runs too',()=>{
+  const raw=String.fromCharCode(15);
+  expect(replay(8,3,btoa(raw.repeat(3)))).toBe(replay(8,3,[1,15]));
+  expect(replay(8,3,btoa(raw))).toBeNull();
+  expect(replay(8,1,'****')).toBeNull();
+  expect(replay(8,1,btoa(String.fromCharCode(31)))).toBeNull();
+  expect(replay(8,2000,btoa(raw.repeat(2000)))).toBeNull();
 });
