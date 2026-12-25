@@ -927,3 +927,25 @@
   flex: 1;
   min-width: 0;
 }
+
+.talk__head {display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+.talk__head .talk__who {flex-wrap:wrap;row-gap:.22rem}
+.talk__listen {
+  --played:0%;
+  display:grid;place-items:center;position:relative;
+  width:max(44px,2.9rem);height:max(44px,2.9rem);flex-shrink:0;
+  border-radius:50%;border:1px solid #526873;
+  color:var(--accent);background:#0b141e;
+}
+.talk__listen .ico {position:absolute;inset:23.5%;width:53%;height:53%}
+.talk__listen.speaking i {
+  position:absolute;inset:-1px;border-radius:inherit;
+  background:conic-gradient(var(--accent) var(--played),transparent 0);
+  mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+  pointer-events:none;
+}
+.talk__text .said-now {color:var(--accent);text-decoration:underline;text-underline-offset:.2em}
+@media (max-height:470px) and (orientation:landscape) {
+  .talk__head {margin-block:-.32rem}
+  .talk__text {font-size:1.16rem}
+}

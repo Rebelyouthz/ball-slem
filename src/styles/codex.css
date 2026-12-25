@@ -385,3 +385,8 @@
 .is-upright .weekly-bonus > div {flex-direction:column}
 .is-upright .weekly-bonus .btn {flex-direction:row;justify-content:space-between;text-align:right}
 .is-upright .weekly-bonus .btn>span {flex:none}
+
+.recordings {padding:.4rem 1rem .85rem;margin-bottom:1rem}
+.recordings summary {font-weight:700}
+.recordings .btn {gap:.5rem;min-height:44px}
+.recordings svg {color:#81ffce;width:1.2em;height:1.2em;flex-shrink:0}

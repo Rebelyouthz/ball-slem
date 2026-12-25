@@ -35,7 +35,7 @@ export const TARGET_ART: Record<Exclude<TargetKind, 'boss'>, string> = { lump: '
 /** From the ledge to the sign over a door. */
 const DOOR_UP = 152;
 
-const FLOW_NAMES = [tr`Flyt`, tr`Varm`, tr`Het`, 'I zonen'] as const;
+const FLOW_NAMES = [tr`Flyt`, tr`Varm`, tr`Het`, tr`I zonen`] as const;
 
 /** Room around Vex, in scene units, that has to stay clear. */
 const VEX_CLEAR = 34;

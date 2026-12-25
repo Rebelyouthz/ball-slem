@@ -40,10 +40,20 @@ export class AudioEngine {
 
   private voiceVolume = 1;
   private narration = true;
-  private speech?: { source:AudioBufferSourceNode; fade:GainNode; name:VoiceLine };
+  private speech?: { started:number; source:AudioBufferSourceNode; fade:GainNode; name:VoiceLine };
   private request = 0;
   private readonly loading = new Map<string,Promise<AudioBuffer|undefined>>();
   private backing?: GainNode;
+
+  get canSpeak() {
+    return !this.muted && this.narration && this.voiceVolume>.01;
+  }
+
+  lineProgress(name:VoiceLine) {
+    const active=this.speech;
+    if(!this.ctx || active?.name!==name || !active.source.buffer)return null;
+    return Math.min(1,(this.ctx.currentTime-active.started)/active.source.buffer.duration);
+  }
 
   setNarration(on:boolean) {
     this.narration=on;
@@ -99,7 +109,7 @@ export class AudioEngine {
     const fade=ctx.createGain();
     fade.gain.value=1.38;
     source.connect(fade).connect(this.voiceBus);
-    this.speech={source,fade,name};
+    this.speech={source,fade,name,started:ctx.currentTime};
     this.backing?.gain.setTargetAtTime(.32,ctx.currentTime,.028);
     source.onended=()=>{
       source.disconnect();fade.disconnect();

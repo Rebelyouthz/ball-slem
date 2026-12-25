@@ -49,6 +49,132 @@
       "voice_id": "gogTUgPTtS2VqAfhOWJg",
       "generation_id": "F2sNWbhctXSLwLTodv8o",
       "seconds": 2.142
+    },
+    "talk0": {
+      "speaker": "kaelen",
+      "voice_id": "gogTUgPTtS2VqAfhOWJg",
+      "generation_id": "VAOW1oJpSQuFMxboTBte",
+      "seconds": 4.859
+    },
+    "talk1": {
+      "speaker": "kaelen",
+      "voice_id": "gogTUgPTtS2VqAfhOWJg",
+      "generation_id": "lfLHpkg7DOuUrIPXVsgT",
+      "seconds": 7.706
+    },
+    "talk2": {
+      "speaker": "vex",
+      "voice_id": "hEY7iwvy8xiSt9L5crUT",
+      "generation_id": "SV6HA5onl2cra3hg6v3n",
+      "seconds": 1.071
+    },
+    "talk3": {
+      "speaker": "kaelen",
+      "voice_id": "gogTUgPTtS2VqAfhOWJg",
+      "generation_id": "A6VYGTC8OCmp0VgyouOl",
+      "seconds": 6.269
+    },
+    "talk4": {
+      "speaker": "kaelen",
+      "voice_id": "gogTUgPTtS2VqAfhOWJg",
+      "generation_id": "EsZsViPJ8InbsmRntvBM",
+      "seconds": 5.303
+    },
+    "talk5": {
+      "speaker": "kaelen",
+      "voice_id": "gogTUgPTtS2VqAfhOWJg",
+      "generation_id": "UOfFgSSfJNTbgzb9dnsQ",
+      "seconds": 6.269
+    },
+    "talk6": {
+      "speaker": "vex",
+      "voice_id": "hEY7iwvy8xiSt9L5crUT",
+      "generation_id": "7bKyxpdOuBUzKoXWb6Ir",
+      "seconds": 3.082
+    },
+    "talk7": {
+      "speaker": "kaelen",
+      "voice_id": "gogTUgPTtS2VqAfhOWJg",
+      "generation_id": "4IFyFG2lxdwMQRhO9bAq",
+      "seconds": 4.049
+    },
+    "talk8": {
+      "speaker": "ripper",
+      "voice_id": "xLSuMqE8lY6L2H1GZA74",
+      "generation_id": "sRO8sXQRMbkq4YWgG7Vx",
+      "seconds": 5.355
+    },
+    "talk9": {
+      "speaker": "ripper",
+      "voice_id": "xLSuMqE8lY6L2H1GZA74",
+      "generation_id": "pt3cnUESIDRnAYXifrEo",
+      "seconds": 5.146
+    },
+    "talk10": {
+      "speaker": "ripper",
+      "voice_id": "xLSuMqE8lY6L2H1GZA74",
+      "generation_id": "ncsV5K5vL5tmnm7qVzD4",
+      "seconds": 7.314
+    },
+    "talk11": {
+      "speaker": "ripper",
+      "voice_id": "xLSuMqE8lY6L2H1GZA74",
+      "generation_id": "3qinmtYZyhg0WALg2B4g",
+      "seconds": 4.624
+    },
+    "talk12": {
+      "speaker": "ripper",
+      "voice_id": "xLSuMqE8lY6L2H1GZA74",
+      "generation_id": "yx3Q5SlvGCZ4U31Li5rC",
+      "seconds": 7.367
+    },
+    "talk13": {
+      "speaker": "smith",
+      "voice_id": "9fK0keAumlIiFbAVbyo9",
+      "generation_id": "yAtsCcofKCe5ywWObeQL",
+      "seconds": 6.008
+    },
+    "talk14": {
+      "speaker": "vex",
+      "voice_id": "hEY7iwvy8xiSt9L5crUT",
+      "generation_id": "PObCXNLKroHCVUwQmkMZ",
+      "seconds": 1.254
+    },
+    "talk15": {
+      "speaker": "smith",
+      "voice_id": "9fK0keAumlIiFbAVbyo9",
+      "generation_id": "PU3QHPcJOi87oKUKOHFI",
+      "seconds": 6.322
+    },
+    "talk16": {
+      "speaker": "smith",
+      "voice_id": "9fK0keAumlIiFbAVbyo9",
+      "generation_id": "ffdKEGPTQdl4gOGDrEF7",
+      "seconds": 4.206
+    },
+    "talk17": {
+      "speaker": "smith",
+      "voice_id": "9fK0keAumlIiFbAVbyo9",
+      "generation_id": "MXdOgCKY179LoKGyXZjA",
+      "seconds": 5.747
+    },
+    "talk18": {
+      "speaker": "smith",
+      "voice_id": "9fK0keAumlIiFbAVbyo9",
+      "generation_id": "M7uJJwMz0kbL3nyY1nPf",
+      "seconds": 3.082
+    },
+    "talk19": {
+      "speaker": "smith",
+      "voice_id": "9fK0keAumlIiFbAVbyo9",
+      "generation_id": "jpKFiZaoz8rW9UEof6wD",
+      "seconds": 4.702
+    },
+    "talk20": {
+      "speaker": "smith",
+      "voice_id": "9fK0keAumlIiFbAVbyo9",
+      "generation_id": "p14qi5qcL0D4u3da65i5",
+      "seconds": 7.889
     }
   }
 }

@@ -1,3 +1,4 @@
+import { scenes } from '../../audio/StoryVoices';
 import { profilePortrait } from '../Portraits';
 import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
@@ -64,7 +65,7 @@ const TIERS: readonly { name: string; when: string }[] = [
   { name: tr`Alltid`, when: tr`Från första hoppet` },
   { name: tr`Varm`, when: tr`${FLOW_TIERS[1]} % flyt eller combo x5` },
   { name: tr`Het`, when: tr`${FLOW_TIERS[2]} % flyt eller combo x10` },
-  { name: 'I zonen', when: tr`${FLOW_TIERS[3]} % flyt eller combo x14` },
+  { name: tr`I zonen`, when: tr`${FLOW_TIERS[3]} % flyt eller combo x14` },
 ];
 
 const LINE_NAMES: readonly [TrickLine, string][] = [
@@ -164,7 +165,7 @@ export class CodexScreen extends Screen {
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
       </div>
       <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> ${tr`troféer hittade`}</p>
-        ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : `alla ${waiting}`}`}</span></button>` : ''}</header>
+        ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : tr`alla ${waiting}`}`}</span></button>` : ''}</header>
       <div class="trophies">${list
         .map((a) => {
           const got = achievements.unlocked.has(a.id);
@@ -249,6 +250,10 @@ export class CodexScreen extends Screen {
     const found = memoriesFound().length;
     readMemories();
     return `
+      <details class="recordings pins plate" open>
+        <summary data-nav="recordings">${tr`Röster från Randen`} · ${scenes.filter(s=>s.unlocked(saveStore.data.story)).length}/${scenes.length}</summary>
+        <div>${scenes.map((s,i)=>s.unlocked(saveStore.data.story)?`<button type="button" class="btn" data-act="recording" data-arg="${i}" data-nav="listen-${i}">${icon('sound')}${s.title}</button>`:'').join('')}</div>
+      </details>
       ${heading(art('st_memory'), tr`${found} av ${MEMORIES.length} minnen`, tr`Jaga Gripen i schaktet. Tre träffar, så släpper den ett.`)}
       <div class="memories">${MEMORIES.map((m, i) => {
         const zone = ZONES.find((z) => z.id === m.zone)!;
@@ -260,6 +265,10 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if(act==='recording') {
+      this.host.replayStory(Number(arg));
+      return;
+    }
     if (act==='eye') {
       saveStore.data.replayEye=!saveStore.data.replayEye;
       saveStore.save();

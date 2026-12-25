@@ -104,3 +104,7 @@ Avsluten använder den befintliga tiden på 0,55 sekunder, med samma skada, poä
 English is the default on a fresh install. Settings keeps Swedish available. Open with `?lang=en` to select English on a previously Swedish profile. A saved language choice survives reopening.
 
 Dr Kaelen calls “Up!” as the landing window opens, then “Down!” just before impact if you have raised the stick. The first three guided landings you survive get short spoken feedback with subtitles. Existing players can select Settings → Show all tips again. Turning off spoken dialogue keeps text and creature noises. Audio is generated for the game and served locally with no speech API at play time. Generation IDs are in the credits files under public/audio/lines.
+
+## Voices from the Rim
+
+The introduction and the first two rescues have 21 recorded lines across seven scenes, with English and Swedish audio. Tap the speaker to repeat a line. Subtitles work even when audio is unavailable. Reduced motion disables word highlighting. The Archive → Memories lets you replay unlocked conversations without changing your save or receiving rewards twice.

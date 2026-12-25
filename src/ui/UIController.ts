@@ -1,3 +1,4 @@
+import { scenes } from '../audio/StoryVoices';
 import { countGoal } from '../rpg/Profile';
 import { answer, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
@@ -510,6 +511,16 @@ export class UIController implements UiHost {
     const door = doorHere(sim);
     if (door) callDoor(sim, door);
     else if (wayOut(sim)) callOut(sim);
+  }
+
+  replayStory(index:number):void {
+    const scene=scenes[index];
+    if(this.current!==this.codex || !scene?.unlocked(saveStore.data.story))return;
+    sfx.init();
+    this.openTalk({lines:scene.lines,done:()=>{
+      this.openCodex('memories');
+      this.nav.enter(this.codex.el,'listen-'+index);
+    }});
   }
 
   private openTalk(plan: TalkPlan): void {
