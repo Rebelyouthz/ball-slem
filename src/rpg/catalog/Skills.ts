@@ -2,6 +2,8 @@ import { tr } from '../../i18n';
 
 export interface SkillNodeDef {
   id: string;
+  /** Cell in the 4 × 3 mutation atlas. */
+  cell?: number;
   branch: string;
   name: string;
   cost: number;
@@ -35,4 +37,16 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
   { id: 'v3', branch: tr`Kropp`, name: tr`Blodtörst`, cost: 2, req: ['v2'], x: 355, y: 364, color: '#c074ff' },
   { id: 'v4', branch: tr`Kropp`, name: tr`Gruvmästare`, cost: 2, req: ['v3'], x: 485, y: 364, color: '#a855f7' },
   { id: 'v5', branch: tr`Kropp`, name: tr`Odödlig kärna`, cost: 3, req: ['v4'], x: 595, y: 364, color: '#fda4af' },
+  { id: 'k6', cell: 0, branch: tr`Rörelse`, name: tr`Krokben`, cost: 1, req: ['k1'], x: 720, y: 72, color: '#38e8ff' },
+  { id: 'e6', cell: 1, branch: tr`Studs`, name: tr`Huvudjägare`, cost: 1, req: ['e1'], x: 720, y: 168, color: '#ffbe3b' },
+  { id: 'b6', cell: 2, branch: tr`Vapen`, name: tr`Slaktaren`, cost: 1, req: ['b1'], x: 720, y: 264, color: '#2ef79f' },
+  { id: 'v6', cell: 3, branch: tr`Kropp`, name: tr`Stålhjärta`, cost: 1, req: [], x: 720, y: 360, color: '#ff5574' },
+  { id: 'k7', cell: 4, branch: tr`Rörelse`, name: tr`Likskutt`, cost: 1, req: [], x: 840, y: 72, color: '#38e8ff' },
+  { id: 'e7', cell: 5, branch: tr`Studs`, name: tr`Gravsten`, cost: 1, req: [], x: 840, y: 168, color: '#ffbe3b' },
+  { id: 'b7', cell: 6, branch: tr`Vapen`, name: tr`Dödsrossel`, cost: 1, req: ['b2'], x: 840, y: 264, color: '#2ef79f' },
+  { id: 'v7', cell: 7, branch: tr`Kropp`, name: tr`Blodgivare`, cost: 1, req: ['v1'], x: 840, y: 360, color: '#ff5574' },
+  { id: 'k8', cell: 8, branch: tr`Rörelse`, name: tr`Lånad tid`, cost: 1, req: ['k2'], x: 960, y: 72, color: '#38e8ff' },
+  { id: 'e8', cell: 9, branch: tr`Studs`, name: tr`Köttkvarn`, cost: 1, req: ['e2'], x: 960, y: 168, color: '#ffbe3b' },
+  { id: 'b8', cell: 10, branch: tr`Vapen`, name: tr`Kortslutning`, cost: 1, req: [], x: 960, y: 264, color: '#2ef79f' },
+  { id: 'v8', cell: 11, branch: tr`Kropp`, name: tr`Gravplundrare`, cost: 1, req: ['v2'], x: 960, y: 360, color: '#ff5574' },
 ];

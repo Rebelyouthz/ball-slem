@@ -86,7 +86,7 @@ export class Ident {
   private hear(): void {
     if (this.calm) return;
     const { musicVolume, effectsVolume } = saveStore.data.settings;
-    this.sound.volume = 0.8 * Math.max(musicVolume, effectsVolume);
+    this.sound.volume = saveStore.data.settings.soundOn ? 0.8 * Math.max(musicVolume, effectsVolume) : 0;
     // Browsers keep quiet until somebody has touched the page. The picture does not need the sound.
     this.sound.play().catch(() => {});
   }

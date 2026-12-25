@@ -61,6 +61,15 @@ export class ReportScreen extends Screen {
             : tr`Rekordet är ${num(saveStore.data.bestDepth)} m.`;
 
     const notes: string[] = [];
+    if (kind === 'gameover' && sim.burst) {
+      const jokes = {
+        saw: [tr`Nu finns du i skivor.`, tr`Sågen vann med en hårsmån. Och resten av dig.`, tr`Skarv behöver en mopp.`],
+        pancake: [tr`Ny art upptäckt. Golvplätt.`, tr`Du är tvådimensionell nu.`, tr`Golvet kramade tillbaka.`],
+        pop: [tr`Vi har sparat det mesta av dig.`, tr`Organdonation klar. Oklart till vem.`, tr`Begravningen är inställd. Du rör på dig.`],
+      };
+      const line = jokes[sim.burst.cause][saveStore.data.runsPlayed % 3];
+      notes.push(`${art('gw_hide')}<span><b>${sim.lastHurt || title}</b> · ${line}</span>`);
+    }
     const end = kind === 'pause' ? null : sim.ending;
     if (end?.grew) notes.push(`${art('gw_core')}<span><b>${tr`Något växer i tanken.`}</b> ${tr`Välj vad du behåller.`}</span>`);
     else if (end?.short) notes.push(`${art('gw_core')}<span><b>${tr`${num(end.short)} m till`}</b> ${tr`hade räckt för att tanken skulle växa.`}</span>`);

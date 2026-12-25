@@ -224,6 +224,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   const speed = Math.hypot(p.vx, p.vy);
   p.flung = (perfect ? FLIGHT.perfect : FLIGHT.plain) * stats.perks.flight;
   p.flungMoves = perfect ? 2 : speed > 620 ? 1 : 0;
+  if (perfect && rpg.hasSkill('k6')) p.dashCdTimer = 0;
   if (perfect && stats.perks.reel) rpg.addPlasma(stats.perks.reel);
   dropLine(sim, perfect);
   p.onGround = false;

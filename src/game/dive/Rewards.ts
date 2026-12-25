@@ -18,7 +18,7 @@ import { HP } from '../../rpg/Vitality';
 
 export function addFever(sim: GameSimulation, amount: number): void {
   if (rpg.feverTimer > 0) return;
-  rpg.fever = Math.min(100, rpg.fever + amount * (rpg.hasSkill('e5') ? 1.65 : 1));
+  rpg.fever = Math.min(100, rpg.fever + amount * (1 + grownShare('heat')) * (rpg.hasSkill('e5') ? 1.65 : 1));
   if (rpg.fever >= 100) {
     achievements.unlock('ach_fever');
     rpg.fever = 100;
@@ -163,7 +163,12 @@ export function spawnGoldCoins(sim: GameSimulation, x: number, y: number, count:
 export function evaluateActiveContracts(sim: GameSimulation): void {
   const active = saveStore.getActiveContracts();
   for (const c of active) {
-    let ok = false;
+    const goal = c.dive;
+    let ok = !!goal && sim.depth >= goal.depth && (
+      goal.stat === 'depth' ||
+      (goal.stat === 'chests' ? rpg.runChestsOpened : goal.stat === 'combo' ? sim.maxCombo :
+        goal.stat === 'landings' ? sim.landings : sim.kills) >= goal.target
+    );
     if (c.id === 'c_depth80' && sim.depth >= 80) ok = true;
     else if (c.id === 'c_kills5' && sim.kills >= 5) ok = true;
     else if (c.id === 'c_chest1' && rpg.runChestsOpened >= 1) ok = true;

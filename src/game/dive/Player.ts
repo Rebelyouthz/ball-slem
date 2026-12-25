@@ -66,7 +66,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   stompDown(sim, stats);
   if (input.consumePress('whirl')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
-  if (input.isHeld('fire') && p.fireCdTimer <= 0) fireEquippedCyberWeapon(sim, stats);
+  if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0) fireEquippedCyberWeapon(sim, stats);
 
   const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
   run(sim, dt, stats, moveX, moveY, atApex);

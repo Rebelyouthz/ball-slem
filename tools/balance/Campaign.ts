@@ -97,13 +97,8 @@ function pickSkill(h: Habits, dice: () => number): void {
   const like = ['v1', 'v3', 'b1', 'e2', 'e1', 'k1', 'v5'];
   const wise = dice() < h.alert * 0.7;
   const card = (wise && cards.find((c) => like.includes(c.id))) || cards[Math.floor(dice() * cards.length)];
-  rpg.unlockedSkills.add(card.id);
-  rpg.pendingSkillChoices = [];
-  if (card.id === 'v1') {
-    rpg.maxHp += HP.membrane;
-    rpg.hp += HP.membrane;
-  }
-  if (card.id === 'v5') rpg.gainLife();
+  rpg.takeSkill(card);
+
 }
 
 /** What to keep out of the tank. Whoever thinks about it wants to live longer and jump further. */

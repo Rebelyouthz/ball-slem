@@ -3,6 +3,8 @@ import { ZONES } from '../../core/Constants';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
 import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
+import { timesGrown } from '../../rpg/Growth';
+import { stepsDone } from '../../rpg/Story';
 import { saveStore } from '../../rpg/SaveStore';
 import { hasMemory, memoriesFound, memoriesUnread, readMemories } from '../../rpg/Memories';
 import { MEMORIES } from '../../rpg/catalog/Memories';
@@ -115,8 +117,19 @@ export class CodexScreen extends Screen {
     const can = (id: string) => storyRewards.canClaimAchievementReward(id);
     const rank = (id: string) => (can(id) ? 0 : achievements.unlocked.has(id) ? 2 : 1);
     const list = [...ACHIEVEMENTS].sort((a, b) => rank(a.id) - rank(b.id));
+    const d = saveStore.data;
+    const merit = stepsDone() * 4 + d.completedContracts.length + d.claimedQuests.length + achievements.unlocked.size + Object.keys(d.tricks).length + d.memories.length;
+    const ranks = [tr`Provrör`, tr`Gravgrävare`, tr`Sågtämjare`, tr`Odödlig`, tr`Randens väktare`];
+    const growth = timesGrown();
+    const title = (points: number) => ranks[Math.min(ranks.length - 1, Math.floor(points / 32))];
     const waiting = list.filter((a) => can(a.id)).length;
     return `
+      <div class="rank-line">
+        <div>${art('tab_trophies')}<span>${tr`Profil`} · ${tr`Nivå`} ${1 + Math.floor(merit / 4)}<b>${title(merit)}</b>
+        <small>${merit % 4}/4 · ${tr`Kapitel, trick och bedrifter`}</small></span></div>
+        <div>${art('gw_core')}<span>${tr`Slem`} · ${tr`Nivå`} ${growth + 1}<b>${title(growth)}</b>
+        <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
+      </div>
       <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> ${tr`troféer hittade`}</p>
         ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : `alla ${waiting}`}`}</span></button>` : ''}</header>
       <div class="trophies">${list

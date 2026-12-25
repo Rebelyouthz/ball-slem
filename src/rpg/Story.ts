@@ -1,6 +1,7 @@
 import { bus } from '../core/EventBus';
 import { saveStore } from './SaveStore';
 import type { BuildingId } from './Settlement';
+import { TALES } from './catalog/Quests';
 import { ASIDES } from './catalog/Memories';
 import { CHATS, INTRO, Line, NOT_YET, PEOPLE, Speaker, STORY, StoryStep, WAKE } from './catalog/Story';
 
@@ -92,6 +93,8 @@ export function talkWaiting(): Talk | null {
   if (last?.built && last.house && !told.includes(inHouse(last)) && saveStore.getBuildingLevel(last.house) > 0) return { id: inHouse(last), lines: last.built, from: last };
   // What the memories have stirred up can wait until there is nothing to build.
   if (storyHouse()) return null;
+  const tale = TALES.find(q => saveStore.data.claimedQuests.includes(q.id) && !told.includes(q.id));
+  if (tale?.reply) return { id: tale.id, lines: tale.reply };
   const aside = ASIDES.find((a) => !told.includes(a.id) && step >= (a.from ?? 0) && step <= (a.to ?? Infinity) && a.needs.every((id) => saveStore.data.memories.includes(id)));
   return aside ? { id: aside.id, lines: aside.lines } : null;
 }

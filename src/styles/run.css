@@ -55,8 +55,20 @@
 .draft-card__art {
   margin: 5px 5px 0;
   border-radius: 0.5rem 0.5rem 0 0;
-  background: var(--art) center 40% / cover;
+  background: center 40% / cover;
   mask: linear-gradient(180deg, #000 72%, transparent);
+}
+/* Each illustration occupies a square cell even when the phone turns. */
+.draft-card__atlas {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: #020405;
+  overflow: hidden;
+}
+.draft-card__atlas i {
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
 }
 .draft-card__body {
   position: relative;
@@ -592,4 +604,13 @@
   .screen--over > .hints {
     display: none;
   }
+}
+
+/* Leave room for the iOS home indicator and a lifted, focused card. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .draft { padding-bottom: env(safe-area-inset-bottom, 0px); gap: .85rem; }
+  .draft__cards { height: min(60dvh, 32rem); }
+  .draft-card__name { font-size: 1.65rem; }
+  .draft-card .stat-line { font-size: 1.08rem; }
+  .draft-card:is(:hover, .is-focus) { transform: translateY(-.3rem); }
 }

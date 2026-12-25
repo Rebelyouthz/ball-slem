@@ -12,7 +12,6 @@ export type TutorialStepId =
   | 'tut_chest_wood'
   | 'tut_key_pickup'
   | 'tut_chest_locked'
-  | 'tut_levelup_draft'
   | 'tut_outpost_station'
   | 'tut_lab_meta_gold'
   | 'tut_lab_ripper_tab'
@@ -79,14 +78,6 @@ const STEPS: Record<TutorialStepId, Step> = {
     min: 0.5,
     max: 12,
     text: () => tr`Den kräver en nyckel. Guldkistor ger reliker och cyberkistor ger ritningar till nya vapen och implantat.`,
-  },
-  tut_levelup_draft: {
-    title: tr`Nivå upp`,
-    art: 'cur_xp',
-    target: '#levelup-grid',
-    min: 0.5,
-    max: 25,
-    text: () => tr`Välj ett kort. Mutationen gäller resten av dyket, och grönt betyder bättre.`,
   },
   tut_outpost_station: {
     title: tr`En trygg plats`,

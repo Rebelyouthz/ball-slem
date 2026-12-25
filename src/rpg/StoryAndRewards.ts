@@ -3,9 +3,9 @@ import { NAKED_STARTER_UNLOCKED } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { giveLook, lookIn, ownsLook } from './Looks';
 import { saveStore } from './SaveStore';
-import { DAILY_LOGIN_REWARDS, DailyLoginRewardDef, MILESTONE_CHEST_NODES, MilestoneChestNodeDef } from './catalog/Chests';
+import { WEEKLY_BONUS, DAILY_LOGIN_REWARDS, DailyLoginRewardDef, MILESTONE_CHEST_NODES, MilestoneChestNodeDef } from './catalog/Chests';
 import { DIFFICULTY_MODES, DifficultyConfig, DifficultyId } from './catalog/Difficulty';
-import { MAIN_STORY_QUESTS, QuestDef, QuestMetric, SIDEQUEST_CATALOG } from './catalog/Quests';
+import { TALES, MAIN_STORY_QUESTS, QuestDef, QuestMetric, SIDEQUEST_CATALOG } from './catalog/Quests';
 
 /** Local calendar date key YYYY-MM-DD with zero UTC timezone drift */
 export function getLocalCalendarDateKey(d = new Date()): string {
@@ -36,6 +36,9 @@ export class StoryAndRewardsManager {
   getMetricValue(metric: QuestMetric): number {
     const d = saveStore.data;
     switch (metric) {
+      case 'clean_falls': return d.landed;
+      case 'moves': return Object.keys(d.tricks).length;
+      case 'memory_count': return d.memories.length;
       case 'best_depth':
         return d.bestDepth;
       case 'total_kills':
@@ -73,17 +76,20 @@ export class StoryAndRewardsManager {
 
   getActiveSideQuests(): QuestDef[] {
     const claimed = saveStore.data.claimedQuests || [];
-    return SIDEQUEST_CATALOG.filter((q) => !claimed.includes(q.id)).slice(0, 3);
+    const story = TALES.find(q => saveStore.data.story.step >= (q.chapter ?? 0) && !claimed.includes(q.id));
+    const regular = SIDEQUEST_CATALOG.filter(q => !claimed.includes(q.id));
+    return story ? [story, ...regular.slice(0, 2)] : regular.slice(0, 3);
   }
 
   isQuestReadyToClaim(q: QuestDef): boolean {
     const claimed = saveStore.data.claimedQuests || [];
     if (claimed.includes(q.id)) return false;
+    if (q.chapter && !this.getActiveSideQuests().includes(q)) return false;
     return this.getMetricValue(q.metric) >= q.target;
   }
 
   claimQuest(id: string): { quest: QuestDef; bpName?: string } | null {
-    const all = [...MAIN_STORY_QUESTS, ...SIDEQUEST_CATALOG];
+    const all = [...MAIN_STORY_QUESTS, ...SIDEQUEST_CATALOG, ...TALES];
     const q = all.find((x) => x.id === id);
     if (!q || !this.isQuestReadyToClaim(q)) return null;
     if (!saveStore.data.claimedQuests) saveStore.data.claimedQuests = [];
@@ -168,7 +174,17 @@ export class StoryAndRewardsManager {
     if (!def) return null;
     if (!saveStore.data.claimedLoginDays) saveStore.data.claimedLoginDays = [];
     saveStore.data.claimedLoginDays.push(day);
+    if (day === 7) saveStore.data.weeklyChoices = (saveStore.data.weeklyChoices ?? 0) + 1;
     return { def, ...this.open(def) };
+  }
+
+  takeWeeklyChoice(index: number) {
+    const d = saveStore.data;
+    const bonus = WEEKLY_BONUS[index];
+    if (!d.weeklyChoices || !Number.isInteger(index) || !bonus) return null;
+    d.weeklyChoices--;
+    this.open(bonus);
+    return bonus;
   }
 
   // Chests along the way down
@@ -215,7 +231,7 @@ export class StoryAndRewardsManager {
   /** Total unclaimed rewards waiting for the player in Labb 9 (drives red UI badges!) */
   countTotalUnclaimedRewards(): number {
     if (saveStore.data.runsPlayed < 1) return 0;
-    let count = 0;
+    let count = saveStore.data.weeklyChoices ?? 0;
     const mq = this.getActiveMainQuest();
     if (mq && this.isQuestReadyToClaim(mq)) count++;
     for (const sq of this.getActiveSideQuests()) {

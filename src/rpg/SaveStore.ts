@@ -50,6 +50,7 @@ export interface PersistentSaveData {
   lastLoginDateKey: string;
   unlockedLoginDays: number;
   claimedLoginDays: number[];
+  weeklyChoices?: number;
   bestiary: Record<string, number>;
   /** How many times each move has been done, by trick id. */
   tricks: Record<string, number>;
@@ -166,14 +167,23 @@ export const newSave = (): PersistentSaveData => ({
     },
 });
 
+function readableSave(raw: string | null): PersistentSaveData | null {
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw);
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export class SaveManager {
   public data: PersistentSaveData = newSave();
 
   load(): void {
     try {
-      const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_BAK_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
+      const parsed = readableSave(localStorage.getItem(SAVE_KEY)) ?? readableSave(localStorage.getItem(SAVE_BAK_KEY));
+      if (parsed) {
         this.data = {
           ...this.data,
           ...parsed,
@@ -268,7 +278,7 @@ export class SaveManager {
     this.data.implantLevels = swState.implantLevels;
     try {
       const prev = localStorage.getItem(SAVE_KEY);
-      if (prev) localStorage.setItem(SAVE_BAK_KEY, prev);
+      if (prev && readableSave(prev)) localStorage.setItem(SAVE_BAK_KEY, prev);
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
     } catch {}
   }

@@ -7,6 +7,7 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
+import { grown } from '../../rpg/Growth';
 import { GOLD } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -313,7 +314,7 @@ export function standOn(sim: GameSimulation, dt: number, stats: Stats, landedPla
     if (!p.onGround) p.landedAt = sim.time;
     p.onGround = true;
     p.groundPlat = landedPlat;
-    p.coyoteTimer = rpg.hasSkill('k2') ? 0.2 : 0.125;
+    p.coyoteTimer = (rpg.hasSkill('k2') ? 0.2 : 0.125) + grown('nerve') / 1000;
     p.airLeft = stats.airJumps;
     p.flipTimer = 0;
     p.kicks = 0;

@@ -91,10 +91,10 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   if (sim.combo > sim.maxCombo) sim.maxCombo = sim.combo;
   checkComboMilestones(sim);
   addFever(sim, g.fever * (head.big ? 1.3 : 1));
-  rpg.addPlasma(g.plasma * (head.big ? 1.5 : 1));
+  rpg.addPlasma((rpg.hasSkill('e6') ? 10 : 0) + g.plasma * (head.big ? 1.5 : 1));
 
   const heft = head.big ? 1.35 : 1;
-  feel(sim, timed ? 'stars' : 'fierce', timed ? 0.55 : 0.3);
+  feel(sim, row >= 3 ? 'menace' : timed ? 'stars' : 'fierce', row >= 3 ? 0.62 : timed ? 0.55 : 0.3);
   impulseSquish(sim, 1.4 + grade * 0.07, 0.6 - grade * 0.05);
   sim.freeze(g.freeze * (head.big ? 1.15 : 1));
   if (g.slow > 0) sim.slowMoTimer = Math.max(sim.slowMoTimer, g.slow);
@@ -119,11 +119,11 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
     cam.triggerShockwave(head.x, top);
   }
   const name = move ? move.trick.name : g.name;
-  const said = grade === 3 ? tr`Klockren ${name}` : name;
+  const said = row === 3 ? tr`Hattprovning` : row === 6 ? tr`Massgrav` : grade === 3 ? tr`Klockren ${name}` : name;
   fx.spawnText(head.x, head.y - head.r - 16, `${said} x${sim.combo}`, g.color, 15 + grade * 2 + Math.min(4, row * 0.5));
 
   result.grade = grade;
-  result.crit = g.crit;
+  result.crit = g.crit * (row > g.climb && rpg.hasSkill('e8') ? 1.25 : 1);
   result.move = move;
   return result;
 }

@@ -28,7 +28,7 @@ const DOWN_ROW = 6;
 /** Turning beams reach every corner. */
 export const BEAM_LENGTH = 1500;
 
-const { abs, max, min, sin, cos, sign, random, PI } = Math;
+const { abs, max, min, sin, cos, sign, PI } = Math;
 
 /** Waits outside the arena until it makes its entrance. */
 export function summonBoss(sim: GameSimulation, a: Arena): void {
@@ -65,7 +65,7 @@ export function enterBoss(sim: GameSimulation, a: Arena, k: number): void {
     b.y = rest;
     if (k < 0.5) {
       cam.addTrauma(0.03);
-      if (random() < 0.4) fx.spawnParticles(b.x + (random() - 0.5) * 110, floor - 4, 2, '#a8a29e', 260, 4, 520, false, -PI / 2, 1.2);
+      if (Math.random() < 0.4) fx.spawnParticles(b.x + (Math.random() - 0.5) * 110, floor - 4, 2, '#a8a29e', 260, 4, 520, false, -PI / 2, 1.2);
     }
   } else if (mind.walks) {
     // Falls the last bit and lands so that the whole floor shakes.
@@ -132,7 +132,7 @@ function pick(b: BossEntity, mind: Mind): Attack {
   if (fresh) return fresh;
   const other = can.filter((m) => m.move !== b.lastMove);
   const list = other.length ? other : can;
-  return list[Math.floor(random() * list.length)];
+  return list[Math.floor(Math.random() * list.length)];
 }
 
 const scene = {} as Scene;
@@ -183,7 +183,7 @@ function turnPhase(sim: GameSimulation, a: Arena, b: BossEntity): void {
   fx.spawnParticles(b.x, b.y, 30, '#ff5a72', 420, 5, 200, false, null, PI * 2, true);
   fx.spawnText(b.x, b.y - b.r - 40, phase === 3 ? tr`Sista krafterna` : tr`Nu blir den arg`, '#ff3358', 22);
   // A breather before it goes on: something to heal with, and energy to shoot with.
-  sim.pickups.push({ x: W / 2 + (random() - 0.5) * SHAFT_W * 0.4, y: a.floor.y - 190, kind: 'heal', anim: 0, vx: 0, vy: 0 });
+  sim.pickups.push({ x: W / 2 + (Math.random() - 0.5) * SHAFT_W * 0.4, y: a.floor.y - 190, kind: 'heal', anim: 0, vx: 0, vy: 0 });
   rpg.addPlasma(40);
   bus.emit('boss:update', { hp: b.hp, maxHp: b.maxHp, phase });
   if (b.actionState !== 'stunned') {
@@ -357,7 +357,7 @@ export function damageBoss(sim: GameSimulation, dmg: number): void {
   dmg *= softness(b);
   b.hp -= dmg;
   b.hurtTimer = 0.28;
-  fx.spawnText(b.x + (random() - 0.5) * 40, b.y - b.r * 0.9, `${Math.round(dmg)}`, '#ffcb52', dmg > 60 ? 21 : 16);
+  fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - b.r * 0.9, `${Math.round(dmg)}`, '#ffcb52', dmg > 60 ? 21 : 16);
   bus.emit('boss:update', { hp: max(0, b.hp), maxHp: b.maxHp, phase: b.phase });
   if (b.hp <= 0) beatBoss(sim, b);
 }

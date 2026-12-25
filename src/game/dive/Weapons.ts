@@ -98,7 +98,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       ? 15
       : 5.5;
   if (!ring) {
-    if (!rpg.usePlasma(plasmaCost * stats.mods.plasma * (stats.perks.mode.shot === 'sm_fast' ? 0.72 : 1))) return;
+    if (!rpg.usePlasma(plasmaCost * (rpg.hasSkill('b8') ? 0.75 : 1) * stats.mods.plasma * (stats.perks.mode.shot === 'sm_fast' ? 0.72 : 1))) return;
     p.fireCdTimer = stats.fireInterval;
   }
   p.weaponRecoil = 1.0;

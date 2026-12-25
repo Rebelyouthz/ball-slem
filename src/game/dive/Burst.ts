@@ -13,6 +13,9 @@ export interface Burst {
   /** Seconds since it burst. */
   t: number;
   eyes: Eye[];
+  cause: 'saw' | 'pancake' | 'pop';
+  x: number;
+  y: number;
 }
 export interface Eye {
   x: number;
@@ -27,12 +30,24 @@ export interface Eye {
 export const LAST_LOOK = 1.45;
 export const EYE_R = 9;
 
-export function burstApart(sim: GameSimulation): void {
+export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop'): void {
   const p = sim.player;
   const eye = (side: number): Eye => ({ x: p.x + side * 9, y: p.y - 4, vx: side * (50 + Math.random() * 40) + p.vx * 0.15, vy: -330 - Math.random() * 60, roll: 0, still: false });
-  sim.burst = { t: 0, eyes: [eye(-1), eye(1)] };
+  const eyes = [eye(-1), eye(1)];
+  if (cause === 'saw') {
+    // The blade spits one eye out after the other.
+    eyes[0].vy = 165;
+    eyes[1].vy = 310;
+    eyes[1].vx *= 1.8;
+  } else if (cause === 'pancake') {
+    for (const e of eyes) {
+      e.vy *= 0.53;
+      e.vx *= 1.6;
+    }
+  }
+  sim.burst = { t: 0, eyes, cause, x: p.x, y: p.y };
   p.grappleActive = false;
-  splashAll(sim);
+  splashAll(sim, cause);
   fx.spawnShockwave(p.x, p.y, '#b8ffe0', 170, 0.4);
   cam.addTrauma(0.7);
   cam.kickZoom(1.12);

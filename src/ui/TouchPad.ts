@@ -399,6 +399,8 @@ export class TouchPad {
     this.aim = new GelStick(this.root, 'aim', 'joy_aim');
     for (const side of [this.move, this.aim]) this.listen(side);
     for (const b of BUTTONS) this.addButton(b.id, b.label, b.picture);
+    window.addEventListener('blur', () => this.reset());
+    window.matchMedia('(orientation: portrait)').addEventListener('change', () => this.reset());
     new ResizeObserver(() => this.layout()).observe(this.root);
   }
 
@@ -411,13 +413,18 @@ export class TouchPad {
     el.setAttribute('aria-label', label);
     // The same slimy ring as the sticks have, with the picture lying in it.
     el.innerHTML = `<span class="touch-btn__ring">${art('joy_base')}</span>${art(picture)}`;
-    const release = () => {
+    let owner: number | null = null;
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== owner) return;
+      owner = null;
       input.touch[id] = false;
       this.down.delete(id);
       el.classList.remove('is-down');
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (owner !== null && this.down.has(id)) return;
+      owner = e.pointerId;
       el.setPointerCapture(e.pointerId);
       input.touch[id] = true;
       this.down.add(id);
@@ -449,7 +456,10 @@ export class TouchPad {
     });
     const release = (e: PointerEvent) => {
       if (e.pointerId !== stick.pointer) return;
-      if (side === this.aim && !stick.dragged && stick.age < TAP) this.tapFire = 0.05;
+      if (e.type === 'pointerup' && side === this.aim && !stick.dragged && stick.age < TAP) {
+        this.tapFire = 0.05;
+        input.queue('fire');
+      }
       stick.release();
     };
     zone.addEventListener('pointerup', release);
@@ -461,6 +471,17 @@ export class TouchPad {
   /** A light tick under the thumb where the phone can do that. */
   private tick(): void {
     if (input.hapticsEnabled) navigator.vibrate?.(8);
+  }
+
+  private reset(): void {
+    this.move.stick.release();
+    this.aim.stick.release();
+    this.tapFire = 0;
+    this.flickHold = false;
+    this.down.clear();
+    for (const el of this.buttons.values()) el.classList.remove('is-down');
+    input.releaseTouch();
+    if (input.device === 'touch') input.clearPresses();
   }
 
   private layout(): void {
@@ -478,11 +499,7 @@ export class TouchPad {
     if (show !== this.shown) {
       this.shown = show;
       if (show) this.layout();
-      else {
-        this.move.stick.release();
-        this.aim.stick.release();
-        input.releaseTouch();
-      }
+      else this.reset();
     }
     if (!show) return;
 

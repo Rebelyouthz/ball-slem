@@ -1,7 +1,8 @@
 import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
-import { stepsDone, storyStep } from '../../../rpg/Story';
+import { buildingDef } from '../../../rpg/Settlement';
+import { stepsDone, storyStep, storyHouse, talkWaiting } from '../../../rpg/Story';
 import { QuestDef } from '../../../rpg/catalog/Quests';
 import { PEOPLE, STORY } from '../../../rpg/catalog/Story';
 import { art, artUrl, chestArt } from '../../Art';
@@ -20,6 +21,9 @@ export class QuestsView extends LabView {
   html(): string {
     const main = storyRewards.getActiveMainQuest();
     const step = storyStep();
+    const house = storyHouse();
+    const waiting = talkWaiting();
+    const next = waiting ? tr`Någon hemma i Randen vill prata med dig.` : house ? tr`Bygg ${buildingDef(house).name}` : '';
     const done = stepsDone();
     const best = saveStore.data.bestDepth;
     return `
@@ -28,8 +32,8 @@ export class QuestsView extends LabView {
           <div class="act__text">
             <p>${step ? tr`Kapitel ${done + 1} av ${STORY.length}` : tr`Randen är räddad`}</p>
             <h2>${step ? step.title : tr`Någon väntar längst ner`}</h2>
-            <p class="act__synopsis">${step ? `${step.goal}. ${step.door ? tr`Leta efter en dörr med gyllene skylt i schaktets vägg.` : ''}` : tr`Alla är hemma, och berget vet vad ni heter. Dyk så djupt du vill. Hon håller i.`}</p>
-            ${step ? `<div class="act__next"><span>${tr`Djupt nog vid ${num(step.depth)} m`}</span><b class="num">${num(best)} m</b>${meter(best / step.depth)}</div>` : ''}
+            <p class="act__synopsis">${next || (step ? `${step.goal}. ${step.door ? tr`Leta efter en dörr med gyllene skylt i schaktets vägg.` : ''}` : tr`Alla är hemma, och berget vet vad ni heter. Dyk så djupt du vill. Hon håller i.`)}</p>
+            ${step && !next ? `<div class="act__next"><span>${tr`Djupt nog vid ${num(step.depth)} m`}</span><b class="num">${num(best)} m</b>${meter(best / step.depth)}</div>` : ''}
           </div>
           <ol class="chapters">${STORY.map((s, i) => this.chapter(s, i, done)).join('')}</ol>
         </section>
@@ -65,7 +69,7 @@ export class QuestsView extends LabView {
       <div>
         <h4>${q.title}</h4>
         <p>${q.objectiveText}</p>
-        ${main && q.storyQuote ? `<blockquote>${q.storyQuote}</blockquote>` : ''}
+        ${(main || q.reply) && q.storyQuote ? `<blockquote>${q.storyQuote}</blockquote>` : ''}
         ${
           ready
             ? `<button type="button" class="btn btn--gold btn--wide" data-act="claim" data-arg="${q.id}" data-nav="quest-${q.id}"><span>${tr`Öppna kistan`}</span></button>`

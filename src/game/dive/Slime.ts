@@ -179,10 +179,14 @@ function hitBack(sim: GameSimulation, x: number, y: number, r: number): void {
 }
 
 /** All of Vex at once: everywhere, on everything. */
-export function splashAll(sim: GameSimulation): void {
+export function splashAll(sim: GameSimulation, cause: 'saw' | 'pancake' | 'pop' = 'pop'): void {
   const p = sim.player;
   burst(p.x, p.y, -PI / 2, PI * 2, 44, 420, 5.4, p.vx * 0.25, -70);
-  burst(p.x, p.y, -PI / 2, 1.7, 26, 620, 4.2, p.vx * 0.2, -40);
+  if (cause === 'pancake') {
+    for (const side of [-1, 1]) burst(p.x, p.y + p.r - 3, side < 0 ? PI + 0.28 : -0.28, 0.46, 16, 710, 4.6);
+  } else if (cause === 'saw') {
+    burst(p.x, p.y, PI / 2, 1.9, 32, 660, 4.5, 120, 110);
+  } else burst(p.x, p.y, -PI / 2, 1.7, 26, 620, 4.2, p.vx * 0.2, -40);
   hitBack(sim, p.x, p.y, 40);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * PI * 2 + random();
@@ -377,6 +381,11 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
     w.run -= step;
     w.h += step;
     w.y += step / 2;
+    // Send one last bead back into the shaft.
+    if (w.run === 0 && w.h > 40 && w.color === gelColor()) {
+      const left = w.side === 'L';
+      slime.spawn(left ? SHAFT_L + 6 : SHAFT_R - 6, w.y + w.h / 2, (left ? 1 : -1) * (18 + 42 * w.grain), 48, 3.2);
+    }
   }
 }
 

@@ -338,6 +338,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
     for (const other of sim.enemies) {
       if (!other.dead && !other.isHoloDummy && Math.hypot(other.x - e.x, other.y - e.y) < 145) {
         other.hp -= stats.weaponDmg * 1.8;
+        if (other.hp <= 0) killEnemy(sim, other, false);
       }
     }
   }
@@ -345,6 +346,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   const pts = Math.round(75 * mult);
   sim.score += pts;
   rpg.gems += Math.max(1, Math.round((e.type === 'mimic' ? 5 : timedFlip ? 2 : 1) * stats.gemMult));
+  if (rpg.hasSkill('v8')) awardGold(sim, 2);
   awardGold(sim, e.type === 'mimic' ? GOLD.mimic : e.elite !== 'none' ? GOLD.eliteKill : timedFlip ? GOLD.timedKill : GOLD.kill);
   if (e.type === 'mimic' || (e.elite !== 'none' && Math.random() < 0.42)) {
     sim.pickups.push({ x: e.x, y: e.y - 12, kind: 'key', anim: 0, vx: (Math.random() - 0.5) * 90, vy: -220 });
@@ -366,12 +368,14 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean): vo
   if (healAmt > 0) rpg.heal(healAmt);
 
   // Acid Crawler / Acid Nova Relic poison explosion.
-  if (e.type === 'crawler' || rpg.hasRelic('rel_acid_nova')) {
+  const acid = (rpg.hasRelic('rel_acid_nova') ? 35 : 0) + (rpg.hasSkill('b7') ? 18 : 0);
+  if (e.type === 'crawler' || acid) {
     fx.spawnShockwave(e.x, e.y, '#84cc16', 110);
-    if (rpg.hasRelic('rel_acid_nova')) {
+    if (acid) {
       for (const other of sim.enemies) {
         if (!other.dead && Math.hypot(other.x - e.x, other.y - e.y) < 115) {
-          other.hp -= 35;
+          other.hp -= acid;
+          if (other.hp <= 0) killEnemy(sim, other, false);
         }
       }
     }

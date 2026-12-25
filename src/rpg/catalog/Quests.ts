@@ -1,7 +1,11 @@
+import type { Line } from './Story';
 import { tr } from '../../i18n';
 import type { RewardChestTier } from './Chests';
 
 export type QuestMetric =
+  | 'clean_falls'
+  | 'moves'
+  | 'memory_count'
   | 'best_depth'
   | 'total_kills'
   | 'total_flips'
@@ -18,6 +22,8 @@ export type QuestMetric =
 export interface QuestDef {
   id: string;
   isMain: boolean;
+  chapter?: number;
+  reply?: readonly Line[];
   title: string;
   storyQuote: string;
   objectiveText: string;
@@ -168,6 +174,73 @@ export const MAIN_STORY_QUESTS: readonly QuestDef[] = [
     rewardGold: 274,
     rewardShards: 74,
     grantsBlueprint: true,
+  },
+];
+
+// The board sets a challenge. The person who asked for it answers in Randen.
+export const TALES: readonly QuestDef[] = [
+  {
+    id: 'tale_light', isMain: false, chapter: 1, title: tr`Fönstret`,
+    metric: 'total_chests', target: 5, objectiveText: tr`Öppna 5 kistor`,
+    storyQuote: tr`I en av kistorna ligger glödlampan till Kaelens fönster. Leta efter en som skramlar.`,
+    reply: [['vex', tr`Lampan lyser! Varför sitter min dödsattest på insidan av rutan?`], ['ripper', tr`Det drog kallt. Och vi har ju så många.`]],
+    chestTier: 'gold', rewardGold: 12, rewardShards: 3,
+  },
+  {
+    id: 'tale_echo', isMain: false, chapter: 3, title: tr`Spraks eko`,
+    metric: 'clean_falls', target: 6, objectiveText: tr`Landa 6 långa fall oskadd`,
+    storyQuote: tr`Varje duns hörs två gånger i isen. Prova landa tyst.`,
+    reply: [['vex', tr`Jag stod helt stilla. Ändå hörde jag ett hjärta.`], ['radio', tr`Jag bad det sluta slå. Då svarade det att jag kunde börja.`]],
+    chestTier: 'gold', rewardGold: 17, rewardShards: 5,
+  },
+  {
+    id: 'tale_twins', isMain: false, chapter: 5, title: tr`Två kapslar`,
+    metric: 'moves', target: 12, objectiveText: tr`Gör 12 olika trick`,
+    storyQuote: tr`Jag hittade en film där någon gör volter i min burk. Kan du visa hur man gör?`,
+    reply: [['vex', tr`Så där! Vänta. Är det JAG på filmen?`], ['nova', tr`Nej, det är jag. Du var den som höll i kameran. Minns du nu?`]],
+    chestTier: 'gold', rewardGold: 22, rewardShards: 7,
+  },
+  {
+    id: 'tale_receipt', isMain: false, chapter: 6, title: tr`Gripens kvitto`,
+    metric: 'memory_count', target: 4, objectiveText: tr`Hitta 4 av Gripens minnen`,
+    storyQuote: tr`Gripen har lämnat tillbaka allt den hittat. Utom fyra sekunder av mitt liv.`,
+    reply: [['vex', tr`Här är kvittot. Det står ”En pappa, lätt begagnad”.`], ['kaelen', tr`Fyra sekunder. Precis så lång tid tog det för dig att lära dig ordet.`]],
+    chestTier: 'cyber', rewardGold: 27, rewardShards: 9,
+  },
+  {
+    id: 'tale_weight', isMain: false, chapter: 8, title: tr`Byns tyngd`,
+    metric: 'best_depth', target: 3350, objectiveText: tr`Nå 3 350 meter`,
+    storyQuote: tr`Varje gång jag slår med hammaren rycker det i golvet. Gå ner och kolla.`,
+    reply: [['vex', tr`Golvet har en blåsa. Du står på den.`], ['smith', tr`Jag stänger smedjan i kväll. Vi får viska med hammaren i morgon.`]],
+    chestTier: 'cyber', rewardGold: 32, rewardShards: 11,
+  },
+  {
+    id: 'tale_answer', isMain: false, chapter: 10, title: tr`Två svar`,
+    metric: 'best_depth', target: 4100, objectiveText: tr`Följ pulsen till 4 100 m`,
+    storyQuote: tr`Hon räknar oss varje gång vi hoppar. Jag hoppar här. Hoppa du där.`,
+    reply: [['vex', tr`Jag hörde dig där nere. Ett litet plopp.`], ['nova', tr`Och jag hörde dig. Det lät som en gris i en tvättmaskin.`]],
+    chestTier: 'cyber', rewardGold: 37, rewardShards: 13,
+  },
+  {
+    id: 'tale_lift', isMain: false, chapter: 11, title: tr`Sista skiftet`,
+    metric: 'best_depth', target: 4500, objectiveText: tr`Nå 4 500 m`,
+    storyQuote: tr`Någon tryckte på hissknappen under Hjärtat. Kolla vem som väntar.`,
+    reply: [['vex', tr`Det låg en bit av mig där. Den ville hem.`], ['engineer', tr`Den har åkt gratis i en vecka. Jag tänker dra det från din lön.`]],
+    chestTier: 'mythic', rewardGold: 42, rewardShards: 15,
+  },
+  {
+    id: 'tale_parcel', isMain: false, chapter: 11, title: tr`Returfrakt`,
+    metric: 'memory_count', target: 8, objectiveText: tr`Hitta 8 av Gripens minnen`,
+    storyQuote: tr`Gripen skickar en låda märkt ÖMTÅLIGT. Den gråter.`,
+    reply: [['vex', tr`Det är alla gånger vi sa hejdå.`], ['radio', tr`Vi spelar in något nytt ovanpå. Säg ”välkommen hem”.`]],
+    chestTier: 'mythic', rewardGold: 47, rewardShards: 17,
+  },
+  {
+    id: 'tale_party', isMain: false, chapter: 11, title: tr`Ljusfesten`,
+    metric: 'moves', target: 24, objectiveText: tr`Gör 24 olika trick`,
+    storyQuote: tr`Rost hänger upp lampor i hela byn. Du står för underhållningen.`,
+    reply: [['vex', tr`Jag har övat på att dö. Det brukar gå hem.`], ['nova', tr`I kväll får du leva. Jag har bakat en tårta som darrar när den ser dig.`]],
+    chestTier: 'mythic', rewardGold: 52, rewardShards: 19,
   },
 ];
 

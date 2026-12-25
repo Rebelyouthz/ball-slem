@@ -1,3 +1,4 @@
+import { SeededRNG } from '../core/SeededRNG';
 import { bus } from '../core/EventBus';
 import { HOP_SPEED } from '../game/Gravity';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
@@ -56,6 +57,7 @@ export interface FullPlayerStats {
 }
 
 export class RPGState {
+  private dailyCards: SeededRNG | null = null;
   public level = 1;
   public xp = 0;
   public xpNext = 135;
@@ -92,6 +94,7 @@ export class RPGState {
 
   /** Everything as it is when a dive begins. Nothing may be packed for the shaft of the day: it is the same for everybody. */
   reset(bare = false): void {
+    this.dailyCards = bare ? new SeededRNG(SeededRNG.dailySeedCode() + '-cards') : null;
     const cls = saveStore.data.selectedClass;
     slimeware.loadPersistentState(saveStore.data);
 
@@ -138,14 +141,53 @@ export class RPGState {
     bus.emit('hud:dirty', undefined);
   }
 
-  rollLevelUpSkillChoices(count = 3): SkillNodeDef[] {
-    const avail = SKILL_NODES.filter(
-      (n) => !this.unlockedSkills.has(n.id) && n.req.every((r) => this.unlockedSkills.has(r))
-    );
-    const pool = avail.length > 0 ? avail : SKILL_NODES.filter((n) => !this.unlockedSkills.has(n.id));
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    this.pendingSkillChoices = shuffled.slice(0, count);
-    return this.pendingSkillChoices;
+  private availableSkills(): SkillNodeDef[] {
+    return SKILL_NODES.filter(n => !this.hasSkill(n.id) && n.req.every(id => this.hasSkill(id)));
+  }
+
+  canRedraw(): boolean {
+    return this.availableSkills().some(n => !this.pendingSkillChoices.includes(n));
+  }
+
+  rollLevelUpSkillChoices(count = 3, redraw = false): SkillNodeDef[] {
+    const pool = this.availableSkills();
+    const dice = () => this.dailyCards?.next() ?? Math.random();
+    const hand: SkillNodeDef[] = [];
+    if (redraw) {
+      const fresh = pool.filter(n => !this.pendingSkillChoices.includes(n));
+      if (!fresh.length) return [];
+      const next = fresh[Math.floor(dice() * fresh.length)];
+      hand.push(next);
+      pool.splice(pool.indexOf(next), 1);
+    }
+    // Keep at least one path forward in a normal hand as the starter pool grows.
+    if (!redraw && count >= 3) {
+      const upgrades = pool.filter(n => n.req.length > 0);
+      if (upgrades.length) {
+        const upgrade = upgrades[Math.floor(dice() * upgrades.length)];
+        hand.push(upgrade);
+        pool.splice(pool.indexOf(upgrade), 1);
+      }
+    }
+    while (pool.length && hand.length < count) {
+      hand.push(pool.splice(Math.floor(dice() * pool.length), 1)[0]);
+    }
+    return this.pendingSkillChoices = hand;
+  }
+
+  takeSkill(card: SkillNodeDef): void {
+    if (!this.pendingSkillChoices.includes(card) || this.hasSkill(card.id)) return;
+    this.unlockedSkills.add(card.id);
+    this.pendingSkillChoices = [];
+    if (card.id === 'v1') {
+      this.maxHp += HP.membrane;
+      this.hp += HP.membrane;
+    }
+    if (card.id === 'v6') {
+      this.maxHp += 12;
+      this.heal(12);
+    }
+    if (card.id === 'v5') this.gainLife();
   }
 
   hasSkill(id: string): boolean {
@@ -266,8 +308,8 @@ export class RPGState {
     if (cKinetik >= 2) { rJump += 0.14; rSpd += 0.14; rDash += 0.14; }
     if (cKristall >= 2) { rGem += 0.30; }
 
-    sw.critChance = Math.min(0.92, sw.critChance + mods.crit + perks.crit + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
-    sw.plasmaRegenMult *= (1 + rPlasma) * (1 + metaWpn * 0.10) * (this.hasSkill('k4') ? 1.25 : 1);
+    sw.critChance = Math.min(0.92, sw.critChance + grownShare('tooth') + mods.crit + perks.crit + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
+    sw.plasmaRegenMult *= (1 + grownShare('cell')) * (1 + rPlasma) * (1 + metaWpn * 0.10) * (this.hasSkill('k4') ? 1.25 : 1);
 
     // Vex starts slow and low, with the hop that Gravity.ts sets.
     // Every upgrade on the way has to be felt.
@@ -301,6 +343,11 @@ export class RPGState {
     if (this.hasSkill('b2')) { hazardRes = Math.max(hazardRes, 0.68); }
     if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 250); }
     if (this.hasRelic('rel_greed')) { magnetRange *= 1.75; }
+    comboDur += grown('glue') / 1000;
+    dashCd /= 1 + grownShare('brake');
+    if (this.hasSkill('k8')) comboDur += 1.2;
+    if (this.hasSkill('e7')) stompDmg *= 1.35;
+    if (this.hasSkill('b6') && this.hp < this.maxHp / 2) weaponDmg *= 1.3;
     if (this.hasSkill('v5')) { stompDmg *= 1.45; }
 
     hazardRes = 1 - (1 - hazardRes) * perks.burnPain;

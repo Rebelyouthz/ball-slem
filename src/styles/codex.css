@@ -304,3 +304,27 @@
   top: 0.35rem;
   right: 0.35rem;
 }
+
+.rank-line, .rank-line > div, .weekly-bonus > div {
+  display: flex;
+  gap: .65rem;
+}
+.rank-line > div, .weekly-bonus {
+  background: linear-gradient(110deg,#12403c,#0d1822);
+  border: 1px solid #296459;
+  border-radius: .75rem;
+  padding: .8rem;
+  flex: 1;
+  align-items: center;
+}
+.rank-line > div + div {
+  background: linear-gradient(110deg,#37204e,#101929);
+  border-color: #664a84;
+}
+.rank-line .art { width: 3.2rem; height: 3.2rem; }
+.rank-line b { display:block; font-size:1.35rem; color:#84ffcf; }
+.rank-line > div + div b { color:#e7bcff; }
+.rank-line small { color:#c1d5e0; }
+.weekly-bonus h3 { margin: 0 0 .6rem; color:#e7bcff; }
+.weekly-bonus .btn { flex:1; min-width:0; }
+.is-upright .rank-line { flex-direction:column; }

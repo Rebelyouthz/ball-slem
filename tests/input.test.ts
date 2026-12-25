@@ -149,10 +149,39 @@ describe('the flick that jumps', () => {
 });
 
 describe('a gamepad', () => {
+  it.each([30, 60, 120, 144, 240])('holds a short tap through hit stop at %i Hz, once', hz => {
+    const input = frame([]);
+    input.queue('jump');
+    for (let i = 0; i <= Math.floor(hz * 0.13); i++) input.poll(1 / hz, 0, 0);
+    expect(input.consumePress('jump')).toBe(true);
+    input.poll(1 / hz, 0, 0);
+    expect(input.consumePress('jump')).toBe(false);
+  });
+
+  it('expires stale actions and drops them across menus', () => {
+    const input = frame([]);
+    input.queue('dash');
+    input.poll(1 / 144, 0, 0);
+    input.clearPresses();
+    expect(input.consumePress('dash')).toBe(false);
+    input.queue('dash');
+    for (let i = 0; i < 30; i++) input.poll(1 / 120, 0, 0);
+    expect(input.consumePress('dash')).toBe(false);
+  });
+
+  it('remembers aim for shooting without holding the gesture for a landing', () => {
+    const axes = [0, -1, 0, -1];
+    const input = frame([], axes);
+    expect(input.activelyAiming).toBe(true);
+    axes[3] = 0;
+    input.poll(1 / 60, 0, 0);
+    expect(input.hasManualAim).toBe(true);
+    expect(input.activelyAiming).toBe(false);
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   /** One frame with these buttons down and the sticks like this. */
-  const frame = (buttons: number[], axes = [0, 0, 0, 0]) => {
+  const frame = (buttons: number[], axes = [0, 0, 0, 0], ally = false) => {
     const pad = {
       id: 'Xbox Wireless Controller',
       connected: true,
@@ -160,13 +189,23 @@ describe('a gamepad', () => {
       axes,
       buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: buttons.includes(i), value: buttons.includes(i) ? 1 : 0 })),
     };
-    vi.stubGlobal('navigator', { getGamepads: () => [pad], maxTouchPoints: 0 });
-    vi.stubGlobal('window', { screen: { width: 1280, height: 720 } });
+    const duplicate = { ...pad, mapping: '', id: 'HID', buttons: Array(24).fill({ pressed: false, value: 0 }) };
+    vi.stubGlobal('navigator', { getGamepads: () => ally ? [pad, duplicate] : [pad], maxTouchPoints: ally ? 10 : 0 });
+    vi.stubGlobal('window', { screen: ally ? { width: 1920, height: 1080 } : { width: 1280, height: 720 } });
     vi.stubGlobal('document', { documentElement: { classList: { toggle() {}, add() {}, remove() {} }, dataset: {} } });
     const input = new InputManager();
     input.poll(1 / 60, 400, 400);
     return input;
   };
+
+  it('keeps XInput ahead of a duplicate raw HID on the Ally X', () => {
+    const input = frame([5, 7], [0, 0, 1, 0], true);
+    expect(input.device).toBe('ally');
+    expect(input.consumePress('jump')).toBe(true);
+    expect(input.isHeld('fire')).toBe(true);
+    expect(input.aimX).toBeCloseTo(1);
+    expect(frame([0]).device).toBe('xbox');
+  });
 
   it('has everything that happens often under the index fingers', () => {
     expect(frame([5]).isHeld('jump')).toBe(true);

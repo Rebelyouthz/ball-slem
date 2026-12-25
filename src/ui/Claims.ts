@@ -94,7 +94,7 @@ export function claimLogin(day: number): RewardShowcasePayload | null {
   return describe({
     category: tr`Dag ${day} av 7`,
     title: res.def.title,
-    subtitle: day < 7 ? tr`Kom tillbaka i morgon för nästa` : tr`Hela veckan klar`,
+    subtitle: day < 7 ? tr`Kom tillbaka i morgon för nästa` : tr`Välj din bonus vid anslagstavlan`,
     chest: res.def.chestTier,
     gold: res.def.gold,
     shards: res.def.shards,

@@ -43,6 +43,7 @@ const mood = (m: Partial<Record<Key, number>>): Float32Array =>
 
 export const MOODS = {
   calm: mood({}),
+  menace: mood({ brow: 1, arch: 1, wink: 1, eye: 1.18, pupil: 0.65, blush: 0.9, teeth: 1, open: 0.72, width: 1.5, smile: 1, skew: 0.7, lick: 0.7 }),
   content: mood({ squint: 0.3, smile: 1, blush: 0.35 }),
   happy: mood({ squint: 1, smile: 1, open: 0.5, width: 1.1, blush: 0.55, tongue: 0.5 }),
   joy: mood({ brow: 0.7, raise: 0.6, eye: 1.1, smile: 1, open: 0.8, width: 1.2, tongue: 0.9 }),

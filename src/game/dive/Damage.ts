@@ -69,6 +69,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     return false;
   }
 
+  if (rpg.hasSkill('k7')) p.dashCdTimer = 0;
   sim.lastHurt = kind.by ?? sim.lastHurt;
   const before = rpg.hp;
   const wanted = rawAmount * stats.sw.damageTakenMult;
@@ -126,7 +127,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       endDive(sim, true);
       saveStore.save();
       // The report comes when there is nothing left to see.
-      burstApart(sim);
+      burstApart(sim, kind.saw ? 'saw' : kind.fall ? 'pancake' : 'pop');
     }
   }
   bus.emit('hud:dirty', undefined);

@@ -5,10 +5,11 @@ import { saveStore } from './SaveStore';
  * What the tank adds. Every time Vex dies, Kaelen grows a new one from the jam jar, and one small thing
  * about it is better than before. It costs nothing but the life, so no dive is ever for nothing.
  */
-export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy';
+export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat';
 
 export interface Trait {
   id: TraitId;
+  art?: string;
   name: string;
   /** What one step of it gives, in the unit the text uses. */
   per: number;
@@ -29,6 +30,12 @@ export const TRAITS: readonly Trait[] = [
   { id: 'brain', name: tr`Fler veck`, per: 2, text: (n) => `+${pct(n)} % XP`, note: tr`Var de sitter vet jag inte. Men de är fler.` },
   { id: 'pull', name: tr`Starkare dragning`, per: 4, text: (n) => tr`+${pct(n)} % räckvidd för magneten`, note: tr`Håll dig borta från mina skruvmejslar.` },
   { id: 'heavy', name: tr`Tyngre mage`, per: 3, text: (n) => tr`+${pct(n)} % stampskada`, note: tr`Det är inte fett. Det är täthet.` },
+  { id: 'nerve', art: 'jump_wall', name: tr`Kantnerv`, per: 4, text: (n) => tr`+${pct(n)} ms efter kanten`, note: tr`Benen är valfria.` },
+  { id: 'glue', art: 'rope_swing', name: tr`Seg tråd`, per: 60, text: (n) => tr`+${pct(n)} ms combotid`, note: tr`Dra ut på lidandet.` },
+  { id: 'cell', art: 'rel_plasmacore', name: tr`Bubbelcell`, per: 2, text: (n) => tr`+${pct(n)} % plasmaregen`, note: tr`Ladda ur ansvarsfullt.` },
+  { id: 'tooth', art: 'shot_crit', name: tr`Mjölktand`, per: 0.5, text: (n) => tr`+${pct(n)} % kritisk chans`, note: tr`Hittade den i någon annan.` },
+  { id: 'brake', art: 'core_airgyro', name: tr`Dödsryck`, per: 1, text: (n) => tr`+${pct(n)} % snabbare dashladdning`, note: tr`Reflexerna överlevde.` },
+  { id: 'heat', art: 'core_berserk', name: tr`Feberdröm`, per: 1, text: (n) => tr`+${pct(n)} % mer Overdrive`, note: tr`Helt normalt. För ett lik.` },
 ];
 
 /** Steps there are of each. */

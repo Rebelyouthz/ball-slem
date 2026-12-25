@@ -53,7 +53,7 @@ export interface Mind {
   attacks: readonly Attack[];
 }
 
-const { sin, abs, sign, min, max, random, PI } = Math;
+const { sin, abs, sign, min, max, PI } = Math;
 const clamp = (v: number, lo: number, hi: number) => max(lo, min(hi, v));
 const towards = (from: number, to: number, share: number) => from + (to - from) * min(1, share);
 
@@ -84,7 +84,7 @@ function dust(s: Scene, x: number, n: number, color = '#94a3b8'): void {
 function rocks(s: Scene, n: number, kind: 'rock' | 'bomb'): void {
   for (let i = 0; i < n; i++) {
     // The first one is meant for Vex, the rest are spread out.
-    const x = i === 0 ? s.sim.player.x : SHAFT_L + 50 + random() * (SHAFT_W - 100);
+    const x = i === 0 ? s.sim.player.x : SHAFT_L + 50 + Math.random() * (SHAFT_W - 100);
     strike(s.a.strikes, kind, { x: clamp(x, SHAFT_L + 30, SHAFT_R - 30), y: CEIL_SPIKE_H, life: 3, warn: 0.7 + i * 0.22, w: 44, dmg: 20 });
   }
 }
@@ -105,7 +105,7 @@ const RUSH: Attack = {
     // Backs up and digs in before it lets go.
     b.x = clamp(b.x - b.face * 46 * dt, s.left, s.right);
     b.tilt = -b.face * 0.07 * min(1, b.age * 3);
-    if (random() < 40 * dt) dust(s, b.x - b.face * 50, 1, '#fb923c');
+    if (Math.random() < 40 * dt) dust(s, b.x - b.face * 50, 1, '#fb923c');
   },
   begin(s) {
     s.b.vx = s.b.face * (600 + s.b.phase * 60);
@@ -123,7 +123,7 @@ const RUSH: Attack = {
       b.vx = b.face * 760;
     }
     b.x += b.vx * dt;
-    if (random() < 70 * dt) dust(s, b.x - b.face * 56, 2);
+    if (Math.random() < 70 * dt) dust(s, b.x - b.face * 56, 2);
     if (b.x > s.left && b.x < s.right) return false;
     b.x = clamp(b.x, s.left, s.right);
     b.vx = 0;
@@ -148,7 +148,7 @@ const DIG: Attack = {
   warn: 0.5,
   aim(s) {
     s.b.tilt = s.b.face * 0.18 * min(1, s.b.age * 3);
-    if (random() < 50 * s.dt) dust(s, s.b.x, 2);
+    if (Math.random() < 50 * s.dt) dust(s, s.b.x, 2);
   },
   run(s) {
     const { b, dt, sim } = s;
@@ -158,7 +158,7 @@ const DIG: Attack = {
     } else if (b.step === 1) {
       const gap = sim.player.x - b.x;
       b.x = clamp(b.x + sign(gap) * min(360 * dt, abs(gap)), s.left, s.right);
-      if (random() < 46 * dt) dust(s, b.x + (random() - 0.5) * 60, 1, '#a8a29e');
+      if (Math.random() < 46 * dt) dust(s, b.x + (Math.random() - 0.5) * 60, 1, '#a8a29e');
       if (b.age > 1.15) {
         next(b);
         strike(s.a.strikes, 'column', { x: b.x, y: s.floor, life: 0.18, warn: 0.52, w: 92, h: 70, dmg: 24 });
@@ -259,21 +259,21 @@ const BLIZZARD: Attack = {
   from: 3,
   warn: 0.6,
   begin(s) {
-    s.b.aimX = random() < 0.5 ? -1 : 1;
+    s.b.aimX = Math.random() < 0.5 ? -1 : 1;
     sfx.playStompDiveWhistle(W / 2);
   },
   run(s) {
     const { b, a, dt } = s;
     const over = b.age > 2.7;
     a.wind = over ? 0 : b.aimX * 880;
-    if (random() < 55 * dt) {
+    if (Math.random() < 55 * dt) {
       const x = b.aimX > 0 ? SHAFT_L + 6 : SHAFT_R - 6;
-      fx.spawnParticles(x, CEIL_SPIKE_H + random() * (s.floor - CEIL_SPIKE_H), 2, '#e0f2fe', 760, 2.6, 40, false, b.aimX > 0 ? 0 : PI, 0.2, true);
+      fx.spawnParticles(x, CEIL_SPIKE_H + Math.random() * (s.floor - CEIL_SPIKE_H), 2, '#e0f2fe', 760, 2.6, 40, false, b.aimX > 0 ? 0 : PI, 0.2, true);
     }
     if (b.age > b.step * 0.42 + 0.2 && !over) {
       b.step++;
       const x = b.aimX > 0 ? SHAFT_L + 20 : SHAFT_R - 20;
-      fireProjectile(s.sim, x, s.floor - 40 - random() * 190, b.aimX > 0 ? 0 : PI, 16, 'cryo', '#67e8f9', 330, 0, false);
+      fireProjectile(s.sim, x, s.floor - 40 - Math.random() * 190, b.aimX > 0 ? 0 : PI, 16, 'cryo', '#67e8f9', 330, 0, false);
     }
     return over;
   },
@@ -404,7 +404,7 @@ const COLUMNS: Attack = {
     cam.addTrauma(0.3);
     const n = 2 + b.phase;
     for (let i = 0; i < n; i++) {
-      const x = i === 0 ? sim.player.x : SHAFT_L + 40 + ((i - 0.5 + random() * 0.4) / (n - 1)) * (SHAFT_W - 80);
+      const x = i === 0 ? sim.player.x : SHAFT_L + 40 + ((i - 0.5 + Math.random() * 0.4) / (n - 1)) * (SHAFT_W - 80);
       strike(s.a.strikes, 'column', { x: clamp(x, SHAFT_L + 30, SHAFT_R - 30), y: s.floor, warn: 0.85 + i * 0.12, life: 0.55, w: 54, h: 300, dmg: 22 });
     }
   },
@@ -552,7 +552,7 @@ const SWOOP: Attack = {
     b.x = b.aimX + (to - b.aimX) * k;
     b.vx = (b.x - before) / max(s.dt, 1e-4);
     b.y = b.aimY + (s.floor - 66 - b.aimY) * sin(k * PI);
-    if (random() < 60 * s.dt) fx.spawnParticles(b.x, b.y, 2, '#f0abfc', 90, 3.4, 60, false, null, PI * 2, true);
+    if (Math.random() < 60 * s.dt) fx.spawnParticles(b.x, b.y, 2, '#f0abfc', 90, 3.4, 60, false, null, PI * 2, true);
     if (k < 1) return false;
     stunBoss(s.sim, 1.8);
     return true;
@@ -605,7 +605,7 @@ const SWEEP: Attack = {
       ray.spent = false;
       if (over) ray.alive = false;
     }
-    if (random() < 70 * dt) fx.spawnParticles(b.aimX, s.floor - 4, 2, '#ff5a72', 230, 3.6, 420, false, -PI / 2, 1.6, true);
+    if (Math.random() < 70 * dt) fx.spawnParticles(b.aimX, s.floor - 4, 2, '#ff5a72', 230, 3.6, 420, false, -PI / 2, 1.6, true);
     return over;
   },
 };

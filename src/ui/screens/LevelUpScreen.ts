@@ -4,7 +4,7 @@ import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { SKILL_NODES, SkillNodeDef } from '../../rpg/catalog/Skills';
 import { getSkillStatLines } from '../../rpg/StatLines';
-import { artUrl } from '../../assets/artFiles';
+import { mutationArt } from '../Art';
 import { hints, key, pips, statList } from '../html';
 import { icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';
@@ -36,8 +36,7 @@ export class LevelUpScreen extends Screen {
 
   paint(): void {
     const cards = rpg.pendingSkillChoices;
-    const poolLeft = SKILL_NODES.filter((n) => !rpg.unlockedSkills.has(n.id)).length;
-    const canReroll = !this.rerolled && poolLeft > cards.length;
+    const canReroll = !this.rerolled && rpg.canRedraw();
     this.el.innerHTML = `
       <div class="draft">
         <header class="draft__head">
@@ -59,8 +58,10 @@ export class LevelUpScreen extends Screen {
   private card(n: SkillNodeDef, i: number): string {
     const branch = SKILL_NODES.filter((s) => s.branch === n.branch);
     const owned = branch.filter((s) => rpg.unlockedSkills.has(s.id)).length;
-    return `<button type="button" class="draft-card" style="--accent:${n.color};--i:${i};--art:url('${artUrl(n.id)}')" data-act="pick" data-arg="${i}" data-nav="card-${i}">
-      <span class="draft-card__art"></span>
+    return `<button type="button" class="draft-card" style="--accent:${n.color};--i:${i}" data-act="pick" data-arg="${i}" data-nav="card-${i}">
+      ${n.cell === undefined
+        ? `<span class="draft-card__art" style="${mutationArt(n)}"></span>`
+        : `<span class="draft-card__art draft-card__atlas"><i style="${mutationArt(n)}"></i></span>`}
       <span class="draft-card__body">
         <span class="draft-card__branch">${n.branch}${pips(owned + 1, branch.length)}</span>
         <b class="draft-card__name">${n.name}</b>
@@ -79,13 +80,7 @@ export class LevelUpScreen extends Screen {
   private pick(i: number): void {
     const n = rpg.pendingSkillChoices[i];
     if (!n || this.leaving > 0) return;
-    rpg.unlockedSkills.add(n.id);
-    rpg.pendingSkillChoices = [];
-    if (n.id === 'v1') {
-      rpg.maxHp += HP.membrane;
-      rpg.hp += HP.membrane;
-    }
-    if (n.id === 'v5') rpg.gainLife();
+    rpg.takeSkill(n);
     coach.completeCurrent(false);
     sfx.playDopamineReward('epic');
     this.leaving = LEAVE_SECONDS;
@@ -99,11 +94,7 @@ export class LevelUpScreen extends Screen {
       this.host.refuse(tr`Saknar ${REROLL_COST - rpg.gems} kristaller`);
       return;
     }
-    const before = new Set(rpg.pendingSkillChoices.map((n) => n.id));
-    // A paid roll should not deal the very same hand again.
-    for (let tries = 0; tries < 8; tries++) {
-      if (rpg.rollLevelUpSkillChoices(3).some((n) => !before.has(n.id))) break;
-    }
+    if (!rpg.rollLevelUpSkillChoices(3, true).length) return;
     rpg.gems -= REROLL_COST;
     this.rerolled = true;
     sfx.playUiMove();

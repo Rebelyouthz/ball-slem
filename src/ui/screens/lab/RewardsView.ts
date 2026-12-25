@@ -1,9 +1,10 @@
+import type { LootLine } from '../../../core/EventBus';
 import { tr } from '../../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../../platform/Achievements';
 import { lookById, lookIn, ownsLook } from '../../../rpg/Looks';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
-import { DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../../../rpg/catalog/Chests';
+import { WEEKLY_BONUS, DAILY_LOGIN_REWARDS, MILESTONE_CHEST_NODES } from '../../../rpg/catalog/Chests';
 import { skinById } from '../../../rpg/catalog/Looks';
 import { art, chestArt } from '../../Art';
 import { CHEST_COLOR, claimEverything, claimLogin, claimMilestone } from '../../Claims';
@@ -29,6 +30,7 @@ export class RewardsView extends LabView {
   }
 
   startFocus(): string {
+    if (saveStore.data.weeklyChoices) return 'bonus-0';
     const w = this.waiting();
     return w.login + w.depth + w.trophies > 0 ? 'claim-all' : 'trophies';
   }
@@ -48,7 +50,7 @@ export class RewardsView extends LabView {
     if (day) {
       const left = day.day - d.unlockedLoginDays;
       const ready = storyRewards.canClaimLoginDay(day.day);
-      tiles.push(tile(lookIn(day.looks)!, 'login', `${day.day}`, ready, ready ? tr`Öppna kistan nu` : left === 1 ? 'I morgon' : tr`Om ${left} dagar`, Math.min(1, d.unlockedLoginDays / day.day)));
+      tiles.push(tile(lookIn(day.looks)!, 'login', `${day.day}`, ready, ready ? tr`Öppna kistan nu` : left === 1 ? tr`I morgon` : tr`Om ${left} dagar`, Math.min(1, d.unlockedLoginDays / day.day)));
     }
     if (depth) {
       const ready = storyRewards.canClaimMilestone(depth.id);
@@ -65,10 +67,14 @@ export class RewardsView extends LabView {
     const best = saveStore.data.bestDepth;
     return `
       <div class="rewards scroll" data-keep="rewards">
-        <section class="plate rewards__all${total ? ' is-ready' : ''}">
+        ${saveStore.data.weeklyChoices ? `<section class="weekly-bonus plate">
+          <h3>${tr`Dag 7 · Välj din bonus`}</h3>
+          <div>${WEEKLY_BONUS.map((b, i) => `<button class="btn" type="button" data-act="bonus" data-nav="bonus-${i}" data-arg="${i}">${b.shards ? loot(b.gold, b.shards) : icon('coin') + num(b.gold)}</button>`).join('')}</div>
+        </section>` : ''}
+        ${!total && saveStore.data.weeklyChoices ? '' : `<section class="plate rewards__all${total ? ' is-ready' : ''}">
           <p>${total ? `<b class="num">${total}</b> ${total === 1 ? tr`belöning väntar` : tr`belöningar väntar`}` : tr`Allt är hämtat. Dyk djupare för nästa kista.`}</p>
           ${total ? `<button type="button" class="btn btn--gold" data-act="all" data-nav="claim-all"><span>${tr`Hämta allt`}</span></button>` : ''}
-        </section>
+        </section>`}
         ${this.prizes()}
         <section>
           ${heading(art('tab_daily'), saveStore.data.weeks ? tr`Vecka ${saveStore.data.weeks + 1}` : tr`Veckans kistor`, claimedDays.length > 6 ? tr`En ny vecka börjar i morgon` : tr`En ny varje dag du spelar`)}
@@ -98,6 +104,20 @@ export class RewardsView extends LabView {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'bonus') {
+      const gift = storyRewards.takeWeeklyChoice(Number(arg));
+      if (!gift) return;
+      const loot: LootLine[] = [];
+      if (gift.gold) loot.push({ kind: 'gold', amount: gift.gold });
+      if (gift.shards) loot.push({ kind: 'shards', amount: gift.shards });
+      this.refresh();
+      this.host.celebrate({
+        category: tr`Dag 7 · Välj din bonus`, title: tr`Hela veckan klar`, subtitle: '',
+        art: gift.gold ? 'cur_gold' : 'cur_shards', chest: 'mythic', accentColor: CHEST_COLOR.mythic, tier: 'epic', stats: [],
+        loot,
+      });
+      return;
+    }
     if (act === 'trophies') {
       this.host.openCodex('trophies');
       return;

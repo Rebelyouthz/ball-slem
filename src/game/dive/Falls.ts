@@ -6,6 +6,7 @@ import { cam } from '../../rendering/Camera2D';
 import { rpg } from '../../rpg/Progression';
 import { HP } from '../../rpg/Vitality';
 import { coach } from '../../ui/TutorialCoach';
+import { onPatch } from '../../world/Ground';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { throwUp } from './HeadBounce';
@@ -52,7 +53,7 @@ function lookDown(sim: GameSimulation): void {
   ahead.floor = floor;
   ahead.left = fallTime(gap, p.vy, Math.max(p.vy, FALL_SPEED));
   // These take any fall by themselves.
-  if (floor.type === 'arena' || floor.type === 'bounce' || floor.type === 'moss' || floor.patch?.kind === 'water') return;
+  if (floor.type === 'arena' || floor.type === 'bounce' || floor.type === 'moss' || (floor.patch?.kind === 'water' && onPatch(floor, p.x, 0))) return;
   ahead.height = heightOf((p.drop + gap) / stompReach(sim), sim.stats.perks.fallReach);
 }
 
@@ -65,7 +66,7 @@ export function feelHands(sim: GameSimulation, dt: number, pressed: boolean): vo
   const { hands } = sim;
   const before = hands.serial;
   // On the ground a second press changes nothing any more.
-  hands.feel(dt, input.moveY, input.aimFromStick && input.aimY < -0.6, pressed && !(p.judge > 0 && hands.button < 1));
+  hands.feel(dt, input.moveY, input.activelyAiming && input.aimY < -0.6, pressed && !(p.judge > 0 && hands.button < 1));
   if (before === hands.serial || !(mustLand(sim) || p.judge > 0)) return;
   // Every half of the move is felt in the body and heard at once, whatever comes of it.
   const caught = hands.down === 0;
@@ -295,6 +296,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   sim.landings++;
   sim.botched = 0;
   if (saveStore.data.landed < 999) saveStore.data.landed++;
+  if (rpg.hasSkill('v7')) rpg.heal(4);
   if (prize.heal) rpg.heal(prize.heal);
   if (prize.combo) {
     sim.combo += prize.combo;

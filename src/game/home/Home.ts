@@ -1,3 +1,4 @@
+import { saveStore } from '../../rpg/SaveStore';
 import { sfx } from '../../audio/AudioEngine';
 import { openWalls, setStage, StageShape, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -273,7 +274,7 @@ function look(sim: GameSimulation, h: Home): void {
   let best = REACH;
   for (const s of h.spots) {
     // Whoever has something to say comes first.
-    const d = Math.abs(s.x - x) - (s.kind === 'person' ? (s.who === h.caller ? 34 : 12) : 0);
+    const d = Math.abs(s.x - x) - (s.kind === 'person' ? (s.who === h.caller ? (saveStore.data.runsPlayed === 0 && Math.abs(x - TANK_X) < 52 ? 110 : 34) : 12) : 0);
     if (d >= best || (s.kind === 'lift' && p.groundPlat !== h.lift)) continue;
     best = d;
     h.near = s;

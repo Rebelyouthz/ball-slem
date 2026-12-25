@@ -376,11 +376,11 @@ export const CHATS: readonly Chat[] = [
 
 /** What Kaelen says when Vex wakes up in the tank again, by what ended the dive. The first that fits is used. */
 export const WAKE: readonly { by: RegExp; texts: readonly string[] }[] = [
-  { by: /såg/i, texts: [tr`Sågarna igen. Titta uppåt ibland, de är inte blyga.`, tr`Taket vann. Håll dig under det nästa gång, det är hela tricket.`] },
-  { by: /kugg/i, texts: [tr`Kugghjul vänder alltid på samma ställe. Räkna till två och hoppa sen.`, tr`Du blev kuggad. Förlåt. Jag har väntat på att få säga det.`] },
+  { by: /såg|saw/i, texts: [tr`Jag fick hem dig i tre kuvert. Det fjärde blinkar fortfarande.`, tr`Sågarna igen. Titta uppåt ibland, de är inte blyga.`, tr`Taket vann. Håll dig under det nästa gång, det är hela tricket.`] },
+  { by: /kugg|gear/i, texts: [tr`Kugghjul vänder alltid på samma ställe. Räkna till två och hoppa sen.`, tr`Du blev kuggad. Förlåt. Jag har väntat på att få säga det.`] },
   { by: /lava/i, texts: [tr`Lava. Jag hittade bara halva dig, och den halvan var kokt.`] },
-  { by: /syra|gift/i, texts: [tr`Syran gillade dig. Jag fick sila fram dig.`] },
-  { by: /spik|tagg/i, texts: [tr`Hål på nio ställen. Du såg ut som en ost.`] },
-  { by: /fall|krasch/i, texts: [tr`Det var inte fallet. Det var att du glömde rulla.`, tr`Rep, studs eller ett hopp precis vid marken. Välj ett av dem nästa gång.`] },
-  { by: /./, texts: [tr`Vakna, Vex. Du är hel igen, och lite klokare hoppas jag.`, tr`Tillbaka i tanken. Du kom en bit. Nästa gång kommer du längre.`, tr`God morgon. Ja, det gjorde ont. Nej, det syns inte.`] },
+  { by: /syra|gift|acid|poison/i, texts: [tr`Syran gillade dig. Jag fick sila fram dig.`] },
+  { by: /spik|tagg|spike|thorn/i, texts: [tr`Hål på nio ställen. Du såg ut som en ost.`] },
+  { by: /fall|krasch|crash/i, texts: [tr`Jag har skrapat upp dig. Nästa gång tar jag med en stekspade.`, tr`Det var inte fallet. Det var att du glömde rulla.`, tr`Rep, studs eller ett hopp precis vid marken. Välj ett av dem nästa gång.`] },
+  { by: /./, texts: [tr`Vi röstade om att begrava dig. Du röstade emot. I tre olika burkar.`, tr`Vakna, Vex. Du är hel igen, och lite klokare hoppas jag.`, tr`Tillbaka i tanken. Du kom en bit. Nästa gång kommer du längre.`, tr`God morgon. Ja, det gjorde ont. Nej, det syns inte.`] },
 ];

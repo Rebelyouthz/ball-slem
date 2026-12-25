@@ -47,5 +47,16 @@ export const MILESTONE_CHEST_NODES: readonly MilestoneChestNodeDef[] = [
   { id: 'ms_1100', depthReq: 1100, title: '1 100 m', chestTier: 'gold',   gold: 55, shards: 12 },
   { id: 'ms_1350', depthReq: 1350, title: '1 350 m',chestTier: 'cyber',gold: 70, shards: 16, grantsBlueprint: true, looks: ['paint_gold'] },
   { id: 'ms_1950', depthReq: 1950, title: '1 950 m',chestTier: 'mythic',gold: 110, shards: 25, grantsBlueprint: true, looks: ['skin_abyss'] },
+  { id: 'ms_2550', depthReq: 2550, title: '2 550 m', chestTier: 'mythic', gold: 160, shards: 30, grantsBlueprint: true },
   { id: 'ms_3000', depthReq: 3000, title: '3 000 m', chestTier: 'mythic', gold: 220, shards: 50, grantsBlueprint: true },
+  { id: 'ms_3350', depthReq: 3350, title: '3 350 m', chestTier: 'mythic', gold: 235, shards: 55 },
+  { id: 'ms_3850', depthReq: 3850, title: '3 850 m', chestTier: 'mythic', gold: 260, shards: 63 },
+  { id: 'ms_4350', depthReq: 4350, title: '4 350 m', chestTier: 'mythic', gold: 300, shards: 75, grantsBlueprint: true },
 ];
+
+/** A choice on top of the existing seventh-day prizes. */
+export const WEEKLY_BONUS = [
+  { gold: 55, shards: 0 },
+  { gold: 30, shards: 6 },
+  { gold: 0, shards: 12 },
+] as const;

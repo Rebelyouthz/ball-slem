@@ -51,7 +51,7 @@ export class GrowthScreen extends DialogScreen {
     const t = traitOf(id);
     const rank = rankOf(id);
     return `<li style="--i:${i}"><button type="button" class="trait" data-act="pick" data-arg="${id}" data-nav="trait-${i}"${i === 1 ? ' autofocus' : ''}>
-      ${art(`gw_${id}`, 'trait__art')}
+      ${art(t.art ?? `gw_${id}`, 'trait__art')}
       <span class="trait__text"><b>${t.name}</b><strong>${t.text(t.per)}</strong><small>${rank ? tr`Du har ${t.text(rank * t.per)}` : t.note}</small></span>
       ${pips(rank + 1, RANKS)}
     </button></li>`;

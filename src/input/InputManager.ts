@@ -103,6 +103,14 @@ export class InputManager {
 
   /** True while a stick does the aiming. A thumb is less exact than a mouse, so it gets some help. */
   public aimFromStick = false;
+  private aimIsMemory = false;
+  get activelyAiming(): boolean {
+    return this.aimFromStick && !this.aimIsMemory;
+  }
+
+  // Gameplay edges survive render frames without a simulation step and short hit stops.
+  private pendingTime: Partial<Record<ActionName, number>> = {};
+  private readonly buffered = ['jump', 'dash', 'slam', 'grapple', 'chrono', 'whirl', 'fire'] as const;
   /** Keeps the latest aim for a moment after the stick is let go. */
   private aimHold = 0;
 
@@ -185,6 +193,7 @@ export class InputManager {
       this.mouseDownLeft = false;
       this.mouseDownRight = false;
       this.releaseTouch();
+      this.clearPresses();
     });
 
     canvas.addEventListener('pointermove', (e) => {
@@ -263,19 +272,22 @@ export class InputManager {
     if (this.profileOverride === 'kb') return 'kb';
 
     const id = (gp.id || '').toLowerCase();
+    if (/asus|ally|rog/i.test(id)) return 'ally';
+    const handheld = window.screen.width === 1920 && window.screen.height === 1080 && navigator.maxTouchPoints > 0;
+    if (/xbox|xinput/i.test(id)) return handheld ? 'ally' : 'xbox';
     if (/dualsense|dualshock|054c|playstation|ps4|ps5|wireless controller/i.test(id)) {
       return 'ps';
     }
     if (/ipega|pg-9|pg-8|1949|0e8f|2563|shanwan|android gamepad|mocute|gamesir/i.test(id)) {
       return 'ipega';
     }
-    if (/asus|ally|rog/i.test(id) || (window.screen.width === 1920 && window.screen.height === 1080 && navigator.maxTouchPoints > 0)) {
+    if (handheld && gp.mapping === 'standard') {
       return 'ally';
     }
     if (gp.mapping !== 'standard') {
       return 'ipega';
     }
-    return 'ally';
+    return 'xbox';
   }
 
   private setDevice(dev: InputDevice): void {
@@ -330,7 +342,12 @@ export class InputManager {
 
   /** Called once per animation frame in FixedLoop; normalizes ROG Ally X, PS4 DS4, iPega HID/XInput & KB+Mouse. */
   poll(rawDt: number, playerX: number, playerY: number): void {
-    for (const k in this.justPressedFrame) this.justPressedFrame[k as ActionName] = false;
+    for (const k in this.justPressedFrame) {
+      const action = k as ActionName;
+      const left = (this.pendingTime[action] ?? 0) - rawDt;
+      this.justPressedFrame[action] = this.justPressedFrame[action] && left > 0;
+      if (this.pendingTime[action]) this.pendingTime[action] = Math.max(0, left);
+    }
     for (const k in this.queuedPress) {
       if (this.queuedPress[k as ActionName]) {
         this.justPressedFrame[k as ActionName] = true;
@@ -366,7 +383,9 @@ export class InputManager {
     for (let i = 0; i < pads.length; i++) {
       const cand = pads[i];
       if (!cand || !cand.connected) continue;
-      if (!gp || (cand.mapping === 'standard' && gp.mapping !== 'standard') || cand.buttons.length > gp.buttons.length) {
+      const standard = cand.mapping === 'standard';
+      if (!gp || (standard && gp.mapping !== 'standard') ||
+          (standard === (gp.mapping === 'standard') && cand.buttons.length > gp.buttons.length)) {
         gp = cand;
       }
     }
@@ -550,6 +569,7 @@ export class InputManager {
     }
     if (this.twin.update(rawDt, leftX, leftY, rAimX, rAimY)) this.justPressedFrame.slam = true;
     this.aimHold -= rawDt;
+    this.aimIsMemory = false;
     if (this.touch.aiming || rMag > 0.2) {
       const rl = Math.hypot(rAimX, rAimY) || 1;
       this.aimX = rAimX / rl;
@@ -557,6 +577,7 @@ export class InputManager {
       this.hasManualAim = this.aimFromStick = true;
       this.aimHold = AIM_HOLD;
     } else if (this.aimFromStick && this.aimHold > 0) {
+      this.aimIsMemory = true;
       // Let go: the weapon stays where it pointed for a moment instead of jumping to a target.
     } else if (this.device === 'kb' && (this.mouseActive || this.mouseDownLeft)) {
       const dx = this.mouseCanvasX - playerX;
@@ -576,6 +597,9 @@ export class InputManager {
       this.whirlDir = whirled;
     }
 
+    for (const action of this.buffered) {
+      if (this.justPressedFrame[action] && !this.pendingTime[action]) this.pendingTime[action] = 0.165;
+    }
     this.held.jump = !!(this.keys['Space'] || this.keys['KeyW'] || this.keys['ArrowUp'] || gpJump || this.touch.jump);
     this.held.dash = !!(this.keys['ShiftLeft'] || this.keys['ShiftRight'] || gpDash || this.touch.dash);
     this.held.slam = !!(this.keys['KeyS'] || this.keys['ArrowDown'] || gpSlam || this.touch.slam || gpy > 0.58);
@@ -591,6 +615,7 @@ export class InputManager {
   consumePress(action: ActionName): boolean {
     if (this.justPressedFrame[action]) {
       this.justPressedFrame[action] = false;
+      this.pendingTime[action] = 0;
       return true;
     }
     return false;
@@ -598,6 +623,7 @@ export class InputManager {
 
   /** Drops buffered presses so a key that closed a menu does not also act in the game (or the reverse). */
   clearPresses(): void {
+    this.pendingTime = {};
     for (const k in this.justPressedFrame) this.justPressedFrame[k as ActionName] = false;
     for (const k in this.queuedPress) this.queuedPress[k as ActionName] = false;
   }

@@ -579,7 +579,7 @@ export class UIController implements UiHost {
     }
     this.levelUp.prepare(level);
     this.open(this.levelUp);
-    coach.tryTrigger('tut_levelup_draft');
+    coach.completeCurrent(false);
   }
 
   /** A run screen is done. Opens the next one or hands control back to the game. */

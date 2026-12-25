@@ -116,6 +116,18 @@ export function compareImplantStats(def: ImplantDef, forNextMk = false): StatLin
 }
 
 const SKILL_LINES: Record<string, StatLine[]> = {
+  k6: [up(tr`Perfekt släpp laddar dash`)],
+  e6: [up(tr`+10 plasma per huvudstuds`)],
+  b6: [up(tr`+30 % vapenskada under halva HP`)],
+  v6: [up(tr`+12 max HP direkt`)],
+  k7: [up(tr`En träff laddar dash`)],
+  e7: [up(tr`+35 % stampskada`)],
+  b7: [up(tr`18 syraskada runt varje offer`)],
+  v7: [up(tr`Läk 4 HP vid rena långfall`)],
+  k8: [up(tr`+1,2 s combotid`)],
+  e8: [up(tr`+25 % skada vid huvudstuds i följd`)],
+  b8: [up(tr`Skott kostar 25 % mindre plasma`)],
+  v8: [up(tr`+2 guld per besegrad fiende`)],
   k1: [up('+18 % rullfart'), up(tr`+30 % snabbare start och stopp`)],
   k2: [up(tr`Full styrning mitt i luften`), up(tr`+45 % hängtid i toppen av hoppet`)],
   k3: [up(tr`32 % kortare väntan på dash`), up(tr`+15 % dashlängd`), fact(tr`Krossar lådor och tänder dynamit`)],

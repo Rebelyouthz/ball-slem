@@ -95,7 +95,7 @@ export class AudioEngine {
     this.delayGain = this.ctx.createGain();
     this.delayGain.gain.value = 0.22;
     this.delay.connect(this.delayGain);
-    this.delayGain.connect(this.master);
+    this.delayGain.connect(this.sfxBus);
 
     this.setVolumes(this.musicVolume, this.effectsVolume);
     this.nextStepTime = this.ctx.currentTime + 0.05;
@@ -116,6 +116,7 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     const m = AudioEngine.loudness(music);
     const e = AudioEngine.loudness(effects);
+    this.musicBus?.gain.cancelScheduledValues(now);
     this.musicBus?.gain.setTargetAtTime(m * 0.72, now, 0.04);
     this.sfxBus?.gain.setTargetAtTime(e * 0.85, now, 0.04);
     this.impactBus?.gain.setTargetAtTime(e * 0.95, now, 0.04);
@@ -127,8 +128,9 @@ export class AudioEngine {
     if (!this.ctx || !this.musicBus) return;
     const t = this.ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(t);
-    this.musicBus.gain.setTargetAtTime(amountLinear, t, 0.014);
-    this.musicBus.gain.setTargetAtTime(0.72, t + 0.08, releaseSec * 0.4);
+    const m = AudioEngine.loudness(this.musicVolume);
+    this.musicBus.gain.setTargetAtTime(m * amountLinear, t, 0.014);
+    this.musicBus.gain.setTargetAtTime(m * 0.72, t + 0.08, releaseSec * 0.4);
   }
 
   private panNode(wx: number, targetBus: AudioNode): AudioNode {
@@ -182,7 +184,6 @@ export class AudioEngine {
           g.gain.exponentialRampToValueAtTime(0.001, t + 1.15);
           o.connect(g);
           g.connect(this.musicBus!);
-          g.connect(this.delay!);
           o.start(t);
           o.stop(t + 1.2);
         });
@@ -224,7 +225,6 @@ export class AudioEngine {
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
       o.connect(g);
       g.connect(this.musicBus);
-      g.connect(this.delay);
       o.start(t);
       o.stop(t + 0.15);
     }

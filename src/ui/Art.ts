@@ -6,6 +6,12 @@ import { icon, IconName } from './Icons';
 
 export { artUrl };
 
+export function mutationArt(card: { id: string; cell?: number }): string {
+  const i = card.cell;
+  if (i === undefined) return 'background-image:url(' + artUrl(card.id) + ')';
+  return `background-image:url('${artUrl('mutations')}');background-size:400% 300%;background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 50}%`;
+}
+
 /** An illustration, or a symbol if the picture is missing. The text beside it names the thing. */
 export function art(id: string, cls = '', fallback: IconName = 'orb'): string {
   const url = artUrl(id);
