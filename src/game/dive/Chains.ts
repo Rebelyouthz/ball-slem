@@ -1,6 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { discoverBuild } from './WildBuilds';
-import { awardStunt } from './Stunts';
+import { awardStunt, eligible } from './Stunts';
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -22,6 +22,10 @@ function hurt(sim:GameSimulation,e:Enemy,power:number) {
   if(e.hp<=0)killEnemy(sim,e,false);
 }
 
+export const echoDelay = .7;
+export const echoRange = 240;
+const echoSpeed = 800;
+
 export const strideTime = .16;
 export const deliveryTime = 4 * strideTime;
 export const deliveryX = (x:number, side:number, elapsed = 0) => inside(x + side * 260 * (deliveryTime - elapsed));
@@ -34,7 +38,7 @@ export class Chains {
   blade?: Bolt & {hit:Set<Enemy>;back:boolean};
   armed = false;
   shot?: {angle:number; power:number};
-  ghost?: Bolt;
+  ghost?: Bolt & {room: GameSimulation['side']; travelled: number};
 
   bounce(sim:GameSimulation) {
     const p=sim.player;
@@ -52,15 +56,19 @@ export class Chains {
     fx.spawnText(p.cloneX,p.cloneY+40,tr`Vårdnadstvist`,'#dca1ff',18);
   }
 
-  arm() {
+  arm(sim?: GameSimulation) {
     this.armed=saveStore.data.selectedClass==='chronozero' && rpg.hasRelic('rel_chrono_re') && rpg.hasSkill('k8');
+    if (sim && this.armed && this.shot && eligible(sim)) {
+      sfx.playRune(1, sim.player.x, .6);
+    }
   }
   dash(sim:GameSimulation) {
     if (!this.armed || !this.shot || this.ghost) return;
     this.armed=false;
     const {x,y}=sim.player, {angle,power}=this.shot;
     discoverBuild(sim, 'future');
-    this.ghost={x,y,vx:Math.cos(angle)*800,vy:Math.sin(angle)*800,age:-.7,power:power*.45};
+    this.ghost={x,y,vx:Math.cos(angle)*echoSpeed,vy:Math.sin(angle)*echoSpeed,
+      age:-echoDelay,power:power*.45,room:sim.side,travelled:0};
     fx.spawnText(x,y-38,tr`Lånad framtid`,'#cfb9ff',17);
   }
   throwBlade(sim:GameSimulation) {
@@ -80,6 +88,55 @@ export class Chains {
     this.acidHeld=false;
     fx.spawnText(x,y+49,tr`Organ på avbetalning`,'#c7ff77',16);
   }
+  // The aim belongs to the saved shot. Crossing the delay boundary consumes
+  // only the remaining fraction of this step, even at low frame rates.
+  private advanceEcho(sim: GameSimulation, g: NonNullable<Chains['ghost']>, dt: number) {
+    if (g.room !== sim.side) { this.ghost=undefined; return; }
+    g.y -= sim.scrolled;
+    const before = g.age;
+    g.age += dt;
+    if (g.age < -1e-9) return;
+    if (before < 0) {
+      g.age = Math.max(0, g.age);
+      sfx.playRune(6,g.x,.72);
+      fx.spawnShockwave(g.x,g.y,'#e1caff',42);
+    }
+    const dx = g.vx/echoSpeed, dy = g.vy/echoSpeed;
+    const step = echoSpeed * Math.min(dt, g.age);
+    // Sweep the shot against each expanded target and take the first contact.
+    let first = step, victim: Enemy | undefined;
+    for (const e of sim.enemies) {
+      if (e.dead) continue;
+      const x = e.x-g.x, y = e.y-g.y;
+      const along = x*dx + y*dy;
+      const offset = x*dy - y*dx;
+      const overlap = (e.r+9)**2 - offset**2;
+      if (overlap < 0) continue;
+      const chord = Math.sqrt(overlap);
+      const entry = Math.max(0,along-chord);
+      if (along + chord < 0 || entry > first) continue;
+      first = entry; victim = e;
+    }
+    g.x += dx*first; g.y += dy*first; g.travelled += first;
+    if (victim) {
+      this.ghost=undefined;
+      hurt(sim,victim,g.power);
+      fx.spawnParticles(g.x,g.y,9,'#dab8ff',155,3,200);
+      sfx.playSquish(1.38,.14,g.x);
+      if (!victim.isHoloDummy && g.travelled >= echoRange) {
+        const stunt = awardStunt(sim,'late',g.x,g.y);
+        if (stunt) fx.spawnText(g.x,g.y-38,stunt.name,stunt.color,18);
+      }
+    } else if (g.age>.95 || g.x!==inside(g.x) || g.y>H || g.y<0) {
+      this.ghost=undefined;
+      const loss=Math.min(1,Math.max(0,sim.comboTimer));
+      sim.comboTimer-=loss;
+      const {x,y}=sim.player;
+      fx.spawnText(x,y-48,loss>=.05 ? tr`Miss · −${loss.toFixed(1)} s kombo` : tr`Eko missade`,'#e0b2f6',15);
+      sfx.playRune(-5,x,.38);
+    }
+  }
+
   update(sim:GameSimulation,dt:number) {
     this.bounce(sim);
     const p=sim.player,b=this.blade,r=this.runner,g=this.ghost;
@@ -105,7 +162,8 @@ export class Chains {
       }
       if(b.age>=.8)this.blade=undefined;
     }
-    if (g) {
+    if (g && eligible(sim)) this.advanceEcho(sim,g,dt);
+    else if (g) {
       g.age+=dt; g.y-=sim.scrolled;
       if (g.age>=0) {
         g.x+=g.vx*dt;g.y+=g.vy*dt;

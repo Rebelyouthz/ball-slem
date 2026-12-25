@@ -426,3 +426,7 @@ One Hearse hitting three distinct enemies earns a fifth card stunt medal. Traini
 ## Organs on Credit
 
 Myco can now defer Death rattle on a rope takeover as well as a dash in a regular dive. Follow the trajectory marker and jump on the lime signal during the last 0.45 seconds. The courier takes four wet steps to deliver 18 acid damage. Verified both entry paths, a missed window, no double payment, room changes and the exit animation on a portrait stage.
+
+## Borrowed Future and Late Fee
+
+Chrono-Zero's echo now winds up on a pocket watch. The guide shows the saved direction, gold range threshold and the time until firing. In ordinary dives hits use the first contact along the path and only the part of a step after 0.7s. Late Fee rewards hits beyond the gold mark. Checked at 30, 60 and 120 Hz, on a room change, on a miss and against two targets in reverse order.
