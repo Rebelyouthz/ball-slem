@@ -19,6 +19,7 @@ export interface Footing {
   vx: number;
   left: number;
   right: number;
+  angle?: number;
 }
 
 /**
@@ -76,6 +77,12 @@ export class GooField {
   /** Vex does not stand on the floor as much as in it: the gel spreads out below and drags behind. */
   footing(f: Footing, jelly: JellyBody): void {
     const { ctx } = this;
+    if (f.angle) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.angle);
+      ctx.translate(-f.x, -f.y);
+    }
     const speed = min(1, abs(f.vx) / 420);
     const wide = f.r * max(0.9, jelly.wide);
     const behind = wide * 0.42 + speed * 40;
@@ -94,6 +101,7 @@ export class GooField {
     ctx.quadraticCurveTo(r - (r - br) * 0.55, f.y - 3.5, r + 1, f.y + 3);
     ctx.closePath();
     ctx.fill();
+    if (f.angle) ctx.restore();
   }
 
   /** Vex is in front of what has already left, so the body is cut out of it. */

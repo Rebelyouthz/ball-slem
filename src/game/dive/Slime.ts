@@ -366,6 +366,7 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
 
   for (const pl of sim.platforms) {
     const sheet = pl.sheet;
+    const vx = pl.surfaceVx ?? 0, spin = pl.surfaceSpin ?? 0;
     // Frozen frames (including the death sequence) must not repeat a rail step.
     if (pl.surfaceVx) pl.surfaceVx = 0;
     if (pl.surfaceSpin) pl.surfaceSpin = 0;
@@ -375,7 +376,7 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
       for (let i = 0; i < sheet.n; i += 2) {
         if (sheet.height[i]<=.8) continue;
         const rx=((i+.5)/sheet.n)*sheet.width;
-        slime.spawn(sheetX(pl,rx),sheetY(pl,rx),spread(50)+pl.vx*.48,-random()*70,1.4+sheet.height[i]*.4);
+        slime.spawn(sheetX(pl,rx),sheetY(pl,rx),spread(50)+vx*.48,-random()*70,1.4+sheet.height[i]*.4);
       }
     }
     if (!platformStays(pl)) {
@@ -385,12 +386,15 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
     }
     if (sheet.wet) {
       dripFrom = pl;
-      sheet.step(dt, Math.sin(pl.angle), drip);
+      dripVx = vx;
+      dripSpin = spin;
+      sheet.step(dt, Math.sin(pl.angle), drip, vx);
     }
   }
   if (BRIDGE_DECK.sheet) {
     BRIDGE_DECK.y = sim.bridge.y;
     dripFrom = BRIDGE_DECK;
+    dripVx = dripSpin = 0;
     BRIDGE_DECK.sheet.step(dt, 0, drip);
     if (sim.checkpointPhase === 'none' || sim.checkpointPhase === 'retracting') dropDeck();
   }
@@ -419,9 +423,12 @@ function dropDeck(): void {
 }
 
 let dripFrom: Platform | null = null;
-const drip = (rx: number, down: number, r: number): void => {
+let dripVx = 0, dripSpin = 0;
+const drip = (rx: number, down: number, r: number, drift: number): void => {
   const pl = dripFrom!;
-  slime.spawn(sheetX(pl,rx,down),sheetY(pl,rx,down),pl.vx*.48+Math.sin(pl.angle)*42,24,r);
+  const x = sheetX(pl, rx, down), y = sheetY(pl, rx, down);
+  slime.spawn(x, y, dripVx + drift * Math.cos(pl.angle) - dripSpin * (y - pl.y - pl.h / 2),
+    24 + drift * Math.sin(pl.angle) + dripSpin * (x - pl.x - pl.w / 2), r);
 };
 
 export function resetSlime(): void {

@@ -394,3 +394,49 @@ describe('sticky takeoff', () => {
     expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1);
   });
 });
+
+describe('pendant slime tips', () => {
+  const none = () => {};
+  it('hangs vertically after a tilted deck comes to rest', () => {
+    for (const angle of [-.32, .32]) {
+      const s = new SlimeSheet(dice()).lay(160);
+      s.endRun[1] = 20;
+      s.awake = 4;
+      for (let i = 0; i < 360; i++) s.step(DT, Math.sin(angle), none);
+      expect(s.edgeX(1)).toBeCloseTo(161 + Math.tan(angle) * 20, 3);
+    }
+  });
+
+  it('lags rail acceleration, swings past the root on braking and resets on reuse', () => {
+    const s = new SlimeSheet(dice()).lay(160);
+    s.run[2] = 20;
+    const start = s.tipX(2);
+    s.awake = 3;
+    for (let i = 0; i < 12; i++) s.step(DT, 0, none, 150);
+    expect(s.tipX(2)).toBeLessThan(start - 3);
+    for (let i = 0; i < 12; i++) s.step(DT, 0, none, 0);
+    expect(s.tipX(2)).toBeGreaterThan(start + 1);
+    s.lay(160);
+    s.endRun[1] = 20;
+    s.awake = 1;
+    s.step(DT, 0, none);
+    expect(s.edgeX(1)).toBe(161);
+  });
+
+  it('releases the bead at the drawn tip and carries its sideways speed', () => {
+    const s = new SlimeSheet(dice()).lay(160);
+    s.awake = 2;
+    s.endRun[0] = 30;
+    s.endAmount[0] = 100;
+    let calls = 0;
+    s.step(DT, .25, (x, y, r, drift) => {
+      expect(x).toBe(s.edgeX(0));
+      expect(y).toBe(32);
+      expect(r).toBeGreaterThan(3);
+      expect(drift).toBeGreaterThan(0);
+      calls++;
+    });
+    expect(calls).toBe(1);
+    expect(s.endRun[0]).toBe(21);
+  });
+});

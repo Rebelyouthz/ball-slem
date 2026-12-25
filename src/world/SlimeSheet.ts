@@ -12,7 +12,7 @@ const THICKEST = 12;
 const FINGER = 0.6;
 
 /** A drop leaves the sheet: distance from the left end, distance below the top edge, radius. */
-export type Drip = (rx: number, down: number, r: number) => void;
+export type Drip = (rx: number, down: number, r: number, drift: number) => void;
 
 export class SlimeSheet {
   /** Cells in use. */
@@ -25,6 +25,20 @@ export class SlimeSheet {
   /** What hangs over each end: amount and length. */
   readonly endAmount = new Float32Array(2);
   readonly endRun = new Float32Array(2);
+  // The pendant tips share the acceleration of this ledge. Lean is in local
+  // horizontal pixels per pixel of hanging length, positive towards the right.
+  private lean = 0;
+  private swing = 0;
+  private lastVx = 0;
+
+  tipX(i: number): number {
+    return (i + .5) * this.width / this.n + (this.grain[i] - .8) * 9 + this.run[i] * this.lean;
+  }
+
+  edgeX(end: number): number {
+    return (end ? this.width + 1 : -1) + this.endRun[end] * this.lean;
+  }
+
   /** Seconds left before it has set. A sheet at rest costs nothing. */
   awake = 0;
   /** Counts up whenever the shape changes. */
@@ -34,6 +48,7 @@ export class SlimeSheet {
 
   lay(width: number): this {
     this.width = width;
+    this.lean = this.swing = this.lastVx = 0;
     this.n = Math.max(2, Math.min(MOST_CELLS, Math.round(width / CELL)));
     this.height.fill(0);
     this.run.fill(0);
@@ -88,11 +103,18 @@ export class SlimeSheet {
   }
 
   /** `tilt` is the slope of the platform, positive when the right side is lower. */
-  step(dt: number, tilt: number, drip: Drip): void {
+  step(dt: number, tilt: number, drip: Drip, vx = 0): void {
     if (this.awake <= 0) return;
     this.awake -= dt;
     this.revision++;
     const { height: h, run, grain, n } = this;
+    // A brake throws the tip ahead of the root. Gravity then draws it back
+    // towards vertical in world space, even when the rock itself is tilted.
+    const vertical = tilt / Math.sqrt(Math.max(.5, 1 - tilt * tilt));
+    this.swing += (this.lastVx - vx) / 30;
+    this.lastVx = vx;
+    this.swing = Math.max(-9, Math.min(9, this.swing + (vertical - this.lean) * 136 * dt)) * Math.exp(-8 * dt);
+    this.lean = Math.max(-.62, Math.min(.62, this.lean + this.swing * dt));
 
     for (let i = 0; i < n - 1; i++) {
       const slope = (h[i] - h[i + 1]) / CELL + tilt * 1.6;
@@ -116,7 +138,7 @@ export class SlimeSheet {
         h[i] -= grow * 0.09;
       }
       if (run[i] > 12 + grain[i] * 11 && h[i] > 2.4) {
-        drip(((i + 0.5) / n) * this.width, run[i] + 5, 2.2 + grain[i] * 1.3);
+        drip(this.tipX(i), run[i] + 3, 2.2 + grain[i] * 1.3, this.swing * run[i]);
         run[i] -= 7;
         h[i] -= 1.1;
       }
@@ -133,7 +155,7 @@ export class SlimeSheet {
       const full = Math.min(34, this.endAmount[e] * 0.3);
       if (full > this.endRun[e]) this.endRun[e] += (full - this.endRun[e]) * 1.5 * dt;
       if (this.endRun[e] > 21 && this.endAmount[e] > 82) {
-        drip(e === 0 ? -1 : this.width + 1, this.endRun[e] + 4, 3.3);
+        drip(this.edgeX(e), this.endRun[e] + 2, 3.3, this.swing * this.endRun[e]);
         this.endAmount[e] -= 38;
         this.endRun[e] -= 9;
       }

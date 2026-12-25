@@ -486,3 +486,7 @@ Landing fans follow the deck normal and carry the actual lateral and angular mot
 ## Sticky takeoff
 
 Beads slide along the curved gel between Vex and the rock. They keep moving through reversals and split at the tear, with a shorter recoil on the shorter half. Takeoff spray follows tilted ledges. Tested gravity, reversal, scrolling, cleanup and release position at 30, 60 and 120 physics steps per second. No changes to touch controls.
+
+## Gravity and drips
+
+The pool at Vex's feet matches the slope. Hanging beads swing on rail acceleration, settle towards world down and launch from the same tip used by the liquid mask and Canvas fallback. Tested both slopes, braking, pool reuse, release position and lateral velocity.

@@ -228,14 +228,17 @@ function trace(path: Path2D, sheet: SlimeSheet, e: number): void {
     const x = (i + 0.5) * cell + (grain[i] - 0.8) * 9;
     const fat = 0.72 + (grain[i] - 0.6) * 1.5;
     const bulb = (1.7 + Math.min(1, run[i] / 16) * 1.6) * fat;
-    limb(path, x, 1, 4.6 * fat + e, x, 3 + run[i], bulb + e, Math.max(0.9, 2.6 * fat - run[i] * 0.045) + e);
+    const tip = sheet.tipX(i);
+    const neck = Math.max(.74, 2.6 * fat - run[i] * .063);
+    limb(path, x, 1, 4.6 * fat + e, tip, 3 + run[i], bulb + e, neck + e, (x - tip) * .22);
   }
   for (let end = 0; end < 2; end++) {
     const long = sheet.endRun[end];
     if (long < 1) continue;
     const x = end === 0 ? 0.5 : width - 0.5;
-    const out = end === 0 ? -1.5 : 1.5;
-    limb(path, x, -1, 4.4 + e, x + out, 2 + long, 2.2 + Math.min(1, long / 18) * 2 + e, 2.6 + e, out * 0.6, 0);
+    const tip = sheet.edgeX(end);
+    limb(path, x, -1, 4.4 + e, tip, 2 + long, 2.2 + Math.min(1, long / 18) * 2 + e,
+      Math.max(.95, 3.1 - long * .09) + e, (x - tip) * .22);
   }
 }
 
@@ -258,9 +261,15 @@ function shine(path: Path2D, sheet: SlimeSheet): void {
   }
   for (let i = 0; i < n; i++) {
     if (run[i] < 7) continue;
-    const x = (i + 0.5) * cell + (grain[i] - 0.8) * 9 - 1;
+    const x = sheet.tipX(i) - 1;
     path.moveTo(x, run[i] + 0.6);
     path.lineTo(x, run[i] + 2.6);
+  }
+  for (let end = 0; end < 2; end++) {
+    if (sheet.endRun[end] < 6) continue;
+    const x = sheet.edgeX(end), y = sheet.endRun[end];
+    path.moveTo(x - 2, y + 1);
+    path.quadraticCurveTo(x - 2, y - .5, x, y - .5);
   }
 }
 
