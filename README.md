@@ -351,3 +351,7 @@ Look under **Quests → Letters from the Rim**. Finish a starred scene for one p
 ### Crowning Glory
 
 In **The Archive → Tricks**, track **Crowning Glory**. In a regular dive, tap **Jump** just before bouncing off a head. Do it again on a different head before you land. The crown is cosmetic. Bronze, silver and gold award one profile point each at 1, 5 and 15 successes.
+
+### Two answers
+
+Reach 4,100 m in Chapter 10. Answer Nova in **Quests**, choose **Play scene** and follow the star in a regular dive. Tap **Jump** on your two green beats. Whoever starts the duet decides how the mountain answers.

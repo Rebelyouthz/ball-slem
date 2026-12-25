@@ -566,3 +566,7 @@ Each of the six letter scenes now contributes one profile point on its first suc
 ## Crowning Glory
 
 The 25th stunt rewards two consecutive perfect stomps on different heads in one flight. A gold crown drops onto Vex, rocks and flashes. The Archive uses the same crown for his portrait. Taking damage, hitting a dummy, landing or a lower grade breaks the attempt. Multiple hits on the same boss cannot earn the crown. The stunt contributes at most once per flight and stays out of daily, tutorial and competitive results.
+
+## Two answers
+
+The final heartbeat in the starred room now reveals Mother. Start the duet and she copies the two little hearts, landing hard enough to throw them into the air. Let Nova start and the two names appear in separate pulses. The room clock drives both endings. Checked both sets of jump windows, the last answering beat, animation timing and the exit prompt.

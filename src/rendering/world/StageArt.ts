@@ -1,3 +1,4 @@
+import { paintAnswer } from './AnswerArt';
 import { weight } from './WeightArt';
 import { paintEcho } from './EchoArt';
 import { shipping } from '../../game/side/Freight';
@@ -63,6 +64,13 @@ function plates(c:Pen,s:SceneRun,offset:number) {
 }
 
 function callAndResponse(c:Pen,s:SceneRun) {
+  if(s.done){
+    paintAnswer(c,W/2,s.clock-s.finishedAt,s.pick);
+    c.save();c.translate(W/2,0);
+    caption(c,tr`Klart · utgång →`,-66,'#fffcc9');
+    c.restore();
+    return;
+  }
   const phase=s.clock/BEAT, beat=Math.max(0,Math.floor(phase-NEAR/BEAT));
   const target=beat+1, mine=myBeat(s,target);
   const k=Math.max(0,Math.min(1,target-phase));
@@ -78,7 +86,7 @@ function callAndResponse(c:Pen,s:SceneRun) {
     c.fillStyle=s.hits.length>(side===-1?0:1)?'#83ffbd':'#353f63';
     c.beginPath();c.arc(side*16,65,8,0,2*PI);c.fill();
   }
-  caption(c,s.done?'Vex + Nova':mine?tr`Vex · hoppa`:'Nova',-62,color);
+  caption(c,mine?tr`Vex · hoppa`:'Nova',-62,color);
   c.translate(0,2);
   for(const r of [36,36+Math.max(0,k-NEAR/BEAT)*32]){
     c.beginPath();c.arc(0,0,r,0,2*PI);c.lineWidth=r===36?3:5;
