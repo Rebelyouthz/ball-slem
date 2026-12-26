@@ -118,6 +118,8 @@ export interface PersistentSaveData {
     tutorialEnabled: boolean;
     narration?: boolean;
     showRivals?: boolean;
+    /** The front page: a name from the list, 'off', or nothing to let them take turns. */
+    cover?: string;
     padDeadzone: number;
     touchTravel: number;
     touchLayouts?: import('../input/TouchLayout').Layouts;

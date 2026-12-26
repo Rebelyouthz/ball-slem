@@ -7,9 +7,12 @@ import { chooseLang, type Lang } from '../../i18n/choice';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { ControllerProfileOverride, input } from '../../input/InputManager';
+import { chooseHomeIcon, homeIcon, type HomeIcon } from '../../platform/HomeIcon';
 import { applySettings, fullscreen } from '../../platform/Settings';
 import { saveStore } from '../../rpg/SaveStore';
+import { artUrl } from '../../assets/artFiles';
 import { art } from '../Art';
+import { Cover } from '../Cover';
 import { heading, hints, key } from '../html';
 import { escapeHtml, icon } from '../Icons';
 import { Screen, UiHost } from '../Screen';
@@ -35,6 +38,22 @@ const SHAKE: readonly { v: number; label: string }[] = [
   { v: 1, label: 'Full' },
   { v: 0.4, label: tr`Låg` },
   { v: 0, label: tr`Av` },
+];
+
+const FRONTS: readonly { v: string; label: string; src?: string }[] = [
+  { v: '', label: tr`Växla` },
+  { v: 'fall', label: tr`Fallet`, src: 'cover-fall-small' },
+  { v: 'splat', label: tr`Platt`, src: 'cover-splat-small' },
+  { v: 'cart', label: tr`Vagnen`, src: 'cover-cart-small' },
+  { v: 'eye', label: tr`Ögat`, src: 'cover-eye-small' },
+  { v: 'family', label: tr`Familjen`, src: 'cover-family-small' },
+  { v: 'off', label: tr`Ingen` },
+];
+
+const ICONS: readonly { v: HomeIcon; label: string; src: string }[] = [
+  { v: 'saw', label: tr`Sågen`, src: 'icon-saw' },
+  { v: 'splat', label: tr`Smällen`, src: 'icon-splat' },
+  { v: 'pop', label: tr`Uppåt`, src: 'icon-pop' },
 ];
 
 const CONTROLS: readonly [string, string][] = [
@@ -105,6 +124,10 @@ export class SettingsScreen extends Screen {
       `<div class="set-row set-row--wide"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><div class="choice" role="radiogroup" aria-label="${label}">${opts
         .map((o) => `<button type="button" role="radio" aria-checked="${o.v === cur}" class="${o.v === cur ? 'is-on' : ''}" data-act="${act}" data-arg="${o.v}" data-nav="${act}-${o.v}">${o.label}</button>`)
         .join('')}</div></div>`;
+    const pictures = (act: string, label: string, opts: readonly { v: string; label: string; src?: string }[], cur: string, note: string, more = '') =>
+      `<div class="set-row set-row--wide"><div><b>${label}</b><span>${note}</span></div>${more}<div class="gallery gallery--${act}" role="radiogroup" aria-label="${label}">${opts
+        .map((o) => `<button type="button" role="radio" aria-checked="${o.v === cur}" data-act="${act}" data-arg="${o.v}" data-nav="${act}-${o.v}">${o.src ? `<img src="${artUrl(o.src)}" alt="" loading="lazy" decoding="async">` : ''}<span>${o.label}</span></button>`)
+        .join('')}</div></div>`;
     const slider = (id: 'musicVolume' | 'effectsVolume' | 'voiceVolume', label: string) => {
       const v = Math.round(s[id] * 100);
       return `<div class="set-row"><label for="set-${id}"><b>${label}</b></label><div class="volume"><input type="range" id="set-${id}" class="range" min="0" max="100" step="10" value="${v}" style="--control-value:${v}" aria-valuetext="${tr`${v} procent`}" data-id="${id}" data-nav="${id}"${s.soundOn ? '' : ' disabled'}><output class="num" for="set-${id}">${v}</output></div></div>`;
@@ -132,6 +155,8 @@ export class SettingsScreen extends Screen {
             ${fullscreen.available ? toggle('fullscreen', tr`Helskärm`, fullscreen.on) : ''}
             ${toggle('flash', tr`Blixtar`, s.flashEnabled, tr`Stäng av om du är känslig för blinkande ljus`)}
             ${choice('shake', tr`Skärmskakning`, SHAKE, s.shakeScale)}
+            ${pictures('front', tr`Framsida`, FRONTS, s.cover ?? '', tr`Tavlan som möter dig när spelet startar.`, `<button type="button" class="btn" data-act="show" data-nav="show">${tr`Visa`}</button>`)}
+            ${pictures('icon', tr`Ikon på hemskärmen`, ICONS, homeIcon(), tr`Välj bild, ta bort den gamla ikonen från hemskärmen och lägg till spelet igen.`)}
           </section>
           <section class="plate">
             ${heading(art('set_help'), tr`Hjälp`, '', 2)}
@@ -232,6 +257,15 @@ export class SettingsScreen extends Screen {
         break;
       case 'haptics':
         s.hapticsEnabled = !s.hapticsEnabled;
+        break;
+      case 'front':
+        s.cover = arg || undefined;
+        break;
+      case 'show':
+        new Cover().reveal();
+        return;
+      case 'icon':
+        chooseHomeIcon(arg as HomeIcon);
         break;
       case 'shake':
         s.shakeScale = Number(arg);
