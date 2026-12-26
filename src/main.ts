@@ -6,6 +6,8 @@ import '@fontsource-variable/big-shoulders/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/ident.css';
+import './styles/living.css';
+import './styles/cover.css';
 import './styles/hud.css';
 import './styles/home.css';
 import './styles/title.css';

@@ -6,6 +6,7 @@ const FILES = {
   ...import.meta.glob<string>('./art/items/*.webp', { eager: true, query: '?url', import: 'default' }),
   ...import.meta.glob<string>('./art/cards/*.webp', { eager: true, query: '?url', import: 'default' }),
   ...import.meta.glob<string>('./art/world/*.webp', { eager: true, query: '?url', import: 'default' }),
+  ...import.meta.glob<string>('./art/scenes/*.webp', { eager: true, query: '?url', import: 'default' }),
   ...import.meta.glob<string>('./art/zone-*.webp', { eager: true, query: '?url', import: 'default' }),
 };
 

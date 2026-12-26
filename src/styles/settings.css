@@ -98,6 +98,64 @@
   box-shadow: inset 0 -0.2rem 0 #0a5a38;
   color: #052114 !important;
 }
+/* Pictures to pick from: the front page and the icon. */
+.set-row--wide > .btn {
+  margin-left: auto;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+.gallery--icon {
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 6.2rem));
+}
+.gallery button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 4.2rem;
+  overflow: hidden;
+  border-radius: var(--r-m);
+  font-weight: 700;
+  color: var(--text-2);
+  background: #0a1015;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery img + span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.7rem 0.3rem 0.2rem;
+  font-size: 0.85rem;
+  color: #fff;
+  background: linear-gradient(transparent, rgb(3 7 9 / 0.88));
+}
+/* The ring lies on top, or the picture would hide it. */
+.gallery [aria-checked='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--slime);
+}
+.gallery [aria-checked='true'] {
+  color: var(--slime);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gallery img {
+    transition: scale 0.35s var(--ease-pop);
+  }
+  .gallery button:is(:hover, :focus-visible) img {
+    scale: 1.07;
+  }
+}
 .controls {
   display: grid;
   margin-top: 0.4rem;

@@ -6,6 +6,7 @@ import { rpg } from './rpg/Progression';
 import { saveStore } from './rpg/SaveStore';
 import { GameSimulation } from './game/GameSimulation';
 import { WorldRenderer } from './rendering/WorldRenderer';
+import { Cover } from './ui/Cover';
 import { Ident } from './ui/Ident';
 import { dressPage } from './ui/PageTexts';
 import { UIController } from './ui/UIController';
@@ -17,9 +18,14 @@ export function bootstrap(): void {
 
   // Before the input is there, so a press that skips the logo never reaches the game.
   let start = () => {};
-  if (Ident.wanted()) void new Ident(() => start(), () => input.clearPresses()).play();
+  const free = () => input.clearPresses();
+  const fresh = Ident.wanted();
+  if (fresh) void new Ident(() => start(), free).play();
   else Ident.remove();
-  const waits = !!document.getElementById('ident');
+  const cover = Cover.wanted(fresh) ? new Cover(free) : null;
+  /** The start screen draws a few pictures behind the front page, so that it is ready, and then it rests. */
+  let warm = 24;
+  const hidden = () => Cover.covers && !(cover && cover.age > 1.2 && warm-- > 0);
 
   const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
   input.init(canvas);
@@ -37,16 +43,16 @@ export function bootstrap(): void {
   let resting = 0;
   const loop = new FixedLoop({
     pollInput: (rawDt) => {
-      input.poll(rawDt, sim.player.x, sim.player.y);
+      if (!Cover.covers) input.poll(rawDt, sim.player.x, sim.player.y);
     },
     fixedUpdate: (dt) => {
-      if (!ui.coversGame) sim.fixedUpdate(dt);
+      if (!ui.coversGame && !Cover.covers) sim.fixedUpdate(dt);
     },
     uiUpdate: (rawDt) => {
-      ui.update(rawDt);
+      if (!hidden()) ui.update(rawDt);
     },
     render: (alpha, rawDt) => {
-      if (ui.coversGame) return;
+      if (ui.coversGame || Cover.covers) return;
       // Behind a card or a shop the shaft stands still, so a third of the frames is enough.
       if (ui.isScreenOpen() && !sim.home && ++resting % 3) return;
       world.render(alpha, rawDt);
@@ -54,8 +60,11 @@ export function bootstrap(): void {
   });
 
   // Nothing moves behind the logo.
-  start = () => loop.start();
-  if (!waits) start();
+  start = () => {
+    cover?.reveal();
+    loop.start();
+  };
+  if (!fresh) start();
 
   // Phones may never fire anything after "hidden", so write the save there too.
   addEventListener('pagehide', saveStore.flush);

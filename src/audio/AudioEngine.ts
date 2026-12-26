@@ -105,6 +105,16 @@ export class AudioEngine {
     return task;
   }
 
+  /** Decodes a sound before anybody has touched the page, so that the very first touch can be heard. */
+  async prepare(key: string): Promise<void> {
+    try {
+      const answer = await fetch(`./audio/${key}.mp3`);
+      if (answer.ok) this.clips.set(key, await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await answer.arrayBuffer()));
+    } catch {
+      // Then it stays quiet.
+    }
+  }
+
   warmLine(name:VoiceLine) {
     if(this.ctx && this.narration && !this.muted)void this.lineClip(name);
   }
@@ -367,6 +377,20 @@ export class AudioEngine {
   playFoley(sound:typeof effects[number],x:number,level:number,rate:number):void {
     const vocal=sound==='snore'||sound==='wow'||sound==='strain';
     this.hit(sound,x,level*(this.speech ? .58 : 1),rate,.065,vocal?this.voiceBus:this.sfxBus);
+  }
+
+  /** The glass of the front page: it creaks as long as it holds, and then it does not. `x` is -1 to 1. */
+  private creak?: AudioBufferSourceNode;
+  playGlass(what: 'creak' | 'break', x: number): void {
+    const { ctx } = this;
+    const clip = this.clips.get(`more/glass-${what}-1`);
+    if (!ctx || !clip || !this.impactBus || this.muted) return;
+    this.creak?.stop();
+    const src = ctx.createBufferSource();
+    src.buffer = clip;
+    src.connect(this.panNode((x * 0.5 + 0.5) * W, this.impactBus));
+    src.start();
+    this.creak = what === 'creak' ? src : undefined;
   }
 
   playStick(x:number):void { this.hit('wall',x,.8); }

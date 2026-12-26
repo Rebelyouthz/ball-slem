@@ -1,0 +1,104 @@
+/* The front page of the game: a painting behind glass, until somebody breaks it. */
+#cover {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  container-type: size;
+  color: #fff;
+  background: #05080b;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#cover:focus-visible {
+  outline: none;
+}
+/* It covers the whole page, so the ring goes round what it says instead. */
+#cover:focus-visible .cover__go {
+  outline: 3px solid var(--gold);
+  outline-offset: 6px;
+}
+.cover__still {
+  position: absolute;
+  max-width: none;
+}
+.cover__logo {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  width: calc(var(--w) * 100cqmin);
+  translate: -50% -50%;
+  opacity: 0;
+  filter: drop-shadow(0 1.2cqmin 1.6cqmin rgb(0 0 0 / 0.7));
+}
+.cover__logo img {
+  display: block;
+  width: 100%;
+}
+.cover__go {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--go, 0.5) * 100%);
+  bottom: calc(max(4cqh, 1rem) + env(safe-area-inset-bottom, 0px));
+  translate: -50% 0;
+  padding: 0.6em 1.5em;
+  border-radius: 99px;
+  font: 800 clamp(1.05rem, 4.2cqmin, 2.1rem) / 1 var(--font-body);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0;
+  background: rgb(4 10 9 / 0.62);
+  box-shadow: inset 0 0 0 2px rgb(61 242 160 / 0.55), 0 0 2.4rem rgb(61 242 160 / 0.28);
+}
+#cover.is-open :is(.cover__logo, .cover__go) {
+  opacity: 1;
+}
+#cover.is-cracked .cover__go {
+  opacity: 0;
+}
+#cover.is-broken {
+  background: none;
+  pointer-events: none;
+}
+/* Nothing to break: it only fades. */
+#cover.is-calm.is-broken {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cover {
+    transition: opacity 0.35s;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #cover.is-open .cover__logo {
+    animation: cover-logo 0.55s var(--ease-pop) both;
+  }
+  #cover.is-open .cover__go {
+    transition: opacity 0.12s;
+    animation: cover-go 1.9s 0.5s ease-in-out infinite;
+  }
+  #cover.is-cracked .cover__go {
+    animation: none;
+  }
+  #cover.is-calm {
+    transition: opacity 0.35s;
+  }
+  @keyframes cover-logo {
+    from {
+      scale: 1.5;
+      opacity: 0;
+    }
+  }
+  @keyframes cover-go {
+    50% {
+      scale: 1.05;
+      box-shadow: inset 0 0 0 2px rgb(61 242 160 / 0.95), 0 0 3.4rem rgb(61 242 160 / 0.5);
+    }
+  }
+}

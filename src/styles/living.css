@@ -1,0 +1,17 @@
+/* A painting and the canvas that makes it move, one on top of the other. */
+.living {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.living.is-on {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .living.is-on {
+    transition: opacity 0.3s;
+  }
+}

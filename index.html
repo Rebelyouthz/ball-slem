@@ -6,10 +6,26 @@
     <meta name="theme-color" content="#05080b" />
     <title>Abyssal Slime</title>
     <meta name="description" content="Dive into an abandoned mine as Vex, a living blob of slime. Bounce off enemies, dodge saws and rebuild the Rim between dives." />
-    <link rel="icon" href="./favicon.png" type="image/png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Abyssal Slime" />
+    <meta property="og:description" content="Dive into an abandoned mine as Vex, a living blob of slime. Bounce off enemies, dodge saws and rebuild the Rim between dives." />
+    <meta property="og:url" content="https://rebelyouthz.github.io/ball-slem/" />
+    <meta property="og:image" content="https://rebelyouthz.github.io/ball-slem/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- No see-through parts: a phone fills those with white on its home screen. -->
-    <link rel="apple-touch-icon" sizes="180x180" href="./icon-black-180.png" />
-    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/saw-64.png" type="image/png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/saw-180.png" />
+    <link rel="manifest" href="./icons/saw.webmanifest" />
+    <script>
+      // Somebody picked another picture for the home screen (HomeIcon.ts). It has to be here before the phone asks.
+      try {
+        const picked = localStorage.getItem('abyssal_icon');
+        if (picked === 'splat' || picked === 'pop')
+          for (const link of document.querySelectorAll('link[href*="icons/"]')) link.setAttribute('href', link.getAttribute('href').replace('icons/saw', 'icons/' + picked));
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="ident" role="img" aria-label="TimmieTooth Games">
