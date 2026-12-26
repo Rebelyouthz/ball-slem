@@ -69,10 +69,11 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 |---|---|---|---|---|---|
 | **5.1** | **Vapen av två halvor**: mönster och träff | dagens åtta vapen känns exakt likadana efter bytet, och de två nya finns | `dive/Weapons.ts`, `dive/Projectiles.ts`, `rpg/Salvo.ts` | L | Väntar |
 | **5.2** | **Fyrtioåtta delar** på sex platser | varje del syns, låter och ändrar något man känner | `rpg/catalog/WeaponMods.ts`, `rpg/Mods.ts` | L | Väntar |
-| **5.3** | **Stjärnor, egenskaper och degeln** | degeln visar exakt vad som kommer ut, och 36 egenskaper fungerar i alla vapen | `rpg/Rarity.ts`, ny `rpg/Traits.ts`, ny `rpg/Crucible.ts` | M | Väntar |
+| **5.3** | **Stjärnor, egenskaper och degeln** med tolv recept | degeln visar exakt vad som kommer ut, och 36 egenskaper fungerar i alla vapen | `rpg/Rarity.ts`, ny `rpg/Traits.ts`, ny `rpg/Crucible.ts` | M | Väntar |
 | **5.4** | **Kromet**: vägval, Siamesen, biverkningar | varje krom har två vägar, och alla par går att sy ihop | `slimeware/` | M | Väntar |
 | **5.5** | **Sammanfoga**: nittio blandningar | ett test skjuter med alla nittio, och ingen är mer än 15 % bättre eller sämre än snittet | ny `rpg/Fusion.ts` | L | Väntar |
 | **5.6** | **Kroppen**: tankens stora steg, tre arter, åtta superkrafter | varje steg fem och tio syns, och superkraften laddas bara av stil | `rpg/Growth.ts`, `rpg/catalog/Species.ts`, ny `game/dive/Powers.ts` | L | Väntar |
+| **5.7** | **Skillträdets nya ringar, 36 kort, 15 reliker, 8 utvecklingar** | varje storgen ändrar hur man spelar, och datorspelarna väljer inte alltid samma kort | `rpg/catalog/MetaUpgrades.ts`, `rpg/catalog/Skills.ts`, `rpg/CardPairs.ts` | L | Väntar |
 
 ## Etapp 6. Akt 2: Rösten
 

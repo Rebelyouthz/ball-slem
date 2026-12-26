@@ -134,6 +134,8 @@ Alla 25 krom finns kvar. MK 1–5 byts mot stjärnor och färger, och inget blir
 
 ## Kroppen
 
+**Skillträdet** växer från 42 noder till 60. Längst ut i varje gren sitter en **storgen**, ett stort val som ändrar hur man spelar, och man får bära en i taget. *Ingen botten: fall skadar dig aldrig, men du har hälften så mycket hälsa.* Alla nya noder står i [listorna](10-listorna.md).
+
 **Tanken.** Varje död ger en liten gåva, precis som i dag. Det är 31 egenskaper med tio steg. **Nytt:** steg 5 dubblar effekten och syns på kroppen, och steg 10 ger något helt nytt.
 
 | Egenskap | Steg 10 | Egenskap | Steg 10 |
@@ -193,7 +195,7 @@ Varje kraft har fem nivåer, och efter det kan bara Familjen bli mytisk+.
 | **Sammanfoga** | Smedjan | Två vapen blir ett: det enas mönster och det andras träff. | två lila eller finare, och en kärna | K14 |
 | **Utveckla** | i dyket | Två kort som hör ihop blir något större. Gäller tills du dör. | inget | från start |
 
-**Degeln visar alltid exakt vad som kommer ut innan man häller.** Ingen slump, inget spel om pengar. Tre saker med eld ger något som brinner.
+**Degeln visar alltid exakt vad som kommer ut innan man häller.** Ingen slump, inget spel om pengar. Tre saker med eld ger något som brinner. Och tolv [hemliga recept](10-listorna.md) ger något som inte finns någon annanstans. Tre kaninfötter, till exempel. Kaninen vill ha dem tillbaka.
 
 **Fyra valutor och inte en till:** guld, skärvor, minnesgel och kärnor. Finns det en femte har vi gjort fel.
 
@@ -222,7 +224,7 @@ Provskjut alltid innan. Rost har hängt upp en docka som ser ut som Overseer.
 
 ### Utveckla, mitt i dyket
 
-De sju kortparen och de sex vilda byggena finns kvar. Åtta nya gör att det blir 21.
+Korten blir 84 i stället för 48, och tolv nya öppnas i var och en av de tre första akterna. De sju kortparen och de sex vilda byggena finns kvar. Åtta nya utvecklingar gör att det blir 21.
 
 | Kort | Kort | Blir |
 |---|---|---|

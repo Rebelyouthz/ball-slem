@@ -18,7 +18,8 @@ Du är en klick slem i en syltburk. Du faller ner i en gruva, dör, vaknar och k
 | [6. Kistor och belöningar](06-kistor-och-beloningar.md) | Sjutton kistor, stämpelklockan, säsongskortet | vad får jag? |
 | [7. Döden, minerna, ljuset och ljudet](07-dod-miner-grafik-ljud.md) | Allt som får det att kännas | hur ser det ut när det gör ont? |
 | [8. Siffrorna](08-siffror.md) | Styrka, pengar, tid. Räknas fram ur spelets kod | håller det ihop? |
-| [9. Byggordningen](09-byggordning.md) | Sextio paket i ordning, och hur långt vi har kommit | när får jag det? |
+| [9. Byggordningen](09-byggordning.md) | 61 paket i ordning, och hur långt vi har kommit | när får jag det? |
+| [10. Listorna](10-listorna.md) | Varje nytt kort, prov, recept, kontrakt och medalj | ja, men exakt *vad*? |
 
 Har du ont om tid: läs den här sidan och handlingen.
 
@@ -83,7 +84,8 @@ Allt du har bett om, och var det finns i planen.
 | Sju färger, och mytisk+ bara för de absolut finaste | 4 och 8 |
 | Kistor som öppnas snabbt i dyket och ordentligt hemma, alla olika | 6 |
 | Varje uppgradering ska märkas, runt tio procent | 8 |
-| Fler uppdrag, sidouppdrag, utmaningar och medaljer | 5 |
+| Skillträd, kort och sådant man bygger på hela tiden, men mer av allt | 4 och 10 |
+| Fler uppdrag, sidouppdrag, utmaningar och medaljer | 5 och 10 |
 | Vagnen på rälsen, obligatorisk, ganska tidigt, och fler avstickare på högst tio minuter | 5 |
 | Belöning varje dag i sju dagar, och milstolpar | 6 |
 | Ett enda säsongskort som ingår, inga köp i spelet | 6 |

@@ -100,7 +100,7 @@ Här öppnas knappen **Skolan** på startskärmen.
 
 ## Akt 1: Hem
 
-Ungefär två timmar. Du går från klick till någon som kan svinga sig.
+Drygt en timme. Du går från klick till någon som kan svinga sig.
 
 ### K1. Klämman
 
@@ -148,7 +148,7 @@ När den faller frågar den om den får borra nu. Du säger ja. Den säger tack,
 
 ![Vagnen](../../src/assets/art/scenes/cover-cart-wide.webp)
 
-**Djup:** 350 till 600 m. **Rörelse:** Väggspark. **Avstickare:** vagnåkningen, 6–8 minuter. **Kommer efter:** 1½–2 timmar.
+**Djup:** 350 till 600 m. **Rörelse:** Väggspark. **Avstickare:** vagnåkningen, 6–8 minuter. **Kommer efter:** ungefär en och en halv timme.
 
 Schaktet är korkat. Enda vägen runt är den gamla malmbanan. *”Den byggdes för malm. Malm skriker inte, så ingen vet hur den känns.”* Skylten vid vagnen: **FÅR EJ ANVÄNDAS. SENASTE PASSAGERARE: SE VÄGGEN. OCH TAKET.**
 
@@ -156,7 +156,7 @@ Hela åkturen står beskriven i [avstickarna](05-uppdrag.md). Mitt i den blir de
 
 ## Akt 2: Rösten
 
-Ungefär två och en halv timme. Nu förstår man att något inte stämmer med det alla säger.
+Knappt tre timmar. Nu förstår man att något inte stämmer med det alla säger.
 
 ### K7. Rösten i isen
 
@@ -192,7 +192,7 @@ Den tror att den lagar soppa. Den rör, smakar på dig och saltar. Lut byggde de
 
 ## Akt 3: Den andra droppen
 
-Ungefär tre och en halv timme. Spelets varmaste del och dess hårdaste fall.
+Drygt fem timmar. Spelets varmaste del och dess hårdaste fall.
 
 ### K12. Den andra kapseln
 
@@ -311,6 +311,8 @@ Flickan har legat på den elfte droppens plats och hållit uppe berget. Tar du h
 Och då säger hon den gamla repliken, som nu betyder tre saker på en gång: *”Elva droppar. Nu kan jag sova utan att tappa taget.”*
 
 ## Akt 5: Elva
+
+Ungefär en timme. Allt du kan, allt du har och alla du har varit.
 
 ### K24. Uppåt
 

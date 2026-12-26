@@ -46,13 +46,13 @@ Vagnen byter mellan två vinklar. **Från sidan** hoppar och duckar man. **Frami
 
 | Sträcka | Vinkel | Tid | Vad som händer | Känsla |
 |---|---|---|---|---|
-| **1. Till vagnen** | sida | 80 s | Klättra upp genom den övergivna malmstationen med väggspark. Tre spakar: LASTA, LOSSA, RÖR EJ. Rätt spak är RÖR EJ. | nyfiken |
-| **2. Backen** | sida | 45 s | Första bjälken har ett avtryck av förra passageraren. Man lär sig ducka av honom. Sen första glappet i rälsen. | fniss |
-| **3. FARA** | framifrån | 40 s | Åtta dörrar slås upp. Mörkt schakt, din egen glöd är strålkastaren. Kugghjul, fladdermöss, byt spår. | puls |
-| **4. Bron** | sida, långt ifrån | 25 s | Tyst. Lyktor, grönt ljus långt ner, en nyckelharpa. Någon knackar på rälsen: tre, och sen två. | andas |
-| **5. Berg-och-dalbanan** | sida | 75 s | Allt på en gång. Loopar, stup, en vagn full av krypare som kör ikapp. **Hoppa ur, spring på bjälkarna medan vagnen åker under, hoppa i igen.** Skjut dynamiten så faller bron på dem. | vilt |
-| **6. Stupet** | sida, långsamt | 15 s | Rälsen tar slut. Vagnen och du faller bredvid varandra. Vänd den rätt med en volt och landa. Åtta betyg, precis som vanligt. | tomt i magen |
-| **7. Isväggen** | framifrån | 10 s | Rakt igenom. Vitt. Tyst. Ett hjul rullar vidare för sig självt, länge. | haha |
+| **1. Till vagnen** | sida | 100 s | Klättra upp genom den övergivna malmstationen med väggspark. Tre spakar: LASTA, LOSSA, RÖR EJ. Rätt spak är RÖR EJ. | nyfiken |
+| **2. Backen** | sida | 60 s | Första bjälken har ett avtryck av förra passageraren. Man lär sig ducka av honom. Sen första glappet i rälsen. | fniss |
+| **3. FARA** | framifrån | 60 s | Åtta dörrar slås upp. Mörkt schakt, din egen glöd är strålkastaren. Kugghjul, fladdermöss, byt spår. | puls |
+| **4. Bron** | sida, långt ifrån | 30 s | Tyst. Lyktor, grönt ljus långt ner, en nyckelharpa. Någon knackar på rälsen: tre, och sen två. | andas |
+| **5. Berg-och-dalbanan** | sida | 110 s | Allt på en gång. Loopar, stup, en vagn full av krypare som kör ikapp. **Hoppa ur, spring på bjälkarna medan vagnen åker under, hoppa i igen.** Skjut dynamiten så faller bron på dem. | vilt |
+| **6. Stupet** | sida, långsamt | 25 s | Rälsen tar slut. Vagnen och du faller bredvid varandra. Vänd den rätt med en volt och landa. Åtta betyg, precis som vanligt. | tomt i magen |
+| **7. Isväggen** | framifrån | 20 s | Rakt igenom. Vitt. Tyst. Ett hjul rullar vidare för sig självt, länge. | haha |
 
 Tretton ställen sparar. Tre saker räknas: mynt, stil och hur sällan vagnen gick sönder. Vagnen tappar delar när man slarvar, och på slutet kan det hända att man åker på en planka med två hjul.
 
@@ -213,7 +213,7 @@ Varje vecka drömmer Mor något nytt, och alla dyker i samma dröm. Tolv drömma
 | Trick och stunts i boken | 25 | 40 |
 | Mästarprov i skolan | 0 | 18, och 11 för mytisk+ |
 
-Några av de nya medaljerna: **Gravitationen vann** (dö 11 gånger av fall), **Tvådimensionell** (dö av pressen, tåget och golvet samma dag), **Ingen såg det** (en perfekt landning från 60 meter, i mörker), **Pappersskada** (dö av en blankett), **Ansvarig utgivare** (döp en egen volt), **Göran lever** (Göran lever), **Tyst som en mus** (Kvarnens gata på noll decibel), **Hel** (kom hem utan en skråma från 1 000 meter).
+Alla nya kontrakt, medaljer, stunts och prov står i [listorna](10-listorna.md). Några av medaljerna: **Gravitationen vann** (dö 11 gånger av fall), **Tvådimensionell** (dö av pressen, tåget och golvet samma dag), **Ingen såg det** (en perfekt landning från 60 meter, i mörker), **Pappersskada** (dö av en blankett), **Ansvarig utgivare** (döp en egen volt), **Göran lever** (Göran lever), **Tyst som en mus** (Kvarnens gata på noll decibel), **Hel** (kom hem utan en skråma från 1 000 meter).
 
 Allt samlas i **Vexikon**: fiender, delar, dödar, miner, brev, lampor och ord. Den är skriven av Vex själv, och stavningen är därefter.
 
