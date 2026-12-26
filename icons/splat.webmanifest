@@ -1,0 +1,16 @@
+{
+  "name": "Abyssal Slime",
+  "short_name": "Abyssal Slime",
+  "id": "../",
+  "start_url": "../",
+  "scope": "../",
+  "display": "browser",
+  "background_color": "#05080b",
+  "theme_color": "#05080b",
+  "icons": [
+    { "src": "./splat-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./splat-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./splat-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./splat-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
