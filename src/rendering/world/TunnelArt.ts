@@ -1,3 +1,4 @@
+import { SlideArt } from './SlideArt';
 import { paintScene } from './StageArt';
 import { scenes } from '../../rpg/Scenes';
 import { balloon, ledges, pendulum, stop } from '../../game/side/Nova';
@@ -44,6 +45,7 @@ export class TunnelArt {
   private far = new Map<number, HTMLCanvasElement>();
   private frame: HTMLCanvasElement | null = null;
   private revision = -1;
+  readonly slide = new SlideArt();
   private patches = new PatchArt();
   private pools = new WeakMap<Pit, Platform>();
   /** Draws somebody from Randen, for the ones who wait at the end of a tunnel. */
@@ -72,6 +74,13 @@ export class TunnelArt {
   back(ctx: Ctx, sim: GameSimulation, t: Tunnel, time: number, lagX: number): void {
     this.sync();
     const zone = sim.zoneIdx;
+    if (t.slide) {
+      this.slide.far(ctx, t, time, lagX * 0.66);
+      for (const pit of t.pits) if (pit.x < W + 60) this.pit(ctx, t, pit, time);
+      this.ground(ctx, t, zone);
+      this.slide.props(ctx, sim, t, time);
+      return;
+    }
     this.painting(ctx, t, zone, lagX * (1 - FAR));
     this.frames(ctx, t, zone, time);
     for (const pit of t.pits) if (pit.x < W + 60) this.pit(ctx, t, pit, time);

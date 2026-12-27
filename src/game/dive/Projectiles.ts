@@ -1,3 +1,4 @@
+import { didMove } from '../../rpg/Mastery';
 import { reelBait, bankCoin, payToll, carryLoot, fairyDelivery } from './PairEffects';
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, cardStunt, catchHit } from './Stunts';
@@ -163,6 +164,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           if (pj.volley) catchHit(sim, pj.volley, e);
           e.hp -= bite;
           e.hurtTimer = 0.18;
+          didMove(sim, 'shoot');
           if (e.plat) {
             e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
           } else {

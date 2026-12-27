@@ -29,7 +29,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 |---|---|---|---|---|---|
 | **1.1** | **En enda färgskala** på vapen, krom, kort, reliker och kistor | det finns en lista i koden, ett test letar efter andra, och ingen gammal sak har blivit svagare | ny `rpg/Rarity.ts`, `rpg/Grade.ts`, `slimeware/Implants.ts` | M | Klar |
 | **1.2** | **Kistor i farten**, och påsen som packas upp hemma | ingen kista stoppar ett dyk, och dagens fyra kistor har varsin öppning | ny `game/dive/Chests.ts`, `dive/Props.ts`, `game/RunRewards.ts`, `ui/ceremony/ChestShow.ts` | M | Klar |
-| **1.3** | **Rörelseboken**: vilken nivå du har på varje rörelse | med allt på nivå III spelar inspelade dyk exakt som i dag, på metern | ny `rpg/Moves.ts`, `dive/Player.ts`, `dive/Motion.ts`, `dive/Rope.ts`, `input/TouchLayout.ts` | M | Väntar |
+| **1.3** | **Rörelseboken**: vilken nivå du har på varje rörelse | med allt på nivå III spelar inspelade dyk exakt som i dag, på metern | ny `rpg/Moves.ts`, `dive/Player.ts`, `dive/Motion.ts`, `dive/Rope.ts`, `input/TouchLayout.ts` | M | Pågår |
 | **1.4** | **Tiden och hjälpen**: slowmotion som väntar in dig med 1 – 2 – 3 | tre missar ger hjälp, två träffar tar bort den, och den går att stänga av | ny `game/Clock.ts`, ny `game/Helper.ts`, `game/PracticeDrop.ts` | M | Pågår |
 | **1.5** | **Skolan** på startskärmen | dagens rörelser har alla tre stegen på 40–70 sekunder, och Inställningar har bara en länk | ny `game/school/`, ny `ui/screens/SchoolScreen.ts` | L | Klar |
 | **1.6** | **Kapitelmotorn**: berättelsen som data | ett test går igenom hela berättelsen och visar att det alltid finns ett nästa steg som går att klara med det man har lärt sig | ny `story/`, `rpg/Story.ts` | M | Väntar |
@@ -39,9 +39,9 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
 | **2.1** | **Filmen**: Natten då Schakt 9 brast | 84 sekunder, två språk, går att hoppa över och se igen i Arkivet. Gjord i kod av levande målningar | `story/film/`, `rendering/living/` | L | Klar |
-| **2.2** | **Rasbranten**: burken, foten, handen, pannan och jakten | den som aldrig har spelat tar sig igenom på tio minuter utan att fråga någon | `game/side/`, ny `game/side/slope/` | L | Väntar |
-| **2.3** | **Randen i ruiner**: knäna, Genlabbet, skolan öppnar | från hemkomst till första dyket finns alltid en tydlig sak att göra | `game/home/` | M | Väntar |
-| **2.4** | **Välkommen tillbaka** för den som redan har spelat | gamla sparfiler fungerar, och man väljer: fortsätt, eller börja om med det gamla sparat för sig | `rpg/SaveStore.ts`, `ui/screens/TitleScreen.ts` | S | Väntar |
+| **2.2** | **Rasbranten**: burken, foten, handen, pannan och jakten | den som aldrig har spelat tar sig igenom på tio minuter utan att fråga någon | `game/side/`, ny `game/side/slope/` | L | Klar |
+| **2.3** | **Randen i ruiner**: knäna, Genlabbet, skolan öppnar | från hemkomst till första dyket finns alltid en tydlig sak att göra | `game/home/` | M | Pågår |
+| **2.4** | **Välkommen tillbaka** för den som redan har spelat | gamla sparfiler fungerar, och man väljer: fortsätt, eller börja om med det gamla sparat för sig | `rpg/SaveStore.ts`, `ui/screens/TitleScreen.ts` | S | Pågår |
 
 ## Etapp 3. Akt 1: Hem
 

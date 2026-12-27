@@ -131,7 +131,7 @@ export class RoomArt {
     const key = `${zone}|${Math.round(d.h)}`;
     let c = this.walls.get(key);
     if (!c) {
-      if (this.walls.size > 3) this.walls.clear();
+      if (this.walls.size > 7) this.walls.clear();
       this.walls.set(key, (c = this.bakeRock(zone, d.half, Math.round(d.h))));
     }
     ctx.drawImage(c, d.x - d.half - CAST, d.y - CAST, c.width / BAKE, c.height / BAKE);

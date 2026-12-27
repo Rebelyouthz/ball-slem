@@ -81,6 +81,10 @@ export class CreatureArt {
   }
 
   private paint(ctx:Ctx,e:Enemy,time:number,vexX:number,rest:Rest,tint?:string) {
+    if (e.prop === 'rb_box') {
+      ctx.rotate(Math.sin(time * 1.6) * 0.07);
+      return part(ctx, e.prop, 74, 0.5, 1, tint);
+    }
     const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret' || e.type === 'puff' || e.type === 'thorn';
     const looks = e.type === 'mimic' || e.type === 'leech';
     const dir = looks ? (vexX < e.x ? -1 : 1) : walks ? (e.vx < 0 ? -1 : 1) : 1;
@@ -201,6 +205,7 @@ export class CreatureArt {
 
   /** What marks an elite: sparks, rising blood mist or a bubble. Training dummies stand in a beam. */
   private aura(ctx: Ctx, e: Enemy, time: number): void {
+    if (e.prop) return;
     if (e.isHoloDummy) {
       glow(ctx, '#38e8ff', e.x, e.y + FLOOR, 46, 0.8, 9);
       glow(ctx, '#38e8ff', e.x, e.y - 6, 40, 0.42 + 0.12 * Math.sin(time * 23), 52);

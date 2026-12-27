@@ -1,4 +1,4 @@
-import { didMove } from '../../rpg/Mastery';
+import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { kickMs } from '../../rpg/Variants';
 import { armBank, eligible } from './Stunts';
@@ -25,7 +25,7 @@ import { brakeUnderSaws } from './HeadBounce';
 import { hold } from './Cling';
 import { hitCeiling, moveAndCollide, standOn } from './Collide';
 import { RUN_TOP, accelerate } from './Motion';
-import { airTime, impulseSquish, trick } from './Moves';
+import { feel, airTime, impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
 import { fly, reelIn, swing, throwRope } from './Rope';
 import { jumpStrands, loseSlime, sprayDown, wallStrands } from './Slime';
@@ -33,6 +33,14 @@ import type { Stats } from './Types';
 import { fireChainLightning, fireEquippedCyberWeapon, updateAimAngle } from './Weapons';
 
 /** Vex for one step: buttons first, then forces, then the world pushing back. */
+/** No foot to push off with yet. It is the thought that counts. */
+function tryToHop(sim: GameSimulation): void {
+  const p = sim.player;
+  impulseSquish(sim, 1.24, 0.72);
+  sfx.playSquish(0.7, 0.3, p.x);
+  feel(sim, 'strain', 0.5);
+}
+
 export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): void {
   const p = sim.player;
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
@@ -49,7 +57,9 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (p.hijackTimer > 0) return rideHijacked(sim, dt, stats);
 
-  const pressed = input.consumePress('jump');
+  const wants = input.consumePress('jump');
+  const pressed = wants && can(sim, 'hop');
+  if (wants && !pressed && p.onGround) tryToHop(sim);
   if (pressed) p.jumpBuffer = stats.timedWindow;
   feelHands(sim, dt, pressed);
   if (p.judge > 0) p.jumpBuffer = 0;
@@ -61,17 +71,17 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   if (Math.abs(moveX) > 0.1) p.facing = moveX > 0 ? 1 : -1;
   updateAimAngle(sim);
 
-  if (input.consumePress('grapple')) throwRope(sim, stats);
+  if (input.consumePress('grapple') && can(sim, 'rope')) throwRope(sim, stats);
   if (p.grappleActive) swing(sim, dt, stats, moveX);
   if (p.hooked) reelIn(sim, dt);
   fly(sim, dt);
   // On the bridge the same button opens the hatch.
-  if (input.consumePress('chrono') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
-  if (input.consumePress('dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
-  stompDown(sim, stats);
-  if (input.consumePress('whirl')) whirl(sim, stats, input.whirlDir);
+  if (input.consumePress('chrono') && can(sim, 'parry') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
+  if (input.consumePress('dash') && can(sim, 'dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
+  if (can(sim, 'pound')) stompDown(sim, stats);
+  if (input.consumePress('whirl') && can(sim, 'flip')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
-  if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0) fireEquippedCyberWeapon(sim, stats);
+  if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
 
   const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
   run(sim, dt, stats, moveX, moveY, atApex);
@@ -291,9 +301,9 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     // Static Gel Capacitor Relic: fires chain lightning on jump.
     if (rpg.hasRelic('rel_static')) fireChainLightning(sim, p.x, p.y, stats.weaponDmg * 1.5);
   } else if (
-    ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) ||
+    can(sim, 'wall') && (((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) ||
     // In good flow, or with the legs for it, Vex can kick off a wall without the implant.
-    (p.wallTouchTimer > 0 && p.kicks < Math.max(sim.school ? 1 : 0, sim.time <= sim.mutations.kickUntil ? 1 : 0, sim.tricks.tier >= 1 ? 1 : 0, stats.perks.wallKicks))
+    (p.wallTouchTimer > 0 && p.kicks < Math.max(sim.school ? 1 : 0, sim.time <= sim.mutations.kickUntil ? 1 : 0, sim.tricks.tier >= 1 ? 1 : 0, stats.perks.wallKicks)))
   ) {
     const wDir = p.wallStick !== 0 ? p.wallStick : p.wallTouchTimer > 0 ? p.wallTouch : p.lastWallDir;
     p.kicks++;

@@ -6,6 +6,10 @@
   pointer-events: none;
   visibility: hidden;
 }
+.in-slide .hud-purse {
+  background: none;
+  box-shadow: none;
+}
 .at-school:not(.menu-open) #school-hud {
   visibility: visible;
 }
@@ -390,4 +394,52 @@
   @keyframes step-now {
     from { scale: 0.86; }
   }
+}
+
+.school-move.is-locked {
+  filter: saturate(0.25) brightness(0.7);
+  cursor: default;
+}
+.school__one.is-vex {
+  left: auto;
+  right: 0.9em;
+}
+.is-upright .school__one.is-vex {
+  left: 1em;
+}
+.school__one.is-vex span {
+  border-radius: 0.8em 0.8em 0.15em 0.8em;
+  color: #eafff4;
+}
+
+/* Into the memory of a dead slime, and out again. */
+.memory {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 55%, #fff 0 34%, #d9ffe6 62%, #8df0b4 100%);
+}
+
+/* What has not been learnt has no button. */
+[data-lacks~='hop'] .touch-btn--jump,
+[data-lacks~='dash'] .touch-btn--dash,
+[data-lacks~='rope'] .touch-btn--grapple,
+[data-lacks~='parry'] .touch-btn--chrono,
+[data-lacks~='shoot'] .touch-zone--aim {
+  display: none;
+}
+
+/* On the way up from the jar there is nothing to count. Only the way to pause stays. */
+.in-slide :is(.hud-vitals, .hud-lives, .hud-depth, .hud-goal, .hud-quest, .hud-overdrive, .hud-weapon, .hud-purse > :not(.hud-pause)) {
+  visibility: hidden;
+}
+[data-lacks~='shoot'] .joy--aim {
+  display: none;
+}
+/* Upright, the empty band is where the radio is. */
+.is-upright.in-slide .hud-comms {
+  top: var(--row1);
+  bottom: auto;
 }

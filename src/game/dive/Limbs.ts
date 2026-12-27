@@ -1,0 +1,111 @@
+import { sfx } from '../../audio/AudioEngine';
+import { H, W } from '../../core/Constants';
+import { bus } from '../../core/EventBus';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { cam } from '../../rendering/Camera2D';
+import { knows, limbs, type MoveId, MOVES, moveById } from '../../rpg/Mastery';
+import { saveStore } from '../../rpg/SaveStore';
+import { stepsDone } from '../../rpg/Story';
+import type { ActLine } from '../../story/Act';
+import type { Platform } from '../../world/Entities';
+import type { GameSimulation } from '../GameSimulation';
+import { PIT } from '../home/Layout';
+import { feel } from './Moves';
+
+/** A piece of One, lying where somebody lost it. */
+export interface Limb {
+  id: MoveId;
+  /** What it lies on, and how far in. At home there is nothing to hold on to: it lies by the hole. */
+  plat: Platform | null;
+  dx: number;
+  up: number;
+  /** Seconds it has been there. Below zero it cannot be touched yet. */
+  t: number;
+}
+
+/** Where the knees lie, on the way from the tank to the hole. */
+export const KNEES = PIT.x + PIT.w + 96;
+
+/**
+ * What the shaft hands out, how deep it lies, and what has to have happened first: so many chapters, or
+ * so many metres, for whoever would rather fall than listen.
+ */
+const HUNT: readonly { id: MoveId; from: number; step: number; best: number; say?: readonly ActLine[] }[] = [
+  { id: 'dash', from: 16, step: 0, best: 0, say: ['k1-01', 'k1-02'] },
+  { id: 'rope', from: 55, step: 0, best: 0 },
+  { id: 'flip', from: 45, step: 1, best: 240 },
+  { id: 'pound', from: 60, step: 2, best: 420 },
+  { id: 'wall', from: 60, step: 3, best: 620 },
+  { id: 'parry', from: 70, step: 4, best: 850 },
+];
+
+export function limbAt(sim: GameSimulation, l: Limb): [number, number] {
+  if (l.plat) return [l.plat.x + l.dx, l.plat.y - l.up];
+  return sim.home ? [sim.home.left + l.dx, sim.home.floor - l.up] : [-999, -999];
+}
+
+/** Nobody goes down the hole without knees. */
+export const needsKnees = (): boolean => !knows('land');
+
+/** The knees are laid out at home for whoever has none. */
+export function layKnees(sim: GameSimulation): void {
+  sim.limb = needsKnees() ? { id: 'land', plat: null, dx: KNEES, up: 30, t: 0 } : null;
+}
+
+export function updateLimbs(sim: GameSimulation, dt: number): void {
+  if (!saveStore.data.limbs || sim.isDailyRun || sim.race) return;
+  // What lies in the shaft stays there while Vex is in a tunnel.
+  if (sim.side && !sim.side.slide) return;
+  if (!sim.limb && !sim.home && !sim.side) hide(sim);
+  const l = sim.limb;
+  if (!l) return;
+  l.t += dt;
+  const [x, y] = limbAt(sim, l);
+  if (!sim.home && !sim.side && (y < 60 || l.plat?.broken)) {
+    // Gone past. It turns up again further down: somebody down there really wants to get rid of it.
+    sim.limb = null;
+    sim.limbFrom = sim.depth + 26;
+    return;
+  }
+  const seen = HUNT.find((o) => o.id === l.id);
+  if (seen?.say && !sim.home && y < H * 0.8 && l.t < 900) {
+    l.t = 900;
+    sim.script.say(...seen.say);
+  }
+  const p = sim.player;
+  const near = Math.abs(p.x - x) < p.r + 26;
+  // Along the ground nobody jumps past one. In the shaft it takes a touch.
+  if (l.t < 0 || !near || (Math.abs(p.y - y) > p.r + 34 && !sim.side && !sim.home) || sim.mode !== 'playing' || sim.passage || sim.arena) return;
+  touch(sim, l, x, y);
+}
+
+/** The picture is turning white: nothing moves until Vex is in the gym. */
+export const touched = (sim: GameSimulation): boolean => !!sim.limb && sim.limb.t < -50;
+
+function touch(sim: GameSimulation, l: Limb, x: number, y: number): void {
+  const { color } = moveById(l.id);
+  l.t = -99;
+  sim.script.reset();
+  sim.freeze(0.5);
+  cam.kickZoom(1.12);
+  cam.triggerShockwave(x, y);
+  input.rumble(0.4, 0.8, 300);
+  sfx.sound('squelch', x, 0.8);
+  sfx.sound('unlock', x, 0.8);
+  feel(sim, 'wow', 2);
+  fx.spawnShockwave(x, y, color, 190);
+  fx.spawnParticles(x, y, 34, color, 300, 4.4, 160, false, null, Math.PI * 2, true);
+  bus.emit('limb:found', { id: l.id });
+}
+
+/** Puts the next one on a ledge that is on its way up. */
+function hide(sim: GameSimulation): void {
+  if (sim.arena || sim.checkpointPhase !== 'none' || sim.depth < sim.limbFrom || limbs().length >= MOVES.length) return;
+  const next = HUNT.find((o) => !knows(o.id));
+  if (!next || needsKnees() || sim.depth < next.from || (stepsDone() < next.step && saveStore.data.bestDepth < next.best)) return;
+  const plat = sim.platforms.find(
+    (o) => o.y > H + 12 && o.y < H + 420 && o.type === 'normal' && !o.patch && !o.broken && !o.rock && o.w >= 96 && o.x > 20 && o.x + o.w < W - 20 && !sim.rooms.doors.some((d) => d.floor === o) && !sim.rooms.stalls.some((d) => d.floor === o)
+  );
+  if (plat) sim.limb = { id: next.id, plat, dx: plat.w / 2, up: 30, t: 0 };
+}

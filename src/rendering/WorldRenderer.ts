@@ -237,6 +237,7 @@ export class WorldRenderer {
     this.tunnel.prepare(sim);
     this.tunnel.doors(ctx, sim.rooms.doors, doorHere(sim), t);
     this.rooms.draw(ctx, sim, t);
+    this.tunnel.slide.piece(ctx, sim, t);
     this.hints.breakable(ctx, sim, wx, wy);
     this.hazards.icicles(ctx, sim.icicles, t);
 
@@ -306,7 +307,8 @@ export class WorldRenderer {
       if (dx) ctx.translate(-dx, 0);
     }
     if (side?.scene?.echo && side.scene.pick) paintQuilt(ctx, side.scene, side.gone, side.floor);
-    if (side) this.tunnel.saws(ctx, side, p.x, t);
+    if (side?.slide) this.tunnel.slide.jar(ctx, side.slide, wx, wy);
+    if (side && (!side.slide || side.slide.chase)) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
     if (school) this.school.front(ctx, school, t, wx, wy);
     this.hints.landing(ctx, sim, wx, wy);

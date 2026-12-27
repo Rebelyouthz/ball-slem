@@ -22,6 +22,7 @@ import { awardGold } from '../dive/Rewards';
 import { resetSlime, sprayAround } from '../dive/Slime';
 import type { GameSimulation } from '../GameSimulation';
 import { Door, doorX, pushesUp } from '../rooms/Door';
+import { leaveSlide, slideDoor, startAt, updateSlide } from './Slide';
 import { emptyRooms, storyDepth } from '../rooms/Rooms';
 import { buildTunnel, pickBeats } from './Beats';
 import { END_WALL, floorLevel, lead, Passage, Pit, SAW_LINE, Shelf, SPAN, Tunnel } from './Tunnel';
@@ -108,6 +109,7 @@ function enter(sim: GameSimulation, door: Door): void {
   sim.side = t;
   buildTunnel(sim, t, door.beats ?? pickBeats(sim.rng, sim.depth), sim.depth, diff);
   settle(sim, 96, floor - sim.player.r - 2, 1);
+  if (t.slide) startAt(sim, t);
   sim.scrollSpeed = 0;
   // On the rock over the roof, not in the way of the first jump.
   fx.spawnText(W / 2, roof - 26, door.name, door.item ? '#ffd97a' : '#bfe9ff', 30);
@@ -117,6 +119,7 @@ function enter(sim: GameSimulation, door: Door): void {
 function leave(sim: GameSimulation, door: Door): void {
   const t = sim.side;
   if (!t) return;
+  if (t.slide) return leaveSlide();
   Object.assign(sim, t.shelf);
   sim.side = null;
   openWalls(false);
@@ -125,6 +128,12 @@ function leave(sim: GameSimulation, door: Door): void {
   sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 2.2);
   sim.scrollSpeed = 0;
   bus.emit('hud:dirty', undefined);
+}
+
+/** The very first thing in the game: a jar on a shelf in the landslide. */
+export function startSlide(sim: GameSimulation): void {
+  enter(sim, slideDoor(makePlatform(sim.rng, 0, 0, 10, 'normal', 0, 'standard')));
+  arrive(sim);
 }
 
 /** A dive ends or begins somewhere else: whatever is on the shelf is let go. */
@@ -145,7 +154,7 @@ export function scrollTunnel(sim: GameSimulation, t: Tunnel, dt: number, worldSc
   const waiting = t.pits.some((o) => o.wait && o.x - p.x < 320 && o.x + o.w > p.x);
   const pace = t.grace > 0 || calm ? 0 : Math.min(waiting ? 84 : Infinity, sawPace(sim.depth) * hurry(sim));
   // Story stages are safe to explore in either direction, including on narrow screens.
-  if ((t.scene || t.take) && p.x < W*.26 && t.gone>0) {
+  if ((t.scene || t.take || (t.slide && t.calm)) && p.x < W*.26 && t.gone>0) {
     const back=Math.min(t.gone,(W*.26-p.x)*dt*8);
     t.slid=-back;
     slide(sim,t,-back);
@@ -212,7 +221,7 @@ export function slide(sim: GameSimulation, t: Tunnel, step: number): void {
   fx.scrollAll(0, step);
   slime.scroll(0, step);
 
-  if (t.take || t.scene) return;
+  if (t.take || t.scene || t.slide) return;
   while (t.pits.length && t.pits[0].x + t.pits[0].w < -80) t.pits.shift();
   prune(sim.platforms, (o) => o === t.roofRock || o.x + o.w > -120);
   prune(sim.enemies, inView);
@@ -261,6 +270,11 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
 
   if (t.scene) playScene(sim,t,dt);
   if (t.take) playTake(sim,t);
+  if (t.slide) {
+    const end = t.exitX + 26 - p.r;
+    if (p.x > end) p.x = end;
+    return updateSlide(sim, t, dt);
+  }
   updatePrize(sim, t, dt);
   // Nobody runs out in the middle of being thanked.
   const z = t.prize;
@@ -279,7 +293,7 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
 /** Vex can go back out to the shaft from here. */
 export function wayOut(sim: GameSimulation): boolean {
   const t = sim.side;
-  if (!t || sim.passage) return false;
+  if (!t || sim.passage || t.slide) return false;
   const z = t.prize;
   return (!z.id || (z.taken && (!z.step || z.t > SENT))) && t.exitX - sim.player.x < 240;
 }
@@ -382,6 +396,7 @@ export function reshapeTunnel(sim: GameSimulation): void {
     g.midY += lower;
   }
   for (const lt of sim.lanterns) lt.ay += lower;
+  for (const d of sim.rooms.dividers) d.y += lower;
   sim.projectiles = [];
   sim.beams = [];
   const p = sim.player;

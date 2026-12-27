@@ -33,6 +33,10 @@ export interface PersistentSaveData {
   hideHelmet?: boolean;
   /** The film before the story has been on. */
   filmSeen?: boolean;
+  /** The pieces of One that have been found, for games that began without any. */
+  limbs?: import('./Mastery').MoveId[];
+  /** 1: on the way up from the jar. 2: home. */
+  prologue?: number;
   /** How far each move has been learnt. */
   school?: Partial<Record<import('./Mastery').MoveId, number>>;
   wildGoal?: import('./WildBuilds').WildId;

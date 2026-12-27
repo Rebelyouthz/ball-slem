@@ -23,6 +23,7 @@ export interface UiHost {
   openTitle(): void;
   /** Randen, the village where every dive starts. */
   openHome(): void;
+  startPrologue(again?: boolean): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;
   playMemory(id: string): void;

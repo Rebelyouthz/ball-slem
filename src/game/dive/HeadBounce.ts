@@ -1,4 +1,4 @@
-import { didMove } from '../../rpg/Mastery';
+import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { quakePct, bouncePlasma, skullPct } from '../../rpg/Variants';
 import { stompStunts } from './Stunts';
@@ -75,7 +75,7 @@ const result: Bounce = { grade: 0, crit: 1, move: null };
 export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounce {
   const p = sim.player;
   const impact = p.vy;
-  const grade = gradeHit(p.jumpBuffer, stats.timedWindow, input.isHeld('jump') && p.vy > 40);
+  const grade = !can(sim, 'stomp') ? 0 : gradeHit(p.jumpBuffer, stats.timedWindow, input.isHeld('jump') && p.vy > 40);
   const g = GRADES[grade];
   tellSchool(sim, 'bounce', grade);
   if (grade >= 2) didMove(sim, 'stomp');

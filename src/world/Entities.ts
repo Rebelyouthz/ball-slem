@@ -235,6 +235,8 @@ export interface Enemy extends Moves {
   type: EnemyType;
   elite: EliteAffix;
   isHoloDummy?: boolean;
+  /** Looks like this instead of like its kind. */
+  prop?: 'rb_box';
   x: number;
   y: number;
   baseY: number;

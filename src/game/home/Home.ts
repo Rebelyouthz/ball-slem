@@ -27,7 +27,9 @@ import { slimeware } from '../../slimeware/SlimewareSystem';
 import { makePlatform } from '../../world/ChunkGenerator';
 import type { Platform } from '../../world/Entities';
 import { fitDeck } from '../dive/Deck';
+import { KNEES, layKnees, touched, updateLimbs } from '../dive/Limbs';
 import { feel } from '../dive/Moves';
+import { ACT } from '../../story/Act';
 import { updatePlayer } from '../dive/Player';
 import { updateProjectilesAndPickups } from '../dive/Projectiles';
 import { drench, resetSlime, spill, sprayAround, updateSlime } from '../dive/Slime';
@@ -69,6 +71,8 @@ export interface Home {
   lift: Platform | null;
   /** Where it is on its way with Vex in it, and how fast. */
   ride: (Stop & { v: number }) | null;
+  /** Kaelen has said to wait. */
+  warned?: boolean;
   /** Seconds since Vex came out of the tank. */
   awake: number;
   cue?: import('./Window').WindowCue;
@@ -99,6 +103,8 @@ export function goHome(sim: GameSimulation): void {
   openWalls(true);
   sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, daily: null, goal: null, walked: 0, arrived: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
   lay(sim, TANK_X);
+  layKnees(sim);
+  sim.script.reset();
   const p = sim.player;
   settle(sim, p.x, sim.home.floor - 120, -1);
   // Out of the tank with a splash.
@@ -205,6 +211,10 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     sim.stepTime = 0;
     return;
   }
+  if (touched(sim)) {
+    sim.stepTime = 0;
+    return;
+  }
   sim.stepTime = dt;
   const stats = (sim.stats = rpg.getStats());
   // Nothing runs out up here.
@@ -223,6 +233,16 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     guide(sim, h, dt);
     updatePlayer(sim, dt, stats);
     keepIn(sim, h);
+    if (sim.limb) {
+      if (!h.warned && saveStore.data.story.told.includes('intro') && Math.abs(p.x - h.left - KNEES) < 210) {
+        h.warned = true;
+        sayAt(sim, 'kaelen', ACT['p3-01'][1]);
+        void sfx.recorded('p3-01');
+      }
+      // Whatever way Vex comes, over the roofs too, the knees are first.
+      if (p.x - h.left < KNEES + 4 && p.x - h.left > PIT.x - 40 && sim.limb.t > 0) p.x = h.left + KNEES + 4;
+      updateLimbs(sim, dt);
+    }
     follow(sim, h, dt);
     const delivery=deliver(sim,p.x-h.left);
     if(delivery) sayAt(sim,saveStore.data.story.stage?.delivered?'nova':'ripper',delivery,true);

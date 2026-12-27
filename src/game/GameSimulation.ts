@@ -45,6 +45,9 @@ import type { BossEntity, Enemy, FallingIcicle, Gear, Lantern, Pickup, Platform,
 import { TrickDirector } from './Tricks';
 import { Arena, updateArena } from './boss/Arena';
 import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
+import { can, knows } from '../rpg/Mastery';
+import { type Limb, touched, updateLimbs } from './dive/Limbs';
+import { Script } from './Script';
 import { goHome, type Home, leaveHome, updateHome } from './home/Home';
 import { closeTunnel, updatePassage, updateTunnel } from './side/Run';
 import type { Passage, Tunnel } from './side/Tunnel';
@@ -113,6 +116,11 @@ export class GameSimulation {
   stepTime = 0;
   /** Pixels the world has moved up since the shaft mouth. Unlike depth it also counts boss fights. */
   travel = 0;
+  /** The piece of One that lies somewhere near, and how deep Vex has to be for the next. */
+  limb: Limb | null = null;
+  limbFrom = 0;
+  /** What is being said over the radio. */
+  readonly script = new Script();
   slowMoTimer = 0;
   time = 0;
   zoneIdx = 0;
@@ -390,6 +398,9 @@ export class GameSimulation {
     this.nextEndlessBossDepth = 3600;
     this.endlessLoopCount = 0;
     this.riskOverloadActive = false;
+    this.limb = null;
+    this.limbFrom = 0;
+    this.script.reset();
     this.crusherGraceTimer = 3.6;
     this.prevBestDepthAtRunStart = saveStore.data.bestDepth;
     this.passedBestRecordThisRun = false;
@@ -589,7 +600,7 @@ export class GameSimulation {
     const { sw } = stats;
     const resting = this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro';
 
-    if (this.hitstop > 0) {
+    if (this.hitstop > 0 || touched(this)) {
       this.hitstop -= dt;
       this.scrolled = 0;
       this.stepTime = 0;
@@ -640,6 +651,8 @@ export class GameSimulation {
     if(this.lump?.dashing) sweepLump(this,startX,startY);
     if (this.looseEye) this.updateEye(dt);
     updateTunnel(this, dt);
+    this.script.tick(dt);
+    updateLimbs(this, dt);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);
@@ -800,6 +813,7 @@ export class GameSimulation {
     s.invulnTimer = p.invulnTimer;
     s.aimAngle = p.aimAngle;
     s.weaponRecoil = p.weaponRecoil;
+    s.bare = this.school ? !knows('shoot') && this.school.lesson.id !== 'shoot' : !can(this, 'shoot');
     s.dashTimer = p.dashTimer;
     s.meteorSlamActive = p.meteorSlamActive;
     s.chronoFieldTimer = p.chronoFieldTimer;

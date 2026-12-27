@@ -43,6 +43,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   const p = sim.player;
   if (p.invulnTimer > 0 || sim.mode !== 'playing' || sim.home || sim.school) return false;
   const stats = rpg.getStats();
+  // Before there is a village there is no tank to come back to.
+  if (sim.side?.slide) rawAmount = Math.min(rawAmount, 9, rpg.hp - 1);
 
   // Katamari Scrap-Armor absorbs 1 hit per 3 stacks.
   if (!kind.inner && p.katamariStacks >= 3) {

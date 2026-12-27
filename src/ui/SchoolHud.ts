@@ -7,6 +7,8 @@ import { input } from '../input/InputManager';
 import { moveById, nextMove, stageOf } from '../rpg/Mastery';
 import { key } from './html';
 import { icon } from './Icons';
+import { PEOPLE } from '../rpg/catalog/Story';
+import { ACT } from '../story/Act';
 
 /** On a phone the things to press are right there on the glass, so they light up themselves. */
 const ON_GLASS: Record<string, string> = { jump: '.touch-btn--jump', dash: '.touch-btn--dash', grapple: '.touch-btn--grapple', chrono: '.touch-btn--chrono' };
@@ -56,6 +58,7 @@ export class SchoolHud {
     this.serial = s.serial;
     this.root.dataset.phase = s.phase;
     if (s.phase === 'done') return before === 'done' ? undefined : this.done();
+    if (s.phase === 'talk') return this.talk();
     const move = moveById(s.lesson.id);
     const pace = s.phase === 'show' ? tr`Så här` : s.help ? tr`Med hjälp` : s.pace ? tr`Full fart` : tr`Slowmotion`;
     this.root.style.setProperty('--move', move.color);
@@ -71,6 +74,14 @@ export class SchoolHud {
       ${this.says()}`;
   }
 
+  /** One and Vex, before the first lesson. */
+  private talk(): void {
+    const id = this.sim.school!.talk[0];
+    const [who, text] = ACT[id];
+    void sfx.recorded(id, { near: true });
+    this.root.innerHTML = `<p class="school__one is-on${who === 'vex' ? ' is-vex' : ''}"><span><b>${PEOPLE[who].name}</b>${text}</span></p>`;
+  }
+
   private says(): string {
     const s = this.sim.school!;
     return `<p class="school__one${this.quiet > 0 ? ' is-on' : ''}"><span><b>${tr`Ettan`}</b>${ONE[s.said.n] ?? ''}</span></p>`;
@@ -82,6 +93,17 @@ export class SchoolHud {
     const move = moveById(s.lesson.id);
     const real = stageOf(move.id) >= 3;
     const next = nextMove();
+    if (s.back) {
+      this.root.innerHTML = `
+        <section class="school__done plate">
+          <h2>${tr`Nu minns du`}</h2>
+          <p>${tr`Du kan: ${move.name}. Nu på riktigt.`}</p>
+          <div><button type="button" class="btn btn--go" data-act="school-leave">${icon('play')}<span>${tr`Tillbaka och gör det`}</span></button></div>
+        </section>
+        ${this.says()}`;
+      this.root.querySelector<HTMLElement>('.btn--go')?.focus({ preventScroll: true });
+      return;
+    }
     this.root.innerHTML = `
       <section class="school__done plate">
         <h2>${real ? tr`${move.name} sitter` : tr`${move.name}, klart i skolan`}</h2>

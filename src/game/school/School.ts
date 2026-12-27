@@ -6,7 +6,8 @@ import { SeededRNG } from '../../core/SeededRNG';
 import { input } from '../../input/InputManager';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { cam } from '../../rendering/Camera2D';
-import { moveById, type MoveId, reach, stageOf } from '../../rpg/Mastery';
+import { learn, moveById, type MoveId, reach, stageOf } from '../../rpg/Mastery';
+import { type ActLine, actTime } from '../../story/Act';
 import { rpg } from '../../rpg/Progression';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { makePlatform } from '../../world/ChunkGenerator';
@@ -29,7 +30,7 @@ export const CLEAN = 2;
 /** Misses in a row at full speed before time waits again. */
 const PATIENCE = 3;
 
-export type Phase = 'show' | 'try' | 'good' | 'miss' | 'done';
+export type Phase = 'talk' | 'show' | 'try' | 'good' | 'miss' | 'done';
 
 /** The gym inside One's memory. The same Vex, the same buttons and the same physics as out there. */
 export interface School {
@@ -67,6 +68,10 @@ export interface School {
   over: number;
   /** Goes up with everything worth redrawing the signs for. */
   serial: number;
+  /** What is said before it begins. */
+  talk: ActLine[];
+  /** Vex came here by touching a piece: the way back to where it lay. */
+  back?: () => void;
   /** What One is saying. */
   said: { n: number; at: number };
 }
@@ -84,7 +89,7 @@ export function enterSchool(sim: GameSimulation, id: MoveId): void {
   const known = stageOf(id);
   sim.school = {
     lesson: LESSONS[id], pace: known >= 1 ? 1 : 0, phase: 'show', since: 0, t: 0, step: 0, clean: 0, misses: 0, waiting: false, waited: 0, help: false, flow: 1, floor: 0, ledges: [],
-    hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, fired: 0, over: 0, serial: 0, said: { n: 0, at: 0 },
+    hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, fired: 0, over: 0, serial: 0, talk: [], said: { n: 0, at: 0 },
   };
   if (known >= 1) sim.school.phase = 'try';
   lay(sim);
@@ -210,6 +215,14 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
   rpg.fever = 0;
   slimeware.overheat = 0;
   if (s.phase === 'done') return still(sim, dt);
+  if (s.phase === 'talk') {
+    if (s.since > actTime(s.talk[0]) || (s.since > 0.4 && (input.consumePress('jump') || input.consumePress('fire')))) {
+      s.talk.shift();
+      turn(s, s.talk.length ? 'talk' : 'show');
+      if (!s.talk.length) say(sim, s.lesson.says[0]);
+    }
+    return still(sim, dt);
+  }
   if (s.phase === 'good' && s.since > 0.95) return praise(sim, s);
   if (s.phase === 'miss' && s.since > 0.8) {
     lay(sim);
@@ -321,6 +334,7 @@ function praise(sim: GameSimulation, s: School): void {
     say(sim, 909);
   } else {
     const fresh = reach(s.lesson.id, 2);
+    learn(s.lesson.id);
     turn(s, 'done');
     say(sim, fresh ? s.lesson.says[2] : 904);
     sfx.jingle('new-move');
@@ -423,5 +437,5 @@ export function reshapeSchool(sim: GameSimulation, shape: StageShape): void {
   resetSlime();
   fx.clearAll();
   lay(sim);
-  if (sim.school!.phase !== 'done') turn(sim.school!, 'try');
+  if (sim.school!.phase !== 'done') turn(sim.school!, sim.school!.talk.length ? 'talk' : 'try');
 }

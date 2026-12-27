@@ -47,7 +47,9 @@ import { Paperdoll } from './Paperdoll';
 import { warmCoins } from '../rendering/Coin';
 import { fx } from '../core/ParticlePool';
 import { enterSchool, leaveSchool } from '../game/school/School';
-import { moveById, type MoveId } from '../rpg/Mastery';
+import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
+import { visitSchool } from '../game/school/Visit';
+import { closeTunnel, startSlide } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { SchoolScreen } from './screens/SchoolScreen';
 import { RewardCeremony } from './RewardCeremony';
@@ -200,6 +202,11 @@ export class UIController implements UiHost {
     bus.on('slimeware:updated', () => this.hud.sync());
     bus.on('comms:show', (p) => {
       if(p.tip && (this.hud.onAir || this.isScreenOpen()))return;
+      if (p.take) {
+        this.hud.comms(p);
+        void sfx.recorded(p.take, { near: p.who === 'one' });
+        return;
+      }
       const clip = p.who && sideRecording([p.who, p.text]);
       this.hud.comms(clip ? { ...p, dur: Math.max(p.dur ?? 5, clip.seconds + 1) } : p, clip?.name);
       if(p.tip){sfx.landingFeedback(p.tip);return;}
@@ -243,6 +250,13 @@ export class UIController implements UiHost {
       bus.emit('hud:dirty',undefined);
     });
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
+    bus.on('limb:found', ({ id }) => this.remember(id));
+    bus.on('slide:done', () => {
+      if (this.replaying) return this.openTitle();
+      saveStore.data.prologue = 2;
+      saveStore.save();
+      this.openHome();
+    });
     bus.on('home:dive', (stop) => {
       coach.completeCurrent(false);
       this.beginRun();
@@ -344,6 +358,10 @@ export class UIController implements UiHost {
     }
     this.resetRunFlow();
     this.sim.leaveHome();
+    if (this.sim.side?.slide) closeTunnel(this.sim);
+    this.sim.limb = null;
+    this.sim.script.reset();
+    this.endReplay();
     this.sim.mode = 'title';
     this.hud.show(false);
     this.homeHud.show(false);
@@ -434,6 +452,86 @@ export class UIController implements UiHost {
     enterSchool(this.sim, id);
   }
 
+  /** Vex has touched a piece of One. White, and then the gym. */
+  private remember(id: MoveId): void {
+    this.whiten(() => {
+      const { sim } = this;
+      if (sim.school || sim.mode !== 'playing') {
+        if (sim.limb) sim.limb.t = -0.5;
+        return;
+      }
+      coach.completeCurrent(false);
+      this.hud.reset();
+      this.hud.show(false);
+      this.homeHud.show(false);
+      this.schoolHud.show(true);
+      input.clearPresses();
+      visitSchool(sim, id);
+    });
+  }
+
+  private whiten(then: () => void): void {
+    const veil = document.createElement('div');
+    veil.className = 'memory';
+    document.getElementById('game-shell')!.append(veil);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? 120 : 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+      then();
+      void veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 160 : 620, easing: 'ease-out', fill: 'forwards' }).finished.then(() => veil.remove());
+    });
+  }
+
+  /** Out of the gym: to the school's own menu, or to wherever Vex was picked up. */
+  private outOfSchool(): void {
+    const s = this.sim.school;
+    if (!s?.back) return this.openSchool();
+    if (this.fading) return;
+    this.fading = true;
+    this.whiten(() => {
+      this.fading = false;
+      if (this.sim.school !== s) return;
+      this.schoolHud.show(false);
+      s.back!();
+      if (this.sim.home) {
+        this.homeHud.show(true);
+        refreshHome(this.sim);
+      } else this.hud.show(true);
+      this.hud.sync();
+    });
+  }
+  private fading = false;
+
+  private replaying = false;
+  private endReplay(): boolean {
+    if (!this.replaying) return false;
+    this.replaying = false;
+    saveStore.returnCampaign();
+    rpg.reset();
+    return true;
+  }
+
+  /** The first thing anybody ever plays. */
+  startPrologue(again = false): void {
+    if (this.diving) return;
+    sfx.init();
+    // Whoever has come further plays it on a borrowed save, and gets the real one back afterwards.
+    if (again && !needsPrologue()) {
+      saveStore.borrow();
+      this.replaying = true;
+    }
+    this.close();
+    this.showSurface(false);
+    this.homeHud.show(false);
+    if (!saveStore.data.limbs) startNaked();
+    this.title.el.classList.remove('is-leaving');
+    this.resetRunFlow();
+    this.beginRun();
+    this.sim.startRun();
+    startSlide(this.sim);
+    this.introPending = false;
+    this.hud.sync();
+  }
+
   private leaveLesson(): void {
     this.schoolHud.show(false);
     leaveSchool(this.sim);
@@ -442,7 +540,7 @@ export class UIController implements UiHost {
   private atSchool(dt: number): void {
     const s = this.sim.school!;
     this.schoolHud.update(dt);
-    if (input.consumePress('pause') || input.consumePress('menuBack')) return this.openSchool();
+    if (input.consumePress('pause') || input.consumePress('menuBack')) return this.outOfSchool();
     if (s.phase === 'done' && s.since > 0.6 && (input.consumePress('menuConfirm') || input.consumePress('jump'))) this.schoolHud.confirm();
   }
 
@@ -559,7 +657,8 @@ export class UIController implements UiHost {
   }
 
   togglePause(): void {
-    if (this.sim.school) return this.openSchool();
+    if (this.sim.school) return this.outOfSchool();
+    if (this.sim.side?.slide) return this.openTitle();
     if (this.sim.home) {
       if (!this.isScreenOpen()) this.openTitle();
       return;
@@ -897,11 +996,12 @@ export class UIController implements UiHost {
       return;
     }
     if (this.sim.school && !this.current) {
-      if (el.dataset.act === 'school-leave') this.openSchool();
+      if (el.dataset.act === 'school-leave') this.outOfSchool();
       else if (el.dataset.act === 'school-lesson') this.startLesson(el.dataset.arg as MoveId);
       else if (el.dataset.act === 'school-dive') {
         this.leaveLesson();
-        this.startRun(false);
+        if (needsPrologue()) this.startPrologue();
+        else this.startRun(false);
       }
       return;
     }
@@ -928,11 +1028,13 @@ export class UIController implements UiHost {
     direct(this.sim, stage, rawDt);
     if (this.isScreenOpen() || this.sim.mode !== 'playing') this.deed.hide();
     this.age += rawDt;
+    this.strip();
     this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
     const blocking = this.bossCard.open || this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
     // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
     const root = document.documentElement;
     const inside = !!this.sim.side;
+    root.classList.toggle('in-slide', !!this.sim.side?.slide);
     if (root.classList.contains('in-side') !== inside) {
       root.classList.toggle('in-side', inside);
       coach.leavePlace();
@@ -966,6 +1068,16 @@ export class UIController implements UiHost {
       this.scene.update(rawDt);
       this.scene.render();
     }
+  }
+
+  private bare = '';
+  /** Buttons for what nobody has learnt yet are not there. */
+  private strip(): void {
+    const { sim } = this;
+    const now = MOVES.filter((m) => !can(sim, m.id)).map((m) => m.id).join(' ');
+    if (now === this.bare) return;
+    this.bare = now;
+    document.documentElement.dataset.lacks = now;
   }
 
   private atHome(): void {

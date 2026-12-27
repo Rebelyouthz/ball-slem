@@ -42,6 +42,7 @@ const SHARED = [
   'chest_wood', 'chest_gold', 'chest_cyber', 'chest_mythic',
   'chest_wood_open', 'chest_gold_open', 'chest_cyber_open', 'chest_mythic_open',
   'chest_lunch', 'chest_lunch_open', 'chest_tools', 'chest_tools_open', 'chest_mail', 'chest_mail_open', 'chest_pig', 'chest_pig_open', 'chest_organ', 'chest_organ_open', 'chest_clam', 'chest_clam_open', 'chest_hive', 'chest_hive_open', 'chest_safe', 'chest_safe_open', 'chest_clock', 'chest_clock_open', 'chest_fridge', 'chest_fridge_open', 'chest_bell', 'chest_bell_open', 'chest_ribs', 'chest_ribs_open', 'chest_hand', 'chest_hand_open', 'chest_teeth', 'chest_teeth_open',
+  'film_foot', 'film_foot2', 'film_arm', 'wpn_pistol',
   'pk_clinic', 'pk_forge', 'pk_genelab', 'pk_mast', 'pk_refinery', 'pk_pods', 'pk_vault',
 ] as const;
 
@@ -53,7 +54,8 @@ const WORLD = [
   'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler',
   'hz_icicle', 'bx_0', 'bx_1', 'bx_2', 'bx_3', 'bx_3_arm', 'bx_4', 'bx_4_wing', 'bx_5', 'bx_5_arm',
   'dv_weight', 'dv_icicle', 'dv_barrel', 'dv_vent', 'dv_mirror', 'dv_coil', 'sr_door', 'sr_rune', 'sh_keeper', 'sh_stand',
-  'gear', 'sd_door', 'sd_hook', 'sd_tube', 'zone-tunnel', 'zone-surface', 'zone-gym',
+  'gear', 'sd_door', 'sd_hook', 'sd_tube', 'zone-tunnel', 'zone-surface', 'zone-gym', 'zone-slide',
+  'rb_shelf', 'rb_jar', 'rb_radio', 'rb_crawler', 'rb_cart', 'rb_frame', 'rb_lift', 'rb_pipe', 'rb_box', 'rb_door', 'rb_saw', 'rb_lamp', 'rb_chair', 'rb_boots', 'rb_photo', 'rb_swing', 'rb_brow',
   'hs_clinic', 'hs_forge', 'hs_genelab', 'hs_pods', 'hs_radio', 'hs_refinery', 'hs_vault', 'hs_tower', 'hs_lift',
   'nb_one', 'nb_kaelen', 'nb_ripper', 'nb_smith', 'nb_radio', 'nb_engineer',
   'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code', 'st_remains', 'st_memory',

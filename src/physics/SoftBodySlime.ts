@@ -68,6 +68,8 @@ export interface SlimeRenderState {
   invulnTimer: number;
   aimAngle: number;
   weaponRecoil: number;
+  /** Nothing in the hand yet. */
+  bare?: boolean;
   dashTimer: number;
   meteorSlamActive: boolean;
   chronoFieldTimer: number;
@@ -752,7 +754,7 @@ export class SoftBodySlimeRenderer {
       if (flight.turn !== 0) ctx.rotate(-flight.turn * TAU);
       ctx.scale(WEAPON_SCALE, WEAPON_SCALE);
       ctx.translate(-GRIP_X, -GRIP_Y);
-      if (!s.portrait && s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time, fitOf(wpnImp.id));
+      if (!s.portrait && !s.bare && s.species !== 'nova') drawWeapon(ctx, sw.weaponKind, wpnImp.color, s.pistolMk || 1, evo, s.weaponRecoil * 0.5, time, fitOf(wpnImp.id));
       ctx.restore();
     };
     grown(1.7);

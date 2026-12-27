@@ -1,3 +1,4 @@
+import { needsPrologue } from '../../rpg/Mastery';
 import { Film } from '../../story/film/Film';
 import { collectFace, outtakes } from '../../rpg/Outtakes';
 import { input } from '../../input/InputManager';
@@ -130,8 +131,9 @@ export class TitleScreen extends Screen {
     const { host } = this;
     switch (act) {
       case 'start':
-        if (Film.wanted) new Film(() => host.openHome());
-        else host.openHome();
+        const go = () => (needsPrologue() ? host.startPrologue() : host.openHome());
+        if (Film.wanted) new Film(go);
+        else go();
         break;
       case 'hunt':
         host.openHunt();

@@ -29,11 +29,40 @@ export const MOVES: readonly MoveDef[] = [
 ];
 export const moveById = (id: MoveId): MoveDef => MOVES.find((m) => m.id === id)!;
 
+/** The pieces that have been found. A game from before there was anything to find knows everything. */
+export const limbs = (): readonly MoveId[] => saveStore.data.limbs ?? ALL;
+const ALL: readonly MoveId[] = MOVES.map((m) => m.id);
+export const knows = (id: MoveId): boolean => !saveStore.data.limbs || saveStore.data.limbs.includes(id);
+
+/** Whether Vex can do it here. In the school there is nothing to do but try, and a race is the same for everyone. */
+export const can = (sim: { school: unknown; race: unknown; isDailyRun: boolean }, id: MoveId): boolean => knows(id) || !!sim.school || !!sim.race || sim.isDailyRun;
+
+/** The first time ever: nothing at all. */
+export function startNaked(): void {
+  saveStore.data.limbs = [];
+  saveStore.data.prologue = 1;
+  saveStore.save();
+}
+
+/** A game nobody has begun, or that was put away on the slide. */
+export function needsPrologue(): boolean {
+  const { limbs, prologue, runsPlayed, story } = saveStore.data;
+  return prologue === 1 || (!limbs && prologue === undefined && runsPlayed === 0 && story.step === 0 && !story.told.length);
+}
+
+export function learn(id: MoveId): boolean {
+  const { limbs } = saveStore.data;
+  if (!limbs || limbs.includes(id)) return false;
+  limbs.push(id);
+  saveStore.save();
+  return true;
+}
+
 /** 0 never tried, 1 slowly, 2 at full speed, 3 out there. */
 export const stageOf = (id: MoveId): number => Math.max(0, Math.min(3, saveStore.data.school?.[id] ?? 0));
 
 /** The next one to learn, if there is one left. */
-export const nextMove = (): MoveDef | undefined => MOVES.find((m) => stageOf(m.id) < 2) ?? MOVES.find((m) => stageOf(m.id) < 3);
+export const nextMove = (): MoveDef | undefined => MOVES.find((m) => knows(m.id) && stageOf(m.id) < 2) ?? MOVES.find((m) => knows(m.id) && stageOf(m.id) < 3);
 export const starsInAll = (): number => MOVES.reduce((n, m) => n + stageOf(m.id), 0);
 
 export function reach(id: MoveId, stage: number): boolean {

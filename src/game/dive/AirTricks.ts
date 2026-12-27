@@ -1,4 +1,4 @@
-import { didMove } from '../../rpg/Mastery';
+import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
@@ -49,7 +49,7 @@ function landsSoon(sim: GameSimulation): boolean {
 /** Nothing else to do with the button in the air: a move of the player's own. It pays when it is landed. */
 export function airTrick(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
-  if (p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
+  if (!can(sim, 'flip') || p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
   const line = lineFor(input.moveX, input.moveY, p.vx);
   const first = sim.tricks.air.count === 0;
   sim.tricks.room = airTime(sim);

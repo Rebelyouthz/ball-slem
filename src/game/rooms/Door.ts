@@ -23,6 +23,8 @@ export interface Door {
   /** What the story needs from in there. */
   item: string | null;
   /** The part of the story it belongs to. */
+  /** Not a door at all: the way up from the jar. */
+  slide?: boolean;
   scene?: import('../../rpg/Scenes').Scene;
   film?: import('../../rpg/Nova').Route;
   step?: StoryStep;

@@ -1,9 +1,11 @@
 import { startScene } from './Scene';
 import { ledges } from './Nova';
+import { buildSlide } from './Slide';
+import { can } from '../../rpg/Mastery';
 import type { SeededRNG } from '../../core/SeededRNG';
 import type { DifficultyId } from '../../rpg/catalog/Difficulty';
 import { chunkDirector, makePlatform } from '../../world/ChunkGenerator';
-import type { EnemyType, Platform, PlatformType, PropType } from '../../world/Entities';
+import type { Enemy, EnemyType, Platform, PlatformType, PropType } from '../../world/Entities';
 import { gearSpeed, placeGear } from '../../world/Gears';
 import { makePatch } from '../../world/Ground';
 import type { GameSimulation } from '../GameSimulation';
@@ -33,7 +35,7 @@ export function pickBeats(rng: SeededRNG, depth: number): Beat[] {
 }
 
 /** Lays things out from left to right. Everything it makes goes straight into the world. */
-class Mason {
+export class Mason {
   constructor(
     readonly sim: GameSimulation,
     readonly t: Tunnel,
@@ -108,10 +110,11 @@ class Mason {
     this.sim.worldProps.push({ type, x, y: pl.y - 22, plat: pl, broken: false, fuse: 0, lit: false, free });
   }
 
-  foe(type: EnemyType, x: number, pl: Platform | null, up = 21): void {
+  foe(type: EnemyType, x: number, pl: Platform | null, up = 21): Enemy {
     const e = chunkDirector.makeEnemy(type, x, (pl ? pl.y : this.t.floor) - up, this.depth, this.diff, pl, this.rng);
     if (!pl) e.vx = 0;
     this.sim.enemies.push(e);
+    return e;
   }
 
   /** What walks about at this depth. */
@@ -259,6 +262,10 @@ const BUILD: Record<Beat, (m: Mason) => void> = {
 /** Builds all of it, from the door Vex comes through to the one at the other end. */
 export function buildTunnel(sim: GameSimulation, t: Tunnel, beats: readonly Beat[], depth: number, diff: DifficultyId): void {
   const m = new Mason(sim, t, sim.rng, depth, diff);
+  if (t.door.slide) {
+    t.mason = m;
+    return buildSlide(sim, t, m);
+  }
   if (t.door.scene) {
     t.scene=startScene(t.door.scene);
     t.calm=true;
@@ -281,6 +288,8 @@ export function buildTunnel(sim: GameSimulation, t: Tunnel, beats: readonly Beat
     return;
   }
   m.ground(560);
+  // Nobody has to swing who has nothing to swing with.
+  if (!can(sim, 'rope')) beats = beats.map((b) => (b === 'swing' || b === 'chasm' ? 'stones' : b));
   beats.forEach((beat, i) => {
     BUILD[beat](m);
     // Breath between two ideas. Half way there is a heart, for whoever needs a second chance.
