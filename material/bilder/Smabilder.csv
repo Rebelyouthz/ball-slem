@@ -1,0 +1,229 @@
+sheet,cell,id,file,x,y,w,h,exclude,group,description
+K10,1,ram-vanlig,K10.png,34,70,354,348,,Ramarna för de sju färgerna,"common: a plain round ring of worn grey steel, two rivets"
+K10,2,ram-ovanlig,K10.png,447,62,359,365,,Ramarna för de sju färgerna,uncommon: a round ring of grey steel with a second ring of deep emerald glass inside it
+K10,3,ram-sallsynt,K10.png,874,70,343,343,,Ramarna för de sju färgerna,rare: a square frame of cobalt blue enamel with silver corners
+K10,4,ram-episk,K10.png,1290,48,347,393,,Ramarna för de sju färgerna,epic: a hexagon of deep violet crystal held by dark metal claws
+K10,5,ram-legendarisk,K10.png,27,510,370,372,,Ramarna för de sju färgerna,legendary: an eight pointed star of yellow orange gold with a sunburst
+K10,6,ram-mytisk,K10.png,441,508,371,373,,Ramarna för de sju färgerna,"mythical: a spiky ring of red hot metal, thorns pointing outward, glowing cracks"
+K10,7,ram-mytiskplus,K10.png,861,518,368,355,,Ramarna för de sju färgerna,"mythical plus: a living ring of black oil with red and gold swirling in it, small sharp teeth on the inside and two eyes that look at you"
+K10,8,ram-tom,K10.png,1286,519,353,353,,Ramarna för de sju färgerna,"an empty slot: a thin dashed ring of old brass, dusty"
+K11,1,klot-vanlig,K11.png,21,121,385,231,,Färgernas ljusklot,"common, stone grey, a pebble in the middle"
+K11,2,klot-ovanlig,K11.png,436,122,384,231,,Färgernas ljusklot,"uncommon, emerald, a green spark in the middle"
+K11,3,klot-sallsynt,K11.png,851,119,384,237,,Färgernas ljusklot,"rare, cobalt blue, a snowflake of light in the middle"
+K11,4,klot-episk,K11.png,1266,119,384,237,,Färgernas ljusklot,"epic, deep violet, a small lightning in the middle"
+K11,5,klot-legendarisk,K11.png,21,576,389,237,,Färgernas ljusklot,"legendary, yellow orange, a small sun in the middle"
+K11,6,klot-mytisk,K11.png,438,577,384,236,,Färgernas ljusklot,"mythical, red, a beating heart in the middle"
+K11,7,klot-mytiskplus,K11.png,853,577,386,237,,Färgernas ljusklot,"mythical plus, black oil with red and gold, an eye in the middle"
+K11,8,klot-okand,K11.png,1268,577,384,237,,Färgernas ljusklot,"unknown, clear glass, smoke in the middle"
+D03,1,vex-ogat-rakt,D03.png,55,78,186,189,,Lösa delar,"an eye with a green iris, looking straight at us"
+D03,2,vex-ogat-sida,D03.png,316,65,219,204,,Lösa delar,the same eye from the side with its wet green string
+D03,3,vex-ogat-rott,D03.png,605,78,191,191,,Lösa delar,"the same eye, bloodshot red, a burst vein"
+D03,4,vex-ogat-blinkar,D03.png,879,87,186,176,,Lösa delar,"the same eye on the floor, half closed, winking"
+D03,5,vex-ogat-spricka,D03.png,1157,78,189,191,,Lösa delar,the same eye with a crack like a marble
+D03,6,vex-ogat-hanger,D03.png,83,319,124,253,,Lösa delar,the same eye hanging downward from a long string
+D03,7,vex-hand-oppen,D03.png,306,352,218,191,,Lösa delar,"a mitten hand, palm toward us"
+D03,8,vex-hand-knyten,D03.png,607,373,182,165,,Lösa delar,the same hand as a fist
+D03,9,vex-hand-tumme,D03.png,892,352,161,197,,Lösa delar,"the same hand, thumb up"
+D03,10,vex-hand-pekar,D03.png,1155,393,206,145,,Lösa delar,"the same hand, pointing to the right"
+D03,11,vex-hand-kryper,D03.png,34,651,225,167,,Lösa delar,the same hand crawling on its fingers like a spider
+D03,12,vex-hand-vinkar,D03.png,308,617,219,189,,Lösa delar,the same hand waving
+D03,13,vex-tander-stangda,D03.png,601,644,187,173,,Lösa delar,"a set of teeth, closed, on two small feet"
+D03,14,vex-tander-oppna,D03.png,852,616,238,201,,Lösa delar,"the same teeth, open in mid chatter, on two small feet"
+D03,15,vex-tunga,D03.png,1157,665,194,155,,Lösa delar,"a tongue, stretched, still tasting"
+D03,16,vex-ogonbryn,D03.png,26,938,243,75,,Lösa delar,"two eyebrows, angry, without a face"
+D03,17,vex-klump-1,D03.png,317,903,194,167,,Lösa delar,a round lump of jelly with a bubble
+D03,18,vex-klump-2,D03.png,579,897,230,179,,Lösa delar,a lump of jelly with a stretched thread
+D03,19,vex-klump-3,D03.png,890,883,166,199,,Lösa delar,a small drop with a surprised expression
+D03,20,vex-hjarta,D03.png,1109,867,274,233,,Lösa delar,"a small golden machine heart, beating, with wet green jelly on it"
+D04,1,stank-rund-1,D04.png,16,28,281,267,,Stänk och pölar,"a round splash on a wall, seen from the front, eight arms of different length"
+D04,2,stank-rund-2,D04.png,335,36,271,246,,Stänk och pölar,"another round splash, denser, with small satellites"
+D04,3,stank-stor,D04.png,643,19,282,276,,Stänk och pölar,a gigantic splash with a hole in the middle where somebody stood
+D04,4,stank-strale,D04.png,956,44,278,233,,Stänk och pölar,"a splash in one direction, a fan to the right"
+D04,5,stank-streck,D04.png,26,364,261,220,,Stänk och pölar,"a long thin line of drops, as from a saw blade"
+D04,6,stank-skval,D04.png,324,352,290,244,,Stänk och pölar,a wide wave that has just hit a wall
+D04,7,rinn-1,D04.png,647,368,272,223,,Stänk och pölar,slime that runs down from an edge in five streaks of different length
+D04,8,rinn-2,D04.png,1007,349,179,249,,Stänk och pölar,slime that runs down in one thick streak with a heavy drop at the end
+D04,9,rinn-tradar,D04.png,19,683,277,205,,Stänk och pölar,thin threads that stretch between two edges
+D04,10,pol-liten,D04.png,359,786,220,55,,Stänk och pölar,"a small puddle seen from the side, a flat shiny lens"
+D04,11,pol-stor,D04.png,639,766,287,96,,Stänk och pölar,"a wide puddle seen from the side, with bubbles"
+D04,12,pol-krona,D04.png,962,660,269,206,,Stänk och pölar,the crown of drops at the moment something lands in a puddle
+D04,13,tak-droppar,D04.png,17,976,279,243,,Stänk och pölar,"drops that hang from a ceiling, one on its way"
+D04,14,fot-spar,D04.png,334,990,270,218,,Stänk och pölar,a trail of round wet prints
+D04,15,hand-avtryck,D04.png,672,961,214,268,,Stänk och pölar,the print of a hand that has slid down a wall
+D04,16,kropp-avtryck,D04.png,975,962,241,259,,Stänk och pölar,the print of a whole surprised body on a wall
+V08,1,eg-blixt-1,V08.png,32,36,170,171,,Egenskaperna,yellow lightning: static hair standing on end
+V08,2,eg-blixt-2,V08.png,237,58,159,136,,Egenskaperna,yellow lightning: two links with a spark between them
+V08,3,eg-blixt-3,V08.png,443,35,160,167,,Egenskaperna,yellow lightning: a wide awake eye with lightning
+V08,4,eg-blixt-4,V08.png,645,65,165,137,,Egenskaperna,yellow lightning: a small shield that charges a battery
+V08,5,eg-blixt-5,V08.png,864,58,152,133,,Egenskaperna,yellow lightning: three dots joined by lightning
+V08,6,eg-blixt-6,V08.png,1066,71,158,123,,Egenskaperna,yellow lightning: a trembling hand on a trigger
+V08,7,eg-magma-1,V08.png,52,259,126,157,,Egenskaperna,glowing orange lava: a red hot barrel
+V08,8,eg-magma-2,V08.png,267,256,112,156,,Egenskaperna,glowing orange lava: a footprint of embers
+V08,9,eg-magma-3,V08.png,455,257,135,158,,Egenskaperna,glowing orange lava: a grenade shaped bubble
+V08,10,eg-magma-4,V08-eg-magma-4.png,117,121,1032,1001,,Egenskaperna,glowing orange lava: a glowing lump that lights up the dark
+V08,11,eg-magma-5,V08.png,864,260,151,152,,Egenskaperna,glowing orange lava: a flame under water
+V08,12,eg-magma-6,V08.png,1070,266,149,141,,Egenskaperna,glowing orange lava: a slice of toast
+V08,13,eg-syra-1,V08.png,36,467,154,149,,Egenskaperna,yellow green acid: a mouth that eats a bone
+V08,14,eg-syra-2,V08.png,238,469,154,137,,Egenskaperna,yellow green acid: a slippery puddle with a skid mark
+V08,15,eg-syra-3,V08.png,451,457,145,159,,Egenskaperna,yellow green acid: a shield with holes
+V08,16,eg-syra-4,V08.png,659,457,139,161,,Egenskaperna,yellow green acid: a rising dough in a jar
+V08,17,eg-syra-5,V08.png,865,467,154,136,,Egenskaperna,yellow green acid: a sneezing germ
+V08,18,eg-syra-6,V08.png,1066,466,153,145,,Egenskaperna,yellow green acid: a bullet stuck in chewing gum
+V08,19,eg-krono-1,V08.png,28,686,167,101,,Egenskaperna,cobalt blue time: an hourglass that lies down
+V08,20,eg-krono-2,V08.png,228,667,176,135,,Egenskaperna,cobalt blue time: a clock with an echo
+V08,21,eg-krono-3,V08.png,450,656,141,156,,Egenskaperna,cobalt blue time: a clock hand that turns backward
+V08,22,eg-krono-4,V08.png,646,670,163,128,,Egenskaperna,cobalt blue time: a snail with a clock as its shell
+V08,23,eg-krono-5,V08.png,860,656,152,156,,Egenskaperna,cobalt blue time: a borrowed clock with a string
+V08,24,eg-krono-6,V08.png,1067,662,166,143,,Egenskaperna,cobalt blue time: a sleeping fist
+V08,25,eg-kinetik-1,V08.png,36,851,141,163,,Egenskaperna,white and red motion: a flexed little arm with a medal
+V08,26,eg-kinetik-2,V08.png,238,859,151,149,,Egenskaperna,white and red motion: a heavy weight that falls
+V08,27,eg-kinetik-3,V08.png,436,874,167,130,,Egenskaperna,white and red motion: a wheel with speed lines
+V08,28,eg-kinetik-4,V08.png,648,867,163,135,,Egenskaperna,white and red motion: a bouncing ball
+V08,29,eg-kinetik-5,V08.png,862,856,136,157,,Egenskaperna,white and red motion: a magnifying glass with an ear
+V08,30,eg-kinetik-6,V08.png,1057,874,176,124,,Egenskaperna,white and red motion: a banana peel
+V08,31,eg-kristall-1,V08.png,39,1062,147,151,,Egenskaperna,teal crystal: a greedy hand of crystal
+V08,32,eg-kristall-2,V08.png,233,1064,161,140,,Egenskaperna,teal crystal: a glittering eye
+V08,33,eg-kristall-3,V08.png,455,1061,131,148,,Egenskaperna,teal crystal: a sharp splinter
+V08,34,eg-kristall-4,V08.png,649,1066,154,143,,Egenskaperna,teal crystal: an empty cartridge with a crown
+V08,35,eg-kristall-5,V08.png,867,1085,143,107,,Egenskaperna,teal crystal: two mirrored drops
+V08,36,eg-kristall-6,V08.png,1071,1053,130,165,,Egenskaperna,teal crystal: a price tag of diamond
+C08,1,rel_tand,C08.png,85,60,169,246,,Relikerna,a big jelly tooth on a leather string
+C08,2,rel_lock,C08.png,348,78,240,237,,Relikerna,"the dented metal lid of a jam jar with checked cloth, a bomb-shaped bulge in it"
+C08,3,rel_knapp,C08.png,662,87,234,207,,Relikerna,"a red button on a small brass box, a glass lid taped shut"
+C08,4,rel_termos,C08.png,979,42,188,270,,Relikerna,"a half full thermos flask, steam, a chip in the cup"
+C08,5,rel_stoppur,C08.png,72,361,192,260,,Relikerna,a stopwatch without hands
+C08,6,rel_rakna,C08.png,327,388,281,230,,Relikerna,an old mechanical calculator that has got stuck
+C08,7,rel_sax,C08.png,655,363,234,263,,Relikerna,"a large surgeon's scissors, second best, a plaster around one handle"
+C08,8,rel_handbok,C08.png,954,370,248,259,,Relikerna,a thick safety manual with a big bite taken out of it
+C08,9,rel_kula,C08.png,65,670,192,246,,Relikerna,a shiny red Christmas bauble with a crack
+C08,10,rel_lossom-ovre,C08.png,348,712,245,154,,Relikerna,an upper denture
+C08,11,rel_lossom-nedre,C08.png,651,718,242,153,,Relikerna,a lower denture
+C08,12,rel_burk,C08.png,989,679,186,230,,Relikerna,"an empty jam jar, clean, with one drop of green left at the bottom"
+C08,13,rel_handtag,C08.png,44,954,241,250,,Relikerna,a brass door handle with a piece of door still attached
+C08,14,rel_lampa,C08.png,331,974,266,216,,Relikerna,a miner's helmet lamp with a small number plate without a number
+C08,15,rel_blomma,C08.png,661,951,211,247,,Relikerna,a small red flower that grows out of a lump of emerald jelly
+C08,16,rel_portfolj,C08.png,951,969,263,230,,Relikerna,"a leather briefcase that bulges with coins, a tie stuck in the lid"
+C09,1,nod-fallskalle,C09.png,35,45,239,207,,Skillträdets nya noder,Vex's head as a cannonball with a helmet
+C09,2,nod-underlag,C09.png,311,92,225,145,,Skillträdets nya noder,a cushion of slime
+C09,3,nod-ingenbotten,C09.png,568,23,256,249,,Skillträdets nya noder,(big choice) a hole with stars in it
+C09,4,nod-sprangbrada,C09.png,862,64,229,179,,Skillträdets nya noder,a skull as a diving board
+C09,5,nod-hangtid,C09.png,1148,39,201,231,,Skillträdets nya noder,Vex hanging at the top of a jump with a small clock
+C09,6,nod-barfota,C09.png,27,294,251,254,,Skillträdets nya noder,(big choice) two bare jelly feet with wings
+C09,7,nod-vatlina,C09.png,312,352,231,161,,Skillträdets nya noder,a rope of slime with sharp drops
+C09,8,nod-ledighand,C09.png,586,321,225,206,,Skillträdets nya noder,"one hand on a rope, one hand with a revolver"
+C09,9,nod-apan,C09.png,840,291,262,256,,Skillträdets nya noder,(big choice) Vex upside down like a monkey in a rope
+C09,10,nod-soppa,C09.png,1145,317,212,214,,Skillträdets nya noder,a bowl of thick soup with a heart
+C09,11,nod-envis,C09.png,68,604,160,193,,Skillträdets nya noder,a jelly fist that refuses to melt
+C09,12,nod-masterverk,C09.png,293,564,262,251,,Skillträdets nya noder,(big choice) a stitched up body with too many machine parts
+C09,13,nod-efterklang,C09.png,579,612,241,175,,Skillträdets nya noder,a bell with two shadows
+C09,14,nod-pafyllning,C09.png,894,576,177,230,,Skillträdets nya noder,a battery being filled by a small soul
+C09,15,nod-enkula,C09.png,1115,564,265,256,,Skillträdets nya noder,(big choice) one single enormous bullet
+C09,16,nod-stammis,C09.png,62,854,203,237,,Skillträdets nya noder,a coffee cup with a stamp card
+C09,17,nod-panta,C09.png,305,882,226,185,,Skillträdets nya noder,a crushed crate and a violet shard
+C09,18,nod-girigbuk,C09.png,567,841,258,251,,Skillträdets nya noder,(big choice) a fat belly of gold coins
+C09,19,nod-last,C09.png,865,857,217,222,,Skillträdets nya noder,a padlock covered with roots
+C09,20,nod-klar,C09.png,1155,881,188,180,,Skillträdets nya noder,a small green sprout that has just opened
+A09,1,st-skrivmaskin,A09.png,15,36,280,258,,Stuntsen,"Vex zigzags between two walls, five prints"
+A09,2,st-tvattmaskin,A09.png,331,30,270,271,,Stuntsen,Vex rotates like laundry in a drum
+A09,3,st-tennis,A09.png,636,103,289,183,,Stuntsen,Vex hits a bullet back with a small round shield like a tennis racket
+A09,4,st-omlott,A09.png,963,28,279,267,,Stuntsen,Vex in a rope under one saw blade and over the next
+A09,5,st-smorgasbord,A09.png,14,342,280,257,,Stuntsen,"Vex with three different enemies in his belly, a fork in his hand"
+A09,6,st-telegrafen,A09.png,315,360,298,221,,Stuntsen,"Vex bounces in a rhythm, three prints, a gap, two prints"
+A09,7,st-hiss,A09.png,656,333,258,273,,Stuntsen,Vex spread out like a sail on a column of steam
+A09,8,st-tapetseraren,A09.png,953,332,294,278,,Stuntsen,"three flat robots on the wall like wallpaper, Vex smooths them out with a brush"
+A09,9,st-platsbyte,A09-st-platsbyte.png,93,159,1072,947,,Stuntsen,"two half Vex changing places in mid air, high five"
+A09,10,st-vaktmastaren,A09.png,343,645,248,274,,Stuntsen,"Vex hanging above an empty room with a mop, the floor untouched"
+A09,11,st-frimarket,A09.png,655,645,241,274,,Stuntsen,Vex bounces on a press on its way up
+A09,12,st-utanbiljett,A09.png,949,699,293,222,,Stuntsen,Vex jumps over a hole beside a flying mine cart
+A09,13,st-matsack,A09.png,11,1032,296,144,,Stuntsen,Vex spits a robot at another robot
+A09,14,st-nattvandring,A09.png,341,1035,251,148,,Stuntsen,"Vex sneaks in the dark, only the whites of his eyes"
+A09,15,st-punkt,A09.png,636,965,290,270,,Stuntsen,Vex lands on the head of a gigantic machine like a full stop
+A09,16,st-hemlig,A09.png,1010,979,172,232,,Stuntsen,"only a question mark shaped trail of slime, no Vex"
+A11,1,kl-1,A11.png,15,15,288,290,,Klausulerna,a saw blade with speed lines
+A11,2,kl-2,A11.png,323,15,294,290,,Klausulerna,a crossed out lunch box
+A11,3,kl-3,A11.png,636,15,295,290,,Klausulerna,many small heads close together
+A11,4,kl-4,A11.png,951,16,288,286,,Klausulerna,an ear
+A11,5,kl-5,A11.png,11,325,292,287,,Klausulerna,a skating foot
+A11,6,kl-6,A11.png,325,323,294,292,,Klausulerna,a candle that has gone out
+A11,7,kl-7,A11.png,636,323,295,292,,Klausulerna,one single heart
+A11,8,kl-8,A11.png,952,326,288,285,,Klausulerna,a claw that takes half a coin
+A11,9,kl-9,A11.png,9,636,292,291,,Klausulerna,a closed shop shutter
+A11,10,kl-10,A11.png,322,637,292,287,,Klausulerna,two hands that swap a pistol for a trumpet
+A11,11,kl-11,A11.png,639,641,289,285,,Klausulerna,an eye on a stalk
+A11,12,kl-12,A11.png,948,637,296,286,,Klausulerna,a larva in a helmet
+A11,13,kl-13,A11.png,9,950,293,285,,Klausulerna,two giants side by side
+A11,14,kl-14,A11.png,323,953,295,286,,Klausulerna,an empty hand of cards
+A11,15,kl-tom,A11.png,636,952,291,283,,Klausulerna,a blank round seal without a symbol
+A11,16,kl-alla,A11.png,948,952,297,287,,Klausulerna,"a large seal with a chain, a crown and a tear"
+A13,1,s1-hjalm,A13.png,15,43,294,246,,Säsong 1: Provanställning,a yellow hard hat several sizes too large
+A13,2,s1-klister,A13.png,343,47,252,253,,Säsong 1: Provanställning,"a round name sticker without text, curling at the edge"
+A13,3,s1-stallning,A13.png,639,64,289,218,,Säsong 1: Provanställning,"a revolver painted like scaffolding, with tiny planks and poles"
+A13,4,s1-overall,A13.png,963,50,270,237,,Säsong 1: Provanställning,a blue work overall made for somebody with shoulders
+A13,5,s1-fikarast,A13.png,33,337,265,263,,Säsong 1: Provanställning,a cup of coffee doing a somersault with its saucer
+A13,6,s1-sagspan,A13.png,324,353,286,241,,Säsong 1: Provanställning,"a cloud of saw dust with wood shavings, a trail"
+A13,7,s1-varsel,A13.png,641,355,282,242,,Säsong 1: Provanställning,a revolver in a high visibility vest
+A13,8,s1-truckkort,A13.png,951,342,288,258,,Säsong 1: Provanställning,a flashing yellow warning light with a horn
+A13,9,s1-krita,A13.png,15,663,287,248,,Säsong 1: Provanställning,"a chalk outline of a jelly body, a piece of chalk beside it"
+A13,10,s1-mustasch,A13.png,323,726,297,112,,Säsong 1: Provanställning,a splendid black moustache
+A13,11,s1-kaffeflackar,A13.png,638,658,287,241,,Säsong 1: Provanställning,a trail of brown coffee rings
+A13,12,s1-parkering,A13.png,946,642,244,287,,Säsong 1: Provanställning,a parking sign without text right at the edge of a cliff
+A13,13,s1-rostskydd,A13.png,14,957,290,262,,Säsong 1: Provanställning,"a revolver in wet orange rust paint, a brush stuck to it"
+A13,14,s1-kon,A13.png,329,964,281,256,,Säsong 1: Provanställning,an orange traffic cone as a hat
+A13,15,s1-klockan,A13.png,637,964,282,256,,Säsong 1: Provanställning,"an old time clock with shoulder straps, like a backpack"
+A13,16,s1-tegel,A13.png,950,977,289,248,,Säsong 1: Provanställning,"Vex as a statue of red brick with a happy face, a brick missing"
+A15,1,ko-stil,A15.png,33,73,169,125,,Kontrakten,a bow tie of slime
+A15,2,ko-linje9,A15.png,245,65,156,126,,Kontrakten,three ropes in a row
+A15,3,ko-skor,A15.png,443,52,161,153,,Kontrakten,worn shoe soles
+A15,4,ko-kvallsdopp,A15.png,640,54,179,148,,Kontrakten,a towel and a puddle
+A15,5,ko-taklag,A15.png,841,51,187,164,,Kontrakten,a roof beam with a wreath
+A15,6,ko-halva,A15.png,1051,72,181,105,,Kontrakten,two halves of a slime arm in arm
+A15,7,ko-kemi,A15.png,23,253,193,151,,Kontrakten,a pistol with a heart
+A15,8,ko-envar,gammalt/A15-v1.png,220,305,188,78,,Kontrakten,ten cartridges in a row
+A15,9,ko-pant,A15.png,440,251,174,158,,Kontrakten,a bullet with an arrow in a circle
+A15,10,ko-svettigt,A15.png,640,256,177,145,,Kontrakten,a glowing gun barrel with sweat
+A15,11,ko-uppsattning,A15.png,849,252,173,155,,Kontrakten,four matching gems
+A15,12,ko-stillanatt,A15.png,1050,244,183,166,,Kontrakten,a gun in a nightcap
+A15,13,ko-helren,A15.png,27,450,165,166,,Kontrakten,a shiny soap bubble
+A15,14,ko-tofflor,A15.png,228,462,178,148,,Kontrakten,two felt slippers
+A15,15,ko-smyg,A15.png,453,447,136,166,,Kontrakten,a foot on tiptoe
+A15,16,ko-droppen,A15.png,673,439,111,180,,Kontrakten,one last drop in a bottle
+A15,17,ko-barnvakt,A15.png,859,451,154,172,,Kontrakten,a spotted egg in a scarf
+A15,18,ko-vegetarian,A15.png,1065,439,157,183,,Kontrakten,a carrot with a halo
+A15,19,ko-expressen,A15.png,25,653,175,135,,Kontrakten,a whistle and speed lines
+A15,20,ko-snabbkop,A15.png,223,645,177,165,,Kontrakten,a running shopping bag
+A15,21,ko-kaffet,A15.png,439,637,169,179,,Kontrakten,a cup of steaming coffee
+A15,22,ko-schema,A15.png,631,640,180,179,,Kontrakten,a wheel that never stops
+A15,23,ko-femitolv,A15.png,846,648,175,170,,Kontrakten,a clock with a saw blade as its hand
+A15,24,ko-genvagar,A15.png,1051,640,188,171,,Kontrakten,a hidden door in a brick wall
+A15,25,ko-alltskamed,A15.png,15,872,186,125,,Kontrakten,a magnet with crumbs of gold
+A15,26,ko-forbifarten,A15.png,225,849,201,167,"422,930,15,100",Kontrakten,a chest lid that waves
+A15,27,ko-regnbage,gammalt/A15-v1.png,423,875,192,138,,Kontrakten,seven drops in seven colours
+A15,28,ko-grisjakt,A15.png,646,849,171,165,,Kontrakten,a pig's tail around a corner
+A15,29,ko-hemtransport,A15.png,838,865,192,140,,Kontrakten,a stretcher with a bow
+A15,30,ko-ansprakslos,A15.png,1046,866,198,145,,Kontrakten,a grey stone on a cushion
+A15,31,ko-felhall,A15.png,32,1039,157,180,,Kontrakten,an arrow that points up out of a hole
+A15,32,ko-golvet,A15.png,219,1068,191,134,,Kontrakten,a floor with a mouth
+A15,33,ko-tungt,A15.png,426,1033,178,185,,Kontrakten,a backpack bigger than its owner
+A15,34,ko-goran,A15.png,630,1069,191,127,,Kontrakten,a yellow helmet with two larva eyes under it
+A15,35,ko-sallskap,A15.png,839,1043,186,169,,Kontrakten,"two shadows, one of them not human"
+A15,36,ko-uppner,A15.png,1086,1037,110,186,,Kontrakten,a lantern that hangs upward
+W29,1,ha-kropp,W29.png,67,122,200,173,,Det man snubblar över,a dead green jelly that sits up and holds out its hand for its money
+W29,2,ha-dorrar,W29.png,326,119,218,154,,Det man snubblar över,"two identical doors, one of them with a very long nose"
+W29,3,ha-hiss,W29.png,620,49,186,235,,Det man snubblar över,a lift cage with a palm tree and a small loudspeaker
+W29,4,ha-kistan,W29.png,861,124,203,162,,Det man snubblar över,a chest with folded arms that shakes its head
+W29,5,ha-bokhallaren,W29.png,1175,96,154,190,,Det man snubblar över,a briefcase that runs away on two thin legs
+W29,6,ha-rummet,W29.png,68,377,201,165,,Det man snubblar över,"two identical vases, one of them winks"
+W29,7,ha-brollop,W29.png,314,346,234,199,,Det man snubblar över,two spiders in a bridal veil and a top hat under an arch of bones
+W29,8,ha-marknad,W29.png,595,357,212,190,,Det man snubblar över,a market stall where the price tags are small hearts
+W29,9,ha-skuggan,W29.png,877,384,187,140,,Det man snubblar över,a black shadow of Vex without Vex
+W29,10,ha-telefon,W29.png,1137,354,196,195,,Det man snubblar över,an old wall telephone that rings so hard that it jumps
+W29,11,ha-golvet,W29.png,46,660,235,121,,Det man snubblar över,a floor plank with one eye open
+W29,12,ha-rals,W29.png,342,605,174,218,,Det man snubblar över,a rail that comes out from under a door
+W29,13,ha-stadat,W29.png,585,614,215,215,,Det man snubblar över,"a mop, a bucket and a floor that shines so much that it is dangerous"
+W29,14,ha-koren,W29.png,861,609,217,212,,Det man snubblar över,"five rusty trumpets singing, sheet music without notes"
+W29,15,ha-duell,W29.png,1129,637,235,168,,Det man snubblar över,"two revolvers on a cushion, one cartridge each"
+W29,16,ha-semester,W29.png,56,897,213,181,,Det man snubblar över,"Gripper, the small yellow and black claw drone, in a deck chair with sunglasses"
+W29,17,ha-klockrum,W29.png,330,883,200,198,,Det man snubblar över,a wall clock without digits with a door in it
+W29,18,ha-knackar,W29.png,597,888,203,187,,Det man snubblar över,a wall that bulges in the shape of a fist
+W29,19,ha-strom,W29.png,854,883,213,188,,Det man snubblar över,"a blown fuse, smoke, two eyes in the dark behind it"
+W29,20,ha-lackan,W29.png,1134,884,210,196,,Det man snubblar över,"a hole in a wall with a finger in it, water around it"
