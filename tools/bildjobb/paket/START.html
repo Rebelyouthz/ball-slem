@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05080b">
+<title>Bildpaketet</title>
+<link rel="stylesheet" href="sida/stil.css">
+</head>
+<body>
+<header class="top">
+  <img src="sida/topp.webp" alt="Vex faller genom det gröna schaktet" width="1920" height="1080" fetchpriority="high">
+  <div class="top-text">
+    <h1>Bildpaketet</h1>
+    <p>{{bilder}} bilder och {{klipp}} filmklipp som fattas i spelet, med hela introfilmen. Varje bild är bestämd och beskriven. Du startar det, resten går av sig självt.</p>
+    <nav aria-label="På sidan">
+      <a href="#sa-gor-du">Så gör du</a>
+      <a href="#filmen">Introfilmen</a>
+      <a href="#modeller">Vilken modell?</a>
+      <a href="#bestallningar">Alla beställningar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="sa-gor-du" class="how">
+    <h2>Så gör du</h2>
+    <p class="lead">Tio minuter för dig, sedan jobbar datorn ungefär en timme. Alla {{bilder}} bilder kostar runt {{bildkostnad}}&nbsp;dollar, och de pengarna kan ingå i ditt abonemang.</p>
+    <ol class="steps">
+      <li>
+        <h3>Lägg mappen för sig själv</h3>
+        <p>Packa upp zip-filen på skrivbordet eller någon annanstans. Lägg den <strong>inte</strong> i spelets mapp.</p>
+      </li>
+      <li>
+        <h3>Hämta en nyckel</h3>
+        <p>Öppna <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> och logga in med samma konto som abonemanget. Har du Google AI Pro eller Ultra väljer du <b lang="en">Claim monthly credits</b> till vänster. Pro ger 10 dollar i månaden, Ultra mer.</p>
+        <p>Google vill ha ett betalkort och en liten insättning, oftast 5 dollar, innan nyckeln fungerar. Kopiera sedan nyckeln.</p>
+      </li>
+      <li>
+        <h3>Klistra in den</h3>
+        <p>Öppna filen <code>nyckel.txt</code> i den här mappen, klistra in nyckeln och spara. Visa den aldrig för någon och skriv den inte i en chatt.</p>
+      </li>
+      <li>
+        <h3>Gör provet i Antigravity</h3>
+        <p>Öppna den här mappen i Antigravity, välj modellen <b lang="en">Gemini Neon</b> och skriv:</p>
+        <div class="say"><pre id="say-1">Läs AGENTS.md och gör provet.</pre><span class="copy"><button type="button" command="--copy" commandfor="say-1">Kopiera</button><span class="tip" role="status"></span></span></div>
+      </li>
+      <li>
+        <h3>Titta, och kör resten</h3>
+        <p>Du får tre bilder. Ser de ut som spelet skriver du:</p>
+        <div class="say"><pre id="say-2">Provet ser bra ut. Kör resten av bilderna.</pre><span class="copy"><button type="button" command="--copy" commandfor="say-2">Kopiera</button><span class="tip" role="status"></span></span></div>
+        <p>Blev någon bild fel säger du det som till en människa: ”Gör om K01, locket ska vara större.”</p>
+      </li>
+      <li>
+        <h3>Skicka tillbaka</h3>
+        <p>När allt är klart skriver du:</p>
+        <div class="say"><pre id="say-3">Packa bilderna.</pre><span class="copy"><button type="button" command="--copy" commandfor="say-3">Kopiera</button><span class="tip" role="status"></span></span></div>
+        <p>Ladda upp zip-filerna från mappen <code>skicka</code> i chatten med Claude. Där klipps de ut och läggs in i spelet.</p>
+      </li>
+    </ol>
+    <details class="fold">
+      <summary>Utan nyckel, eller om något krånglar</summary>
+      <p>Antigravity kan också måla med sitt inbyggda bildverktyg, utan nyckel. Då blir bilderna mindre, ungefär 1024 punkter, och det finns en gräns för hur många du får på några timmar. Skriv: ”Läs AGENTS.md och gör bilderna utan nyckel.”</p>
+      <p>Du kan även göra bilderna för hand i <a href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener">Google Flow</a>. De kostar inga krediter där, och med Pro får du 75 i 2K per dag. Längst ner på sidan finns texten till varje bild. Spara dem i mappen <code>ut</code> med samma namn som beställningen, till exempel <code>K01.png</code>.</p>
+      <p>Stannar det mitt i är inget förstört. Nästa körning fortsätter där den förra slutade.</p>
+    </details>
+  </section>
+
+  <section id="filmen" class="film">
+    <h2>Introfilmen</h2>
+    <p class="lead">Natten då Schakt 9 brast: {{film}} klipp, {{filmsek}} sekunder. Sista bilden är exakt den bild där spelet börjar, så filmen glider rakt in i spelet. Rösterna och texten lägger spelet på, därför är klippen utan tal.</p>
+    <div class="board" id="tavla"></div>
+    <div class="ways">
+      <div>
+        <h3>I Google Flow</h3>
+        <p>Ingår i abonemanget. Hela filmen går på ungefär {{filmflow}} krediter, och Pro har 1&nbsp;000 i månaden.</p>
+        <ol>
+          <li>Gör bilderna i omgång 1 först. De är klippens första och sista bild.</li>
+          <li>Öppna <a href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener">Flow</a> och starta ett projekt.</li>
+          <li>Klicka på modellnamnet i skrivrutan och välj <b lang="en">Video</b>, sedan <b lang="en">Frames</b>.</li>
+          <li>Lägg in startbilden, och slutbilden om klippet har en.</li>
+          <li>Välj <b lang="en">Omni Flash 1.2</b>, 16:9 och antalet sekunder som står på klippet.</li>
+          <li>Klistra in klippets text och tryck <b lang="en">Generate</b>.</li>
+          <li>Ladda ner i 1080p och spara i mappen <code>ut</code> som <code>FILM01.mp4</code>, <code>FILM02.mp4</code> och så vidare.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Eller i Antigravity</h3>
+        <p>Med nyckeln från steg 2 kostar filmen ungefär {{filmkostnad}} dollar och görs av sig självt. Skriv:</p>
+        <div class="say"><pre id="say-4">Gör introfilmen.</pre><span class="copy"><button type="button" command="--copy" commandfor="say-4">Kopiera</button><span class="tip" role="status"></span></span></div>
+        <h3>Varelserna som rör sig</h3>
+        <p>{{varelser}} korta klipp där fienderna andas, slår och får stryk. De blir sprite sheets i spelet. Billigast i Flow med <b lang="en">Veo 3.1 Lite</b>: 10 krediter styck. Med nyckeln kostar de ungefär {{varelsekostnad}} dollar. Ta dem sist.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="modeller">
+    <h2>Vilken modell?</h2>
+    <div class="table">
+      <table>
+        <thead><tr><th scope="col">Modell</th><th scope="col">Vad den gör</th><th scope="col">När du väljer den</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" lang="en">Gemini Neon</th><td>Hjärnan i Antigravity. Läser, kör och kontrollerar, men målar inte själv.</td><td>Alltid. Snabb och billig.</td></tr>
+          <tr><th scope="row" lang="en">Gemini Carbon</th><td>Samma jobb, men tänker längre.</td><td>Bara om Neon kör fast.</td></tr>
+          <tr><th scope="row" lang="en">Nano Banana 3</th><td>Målar alla bilder.</td><td>Väljs av sig självt. I Flow väljer du den i listan.</td></tr>
+          <tr><th scope="row" lang="en">Omni Flash 1.2</th><td>Gör filmen.</td><td>Till introfilmen.</td></tr>
+          <tr><th scope="row" lang="en">Veo 3.1 Lite</th><td>Billigare film på 4, 6 eller 8 sekunder.</td><td>Till varelserna i Flow.</td></tr>
+          <tr><th scope="row">ChatGPT</th><td>Målar bilder, men gör ingen film längre.</td><td>Reserv om Google krånglar.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="bestallningar" class="orders">
+    <h2>Alla beställningar</h2>
+    <p class="lead">Här finns varje bild med text och referenser. Du behöver bara det här om du gör något för hand eller vill se vad som är klart.</p>
+    <div class="layout">
+      <nav class="batches" aria-label="Omgångar" id="omgangar"></nav>
+      <div class="list">
+        <div class="tools" id="verktyg">
+          <fieldset>
+            <legend>Jag klistrar in i</legend>
+            <label><input type="radio" name="dit" value="gemini" checked><span>Gemini eller AI Studio</span></label>
+            <label><input type="radio" name="dit" value="flow"><span>Flow</span></label>
+          </fieldset>
+          <label class="only"><input type="checkbox" id="kvar"> Bara det som är kvar</label>
+          <label class="find"><span>Sök</span><input type="search" id="sok" autocomplete="off" placeholder="kista, Ettan, K01"></label>
+        </div>
+        <div id="omgang-text"></div>
+        <div class="cards" id="kort"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<noscript><p class="no">Sidan behöver JavaScript för att visa beställningarna. De finns också i filen jobb.js.</p></noscript>
+<script src="jobb.js"></script>
+<script src="ut/klart.js" onerror="window.KLART = {}"></script>
+<script src="sida/sida.js"></script>
+</body>
+</html>

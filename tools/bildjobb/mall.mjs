@@ -127,11 +127,13 @@ export function sheet(id, name, refs, cols, rows, lead, list, o = {}) {
   const clear = 'Isolated on a transparent background: zero white outline, zero outer glow, zero drop shadow, clean silhouette edges. Gel and glass may be partly see-through.';
   const flat = `The whole sheet has one flat, even, unlit background of pure ${key.word} (${key.hex}) from edge to edge, also between the pictures and inside every hole. No gradient, no floor, no shadow and no glow falls on it, no ${key.word} light is reflected in the objects, and nothing in the objects themselves is ${key.avoid}.`;
   const make = (bg) => [refLines(refs), grid + ' ' + clean(lead), by.join('\n'), [same, o.more && clean(o.more)].filter(Boolean).join(' '), style, bg, o.text ? CLOSE_TEXT : CLOSE].filter(Boolean).join('\n\n');
-  const one = (t, bg) => [refLines(refs), clean(o.one ?? lead) + ' This time only one single picture, large and in the middle: ' + t + '.', style, bg, o.text ? CLOSE_TEXT : CLOSE].filter(Boolean).join('\n\n');
+  // One cell at a time: head + the cell's own text + tail
+  const head = refLines(refs) + '\n\n' + clean(o.one ?? lead) + ' This time only one single picture, large and in the middle: ';
+  const tail = (bg) => ['.', style, bg, o.text ? CLOSE_TEXT : CLOSE].filter(Boolean).join('\n\n');
   return {
     id, name, kind: 'ark', ratio, size: o.size ?? '2K', refs, cols, rows, cut: !o.full, key: o.full ? undefined : key.hex,
     prompt: make(o.full ? '' : clear), promptKey: make(o.full ? '' : flat),
-    cells: items.map(([k, t]) => ({ name: k, prompt: one(t, o.full ? '' : clear), promptKey: one(t, o.full ? '' : flat) })),
+    cells: items, one: o.full ? [head, tail('')] : [head, tail(clear), tail(flat.replace('The whole sheet has', 'The picture has').replace(', also between the pictures and inside every hole', ', also inside every hole'))],
     check: [`${cols} kolumner och ${rows} rader, ${n} bilder`, ...(o.full ? ['raka svarta mellanrum'] : ['inget är avklippt och inget rör vid grannen']), ...(o.check ?? [])], use: o.use,
   };
 }

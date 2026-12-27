@@ -1,6 +1,6 @@
 import { batch, clip, edit, scene } from '../mall.mjs';
 
-export default batch(1, 'film', 'Introfilmen', 'Natten då Schakt 9 brast. Sexton startbilder och fjorton klipp, i ordning. Ihop blir det ungefär 80 sekunder.', [
+export default batch(1, 'film', 'Introfilmen', 'Natten då Schakt 9 brast. Sexton startbilder och fjorton klipp, i ordning. Ihop blir det 84 sekunder.', [
   scene('F02a', 'Dropparna i ringen', ['stil', 'lampor', ['burken', 'Copy the glass jar and its red and white checked cloth']], `
     Extreme low angle, close to the wet black rock at the very bottom of a mine. A ring of exactly eleven glowing emerald drops, each as big as an apple, stands on the stone like people around a campfire, humming with soft inner light; hair-thin threads of light run from drop to drop. From the upper right a man's hand in a worn brown leather glove and a black sleeve lowers an empty glass jam jar toward the nearest drop. The checked cloth is folded back from the rim on a piece of string, and the paper label carries one single word, "LINGON", in a child's wobbly red crayon capitals (EXACT, once, perfectly legible). Behind the ring, out of focus: muddy boots, the orange light of miner's lanterns, teal mist and broken timber.
     The mood is quiet wonder, and somebody about to do something very stupid, very gently.`,

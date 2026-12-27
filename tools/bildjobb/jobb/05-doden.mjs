@@ -35,26 +35,26 @@ export default batch(5, 'doden', 'Döden, skrotet och efterspelet', 'De dödar s
     bit-is-3: a frozen hand with a raised finger`, { key: 'magenta' }),
   sheet('D03', 'Lösa delar', ['vex'], 5, 4, `
     Loose body parts of Vex, each one with its own will. Emerald jelly, thick black outline.`, `
-    ogat-rakt: an eye with a green iris, looking straight at us
-    ogat-sida: the same eye from the side with its wet green string
-    ogat-rott: the same eye, bloodshot red, a burst vein
-    ogat-blinkar: the same eye on the floor, half closed, winking
-    ogat-spricka: the same eye with a crack like a marble
-    ogat-hanger: the same eye hanging downward from a long string
-    hand-oppen: a mitten hand, palm toward us
-    hand-knyten: the same hand as a fist
-    hand-tumme: the same hand, thumb up
-    hand-pekar: the same hand, pointing to the right
-    hand-kryper: the same hand crawling on its fingers like a spider
-    hand-vinkar: the same hand waving
-    tander-stangda: a set of teeth, closed, on two small feet
-    tander-oppna: the same teeth, open in mid chatter, on two small feet
-    tunga: a tongue, stretched, still tasting
-    ogonbryn: two eyebrows, angry, without a face
-    klump-1: a round lump of jelly with a bubble
-    klump-2: a lump of jelly with a stretched thread
-    klump-3: a small drop with a surprised expression
-    hjarta: a small golden machine heart, beating, with wet green jelly on it`, { ratio: '5:4', key: 'magenta' }),
+    vex-ogat-rakt: an eye with a green iris, looking straight at us
+    vex-ogat-sida: the same eye from the side with its wet green string
+    vex-ogat-rott: the same eye, bloodshot red, a burst vein
+    vex-ogat-blinkar: the same eye on the floor, half closed, winking
+    vex-ogat-spricka: the same eye with a crack like a marble
+    vex-ogat-hanger: the same eye hanging downward from a long string
+    vex-hand-oppen: a mitten hand, palm toward us
+    vex-hand-knyten: the same hand as a fist
+    vex-hand-tumme: the same hand, thumb up
+    vex-hand-pekar: the same hand, pointing to the right
+    vex-hand-kryper: the same hand crawling on its fingers like a spider
+    vex-hand-vinkar: the same hand waving
+    vex-tander-stangda: a set of teeth, closed, on two small feet
+    vex-tander-oppna: the same teeth, open in mid chatter, on two small feet
+    vex-tunga: a tongue, stretched, still tasting
+    vex-ogonbryn: two eyebrows, angry, without a face
+    vex-klump-1: a round lump of jelly with a bubble
+    vex-klump-2: a lump of jelly with a stretched thread
+    vex-klump-3: a small drop with a surprised expression
+    vex-hjarta: a small golden machine heart, beating, with wet green jelly on it`, { ratio: '5:4', key: 'magenta' }),
   sheet('D04', 'Stänk och pölar', ['vex', 'dodar'], 4, 4, `
     Splashes of thick glossy emerald slime for walls and floors. High contrast, thick rims with highlights, trapped bubbles, lighter where it is thin. No faces.`, `
     stank-rund-1: a round splash on a wall, seen from the front, eight arms of different length
@@ -115,8 +115,12 @@ export default batch(5, 'doden', 'Döden, skrotet och efterspelet', 'De dödar s
     rest-gele-4: a drop of orange jelly with a swallowed bone`, { ratio: '4:5', key: 'magenta' }),
   sheet('D07', 'Tjugofyra pannkakor', ['fiender'], 6, 4, `
     All twenty-four small enemies of the reference in the same order, each one completely flattened by something heavy that fell from above: a flat, wide shape seen from the side and slightly from above, eyes popped out to the sides like corks, details still recognisable, small cracks or drops around it.`,
-    Array.from({ length: 24 }, (_, i) => [`platt-${String(i + 1).padStart(2, '0')}`, `the creature in row ${Math.floor(i / 6) + 1}, column ${(i % 6) + 1} of the reference, flat as a pancake`]),
-    { ratio: '3:2', key: 'magenta' }),
+    ['the fat green larva', 'the round furry dark blue bat', 'the teal beetle with two red horns', 'the black spider with its violet belly', 'the violet leech', 'the round orange and grey drone with a red eye',
+      'the blue jellyfish', 'the tired green spore ball', 'the mushroom with a pink cap', 'the spider of bone with a burning eye', 'the armoured robot, its teal shield bent like a tray', 'the round blue frost cannon with snow on its head',
+      'the violet crystal with an eye', 'the stone with teal crystals and a big mouth', 'the rubber stamp on two spring legs', 'the brown bat with scissors for feet', 'the floor planks with splinter teeth', 'the blue glass frog, three brass cartridges still inside',
+      'the dark clerk with a green visor and his sack of gold', 'the rusty worm of iron rings with a drill for a nose', 'the grey mud copy of Vex with button eyes', 'the black shape of smoke with its finger to its mouth', 'the yellow and black claw drone', 'the shopkeeper in the purple hood, price tags all around']
+      .map((who, i) => [`platt-${String(i + 1).padStart(2, '0')}`, `${who}, flat as a pancake`]),
+    { ratio: '3:2', key: 'gron', more: 'The rows and columns are the same as in the reference.' }),
   scene('D08', 'Dödsalbumet', ['stil', 'saker'], `
     An old photo album lies open on a dark wooden table, seen straight from above and filling the picture. Both pages are thick black paper with empty places for pictures: on each page three rows of two empty photo corners in worn gold. Small drops of dried green slime, a pressed flower, a coffee ring, a paper clip. Beside the album lie a pen on a small velvet cushion, a tea light in a jam jar and one loose eye that reads along. Soft warm lamp light from the upper left, deep shadows at the edges.`, { check: ['sidorna är tomma, ingen text'] }),
 ]);
