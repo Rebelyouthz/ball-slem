@@ -1,3 +1,4 @@
+import { LINE_KEEP, thrown } from '../Tricks';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { kickMs } from '../../rpg/Variants';
@@ -113,7 +114,9 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   p.wallTouchTimer = Math.max(0, p.wallTouchTimer - dt);
   if (p.mood && (p.moodTimer -= dt) <= 0) p.mood = null;
   sim.tricks.warm(sim.combo);
-  const tossing = sim.tricks.current?.gun === 'toss';
+  const tossing = thrown(sim.tricks.current?.gun);
+  // On a wall, on the line and under the ceiling the line goes on.
+  if (sim.tricks.line && (p.wallStick !== 0 || p.grappleActive || !p.onGround)) sim.tricks.lineLeft = LINE_KEEP;
   sim.tricks.update(dt, p.onGround, sim.tricks.current && !p.onGround && !p.grappleActive ? airTime(sim) : Infinity);
   if (tossing && !sim.tricks.current && sim.tricks.flight.catchTime && eligible(sim)) {
     fx.spawnShockwave(p.x, p.y, '#70ebff', 35, .18);

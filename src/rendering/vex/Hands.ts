@@ -1,5 +1,5 @@
 import type { CeilingContact } from '../../physics/CeilingContact';
-import type { TrickDef } from '../../game/Tricks';
+import { thrown, type TrickDef } from '../../game/Tricks';
 import { SIZE } from './gel';
 import { TAU } from './shared';
 import { along, STANCES, type StanceId } from './Stances';
@@ -272,7 +272,7 @@ export class FreeHand {
     if (s.reaching && !s.onGround) return s.reaching === 1 ? 'raise' : 'catch';
     if (s.trick) {
       if (s.trick.gun === 'grab' || s.trick.gun === 'whirl') return 'steady';
-      if (s.trick.gun === 'toss') return 'up';
+      if (thrown(s.trick.gun)) return 'up';
       if (s.trick.id === 'roll' && s.trickT < 0.4 && s.onGround) return 'plant';
       return s.trick.shape === 'star' || s.trick.shape === 'none' || s.trick.shape === 'comet' ? 'spread' : 'tuck';
     }

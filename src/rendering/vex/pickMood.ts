@@ -1,6 +1,6 @@
 import { CEIL_SPIKE_H } from '../../core/Constants';
 import type { SlimeRenderState } from '../../physics/SoftBodySlime';
-import type { TrickDef } from '../../game/Tricks';
+import { thrown, type TrickDef } from '../../game/Tricks';
 import type { Mood } from './Face';
 
 /** How close the saws are before Vex looks up in fear. */
@@ -19,7 +19,8 @@ const BY_TIER: readonly (readonly Mood[])[] = [
 /** Every move has a face of its own, and always the same one. */
 export function faceOf(t: TrickDef): Mood {
   if (t.gun === 'whirl') return 'evil';
-  if (t.gun === 'toss') return 'wow';
+  if (t.gun === 'counter') return 'cocky';
+  if (thrown(t.gun)) return 'wow';
   let n = 0;
   for (let i = 0; i < t.id.length; i++) n = (n * 31 + t.id.charCodeAt(i)) >>> 0;
   const faces = BY_TIER[t.tier];
@@ -33,7 +34,7 @@ export function pickMood(s: SlimeRenderState, idle: Mood | null): Mood {
   if (s.mood) return s.mood;
   if (s.meteorSlamActive) return 'grit';
   if (s.y < FEAR_LINE && !s.grappleActive) return 'scared';
-  if (s.trick) return s.trick.gun === 'toss' && s.trickT > 0.74 ? 'cheeky' : faceOf(s.trick);
+  if (s.trick) return thrown(s.trick.gun) && s.trickT > 0.74 ? 'cheeky' : faceOf(s.trick);
   if (s.dashTimer > 0) return 'grit';
   if (s.grappleActive) return Math.hypot(s.vx, s.vy) > RUSH ? 'rush' : 'whee';
   if (s.sick) return 'sick';

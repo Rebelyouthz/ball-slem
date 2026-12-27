@@ -1,3 +1,4 @@
+import { firstTime } from './AirTricks';
 import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
@@ -45,7 +46,7 @@ export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = fals
   const { trick } = res;
   p.flipTimer = trick.time;
   post(sim, 'trick');
-  saveStore.recordTrick(trick.id);
+  if (saveStore.recordTrick(trick.id) && !ON_HAND.includes(trigger)) firstTime(sim, trick);
   sim.mutations.addTrick(sim, trick.id);
   sim.score += res.points * (rpg.feverTimer > 0 ? 2 : 1);
   sfx.playTrick(trick.tier, perfect, p.x);

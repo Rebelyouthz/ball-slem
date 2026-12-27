@@ -2,7 +2,7 @@ import type { CeilingContact } from './CeilingContact';
 import { LineBeads } from './LineBeads';
 import { sfx } from '../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../core/Constants';
-import type { TrickDef } from '../game/Tricks';
+import { type TrickDef, turnsOf } from '../game/Tricks';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rgba } from '../rendering/GlowSprites';
 import { GelPalette, gelOf, SIZE } from '../rendering/vex/gel';
@@ -292,7 +292,7 @@ export class SoftBodySlimeRenderer {
     }
     this.ridden = t;
     // Whoever shoots aims. Otherwise the arm is part of the body.
-    const goes = t && !s.firing && !s.ringing && !s.grappleActive && t.gun !== 'grab' && t.gun !== 'whirl' && s.ceiling === undefined;
+    const goes = t && !s.firing && !s.ringing && !s.grappleActive && t.gun !== 'grab' && t.gun !== 'whirl' && t.gun !== 'counter' && s.ceiling === undefined;
     this.ride += ((goes ? 1 : 0) - this.ride) * (1 - Math.exp(-dt * (goes ? 20 : 13)));
     this.gunDepth = 1;
     if (this.ride > 0.01 && t) {
@@ -327,12 +327,12 @@ export class SoftBodySlimeRenderer {
     return s.trick?.gun === 'grab' && !s.ringing ? Math.min(1, this.pose.strength * 1.6) : 0;
   }
 
-  private flight = { up: 0, turn: 0 };
+  private flight = { up: 0, turn: 0, mid: 0 };
 
   /** The weapon out of the hand: how high, and how many turns it has made. It is always caught pointing the right way. */
-  private gunFlight(s: SlimeRenderState): { up: number; turn: number } {
+  private gunFlight(s: SlimeRenderState): { up: number; turn: number; mid: number } {
     const f = this.flight;
-    f.up = 0;
+    f.up = f.mid = 0;
     f.turn = this.idle.twirl;
     const tossed = s.trick?.gun === 'toss';
     const t = tossed ? s.trickT : this.idle.toss;
@@ -340,7 +340,19 @@ export class SoftBodySlimeRenderer {
       const u = Math.max(0, Math.min(1, (t - 0.1) / 0.72));
       f.up = 4 * u * (1 - u) * (tossed ? 96 : 74);
       f.turn = u * (tossed ? 3 : 2);
-    } else if (s.trick?.gun === 'twirl') f.turn = s.trickT * 2;
+    } else if (s.trick?.gun === 'twirl') f.turn = s.trickT * 3;
+    else if (s.trick?.gun === 'juggle') {
+      const u = Math.max(0, Math.min(1, (s.trickT - 0.05) / 0.85));
+      f.up = Math.abs(Math.sin(u * Math.PI * 2)) * (u < 0.5 ? 72 : 112);
+      f.turn = u * 5;
+    } else if (s.trick?.gun === 'counter') {
+      // Let go of right over the middle. It stays there, and goes around the other way.
+      const out = Math.min(1, s.trickT / 0.16, (1 - s.trickT) / 0.18);
+      const k = out * out * (3 - 2 * out);
+      f.up = k * 46;
+      f.mid = k;
+      f.turn = -s.trickDir * Math.round(turnsOf(s.trick) * 2) * s.trickT;
+    }
     return f;
   }
 
@@ -732,7 +744,7 @@ export class SoftBodySlimeRenderer {
       const flight = this.gunFlight(s);
       // Nova has nothing to shoot with. The weapon points exactly where the shot goes, and is never upside down.
       ctx.save();
-      ctx.translate(handX, handY - flight.up);
+      ctx.translate(handX + (jelly.midX - handX) * flight.mid, handY + (jelly.midY - s.r * 0.5 - handY) * flight.mid - flight.up);
       if (hug > 0.4) ctx.scale(keepWide(sideways) * (Math.cos(s.aimAngle) < 0 ? -1 : 1), 1);
       else {
         if (rides) {

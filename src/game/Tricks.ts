@@ -19,8 +19,13 @@ export type TrickShape = 'none' | 'ball' | 'star' | 'drill' | 'disc' | 'comet' |
 /** snap: explodes out of the start. flow: gathers speed and lets go of it softly. hang: hesitates at the top. steady: even all the way. there: out and back again. */
 export type TrickEase = 'snap' | 'flow' | 'hang' | 'steady' | 'there';
 
-/** grab: both hands on it. toss: up in the air and caught again. twirl: around the finger. whirl: it leads the turn. */
-export type GunMove = 'grab' | 'toss' | 'twirl' | 'whirl';
+/**
+ * grab: both hands on it. toss: up in the air and caught again. juggle: twice. twirl: around the finger. counter: let go of, so
+ * it hangs there and spins one way while Vex spins the other. whirl: it leads the turn.
+ */
+export type GunMove = 'grab' | 'toss' | 'juggle' | 'twirl' | 'counter' | 'whirl';
+/** The weapon is not in the hand, so nothing can be shot with it. */
+export const thrown = (gun?: GunMove): boolean => gun === 'toss' || gun === 'juggle' || gun === 'counter';
 
 export interface TrickDef {
   id: string;
@@ -65,9 +70,15 @@ const def = (
  */
 export function paceOf(t: TrickDef): { calm: number; fast: number } {
   const turns = [Math.abs(t.roll), Math.abs(t.twist), Math.abs(t.tumble)].sort((a, b) => b - a);
-  const calm = Math.max(t.time * 1.05, (0.3 + (turns[0] + (turns[1] + turns[2]) * 0.35) * 0.32) * (t.gun === 'grab' || t.gun === 'toss' ? 1.2 : 1));
-  return { calm, fast: calm * 0.68 };
+  // The big ones are for looking at: they take their time, and are left alone when there is none.
+  const big = turnsOf(t) >= 2.5;
+  const calm = Math.max(t.time * 1.05, (0.3 + (turns[0] + (turns[1] + turns[2]) * 0.4) * (big ? 0.42 : 0.32)) * (t.gun === 'grab' || t.gun === 'toss' ? 1.2 : t.gun ? 1.1 : 1));
+  // Three and a half turns a second is what an eye can follow.
+  const fast = Math.max(calm * (big ? 0.8 : 0.68), t.on.some((o) => OWN_TIME.includes(o)) ? 0 : turnsOf(t) / 3.5);
+  return { calm: Math.max(calm, fast), fast };
 }
+/** Everything it turns, in whole turns. 3 is a 1080. */
+export const turnsOf = (t: TrickDef): number => Math.abs(t.roll) + Math.abs(t.twist) + Math.abs(t.tumble);
 /** Moves on the ground and on the line keep their own time. */
 const OWN_TIME: readonly TrickTrigger[] = ['roll', 'dash', 'swing', 'loop'];
 
@@ -79,15 +90,15 @@ export const LADDER: readonly TrickDef[] = [
   def('front', tr`Framåtvolt`, 0, ['stomp', 'perfect', 'bounce', 'double'], 0.46, [1, 0, 0], 'ball'),
   def('back', tr`Bakåtvolt`, 0, ['stomp', 'perfect', 'bounce', 'double'], 0.5, [-1, 0, 0], 'none', 'hang'),
   def('pirouette', tr`Piruett`, 0, ['stomp', 'perfect', 'bounce', 'double'], 0.46, [0, 1, 0]),
-  def('half', tr`Volt 180`, 1, ['stomp', 'perfect', 'bounce'], 0.52, [0.5, 0.5, 0.5], 'ball'),
-  def('screw', tr`Volt 360`, 1, ['stomp', 'perfect', 'bounce', 'double'], 0.58, [1, 1, 0]),
-  def('double', tr`Dubbelvolt`, 1, ['stomp', 'perfect', 'bounce'], 0.62, [2, 0, 0], 'ball'),
-  def('rodeo', 'Rodeo', 2, ['stomp', 'perfect', 'bounce'], 0.68, [-1.5, 1.5, 0.5], 'star', 'hang'),
-  def('mctwist', 'McTwist', 2, ['stomp', 'perfect', 'bounce'], 0.68, [1.5, 1.5, 0.5], 'drill'),
-  def('seven', tr`Volt 720`, 2, ['stomp', 'perfect'], 0.7, [1, 2, 0], 'disc'),
-  def('triple', tr`Trippelskruv`, 3, ['stomp', 'perfect', 'bounce', 'double'], 0.78, [2, 3, 0], 'drill'),
-  def('rodeo2', tr`Dubbel rodeo`, 3, ['stomp', 'perfect'], 0.82, [-2.5, 2.5, 0.5], 'star', 'hang'),
-  def('mctwist2', tr`Dubbel McTwist`, 3, ['stomp', 'perfect'], 0.8, [2.5, 2.5, 0.5], 'comet'),
+  def('half', tr`Volt 540`, 1, ['stomp', 'perfect', 'bounce'], 0.6, [0.5, 0.5, 0.5], 'ball'),
+  def('triple', tr`Volt med pistolsnurr`, 1, ['stomp', 'perfect', 'bounce', 'double'], 0.6, [1, 0, 0], 'none', 'hang', 'twirl'),
+  def('screw', tr`Volt 720`, 1, ['stomp', 'perfect', 'bounce', 'double'], 0.62, [1, 1, 0]),
+  def('double', tr`Dubbelvolt`, 2, ['stomp', 'perfect', 'bounce'], 0.7, [2, 0, 0], 'ball'),
+  def('seven', tr`Motsnurr`, 2, ['stomp', 'perfect', 'bounce'], 0.72, [1, 0, 0], 'none', 'steady', 'counter'),
+  def('rodeo', tr`Rodeo 900`, 2, ['stomp', 'perfect', 'bounce'], 0.8, [-1.5, 0.5, 0.5], 'star', 'hang'),
+  def('mctwist', tr`McTwist 900`, 2, ['stomp', 'perfect', 'bounce'], 0.8, [1.5, 0.5, 0.5], 'none', 'flow'),
+  def('rodeo2', tr`Dubbelrodeo 1080`, 3, ['stomp', 'perfect'], 1, [-2, 1, 0], 'star', 'flow'),
+  def('mctwist2', tr`Dubbelkork 1080`, 3, ['stomp', 'perfect'], 1, [2, 1, 0], 'none', 'flow'),
 ].map((t, i) => ({ ...t, link: i + 1 }));
 
 export const TRICKS: readonly TrickDef[] = [
@@ -99,54 +110,55 @@ export const TRICKS: readonly TrickDef[] = [
   def('roll', tr`Rullning`, 0, ['roll'], 0.42, [1, 0, 0], 'ball', 'steady'),
   def('giant', tr`Jättevarv`, 0, ['loop'], 0.5, [1, 0, 0], 'ball'),
   // Warmed up
-  def('disc', 'Frisbee', 1, ['double', 'bounce'], 0.58, [0, 3, 0], 'disc', 'steady'),
+  def('disc', tr`Pistolpiruett`, 1, ['double', 'bounce'], 0.6, [0, 1, 0], 'none', 'steady', 'twirl'),
   def('wallscrew', tr`Väggskruv`, 1, ['wall'], 0.56, [-1, 1, 0]),
-  def('slingscrew', tr`Kastskruv`, 1, ['release'], 0.64, [1, 2, 0], 'comet'),
+  def('slingscrew', tr`Kastskruv`, 1, ['release'], 0.64, [1, 1, 0], 'comet'),
   def('linespin', tr`Linpiruett`, 1, ['swing'], 0.5, [0, 1, 0]),
   def('barrel', tr`Tunnrulle`, 1, ['dash'], 0.3, [0, 0, 1], 'comet', 'steady'),
   def('mill', tr`Kvarnhjul`, 1, ['loop'], 0.56, [1, 1, 0], 'star'),
   // In the zone
-  def('cork', tr`Korkskruv`, 2, ['bounce'], 0.66, [1, 3, 0], 'drill'),
+  def('cork', tr`Korkskruv`, 2, ['bounce'], 0.7, [1, 1, 0], 'drill', 'hang'),
   def('star', tr`Stjärnvolt`, 2, ['bounce', 'double'], 0.72, [1, 0, 0], 'star', 'hang'),
-  def('somersault', tr`Kullerbytta`, 2, ['double'], 0.6, [0, 0, 2], 'ball'),
+  def('somersault', tr`Kullerbytta`, 2, ['double'], 0.6, [0, 0, 1], 'ball', 'snap', 'toss'),
   def('cat', tr`Kattsprång`, 2, ['wall'], 0.6, [-1, 0, 1], 'star', 'hang'),
   def('yoyo', tr`Jojo`, 2, ['swing'], 0.56, [1, 0, 0], 'ball', 'steady'),
-  def('cannon', tr`Kanonkula`, 2, ['release'], 0.68, [3, 0, 0], 'ball'),
-  def('spiral', tr`Spiraldyk`, 2, ['dash'], 0.34, [0, 2, 0], 'drill', 'steady'),
+  def('cannon', tr`Kanonkula`, 2, ['release'], 0.7, [2, 0, 0], 'ball'),
+  def('spiral', tr`Spiraldyk`, 2, ['dash'], 0.34, [0, 1, 0], 'drill', 'steady'),
   // Showing off
-  def('whirl', tr`Virvelstorm`, 3, ['bounce', 'double'], 0.76, [3, 1, 0], 'star'),
+  def('whirl', tr`Jonglören`, 3, ['bounce', 'double'], 0.9, [1, 0, 0], 'star', 'steady', 'juggle'),
   def('moon', tr`Månvarv`, 3, ['release', 'bounce'], 0.98, [1, 0, 0], 'star', 'hang'),
-  def('meteor', tr`Meteorkast`, 3, ['release'], 0.8, [2, 1, 0], 'comet'),
-  def('wallstorm', tr`Väggstorm`, 3, ['wall'], 0.68, [-2, 1, 0], 'star'),
+  def('meteor', tr`Meteorkast`, 3, ['release'], 0.9, [2, 0, 0], 'comet', 'flow', 'counter'),
+  def('wallstorm', tr`Väggkast`, 3, ['wall'], 0.7, [-1, 0, 0], 'star', 'hang', 'juggle'),
 
   // On the line
   def('bat', tr`Fladdermusen`, 0, ['swing'], 0.62, [0.5, 0, 0], 'none', 'there'),
   def('flag', tr`Flaggan`, 1, ['swing'], 0.6, [0.25, 0, 0], 'kite', 'there'),
-  def('linescrew', tr`Linskruv`, 2, ['swing'], 0.58, [0, 2, 0], 'drill'),
-  def('linerodeo', tr`Linrodeo`, 3, ['swing'], 0.72, [-1.5, 1.5, 0.5], 'star', 'hang'),
-  def('storm', tr`Stormhjul`, 3, ['loop'], 0.64, [1, 2, 0], 'disc'),
+  def('linescrew', tr`Linskruv`, 2, ['swing'], 0.58, [0, 1, 0], 'none', 'steady', 'twirl'),
+  def('linerodeo', tr`Linrodeo`, 3, ['swing'], 0.78, [-1.5, 0.5, 0.5], 'star', 'hang'),
+  def('storm', tr`Stormhjul`, 3, ['loop'], 0.64, [1, 1, 0], 'none', 'steady', 'twirl'),
   // Thrown off it
   def('gunsling', tr`Kast med vapnet`, 1, ['release'], 0.66, [1, 0, 0], 'none', 'hang', 'toss'),
   def('rocket', tr`Raketen`, 1, ['release'], 0.6, [0, 1, 0], 'kite', 'steady'),
-  def('slingtwist', tr`McTwist från linan`, 2, ['release'], 0.72, [1.5, 1.5, 0.5], 'drill'),
-  def('slingrodeo', tr`Rodeo från linan`, 3, ['release'], 0.86, [-2.5, 2.5, 0.5], 'star', 'hang'),
+  def('slingtwist', tr`McTwist från linan`, 2, ['release'], 0.8, [1.5, 0.5, 0.5], 'none', 'flow'),
+  def('slingrodeo', tr`Rodeo från linan`, 3, ['release'], 1, [-2, 1, 0], 'star', 'flow'),
   // Off the wall
   def('wallgrab', tr`Vägg med vapengrepp`, 1, ['wall'], 0.56, [-1, 0, 0], 'ball', 'hang', 'grab'),
-  def('wallrodeo', tr`Väggrodeo`, 2, ['wall'], 0.66, [-1.5, 1.5, 0.5], 'star', 'hang'),
+  def('wallrodeo', tr`Väggrodeo`, 2, ['wall'], 0.76, [-1.5, 0.5, 0.5], 'star', 'hang'),
 
   // Sideways, half a turn more every time. The odd halves are off axis, that is what makes them end upright.
   def('shifty', tr`Sidled 180`, 0, ['spin'], 0.34, [0, 0.5, 0], 'none', 'there'),
   def('flat3', tr`Sidled 360`, 0, ['spin'], 0.4, [0, 1, 0]),
-  def('cork5', tr`Kork 540`, 1, ['spin'], 0.5, [0.5, 1.5, 0.5], 'drill'),
+  def('cork5', tr`Kork 540`, 1, ['spin'], 0.6, [0.5, 0.5, 0.5], 'none', 'flow'),
   def('flat7', tr`Sidled 720`, 1, ['spin'], 0.58, [0, 2, 0], 'disc'),
-  def('cork9', tr`Kork 900`, 2, ['spin'], 0.68, [0.5, 2.5, 0.5], 'drill'),
-  def('flat10', tr`Sidled 1080`, 3, ['spin'], 0.78, [0, 3, 0], 'disc'),
+  def('cork9', tr`Kork 900`, 2, ['spin'], 0.84, [1.5, 0.5, 0.5], 'star', 'flow'),
+  def('flat10', tr`Kork 1080`, 3, ['spin'], 1, [2, 1, 0], 'none', 'flow', 'twirl'),
   def('backfull', tr`Bakåtskruv`, 1, ['back'], 0.54, [-1, 1, 0], 'none', 'hang'),
   // With the weapon
   def('grab3', tr`Vapengrepp 360`, 0, ['grab'], 0.44, [0, 1, 0], 'none', 'snap', 'grab'),
   def('toss', tr`Vapenkast`, 1, ['grab'], 0.58, [1, 0, 0], 'none', 'hang', 'toss'),
   def('grab7', tr`Vapengrepp 720`, 2, ['grab'], 0.62, [0, 2, 0], 'disc', 'snap', 'grab'),
-  def('tossrodeo', tr`Rodeo med vapenkast`, 3, ['grab'], 0.8, [-1.5, 1.5, 0.5], 'star', 'hang', 'toss'),
+  def('tossrodeo', tr`Rodeo med vapenkast`, 3, ['grab'], 0.9, [-1.5, 0.5, 0.5], 'star', 'hang', 'toss'),
+  def('juggler', tr`Dubbelkast`, 3, ['grab'], 0.95, [1, 0, 0], 'none', 'steady', 'juggle'),
   def('whirl3', tr`Kulsnurr 360`, 0, ['whirl'], 0.52, [1, 0, 0], 'none', 'steady', 'whirl'),
   def('whirl7', tr`Kulstorm 720`, 2, ['whirl'], 0.74, [2, 0, 0], 'star', 'steady', 'whirl'),
 ];
@@ -154,9 +166,9 @@ export const TRICKS: readonly TrickDef[] = [
 /** The steps of every line, from the first press in the air to the last. */
 export const LINES: Record<TrickLine, readonly string[]> = {
   spin: ['shifty', 'flat3', 'cork5', 'flat7', 'cork9', 'flat10'],
-  front: ['front', 'screw', 'mctwist', 'seven', 'mctwist2'],
+  front: ['front', 'triple', 'screw', 'seven', 'mctwist', 'mctwist2'],
   back: ['back', 'backfull', 'rodeo', 'rodeo2'],
-  grab: ['grab3', 'toss', 'grab7', 'tossrodeo'],
+  grab: ['grab3', 'toss', 'grab7', 'tossrodeo', 'juggler'],
 };
 const BY_ID = new Map(TRICKS.map((t) => [t.id, t]));
 
@@ -168,6 +180,8 @@ export const FLOW_TIERS = [0, 26, 56, 84] as const;
 const POINTS = [40, 90, 170, 280] as const;
 const GAIN = [8, 9, 10, 11] as const;
 const REMEMBER = 4;
+/** Seconds on the floor before the line is over. */
+export const LINE_KEEP = 1.1;
 
 export interface TrickResult {
   trick: TrickDef;
@@ -229,6 +243,9 @@ export class TrickDirector {
   room = Infinity;
   /** The tempo is set and stays, because shots are timed to it. */
   locked = false;
+  /** Clean landings in a row without standing still, and the seconds left to go on. Walls, ropes and ceilings keep it alive. */
+  line = 0;
+  lineLeft = 0;
 
   private rushing = false;
   private grounded = 0;
@@ -253,6 +270,7 @@ export class TrickDirector {
     this.recent.length = 0;
     this.seen.clear();
     this.chosen = false;
+    this.line = this.lineLeft = 0;
     this.clearAir();
   }
 
@@ -381,6 +399,18 @@ export class TrickDirector {
     this.flow = Math.max(this.flow, Math.min(90, combo * 6));
   }
 
+  /** What the landing multiplies everything with: one for every move after the first, one for a big one, and one for every step of the line. */
+  multiplier(): number {
+    const { count, top } = this.air;
+    return Math.min(9, Math.max(1, count) + (top >= 3 ? 1 : 0) + this.line);
+  }
+
+  /** It was landed. The next one is worth more, for whoever goes on at once. */
+  extend(): void {
+    this.line = Math.min(5, this.line + 1);
+    this.lineLeft = LINE_KEEP;
+  }
+
   /** Touching down ends a move quickly instead of cutting it off. False: the player's own move was far from done. */
   land(): boolean {
     if (this.current && !this.current.on.includes('roll')) this.rushing = true;
@@ -390,12 +420,14 @@ export class TrickDirector {
   /** The ground came too soon: what was in the air is lost, and half of the flow. */
   spoil(): void {
     this.flow *= 0.5;
+    this.line = this.lineLeft = 0;
     this.clearAir();
   }
 
   hurt(): void {
     this.endFlight();
     this.flow *= 0.35;
+    this.line = this.lineLeft = 0;
     this.clearAir();
     this.climb = 0;
     this.current = null;
@@ -406,6 +438,7 @@ export class TrickDirector {
   update(dt: number, onGround: boolean, air = Infinity): void {
     this.flight.catchTime = Math.max(0, this.flight.catchTime - dt);
     this.grounded = onGround ? this.grounded + dt : 0;
+    if (onGround && this.line > 0 && (this.lineLeft -= dt) <= 0) this.line = 0;
     // A touch in passing is forgiven.
     if (this.grounded > 0.12) this.climb = 0;
     const fade = onGround ? (this.grounded > 0.8 ? 15 : 0) : 3.5;
@@ -414,7 +447,7 @@ export class TrickDirector {
     if (!this.locked && !this.rushing && !onGround && air < Infinity) this.span += (this.paceFor(this.current, air) - this.span) * Math.min(1, dt * 9);
     this.progress += this.rushing ? (dt / this.current.time) * 4 : dt / this.span;
     if (this.progress >= 1) {
-      if (!onGround && !this.rushing && this.current.gun === 'toss') this.flight.catchTime = .65;
+      if (!onGround && !this.rushing && thrown(this.current.gun)) this.flight.catchTime = .65;
       this.current = null;
       this.progress = 0;
       this.rushing = false;
