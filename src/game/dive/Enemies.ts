@@ -20,7 +20,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { updateWreck } from '../boss/Defeat';
 import { updateFight } from '../boss/Fight';
 import { damagePlayer } from './Damage';
-import { addSurfaceDecal } from './Decals';
+import { bleed } from './Slime';
 import { enemyStays, prune } from './Lists';
 import { catchGripen, touchGripen } from './Gripen';
 import { headBounce, throwUp } from './HeadBounce';
@@ -298,9 +298,9 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 
         const sprayAng = Math.atan2(e.y - p.y, e.x - p.x);
         const { spill, spray, sparks } = MATTER[e.type];
-        fx.spawnParticles(e.x, e.y, timedFlip ? 18 : 10, spray, 290, 4.8, 540, !!spill, sprayAng, 1.8);
+        fx.spawnParticles(e.x, e.y, timedFlip ? 9 : 5, spray, 290, 4.8, 540, false, sprayAng, 1.8);
         if (sparks) fx.spawnParticles(e.x, e.y, timedFlip ? 9 : 5, sparks, 340, 3, 420, false, sprayAng, 2.2, true);
-        if (e.plat && spill) addSurfaceDecal(e.plat, e.x, spill);
+        bleed(e.x, e.y, sprayAng, 0.9, spill, timedFlip ? 0.6 : 0.35, e.vx * 0.2);
 
         if (stats.hasShockwave) {
           fx.spawnShockwave(e.x, e.y, '#f97316', 155);
@@ -461,7 +461,8 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   e.vy = -190;
   const { spill, spray, sparks, gibs } = MATTER[e.type];
   fx.spawnGibs(e.x, e.y, timedFlip ? 11 : 6, gibs[0], gibs[1]);
-  fx.spawnParticles(e.x, e.y, 20, spray, 310, 5.2, 580, !!spill);
+  bleed(e.x, e.y, -Math.PI / 2, 2.6, spill, timedFlip ? 1.25 : 0.95, e.vx * 0.25);
+  fx.spawnParticles(e.x, e.y, spill ? 7 : 20, spray, 310, 5.2, 580, false);
   if (sparks) fx.spawnParticles(e.x, e.y, 12, sparks, 380, 3.2, 460, false, null, Math.PI * 2, true);
   fx.spawnShockwave(e.x, e.y, sparks ?? spray, 62, 0.24);
   sim.freeze(0.028);

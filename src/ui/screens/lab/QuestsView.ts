@@ -8,7 +8,7 @@ import { nextFilm, scripts, requestFilm } from '../../../rpg/Nova';
 import { filmPortrait } from '../../Portraits';
 import { equipFrame, frameOf, portraitOptions, profile, day, goals, swapGoal, shiftHint } from '../../../rpg/Profile';
 import { answer, canAnswer, chosen, letters } from '../../../rpg/Letters';
-import { lang, tr } from '../../../i18n';
+import { tr } from '../../../i18n';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
 import { buildingDef } from '../../../rpg/Settlement';
@@ -74,7 +74,7 @@ export class QuestsView extends LabView {
   }
 
   private listen(q: QuestDef, full: boolean): string {
-    if (lang !== 'en' || !q.reply || !letters[q.id]) return '';
+    if (!q.reply || !letters[q.id]) return '';
     const actor = PEOPLE[letters[q.id].who];
     return `<button type="button" class="btn quest__listen" style="--ink:${actor.color}" data-nav="play-${q.id}" data-act="play-letter" data-arg="${q.id}">
       ${icon('sound')} ${full ? tr`Lyssna på brevet` : tr`Läs upp`}

@@ -1,4 +1,5 @@
 import { sideTakes } from './SideTakes';
+import { sideTakesSv } from './SideTakesSv';
 import { lang, tr } from '../i18n';
 import { INTRO, STORY, type Line } from '../rpg/catalog/Story';
 import type { StorySave } from '../rpg/Story';
@@ -53,8 +54,7 @@ for (const scene of scenes) scene.lines.forEach((line, i) => takes.set(line, sce
 
 // Chats, wake lines and radio exchanges are composed at runtime, so identity alone won't match.
 export function sideRecording([who, text]: Line) {
-  if (lang !== 'en') return null;
-  const take = sideTakes.find(t => t[0] === who && t[1] === text);
+  const take = (lang === 'en' ? sideTakes : sideTakesSv).find(t => t[0] === who && t[1] === text);
   if (!take) return null;
   const [, , id, seconds, marks] = take;
   return { name: `talk${id}` as const, seconds, marks };

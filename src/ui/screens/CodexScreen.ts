@@ -24,7 +24,7 @@ import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
 import { ZONES } from '../../core/Constants';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
-import { lang, tr, word } from '../../i18n';
+import { tr, word } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { tankBook, updateTankBook } from '../TankBook';
 import { cycleRank, profile, title, fullWeeks, portraitOptions, depthPrizes } from '../../rpg/Profile';
@@ -391,16 +391,16 @@ export class CodexScreen extends Screen {
     return `
       ${this.recordings()}
       ${heading(art('st_memory'), tr`${found} av ${MEMORIES.length} minnen`, tr`Jaga Gripen i schaktet. Tre träffar, så släpper den ett.`)}
-      ${lang === 'en' ? `<button type="button" class="btn memory__play" data-act="memory" data-nav="memory-radio" data-arg="radio">
+      <button type="button" class="btn memory__play" data-act="memory" data-nav="memory-radio" data-arg="radio">
         ${icon('sound')} ${tr`Spela radiologgen`} · ${memoryLines('radio').length}/${ZONES.length}
-      </button>` : ''}
-      ${lang === 'en' && found > 1 ? `<button type="button" class="btn memory__play" data-act="memory" data-nav="memory-all" data-arg="all">
+      </button>
+      ${found > 1 ? `<button type="button" class="btn memory__play" data-act="memory" data-nav="memory-all" data-arg="all">
         ${icon('play')} ${tr`Spela alla hittade minnen`}
       </button>` : ''}
       <div class="memories">${MEMORIES.map((m, i) => {
         const zone = ZONES.find((z) => z.id === m.zone)!;
         const got = hasMemory(m.id);
-        const entries = got && lang === 'en' ? memoryLines(m.id).length : 0;
+        const entries = got ? memoryLines(m.id).length : 0;
         return `<article class="memory plate${got ? '' : ' is-unseen'}" style="--accent:${zone.accent}" tabindex="-1" data-nav="m-${m.id}">
           ${art('st_memory')}<div><p class="memory__where"><b class="num">${i + 1}</b>${saveStore.data.bestDepth >= zone.min ? zone.name : tr`${num(zone.min)} m ner`}</p>
           <h4>${got ? m.title : tr`Inte hittat än`}</h4>${got ? `<p>${m.text}</p>` : ''}

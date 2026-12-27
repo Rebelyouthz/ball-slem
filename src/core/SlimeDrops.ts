@@ -3,6 +3,7 @@ import type { GelPalette } from '../rendering/vex/gel';
 import { drop, limb } from '../rendering/vex/ooze';
 import { TAU } from '../rendering/vex/shared';
 import type { Platform } from '../world/Entities';
+import { INKS } from '../world/Inks';
 
 /**
  * Loose slime: drops in the air, the threads between them, and strands that hold on to Vex until
@@ -36,8 +37,8 @@ export interface SlimeWorld<P extends Landing> {
   wallL: number;
   wallR: number;
   /** A drop landed. `speed` is how fast it fell. */
-  onFloor(plat: P, x: number, r: number, speed: number): void;
-  onWall(side: 'L' | 'R', y: number, r: number): void;
+  onFloor(plat: P, x: number, r: number, speed: number, ink: number): void;
+  onWall(side: 'L' | 'R', y: number, r: number, ink: number): void;
 }
 
 const STRANDS = 18;
@@ -55,6 +56,8 @@ export class SlimeDrops {
   readonly vy: Float32Array;
   readonly r: Float32Array;
   readonly life: Float32Array;
+  /** What it is made of, see `world/Inks.ts`. */
+  readonly ink: Uint8Array;
   /** Index of the drop this one still hangs together with, or -1. */
   private link: Int16Array;
   /** Tear length of a splash web. Zero for an ordinary thread. */
@@ -94,6 +97,7 @@ export class SlimeDrops {
     this.vy = new Float32Array(capacity);
     this.r = new Float32Array(capacity);
     this.life = new Float32Array(capacity);
+    this.ink = new Uint8Array(capacity);
     this.reach = new Uint8Array(capacity);
     this.link = new Int16Array(capacity).fill(-1);
     this.revision=new Uint32Array(capacity);
@@ -110,7 +114,7 @@ export class SlimeDrops {
   }
 
   /** Returns the index, so the next drop can hang on to this one. */
-  spawn(x: number, y: number, vx: number, vy: number, r: number, link = -1, life = 1.7): number {
+  spawn(x: number, y: number, vx: number, vy: number, r: number, link = -1, life = 1.7, ink = 0): number {
     const i = this.cursor;
     this.cursor = (i + 1) % this.capacity;
     this.x[i] = x;
@@ -120,6 +124,7 @@ export class SlimeDrops {
     this.r[i] = r;
     this.alive += Number(life>0) - Number(this.life[i]>0);
     this.life[i] = life;
+    this.ink[i] = ink;
     this.revision[i]++;
     this.reach[i] = 0;
     this.link[i] = link===i || link>=this.capacity || link<0 || this.life[link]<=0 ? -1 : link;
@@ -129,7 +134,7 @@ export class SlimeDrops {
 
   /** The tip and foot of a splash share the same collision and slot reuse rules as ordinary drops. */
   crest(foot: number, vx: number, vy: number, radius: number, reach: number): void {
-    const tip = this.spawn(this.x[foot], this.y[foot], vx, vy, radius, foot, CREST_LIFE);
+    const tip = this.spawn(this.x[foot], this.y[foot], vx, vy, radius, foot, CREST_LIFE, this.ink[foot]);
     this.reach[tip] = reach;
   }
 
@@ -247,12 +252,13 @@ export class SlimeDrops {
       this.alive--;
       life[i]=0;
       if(!hit) {
-        world.onWall(left?'L':'R',impactY,radius);
+        const ink=this.ink[i];
+        world.onWall(left?'L':'R',impactY,radius,ink);
         if(radius>3.1 && Math.abs(speedX)>255) {
           const dir=left?1:-1;
           const kick=Math.min(175,Math.abs(speedX)*.27);
-          const tip=this.spawn(edge+dir*2,impactY,dir*kick,speedY*.22-120,radius*.48,-1,.86);
-          this.spawn(edge+dir,impactY+3,dir*kick*.62,speedY*.24-68,radius*.32,tip,.72);
+          const tip=this.spawn(edge+dir*2,impactY,dir*kick,speedY*.22-120,radius*.48,-1,.86,ink);
+          this.spawn(edge+dir,impactY+3,dir*kick*.62,speedY*.24-68,radius*.32,tip,.72,ink);
         }
         continue;
       }
@@ -263,14 +269,15 @@ export class SlimeDrops {
       const uy = spin * (px - hit.x - hit.w / 2);
       const normal = (speedY - uy) * cs - (speedX - ux) * sn;
       const tangent = (speedX - ux) * cs + (speedY - uy) * sn;
-      world.onFloor(hit,px,radius,normal);
+      const ink=this.ink[i];
+      world.onFloor(hit,px,radius,normal,ink);
       if (radius>SPLASHES && normal>230) {
         const n=2+Number(radius>3.6);
         for(let c=0;c<n;c++) {
           const side=c===0?-1:c===1?1:Math.random()-.5;
           const along=tangent*.3+side*(40+Math.random()*70);
           const lift=55+Math.min(70,normal*.11)+Math.random()*60;
-          this.spawn(px+sn,py-cs,ux+along*cs+lift*sn,uy+along*sn-lift*cs,radius*.38,-1,.8);
+          this.spawn(px+sn,py-cs,ux+along*cs+lift*sn,uy+along*sn-lift*cs,radius*.38,-1,.8,ink);
         }
       }
     }
@@ -338,11 +345,21 @@ export class SlimeDrops {
     return this.alive > 0 || this.sOn.includes(1);
   }
 
-  /** Adds every drop, thread and strand to the current path, each `e` wider than it is. `back`: seconds before the latest step that the picture shows. */
-  shapes(ctx: CanvasRenderingContext2D, e: number, back: number, bodyX: number, bodyY: number, jelly: JellyBody | null): void {
+  /** One bit for every ink that is in the air. */
+  get inks(): number {
+    let bits = 0;
+    if (this.alive) for (let i = 0; i < this.capacity; i++) if (this.life[i] > 0) bits |= 1 << this.ink[i];
+    return bits;
+  }
+
+  /**
+   * Adds every drop, thread and strand to the current path, each `e` wider than it is. `back`: seconds before the
+   * latest step that the picture shows. `ink`: only what is made of that. The strands on Vex are his own.
+   */
+  shapes(ctx: CanvasRenderingContext2D, e: number, back: number, bodyX: number, bodyY: number, jelly: JellyBody | null, ink = -1): void {
     const { x, y, vx, vy, r, life, link, capacity } = this;
     for (let i = 0; i < capacity; i++) {
-      if (life[i] <= 0) continue;
+      if (life[i] <= 0 || (ink >= 0 && this.ink[i] !== ink)) continue;
       const px = x[i] - vx[i] * back;
       const py = y[i] - vy[i] * back;
       const size = r[i] * Math.min(1, life[i] * 5);
@@ -367,7 +384,7 @@ export class SlimeDrops {
       const thin = 1 - far / (5 + (r[i] + r[o]) * 3);
       limb(ctx, px, py, size * 0.9 + e, ox, oy, r[o] * 0.9 + e, 0.4 + Math.min(size, r[o]) * Math.max(0, thin) * 1.1 + e);
     }
-    if (jelly) for (let i = 0; i < STRANDS; i++) if (this.sOn[i]) this.drawStrand(ctx, i, e, bodyX, bodyY, jelly);
+    if (jelly && ink <= 0) for (let i = 0; i < STRANDS; i++) if (this.sOn[i]) this.drawStrand(ctx, i, e, bodyX, bodyY, jelly);
   }
 
   /** Painted straight on to the scene, for screens without a graphics card. */
@@ -378,7 +395,15 @@ export class SlimeDrops {
     for (let pass = 0; pass < 2; pass++) {
       ctx.fillStyle = pass === 0 ? gel.outline : gel.hi;
       ctx.beginPath();
-      this.shapes(ctx, pass === 0 ? DARK : 0, back, bodyX, bodyY, jelly);
+      this.shapes(ctx, pass === 0 ? DARK : 0, back, bodyX, bodyY, jelly, 0);
+      ctx.fill();
+    }
+    const bits = this.inks;
+    for (let ink = 1; ink < INKS.length; ink++) {
+      if (!(bits & (1 << ink))) continue;
+      ctx.fillStyle = INKS[ink];
+      ctx.beginPath();
+      this.shapes(ctx, 0, back, bodyX, bodyY, null, ink);
       ctx.fill();
     }
     if (jelly) this.sheen(ctx, gel, bodyX, bodyY, jelly);
@@ -386,7 +411,7 @@ export class SlimeDrops {
     ctx.fillStyle = gel.mid;
     ctx.beginPath();
     for (let i = 0; i < capacity; i++) {
-      if (life[i] <= 0.12 || r[i] < 2) continue;
+      if (life[i] <= 0.12 || r[i] < 2 || this.ink[i]) continue;
       const s = r[i];
       const px = x[i] - vx[i] * back + s * 0.26;
       const py = y[i] - vy[i] * back + s * 0.3;
@@ -472,4 +497,4 @@ export class SlimeDrops {
 }
 
 /** Everything that drips in the shaft. */
-export const slime = new SlimeDrops(420);
+export const slime = new SlimeDrops(620);

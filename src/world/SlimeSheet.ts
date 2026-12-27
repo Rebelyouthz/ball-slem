@@ -12,7 +12,7 @@ const THICKEST = 12;
 const FINGER = 0.6;
 
 /** A drop leaves the sheet: distance from the left end, distance below the top edge, radius. */
-export type Drip = (rx: number, down: number, r: number, drift: number) => void;
+export type Drip = (rx: number, down: number, r: number, drift: number, ink: number) => void;
 
 export class SlimeSheet {
   /** Cells in use. */
@@ -22,6 +22,10 @@ export class SlimeSheet {
   /** How far the finger of each cell has run down the front. */
   readonly run = new Float32Array(MOST_CELLS);
   readonly grain = new Float32Array(MOST_CELLS);
+  /** What each cell is made of. Mixed liquids keep the colour there is most of. */
+  readonly ink = new Uint8Array(MOST_CELLS);
+  /** Something else than gel lies here. */
+  tinted = false;
   /** What hangs over each end: amount and length. */
   readonly endAmount = new Float32Array(2);
   readonly endRun = new Float32Array(2);
@@ -54,6 +58,8 @@ export class SlimeSheet {
     this.run.fill(0);
     this.endAmount.fill(0);
     this.endRun.fill(0);
+    this.ink.fill(0);
+    this.tinted = false;
     // Fingers stand at uneven distances and never side by side, where they would only look like one wide one.
     let next = 1 + Math.floor(this.random() * 2);
     for (let i = 0; i < this.n; i++) {
@@ -73,7 +79,7 @@ export class SlimeSheet {
   }
 
   /** `amount` is an area in square pixels, laid out as a soft heap `spread` px to each side. */
-  pour(rx: number, amount: number, spread: number): void {
+  pour(rx: number, amount: number, spread: number, ink = 0): void {
     if (this.n === 0 || amount <= 0) return;
     const at = (Math.max(0, Math.min(this.width, rx)) / this.width) * this.n - 0.5;
     const reach = Math.max(0.6, spread / CELL);
@@ -82,7 +88,10 @@ export class SlimeSheet {
     let sum = 0;
     for (let i = from; i <= to; i++) sum += share(i - at, reach);
     if (sum <= 0) return;
+    if (ink) this.tinted = true;
     for (let i = from; i <= to; i++) {
+      const more = ((amount / CELL) * share(i - at, reach)) / sum;
+      if (more > this.height[i] * 0.55) this.ink[i] = ink;
       this.height[i] = Math.min(THICKEST, this.height[i] + (((amount / CELL) * share(i - at, reach)) / sum) * (1 - (0.75 * this.height[i]) / THICKEST));
     }
     // Whatever lands past the last stone hangs over the end at once.
@@ -125,6 +134,11 @@ export class SlimeSheet {
       const flow = Math.max(-most, Math.min(most, slope * loose * loose * 15 * dt)) / CELL;
       h[i] -= flow;
       h[i + 1] += flow;
+      if (this.tinted) {
+        // A thin film takes the colour of what runs over it.
+        const to = slope > 0 ? i + 1 : i;
+        if (h[to] < h[from] * 0.62) this.ink[to] = this.ink[from];
+      }
     }
 
     for (let i = 0; i < n; i++) {
@@ -138,7 +152,7 @@ export class SlimeSheet {
         h[i] -= grow * 0.09;
       }
       if (run[i] > 12 + grain[i] * 11 && h[i] > 2.4) {
-        drip(this.tipX(i), run[i] + 3, 2.2 + grain[i] * 1.3, this.swing * run[i]);
+        drip(this.tipX(i), run[i] + 3, 2.2 + grain[i] * 1.3, this.swing * run[i], this.ink[i]);
         run[i] -= 7;
         h[i] -= 1.1;
       }
@@ -155,7 +169,7 @@ export class SlimeSheet {
       const full = Math.min(34, this.endAmount[e] * 0.3);
       if (full > this.endRun[e]) this.endRun[e] += (full - this.endRun[e]) * 1.5 * dt;
       if (this.endRun[e] > 21 && this.endAmount[e] > 82) {
-        drip(this.edgeX(e), this.endRun[e] + 2, 3.3, this.swing * this.endRun[e]);
+        drip(this.edgeX(e), this.endRun[e] + 2, 3.3, this.swing * this.endRun[e], this.ink[i]);
         this.endAmount[e] -= 38;
         this.endRun[e] -= 9;
       }

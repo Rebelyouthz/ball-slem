@@ -22,7 +22,7 @@ it('keeps recordings in step with the English subtitles and both language packs'
   for (const lang of ['en', 'sv'] as const) {
     const dir = `public/audio/lines/${lang}`;
     const {lines} = JSON.parse(readFileSync(dir+'/credits.json','utf8'));
-    const count = lang === 'en' ? script.length : 21;
+    const count = script.length;
     for (const name of [...Object.keys(feedback), 'up', 'down', ...script.slice(0, count).map((_, i) => 'talk'+i)]) {
       expect(readFileSync(`${dir}/${name}.mp3`).length).toBeGreaterThan(800);
       expect(lines[name].seconds).toBeGreaterThan(0.15);

@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { recording } from '../src/audio/StoryVoices';
 import { sideTakes } from '../src/audio/SideTakes';
+import { sideTakesSv } from '../src/audio/SideTakesSv';
+import { EN } from '../src/i18n/en';
 import { ASIDES } from '../src/rpg/catalog/Memories';
 import { CHATS, NOT_YET, WAKE, type Line } from '../src/rpg/catalog/Story';
 
@@ -50,4 +52,20 @@ it('voices each letter, its conversation, question and both possible endings', (
     }
     for (const line of q.reply!) expect(recording(line), line[1]).toBeTruthy();
   }
+});
+
+it('says every one of those lines in Swedish as well, by the same person and with the same number', () => {
+  const root = 'public/audio/lines/sv/';
+  const { lines } = JSON.parse(readFileSync(root + 'credits.json', 'utf8'));
+  const english = EN as Record<string, string>;
+  expect(sideTakesSv.map(t => t[2])).toEqual(sideTakes.map(t => t[2]));
+  sideTakesSv.forEach(([who, text, id, seconds, marks], i) => {
+    expect(who).toBe(sideTakes[i][0]);
+    // The one with a number in it is put together where it is shown.
+    if (!text.includes('240')) expect(english[text], text).toBe(sideTakes[i][1]);
+    expect(lines['talk' + id]).toMatchObject({ speaker: who, seconds });
+    expect(readFileSync(`${root}talk${id}.mp3`).length).toBeGreaterThan(800);
+    expect(marks).toHaveLength(text.split(/\s+/).length);
+    expect(marks.every((t, k) => t < 1000 && (!k || t >= marks[k - 1]))).toBe(true);
+  });
 });

@@ -238,6 +238,8 @@ export class WebGLPostFX {
   private shadowSource: CanvasSource | null = null;
   private gooSource: CanvasSource | null = null;
   private goo: GooPass | null = null;
+  /** Whether anything in the liquid of this frame has a colour of its own. */
+  inked = false;
   private gelShown = '';
   private uniforms: UniformGroup | null = null;
   private lightPosData = new Float32Array(MAX_GPU_LIGHTS * 4);
@@ -300,6 +302,7 @@ export class WebGLPostFX {
           uStage: { value: new Float32Array([W, H]), type: 'vec2<f32>' },
           uWave: { value: new Float32Array([0.5, 0.5, 0]), type: 'vec3<f32>' },
           uPlayerMask: { value: new Float32Array([0.5, 0.5, 0.032]), type: 'vec3<f32>' },
+          uInked: { value: 0, type: 'f32' },
           uGelHi: { value: new Float32Array(3), type: 'vec3<f32>' },
           uGelMid: { value: new Float32Array(3), type: 'vec3<f32>' },
           uGelDeep: { value: new Float32Array(3), type: 'vec3<f32>' },
@@ -345,6 +348,8 @@ export class WebGLPostFX {
         uShadowTexSampler: shadow.style,
         uGoo: this.goo.output.source,
         uGooSampler: this.goo.output.source.style,
+        uInk: this.goo.ink.source,
+        uInkSampler: this.goo.ink.source.style,
       },
     });
     this.quad = new Mesh({ geometry: quadGeometry, shader });
@@ -412,6 +417,7 @@ export class WebGLPostFX {
     u.uChroma = chroma;
     u.uGlitch = glitch;
     u.uBiome = biomeIdx;
+    u.uInked = this.inked ? 1.0 : 0.0;
     u.uFever = feverActive ? 1.0 : 0.0;
     u.uChrono = chronoActive ? 1.0 : 0.0;
 
@@ -443,7 +449,7 @@ export class WebGLPostFX {
 
     this.uniforms.update();
     if (this.bloom > 0.01) this.chain?.render(this.renderer);
-    this.goo?.render(this.renderer);
+    this.goo?.render(this.renderer, this.inked);
     this.renderer.render({ container: this.quad });
   }
 }

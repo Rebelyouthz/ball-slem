@@ -1994,7 +1994,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Guldet du hittar kan jag göra till muskler. Kom in i genlabbet.': 'I can turn the gold you find into muscle. Come into the gene lab.',
   'En dörr i väggen med en gyllene skylt är alltid värd en omväg.': 'A door in the wall with a golden sign is always worth the detour.',
   'Sträck dig upp strax före marken och slå ner i samma stund som du tar emot. Annars blir du en fläck.': "Reach up just before the ground and slam down the moment you hit it. Otherwise you'll be a stain.",
-  'Jag sparar alltid en klick av dig. Den bor i ett sylttburk. Säg inget till Skarv.': "I always save a dollop of you. It lives in a jam jar. Don't tell Splice.",
+  'Jag sparar alltid en klick av dig. Den bor i en syltburk. Säg inget till Skarv.': "I always save a dollop of you. It lives in a jam jar. Don't tell Splice.",
   'Jag räknade fel på dig. Du skulle bli ett vapen. Du blev en granne.': 'I was wrong about you. You were going to be a weapon. You became a neighbor.',
   'Två av er. Jag borde ha letat bättre.': 'Two of you. I should have looked harder.',
   'Under kartan, Vex. Ingen har någonsin varit där. Packa lätt.': 'Under the map, Vex. No one has ever been there. Pack light.',

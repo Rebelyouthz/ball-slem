@@ -322,6 +322,7 @@ export class WorldRenderer {
     this.tunnel.blink(ctx, sim, rx, ry, this.gel);
 
     this.rig.update(sim, wx, wy, lag);
+    this.postFx.inked = this.goo.inked;
     if (this.postFx.enabled) {
       this.postFx.air = sim.home ? HOME_AIR : 1;
       this.postFx.present(

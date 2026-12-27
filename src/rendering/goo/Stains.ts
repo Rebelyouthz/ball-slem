@@ -1,3 +1,4 @@
+import { inkOf } from '../../world/Inks';
 import { tipOut, tipDown, tipRadius, type WallSpot } from '../../world/WallFilm';
 export type { WallSpot } from '../../world/WallFilm';
 import type { DecalSpot } from '../../world/Entities';
@@ -278,7 +279,7 @@ function shine(path: Path2D, sheet: SlimeSheet): void {
 /** `except`: a colour the liquid layer already shows. */
 export function drawSmears(ctx: CanvasRenderingContext2D, spots: readonly WallSpot[], left: number, right: number, except = ''): void {
   for (const s of spots) {
-    if (s.color === except) continue;
+    if ((except && (s.color === except || inkOf(s.color) !== undefined))) continue;
     const g = goo(s.color);
     const dir = s.side === 'L' ? 1 : -1;
     const edge = dir === 1 ? left + 3 : right - 3;

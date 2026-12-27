@@ -5,7 +5,25 @@ import type { SlimeSheet } from '../../world/SlimeSheet';
 import { drop, limb } from '../vex/ooze';
 import { GOO_SCALE } from './GooPass';
 import { tipOut, tipDown, tipRadius, type WallSpot } from '../../world/WallFilm';
+import { INKS, inkOf } from '../../world/Inks';
 import { sheetPath } from './Stains';
+
+/** Every cell in its own colour, and soft where two liquids meet. Made anew only when something has moved. */
+const tints = new WeakMap<SlimeSheet, { key: string; fill: CanvasGradient }>();
+function tint(ctx: CanvasRenderingContext2D, sheet: SlimeSheet): CanvasGradient {
+  const { n, ink, width } = sheet;
+  let key = `${width}`;
+  for (let i = 0; i < n; i++) if (!i || ink[i] !== ink[i - 1]) key += `,${i}:${ink[i]}`;
+  const have = tints.get(sheet);
+  if (have?.key === key) return have.fill;
+  const fill = ctx.createLinearGradient(0, 0, width, 0);
+  for (let i = 0; i < n; i++) {
+    if (i && i < n - 1 && ink[i] === ink[i - 1] && ink[i] === ink[i + 1]) continue;
+    fill.addColorStop((i + 0.5) / n, INKS[ink[i]]);
+  }
+  tints.set(sheet, { key, fill });
+  return fill;
+}
 
 /** The blur eats a little of every edge, so shapes are drawn this much bigger. */
 const GROW = 1.7;
@@ -30,6 +48,8 @@ export interface Footing {
 export class GooField {
   readonly canvas = document.createElement('canvas');
   readonly ctx: CanvasRenderingContext2D;
+  /** Something in this frame has another colour than Vex, so the colours have to be read as well. */
+  inked = false;
 
   constructor() {
     this.resize();
@@ -44,6 +64,7 @@ export class GooField {
   /** Starts a frame seen from the same place as the scene, which is drawn at `resolution`. */
   begin(scene: DOMMatrix, resolution: number): void {
     const { ctx } = this;
+    this.inked = false;
     const k = GOO_SCALE / resolution;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -54,6 +75,10 @@ export class GooField {
   /** `x` and `y` are the top left corner of what it lies on, `angle` how much that leans around its middle. */
   sheet(sheet: SlimeSheet, x: number, y: number, h = 0, angle = 0): void {
     const { ctx } = this;
+    if (sheet.tinted) {
+      ctx.fillStyle = tint(ctx, sheet);
+      this.inked = true;
+    }
     if (angle) {
       ctx.save();
       ctx.translate(x + sheet.width / 2, y + h / 2);
@@ -61,18 +86,27 @@ export class GooField {
       ctx.translate(-sheet.width / 2, -h / 2);
       ctx.fill(sheetPath(sheet));
       ctx.restore();
+      ctx.fillStyle = '#fff';
       return;
     }
     ctx.translate(x, y);
     ctx.fill(sheetPath(sheet));
     ctx.translate(-x, -y);
+    ctx.fillStyle = '#fff';
   }
 
   drops(slime: SlimeDrops, back: number, bodyX: number, bodyY: number, jelly: JellyBody): void {
     if (!slime.any) return;
-    this.ctx.beginPath();
-    slime.shapes(this.ctx, GROW, back, bodyX, bodyY, jelly);
-    this.ctx.fill();
+    const { ctx } = this;
+    const bits = slime.inks | 1;
+    for (let ink = INKS.length - 1; ink >= 0; ink--) {
+      if (!(bits & (1 << ink))) continue;
+      if (ink) this.inked = true;
+      ctx.fillStyle = INKS[ink];
+      ctx.beginPath();
+      slime.shapes(ctx, GROW, back, bodyX, bodyY, jelly, ink);
+      ctx.fill();
+    }
   }
 
   /** Vex does not stand on the floor as much as in it: the gel spreads out below and drags behind. */
@@ -116,7 +150,20 @@ export class GooField {
   }
 
   /** Slime on the two walls, running down. */
-  walls(spots: readonly WallSpot[], left: number, right: number, color: string): void {
+  walls(spots: readonly WallSpot[], left: number, right: number, own: string): void {
+    this.wallsOf(spots, left, right, own);
+    let bits = 0;
+    for (const s of spots) if (s.color !== own) bits |= 1 << (inkOf(s.color) ?? 0);
+    for (let ink = 1; ink < INKS.length; ink++) {
+      if (!(bits & (1 << ink))) continue;
+      this.inked = true;
+      this.ctx.fillStyle = INKS[ink];
+      this.wallsOf(spots, left, right, INKS[ink]);
+    }
+    this.ctx.fillStyle = '#fff';
+  }
+
+  private wallsOf(spots: readonly WallSpot[], left: number, right: number, color: string): void {
     const { ctx } = this;
     ctx.beginPath();
     for (const s of spots) {

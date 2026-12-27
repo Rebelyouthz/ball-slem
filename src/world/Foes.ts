@@ -15,7 +15,7 @@ export const CASE_CLOSE = .4;
 
 export const BLOOD = '#c8162a';
 export const SLIME = '#2ef79f';
-const OIL = '#26313b';
+const OIL = '#17212c';
 const ACID = '#84cc16';
 
 export const MATTER: Record<EnemyType, Matter> = {

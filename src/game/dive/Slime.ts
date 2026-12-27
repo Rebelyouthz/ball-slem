@@ -6,6 +6,7 @@ import { softSlime } from '../../physics/SoftBodySlime';
 import { vexGel } from '../../rpg/Looks';
 import type { Platform } from '../../world/Entities';
 import { SLIME } from '../../world/Foes';
+import { GEL, INKS, inkOf } from '../../world/Inks';
 import { drainWall, type WallDrip } from '../../world/WallFilm';
 import { borrowSheet, returnSheet } from '../../world/SlimeSheet';
 import type { GameSimulation } from '../GameSimulation';
@@ -24,15 +25,31 @@ export const gelColor = () => vexGel().hi;
 
 type Wettable = Pick<Platform, 'x' | 'w' | 'sheet'>;
 
-function pour(plat: Wettable, wx: number, amount: number, width: number): void {
+function pour(plat: Wettable, wx: number, amount: number, width: number, ink = GEL): void {
   plat.sheet ??= borrowSheet(plat.w);
-  plat.sheet.pour(sheetOffset(plat,wx),amount,width);
+  plat.sheet.pour(sheetOffset(plat,wx),amount,width,ink);
 }
 
-/** Particles that stick: slime flows, everything else leaves a stain. */
+/** Particles that stick: liquids flow, everything else leaves a stain. */
 export function spill(plat: Pick<Platform, 'x' | 'w' | 'spots' | 'sheet'>, wx: number, color: string): void {
-  if (color === SLIME) pour(plat, wx, 9, 8);
-  else addSurfaceDecal(plat, wx, color);
+  const ink = color === SLIME ? GEL : inkOf(color);
+  if (ink === undefined) addSurfaceDecal(plat, wx, color);
+  else pour(plat, wx, 9, 8, ink);
+}
+
+/** Somebody else's insides: thrown in a fan, some of it in long threads, and it lands as a puddle. `force` 1 is a kill. */
+export function bleed(x: number, y: number, angle: number, fan: number, color: string | null, force: number, carryX = 0, carryY = 0): void {
+  const ink = inkOf(color);
+  if (ink === undefined) return;
+  const n = Math.round(4 + force * 15);
+  let head = -1;
+  for (let i = 0; i < n; i++) {
+    const tail = head >= 0 && random() < 0.55;
+    const a = angle + spread(fan) * (tail ? 0.3 : 1);
+    const v = (150 + random() * 330) * (0.55 + force * 0.5) * (tail ? 0.7 : 1);
+    const r = (1.3 + random() * random() * 4.2) * (0.72 + force * 0.4) * (tail ? 0.6 : 1);
+    head = slime.spawn(x + spread(5), y + spread(5), Math.cos(a) * v + carryX, Math.sin(a) * v - 60 * force + carryY, r, tail ? head : -1, 1.9, ink);
+  }
 }
 
 // ---------------------------------------------------------------- How much
@@ -386,15 +403,15 @@ const world: SlimeWorld<Platform> & { sim: GameSimulation | null } = {
   platforms: [],
   wallL: SHAFT_L,
   wallR: SHAFT_R,
-  onFloor(plat, x, r, speed) {
-    pour(plat, x, r * r * 1.15, r * 1.6 + 4);
+  onFloor(plat, x, r, speed, ink) {
+    pour(plat, x, r * r * (ink ? 1.5 : 1.15), r * 1.6 + 4, ink);
     if (r > 2.8 && speed > 320 && plop <= 0) {
       plop = 0.11;
       sfx.playSquish(1.7 + random() * 0.7, 0.018 + r * 0.006, x);
     }
   },
-  onWall(side, y, r) {
-    if (r > 1.7) addWallDecal(this.sim!, side, y, gelColor(), 4 + r * 5);
+  onWall(side, y, r, ink) {
+    if (r > 1.7) addWallDecal(this.sim!, side, y, ink ? INKS[ink] : gelColor(), 4 + r * 5);
   },
 };
 
@@ -423,7 +440,7 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
       for (let i = 0; i < sheet.n; i += 2) {
         if (sheet.height[i]<=.8) continue;
         const rx=((i+.5)/sheet.n)*sheet.width;
-        slime.spawn(sheetX(pl,rx),sheetY(pl,rx),spread(50)+vx*.48,-random()*70,1.4+sheet.height[i]*.4);
+        slime.spawn(sheetX(pl,rx),sheetY(pl,rx),spread(50)+vx*.48,-random()*70,1.4+sheet.height[i]*.4,-1,1.7,sheet.ink[i]);
       }
     }
     if (!platformStays(pl)) {
@@ -447,14 +464,20 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
   }
   if (sim.wallDecals.length) {
     const color = gelColor();
-    for (const w of sim.wallDecals) if (w.color === color) drainWall(w, dt, wallDrip);
+    for (const w of sim.wallDecals) {
+      const ink = w.color === color ? GEL : inkOf(w.color);
+      if (ink === undefined) continue;
+      wallInk = ink;
+      drainWall(w, dt, wallDrip);
+    }
   }
 }
 
+let wallInk = GEL;
 const wallDrip: WallDrip = (side, out, y, vx, vy, r) => {
   const edge = side === 'L' ? SHAFT_L : SHAFT_R, dir = side === 'L' ? 1 : -1;
-  const head = slime.spawn(edge + dir * out, y, dir * vx, vy, r);
-  slime.spawn(edge + dir * (out - 2), y - r, dir * vx * .5, vy * .65, r * .42, head);
+  const head = slime.spawn(edge + dir * out, y, dir * vx, vy, r, -1, 1.7, wallInk);
+  slime.spawn(edge + dir * (out - 2), y - r, dir * vx * .5, vy * .65, r * .42, head, 1.7, wallInk);
 };
 
 /** The hatch opens and what lay on it falls. */
@@ -469,11 +492,11 @@ function dropDeck(): void {
 
 let dripFrom: Platform | null = null;
 let dripVx = 0, dripSpin = 0;
-const drip = (rx: number, down: number, r: number, drift: number): void => {
+const drip = (rx: number, down: number, r: number, drift: number, ink: number): void => {
   const pl = dripFrom!;
   const x = sheetX(pl, rx, down), y = sheetY(pl, rx, down);
   slime.spawn(x, y, dripVx + drift * Math.cos(pl.angle) - dripSpin * (y - pl.y - pl.h / 2),
-    24 + drift * Math.sin(pl.angle) + dripSpin * (x - pl.x - pl.w / 2), r);
+    24 + drift * Math.sin(pl.angle) + dripSpin * (x - pl.x - pl.w / 2), r, -1, 1.7, ink);
 };
 
 export function resetSlime(): void {

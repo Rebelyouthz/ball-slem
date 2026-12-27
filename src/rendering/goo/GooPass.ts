@@ -24,9 +24,26 @@ void main() {
   finalColor = vec4(sum, 0.0, 1.0);
 }`;
 
+/** The colours smeared out as far as the outline reaches. Divided by the alpha they are clean again. */
+const smear = (dx: number, dy: number) => `#version 300 es
+in vec2 vTextureCoord;
+out vec4 finalColor;
+uniform sampler2D uTex;
+const vec2 px = vec2(${dx.toFixed(8)}, ${dy.toFixed(8)});
+void main() {
+  vec4 sum = vec4(0.0);
+  for (int i = -4; i <= 4; i++) {
+    float d = float(i);
+    sum += texture(uTex, vTextureCoord + px * d) * exp(-d * d / 7.0) * 0.2145;
+  }
+  finalColor = sum;
+}`;
+
 export class GooPass {
   readonly output: RenderTexture;
+  readonly ink: RenderTexture;
   private half: RenderTexture;
+  private inkHalf: RenderTexture;
   private meshes: Mesh<Geometry, Shader>[] = [];
 
   constructor(field: CanvasSource) {
@@ -35,8 +52,12 @@ export class GooPass {
     const make = () => RenderTexture.create({ width: w, height: h, resolution: 1, scaleMode: 'linear' });
     this.half = make();
     this.output = make();
+    this.inkHalf = make();
+    this.ink = make();
     this.add(blur(1 / w, 0, 'aa'), field);
     this.add(blur(0, 1 / h, 'rg'), this.half.source);
+    this.add(smear(1 / w, 0), field);
+    this.add(smear(0, 1 / h), this.inkHalf.source);
   }
 
   private add(fragment: string, from: TextureSource): void {
@@ -47,9 +68,12 @@ export class GooPass {
     this.meshes.push(new Mesh({ geometry: quadGeometry, shader }));
   }
 
-  render(renderer: WebGLRenderer): void {
+  render(renderer: WebGLRenderer, inked: boolean): void {
     renderer.render({ container: this.meshes[0], target: this.half });
     renderer.render({ container: this.meshes[1], target: this.output });
+    if (!inked) return;
+    renderer.render({ container: this.meshes[2], target: this.inkHalf });
+    renderer.render({ container: this.meshes[3], target: this.ink });
   }
 
   destroy(): void {
@@ -60,12 +84,16 @@ export class GooPass {
     this.meshes.length = 0;
     this.half.destroy(true);
     this.output.destroy(true);
+    this.inkHalf.destroy(true);
+    this.ink.destroy(true);
   }
 }
 
 /** Reads the blurred field and paints wet, thick, see-through gel over `albedo`. */
 export const GOO_UNIFORMS = `
 uniform sampler2D uGoo;
+uniform sampler2D uInk;
+uniform float uInked;
 uniform vec3 uGelHi;
 uniform vec3 uGelMid;
 uniform vec3 uGelDeep;
@@ -86,15 +114,27 @@ export const GOO_SHADE = `
     vec2 lean = -vec2(a.r * 0.35 + a.g * 1.5, b.r * 0.35 + b.g * 1.5);
     vec3 n = normalize(vec3(lean, 0.3));
     gelNormal = n;
+    // Vex's own gel is white in the field. Anything else brings its own colour.
+    vec3 hi = uGelHi, middle = uGelMid, deep = uGelDeep, line = uGelLine;
+    float dye = 0.0;
+    if (uInked > 0.5) {
+      vec4 raw = texture(uInk, uv);
+      vec3 ink = raw.rgb / max(raw.a, 0.02);
+      dye = 1.0 - smoothstep(0.5, 0.94, min(ink.r, min(ink.g, ink.b)));
+      hi = mix(hi, min(ink * 1.25 + 0.2, vec3(1.0)), dye);
+      middle = mix(middle, ink, dye);
+      deep = mix(deep, ink * 0.36, dye);
+      line = mix(line, ink * 0.13, dye);
+    }
     float thick = smoothstep(0.18, 0.8, field.g);
     vec3 under = texture(uTexture, clamp(uv - n.xy * (6.0 + thick * 7.0) / uStage, 0.001, 0.999)).rgb;
     float l = dot(n, normalize(vec3(-0.42, -0.68, 0.6)));
-    vec3 gel = mix(uGelDeep, uGelMid, smoothstep(-0.35, 0.3, l));
-    gel = mix(gel, uGelHi, smoothstep(0.42, 0.95, l) * 0.8);
+    vec3 gel = mix(deep, middle, smoothstep(-0.35, 0.3, l));
+    gel = mix(gel, hi, smoothstep(0.42, 0.95, l) * 0.8);
     // Light that went in from above comes out glowing at the lower edge.
-    gel += uGelHi * smoothstep(0.2, 0.9, n.y) * 0.42;
-    gel = mix(gel, under * (uGelHi * 1.6 + 0.15) + uGelMid * 0.2, 0.5 * (1.0 - thick * 0.7));
-    gel = mix(gel, uGelLine, (1.0 - smoothstep(0.34, 0.5, field.r)) * 0.86);
+    gel += hi * smoothstep(0.2, 0.9, n.y) * mix(0.42, 0.2, dye);
+    gel = mix(gel, under * (hi * 1.6 + 0.15) + middle * 0.2, mix(0.5, 0.24, dye) * (1.0 - thick * 0.7));
+    gel = mix(gel, line, (1.0 - smoothstep(0.34, 0.5, field.r)) * 0.86);
     albedo = mix(albedo, gel, wet);
     float shine = pow(max(dot(n, normalize(vec3(-0.34, -0.62, 0.7))), 0.0), 22.0);
     float spark = pow(max(dot(n, normalize(vec3(0.5, -0.3, 0.8))), 0.0), 60.0) * 0.35;
