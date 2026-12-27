@@ -31,6 +31,10 @@ export class HouseScreen extends DialogScreen {
     });
   }
 
+  get showing(): BuildingId {
+    return this.id;
+  }
+
   prepare(id: BuildingId): void {
     this.replay = null;
     this.id = id;

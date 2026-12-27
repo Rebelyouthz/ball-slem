@@ -244,6 +244,22 @@ const PARTS: readonly (readonly WorldPicture[])[] = [
   ['bx_0'], ['bx_1'], ['bx_2'], ['bx_3', 'bx_3_arm'], ['bx_4', 'bx_4_wing'], ['bx_5', 'bx_5_arm'],
 ];
 
+/** Alive and close up around the origin, for its big entrance. `how`: what it does with itself. */
+export function drawBossLive(ctx: Ctx, tier: number, time: number, how: { shake: number; loads: boolean; tilt: number; squash: number; arm: number }): boolean {
+  if (PARTS[tier].some((id) => !worldArt.image(id))) return false;
+  const b = {
+    tier, x: 0, y: 0, vx: 0, vy: 0, r: 56, phase: 1, actionState: how.loads ? 'telegraph' : 'idle', move: null, age: time, face: 1,
+    tilt: how.tilt, squash: how.squash, arm: how.arm, sunk: 0, hurtTimer: 0, dying: 0, aimX: sin(time * 0.9) * 60, aimY: 120,
+  } as unknown as BossEntity;
+  asPortrait(() => {
+    ctx.save();
+    ctx.translate((random() - 0.5) * how.shake, (random() - 0.5) * how.shake);
+    RIGS[tier](ctx, { b, t: time, stunned: false, loads: how.loads, rage: 0 }, 66);
+    ctx.restore();
+  });
+  return true;
+}
+
 /** Alone around the origin, standing still. False until all its parts have loaded. */
 export function drawBossPortrait(ctx: Ctx, tier: number): boolean {
   if (PARTS[tier].some((id) => !worldArt.image(id))) return false;

@@ -2883,4 +2883,10 @@ export const EN: Readonly<Record<string, string>> = {
   'Guldstjärnor': 'Golden stars',
   'Djupgrön, med samma ljus i sig som hon har.': 'Deep green, with the same light in it as she has.',
   'Längst ner, i Hjärtat': 'At the very bottom, in the Heart',
+  'Har inte fått borra på nio år. Det märks.': 'Hasn’t been allowed to drill for nine years. It shows.',
+  'Tål inte drag. Tål inte någon annan heller.': 'Can’t stand drafts. Can’t stand anyone else either.',
+  'Har soppa i magen. Den är från i tisdags.': 'Has soup in the belly. It’s from Tuesday.',
+  'Löser allt med hammare. Hade vänner förut.': 'Solves everything with a hammer. Used to have friends.',
+  'Sjunger falskt, men med full övertygelse.': 'Sings out of tune, but with total conviction.',
+  'Sjukanmälde sig en gång. Avslog det själv.': 'Called in sick once. Denied it personally.',
 };

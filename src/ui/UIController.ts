@@ -6,6 +6,8 @@ import { answer, canAnswer, letterLines, letters } from '../rpg/Letters';
 import { Hunt } from './screens/Hunt';
 import type { Sprint } from '../race/Online';
 import { sfx } from '../audio/AudioEngine';
+import { direct, type Stage } from '../audio/Director';
+import { BossCard } from './BossCard';
 import { bus, RewardShowcasePayload } from '../core/EventBus';
 import type { GameSimulation } from '../game/GameSimulation';
 import { H, W, ZONE_LORE } from '../core/Constants';
@@ -186,7 +188,12 @@ export class UIController implements UiHost {
         if (!this.isScreenOpen()) void sfx.speak(clip.name);
       } else sfx.playVoiceComms(p.tone ?? 'kaelen');
     });
-    bus.on('boss:spawn', (p) => this.hud.showBoss(p, this.sim.activeBoss?.tier ?? 0));
+    bus.on('boss:spawn', (p) => {
+      const tier = this.sim.activeBoss?.tier ?? 0;
+      this.bossCard.onDone = () => this.hud.showBoss(p, tier);
+      this.bossCard.show(tier, p.name);
+      this.syncRunMode();
+    });
     bus.on('boss:update', (p) => this.hud.updateBoss(p));
     bus.on('boss:defeated', () => this.hud.hideBoss());
     bus.on('combat:milestone', (p) => this.hud.milestone(p.color));
@@ -235,13 +242,16 @@ export class UIController implements UiHost {
   }
 
   // ---------------------------------------------------------------- One screen at a time
+  private readonly bossCard = new BossCard();
+  private readonly stage: Stage = { title: true, house: null, covered: false, report: false };
+
   isScreenOpen(): boolean {
-    return this.current !== null || this.ceremony.isOpen;
+    return this.current !== null || this.ceremony.isOpen || this.bossCard.open;
   }
 
   /** The game is completely hidden, so neither simulating nor drawing it does any good. */
   get coversGame(): boolean {
-    return !!this.current?.opaque;
+    return !!this.current?.opaque || this.bossCard.covers;
   }
 
   private open(screen: Screen): void {
@@ -829,10 +839,16 @@ export class UIController implements UiHost {
 
   update(rawDt: number): void {
     this.syncRunMode();
+    const { stage } = this;
+    stage.title = this.sim.mode === 'title';
+    stage.house = this.current === this.house ? this.house.showing : this.current === this.lab && this.sim.home ? 'clinic' : null;
+    stage.covered = this.isScreenOpen();
+    stage.report = this.current === this.report;
+    direct(this.sim, stage, rawDt);
     if (this.isScreenOpen() || this.sim.mode !== 'playing') this.deed.hide();
     this.age += rawDt;
     this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
-    const blocking = this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
+    const blocking = this.bossCard.open || this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
     // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
     const root = document.documentElement;
     const inside = !!this.sim.side;
@@ -844,7 +860,9 @@ export class UIController implements UiHost {
     this.toasts.update(rawDt, blocking || spoken);
     if (!this.sim.race) coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
 
-    if (this.ceremony.isOpen) {
+    if (this.bossCard.open) {
+      this.bossCard.update(rawDt);
+    } else if (this.ceremony.isOpen) {
       this.ceremony.update(rawDt);
       if (input.consumePress('menuConfirm') || input.consumePress('menuBack') || input.consumePress('pause') || input.consumePress('jump')) {
         this.ceremony.press();

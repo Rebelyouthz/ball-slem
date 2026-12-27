@@ -7,6 +7,7 @@ import { W } from '../core/Constants';
 import type { Mood } from '../rendering/vex/Face';
 import type { EnemyType } from '../world/Entities';
 import { LOOPS } from './Bank.generated';
+import { TRACKS } from './Tracks.generated';
 import { SoundBank, groupOf, type Group, type SoundName, type Take } from './SoundBank';
 
 export const effects = ['button','jump','land','drip','wall','tear','coin','pistol','danger','dash','splash','ouch','flip','burst','death','saw','card','metal','glass','shotgun','rail','wood','radio','warn','chest','giggle','strain','lick','wow',
@@ -60,6 +61,12 @@ const INSIDE: Partial<Record<EnemyType, keyof typeof STUFF>> = {
   spider: 'metal', drone: 'metal', turret: 'metal', mech: 'metal', gripen: 'metal', prism: 'glass', mimic: 'glass', thorn: 'bone',
 };
 const BOSSES = ['borr', 'kryo', 'kolos', 'smed', 'seraf', 'eye'] as const;
+/** These three were here before the others and are one loop from end to end. */
+const FIRST_SONGS = { home: [130.2, 0, 0, 0], dive: [130.2, 0, 0, 0], boss: [130.2, 0, 0, 0] } as const;
+const SONGS: Readonly<Record<string, readonly number[]>> = { ...TRACKS, ...FIRST_SONGS };
+export type Song = keyof typeof TRACKS | keyof typeof FIRST_SONGS;
+/** Decoded music is big, so only the latest few are kept. */
+const SONGS_KEPT = 3;
 export type BossSound = 'roar' | 'attack' | 'hurt' | 'die';
 export type Ground = 'stone' | 'wood' | 'ice' | 'metal' | 'water' | 'soft';
 export type DeathSound = 'saw' | 'pancake' | 'spikes' | 'pop';
@@ -205,7 +212,7 @@ export class AudioEngine {
   private readonly bank = new SoundBank();
   private readonly drawn: Take = { buffer: null!, start: 0, length: 0 };
   private readonly takes = new Map<Sound,number>();
-  private track?: { name:string; player:AudioBufferSourceNode; fade:GainNode };
+  private track?: { name:Song; player:AudioBufferSourceNode; fade:GainNode; started:number; until:number };
   private active = 0;
   private lastVoice = -5;
 
@@ -239,7 +246,11 @@ export class AudioEngine {
     this.musicBus = this.ctx.createGain();
     this.musicBus.gain.value = 0.72;
     this.backing=this.ctx.createGain();
-    this.musicBus.connect(this.backing).connect(this.master);
+    this.tone=this.ctx.createBiquadFilter();
+    this.tone.type='lowpass';
+    this.tone.frequency.value=20000;
+    this.tone.Q.value=.4;
+    this.musicBus.connect(this.tone).connect(this.backing).connect(this.master);
 
     this.impactBus = this.ctx.createGain();
     this.impactBus.gain.value = 0.95;
@@ -308,7 +319,7 @@ export class AudioEngine {
     const core: Group[] = ['move', 'ui', 'gore', 'vex'];
     const queue: string[] = [];
     if (navigator.maxTouchPoints > 0) queue.push('keycaps');
-    queue.push('home', ...ALONE.flatMap(n => [n + '0', n + '1']), 'dive', 'boss');
+    queue.push(...ALONE.flatMap(n => [n + '0', n + '1']));
     const banks = async () => {
       for (const g of core) await this.bank.want(g);
       // An old copy of the page without the banks still has its old sounds.
@@ -328,30 +339,108 @@ export class AudioEngine {
     if (this.ctx && !this.muted) for (const g of groups) void this.bank.want(g);
   }
 
+  // ---------------------------------------------------------------- Music
+  private pool: readonly Song[] = [];
+  private rush = false;
+  private readonly songs = new Map<Song, AudioBuffer>();
+  private readonly tuning = new Set<Song>();
+  private quietUntil = 0;
+  private tone?: BiquadFilterNode;
+
+  /** What may be played here. The song goes on if it is one of them; else the next one takes over on the beat, or at once. */
+  setMusic(pool: readonly Song[], atOnce = false): void {
+    this.pool = pool;
+    this.rush = atOnce;
+  }
+
+  /** Music as from behind a closed door, 0 to 1. */
+  muffle(amount: number): void {
+    if (!this.tone || !this.ctx) return;
+    const hz = 20000 * (420 / 20000) ** Math.max(0, Math.min(1, amount));
+    if (Math.abs(this.tone.frequency.value - hz) > 40) this.tone.frequency.setTargetAtTime(hz, this.ctx.currentTime, .16);
+  }
+
+  /** The music stops dead and stays away for a while. */
+  hush(seconds: number): void {
+    if (!this.ctx) return;
+    this.quietUntil = this.ctx.currentTime + seconds;
+    this.fadeSong(this.ctx.currentTime, .05);
+  }
+
+  wantSong(name: Song): void {
+    if (!this.ctx || this.songs.has(name) || this.tuning.has(name) || this.musicVolume <= .01) return;
+    this.tuning.add(name);
+    const own = name in FIRST_SONGS ? name : 'music/' + name;
+    void fetch(`./audio/${own}.mp3`)
+      .then(async answer => {
+        if (!answer.ok) throw new Error(name);
+        const buffer = await new OfflineAudioContext(2, 1, navigator.maxTouchPoints > 0 ? 32000 : 44100).decodeAudioData(await answer.arrayBuffer());
+        for (const old of this.songs.keys()) {
+          if (this.songs.size < SONGS_KEPT) break;
+          if (old !== this.track?.name && !this.pool.includes(old)) this.songs.delete(old);
+        }
+        this.songs.set(name, buffer);
+        this.tuning.delete(name);
+      })
+      // Later, not at once: there may be no network.
+      .catch(() => void window.setTimeout(() => this.tuning.delete(name), 9000));
+  }
+
+  private fadeSong(at: number, soft: number): void {
+    const { track } = this;
+    if (!track) return;
+    track.fade.gain.cancelScheduledValues(at);
+    track.fade.gain.setTargetAtTime(0, at, soft);
+    track.player.stop(at + soft * 6);
+    this.track = undefined;
+  }
+
   private score(): void {
-    const ctx = this.ctx;
+    const { ctx, pool, track } = this;
     if (!ctx || !this.musicBus || ctx.state !== 'running') return;
-    const name = !this.isPlaying || document.hidden ? '' : this.hasBoss ? 'boss' : this.safeMode ? 'home' : 'dive';
-    if (this.track?.name === name) return;
-    const clip = this.clips.get(name);
-    if (name && !clip) return;
     const t = ctx.currentTime;
-    if (this.track) {
-      this.track.fade.gain.setTargetAtTime(0,t,.17);
-      this.track.player.stop(t+1);
-      this.track = undefined;
+    if (document.hidden || !pool.length || t < this.quietUntil) {
+      this.fadeSong(t, .17);
+      return;
     }
-    if (!clip) return;
+    const stays = track && pool.includes(track.name);
+    if (stays && (t < track.until || pool.length < 1)) return;
+    const name = pool[(pool.indexOf(track?.name ?? this.lastSong!) + 1) % pool.length];
+    const clip = this.songs.get(name);
+    if (!clip) {
+      this.wantSong(name);
+      // What belongs to another place does not go on for ever because the next one is slow.
+      if (track && !stays && this.rush) this.fadeSong(t, .1);
+      return;
+    }
+    const [bpm, first, from, to] = SONGS[name];
+    // The change comes on the first beat of the next bar of what is playing.
+    let at = t + .03;
+    if (track && !this.rush) {
+      const bar = 240 / SONGS[track.name][0];
+      const played = t + .06 - track.started;
+      at = track.started + Math.ceil(played / bar) * bar;
+    }
+    const near = track && Math.abs(SONGS[track.name][0] - bpm) < 1;
+    this.fadeSong(at, near ? .1 : this.rush ? .06 : .4);
     const player = ctx.createBufferSource();
     player.buffer = clip;
     player.loop = true;
+    if (to) {
+      player.loopStart = from;
+      player.loopEnd = Math.min(to, clip.duration);
+    }
     const fade = ctx.createGain();
     fade.gain.value = 0;
-    fade.gain.setTargetAtTime(.62,t,.23);
+    fade.gain.setTargetAtTime(.62, at, near || this.rush ? .06 : .3);
     player.connect(fade).connect(this.musicBus);
-    player.start();
-    this.track = {name, player, fade};
+    player.onended = () => { player.disconnect(); fade.disconnect(); };
+    player.start(at, first);
+    const round = to ? to - from : clip.duration;
+    this.track = { name, player, fade, started: at, until: at + (to ? to - first : 0) + round * Math.max(1, Math.round(70 / round)) };
+    this.lastSong = name;
   }
+  private lastSong?: Song;
 
   warmKeycaps(): void {
     if (this.ctx) void this.fetchClip('keycaps');

@@ -41,7 +41,7 @@ export function summonBoss(sim: GameSimulation, a: Arena): void {
     tier: a.tier, name, x: W / 2, y: -200, vx: 0, vy: 0, r: mind.r, hp, maxHp: hp, phase: 1,
     actionState: 'enter', move: null, lastMove: null, stateTimer: 0, age: 0, step: 0,
     aimX: W / 2, aimY: a.floor.y, face: sim.player.x >= W / 2 ? 1 : -1,
-    tilt: 0, squash: 0, arm: 0, sunk: 0, stagger: 0, row: 0, hurtTimer: 0, dying: 0,
+    tilt: 0, squash: 0, arm: 0, sunk: a.tier === 0 ? 1 : 0, stagger: 0, row: 0, hurtTimer: 0, dying: 0,
     beams: 0, laserAngle: 0, acidLevel: 0, trueCloneIdx: 1,
     clonePositions: [clone(), clone(), clone()], cryoWebs: [],
   };
