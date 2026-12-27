@@ -1,3 +1,6 @@
+import { saveStore } from '../../rpg/SaveStore';
+import { BUILDINGS } from '../../rpg/Settlement';
+import { LivingRoom } from '../LivingRoom';
 import { sfx } from '../../audio/AudioEngine';
 import { tr } from '../../i18n';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -43,6 +46,18 @@ export class LabScreen extends Screen {
   readonly opaque = true;
   private current: LabTab = 'story';
   private views: Record<LabTab, LabView>;
+  /** The house around whatever is being bought. */
+  private room = new LivingRoom({ blur: 1.1, dim: 0.62 });
+
+  private furnish(): void {
+    const house = BUILDINGS.find((b) => b.room === this.current)?.id;
+    const level = house ? saveStore.getBuildingLevel(house) : 0;
+    this.el.classList.toggle('has-room', level > 0);
+    this.host.doll.glass = level > 0;
+    if (!house || !level) return this.room.leave();
+    this.el.prepend(this.room.el);
+    this.room.enter(house, level);
+  }
 
   constructor(host: UiHost) {
     super(host, 'lab-screen');
@@ -120,6 +135,7 @@ export class LabScreen extends Screen {
       </header>
       <main class="lab-view" id="lab-view" role="tabpanel">${this.view.html()}</main>
       ${hints(['nav', tr`Välj`], ['confirm', tr`Köp eller använd`], ['tabNext', tr`Nästa rum`], ['back', tr`Ut i byn`])}`;
+    this.furnish();
     this.view.mounted(this.el.querySelector('#lab-view')!);
     this.el.querySelectorAll<HTMLElement>('[data-keep]').forEach((s) => {
       const at = kept.get(s.dataset.keep!);
@@ -155,9 +171,12 @@ export class LabScreen extends Screen {
 
   update(dt: number): void {
     this.view.update(dt);
+    this.room.step(dt);
   }
 
   leave(): void {
+    this.room.leave();
+    this.host.doll.glass = false;
     this.view.leave();
   }
 }

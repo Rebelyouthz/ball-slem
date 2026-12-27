@@ -47,6 +47,8 @@ export class Paperdoll {
   private w = 1;
   private h = 1;
   private dpr = 1;
+  /** There is a room behind it, so there is no need to paint one. */
+  glass = false;
   private backdrop = document.createElement('canvas');
   private backdropKey = '';
   private wall = new Image();
@@ -350,11 +352,12 @@ export class Paperdoll {
 
   // ---------------------------------------------------------------- Stage
   private drawBackdrop(): void {
-    const key = `${this.canvas.width}x${this.canvas.height}|${this.mode}|${this.wall.complete}`;
+    const key = `${this.canvas.width}x${this.canvas.height}|${this.mode}|${this.wall.complete}|${this.glass}`;
     if (key !== this.backdropKey) {
       this.backdropKey = key;
       this.paintBackdrop();
     }
+    this.ctx.clearRect(0, 0, this.w, this.h);
     this.ctx.drawImage(this.backdrop, 0, 0, this.w, this.h);
   }
 
@@ -365,9 +368,9 @@ export class Paperdoll {
     const g = c.getContext('2d')!;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const { w, h } = this;
-    g.fillStyle = '#070c10';
+    g.fillStyle = this.glass ? 'rgba(5,9,12,0.2)' : '#070c10';
     g.fillRect(0, 0, w, h);
-    if (this.wall.complete && this.wall.naturalWidth) {
+    if (!this.glass && this.wall.complete && this.wall.naturalWidth) {
       const k = Math.max(w / this.wall.naturalWidth, h / this.wall.naturalHeight);
       const iw = this.wall.naturalWidth * k;
       const ih = this.wall.naturalHeight * k;

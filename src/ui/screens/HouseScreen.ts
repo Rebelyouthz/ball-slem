@@ -14,6 +14,7 @@ import { art } from '../Art';
 import { hints, meter, num, offerButton, pips, wallet } from '../html';
 import { icon } from '../Icons';
 import { build, buildingOffer, layGold } from '../LabEconomy';
+import { LivingRoom } from '../LivingRoom';
 import type { UiHost } from '../Screen';
 import { DialogScreen } from './DialogScreen';
 
@@ -21,6 +22,11 @@ import { DialogScreen } from './DialogScreen';
 export class HouseScreen extends DialogScreen {
   private id: BuildingId = 'genelab';
   private trouble = '';
+  private room = new LivingRoom();
+  /** A level that has been paid for and is being put in place. */
+  private growing = false;
+  /** The village outside still has to hear about it. */
+  private owed: number | null = null;
   private replay: { work: Build; ctx: CanvasRenderingContext2D } | null = null;
 
   constructor(host: UiHost, private close: () => void) {
@@ -37,6 +43,8 @@ export class HouseScreen extends DialogScreen {
 
   prepare(id: BuildingId): void {
     this.replay = null;
+    this.growing = false;
+    this.owed = null;
     this.id = id;
     this.trouble = '';
   }
@@ -61,10 +69,10 @@ export class HouseScreen extends DialogScreen {
     const lay = open && !max && !offer.affordable && gold > 0;
     this.el.style.setProperty('--accent', b.color);
     this.el.innerHTML = `
-      <div class="house plate plate--riveted">
+      <div class="house plate plate--riveted${open && level ? ' house--inside' : ''}${this.growing ? ' is-growing' : ''}">
         <button type="button" class="btn btn--icon house__close" data-act="back" data-nav="back" aria-label="${tr`Stäng`}">${icon('close')}</button>
-        <div class="house__art${open && level ? '' : ' is-dark'}">${art(HOUSE_ART[b.id])}
-          ${level ? `<button type="button" class="house__replay" data-nav="replay" data-act="replay">${icon('play')}${tr`Se bygget`}</button>` : ''}
+        <div class="house__art${open && level ? '' : ' is-dark'}">${open && level ? `<span class="house__outside">${art(HOUSE_ART[b.id])}</span>` : art(HOUSE_ART[b.id])}
+          ${level && !this.growing ? `<button type="button" class="house__replay" data-nav="replay" data-act="replay">${icon('play')}${tr`Se bygget`}</button>` : ''}
         </div>
         <div class="house__text">
           <h1 id="house-name">${b.name}</h1>
@@ -92,10 +100,14 @@ export class HouseScreen extends DialogScreen {
         </footer>
       </div>
       ${hints(['nav', tr`Välj`], ['confirm', tr`Tryck`], ['back', tr`Stäng`])}`;
+    if (!open || !level) return this.room.leave();
+    this.el.querySelector('.house__art')!.prepend(this.room.el);
+    this.room.enter(b.id, this.growing ? level - 1 : level);
   }
 
   act(act: string): void {
     if (act === 'back') this.back();
+    else if (this.growing) return;
     else if (act === 'enter') this.host.openLab(buildingDef(this.id).room!);
     else if (act === 'replay') this.playBuild();
     else if (act === 'build') this.build();
@@ -104,7 +116,13 @@ export class HouseScreen extends DialogScreen {
 
   /** Replay the first assembly in the illustration slot. No transaction or world state changes. */
   private playBuild(): void {
-    if (!saveStore.getBuildingLevel(this.id)) return;
+    const level = saveStore.getBuildingLevel(this.id);
+    if (!level) return;
+    // A house with more than walls in it shows how the things got there.
+    if (level > 1) {
+      this.grow(1, level);
+      return;
+    }
     if (this.replay) {
       this.replay.work.t = 0;
       return;
@@ -115,11 +133,25 @@ export class HouseScreen extends DialogScreen {
     canvas.height = 512;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    box.prepend(canvas);
+    canvas.className = 'house__site';
+    box.append(canvas);
     this.replay = { work: { id: this.id, tier: 1, t: 0, duration: 5.2, from: 0, to: 1 }, ctx };
   }
 
+  /** One thing after the other, from the floor up. The rest of the panel waits. */
+  private grow(from: number, to: number): void {
+    this.growing = true;
+    this.repaint();
+    this.room.enter(this.id, from);
+    this.room.build(to, () => {
+      this.growing = false;
+      sfx.jingle('unlock');
+      this.repaint();
+    });
+  }
+
   update(dt: number): void {
+    this.room.step(dt);
     if (!this.replay) return;
     const { ctx, work } = this.replay;
     work.t += dt;
@@ -140,6 +172,8 @@ export class HouseScreen extends DialogScreen {
   }
 
   leave(): void {
+    this.room.leave();
+    this.growing = false;
     this.replay?.ctx.canvas.remove();
     this.replay = null;
   }
@@ -156,6 +190,13 @@ export class HouseScreen extends DialogScreen {
     }
     this.trouble = '';
     sfx.ui('buy', .8);
+    const level = saveStore.getBuildingLevel(this.id);
+    // The first level is walls, and walls go up outside. After that it is what is inside that counts.
+    if (level > 1) {
+      this.owed = from;
+      this.grow(level - 1, level);
+      return;
+    }
     // The house goes up in the village, so the panel steps aside.
     this.close();
     celebrateHouse(this.host.sim, this.id, from);
@@ -170,6 +211,9 @@ export class HouseScreen extends DialogScreen {
   }
 
   back(): void {
+    const { owed } = this;
+    this.owed = null;
     this.close();
+    if (owed !== null) celebrateHouse(this.host.sim, this.id, owed);
   }
 }
