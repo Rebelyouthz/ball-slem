@@ -600,3 +600,7 @@ One tunnel image sets the vanishing point. In portrait the sleepers and rails no
 Integrated the masterplan story paintings and moving portraits through fb7becb. Vex has 47 directed lines, including 28 changes of expression cued to English and Swedish word marks. Radio portraits reuse the current outfit. Replays rewind the acting cue, and muted or reduced-motion playback can show the final expression. A full-screen conversation pauses the obscured scene, with the original background retained for ordinary dialogues. The still yields to the live painting after its fade. Removed duplicate preload hints for shared startup modules.
 
 Archive replays follow the original locations as each chapter unfolds. Letters appear at the sender's house when built and at the Rim otherwise. Both share the same scene and face renderer. Bilingual vocabulary for detecting the tone of unrecorded lines lives with the other language resources.
+
+## The people in Randen
+
+Integrated village movement through 9a4293a. Each resident now has one position for the animated figure, speech, arrows and interaction, including immediately after a house refresh. The puppet reuses the cut pieces until the actual source sprite changes. A seeded village simulation checks walks, gestures, greetings and moving interaction points.

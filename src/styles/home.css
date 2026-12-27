@@ -1123,6 +1123,7 @@ canvas.house__site {
   }
 }
 .is-upright .house--inside {
+  padding: 0 0 1.1rem;
   grid-template-rows: 58vw auto auto auto;
   width: 100%;
 }
@@ -1143,15 +1144,11 @@ canvas.house__site {
 
 /* The house around the shelves. */
 #lab-screen {
-  position: absolute;
+  isolation: isolate;
 }
 #lab-screen > .living-room {
-  z-index: 0;
+  z-index: -1;
   border-radius: 0;
-}
-#lab-screen > :not(.living-room) {
-  position: relative;
-  z-index: 1;
 }
 #lab-screen > .living-room > img {
   filter: brightness(0.5) blur(2px);

@@ -1,3 +1,4 @@
+import { drawPuppet } from './Puppet';
 import { nightOpen, nightShift, greeted, shadowIndex } from '../../rpg/NightShift';
 import { spirit } from '../Spirits';
 import { spiritColors } from '../../game/dive/GhostTrain';
@@ -9,7 +10,7 @@ import { hasRoof, installed, power, signHeight } from '../../game/home/Construct
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
+import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PIT, TALL } from '../../game/home/Layout';
 import { tr } from '../../i18n';
 import { packable, packedNow, packRoom, PACKS } from '../../rpg/Pack';
 import { saveStore } from '../../rpg/SaveStore';
@@ -510,15 +511,22 @@ export class HomeArt {
 
   // ---------------------------------------------------------------- People
 
+  /** Where somebody is right now. They walk about. */
+  private where(h: Home, who: Speaker): { x: number } | undefined {
+    return h.folk.find(f => f.who === who);
+  }
+
   private people(ctx: Ctx, sim: GameSimulation, h: Home, time: number): void {
-    for (const o of PEOPLE_AT) {
+    for (const o of h.folk) {
       const x = h.left + o.x;
       if (!isHome(o.who) || x < -90 || x > W + 90) continue;
       if (o.who === 'ripper' && hasVisitor() && power('clinic', h.built) > .8) {
         const seat = x + 70;
         waitingRoom(ctx, seat, h.floor, time, h.awake - (h.visitAt ?? -10), Math.tanh((sim.player.x - seat) / 42));
       }
-      this.person(ctx, o.who, x, h.floor + 4, sim.player.x > x, time, h.say?.who === o.who);
+      const id = BODY[o.who];
+      if (!id || !drawPuppet(ctx, o, id, TALL[o.who] ?? 130, x, h.floor + 4, time, h.say?.who === o.who))
+        this.person(ctx, o.who, x, h.floor + 4, o.dir > 0, time, h.say?.who === o.who);
       const tall = TALL[o.who] ?? 130;
       if (h.caller === o.who) this.mark(ctx, x, h.floor - tall - 30, time);
     }
@@ -617,13 +625,13 @@ export class HomeArt {
     this.night(ctx,h);
     const { say } = h;
     if (say) {
-      const at = PEOPLE_AT.find((o) => o.who === say.who);
+      const at = this.where(h, say.who);
       if (at) {
         const height=say.overhead ? (UPRIGHT ? 428 : 292) : (TALL[say.who] ?? 130)+26;
         this.speech(ctx,h.left+at.x,h.floor-height,say.text,PEOPLE[say.who].color,min(1,say.t/.16,(say.dur-say.t)/.25));
       }
     }
-    const at = h.caller && PEOPLE_AT.find((o) => o.who === h.caller);
+    const at = h.caller && this.where(h, h.caller);
     if (!at) return;
     // Out of sight, an arrow at the edge says which way to go.
     const x = h.left + at.x;

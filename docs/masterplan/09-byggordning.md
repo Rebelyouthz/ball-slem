@@ -14,10 +14,10 @@ S är ett litet paket, M är två till tre små och L är fyra till sex.
 |---|---|---|---|---|---|
 | **0.1** | Fem framsidor, tre ikoner | de rör sig, och man väljer i Inställningar | `ui/Cover.ts`, `rendering/living/` | M | Klar |
 | **0.2** | Planen som sida på nätet | går att läsa på mobil, dator och med handkontroll | `plan/`, `src/plan/` | M | Klar |
-| **0.3** | Samtalen: personen och Vex får miner som följer orden | varje replik i spelet har en min, och kläder och krom syns på Vex | `ui/screens/TalkScreen.ts`, `rendering/living/` | M | Pågår |
+| **0.3** | Samtal med miner, ordstyrda reaktioner och scener i arkivet | varje replik i spelet har en min, och kläder och krom syns på Vex | `ui/screens/TalkScreen.ts`, `rendering/living/` | M | Klar |
 | **0.4** | Ljuden: flera tagningar av allt | ett test visar att samma tagning aldrig kommer två gånger i rad | `audio/AudioEngine.ts`, `public/audio/more/` | M | Klar |
 | **0.5** | Musiken: 30 spår som byter på taktslaget | ingen skarv hörs i mätningen, och minnet håller på mobil | `audio/Score.ts` | L | Klar |
-| **0.6** | Husen: levande rum, bygge del för del, folk som rör sig | alla sju hus, tre nivåer, 60 bilder i sekunden på mobil | `ui/screens/HouseScreen.ts`, `rendering/world/ConstructionArt.ts`, `game/home/` | L | Pågår |
+| **0.6** | Husen: levande rum, bygge del för del, folk som rör sig | alla sju hus, tre nivåer, 60 bilder i sekunden på mobil | `ui/screens/HouseScreen.ts`, `rendering/world/ConstructionArt.ts`, `game/home/` | L | Klar |
 | **0.7** | Svenska röster på allt som redan finns i spelet | varje rad har ljud, och munnen följer orden | `public/audio/lines/sv/`, `audio/Timings.ts` | M | Klar |
 | **0.8** | **Slemmet**: fler sätt att stänka, droppa och rinna över kanten, råare träffar och dödar | varje sätt att slå i ser olika ut, spelkänslan är exakt som förut, och bilden håller sin fart på mobil | `rendering/goo/`, `rendering/vex/`, `rendering/SlimeActor.ts`, `game/dive/Burst.ts` | L | Pågår |
 
