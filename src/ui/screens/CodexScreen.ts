@@ -1,3 +1,4 @@
+import { Film } from '../../story/film/Film';
 import { practiceFor } from './StuntSchool';
 import { stuntCount, stuntGoal, stuntRanks } from '../../rpg/StuntMastery';
 import { ArchiveReel } from '../ArchiveReel';
@@ -115,6 +116,9 @@ export class CodexScreen extends Screen {
       aria-label="${dir < 0 ? tr`Föregående inspelning` : tr`Nästa inspelning`}">${icon(dir < 0 ? 'back' : 'next')}</button>`;
     return `<details class="recordings pins plate" open style="--speaker:${speaker.color}">
       <summary data-nav="recordings">${tr`Röster från Randen`} · ${groups.flat().length}/${scenes.length}</summary>
+      <button type="button" class="btn recordings__film" data-act="film" data-nav="film">
+        <img alt="" src="${artUrl('scene-lamps-small')}"><span><b>${tr`Natten då Schakt 9 brast`}</b><small>${tr`Se filmen igen`}</small></span>${icon('play')}
+      </button>
       <section class="recordings__deck">
         <div class="recordings__cover">
           <img alt="" src="${artUrl(speaker.face)}">
@@ -412,6 +416,10 @@ export class CodexScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'film') {
+      new Film(() => {});
+      return;
+    }
     if (act === 'reunions') {
       const book=this.el.querySelector<HTMLDetailsElement>('.look-book')!;
       book.open=true;

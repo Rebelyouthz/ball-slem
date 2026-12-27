@@ -207,6 +207,45 @@ export class AudioEngine {
     return true;
   }
 
+  /** Somebody else decides what is played: the director stays away while a film is on. */
+  taken = false;
+
+  /** A line out of the film. With `far` it echoes up out of the hole. */
+  async film(n: number, far = false): Promise<void> {
+    const key = `${lineRoot}film-${n}`;
+    const clip = this.clips.get(key) ?? (await this.fetchClip(key));
+    const { ctx, voiceBus } = this;
+    if (!ctx || !clip || !voiceBus || !this.taken || this.muted || !this.narration || document.hidden) return;
+    this.stopLine();
+    const source = ctx.createBufferSource();
+    source.buffer = clip;
+    const fade = ctx.createGain();
+    fade.gain.value = far ? 1 : 1.38;
+    source.connect(fade).connect(voiceBus);
+    if (far) {
+      const back = ctx.createDelay(1), less = ctx.createGain(), dull = ctx.createBiquadFilter();
+      back.delayTime.value = 0.34;
+      less.gain.value = 0.46;
+      dull.frequency.value = 1500;
+      fade.connect(back).connect(dull).connect(less).connect(voiceBus);
+      less.connect(back);
+      setTimeout(() => [fade, back, less, dull].forEach((x) => x.disconnect()), 6000);
+    }
+    const spoken = { source, fade, name: `talk${-n}` as VoiceLine, started: ctx.currentTime };
+    this.speech = spoken;
+    this.backing?.gain.setTargetAtTime(0.34, ctx.currentTime, 0.03);
+    source.onended = () => {
+      if (this.speech !== spoken) return;
+      this.speech = undefined;
+      this.backing?.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
+    };
+    source.start();
+  }
+
+  warmFilm(numbers: readonly number[]): void {
+    if (this.ctx && this.narration && !this.muted) for (const n of numbers) void this.fetchClip(`${lineRoot}film-${n}`);
+  }
+
   private readonly clips = new Map<string,AudioBuffer>();
   private readonly played = new Map<string,number>();
   private readonly bank = new SoundBank();
@@ -338,6 +377,12 @@ export class AudioEngine {
   /** Fetches a bank a little before it is needed. */
   want(...groups: Group[]): void {
     if (this.ctx && !this.muted) for (const g of groups) void this.bank.want(g);
+  }
+
+  /** For something that has to be heard on the dot. Waits no longer than that many seconds. */
+  async ready(group: Group, most: number): Promise<void> {
+    if (!this.ctx || this.muted) return;
+    await Promise.race([this.bank.want(group), new Promise((r) => setTimeout(r, most * 1000))]);
   }
 
   // ---------------------------------------------------------------- Music

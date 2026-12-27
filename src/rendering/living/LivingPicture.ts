@@ -33,6 +33,17 @@ export function lay(picture: number, screen: number, focus: readonly [number, nu
   return [sx, sy, place(focus[0], sx), place(focus[1], sy)];
 }
 
+/** Where a film camera stands: the point it looks at, in shares of the painting, and how close it is. 1 is the whole height. */
+export interface Camera { x: number; y: number; zoom: number }
+
+function aim(picture: number, screen: number, c: Camera): [number, number, number, number] {
+  const sx = (Math.min(1, screen / picture) * KEEP) / c.zoom;
+  const sy = (Math.min(1, picture / screen) * KEEP) / c.zoom;
+  const edge = (1 - KEEP) / 2;
+  const place = (f: number, s: number) => Math.max(edge, Math.min(1 - edge - s, f - s / 2));
+  return [sx, sy, place(c.x, sx), place(c.y, sy)];
+}
+
 /** What is being put into a room right now: which part, where it hangs, and how much of it is built. */
 export interface Coming { part: number; x: number; y: number; built: number }
 
@@ -61,6 +72,12 @@ export class LivingPicture {
   /** On for whatever is there, 0 to 1. Number 0 is the room itself. */
   readonly on = new Float32Array([1, 0, 0, 0, 0, 0, 0]);
   readonly coming: Coming[] = [];
+  /** Set by the film, which has a camera of its own. */
+  camera: Camera | null = null;
+  /** Holds everybody's eyes this far shut. */
+  asleep = 0;
+  /** How many paintings may wait on the graphics chip. */
+  keep = KEPT;
 
   private programs = new Map<string, Program>();
   private plates = new Map<string, Promise<Plate>>();
@@ -248,7 +265,7 @@ export class LivingPicture {
     if (!picture || !plate || !this.resize()) return;
     this.step(dt, picture);
     const aspect = plate.w / plate.h;
-    const fit = lay(aspect, this.shape, picture.focus);
+    const fit = this.fit(aspect, picture);
     const p = this.pick(picture);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -273,7 +290,7 @@ export class LivingPicture {
     gl.uniform4fv(p.at.uLamp, this.lampAt);
     gl.uniform3fv(p.at.uLampTint, this.lampTint);
     if (picture.eyes) {
-      picture.eyes.forEach((e, i) => this.lid.set([this.lids[e[7]].shut, this.gaze[0], this.gaze[1]], i * 3));
+      picture.eyes.forEach((e, i) => this.lid.set([Math.max(this.asleep, this.lids[e[7]].shut), this.gaze[0], this.gaze[1]], i * 3));
       gl.uniform3fv(p.at.uLid, this.lid.subarray(0, picture.eyes.length * 3));
     }
     if (picture.boxes) {
@@ -290,6 +307,10 @@ export class LivingPicture {
     if (broken.loose >= 0) {
       if (this.blood && broken.loose < 1.1) this.scatter(this.blood, broken.loose, this.shape, [1, 1, 0, 0]);
     } else if (this.air.n && this.blur < 2.5) this.scatter(this.air, this.t, aspect, fit);
+  }
+
+  private fit(aspect: number, picture: Picture): [number, number, number, number] {
+    return this.camera ? aim(aspect, this.shape, this.camera) : lay(aspect, this.shape, picture.focus);
   }
 
   private scatter(cloud: { vao: WebGLVertexArrayObject; n: number }, time: number, aspect: number, fit: readonly number[]): void {
@@ -378,7 +399,7 @@ export class LivingPicture {
   toScreen(x: number, y: number): [number, number] {
     const { plate, picture } = this;
     if (!plate || !picture || !this.h) return [0.5, 0.5];
-    const f = lay(plate.w / plate.h, this.shape, picture.focus);
+    const f = this.fit(plate.w / plate.h, picture);
     return [(x - f[2]) / f[0], (y - f[3]) / f[1]];
   }
 
@@ -386,7 +407,7 @@ export class LivingPicture {
   fromScreen(x: number, y: number): [number, number] {
     const { plate, picture } = this;
     if (!plate || !picture || !this.h) return [0.5, 0.5];
-    const f = lay(plate.w / plate.h, this.shape, picture.focus);
+    const f = this.fit(plate.w / plate.h, picture);
     return [f[2] + x * f[0], f[3] + y * f[1]];
   }
 
@@ -430,7 +451,7 @@ export class LivingPicture {
     this.plates.set(p.id, wanted);
     wanted.catch(() => this.plates.delete(p.id));
     for (const [id, old] of this.plates) {
-      if (this.plates.size <= KEPT) break;
+      if (this.plates.size <= this.keep) break;
       if (id === this.picture?.id || id === p.id) continue;
       this.plates.delete(id);
       void old.then((x) => [x.base, x.life, x.more].forEach((t) => t && this.gl.deleteTexture(t)), () => {});

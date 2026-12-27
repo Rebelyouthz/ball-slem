@@ -38,7 +38,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
-| **2.1** | **Filmen**: Natten då Schakt 9 brast | 84 sekunder, två språk, går att hoppa över och se igen. Klippen kommer från bildpaketet, och levande bilder tar över om de saknas | ny `story/film/`, `rendering/living/` | L | Väntar |
+| **2.1** | **Filmen**: Natten då Schakt 9 brast | 84 sekunder, två språk, går att hoppa över och se igen i Arkivet. Gjord i kod av levande målningar | `story/film/`, `rendering/living/` | L | Klar |
 | **2.2** | **Rasbranten**: burken, foten, handen, pannan och jakten | den som aldrig har spelat tar sig igenom på tio minuter utan att fråga någon | `game/side/`, ny `game/side/slope/` | L | Väntar |
 | **2.3** | **Randen i ruiner**: knäna, Genlabbet, skolan öppnar | från hemkomst till första dyket finns alltid en tydlig sak att göra | `game/home/` | M | Väntar |
 | **2.4** | **Välkommen tillbaka** för den som redan har spelat | gamla sparfiler fungerar, och man väljer: fortsätt, eller börja om med det gamla sparat för sig | `rpg/SaveStore.ts`, `ui/screens/TitleScreen.ts` | S | Väntar |

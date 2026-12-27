@@ -1,0 +1,156 @@
+/* The film: a frame that fills a screen held sideways, and is a panel out of a comic on one held upright. */
+#film {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: #000;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.film__frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+}
+@media (orientation: landscape) {
+  .film__frame {
+    height: 100%;
+    max-height: calc(100vw / 1.72);
+  }
+}
+@media (orientation: portrait) {
+  .film__frame {
+    height: min(100%, 128vw);
+    margin-bottom: 22vw;
+  }
+}
+.film__frame > .living,
+.film__glass,
+.film__dark,
+.film__light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.film__frame > .living {
+  opacity: 1;
+  transition: none;
+}
+.film__still {
+  position: absolute;
+  max-width: none;
+}
+.film__dark {
+  background: #000;
+}
+.film__light {
+  opacity: 0;
+}
+.film__sub {
+  position: absolute;
+  left: 50%;
+  bottom: max(2.2rem, env(safe-area-inset-bottom) + 1.2rem);
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(46rem, 84vw);
+  margin: 0;
+  padding: 0.4rem 1rem 0.5rem;
+  border-radius: var(--r-m);
+  background: rgb(4 9 12 / 0.72);
+  font-size: clamp(1.05rem, 0.9rem + 0.9vw, 1.55rem);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+}
+.film__sub.is-on {
+  opacity: 1;
+  transition: opacity 0.18s;
+}
+.film__sub b {
+  display: block;
+  font-size: 0.72em;
+  color: var(--amber);
+}
+@media (orientation: portrait) {
+  .film__sub {
+    bottom: max(5.5rem, env(safe-area-inset-bottom) + 5rem);
+    width: 90vw;
+    background: none;
+  }
+}
+.film__card {
+  position: absolute;
+  margin: 0;
+  font: 900 clamp(2.6rem, 9vw, 7rem) / 1 var(--font-display);
+  text-align: center;
+  text-wrap: balance;
+  color: #f3ead6;
+  visibility: hidden;
+}
+.film__card.is-on {
+  visibility: visible;
+}
+.film__skip {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  top: max(1rem, env(safe-area-inset-top));
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  border-radius: var(--r-m);
+  background: rgb(6 12 16 / 0.55);
+  color: #dfe9ec;
+  font: 600 1rem var(--font-body);
+  cursor: pointer;
+}
+.film__skip:hover,
+.film__skip:focus-visible {
+  background: rgb(20 36 44 / 0.9);
+}
+.film__bill {
+  position: absolute;
+  right: 6%;
+  bottom: 16%;
+  margin: 0;
+  padding: 0.6rem 1.1rem 0.8rem;
+  min-width: 9.5rem;
+  list-style: none;
+  rotate: 2.5deg;
+  background: #efe6cc;
+  color: #2a231a;
+  font: 600 clamp(0.95rem, 0.8rem + 0.6vw, 1.3rem) / 1.5 var(--font-body);
+  box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.6);
+}
+.film__bill:empty {
+  display: none;
+}
+.film__bill b {
+  display: block;
+  border-bottom: 2px dashed #2a231a66;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film__card.is-on {
+    animation: film-card 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both 0.1s;
+  }
+  .film__bill li {
+    animation: film-stamp 0.24s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+  }
+  @keyframes film-card {
+    from { scale: 1.5; opacity: 0; }
+  }
+  @keyframes film-stamp {
+    from { scale: 1.8; opacity: 0; }
+  }
+}
+/* The living painting is put in last, and still belongs at the bottom. */
+.film__glass { z-index: 1; }
+.film__dark { z-index: 2; }
+.film__light { z-index: 3; }
+.film__bill { z-index: 4; }

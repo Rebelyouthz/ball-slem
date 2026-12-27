@@ -942,3 +942,23 @@
 @keyframes director-clap {0%,72%,88%,100% {transform:rotate(0)} 83% {transform:rotate(-12deg)} 91% {transform:rotate(-3deg)}}
 @keyframes director-spin {to {transform:rotate(360deg)}}
 .frame-director > svg {overflow:visible}
+.recordings__film {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.9rem;
+  padding: 0.45rem 1rem 0.45rem 0.45rem;
+  text-align: left;
+}
+.recordings__film img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--r-s, 0.35rem);
+}
+.recordings__film b,
+.recordings__film small {
+  display: block;
+}

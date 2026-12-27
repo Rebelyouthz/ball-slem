@@ -57,7 +57,7 @@ Ungefär 20 minuter. Här lär man sig att spelet är roligt innan man lär sig 
 
 ![Elva lampor](../../src/assets/art/scenes/scene-lamps.webp)
 
-**Introfilmen, 84 sekunder, fjorton klipp.** En riktig film, gjord med dina egna verktyg. Varje klipp är beskrivet i bildpaketet, bild för bild. Klippen är utan tal: rösterna, texten och musiken lägger spelet på, så samma film fungerar på båda språken. Filmen går att hoppa över och att se igen i Arkivet. Tills den är klar visar spelet samma scener som levande bilder.
+**Introfilmen, 84 sekunder.** Den ligger ute i spelet. Den är gjord helt i kod: levande målningar som kameran åker in i, slem på glaset, spelets egna röster på svenska och engelska, och musik som byter med handlingen. Den visas en gång när man börjar, går att hoppa över, och finns sedan i Arkivet.
 
 1. **0–9 s. Elva lampor.** Mörker. Tre slag, paus, två slag. En lampa tänds. Kaelen berättar: *”Vi var tio som gick ner. Jag räknade lamporna själv.”* Bilden visar lamporna i mörkret. **Det är elva.** Den sista är liten och svänger. Ingen säger något om det.
 2. **9–17 s. Droppen.** Längst ner ligger droppar i en ring och nynnar. En handske lyfter en av dem ner i en syltburk. På etiketten står LINGON med ett barns bokstäver. *”Jag tog med mig en droppe hem. Vem gör inte det?”* Berget drar efter andan.

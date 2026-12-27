@@ -6,6 +6,7 @@ import { rpg } from './rpg/Progression';
 import { saveStore } from './rpg/SaveStore';
 import { GameSimulation } from './game/GameSimulation';
 import { WorldRenderer } from './rendering/WorldRenderer';
+import { Film } from './story/film/Film';
 import { Cover } from './ui/Cover';
 import { Ident } from './ui/Ident';
 import { dressPage } from './ui/PageTexts';
@@ -43,16 +44,16 @@ export function bootstrap(): void {
   let resting = 0;
   const loop = new FixedLoop({
     pollInput: (rawDt) => {
-      if (!Cover.covers) input.poll(rawDt, sim.player.x, sim.player.y);
+      if (!Cover.covers && !Film.on) input.poll(rawDt, sim.player.x, sim.player.y);
     },
     fixedUpdate: (dt) => {
-      if (!ui.coversGame && !Cover.covers) sim.fixedUpdate(dt);
+      if (!ui.coversGame && !Cover.covers && !Film.on) sim.fixedUpdate(dt);
     },
     uiUpdate: (rawDt) => {
       if (!hidden()) ui.update(rawDt);
     },
     render: (alpha, rawDt) => {
-      if (ui.coversGame || Cover.covers) return;
+      if (ui.coversGame || Cover.covers || Film.on) return;
       // Behind a card or a shop the shaft stands still, so a third of the frames is enough.
       if (ui.isScreenOpen() && !sim.home && ++resting % 3) return;
       world.render(alpha, rawDt);

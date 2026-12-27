@@ -1,3 +1,4 @@
+import { Film } from '../../story/film/Film';
 import { collectFace, outtakes } from '../../rpg/Outtakes';
 import { input } from '../../input/InputManager';
 import { sfx } from '../../audio/AudioEngine';
@@ -128,7 +129,8 @@ export class TitleScreen extends Screen {
     const { host } = this;
     switch (act) {
       case 'start':
-        host.openHome();
+        if (Film.wanted) new Film(() => host.openHome());
+        else host.openHome();
         break;
       case 'hunt':
         host.openHunt();

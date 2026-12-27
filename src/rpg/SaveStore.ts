@@ -31,6 +31,8 @@ export interface PersistentSaveData {
   replayEye?: boolean;
   eyeTarget?: import('../game/dive/LooseEye').Snapshot;
   hideHelmet?: boolean;
+  /** The film before the story has been on. */
+  filmSeen?: boolean;
   wildGoal?: import('./WildBuilds').WildId;
   buildGoal?: string[];
   cardAlbum?: CardAlbum;

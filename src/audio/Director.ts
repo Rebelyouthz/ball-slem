@@ -43,6 +43,7 @@ let wait = 0;
 
 /** Chooses music, air and everything that hums by itself. Called every frame, thinks a few times a second. */
 export function direct(sim: GameSimulation, stage: Stage, dt: number): void {
+  if (sfx.taken) return;
   heart(sim, stage, dt);
   if ((wait -= dt) > 0) return;
   wait = 0.12;
