@@ -1,0 +1,288 @@
+# namn|vad som hörs. "S" ger sex varianter ur samma tagning, "E" är ett enda ljud i två tagningar, "L" är en slinga.
+## S fiender
+bat-call|a small furry cave bat chirps angrily and flutters its leathery wings
+bat-hurt|a small cave bat squeals as something wet hits it
+bat-die|a small bat gives a last comical squeak and lands with a soft wet splat
+spider-call|a clockwork spider skitters over stone, clicking its metal legs
+spider-hurt|a small spider robot is hit: a tinny clang and an electronic chirp of pain
+spider-die|a small spider robot falls apart: springs and screws scatter and a sad beep dies away
+beetle-call|a heavy armoured beetle hisses and clacks its shell
+beetle-hurt|a hard shell is struck and the beetle inside grunts
+beetle-die|a giant beetle shell cracks open with a crunch and something wet pours out
+crawler-call|a fat acid caterpillar gurgles and chews with its mouth open
+crawler-hurt|a fat rubbery caterpillar is poked and squeals like a wet balloon
+crawler-die|a fat caterpillar full of acid bursts, a wet pop and sizzling drops
+spore-call|a floating spore ball sighs sadly and lets out a little gas
+spore-hurt|a soft spore ball is hit, a puff of air and an offended moan
+spore-die|a spore ball pops like a soft bag of flour with a long sad sigh
+drone-call|a small hovering robot hums and beeps suspiciously
+drone-hurt|a small hovering robot is hit, metal dent and a rising alarm beep
+drone-die|a small hovering robot loses power, spirals down and crashes in pieces
+turret-call|a frosty cannon turret turns, locks and inhales cold air
+turret-hurt|a thick iron ball covered in ice is struck, a dull clang and cracking frost
+turret-die|a frozen cannon breaks, ice shatters and heavy iron thuds to the floor
+mech-call|a big riot robot steps and says a short rude electronic growl
+mech-hurt|a heavy steel robot is punched, a deep clang and a grumpy servo groan
+mech-die|a heavy robot collapses joint by joint and its head rolls away
+leech-call|a huge toothy worm slurps and grinds its teeth
+leech-hurt|a huge slimy worm is slapped and gargles
+leech-die|a huge worm is squeezed out like a tube with a disgusting wet slurp
+prism-call|a floating crystal with an eye rings with a glassy threatening tone
+prism-hurt|a crystal creature is hit, a sharp glass ping with a tiny gasp inside
+prism-die|a crystal creature shatters into singing shards that ring on stone
+puff-call|a grumpy toadstool mumbles and snorts
+puff-hurt|a grumpy toadstool is slapped, a rubbery thud and a cross mutter
+puff-die|a toadstool is squashed, a squeaky mushroom crunch and a last insult
+jelly-call|an electric jellyfish wobbles and crackles
+jelly-hurt|an electric jellyfish is poked, a wet wobble and a small zap
+jelly-die|an electric jellyfish bursts, a watery slop and sparks that die out
+thorn-call|a spider made of bones rattles and creaks
+thorn-hurt|a bone creature is hit, dry bones knock together
+thorn-die|a creature made of bones falls into a heap, bones clatter and one keeps rolling
+gripen-call|a cheeky little claw drone giggles electronically and snaps its pincers
+gripen-hurt|a cheeky little claw drone is slapped, a dent and an offended yelp
+gripen-die|a cheeky little claw drone drops what it carried and flies off crying
+mimic-call|a rock with a huge mouth growls and licks its crystal teeth
+mimic-hurt|a stone monster is hit in the teeth, crystal chips fly and it growls
+mimic-die|a stone monster coughs up coins, crumbles and burps
+stamp-call|a living rubber stamp hops with springs and slams paper
+stamp-die|a wooden stamp creature breaks, springs jump and ink squirts out
+scissor-call|a bat with scissors for feet snips the air
+scissor-die|a scissor bat is caught, metal scissors clatter down
+floor-call|a floor made of old planks opens its jaws and creaks with hunger
+floor-die|a biting wooden floor snaps, planks split and teeth drop out
+frog-call|a glass frog croaks with bullets rattling in its belly
+frog-die|a glass frog cracks, water runs out and bullets roll away
+clerk-call|a sneaky little accountant mumbles numbers and jingles a sack of coins
+clerk-die|a little accountant trips, cries out and a sack of coins bursts
+worm-call|a drill worm grinds through rock
+worm-die|a drill worm jams, whines, overheats and stops
+fake-call|a mud copy of a slime gurgles and laughs wrongly
+fake-die|a mud monster slumps into a puddle with one long bubble
+hush-call|a black shadow whispers shhh and all sound is sucked away
+hush-die|a shadow is torn apart with a reversed gasp
+## S bossar
+borr-roar|a huge rusty drilling machine wakes, coughs diesel and spins its drill up
+borr-attack|a giant drill bites into rock and throws stones
+borr-hurt|a giant drilling machine is hit, thick armour rings and gears slip
+borr-die|a giant drilling machine breaks down, gears grind, it sighs and digs itself into the ground
+kryo-roar|a queen of ice breathes in a frozen cathedral and the air cracks
+kryo-attack|a wave of ice spears shoots up out of the floor
+kryo-hurt|a statue of thick ice is struck and cracks, a cold female gasp
+kryo-die|an enormous ice statue shatters floor by floor
+kolos-roar|a giant toad robot with a belly full of soup croaks and boils
+kolos-attack|a giant toad robot spits a bucket of bubbling acid
+kolos-hurt|a big glass belly full of soup is hit, glass knocks and soup sloshes
+kolos-die|a big glass belly breaks and hundreds of litres of soup pour out with a burp
+smed-roar|a giant of lava roars with rumbling rock and fire
+smed-attack|a giant hammer of glowing rock hits an anvil and fire spreads
+smed-hurt|a giant of rock and lava is hit, stone cracks and lava spits
+smed-die|a giant of lava cools down and turns to stone, crackling, with a long tired breath
+seraf-roar|an angel of crystal sings one beautiful wrong chord
+seraf-attack|a beam of light is split into a rain of glass arrows
+seraf-hurt|a crystal angel is hit, a chandelier shakes and one note breaks
+seraf-die|a cathedral window falls out of its frame in slow motion
+eye-roar|an enormous iron machine wakes, relays click in the dark and a deep horn sounds
+eye-attack|a giant machine charges up and fires a heavy beam
+eye-hurt|an enormous hollow iron ball is struck, deep bell and falling rivets
+eye-die|an enormous machine loses its power, a hundred arms go slack and it breathes out
+## S blod och slafs
+splat-small|a small lump of wet slime hits a stone wall
+splat-big|a bucket of thick slime hits a stone wall and slides down
+splat-huge|a giant water balloon full of jelly explodes over everything
+squelch|a hand is pulled out of deep wet jelly
+rip|something soft and rubbery is torn in two
+slice|a fast blade goes clean through a watermelon
+crunch|a big crisp bite with cracking shell
+bones|a handful of dry bones snaps
+spurt|a thin jet of thick liquid sprays under pressure in uneven pumps
+gush|thick liquid pours out of a hole and slows to drops
+guts|a pile of wet jelly drops on a stone floor
+bits|wet pieces rain down on stone, one after the other
+bolts|screws, springs and small gears rain down on a metal floor
+glassbits|small glass shards rain down on stone
+boing|a metal spring is let go and wobbles
+teeth|a set of false teeth clatters across a floor
+eyeball|an eyeball is squeezed and squeaks like wet rubber
+suck|a plunger is pulled off wet skin with a pop
+stretch|thick gum is stretched further and further until it snaps
+slide|a heavy wet body slides slowly down a tiled wall, squeaking
+hole|a bullet goes through jelly and comes out on the other side
+flatten|a cartoon body is hit by a heavy plate and goes flat with a wet slap
+zap|a wet creature gets an electric shock, crackling and buzzing
+puke|a small creature burps up something wet and metallic
+## S kistor
+chest-lunch|an old dented lunch box snaps open and a spoon falls out
+chest-tools|a heavy red toolbox unfolds with clattering trays
+chest-organ|a medical cooling box opens with a hiss and a heart starts beating inside
+chest-mail|a rusty mailbox opens and a spring throws out letters
+chest-clam|a giant clam opens slowly with a wet creak and burps
+chest-safe|a safe dial clicks, the wheel turns and the thick door swings open
+chest-pig|a porcelain piggy bank oinks, then smashes and coins pour out
+chest-hive|a beehive cracks open, honey drips and angry bees fly out
+chest-fridge|an old fridge door opens with a suck of rubber, a hum and a rattle of bottles
+chest-clock|a grandfather clock strikes, springs unwind and a cuckoo falls off
+chest-bell|a glass bell jar is lifted with a clear ringing tone
+chest-ribs|a chest made of ribs opens like fingers, bones creak and a heart beats
+chest-hand|a giant stone hand opens finger by finger, rock grinding
+chest-teeth|a chest with teeth yawns, licks its lips and opens its jaws
+chest-bag|a heavy leather bag is dropped on a table and jingles
+chest-shake|a locked wooden chest shakes and something inside wants out
+chest-quick|a small wooden lid pops open very fast with a burst of coins
+## S vagn
+cart-land|a heavy mine cart lands on iron rails, clang and rattle
+cart-jump|a mine cart leaves the rails and flies, wheels spin freely in the air
+cart-brake|a mine cart brakes hard, iron squeals on iron
+cart-lever|a big rusty lever is pulled and a switch clunks
+cart-crash|a mine cart smashes through wooden planks
+cart-duck|a wooden beam whooshes close over the head
+cart-door|two heavy iron doors are knocked open at high speed
+cart-spark|steel wheels throw sparks in a hard curve
+cart-horn|a big brass steam horn blows
+cart-larvae|a crowd of tiny furious larvae shouts from a rolling cart
+## S skola och tid
+whistle|a sports whistle is blown short and bossy
+whistle-long|a sports whistle is blown for far too long until the breath runs out
+crowd-aww|a small group of slimy creatures says aww in sympathy
+crowd-yay|a small group of slimy creatures cheers and claps with wet hands
+springboard|a wooden springboard bounces in a gym hall
+chalk|chalk writes quickly on a blackboard
+right|a happy wooden xylophone says correct with two notes
+wrong|an old horn says wrong with one sad short honk
+slow-in|time slows down, a deep reversed swoosh that bends down in pitch
+slow-out|time returns to normal speed, a rising swoosh that ends in a snap
+beat|a single soft heartbeat, close, in slow motion
+## S verkstad och vapen
+smelt|metal melts and bubbles in a crucible
+pour|molten metal is poured into a mould and hisses
+attach|a weapon part slides into place and locks with a satisfying click
+engrave|a needle engraves steel
+polish|a cloth polishes brass until it squeaks
+reload|a clumsy revolver is reloaded, cartridges and a spinning drum
+empty|an empty gun clicks twice in disappointment
+charge-up|an energy weapon charges with a rising whine
+harpoon|a harpoon gun fires and a wet rope runs out
+harpoon-hit|a heavy hook bites into armour and the rope goes tight
+snot|a pump gun fires a big sticky blob of snot
+snot-hit|a sticky blob of snot hits a face
+coffin|a coffin cannon fires with a dull boom and a creaking lid
+ricochet|a bullet bounces off steel and whistles away
+## S menyer
+ui-tap|a soft wet button is pressed with a satisfying pop
+ui-back|a soft wet button is released with a lower pop
+ui-tab|a thick leather page is turned
+ui-open|a small metal drawer slides open
+ui-close|a small metal drawer slides shut
+ui-tick|a tiny brass gear ticks one tooth
+ui-no|a rubber duck is pressed once, refusing
+ui-buy|a coin drops into an old cash register and the drawer rings
+ui-letter|an envelope with a wax seal is torn open and paper unfolds
+ui-type|an old typewriter types three letters
+ui-equip|a buckle snaps and gear settles on a body
+toast-in|a small wooden sign drops down on two chains and stops with a bounce
+toast-out|a small wooden sign on chains is pulled up quickly
+stamp-day|a big rubber stamp hits a paper card with authority
+tally|coins are counted very fast into a wooden box
+## S varlden
+lava-pop|a thick bubble of lava swells and pops
+acid-pop|a bubble of acid pops and sizzles
+ice-crack|a sheet of ice cracks under a foot
+crystal-touch|a crystal is touched and hums a clear soft note
+mushroom|a big soft mushroom is bounced on
+gust|a cold gust of wind goes through a mine shaft
+pebbles|a few small stones fall down a deep shaft and echo
+lantern|an old lantern swings and squeaks on its hook
+rope-creak|a thick wet rope creaks under a heavy weight
+gears|heavy iron gears turn and grind once
+press|a hydraulic press slams down and lifts with a hiss
+spikes|sharp iron spikes shoot out of a slot
+fuse-burn|a dynamite fuse burns
+boulder|a boulder rolls past on stone
+bat-wings|a swarm of bats flies past
+pipe-steam|a pipe lets out a short burst of steam
+hatch|a heavy iron hatch opens with a hydraulic hiss
+wake-lamp|an old electric lamp buzzes and flickers on
+## S vex
+vex-hup|a small cute slime creature says hup as it jumps
+vex-effort|a small cute slime creature strains with all its might
+vex-sneeze|a small cute slime creature sneezes wetly
+vex-hic|a small cute slime creature has hiccups
+vex-burp|a small cute slime creature burps and is proud of it
+vex-raspberry|a small cute slime creature blows a wet raspberry
+vex-phew|a small cute slime creature breathes out in relief
+vex-ohno|a small cute slime creature says uh-oh without words
+vex-tada|a small cute slime creature sings a short proud fanfare without words
+vex-hum|a small cute slime creature hums a silly little tune
+vex-eww|a small cute slime creature is disgusted
+vex-evil|a small cute slime creature laughs like a tiny villain
+vex-dizzy|a small cute slime creature is dizzy and mumbles in circles
+vex-kiss|a small cute slime creature gives a loud wet kiss
+vex-chatter|a small cute slime creature freezes and its teeth chatter
+vex-chew|a small cute slime creature chews something crunchy with its mouth open
+vex-whee|a small cute slime creature shouts whee on a swing
+vex-sorry|a small cute slime creature whimpers an apology without words
+vex-oof|a small cute slime creature lands on its belly and says oof
+vex-last|a small cute slime creature says a very short surprised oh before the end
+vex-snore|a small cute slime creature snores softly with a tiny whistle on the way out
+vex-snore-ugly|a small creature snores far too loud and ugly, chokes and goes on
+vex-spit|a small cute slime creature gathers spit and spits
+vex-lick|a wet tongue licks something slowly, very close
+vex-smack|lips smack and a wet tongue slaps the palate, satisfied
+vex-yawn|a small cute slime creature yawns wide with a little squeak at the end
+vex-gulp|a small throat swallows something much too big
+vex-mumble|a small cute slime creature mumbles nonsense in its sleep
+vex-bubble|a snot bubble grows slowly with a rubbery squeak
+vex-bubble-pop|a snot bubble pops wetly and somebody wakes with a start
+vex-tongue|a long wet tongue shoots out and snaps back like a rubber band
+vex-scratch|soft wet jelly skin is scratched quickly
+vex-blink|two big wet eyes blink, tiny wet clicks
+vex-wobble|a lump of jelly is poked and wobbles
+vex-whistle|a small creature whistles a careless little tune, slightly out of tune
+vex-ha|a small cute slime creature gives one short mocking ha
+## E beloningar
+medal-1|a small tin medal drops on a table and spins to rest, one modest bell note
+medal-2|a bronze medal is pinned on with a click and two warm bell notes rise
+medal-3|a silver medal rings, three clear bell notes with a bright shimmer
+medal-4|a heavy enamel medal slams down, four rising magical bell notes with sparkling dust
+medal-5|a golden medal slams down like a gong, a proud short brass chord and glittering bells
+medal-6|a red mythical medal burns itself into place, deep drum, choir hit and fire bells
+medal-7|the rarest medal in the world opens its eye, everything goes silent, then an enormous dark choir and golden bells
+level-up|a power level rises, bubbling slime swells and bursts into a bright major chord
+new-move|a new skill is learned, a wooden stamp, a whoosh and a triumphant three note horn
+record|a new record is set, a mechanical counter spins, stops and a big brass bell rings twice
+quest-new|a new quest arrives, a scroll unrolls and one curious plucked note
+quest-step|one step of a quest is done, a pencil tick and a warm wooden note
+quest-done|a quest is finished, two drum hits and a warm brass cadence
+chapter|a new chapter begins, a deep film trailer boom with a lonely slide guitar note
+secret|a secret is found, a hidden stone door grinds and mysterious bells answer
+season-up|a season level is reached, a punch card is punched and a small factory whistle celebrates
+season-gift|a reward is handed out from a pneumatic tube, thump, then a sparkling chord
+streak|a combo grows, a quick upward run on wet marimba ending in a snap
+streak-lost|a combo is lost, a marimba falls down the stairs
+star|one star is awarded, a bright glass ping with a tail
+almost|so close, a drum roll that stops one beat too early and a sad trombone
+revive|a dead slime is put back together, pieces are sucked in and a heart starts again
+evolve|a creature evolves, energy gathers, a held breath, then a huge wet transformation and choir
+unlock|a heavy padlock opens and falls to the floor, light streams out with a soft chord
+gold-rain|hundreds of gold coins pour down on a stone floor and slowly stop
+drumroll|a tense snare drum roll that ends with one cymbal hit
+boss-boom|an enormous cinematic boom: a deep reversed swell, a blink of silence, then a gigantic sub impact with falling rubble
+boss-name|a giant iron sign slams down from the sky with a huge clang, dust falls and one chain rattles
+boss-dark|big floodlights in a hall go out one after the other with heavy clunks, then darkness
+boss-silly-0|a tiny embarrassed electric drill whirrs once, coughs and stops
+boss-silly-1|a freezer door slams and one ice cube drops into a glass
+boss-silly-2|a spoon stirs a bowl of soup and somebody slurps far too loud
+boss-silly-3|a tiny hammer taps three times on a tiny anvil
+boss-silly-4|one single wrong note on a cheap old church organ
+boss-silly-5|an old office telephone rings once and is slammed down
+boss-win|a giant falls over, the ground rumbles for a long time, silence, then one single person claps slowly
+boss-angry|a boss loses its temper, a deep gong, an alarm horn and a snarling brass stab
+boss-bar|a long bar fills up with fast rising metal clicks and locks with a clang
+boss-curtain|a heavy curtain is pulled aside fast and a crowd of tiny creatures gasps
+## L slingor
+loop-cart-slow|a mine cart rolls slowly on old iron rails, clicking over the joints
+loop-cart-fast|a mine cart races at full speed on iron rails in a tunnel, rattling and roaring
+loop-saw|a big circular saw spins fast very close
+loop-gears|huge iron gears turn slowly in a machine hall
+loop-lava|thick lava bubbles close by
+loop-crusher|a gigantic grinder with rotating saws rumbles and grinds above
