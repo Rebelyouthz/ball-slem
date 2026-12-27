@@ -4,15 +4,14 @@ import type { Mood } from '../rendering/vex/Face';
 /** What a line is said with. Every face knows how to do these in its own way. */
 export type Tone = 'plain' | 'glad' | 'laugh' | 'angry' | 'sad' | 'scared' | 'ask' | 'think' | 'sly' | 'shout' | 'wow';
 
-const has = (...w: string[]): RegExp => new RegExp(`(^|[^a-zåäö])(${w.join('|')})`, 'i');
 /** In order: the first that fits wins. Both languages at once. */
 const SIGNS: readonly (readonly [RegExp, Tone])[] = [
   [/ha ?ha|hehe|\bhah/i, 'laugh'],
-  [has('spring', 'akta', 'se upp', 'vänta!', 'run', 'watch out', 'wait!', 'hissen!', 'nu!', 'now!'), 'shout'],
-  [has('rädd', 'skrik', 'hjälp', 'mörk', 'faller', 'scared', 'scream', 'help me', 'dark', 'afraid', 'biter'), 'scared'],
-  [has('förlåt', 'saknar', 'dog\\b', 'död', 'ensam', 'borta', 'grät', 'tyst', 'sorry', 'miss you', 'miss him', 'died', 'dead', 'alone', 'gone', 'cried', 'quiet'), 'sad'],
-  [has('idiot', 'jävla', 'förbannat', 'aldrig!', 'sluta', 'ljög', 'ljuger', 'damn', 'stop it', 'lied', 'liar', 'never!'), 'angry'],
-  [has('tack', 'bra', 'grattis', 'välkommen', 'äntligen', 'stolt', 'fint', 'vackert', 'älskar', 'hem\\b', 'thank', 'good', 'congrat', 'welcome', 'finally', 'proud', 'beautiful', 'love', 'home\\b'), 'glad'],
+  [/(^|[^a-zåäö])(spring|akta|se upp|vänta!|run|watch out|wait!|hissen!|nu!|now!)/i, 'shout'],
+  [/(^|[^a-zåäö])(rädd|skrik|hjälp|mörk|faller|scared|scream|help me|dark|afraid|biter)/i, 'scared'],
+  [/(^|[^a-zåäö])(förlåt|saknar|dog\b|död|ensam|borta|grät|tyst|sorry|miss you|miss him|died|dead|alone|gone|cried|quiet)/i, 'sad'],
+  [/(^|[^a-zåäö])(idiot|jävla|förbannat|aldrig!|sluta|ljög|ljuger|damn|stop it|lied|liar|never!)/i, 'angry'],
+  [/(^|[^a-zåäö])(tack|bra|grattis|välkommen|äntligen|stolt|fint|vackert|älskar|hem\b|thank|good|congrat|welcome|finally|proud|beautiful|love|home\b)/i, 'glad'],
   [/^(…|\.\.\.)|…/, 'think'],
 ];
 

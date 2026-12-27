@@ -38,6 +38,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { emptyRooms } from '../rooms/Rooms';
 import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
 import { floorLevel } from '../side/Tunnel';
+import { gather, live as liveOn, type Villager } from './Folk';
 import { guide } from './Guide';
 import { BOARD_X, CRATE_X, DAILY_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
 
@@ -64,6 +65,8 @@ export interface Home {
   caller: Speaker | null;
   /** The latest small remark over somebody's head. */
   greeting?: {at:number; index:number; text:string};
+  /** Whoever lives here, and what they are up to. */
+  folk: Villager[];
   companion?: {x:number; y:number; vx:number; vy:number};
   say: { overhead?:boolean; who: Speaker; text: string; t: number; dur: number } | null;
   /** The house that was just worked on: how long ago, and from how high up. */
@@ -103,7 +106,7 @@ export function goHome(sim: GameSimulation): void {
   sim.tricks.reset();
   sim.hands.clear();
   openWalls(true);
-  sim.home = { floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, daily: null, goal: null, walked: 0, arrived: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
+  sim.home = { folk: gather(), floor: 0, left: 0, slid: 0, gone: 0, spots: [], near: null, daily: null, goal: null, walked: 0, arrived: null, caller: null, say: null, built: null, lift: null, ride: null, awake: 0 };
   lay(sim, TANK_X);
   layKnees(sim);
   sim.script.reset();
@@ -248,6 +251,7 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     follow(sim, h, dt);
     const delivery=deliver(sim,p.x-h.left);
     if(delivery) sayAt(sim,saveStore.data.story.stage?.delivered?'nova':'ripper',delivery,true);
+    liveOn(sim, h, dt);
     look(sim, h);
   } else {
     p.led = 0;
