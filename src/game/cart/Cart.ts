@@ -183,7 +183,7 @@ export function updateCart(sim: GameSimulation, dt: number, c: Cart): void {
   cam.update(dt, p.x, p.vy, false, 0);
 }
 
-/** The first of every kind, and all of them after three crashes in a row: time stands almost still until it is done. */
+/** The first of every kind, and all of them after three crashes in a row: time stands still until it is done. */
 function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
   let want = 1;
   const before = c.ask;
@@ -198,7 +198,7 @@ function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
       const soon = need === 'duck' ? 0.2 : need === 'out' ? 0.42 : need === 'lane' ? 0.5 : 0.24;
       if (left > soon || left < -0.05 || met(c, o, need)) continue;
       c.ask = need;
-      want = 0.03;
+      want = 0;
       break;
     }
   }
@@ -213,7 +213,8 @@ function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
 function met(c: Cart, o: Thing, need: Need): boolean {
   if (need === 'duck') return input.moveY > 0.45 || c.duck > 0.7;
   if (need === 'jump') return c.air && c.vy < 200;
-  if (need === 'out') return !c.aboard;
+  // On the way up there is nothing to wait for. At the top there is.
+  if (need === 'out') return !c.aboard || (c.air && c.vy < -90);
   if (need === 'lane') return c.lane !== o.lane || o.lane !== Math.round(c.laneX);
   return false;
 }

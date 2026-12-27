@@ -62,6 +62,9 @@ function drive(sim: GameSimulation, c: Cart, until: () => boolean, seconds: numb
             else if (c.air && c.vy > -60 && d + o.w > 0) press.add('jump');
           }
         }
+        // When time stands still the sign says what to do.
+        if (c.ask === 'jump' || c.ask === 'out') press.add('jump');
+        if (c.ask === 'duck') input.moveY = 1;
         if (c.foes && c.foes.hp > 0) hold.add('fire');
       }
     }
@@ -82,7 +85,7 @@ describe('the ore line', () => {
     const seen: string[] = [];
     const t = drive(sim, c, () => won() !== null, 420, false, (s) => seen.push(s));
     expect(won(), `${c.leg.id} ${Math.round(c.s)} efter ${Math.round(t)} s: ${seen.join(' | ')}`).toBe(true);
-    console.log('tid', Math.round(t), 'smällar', c.crashes, 'mynt', c.coins, seen);
+    if (process.env.RIDE) console.log('tid', Math.round(t), 'smällar', c.crashes, 'mynt', c.coins, seen);
     expect(t).toBeGreaterThan(120);
     expect(t).toBeLessThan(600);
     expect(c.crashes).toBeLessThan(6);
@@ -105,8 +108,8 @@ describe('the ore line', () => {
   it('waits for whoever does nothing', () => {
     const { sim, c } = board();
     drive(sim, c, () => c.leg.id === 'hill', 30);
-    drive(sim, c, () => false, 14, true);
-    // Time stands almost still in front of the first beam.
+    drive(sim, c, () => false, 40, true);
+    // Time stands still in front of the first beam.
     expect(c.ask).toBe('duck');
     expect(c.crashes).toBe(0);
   });
