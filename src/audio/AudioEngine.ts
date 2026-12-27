@@ -248,6 +248,42 @@ export class AudioEngine {
     source.start();
   }
 
+  private static?: { source: AudioBufferSourceNode; band: BiquadFilterNode; gain: GainNode };
+
+  /** Radio noise, for as long as somebody asks for it. `tone` is where in the air it lies, in hertz. */
+  hiss(level: number, tone = 1400): void {
+    const { ctx, sfxBus } = this;
+    if (!ctx || !sfxBus) return;
+    if (level <= 0 || this.muted) {
+      const s = this.static;
+      if (!s) return;
+      this.static = undefined;
+      s.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+      s.source.stop(ctx.currentTime + 0.5);
+      s.source.onended = () => [s.source, s.band, s.gain].forEach((n) => n.disconnect());
+      return;
+    }
+    if (!this.static) {
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), data = buffer.getChannelData(0);
+      let slow = 0;
+      for (let i = 0; i < data.length; i++) {
+        slow = slow * 0.9994 + (Math.random() - 0.5) * 0.02;
+        data[i] = (Math.random() * 2 - 1) * (0.55 + slow * 3) + (Math.random() < 0.0006 ? 0.9 : 0);
+      }
+      const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      band.type = 'bandpass';
+      band.Q.value = 0.7;
+      gain.gain.value = 0;
+      source.connect(band).connect(gain).connect(sfxBus);
+      source.start();
+      this.static = { source, band, gain };
+    }
+    this.static.gain.gain.setTargetAtTime(level * 0.17, ctx.currentTime, 0.06);
+    this.static.band.frequency.setTargetAtTime(tone, ctx.currentTime, 0.05);
+  }
+
   warmFilm(numbers: readonly number[]): void {
     if (this.ctx && this.narration && !this.muted) for (const n of numbers) void this.fetchClip(`${lineRoot}film-${n}`);
   }

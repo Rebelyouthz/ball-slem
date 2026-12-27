@@ -60,6 +60,8 @@ import { visitSchool } from '../game/school/Visit';
 import { closeTunnel, startSlide } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
+import { RadioScreen } from './screens/RadioScreen';
+import { DetourScreen } from './screens/DetourScreen';
 import { SchoolScreen } from './screens/SchoolScreen';
 import { RewardCeremony } from './RewardCeremony';
 import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
@@ -118,6 +120,7 @@ export class UIController implements UiHost {
   private growth: GrowthScreen;
   private school: SchoolScreen;
   private operation: OperationScreen;
+  private radioSet: RadioScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
   private deed: DeedButton;
@@ -149,6 +152,7 @@ export class UIController implements UiHost {
     this.codex = new CodexScreen(this);
     this.school = new SchoolScreen(this, 'school-screen');
     this.operation = new OperationScreen(this, 'operation-screen');
+    this.radioSet = new RadioScreen(this, 'radio-screen');
     this.schoolHud = new SchoolHud(sim);
     this.settings = new SettingsScreen(this, () => this.closeSettings());
     this.levelUp = new LevelUpScreen(this);
@@ -580,6 +584,22 @@ export class UIController implements UiHost {
   }
 
   /** The first thing anybody ever plays. */
+  /** Sprak is in there somewhere, behind the noise. */
+  tuneRadio(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.radioSet.prepare({
+      again,
+      done: () => {
+        if (again) return this.openCodex('memories');
+        hear('tuned');
+        then?.();
+      },
+    });
+    this.open(this.radioSet);
+    this.syncRunMode();
+  }
+
   /** Vex on Skarv's table. The first time it ends with a piece of chrome in his body. */
   operate(again = false): void {
     sfx.init();
@@ -993,7 +1013,12 @@ export class UIController implements UiHost {
     while (!this.isScreenOpen()) {
       const next = this.runScreens.next();
       if (!next) break;
-      if (next.kind === 'talk') this.openTalk({ lines: foundLines(next.id), scene: STAGES[`${next.id}!`], done: () => this.stepDone(next.id) });
+      if (next.kind === 'talk') {
+        const talk = (): void => this.openTalk({ lines: foundLines(next.id), scene: STAGES[`${next.id}!`], done: () => this.stepDone(next.id) });
+        // Some of them have to be reached in another way first.
+        if (next.id === 'radio' && !heard('tuned')) this.tuneRadio(false, talk);
+        else talk();
+      }
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {
@@ -1195,7 +1220,7 @@ export class UIController implements UiHost {
 
   private navigate(screen: Screen): void {
     // Movement belongs to the active exercise. Back still exits immediately.
-    if (screen === this.operation && this.operation.busy) {
+    if (screen instanceof DetourScreen && screen.busy) {
       if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
       return;
     }

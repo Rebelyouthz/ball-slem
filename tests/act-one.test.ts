@@ -1,6 +1,7 @@
 import '../tools/balance/browser';
 import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { bus } from '../src/core/EventBus';
 import { LYING, setStage } from '../src/core/Constants';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
@@ -122,6 +123,34 @@ describe('the Drill Warden', () => {
     // It is stuck below its own arena, and never above it.
     expect(PLUG.depth).toBeGreaterThan(BOSS_ROSTER[0].depth + 20);
   });
+});
+
+describe('the Matriarch and the Alchemist', () => {
+  for (const [tier, key, gone] of [[1, 'cold', ['k8-05', 'k8-06', 'k8-07']], [2, 'salt', ['k11-08']]] as const) {
+    it(`have the last word, and only once (${key})`, () => {
+      saveStore.data.story.step = 4;
+      const said: string[] = [];
+      const off = bus.on('comms:show', (p) => void (p.take && said.push(p.take)));
+      const sim = dive();
+      openArena(sim, tier);
+      for (let i = 0; i < 120 * 40 && sim.arena?.stage !== 'fight'; i++) sim.fixedUpdate(STEP);
+      const boss = sim.activeBoss!;
+      beatBoss(sim, boss);
+      for (let i = 0; i < 120 * 30 && sim.wreck; i++) sim.fixedUpdate(STEP);
+      expect(sim.wreck).toBeNull();
+      expect(heard(key)).toBe(true);
+      for (let i = 0; i < 120 * 12; i++) sim.script.tick(STEP);
+      expect(said).toEqual(expect.arrayContaining([...gone]));
+      if (typeof off === 'function') off();
+      // The next time there is nothing left to say.
+      const again = dive();
+      openArena(again, tier);
+      for (let i = 0; i < 120 * 40 && again.arena?.stage !== 'fight'; i++) again.fixedUpdate(STEP);
+      const old = again.activeBoss!;
+      beatBoss(again, old);
+      expect(old.plea).toBeUndefined();
+    });
+  }
 });
 
 describe('what is said in act one', () => {

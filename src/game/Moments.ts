@@ -22,8 +22,11 @@ export function hear(id: string): void {
   saveStore.saveSoon();
 }
 
-/** In the arena of the first boss, who has never been beaten. */
-const facing = (sim: GameSimulation): boolean => sim.arena?.tier === 0 && !sim.arena.endless && (saveStore.data.highestBossCleared || 0) < 1;
+/** In the arena of a boss who has never been beaten. */
+const facing = (sim: GameSimulation, tier = 0): boolean => sim.arena?.tier === tier && !sim.arena.endless && (saveStore.data.highestBossCleared || 0) <= tier;
+/** So many seconds into the fight, and the boss has at most this share left. */
+const fought = (sim: GameSimulation, seconds: number, share = 1): boolean =>
+  sim.arena?.stage === 'fight' && sim.arena.timer > seconds && !!sim.activeBoss && sim.activeBoss.hp <= sim.activeBoss.maxHp * share;
 const between = (sim: GameSimulation, from: number, to: number): boolean => !sim.arena && sim.depth >= from && sim.depth < to;
 
 /** The first that fits is said. All of act one, in the order it is meant to happen. */
@@ -32,7 +35,12 @@ export const MOMENTS: readonly Moment[] = [
   { id: 'let-go', lines: ['k2-03', 'k2-04', 'k2-05'], when: (s) => !!saveStore.data.limbs && knows('rope') && stepsDone() < 3 && between(s, 90, 300) },
   { id: 'permit', lines: ['k5-01', 'k5-02', 'k5-03'], when: (s) => (saveStore.data.highestBossCleared || 0) < 1 && stepsDone() >= 1 && between(s, 200, 300) },
   { id: 'oiled', lines: ['k5-04', 'k5-05', 'k5-06'], when: (s) => (saveStore.data.highestBossCleared || 0) < 1 && stepsDone() >= 2 && between(s, 312, 340) },
-  { id: 'nine-years', lines: ['k5-07'], when: (s) => facing(s) && s.arena!.stage === 'fight' && s.arena!.timer > 1.4 },
+  { id: 'nine-years', lines: ['k5-07'], when: (s) => facing(s) && fought(s, 1.4) },
+  // Act two. The Matriarch thinks somebody is asleep in there.
+  { id: 'asleep', lines: ['k8-01', 'k8-02', 'k8-03'], when: (s) => facing(s, 1) && fought(s, 1.4) },
+  { id: 'grief', lines: ['k8-04'], when: (s) => facing(s, 1) && stepsDone() >= 3 && fought(s, 12, 0.6) },
+  { id: 'taste', lines: ['k11-01', 'k11-02', 'k11-03'], when: (s) => facing(s, 2) && fought(s, 1.4) },
+  { id: 'stir', lines: ['k11-04', 'k11-05', 'k11-06'], when: (s) => facing(s, 2) && stepsDone() >= 4 && fought(s, 12, 0.62) },
   { id: 'stuck', lines: ['k5-11', 'k5-12'], when: (s) => heard('bored') && plugged(s) && s.depth > PLUG.depth - 24 },
 ];
 
