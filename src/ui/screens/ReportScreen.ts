@@ -1,3 +1,4 @@
+import { DEMO_END, FULL_GAME } from '../../edition';
 import { stuntGoal } from '../../rpg/StuntMastery';
 import { workerIcon } from '../NightBook';
 import { lastLooks } from '../../rpg/LastLooks';
@@ -76,8 +77,10 @@ export class ReportScreen extends Screen {
     const before = sim.prevBestDepthAtRunStart;
     const record = kind !== 'pause' && depth > before && depth > 5;
     const waiting = storyRewards.countTotalUnclaimedRewards();
-    const title = kind === 'pause' ? tr`Paus` : kind === 'victory' ? tr`Overseer-9 är krossad` : record ? tr`Nytt djuprekord` : tr`Dyket är över`;
+    const demo = kind === 'gameover' && sim.demoOver;
+    const title = demo ? tr`Er provperiod har löpt ut` : kind === 'pause' ? tr`Paus` : kind === 'victory' ? tr`Overseer-9 är krossad` : record ? tr`Nytt djuprekord` : tr`Dyket är över`;
     const lead =
+      demo ? tr`Hit men inte längre: demon tar slut på ${DEMO_END} m. Allt du hittat är säkrat, och du kan dyka igen hur mycket du vill.` :
       kind === 'pause'
         ? tr`${storyRewards.getDifficulty().name}, nivå ${rpg.level}`
         : kind === 'victory'
@@ -126,6 +129,7 @@ export class ReportScreen extends Screen {
           <div><h2>${title}</h2><p>${lead}</p></div>
           <p class="report__depth num"><b data-count="${depth}">${num(depth)}</b> m</p>
         </header>
+        ${demo ? this.waitsBelow() : ''}
         <dl class="report__stats num">
           ${this.stat(art('cur_gold'), tr`Guld`, rpg.runGoldEarned, '+')}
           ${this.stat(art('cur_shards'), tr`Kärnskärvor`, sim.runShardsEarned, '+')}
@@ -148,6 +152,15 @@ export class ReportScreen extends Screen {
 
     this.counters = [...this.el.querySelectorAll<HTMLElement>('[data-count]')].map((el) => ({ el, to: Number(el.dataset.count), from: -1 }));
     if (this.countT < 1) this.count(0);
+  }
+
+  /** What the demo leaves out, and where it is. */
+  private waitsBelow(): string {
+    return `<section class="demo-more">
+      <div class="demo-more__row">${[1, 2, 3, 4, 5].map((i) => `<img src="${artUrl(`bx_${i}`)}" alt="">`).join('')}</div>
+      <p><b>${tr`Kvar där nere:`}</b> ${tr`fem bossar, sju platser, hela berättelsen och ett hjärta som slår på 3 900 meter.`}</p>
+      <a class="btn btn--gold" href="${FULL_GAME}" target="_blank" rel="noopener" data-nav="full-game"><span>${tr`Hela spelet`}</span>${icon('next')}</a>
+    </section>`;
   }
 
   private stuntReport(): string {

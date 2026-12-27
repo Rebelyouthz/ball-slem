@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:demo": "tsc --noEmit && VITE_EDITION=demo vite build",
+    "build:desktop": "tsc --noEmit && VITE_EDITION=desktop vite build",
     "test": "vitest run",
     "balance": "node tools/balance/run.mjs",
     "preview": "vite preview --host",

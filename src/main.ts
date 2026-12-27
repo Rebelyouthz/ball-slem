@@ -18,6 +18,7 @@ import './styles/codex.css';
 import './styles/settings.css';
 import './styles/run.css';
 import './styles/reward.css';
+import './styles/report.css';
 import './styles/emblems.css';
 import './styles/bosscard.css';
 import './styles/film.css';

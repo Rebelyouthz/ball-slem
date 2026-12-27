@@ -1,3 +1,4 @@
+import { sound } from './Packs';
 import { Ear, type Lips } from '../ui/face/Lips';
 import type { TouchKey } from '../input/TouchLayout';
 import type { Tip, VoiceLine } from './Lines';
@@ -141,9 +142,9 @@ export class AudioEngine {
     if(ready)return Promise.resolve(ready);
     const pending=this.loading.get(key);
     if(pending)return pending;
-    const task=fetch('./audio/'+key+'.mp3').then(async response=>{
-      if(!response.ok || !this.ctx)return;
-      const buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+    const task=sound(key).then(async bytes=>{
+      if(!this.ctx)return;
+      const buffer=await this.ctx.decodeAudioData(bytes);
       // A long archive session on a phone shouldn't retain the whole cast in decoded PCM.
       // Evict old dialogue only. Timing-critical landing cues and effects stay resident.
       if (key.startsWith(lineRoot + 'talk')) {
@@ -160,8 +161,7 @@ export class AudioEngine {
   /** Decodes a sound before anybody has touched the page, so that the very first touch can be heard. */
   async prepare(key: string): Promise<void> {
     try {
-      const answer = await fetch(`./audio/${key}.mp3`);
-      if (answer.ok) this.clips.set(key, await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await answer.arrayBuffer()));
+      this.clips.set(key, await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await sound(key)));
     } catch {
       // Then it stays quiet.
     }

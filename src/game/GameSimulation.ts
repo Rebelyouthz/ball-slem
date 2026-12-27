@@ -1,3 +1,4 @@
+import { updateDemo } from './Demo';
 import { callStreet } from './side/Street';
 import { updateMoments } from './Moments';
 import { leaveSchool, type School, updateSchool } from './school/School';
@@ -112,6 +113,8 @@ export class GameSimulation {
   /** What hurt Vex last. */
   lastHurt = '';
   finalLook?: import('../rpg/LastLooks').LookResult;
+  /** The dive ended because the demo did. */
+  demoOver = false;
   /** Long falls this dive that ended in a roll. */
   landings = 0;
   comboMilestoneTier = 0;
@@ -404,6 +407,7 @@ export class GameSimulation {
     this.landings = 0;
     this.lastHurt = '';
     this.finalLook = undefined;
+    this.demoOver = false;
     this.comboMilestoneTier = 0;
     this.hitstop = 0;
     this.slowMoTimer = 0;
@@ -677,6 +681,7 @@ export class GameSimulation {
     updateLimbs(this, dt);
     updateMoments(this, dt);
     updatePlug(this);
+    updateDemo(this);
     callStreet(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);

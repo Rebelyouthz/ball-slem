@@ -1,3 +1,4 @@
+import { DESKTOP, fillScreen } from '../edition';
 import { sfx } from '../audio/AudioEngine';
 import { input } from '../input/InputManager';
 import { cam } from '../rendering/Camera2D';
@@ -30,15 +31,21 @@ interface KeyboardLock {
 
 /** Fullscreen for the whole page, so menus and toasts come along. */
 export const fullscreen = {
+  /** The program opens over the whole screen. */
+  filled: true,
   /** iPhones have no fullscreen for pages. */
   get available(): boolean {
-    return document.fullscreenEnabled === true;
+    return DESKTOP || document.fullscreenEnabled === true;
   },
   get on(): boolean {
-    return document.fullscreenElement !== null;
+    return DESKTOP ? this.filled : document.fullscreenElement !== null;
   },
   /** Resolves to false when the browser says no, which it does without a fresh click or key press. */
   async toggle(): Promise<boolean> {
+    if (DESKTOP) {
+      this.filled = await fillScreen();
+      return true;
+    }
     try {
       if (this.on) await document.exitFullscreen();
       else {

@@ -1,3 +1,4 @@
+import { DEMO, DESKTOP, FULL_GAME, HAS_RACE, quitGame } from '../../edition';
 import { needsPrologue } from '../../rpg/Mastery';
 import { Film } from '../../story/film/Film';
 import { collectFace, outtakes } from '../../rpg/Outtakes';
@@ -93,12 +94,14 @@ export class TitleScreen extends Screen {
           <p class="diff__desc" style="--accent:${diff.color}"><b>${diff.reward}.</b> ${diff.desc}</p>
         </div>
         <nav class="tiles" aria-label="${tr`Mer`}">
-          ${TILES.map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}${t.act === 'codex' ? badge(emblemsToTap() + memoriesUnread()) : ''}</span><span>${t.label}</span></button>`).join('')}
+          ${TILES.filter((t) => t.act !== 'hunt' || HAS_RACE).map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}${t.act === 'codex' ? badge(emblemsToTap() + memoriesUnread()) : ''}</span><span>${t.label}</span></button>`).join('')}
         </nav>
       </div>
 
       <div class="title-top">
         ${fresh ? '' : wallet()}
+        ${DEMO ? `<a class="btn btn--gold" href="${FULL_GAME}" target="_blank" rel="noopener" data-nav="full-game"><span>${tr`Demo`} · ${tr`Hela spelet`}</span></a>` : ''}
+        ${DESKTOP ? `<button type="button" class="btn btn--icon" data-act="quit" data-nav="quit" aria-label="${tr`Avsluta spelet`}">${icon('close')}</button>` : ''}
         <button type="button" class="btn btn--icon" data-act="mute" data-nav="mute" aria-label="${sfx.muted ? tr`Slå på ljudet` : tr`Stäng av ljudet`}">${icon(sfx.muted ? 'mute' : 'sound')}</button>
       </div>
 
@@ -158,6 +161,10 @@ export class TitleScreen extends Screen {
       case 'mute':
         toggleSound();
         this.repaint();
+        break;
+      case 'quit':
+        saveStore.save();
+        quitGame();
         break;
       case 'settings':
         host.openSettings();
