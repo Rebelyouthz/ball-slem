@@ -132,6 +132,9 @@ export class CodexScreen extends Screen {
       ${heard('tuned') ? `<button type="button" class="btn recordings__film" data-act="radio" data-nav="radio">
         <img alt="" src="${artUrl('dt-radio')}"><span><b>${tr`Vrid in radion`}</b><small>${tr`Två av stationerna är gömda`}</small></span>${icon('play')}
       </button>` : ''}
+      ${heard('piped') ? `<button type="button" class="btn recordings__film" data-act="pipes" data-nav="pipes">
+        <img alt="" src="${artUrl('dt-pipes')}"><span><b>${tr`Bli röret`}</b><small>${tr`Tre rum, sex hål och en packning`}</small></span>${icon('play')}
+      </button>` : ''}
       <section class="recordings__deck">
         <div class="recordings__cover">
           <img alt="" src="${artUrl(speaker.face)}">
@@ -432,6 +435,7 @@ export class CodexScreen extends Screen {
     if (act === 'cart') return this.host.rideCart(true);
     if (act === 'operate') return this.host.operate(true);
     if (act === 'radio') return this.host.tuneRadio(true);
+    if (act === 'pipes') return this.host.bePipe(true);
     if (act === 'slide') return this.host.startPrologue(true);
     if (act === 'film') {
       new Film(() => {});

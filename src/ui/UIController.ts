@@ -60,6 +60,7 @@ import { visitSchool } from '../game/school/Visit';
 import { closeTunnel, startSlide } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
+import { PipesScreen } from './screens/PipesScreen';
 import { RadioScreen } from './screens/RadioScreen';
 import { DetourScreen } from './screens/DetourScreen';
 import { SchoolScreen } from './screens/SchoolScreen';
@@ -121,6 +122,7 @@ export class UIController implements UiHost {
   private school: SchoolScreen;
   private operation: OperationScreen;
   private radioSet: RadioScreen;
+  private pipeRoom: PipesScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
   private deed: DeedButton;
@@ -153,6 +155,7 @@ export class UIController implements UiHost {
     this.school = new SchoolScreen(this, 'school-screen');
     this.operation = new OperationScreen(this, 'operation-screen');
     this.radioSet = new RadioScreen(this, 'radio-screen');
+    this.pipeRoom = new PipesScreen(this, 'pipes-screen');
     this.schoolHud = new SchoolHud(sim);
     this.settings = new SettingsScreen(this, () => this.closeSettings());
     this.levelUp = new LevelUpScreen(this);
@@ -600,6 +603,22 @@ export class UIController implements UiHost {
     this.syncRunMode();
   }
 
+  /** Three rooms of pipes, and Vex is what is missing. */
+  bePipe(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.pipeRoom.prepare({
+      again,
+      done: () => {
+        if (again) return this.openCodex('memories');
+        hear('piped');
+        then?.();
+      },
+    });
+    this.open(this.pipeRoom);
+    this.syncRunMode();
+  }
+
   /** Vex on Skarv's table. The first time it ends with a piece of chrome in his body. */
   operate(again = false): void {
     sfx.init();
@@ -1017,6 +1036,7 @@ export class UIController implements UiHost {
         const talk = (): void => this.openTalk({ lines: foundLines(next.id), scene: STAGES[`${next.id}!`], done: () => this.stepDone(next.id) });
         // Some of them have to be reached in another way first.
         if (next.id === 'radio' && !heard('tuned')) this.tuneRadio(false, talk);
+        else if (next.id === 'engineer' && !heard('piped')) this.bePipe(false, talk);
         else talk();
       }
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);

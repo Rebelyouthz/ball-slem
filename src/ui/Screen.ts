@@ -26,6 +26,7 @@ export interface UiHost {
   rideCart(again?: boolean): void;
   operate(again?: boolean): void;
   tuneRadio(again?: boolean): void;
+  bePipe(again?: boolean): void;
   startPrologue(again?: boolean): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;
