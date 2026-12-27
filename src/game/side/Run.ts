@@ -1,3 +1,4 @@
+import { capChests } from '../dive/Hoard';
 import { playScene } from './Scene';
 import { playTake } from './Nova';
 import { sfx } from '../../audio/AudioEngine';
@@ -109,6 +110,7 @@ function enter(sim: GameSimulation, door: Door): void {
   };
   sim.side = t;
   buildTunnel(sim, t, door.beats ?? pickBeats(sim.rng, sim.depth), sim.depth, diff);
+  capChests(sim, sim.worldProps);
   settle(sim, 96, floor - sim.player.r - 2, 1);
   if (t.slide) startAt(sim, t);
   sim.scrollSpeed = 0;

@@ -34,7 +34,9 @@ export interface PersistentSaveData {
   /** The film before the story has been on. */
   filmSeen?: boolean;
   /** The pieces of One that have been found, for games that began without any. */
-  limbs?: import('./Mastery').MoveId[];
+  limbs?: import('./Mastery').PieceId[];
+  /** The rope comes in three lengths in this game. */
+  longArms?: boolean;
   /** What has been said and done once and for all. */
   heard?: string[];
   /** Times the press has got Vex. */
@@ -266,6 +268,9 @@ export class SaveManager {
         // Spinning the aim came with the somersault once. Whoever has done it still can.
         const has = this.data.limbs;
         if (has?.includes('flip') && !has.includes('whirl') && this.data.tutorialsSeen.includes('tut_whirl')) has.push('whirl');
+        // Whoever found the arm when there was only one rope keeps all of it.
+        if (has?.includes('rope') && !this.data.longArms) for (const id of ['rope2', 'rope3'] as const) if (!has.includes(id)) has.push(id);
+        if (has) this.data.longArms = true;
         if (!parsed.story) this.keepRooms();
       } else {
         // Carry over controller/audio/shake preferences from v3 while starting fresh naked v5 progression.

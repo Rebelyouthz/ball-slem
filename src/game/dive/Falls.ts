@@ -1,4 +1,4 @@
-import { didMove } from '../../rpg/Mastery';
+import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { freeSeconds } from '../../rpg/Variants';
 import { bus } from '../../core/EventBus';
@@ -335,6 +335,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   p.invulnTimer = Math.max(p.invulnTimer, top ? 0.3 : 0.16);
   if (runs) p.vx = Math.sign(input.moveX) * Math.max(Math.abs(p.vx), stats.moveSpeed * RUN_TOP * prize.speed);
   else p.vx *= 0.25;
+  if (top && can(sim, 'quiet')) hush(sim, y);
   strike(sim, STANCE_OF[v.grade]);
   if (v.spring) p.spring = top ? 3 : 2;
   else if (runs) trick(sim, 'roll', top);
@@ -386,6 +387,26 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   fx.spawnShockwave(p.x, y, color, prize.ring, 0.3);
   fx.spawnParticles(p.x, y, prize.sparks, color, 260, 3.8, 320, false, -Math.PI / 2, 2.7, true);
   fx.spawnText(p.x, y - 118, `${landingName(v.grade)} ${metres} m`, color, prize.size);
+}
+
+/** Nobody heard anything: a brittle floor holds, and whoever is near looks the other way for a moment. */
+function hush(sim: GameSimulation, y: number): void {
+  const p = sim.player;
+  const pl = p.groundPlat;
+  if (pl?.type === 'crumble') {
+    pl.hushed = true;
+    pl.crumbling = false;
+  }
+  let near = 0;
+  for (const e of sim.enemies) {
+    if (e.dead || e.isHoloDummy || Math.hypot(e.x - p.x, e.y - p.y) > 420) continue;
+    e.attackTimer = Math.max(e.attackTimer, 1.6);
+    near++;
+  }
+  didMove(sim, 'quiet');
+  if (pl?.type !== 'crumble' && !near) return;
+  fx.spawnText(p.x, y + 48, tr`… tyst`, '#9fe8d0', 17);
+  fx.spawnShockwave(p.x, y, '#9fe8d0', 150, 0.6);
 }
 
 /** Too far, and the hands were not there: it costs what is left of the fall. All of it from high up is the end. */

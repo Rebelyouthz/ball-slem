@@ -1,3 +1,4 @@
+import { ceiling } from '../../rpg/Ceiling';
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
 import { W } from '../../core/Constants';
@@ -34,6 +35,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   if (begs(sim, b)) b.plea = { t: 0, asked: false, bore: 0 };
   endFight(sim);
   b.beams = b.acidLevel = b.sunk = 0;
+  b.ladle = undefined;
   b.cryoWebs.length = 0;
   for (const c of b.clonePositions) c.alive = false;
   b.dying = WRECK_TIME;
@@ -58,6 +60,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   const shards = Math.round(SHARDS.boss(b.tier) * rpg.getStats().sw.shardRewardMult * diff.shardMult);
   sim.runShardsEarned += shards;
   saveStore.addCoreShards(shards);
+  const low = ceiling();
   saveStore.data.highestBossCleared = Math.max(saveStore.data.highestBossCleared || 0, b.tier + 1);
   // Every other boss gives a spare life. After the others Vex is at least whole again.
   const life = b.tier % 2 === 1 && rpg.gainLife();
@@ -78,6 +81,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   b.whenGone = () => {
     if (endsTheStory(sim, b)) return;
     rpg.rollRelicDraftChoices(3);
+    if (ceiling() > low && !sim.isDailyRun) bus.emit('ceiling:raised', { from: low, to: ceiling() });
     if (relic) announceBossLoot(b.name, relic, shards, blueprint, life);
     rpg.cards.boss=true;
     gainXP(sim, 180 + b.tier * 60);

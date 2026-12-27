@@ -1,3 +1,4 @@
+import { ceiling, under } from './Ceiling';
 import { recordCard } from './CardAlbum';
 import { cardFloor, hazardPct, magnetBonus, canRefine, freshCards, refinable, rollGrade } from './Variants';
 export const heartHp = (grade: number) => grade >= 4 ? 16 : grade ? 14 : 12;
@@ -198,7 +199,7 @@ export class RPGState {
     if (!redraw && ids.length) {
       const id = ids[Math.floor(dice() * ids.length)];
       const { dry, boss } = this.cards;
-      const g = rollGrade(this.offerDepth, boss, this.dailyCards ? 0 : dry, dice, cardFloor(id));
+      const g = rollGrade(this.offerDepth, boss, this.dailyCards ? 0 : dry, dice, cardFloor(id), this.dailyCards ? 5 : ceiling());
       this.cards.grades[id] = g;
       if (id === 'v6') this.heart.grade = g;
       this.cards.boss = false;
@@ -247,7 +248,7 @@ export class RPGState {
   }
 
   rollRelicDraftChoices(count = 3): RelicDef[] {
-    const pool = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
+    const pool = under(RELIC_CATALOG.filter((r) => !this.relics.includes(r.id)));
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     this.pendingRelicChoices = shuffled.slice(0, count);
     return this.pendingRelicChoices;
@@ -283,7 +284,7 @@ export class RPGState {
   }
 
   grantRandomRelic(): RelicDef | null {
-    const pool = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
+    const pool = under(RELIC_CATALOG.filter((r) => !this.relics.includes(r.id)));
     if (pool.length === 0) return null;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     return this.pickRelicFromDraft(pick.id);

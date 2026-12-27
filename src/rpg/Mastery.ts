@@ -2,10 +2,12 @@ import { bus } from '../core/EventBus';
 import { tr } from '../i18n';
 import { saveStore } from './SaveStore';
 
-export type MoveId = 'hop' | 'shoot' | 'stomp' | 'land' | 'dash' | 'rope' | 'flip' | 'pound' | 'wall' | 'parry' | 'puddle' | 'whirl';
+export type MoveId = 'hop' | 'shoot' | 'stomp' | 'land' | 'dash' | 'rope' | 'flip' | 'pound' | 'wall' | 'parry' | 'puddle' | 'quiet' | 'whirl' | 'rope3';
+/** What makes a move stronger without anything new to learn. */
+export type PieceId = MoveId | 'rope2';
 
-export interface MoveDef {
-  id: MoveId;
+export interface MoveDef<Id = MoveId> {
+  id: Id;
   name: string;
   /** The piece of One that remembers it. */
   limb: string;
@@ -27,22 +29,26 @@ export const MOVES: readonly MoveDef[] = [
   { id: 'wall', name: tr`Väggspark`, limb: tr`Hälarna`, art: 'jump_wall', color: '#7fdcff', what: tr`Mot väggen, och ifrån den.` },
   { id: 'parry', name: tr`Parering`, limb: tr`Ögat`, art: 'btn_parry', color: '#c074ff', what: tr`Skicka tillbaka skottet.` },
   { id: 'puddle', name: tr`Pöl`, limb: tr`Ryggraden`, art: 'sl_blob', color: '#2fd985', what: tr`Rinn under det som inte går att hoppa över.` },
+  { id: 'quiet', name: tr`Tyst landning`, limb: tr`Hälsenorna`, art: 'film_foot', color: '#9fe8d0', what: tr`Perfekt ner, så hörs du inte och inget går sönder.` },
   { id: 'whirl', name: tr`Virvel`, limb: tr`Magen`, art: 'st_heart', color: '#ff6f9a', what: tr`Snurra siktet, och skjut åt alla håll.` },
+  { id: 'rope3', name: tr`Nytt tag`, limb: tr`Axeln`, art: 'btn_rope', color: '#8df3ff', what: tr`Släpp ett rep och snappa nästa i farten.` },
 ];
-export const moveById = (id: MoveId): MoveDef => MOVES.find((m) => m.id === id)!;
+export const LONG_ARM: MoveDef<PieceId> = { id: 'rope2', name: tr`Längre arm`, limb: tr`Armbågen`, art: 'btn_rope', color: '#38e8ff', what: tr`Repet når längre, och du har två i luften.` };
+export const moveById = (id: PieceId): MoveDef<PieceId> => MOVES.find((m) => m.id === id) ?? LONG_ARM;
 
 /** The pieces that have been found. A game from before there was anything to find knows everything. */
-export const limbs = (): readonly MoveId[] => saveStore.data.limbs ?? ALL;
+export const limbs = (): readonly PieceId[] => saveStore.data.limbs ?? ALL;
 const ALL: readonly MoveId[] = MOVES.map((m) => m.id);
-export const knows = (id: MoveId): boolean => !saveStore.data.limbs || saveStore.data.limbs.includes(id);
+export const knows = (id: PieceId): boolean => !saveStore.data.limbs || saveStore.data.limbs.includes(id);
 
 /** Whether Vex can do it here. In the school there is nothing to do but try, and a race is the same for everyone. */
-export const can = (sim: { school: unknown; race: unknown; isDailyRun: boolean }, id: MoveId): boolean => knows(id) || !!sim.school || !!sim.race || sim.isDailyRun;
+export const can = (sim: { school: unknown; race: unknown; isDailyRun: boolean }, id: PieceId): boolean => knows(id) || !!sim.school || !!sim.race || sim.isDailyRun;
 
 /** The first time ever: nothing at all. */
 export function startNaked(): void {
   saveStore.data.limbs = [];
   saveStore.data.prologue = 1;
+  saveStore.data.longArms = true;
   saveStore.save();
 }
 
@@ -52,7 +58,7 @@ export function needsPrologue(): boolean {
   return prologue === 1 || (!limbs && prologue === undefined && runsPlayed === 0 && story.step === 0 && !story.told.length);
 }
 
-export function learn(id: MoveId): boolean {
+export function learn(id: PieceId): boolean {
   const { limbs } = saveStore.data;
   if (!limbs || limbs.includes(id)) return false;
   limbs.push(id);

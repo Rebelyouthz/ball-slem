@@ -11,7 +11,7 @@ import { tr } from '../../i18n';
 import { rpg } from '../../rpg/Progression';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { WALL_ART } from './ShaftArt';
-import { BAKE, drawStamp, drawStanding, makeCanvas, rrect, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
+import { drawSign, BAKE, drawStamp, drawStanding, makeCanvas, rrect, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 const { sin, min, max, PI, abs } = Math;
@@ -466,6 +466,12 @@ export class RoomArt {
     const open = min(1, v.opened * 2);
     drawGlow(ctx, '#fde047', x + w / 2, y - 30, w * 0.8, 0.2 + open * 0.4 + 0.08 * flicker(time, 3), 66);
 
+    if (v.bars) {
+      const lift = open * open * (3 - 2 * open);
+      if (v.state === 'open') grate(ctx, { ...v.door, y: v.door.y - lift * 84 }, time, v.roof.y + v.roof.h - 4);
+      drawSign(ctx, tr`Endast pölar`, '#7dffc6', v.door.x - v.side * 84, y - 128, 17);
+      return;
+    }
     this.door(ctx, v, y, open, time);
 
     v.stones.forEach((s, i) => {
@@ -663,9 +669,15 @@ export class RoomArt {
 }
 
 /** Iron bars that end a hand above the floor. Only what has no bones gets under. */
-function grate(ctx: CanvasRenderingContext2D, d: Divider, t: number): void {
+function grate(ctx: CanvasRenderingContext2D, d: Divider, t: number, slot = -Infinity): void {
   const w = d.half + 9, foot = d.y + d.h;
   ctx.save();
+  if (slot > -Infinity) {
+    // It goes up into the roof, and what is in there is not seen.
+    ctx.beginPath();
+    ctx.rect(d.x - 60, slot, 120, 400);
+    ctx.clip();
+  }
   const iron = ctx.createLinearGradient(d.x - w, 0, d.x + w, 0);
   iron.addColorStop(0, '#93a7a8');
   iron.addColorStop(0.3, '#4c5f63');

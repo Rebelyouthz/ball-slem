@@ -11,6 +11,7 @@ import type { GameSimulation } from '../GameSimulation';
 import type { Arena } from './Arena';
 import { LANCE_RANGE, reflect } from './Devices';
 import { stunBoss } from './Fight';
+import { STIR } from './Ladle';
 import { strike } from './Strikes';
 
 /** What a boss has to work with in one step. One object, filled in again every time. */
@@ -668,7 +669,7 @@ export const MINDS: readonly Mind[] = [
         cam.addTrauma(0.1);
       }
     },
-    attacks: [SLAM, SPIT, FLOOD],
+    attacks: [SLAM, SPIT, FLOOD, STIR],
   },
   {
     walks: true, height: 100, low: 100, r: 66, rest: [1.6, 1.2, 0.85],

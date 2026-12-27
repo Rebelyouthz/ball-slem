@@ -345,7 +345,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             p.vy = 0;
             p.meteorSlamActive = false;
             landedPlat = pl;
-            if (pl.type === 'crumble') pl.crumbling = true;
+            if (pl.type === 'crumble' && !pl.hushed) pl.crumbling = true;
             break;
           }
         }

@@ -185,6 +185,11 @@ export class GameSimulation {
     ringFrom: 0,
     ringShots: 0,
     ringDamage: 1,
+    /** Lines thrown since the last landing or bounce, and how many of them followed straight on another. */
+    throws: 0,
+    snaps: 0,
+    /** When it may be said again that there is no line left. */
+    sulk: 0,
     /** Seconds left as a puddle, and until the next one. */
     puddle: 0,
     puddleCd: 0,

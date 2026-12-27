@@ -4,18 +4,20 @@ import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
-import { knows, limbs, type MoveId, MOVES, moveById } from '../../rpg/Mastery';
+import { knows, learn, moveById, type MoveId, type PieceId } from '../../rpg/Mastery';
 import { saveStore } from '../../rpg/SaveStore';
 import { stepsDone } from '../../rpg/Story';
 import type { ActLine } from '../../story/Act';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { PIT } from '../home/Layout';
-import { feel } from './Moves';
+import { heard } from '../Moments';
+import { feel, impulseSquish } from './Moves';
+import { sprayAround } from './Slime';
 
 /** A piece of One, lying where somebody lost it. */
 export interface Limb {
-  id: MoveId;
+  id: PieceId;
   /** What it lies on, and how far in. At home there is nothing to hold on to: it lies by the hole. */
   plat: Platform | null;
   dx: number;
@@ -24,6 +26,8 @@ export interface Limb {
   t: number;
 }
 
+/** Metres of peace after a piece has been found. */
+export const REST = 150;
 /** Where the knees lie, on the way from the tank to the hole. */
 export const KNEES = PIT.x + PIT.w + 96;
 
@@ -31,7 +35,7 @@ export const KNEES = PIT.x + PIT.w + 96;
  * What the shaft hands out, how deep it lies, and what has to have happened first: so many chapters, or
  * so many metres, for whoever would rather fall than listen.
  */
-const HUNT: readonly { id: MoveId; from: number; step: number; best: number; say?: readonly ActLine[] }[] = [
+const HUNT: readonly { id: PieceId; from: number; step: number; best: number; after?: string; say?: readonly ActLine[] }[] = [
   { id: 'dash', from: 16, step: 0, best: 0, say: ['k1-01', 'k1-02'] },
   { id: 'rope', from: 55, step: 0, best: 0 },
   { id: 'flip', from: 45, step: 1, best: 240 },
@@ -39,7 +43,10 @@ const HUNT: readonly { id: MoveId; from: number; step: number; best: number; say
   { id: 'wall', from: 60, step: 3, best: 620 },
   { id: 'parry', from: 70, step: 3, best: 850 },
   { id: 'puddle', from: 70, step: 4, best: 1150 },
+  { id: 'rope2', from: 60, step: 4, best: 1200 },
+  { id: 'quiet', from: 80, step: 4, best: 1420, after: 'street' },
   { id: 'whirl', from: 80, step: 4, best: 1500 },
+  { id: 'rope3', from: 70, step: 4, best: 1500, after: 'salt' },
 ];
 
 export function limbAt(sim: GameSimulation, l: Limb): [number, number] {
@@ -98,14 +105,32 @@ function touch(sim: GameSimulation, l: Limb, x: number, y: number): void {
   feel(sim, 'wow', 2);
   fx.spawnShockwave(x, y, color, 190);
   fx.spawnParticles(x, y, 34, color, 300, 4.4, 160, false, null, Math.PI * 2, true);
-  bus.emit('limb:found', { id: l.id });
+  if (l.id === 'rope2') return grow(sim, l.id, x, y);
+  bus.emit('limb:found', { id: l.id as MoveId });
+}
+
+/** Stronger, not new: it grows on at once, and there is nothing to practise. */
+function grow(sim: GameSimulation, id: PieceId, x: number, y: number): void {
+  const { color, name, what } = moveById(id);
+  learn(id);
+  sim.limb = null;
+  sim.limbFrom = sim.depth + REST;
+  sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.8);
+  sprayAround(sim, 18, 300, 3);
+  impulseSquish(sim, 1.5, 0.6);
+  sfx.jingle('evolve', 0.7);
+  sfx.sound('stretch', x, 1);
+  fx.spawnShockwave(x, y, '#ffffff', 120, 0.24);
+  fx.spawnText(x, y - 70, name, color, 28);
+  sim.script.say('k9-07');
+  bus.emit('piece:grown', { name, what, color });
 }
 
 /** Puts the next one on a ledge that is on its way up. */
 function hide(sim: GameSimulation): void {
-  if (sim.arena || sim.checkpointPhase !== 'none' || sim.depth < sim.limbFrom || limbs().length >= MOVES.length) return;
+  if (sim.arena || sim.checkpointPhase !== 'none' || sim.depth < sim.limbFrom ) return;
   const next = HUNT.find((o) => !knows(o.id));
-  if (!next || needsKnees() || sim.depth < next.from || (stepsDone() < next.step && saveStore.data.bestDepth < next.best)) return;
+  if (!next || needsKnees() || sim.depth < next.from || ((stepsDone() < next.step || (next.after && !heard(next.after))) && saveStore.data.bestDepth < next.best)) return;
   const plat = sim.platforms.find(
     (o) => o.y > H + 12 && o.y < H + 420 && o.type === 'normal' && !o.patch && !o.broken && !o.rock && o.w >= 96 && o.x > 20 && o.x + o.w < W - 20 && !sim.rooms.doors.some((d) => d.floor === o) && !sim.rooms.stalls.some((d) => d.floor === o)
   );

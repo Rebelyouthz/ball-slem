@@ -490,6 +490,10 @@ The Valve
   > Until it stops hurting. That means you did it wrong.
 - **Lut:** Åt vänster! Syran ska åt vänster! Ditt andra vänster!
   > Left! The acid goes left! Your other left!
+- **Ettan:** Min armbåge! Nu når du allt du borde låta bli.
+  > My elbow! Now you can reach everything you should leave alone.
+- **Vex:** Galler. Den som byggde det där har aldrig varit en pöl.
+  > Bars. Whoever built that has never been a puddle.
 
 ## K10. Kvarnens gata
 
@@ -528,6 +532,8 @@ Mill Street
   > No.
 - **Kaelen:** Det kunde han inte.
   > He couldn't.
+- **Ettan:** Mina hälsenor! Landa som en katt med dåligt samvete.
+  > My Achilles tendons! Land like a cat with a guilty conscience.
 
 ## K11. Alkemistkolossen
 
@@ -557,6 +563,10 @@ The Alchemist Colossus
 
 - **Bossen:** FÖR MYCKET SALT.
   > TOO MUCH SALT.
+- **Kaelen:** Lila. Den färgen fanns inte i budgeten.
+  > Purple. That colour wasn't in the budget.
+- **Ettan:** Släpp den ena, ta nästa. Så skötte jag alla mina förhållanden.
+  > Let go of one, grab the next. That's how I ran all my relationships.
 
 ## K12. Den andra kapseln
 

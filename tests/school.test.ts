@@ -19,7 +19,7 @@ function obey(s: School, h: { x: number; y: number; press: Set<string>; hold: Se
   h.press.clear();
   if (key === 'land') h.y = -1;
   else if (key === 'catch') h.y = 1;
-  else if (s.lesson.id === 'rope' && s.step === 2) h.hold.clear();
+  else if ((s.lesson.id === 'rope' && s.step === 2) || (s.lesson.id === 'rope3' && s.step === 1)) h.hold.clear();
   else {
     h.press.add(key);
     h.hold.add(key);

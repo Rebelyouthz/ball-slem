@@ -3,7 +3,9 @@ import { baseGrades } from './Grade';
 export const refinable = ['k1','e1','b1','v6','v1','k2','e6','b2','v2','k10','e10','b10','v10','k11','e11','b11','v11','k12','e12','b12','v12'] as const;
 export type Refined = (typeof refinable)[number];
 export const canRefine = (id:string):id is Refined => refinable.some(k=>k===id);
-export function rollGrade(depth:number,boss:boolean,dry:number,dice:()=>number, floor=0):number {
+export function rollGrade(depth:number,boss:boolean,dry:number,dice:()=>number, floor=0, top=5):number {
+  // What rolls through the ceiling stays right under it.
+  if (top<5) return Math.max(floor,Math.min(top,rollGrade(depth,boss,dry,dice,floor)));
   const weights=boss ? [0,0,52,32,13,3] : depth<350 ? [56,30,11,3,0,0] :
     depth<1350 ? [38,32,20,8,2,0] : [24,29,27,14,5,1];
   const start=Math.max(floor, dry>=4 ? 2 : 0);

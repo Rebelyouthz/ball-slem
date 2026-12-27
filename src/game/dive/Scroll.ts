@@ -1,3 +1,4 @@
+import { capChests } from './Hoard';
 import { chunks } from './Chunks';
 import { backSplats } from '../../core/BackSplats';
 import { sfx } from '../../audio/AudioEngine';
@@ -126,6 +127,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
   sim.lastSpawnY -= worldStep;
   if (sim.checkpointPhase === 'none' && !sim.arena) {
     const diffId = saveStore.data.difficulty || 'standard';
+    const had = sim.worldProps.length;
     while (sim.lastSpawnY < H + 340) {
       const below = buildRoom(sim, sim.lastSpawnY);
       if (below !== null) {
@@ -147,6 +149,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
         sim.gears
       );
     }
+    capChests(sim, sim.worldProps, had);
     placeLump(sim);
   }
 }

@@ -151,6 +151,25 @@ const land: Lesson = {
   },
 };
 
+/** The same as a landing, but the floor must not find out. */
+const quiet: Lesson = {
+  id: 'quiet', says: [1012, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 250, r.floor - 118, 170);
+    const thin = r.ledge(r.mid - 70, 74, 280);
+    thin.type = 'crumble';
+    thin.crumbleTimer = 0.45;
+    r.start(r.mid - 190, r.floor - 118);
+  },
+  cues: [
+    { text: tr`Rulla ut över den spruckna hyllan`, key: 'move', done: airborne },
+    { text: tr`Spaken UPP, i sista stund`, key: 'land', due: land.cues[1].due, ask: land.cues[1].ask, done: land.cues[1].done },
+    { text: tr`NER, exakt när du tar i!`, key: 'catch', due: land.cues[2].due, ask: land.cues[2].ask, done: (r) => !!r.s.ledges[1].hushed && r.s.landed > 0 },
+  ],
+  lost: (r) => r.s.landed < 0 || (r.s.landed > 0 && !r.s.ledges[1].hushed) || r.s.ledges[1].broken,
+  show: land.show,
+};
+
 const dash: Lesson = {
   id: 'dash', says: [203, 18, 19],
   build(r) {
@@ -199,6 +218,37 @@ const rope: Lesson = {
 const golden = (r: Room): boolean => {
   const p = r.sim.player;
   return p.grappleActive && p.vx > 0 && p.x > p.grappleX && perfectWindow(p, r.sim.stats.perks.ease);
+};
+
+/** Two lines, and nothing under the feet in between. */
+const rope3: Lesson = {
+  id: 'rope3', says: [1110, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 300, 140, 130);
+    r.lamp(r.mid - 30, Math.min(350, r.floor - 120));
+    r.lamp(Math.min(r.mid + 250, SHAFT_R - 70), Math.min(430, r.floor - 90));
+    r.start(r.mid - 265, 140);
+  },
+  cues: [
+    { text: tr`Hoppa ut och kasta linan`, key: 'grapple', due: (r) => airborne(r) && r.sim.player.vy > -40, ask: pressed('grapple'), done: (r) => r.sim.player.grappleActive },
+    { text: tr`Släpp på väg uppåt`, key: 'grapple', due: (r) => golden(r) || rising(r), ask: () => !input.isHeld('grapple'), done: (r) => r.s.released > 0 },
+    { text: tr`Kasta igen, genast!`, key: 'grapple', due: (r) => airborne(r) && r.sim.player.lineRest < 0.42, ask: () => input.peekPress('grapple'), done: (r) => r.s.snapped > 0 && r.sim.player.grappleActive && r.sim.player.grappleX > r.mid },
+  ],
+  lost: (r) => (r.s.step > 0 && r.sim.player.y > r.floor - 60) || (r.s.released > 0 && r.sim.player.lineRest < 0.1 && !r.s.snapped),
+  show(r, h) {
+    const p = r.sim.player;
+    h.x = 1;
+    if (p.onGround && p.x > r.mid - 188 && p.x < r.mid) h.press.add('jump');
+    if (p.vy < 0) h.hold.add('jump');
+    if (airborne(r) && !p.grappleActive && p.vy > -40 && !r.s.released) h.press.add('grapple');
+    if (r.s.released && !r.s.snapped && p.lineRest < 0.45) h.press.add('grapple');
+    if ((p.grappleActive || h.press.has('grapple')) && (r.s.snapped || !(golden(r) || rising(r)))) h.hold.add('grapple');
+  },
+};
+/** Past the lamp and on the way up: that is good enough to let go. */
+const rising = (r: Room): boolean => {
+  const p = r.sim.player;
+  return p.grappleActive && p.x > p.grappleX + 24 && p.vx > 120 && p.vy < -120;
 };
 
 const flip: Lesson = {
@@ -333,7 +383,7 @@ function shotAt(r: Room): number {
   return q ? Math.hypot(q.x - p.x, q.y - p.y) : Infinity;
 }
 
-export const LESSONS: Record<MoveId, Lesson> = { hop, shoot, stomp, land, dash, rope, flip, pound, wall, parry, puddle, whirl };
+export const LESSONS: Record<MoveId, Lesson> = { hop, shoot, stomp, land, dash, rope, flip, pound, wall, parry, puddle, whirl, quiet, rope3 };
 /** The ground of the gym, seen from above: as low as it can be without the thumbs in front of it. */
 export const gymFloor = (clear: number): number => Math.round(Math.min(clear - 56, H * 0.86));
 export { SHAFT_L };

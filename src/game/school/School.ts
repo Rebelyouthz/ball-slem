@@ -63,6 +63,7 @@ export interface School {
   flips: number;
   kicked: number;
   parried: number;
+  snapped: number;
   fired: number;
   /** Seconds since the last of the three was done. */
   over: number;
@@ -89,7 +90,7 @@ export function enterSchool(sim: GameSimulation, id: MoveId): void {
   const known = stageOf(id);
   sim.school = {
     lesson: LESSONS[id], pace: known >= 1 ? 1 : 0, phase: 'show', since: 0, t: 0, step: 0, clean: 0, misses: 0, waiting: false, waited: 0, help: false, flow: 1, floor: 0, ledges: [],
-    hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, fired: 0, over: 0, serial: 0, talk: [], said: { n: 0, at: 0 },
+    hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, snapped: 0, fired: 0, over: 0, serial: 0, talk: [], said: { n: 0, at: 0 },
   };
   if (known >= 1) sim.school.phase = 'try';
   lay(sim);
@@ -154,7 +155,7 @@ function lay(sim: GameSimulation): void {
   const s = sim.school!;
   const p = sim.player;
   s.floor = gymFloor(CLEAR_H);
-  Object.assign(s, { ledges: [], t: 0, step: 0, waiting: false, waited: 0, hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, fired: 0, over: 0 });
+  Object.assign(s, { ledges: [], t: 0, step: 0, waiting: false, waited: 0, hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, snapped: 0, fired: 0, over: 0 });
   sim.platforms = [];
   sim.enemies = [];
   sim.projectiles = [];
@@ -169,7 +170,7 @@ function lay(sim: GameSimulation): void {
   sim.platforms.push(ground);
   Object.assign(p, {
     vx: 0, vy: 0, slipX: 0, slipY: 0, drop: 0, onGround: true, groundPlat: ground, grappleActive: false, hooked: null, meteorSlamActive: false, dashTimer: 0, dashCdTimer: 0, stun: 0, judge: 0, stance: null, hurtAnim: 0,
-    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, puddle: 0, puddleCd: 0, whirlCd: 0, ring: 0, hijackTimer: 0, facing: 1, led: 0,
+    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, puddle: 0, puddleCd: 0, throws: 0, snaps: 0, lineRest: 0, whirlCd: 0, ring: 0, hijackTimer: 0, facing: 1, led: 0,
   });
   sim.tricks.reset();
   sim.hands.clear();
@@ -186,7 +187,7 @@ function turn(s: School, phase: Phase): void {
 }
 
 /** Things the rest of the game tells the school about. */
-export type SchoolEvent = 'hit' | 'bounce' | 'land' | 'crash' | 'dash' | 'release' | 'golden' | 'flip' | 'kick' | 'parry';
+export type SchoolEvent = 'hit' | 'bounce' | 'land' | 'crash' | 'dash' | 'release' | 'golden' | 'flip' | 'kick' | 'parry' | 'snap';
 export function tellSchool(sim: GameSimulation, what: SchoolEvent, much = 1): void {
   const s = sim.school;
   if (!s) return;
@@ -201,6 +202,7 @@ export function tellSchool(sim: GameSimulation, what: SchoolEvent, much = 1): vo
     case 'flip': s.flips++; break;
     case 'kick': s.kicked++; break;
     case 'parry': s.parried++; break;
+    case 'snap': s.snapped++; break;
   }
 }
 

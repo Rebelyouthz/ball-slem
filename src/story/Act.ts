@@ -117,6 +117,8 @@ export const ACT = {
   'k9-04': ['vex', tr`Hur länge?`],
   'k9-05': ['engineer', tr`Tills det slutar göra ont. Då har du gjort fel.`],
   'k9-06': ['engineer', tr`Åt vänster! Syran ska åt vänster! Ditt andra vänster!`],
+  'k9-07': ['one', tr`Min armbåge! Nu når du allt du borde låta bli.`],
+  'k9-08': ['vex', tr`Galler. Den som byggde det där har aldrig varit en pöl.`],
   'k10-01': ['overseer', tr`Jag hör er. Jag hör allt över fyrtio decibel.`],
   'k10-02': ['radio', tr`Viska, Vex. Jag viskar också. Hör du hur jag viskar?`],
   'k10-03': ['overseer', tr`Ja.`],
@@ -128,6 +130,7 @@ export const ACT = {
   'k10-09': ['vex', tr`Den som skrev det här kunde inte räkna.`],
   'k10-10': ['kaelen', tr`Nej.`],
   'k10-11': ['kaelen', tr`Det kunde han inte.`],
+  'k10-12': ['one', tr`Mina hälsenor! Landa som en katt med dåligt samvete.`],
   'k11-01': ['chef', tr`SMAKA.`],
   'k11-02': ['vex', tr`Nej tack.`],
   'k11-03': ['chef', tr`DEN BEHÖVER NÅGOT GRÖNT.`],
@@ -136,6 +139,8 @@ export const ACT = {
   'k11-06': ['engineer', tr`Slå den i skopan, Vex.`],
   'k11-07': ['one', tr`Min mage! Snurra, skjut, må illa. I den ordningen.`],
   'k11-08': ['chef', tr`FÖR MYCKET SALT.`],
+  'k11-09': ['kaelen', tr`Lila. Den färgen fanns inte i budgeten.`],
+  'k11-10': ['one', tr`Släpp den ena, ta nästa. Så skötte jag alla mina förhållanden.`],
 } as const satisfies Record<string, readonly [Speaker, string]>;
 
 export type ActLine = keyof typeof ACT;

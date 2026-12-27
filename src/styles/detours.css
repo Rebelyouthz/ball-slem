@@ -253,3 +253,57 @@ html:not(.is-touch) .detour__table {
   top: 60.5%;
   bottom: auto;
 }
+
+/* The ceiling over what can be found: the canvas breaks it, the words come out of the hole. */
+.screen.ceiling {
+  overflow: hidden;
+  background: none;
+  touch-action: none;
+}
+.ceiling canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ceiling canvas:focus-visible {
+  outline: none;
+}
+.ceiling__words {
+  position: absolute;
+  inset: 60% 1rem auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(1.4rem) scale(0.92);
+}
+.ceiling.is-open .ceiling__words {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.25s 0.25s,
+    transform 0.55s 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.ceiling__words p {
+  margin: 0;
+  font: 700 clamp(0.95rem, 2.4vmin + 0.4rem, 1.4rem) / 1 var(--font-body);
+  letter-spacing: 0.04em;
+  color: #e9f4f1;
+}
+.ceiling__words h2 {
+  margin: 0;
+  font: 900 clamp(2.1rem, 8vmin, 4.6rem) / 0.95 var(--font-display);
+  color: color-mix(in oklab, var(--grade) 78%, white);
+  text-shadow:
+    0 3px 0 #05090b,
+    0 0 1.4rem var(--grade);
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ceiling.is-open .ceiling__words {
+    transition: opacity 0.2s;
+  }
+}

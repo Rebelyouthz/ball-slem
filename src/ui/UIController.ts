@@ -1,3 +1,4 @@
+import { CeilingScreen } from './screens/CeilingScreen';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { hear, heard } from '../game/Moments';
 import { memoryLines } from '../rpg/Memories';
@@ -123,6 +124,7 @@ export class UIController implements UiHost {
   private operation: OperationScreen;
   private radioSet: RadioScreen;
   private pipeRoom: PipesScreen;
+  private roof: CeilingScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
   private deed: DeedButton;
@@ -156,6 +158,7 @@ export class UIController implements UiHost {
     this.operation = new OperationScreen(this, 'operation-screen');
     this.radioSet = new RadioScreen(this, 'radio-screen');
     this.pipeRoom = new PipesScreen(this, 'pipes-screen');
+    this.roof = new CeilingScreen(this);
     this.schoolHud = new SchoolHud(sim);
     this.settings = new SettingsScreen(this, () => this.closeSettings());
     this.levelUp = new LevelUpScreen(this);
@@ -270,6 +273,8 @@ export class UIController implements UiHost {
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('limb:found', ({ id }) => this.remember(id));
     bus.on('cart:called', () => this.rideCart());
+    bus.on('ceiling:raised', ({ from, to }) => this.enqueueRunScreen({ kind: 'ceiling', from, to }));
+    bus.on('piece:grown', ({ name, what, color }) => this.toasts.push({ title: name, body: what, art: 'btn_rope', color, seconds: 5, rank: 4 }));
     bus.on('street:done', ({ caught, gold }) => {
       if (this.replaying) return this.openTitle();
       const body = caught ? tr`Hörd ${caught} gånger. Ingen dömer dig.` : tr`Ingen hörde dig. Inte ens du.`;
@@ -1062,6 +1067,10 @@ export class UIController implements UiHost {
         if (next.id === 'radio' && !heard('tuned')) this.tuneRadio(false, talk);
         else if (next.id === 'engineer' && !heard('piped')) this.bePipe(false, talk);
         else talk();
+      }
+      else if (next.kind === 'ceiling') {
+        this.roof.prepare(next.from, next.to, () => this.closeRunScreen());
+        this.open(this.roof);
       }
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
