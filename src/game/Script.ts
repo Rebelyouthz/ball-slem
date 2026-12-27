@@ -25,6 +25,11 @@ export class Script {
     return this.left > 0 || this.queue.length > 0;
   }
 
+  /** Whether the last line has this many seconds left, or fewer. */
+  ending(seconds: number): boolean {
+    return !this.queue.length && this.left <= seconds;
+  }
+
   tick(dt: number): void {
     if (this.left > 0) this.left -= dt;
     if (this.left > 0) return;

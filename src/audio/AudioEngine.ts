@@ -189,7 +189,7 @@ export class AudioEngine {
     const started=performance.now();
     const clip=this.clips.get(lineRoot+name) ?? await this.lineClip(name);
     if(!clip || token!==this.request || ctx.state!=='running' || document.hidden ||
-      performance.now()-started>(name.startsWith('talk')?3500:650))return false;
+      performance.now()-started>(/^(talk|[kp]\d)/.test(name)?3500:650))return false;
     const source=ctx.createBufferSource();
     source.buffer=clip;
     const fade=ctx.createGain();

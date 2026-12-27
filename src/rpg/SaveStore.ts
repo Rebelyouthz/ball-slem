@@ -35,6 +35,10 @@ export interface PersistentSaveData {
   filmSeen?: boolean;
   /** The pieces of One that have been found, for games that began without any. */
   limbs?: import('./Mastery').MoveId[];
+  /** What has been said and done once and for all. */
+  heard?: string[];
+  /** Times the press has got Vex. */
+  squeezed?: number;
   /** The best trip on the ore line. */
   cart?: { coins: number; crashes: number; trips: number };
   /** 1: on the way up from the jar. 2: home. */

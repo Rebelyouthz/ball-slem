@@ -6,7 +6,7 @@ import type { BuildingId } from '../Settlement';
  * The story: Overseer-9 tore half of Randen down into the shaft. Vex brings the people home one by one,
  * from behind doors further and further down, and each of them gets a house going again.
  */
-export type Speaker = 'kaelen' | 'ripper' | 'smith' | 'radio' | 'engineer' | 'nova' | 'overseer' | 'mother' | 'gripen' | 'vex' | 'one' | 'hr';
+export type Speaker = 'kaelen' | 'ripper' | 'smith' | 'radio' | 'engineer' | 'nova' | 'overseer' | 'mother' | 'gripen' | 'vex' | 'one' | 'hr' | 'drill';
 
 export interface Person {
   name: string;
@@ -28,6 +28,7 @@ export const PEOPLE: Record<Speaker, Person> = {
   mother: { name: tr`Mor`, role: tr`Hon som håller i`, face: 'npc_mother', color: '#ffe08a' },
   vex: { name: 'Vex', role: '', face: '', color: '#3df2a0' },
   one: { name: tr`Ettan`, role: tr`Du, fast först`, face: 'npc_one', color: '#7dff9a' },
+  drill: { name: tr`Borrväktaren`, role: tr`Vill bara borra`, face: 'bx_0', color: '#ff9a4a' },
   hr: { name: tr`Personalavdelningen`, role: tr`Hör av sig`, face: 'rb_pipe', color: '#e8d3a0' },
 };
 

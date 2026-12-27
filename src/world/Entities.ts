@@ -330,6 +330,8 @@ export interface BossEntity extends Moves {
   hurtTimer: number;
   /** Seconds until the wreck blows up. 0 while the boss is alive. */
   dying: number;
+  /** It asks for something instead of blowing up. */
+  plea?: import('../game/boss/Plea').Plea;
   /** Hands out what was won, once the wreck is out of the way. */
   whenGone?: () => void;
   /** Turning beams: how many, and where the first one points. */

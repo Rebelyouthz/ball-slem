@@ -43,7 +43,7 @@ export class BossArt {
     if (s.rage) glow(ctx, '#ff3b30', b.x, b.y, 128, 0.3 + 0.16 * sin(time * 9));
 
     ctx.save();
-    if (b.sunk > 0) {
+    if (b.sunk > 0 || b.plea?.bore) {
       // Goes down into the floor, not behind it.
       ctx.beginPath();
       ctx.rect(b.x - 260, floor - 500, 520, 500);
@@ -51,7 +51,7 @@ export class BossArt {
     }
     ctx.translate(b.x, b.y);
     if (s.loads || b.dying > 0) {
-      const shake = b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
+      const shake = b.plea ? (b.plea.bore ? 7 : 1.5) : b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
       ctx.translate((random() - 0.5) * shake, (random() - 0.5) * shake);
     }
     RIGS[b.tier](ctx, s, floor - b.y);

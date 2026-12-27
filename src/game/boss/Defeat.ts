@@ -20,6 +20,7 @@ import { rewardStep } from '../side/Run';
 import type { GameSimulation } from '../GameSimulation';
 import { announceBossLoot } from '../RunRewards';
 import { endFight } from './Arena';
+import { begs, updatePlea } from './Plea';
 
 const BOSS_ACHIEVEMENTS = ['ach_boss1', 'ach_boss2', 'ach_boss3', 'ach_boss4', 'ach_boss5', 'ach_omega'];
 const BOSS_CONTRACTS = ['c_boss1', 'c_boss2'];
@@ -30,6 +31,7 @@ const WRECK_TIME = 1.25;
 export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   sim.activeBoss = null;
   sim.wreck = b;
+  if (begs(sim, b)) b.plea = { t: 0, asked: false, bore: 0 };
   endFight(sim);
   b.beams = b.acidLevel = b.sunk = 0;
   b.cryoWebs.length = 0;
@@ -100,9 +102,15 @@ export function updateWreck(sim: GameSimulation, wDt: number): void {
   if (!b) return;
   b.fromX = b.x;
   b.fromY = b.y;
-  b.dying -= wDt;
   // Nothing may hurt Vex between the win and the report.
   sim.player.invulnTimer = Math.max(sim.player.invulnTimer, 0.8);
+  if (b.plea) {
+    if (updatePlea(sim, b, wDt)) return;
+    sim.wreck = null;
+    b.whenGone?.();
+    return;
+  }
+  b.dying -= wDt;
   // It sinks until it lies on the floor.
   const rest = sim.arena ? sim.arena.floor.y - b.r * 0.7 : Infinity;
   b.y = Math.min(Math.max(b.y, rest), b.y + (40 + (WRECK_TIME - b.dying) * 170) * wDt);

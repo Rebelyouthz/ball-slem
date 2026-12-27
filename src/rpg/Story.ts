@@ -1,6 +1,7 @@
 import { bus } from '../core/EventBus';
 import { saveStore } from './SaveStore';
 import type { BuildingId } from './Settlement';
+import { ACT } from '../story/Act';
 import { TALES } from './catalog/Quests';
 import { ASIDES } from './catalog/Memories';
 import { CHATS, INTRO, Line, NOT_YET, PEOPLE, Speaker, STORY, StoryStep, WAKE } from './catalog/Story';
@@ -86,10 +87,17 @@ export interface Talk {
   from?: StoryStep;
 }
 
+/** Said when Vex wakes up in the tank for the first time. */
+const FIRST_DEATH: readonly Line[] = [ACT['k1-05'], ACT['k1-06'], ACT['k1-07'], ACT['k1-08'], ACT['k1-09'], ACT['k1-10'], ACT['k1-11']];
+/** Said the first time somebody comes in to work on the gun. */
+export const ANVIL: readonly Line[] = [ACT['k4-03'], ACT['k4-04'], ACT['k4-05'], ACT['k4-06']];
+
 /** Whatever happened since the last time Vex was home, in order. */
 export function talkWaiting(): Talk | null {
   const { told, step } = save();
   if (!told.includes('intro')) return { id: 'intro', lines: INTRO };
+  const { limbs, runsPlayed } = saveStore.data;
+  if (limbs && runsPlayed > 0 && runsPlayed < 5 && step < 2 && !told.includes('first-death')) return { id: 'first-death', lines: FIRST_DEATH };
   for (let i = 0; i < Math.min(step, STORY.length); i++) if (!told.includes(STORY[i].id)) return { id: STORY[i].id, lines: STORY[i].home };
   // Only the latest house has news in it. The ones before have said theirs long ago.
   const last = STORY[Math.min(step, STORY.length) - 1];

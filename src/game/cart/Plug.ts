@@ -7,8 +7,8 @@ import { stepsDone } from '../../rpg/Story';
 import { sfx } from '../../audio/AudioEngine';
 import type { GameSimulation } from '../GameSimulation';
 
-/** Metres where a drilling machine has got stuck, and the chapter before it. */
-export const PLUG = { depth: 285, step: 2 } as const;
+/** Metres where the Drill Warden has got stuck, a little below its arena, and the chapter before it. */
+export const PLUG = { depth: 384, step: 2 } as const;
 
 /** The shaft is full of drilling machine, once. The only way past is the old ore line. */
 export const plugged = (sim: GameSimulation): boolean =>
@@ -18,7 +18,7 @@ export function updatePlug(sim: GameSimulation): void {
   if (sim.depth < PLUG.depth - 90 || !plugged(sim)) return;
   // The pictures have half a minute to get here.
   worldArt.fetch(CART_ART);
-  if (sim.depth < PLUG.depth || sim.passage || !sim.player.onGround || sim.limb || sim.player.judge > 0) return;
+  if (sim.depth < PLUG.depth || sim.passage || !sim.player.onGround || sim.limb || sim.player.judge > 0 || sim.script.busy) return;
   sfx.sound('rocks', sim.player.x, 0.9);
   cam.addTrauma(0.6);
   bus.emit('cart:called', undefined);

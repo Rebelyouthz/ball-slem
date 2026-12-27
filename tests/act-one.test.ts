@@ -1,0 +1,171 @@
+import '../tools/balance/browser';
+import { existsSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LYING, setStage } from '../src/core/Constants';
+import { uprightShape } from '../src/core/StageFit';
+import { GameSimulation } from '../src/game/GameSimulation';
+import { MOMENTS, hear, heard } from '../src/game/Moments';
+import { beatBoss } from '../src/game/boss/Defeat';
+import { openArena } from '../src/game/boss/Arena';
+import { PLUG, plugged } from '../src/game/cart/Plug';
+import { buildPress, holdTime, PRESS } from '../src/game/rooms/Press';
+import { dash } from '../src/game/dive/Abilities';
+import { input } from '../src/input/InputManager';
+import { rpg } from '../src/rpg/Progression';
+import { newSave, saveStore } from '../src/rpg/SaveStore';
+import { ANVIL, talkWaiting } from '../src/rpg/Story';
+import { recording } from '../src/audio/StoryVoices';
+import { ACT } from '../src/story/Act';
+import { ACT_SECONDS } from '../src/story/ActSeconds';
+import { BOSS_ROSTER } from '../src/world/Entities';
+
+const STEP = 1 / 120;
+
+function dive(): GameSimulation {
+  const sim = new GameSimulation();
+  sim.startRun('act-one');
+  sim.mode = 'playing';
+  Object.assign(sim, { platforms: [], worldProps: [], enemies: [], pickups: [], lanterns: [], gears: [], icicles: [], lastSpawnY: 1e6, crusherGraceTimer: 1e6, nextCheckpointDepth: 1e9, nextBossRosterIdx: BOSS_ROSTER.length, nextEndlessBossDepth: 1e9, storyAt: Infinity });
+  sim.gripen.at = 1e9;
+  return sim;
+}
+
+beforeEach(() => {
+  setStage(LYING);
+  input.clearPresses();
+  saveStore.data = newSave();
+  saveStore.data.limbs = ['hop', 'shoot', 'stomp', 'land', 'dash'];
+});
+
+describe('the Squeeze', () => {
+  /** Runs at the press from the way in. Dashes at `dashAt` seconds after it opens, or only walks. */
+  function run(dashes: boolean, late = 0): { sim: GameSimulation; hurt: boolean } {
+    const sim = dive();
+    buildPress(sim, sim.rng, 200, 70, 'standard');
+    const g = sim.rooms.presses![0];
+    const p = sim.player;
+    const near = g.x - g.side * (PRESS.half + p.r + 4);
+    p.x = p.prevX = near;
+    p.y = p.prevY = g.floor.y - p.r - 1;
+    p.vy = 0;
+    let hurt = false;
+    const from = saveStore.data.squeezed ?? 0;
+    for (let i = 0; i < 120 * 4 && !g.done; i++) {
+      const start = Math.abs(p.x - near) < 14;
+      const scroll = g.floor.y;
+      const goes = g.t > 1.56 + late || !start;
+      if (goes) p.vx = g.side * Math.max(sim.stats.moveSpeed, Math.abs(p.vx));
+      if (dashes && goes && start && p.dashCdTimer <= 0) {
+        dash(sim, sim.stats, g.side, 0);
+      }
+      sim.fixedUpdate(STEP);
+      expect(g.floor.y).toBeLessThanOrEqual(scroll + 0.01);
+      if ((saveStore.data.squeezed ?? 0) > from) {
+        hurt = true;
+        break;
+      }
+    }
+    return { sim, hurt };
+  }
+
+  for (const [name, shape] of [['lying', LYING], ['upright', uprightShape(390, 844)]] as const) {
+    it(`lets nobody walk through, but everybody who dashes on three (${name})`, () => {
+      setStage(shape);
+      expect(run(false).hurt).toBe(true);
+      saveStore.data.squeezed = 0;
+      const { sim, hurt } = run(true);
+      expect(hurt).toBe(false);
+      expect(sim.rooms.presses![0].done).toBe(true);
+      saveStore.data.squeezed = 0;
+      // A quick thumb is a tenth late. After two misses there is time for anybody.
+      expect(run(true, 0.1).hurt).toBe(false);
+      saveStore.data.squeezed = 2;
+      saveStore.data.heard = [];
+      const calm = run(true, 0.36).sim;
+      expect(calm.rooms.presses![0].done).toBe(true);
+      expect(heard('squeeze')).toBe(true);
+      setStage(LYING);
+    });
+  }
+
+  it('gets kinder every time it has caught somebody', () => {
+    const first = holdTime();
+    saveStore.data.squeezed = 2;
+    expect(holdTime()).toBeGreaterThan(first * 1.7);
+    saveStore.data.squeezed = 50;
+    expect(holdTime()).toBeLessThan(0.8);
+  });
+});
+
+describe('the Drill Warden', () => {
+  it('asks if it may drill now, and drills', () => {
+    saveStore.data.story.step = 2;
+    const sim = dive();
+    openArena(sim, 0);
+    for (let i = 0; i < 120 * 40 && sim.arena?.stage !== 'fight'; i++) sim.fixedUpdate(STEP);
+    const boss = sim.activeBoss!;
+    expect(boss.tier).toBe(0);
+    beatBoss(sim, boss);
+    let deepest = 0;
+    for (let i = 0; i < 120 * 30 && sim.wreck; i++) {
+      deepest = Math.max(deepest, boss.y);
+      rpg.hp = rpg.maxHp;
+      sim.fixedUpdate(STEP);
+    }
+    expect(sim.wreck).toBeNull();
+    expect(deepest).toBeGreaterThan(700);
+    expect(heard('bored')).toBe(true);
+    expect(plugged(sim)).toBe(false);
+    for (let i = 0; i < 120 * 8 && sim.arena; i++) sim.fixedUpdate(STEP);
+    expect(sim.arena).toBeNull();
+    expect(plugged(sim)).toBe(true);
+    // It is stuck below its own arena, and never above it.
+    expect(PLUG.depth).toBeGreaterThan(BOSS_ROSTER[0].depth + 20);
+  });
+});
+
+describe('what is said in act one', () => {
+  it('is said once, and only in its own time', () => {
+    const sim = dive();
+    sim.depth = 100;
+    saveStore.data.limbs!.push('rope');
+    const wise = MOMENTS.find((m) => m.id === 'let-go')!;
+    expect(wise.when(sim)).toBe(true);
+    hear('let-go');
+    hear('let-go');
+    expect(saveStore.data.heard!.filter((id) => id === 'let-go')).toHaveLength(1);
+    delete saveStore.data.limbs;
+    expect(wise.when(sim)).toBe(false);
+    saveStore.data.highestBossCleared = 3;
+    saveStore.data.story.step = 6;
+    for (const depth of [100, 220, 320, 345]) {
+      sim.depth = depth;
+      for (const m of MOMENTS) expect(m.when(sim), m.id).toBe(false);
+    }
+  });
+
+  it('begins with a death that is worth congratulating', () => {
+    const d = saveStore.data;
+    d.story.told = ['intro'];
+    expect(talkWaiting()).toBeNull();
+    d.runsPlayed = 1;
+    expect(talkWaiting()?.id).toBe('first-death');
+    d.story.told.push('first-death');
+    expect(talkWaiting()).toBeNull();
+    d.story.told.pop();
+    delete d.limbs;
+    expect(talkWaiting()).toBeNull();
+  });
+
+  it('has a voice for every word, in both languages', () => {
+    for (const id of Object.keys(ACT)) for (const l of ['sv', 'en'] as const) {
+      expect(ACT_SECONDS[l][id], `${l} ${id}`).toBeGreaterThan(0.2);
+      expect(existsSync(`public/audio/lines/${l}/${id}.mp3`), `${l} ${id}`).toBe(true);
+    }
+    for (const line of ANVIL) {
+      const r = recording(line)!;
+      expect(r.marks).toHaveLength(line[1].split(/\s+/).length);
+      expect(r.marks[0]).toBe(0);
+    }
+  });
+});

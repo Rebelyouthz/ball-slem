@@ -3,6 +3,8 @@ import { sideTakesSv } from './SideTakesSv';
 import { lang, tr } from '../i18n';
 import { INTRO, STORY, type Line } from '../rpg/catalog/Story';
 import type { StorySave } from '../rpg/Story';
+import { ACT, type ActLine } from '../story/Act';
+import { ACT_SECONDS } from '../story/ActSeconds';
 import { timings } from './Timings';
 
 // Recording IDs are permanent. Adding dialogue in a later chapter must not move existing takes.
@@ -60,7 +62,26 @@ export function sideRecording([who, text]: Line) {
   return { name: `talk${id}` as const, seconds, marks };
 }
 
+/** The lines of the new acts are known by name. Their words are timed by how long they are. */
+const acted = new Map<Line, ActLine>(Object.entries(ACT).map(([id, line]) => [line, id as ActLine]));
+
+function actRecording(line: Line) {
+  const name = acted.get(line);
+  if (!name || !ACT_SECONDS[lang][name]) return null;
+  const words = line[1].split(/\s+/);
+  const all = words.reduce((n, w) => n + w.length + 1, 0);
+  let at = 0;
+  const marks = words.map((w) => {
+    const from = Math.round((at / all) * 1000);
+    at += w.length + 1;
+    return from;
+  });
+  return { name, seconds: ACT_SECONDS[lang][name], marks };
+}
+
 export function recording(line: Line) {
+  const act = actRecording(line);
+  if (act) return act;
   const index = takes.get(line);
   if (index === undefined) return sideRecording(line);
   const marks = timings[lang][index];

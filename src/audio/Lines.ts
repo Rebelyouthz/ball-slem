@@ -10,7 +10,7 @@ export const feedback = {
   jump: tr`Hopp räddar bara halva smällen.`,
 };
 export type Tip = keyof typeof feedback;
-export type VoiceLine = Tip | 'up' | 'down' | `talk${number}`;
+export type VoiceLine = Tip | 'up' | 'down' | `talk${number}` | import('../story/Act').ActLine;
 
 export function landingTip(slip: Slip): Tip {
   switch (slip) {

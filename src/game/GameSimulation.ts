@@ -1,3 +1,4 @@
+import { updateMoments } from './Moments';
 import { leaveSchool, type School, updateSchool } from './school/School';
 import { GhostTrain } from './dive/GhostTrain';
 import { meritSources, type Merits } from '../rpg/Profile';
@@ -659,6 +660,7 @@ export class GameSimulation {
     updateTunnel(this, dt);
     this.script.tick(dt);
     updateLimbs(this, dt);
+    updateMoments(this, dt);
     updatePlug(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);

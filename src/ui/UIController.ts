@@ -1,3 +1,4 @@
+import { hear, heard } from '../game/Moments';
 import { memoryLines } from '../rpg/Memories';
 import { TALES } from '../rpg/catalog/Quests';
 import { replayLines, sideRecording } from '../audio/StoryVoices';
@@ -25,7 +26,7 @@ import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
 import { SHARDS } from '../rpg/Economy';
 import { MEMORIES } from '../rpg/catalog/Memories';
-import { chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { ANVIL, stepsDone, chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
 import { growthOffer } from '../rpg/Growth';
 import { PACKS } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
@@ -416,6 +417,19 @@ export class UIController implements UiHost {
     }
     if (this.current === this.lab) {
       this.lab.setTab(tab);
+      return;
+    }
+    if (tab === 'armory' && saveStore.data.limbs && stepsDone() === 2 && !heard('anvil')) {
+      hear('anvil');
+      this.close();
+      this.openTalk({
+        lines: ANVIL,
+        scene: { house: 'forge' },
+        done: () => {
+          this.closeRunScreen();
+          this.openLab(tab);
+        },
+      });
       return;
     }
     this.close();
@@ -909,7 +923,7 @@ export class UIController implements UiHost {
         ],
         done,
       });
-    } else this.openTalk({ lines: talk.lines, scene: STAGES[talk.id] ?? (talk.from?.house ? { house: talk.from.house } : undefined), done });
+    } else this.openTalk({ lines: talk.lines, scene: talk.id === 'first-death' ? { house: 'genelab' } : STAGES[talk.id] ?? (talk.from?.house ? { house: talk.from.house } : undefined), done });
   }
 
   private startOver(): void {
