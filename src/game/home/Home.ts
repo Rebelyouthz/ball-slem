@@ -1,3 +1,4 @@
+import { chunks } from '../dive/Chunks';
 import { followWorker } from './NightShift';
 import { sideRecording } from '../../audio/StoryVoices';
 import { parcelFoley } from '../../audio/SceneFoley';
@@ -296,6 +297,7 @@ function follow(sim: GameSimulation, h: Home, dt: number): void {
   if (p.grappleActive) p.grappleX -= step;
   fx.scrollAll(0, step);
   slime.scroll(0, step);
+  chunks.scroll(0, step);
 }
 
 /** What the button would do right now. */

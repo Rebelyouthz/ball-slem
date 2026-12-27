@@ -5,6 +5,7 @@ import { sheetOffset, sheetX, sheetY, slime, SlimeWorld } from '../../core/Slime
 import { softSlime } from '../../physics/SoftBodySlime';
 import { vexGel } from '../../rpg/Looks';
 import type { Platform } from '../../world/Entities';
+import { chunks as bin } from './Chunks';
 import { SLIME } from '../../world/Foes';
 import { GEL, INKS, inkOf } from '../../world/Inks';
 import { drainWall, type WallDrip } from '../../world/WallFilm';
@@ -424,6 +425,7 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
   world.wallR = SHAFT_R;
   plop -= dt;
   slime.update(dt, world);
+  bin.update(dt, sim.platforms);
   backSplats.update(dt);
   const tearAt = slime.pull(dt, p.x + p.slipX, p.y + p.slipY, softSlime.jelly);
   if (tearAt !== undefined && !sim.burst) sfx.playTear(tearAt);
@@ -500,6 +502,7 @@ const drip = (rx: number, down: number, r: number, drift: number, ink: number): 
 };
 
 export function resetSlime(): void {
+  bin.clear();
   loose = 1;
   slime.clear();
   backSplats.clear();

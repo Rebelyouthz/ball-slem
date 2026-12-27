@@ -1,3 +1,4 @@
+import { chunks } from '../game/dive/Chunks';
 import { projectLedges } from './Ledges';
 import { backSplats } from '../core/BackSplats';
 import { slime } from '../core/SlimeDrops';
@@ -34,6 +35,7 @@ export function stepSprint(sim:GameSimulation,dt:number):void {
   sim.scrolled=r.cam-old;
   sim.scrollSpeed=sim.scrolled/dt;
   slime.scroll(sim.scrolled);
+  chunks.scroll(sim.scrolled);
   backSplats.scroll(sim.scrolled);
   fx.scrollAll(sim.scrolled);
   for(const stain of sim.wallDecals)stain.y-=sim.scrolled;

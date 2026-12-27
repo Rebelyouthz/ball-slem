@@ -1,3 +1,4 @@
+import { chunks } from './Chunks';
 import { backSplats } from '../../core/BackSplats';
 import { sfx } from '../../audio/AudioEngine';
 import { DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT } from '../../core/Constants';
@@ -100,6 +101,7 @@ export function scrollWorld(sim: GameSimulation, dt: number, worldScale: number)
     if (p.mitosisTimer > 0) p.cloneY -= worldStep;
     fx.scrollAll(worldStep);
     slime.scroll(worldStep);
+    chunks.scroll(worldStep);
     backSplats.scroll(worldStep);
   }
 

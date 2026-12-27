@@ -258,6 +258,8 @@ export interface Enemy extends Moves {
   latched: boolean;
   hijacked: boolean;
   dead: boolean;
+  /** Came apart, so there is no body to draw any more. */
+  shattered?: boolean;
   deadTimer: number;
   /** Cosmetic only. Collision, drops and the corpse lifetime stay the same. */
   finish?: {kind:'saw'|'press'|'bite'|'letter'|'eviction';dir:number;speed:number;banked?:boolean};

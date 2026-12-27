@@ -26,6 +26,7 @@ import { drawGlow, rgba } from './GlowSprites';
 import { LightRig } from './LightRig';
 import { WebGLPostFX } from './WebGLPostFX';
 import { GooField } from './goo/GooField';
+import { carveVex, clearChunks, drawChunks } from './world/ChunkArt';
 import { drawBackSplats } from './goo/SplatArt';
 import { drawEyes } from './vex/Eyes';
 import { drawSheet } from './goo/Stains';
@@ -75,6 +76,7 @@ export class WorldRenderer {
   private rig = new LightRig();
   private postFx = new WebGLPostFX();
   private goo = new GooField();
+  private carved: unknown = null;
   private fallback: CanvasRenderingContext2D | null = null;
   private backdrop = new Backdrop();
   private platforms = new PlatformArt();
@@ -269,10 +271,16 @@ export class WorldRenderer {
     this.shots.beams(ctx, sim.beams);
     this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget, sim.bankReady);
     this.trails(wx, wy, frame);
+    if (sim.burst && sim.burst !== this.carved) {
+      this.carved = sim.burst;
+      carveVex(sim.burst.cause === 'saw' ? 'slices' : 'burst', this.gel.mid);
+    }
+    drawChunks(ctx, sim.stepTime * back, wx, wy);
     if (goo) {
       if (sim.wallDecals.length) goo.walls(sim.wallDecals, SHAFT_L - 3, SHAFT_R + 3, this.gel.hi);
       goo.drops(slime, sim.stepTime * back, wx, wy, softSlime.jelly);
       if (!sim.burst) goo.behind(wx, wy, softSlime.jelly);
+      clearChunks(goo.ctx, sim.stepTime * back);
     } else slime.draw(ctx, this.gel, sim.stepTime * back, wx, wy, softSlime.jelly);
     if (sim.looseEye && !sim.burst && !home && !side) drawLooseEye(ctx,sim.looseEye,wx,wy,this.gel);
     if (sim.burst) drawEyes(ctx, sim.burst, this.gel);

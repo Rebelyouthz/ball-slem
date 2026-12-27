@@ -8,6 +8,7 @@ import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { softSlime } from '../../physics/SoftBodySlime';
 import type { GameSimulation } from '../GameSimulation';
+import { shatterVex } from './Chunks';
 import { splashAll, spill, updateSlime } from './Slime';
 
 /** The end of a dive: Vex bursts, the slime runs down, and two eyes are left looking around. */
@@ -32,7 +33,9 @@ export interface Eye {
 }
 
 /** Seconds until the report. Long enough to be seen, short enough to try again. */
-export const LAST_LOOK = 1.45;
+export const LAST_LOOK = 2.35;
+/** From here on a press goes straight to the report. */
+const ENOUGH = 0.75;
 export const EYE_R = 9;
 
 export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop'): void {
@@ -53,11 +56,12 @@ export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop'): 
   sim.burst = { t: 0, eyes, cause, x: p.x, y: p.y };
   p.grappleActive = false;
   splashAll(sim, cause);
+  shatterVex(p.x, p.y, p.r, p.vx, cause);
   fx.spawnShockwave(p.x, p.y, '#b8ffe0', 170, 0.4);
   cam.addTrauma(0.7);
   cam.kickZoom(1.12);
   input.rumble(1, 1, 420);
-  sfx.playDeath(p.x);
+  sfx.playDeath(p.x, cause);
 }
 
 /** The world stands still, only what is liquid goes on. */
@@ -68,6 +72,7 @@ export function updateBurst(sim: GameSimulation, dt: number): void {
   if (!b) return;
   const before = b.t;
   b.t += dt;
+  if (b.t > ENOUGH && b.t < LAST_LOOK && (input.consumePress('jump') || input.consumePress('menuConfirm'))) b.t = LAST_LOOK;
   // Slow at first, so there is time to see it happen.
   const step = dt * (b.t < 0.32 ? 0.4 : 1);
   stepEyes(b,sim.platforms,step);

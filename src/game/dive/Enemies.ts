@@ -20,6 +20,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { updateWreck } from '../boss/Defeat';
 import { updateFight } from '../boss/Fight';
 import { damagePlayer } from './Damage';
+import { shatter } from './Chunks';
 import { bleed } from './Slime';
 import { enemyStays, prune } from './Lists';
 import { catchGripen, touchGripen } from './Gripen';
@@ -75,7 +76,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 
     // How each kind moves and attacks.
     const dist = Math.hypot(p.x-e.x, p.y-e.y);
-    if (!e.isHoloDummy) listen(e, dist, wDt);
+    if (!e.isHoloDummy) listen(e, dist, wDt, p.x);
     // Only steer ordinary enemies. Contact damage still uses the real body.
     const skin = sim.mutations.husk;
     const lure = skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : null;
@@ -339,12 +340,17 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 }
 
 /** Mutters when Vex is near, and yelps when something new hits it. */
-function listen(e: Enemy, dist: number, dt: number): void {
+function listen(e: Enemy, dist: number, dt: number, vexX: number): void {
   if (e.mutter === undefined) {
     sfx.want(`foe-${e.type}`);
     e.mutter = 0.5 + Math.random() * 3;
   }
-  if (e.hurtTimer > (e.sore ?? 0) + 0.001) sfx.foe(e.type, 'hurt', e.x);
+  if (e.hurtTimer > (e.sore ?? 0) + 0.02) {
+    sfx.foe(e.type, 'hurt', e.x);
+    // It comes out on the far side.
+    const away = Math.sign(e.x - vexX) || 1;
+    bleed(e.x + away * e.r * 0.5, e.y, away > 0 ? -0.35 : Math.PI + 0.35, 0.5, MATTER[e.type].spill, 0.12);
+  }
   e.sore = e.hurtTimer;
   if (dist > 420) return;
   e.mutter -= dt;
@@ -353,14 +359,21 @@ function listen(e: Enemy, dist: number, dt: number): void {
   sfx.foe(e.type, 'call', e.x, 1 - dist / 620);
 }
 
+/** While a finisher has its own idea of how somebody ends. */
+let finishing = false;
 export function finishEnemy(sim:GameSimulation,e:Enemy,timed:boolean,kind:NonNullable<Enemy['finish']>['kind'],speed=Math.hypot(sim.player.vx,sim.player.vy)) {
   if(e.dead)return;
+  finishing=true;
   killEnemy(sim,e,timed);
+  finishing=false;
   if (!e.dead || e.type === 'gripen' || e.isHoloDummy) return;
   // A lethal reflection still delivers its letter, including the Air Mail variant.
   if (e.finish?.kind === 'eviction' && kind !== 'letter') return;
   const dir=Math.sign(e.x-sim.player.x) || sim.player.facing || 1;
   e.finish={kind,dir,speed:Math.min(1,speed/860)};
+  if (kind === 'saw') shatter(e, dir, 1 + e.finish.speed * 0.4, 'halves');
+  else if (kind === 'press') for (const side of [0, Math.PI]) bleed(e.x, e.y + e.r * 0.7, side, 0.22, MATTER[e.type].spill, 0.8);
+  e.shattered = kind === 'saw';
   if(kind==='saw')sfx.sound('slice',e.x,.8,1,.08,'impact');
   else if(kind==='press')sfx.sound('flatten',e.x,.75,1,.08,'impact');
   else if(kind==='bite')sfx.sound('crunch',e.x,.8,1,.08,'impact');
@@ -457,6 +470,10 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
     }
   }
 
+  if (!e.finish && !finishing) {
+    e.shattered = true;
+    shatter(e, Math.sign(e.x - sim.player.x) || sim.player.facing || 1, timedFlip ? 1.35 : 1);
+  }
   // Off the platform in a small hop, turning over.
   e.vy = -190;
   const { spill, spray, sparks, gibs } = MATTER[e.type];

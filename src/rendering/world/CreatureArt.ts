@@ -19,7 +19,7 @@ interface Rest {
   feet?: boolean;
 }
 
-const REST: Partial<Record<Enemy['type'], Rest>> = {
+export const REST: Partial<Record<Enemy['type'], Rest>> = {
   spore: { size: 58 },
   drone: { size: 46 },
   leech: { size: 86 },
@@ -46,7 +46,7 @@ export class CreatureArt {
   /** Draws the creature around (e.x, e.y). `face` is where Vex is, for those that only look. */
   enemy(ctx: Ctx, e: Enemy, time: number, vexX: number): void {
     const rest = REST[e.type];
-    if (!rest) return;
+    if (!rest || (e.dead && e.shattered)) return;
     const fresh = e.hurtTimer > 0.17;
     const tint = !e.dead && fresh ? HURT : undefined;
 

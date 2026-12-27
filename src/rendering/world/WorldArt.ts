@@ -57,6 +57,7 @@ const WORLD = [
   'nb_kaelen', 'nb_ripper', 'nb_smith', 'nb_radio', 'nb_engineer',
   'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code', 'st_remains', 'st_memory',
   'en_gripen', 'gr_pod', 'en_puff', 'en_jelly', 'en_thorn', 'pl_glow', 'pl_city', 'pl_root', 'pl_heart', 'pl_moss', 'wl_glow', 'wl_city', 'wl_root', 'wl_heart', 'st_seed', 'st_song', 'st_heart',
+  'sl_eye', 'sl_eye_string', 'sl_eye_red', 'sl_eye_wink', 'sl_eye_crack', 'sl_eye_hang', 'sl_hand', 'sl_fist', 'sl_thumb', 'sl_point', 'sl_crawl', 'sl_wave', 'sl_teeth', 'sl_teeth_open', 'sl_tongue', 'sl_brows', 'sl_blob', 'sl_blob_tail', 'sl_drop', 'sl_heart', 'sl_spl_1', 'sl_spl_2', 'sl_spl_hole', 'sl_spl_fan', 'sl_spl_hand', 'sl_spl_body', 'sl_spl_pool', 'sl_spl_run',
   'pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5',
 ] as const;
 
