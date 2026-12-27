@@ -17,14 +17,12 @@ interface Look {
   edge: string;
   /** Flat colours used until the picture has loaded. */
   plain: readonly [string, string];
-  /** Takes a pale picture down to the light of the shaft. */
-  dim?: string;
 }
 
 const LOOKS: Record<PlatformType, Look> = {
   normal: { art: null, tall: 38, over: 1, edge: '#e6f1f4', plain: ['#57534e', '#1c1917'] },
   moving: { art: 'pl_moving', tall: 34, over: 1, edge: '#7deaff', plain: ['#2563eb', '#1e1b4b'] },
-  crumble: { art: 'pl_crumble', tall: 34, over: 1, edge: '#f0dcb8', plain: ['#a8a29e', '#292524'], dim: '#a08c7c' },
+  crumble: { art: 'pl_crumble', tall: 34, over: 1, edge: '#f0dcb8', plain: ['#a8a29e', '#292524'] },
   ice: { art: 'pl_ice', tall: 34, over: 1, edge: '#f2feff', plain: ['#67e8f9', '#155e75'] },
   tipping: { art: 'pl_tipping', tall: 30, over: 1, edge: '#ffc56b', plain: ['#d97706', '#451a03'] },
   bounce: { art: 'pl_bounce', tall: 32, over: 3, edge: '#ff9dfa', plain: ['#c026d3', '#4a044e'] },
@@ -99,18 +97,69 @@ export function layStrip(g: CanvasRenderingContext2D, img: HTMLImageElement, x: 
   g.restore();
 }
 
-/** The same strip as one stamp, for use as a mask: `layStrip` draws in many pieces. */
-function layStripMask(g: CanvasRenderingContext2D, img: HTMLImageElement, y: number, w: number, tall: number): void {
-  const [mask, m] = makeCanvas((w + PAD * 2) * BAKE, (tall + PAD * 2) * BAKE);
-  m.scale(BAKE, BAKE);
-  layStrip(m, img, PAD, PAD, w, tall);
-  g.drawImage(mask, -PAD, y - PAD, w + PAD * 2, tall + PAD * 2);
+/** A raised mark pressed into the rubber. It squashes with the spring. */
+function springMark(b: CanvasRenderingContext2D, w: number): void {
+  if (w < 44) return;
+  const x = w / 2;
+  // Two recessed ribs flank the launch mark.
+  const length = x - 33;
+  if (length > 6) {
+    for (const start of [18, x + 15]) {
+      b.fillStyle = '#51093899';
+      b.fillRect(start, 13, length, 2);
+      b.fillStyle = '#ffcbff7a';
+      b.fillRect(start, 15, length, 1);
+    }
+  }
+  b.lineJoin = 'round';
+  b.beginPath();
+  for (const y of [6, 12]) {
+    b.moveTo(x - 9, y + 4);
+    b.lineTo(x, y);
+    b.lineTo(x + 9, y + 4);
+  }
+  b.lineWidth = 5;
+  b.strokeStyle = '#620957';
+  b.stroke();
+  b.lineWidth = 2.6;
+  b.strokeStyle = '#fff2ff';
+  b.stroke();
+}
+
+/** Hot material spilling over the near lip, lit from within. */
+function spill(b: CanvasRenderingContext2D, w: number, lava: boolean): void {
+  const film = b.createLinearGradient(0, 7, 0, 25);
+  film.addColorStop(0, lava ? '#ffeb78' : '#f5ff89');
+  film.addColorStop(0.35, lava ? '#ff9c18' : '#b6e926');
+  film.addColorStop(1, lava ? '#ff4908' : '#5cba16');
+  const light = new Path2D();
+  b.fillStyle = film;
+  b.beginPath();
+  const n = Math.max(1, Math.floor(w / 75));
+  for (let i = 0; i < n; i++) {
+    const x = w * (i + (i % 2 ? 0.62 : 0.42)) / n;
+    const h = 14 + (i * 17 + Math.round(w / 8)) % 11;
+    const r = i % 3 === 1 ? 3 : 5;
+    light.moveTo(x - 1, h - 4.5);
+    light.lineTo(x - 1, h - 2);
+    b.moveTo(x - 10, 8);
+    b.bezierCurveTo(x + 1, 8, x - r, h, x, h);
+    b.bezierCurveTo(x + r, h, x - 1, 9, x + 8, 8);
+    b.quadraticCurveTo(x, 6, x - 10, 8);
+  }
+  b.shadowColor = lava ? '#ff6300' : '#ccff00';
+  b.shadowBlur = 6 * BAKE;
+  b.fill();
+  b.shadowColor = 'transparent';
+  b.lineCap = 'round';
+  b.strokeStyle = '#ffffb9d9';
+  b.stroke(light);
 }
 
 /** Platforms are assembled once, shadow included, and copied from then on. */
 export class PlatformArt {
-  private cache = new Map<string, HTMLCanvasElement>();
-  private revision = -1;
+  private cache = new Map<string, { sprite: HTMLCanvasElement; img?: HTMLImageElement }>();
+  private scale = BAKE;
   private patches = new PatchArt();
 
   /** The ground of a tunnel is drawn as one piece of rock. Here comes only what lies on it. */
@@ -138,9 +187,8 @@ export class PlatformArt {
     const hh = pl.h / 2;
     if (pl.rock) return this.onRock(ctx, pl, time, gel);
 
-    if (pl.type === 'moving') this.drawTrack(ctx, pl);
-
     ctx.save();
+    if (pl.type === 'moving') this.drawTrack(ctx, pl);
     ctx.translate(pl.x + hw, pl.y + hh);
     if (pl.angle !== 0) ctx.rotate(pl.angle);
     if (pl.crumbling) ctx.translate((Math.random() - 0.5) * 5, 0);
@@ -173,32 +221,33 @@ export class PlatformArt {
   }
 
   private sprite(type: PlatformType, width: number, zone: number): HTMLCanvasElement {
-    if (this.revision !== worldArt.revision) {
-      this.revision = worldArt.revision;
+    // Width is already in the key. Unrelated pictures loading should never rebake every ledge.
+    if (this.scale !== BAKE) {
+      this.scale = BAKE;
       this.cache.clear();
     }
     const w = Math.round(width);
     const key = `${type}${type === 'normal' || type === 'arena' ? zone : ''}|${w}`;
     const known = this.cache.get(key);
-    if (known) {
+    const img = known?.img ?? worldArt.image(type === 'arena' ? FLOORS[zone] : LOOKS[type].art ?? DECKS[zone] ?? 'pl_mine');
+    if (known && known.img === img) {
       // Keep the most recently used last, so the first key is the one to drop.
       this.cache.delete(key);
       this.cache.set(key, known);
-      return known;
+      return known.sprite;
     }
-    if (this.cache.size >= CACHE_MAX) this.cache.delete(this.cache.keys().next().value!);
-    const made = this.bake(type, w, zone);
-    this.cache.set(key, made);
+    if (!known && this.cache.size >= CACHE_MAX) this.cache.delete(this.cache.keys().next().value!);
+    const made = this.bake(type, w, zone, img);
+    this.cache.set(key, { sprite: made, img });
     return made;
   }
 
-  private bake(type: PlatformType, w: number, zone: number): HTMLCanvasElement {
+  private bake(type: PlatformType, w: number, zone: number, img?: HTMLImageElement): HTMLCanvasElement {
     const look = LOOKS[type];
     const [body, b] = makeCanvas((w + PAD * 2) * BAKE, (look.tall + PAD * 2) * BAKE);
     b.scale(BAKE, BAKE);
     b.translate(PAD, PAD);
     const top = -look.over;
-    const img = worldArt.image(type === 'arena' ? FLOORS[zone] : look.art ?? DECKS[zone] ?? 'pl_mine');
     if (img) {
       layStrip(b, img, 0, top, w, look.tall);
     } else {
@@ -210,24 +259,39 @@ export class PlatformArt {
       b.fill();
     }
 
-    if (img && look.dim) {
-      // Multiplying fills the empty parts too, so the picture is cut out again afterwards.
-      b.globalCompositeOperation = 'multiply';
-      b.fillStyle = look.dim;
-      b.fillRect(-PAD, -PAD, w + PAD * 2, look.tall + PAD * 2);
-      b.globalCompositeOperation = 'destination-in';
-      layStripMask(b, img, top, w, look.tall);
-    }
-    // Light from above, dark towards the bottom, only where there is paint.
+    const accent = type === 'normal' ? ZONES[zone].accent : look.edge;
+    // Key light on the lip, shadow below it, faint reflected shaft light underneath.
     b.globalCompositeOperation = 'source-atop';
     const shade = b.createLinearGradient(0, top, 0, top + look.tall);
-    shade.addColorStop(0, 'rgba(255,255,255,0.16)');
-    shade.addColorStop(0.3, 'rgba(255,255,255,0)');
-    shade.addColorStop(0.55, 'rgba(0,0,0,0.08)');
-    shade.addColorStop(1, 'rgba(0,0,0,0.62)');
+    shade.addColorStop(0, look.edge + '70');
+    shade.addColorStop(0.24, look.edge + '00');
+    shade.addColorStop(0.39, '#09091a3d');
+    shade.addColorStop(0.56, '#09091a0b');
+    shade.addColorStop(0.79, '#04051490');
+    shade.addColorStop(1, accent + '33');
     b.fillStyle = shade;
-    b.fillRect(-PAD, -PAD, w + PAD * 2, look.tall + PAD * 2);
-    b.globalCompositeOperation = 'source-over';
+    b.fillRect(0, top, w, look.tall);
+
+    if (type === 'crumble' && img) {
+      b.fillStyle = '#52270d57';
+      b.fillRect(0, top, w, look.tall);
+    } else if (type === 'lava' || type === 'poison') {
+      spill(b, w, type === 'lava');
+    } else if (type === 'bounce') {
+      springMark(b, w);
+    } else if (type === 'ice' || type === 'moving' || type === 'bridge' || type === 'rail') {
+      // Split reflection on polished surfaces. Band width doesn't stretch on long spans.
+      const x = w * 0.31;
+      const glint = b.createLinearGradient(x - 20, 0, x + 16, 22);
+      glint.addColorStop(0, '#ffffff00');
+      glint.addColorStop(0.35, '#ffffff42');
+      glint.addColorStop(0.36, '#ffffff00');
+      glint.addColorStop(0.46, '#ffffff00');
+      glint.addColorStop(0.47, '#ffffff54');
+      glint.addColorStop(0.54, '#ffffff00');
+      b.fillStyle = glint;
+      b.fillRect(0, top, w, look.tall);
+    }
 
     const [out, g] = makeCanvas(body.width, body.height);
     g.shadowColor = 'rgba(0,0,0,0.72)';
@@ -238,17 +302,24 @@ export class PlatformArt {
 
     // The edge one lands on: whatever is left of the shape once it is moved down a little. That
     // follows snow, moss and rounded ends exactly.
-    const [rim, r] = makeCanvas(body.width, body.height);
-    r.drawImage(body, 0, 0);
-    r.globalCompositeOperation = 'destination-out';
-    r.drawImage(body, 0, 1.9 * BAKE);
-    r.globalCompositeOperation = 'source-in';
-    r.fillStyle = look.edge;
-    r.fillRect(0, 0, rim.width, rim.height);
-    g.shadowColor = type === 'normal' ? ZONES[zone].accent : look.edge;
+    // Reuse the now-disposable body as the mask instead of allocating a third full canvas.
+    b.globalCompositeOperation = 'destination-out';
+    b.drawImage(body, -PAD, -PAD + 1.9, body.width / BAKE, body.height / BAKE);
+    b.globalCompositeOperation = 'source-in';
+    const rim = b.createLinearGradient(0, 0, w, 0);
+    rim.addColorStop(0, accent + '99');
+    rim.addColorStop(0.18, look.edge);
+    rim.addColorStop(0.27, '#ffffff');
+    rim.addColorStop(0.42, look.edge + 'db');
+    rim.addColorStop(0.72, accent + '99');
+    rim.addColorStop(0.89, look.edge);
+    rim.addColorStop(1, accent + '99');
+    b.fillStyle = rim;
+    b.fillRect(-PAD, -PAD, w + PAD * 2, look.tall + PAD * 2);
+    g.shadowColor = accent;
     g.shadowBlur = 5 * BAKE;
     g.shadowOffsetY = 0;
-    g.drawImage(rim, 0, 0);
+    g.drawImage(body, 0, 0);
     return out;
   }
 
@@ -281,14 +352,14 @@ export class PlatformArt {
       case 'rail': {
         ctx.fillStyle = '#fff2a8';
         const step = 34;
+        ctx.beginPath();
         for (let x = -hw + 14 + ((time * 110) % step); x < hw - 14; x += step) {
-          ctx.beginPath();
           ctx.moveTo(x, -5);
           ctx.lineTo(x + 6, -1);
           ctx.lineTo(x, 3);
           ctx.lineTo(x + 3, -1);
-          ctx.fill();
         }
+        ctx.fill();
         break;
       }
       case 'crumble':

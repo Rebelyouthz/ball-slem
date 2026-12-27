@@ -586,3 +586,7 @@ Four playable letters now have separate sound cues for each reply. A button run 
 ## Film and lighting budget
 
 Integrated the masterplan branch through 2bcfb8d, including the school, ore line, opening film and living rooms. The title scene now sleeps behind the film and resumes on exit. In a 24-frame browser sample, hidden title draws went from 24 to zero. With post-processing disabled the light rig also skipped all 24 unused updates. One visibility rule now controls both saw art and saw warning lights.
+
+## Platform materials
+
+Landing edges catch the colour of the mine. Acid and lava spill over the lip, polished metal and ice catch a split reflection, and a raised launch mark flexes with the spring. All are part of the existing cached sprite. The cache keeps 72 entries at most, refreshes a missing picture when it arrives and no longer discards other platforms when unrelated pictures finish loading. The moving track now restores the previous paint colour. A 20-platform browser fixture used the same 25 image draws before and after.
