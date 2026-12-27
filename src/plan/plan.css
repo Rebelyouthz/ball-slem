@@ -504,7 +504,12 @@ h4 {
 }
 .top--start {
   min-height: calc(100svh - var(--bar));
-  align-content: end;
+}
+.top__was {
+  margin-top: -0.5rem;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
 }
 .top--start .top__text {
   align-self: start;
