@@ -1,3 +1,4 @@
+import { heard } from '../../game/Moments';
 import { Film } from '../../story/film/Film';
 import { practiceFor } from './StuntSchool';
 import { stuntCount, stuntGoal, stuntRanks } from '../../rpg/StuntMastery';
@@ -125,6 +126,9 @@ export class CodexScreen extends Screen {
       <button type="button" class="btn recordings__film" data-act="cart" data-nav="cart">
         <img alt="" src="${artUrl('zone-cart-coaster')}"><span><b>${tr`Malmbanan`}</b><small>${tr`Åk gruvvagnen`}</small></span>${icon('play')}
       </button>
+      ${heard('operated') || !saveStore.data.limbs ? `<button type="button" class="btn recordings__film" data-act="operate" data-nav="operate">
+        <img alt="" src="${artUrl('op-2')}"><span><b>${tr`Operationen`}</b><small>${tr`Gräv i dig själv en gång till`}</small></span>${icon('play')}
+      </button>` : ''}
       <section class="recordings__deck">
         <div class="recordings__cover">
           <img alt="" src="${artUrl(speaker.face)}">
@@ -423,6 +427,7 @@ export class CodexScreen extends Screen {
 
   act(act: string, arg: string): void {
     if (act === 'cart') return this.host.rideCart(true);
+    if (act === 'operate') return this.host.operate(true);
     if (act === 'slide') return this.host.startPrologue(true);
     if (act === 'film') {
       new Film(() => {});

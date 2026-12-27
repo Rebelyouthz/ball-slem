@@ -24,6 +24,7 @@ export interface UiHost {
   /** Randen, the village where every dive starts. */
   openHome(): void;
   rideCart(again?: boolean): void;
+  operate(again?: boolean): void;
   startPrologue(again?: boolean): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;

@@ -32,7 +32,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | **1.3** | **Rörelseboken**: vilken nivå du har på varje rörelse | med allt på nivå III spelar inspelade dyk exakt som i dag, på metern | ny `rpg/Moves.ts`, `dive/Player.ts`, `dive/Motion.ts`, `dive/Rope.ts`, `input/TouchLayout.ts` | M | Pågår |
 | **1.4** | **Tiden och hjälpen**: slowmotion som väntar in dig med 1 – 2 – 3 | tre missar ger hjälp, två träffar tar bort den, och den går att stänga av | ny `game/Clock.ts`, ny `game/Helper.ts`, `game/PracticeDrop.ts` | M | Pågår |
 | **1.5** | **Skolan** på startskärmen | dagens rörelser har alla tre stegen på 40–70 sekunder, och Inställningar har bara en länk | ny `game/school/`, ny `ui/screens/SchoolScreen.ts` | L | Klar |
-| **1.6** | **Kapitelmotorn**: berättelsen som data | ett test går igenom hela berättelsen och visar att det alltid finns ett nästa steg som går att klara med det man har lärt sig | ny `story/`, `rpg/Story.ts` | M | Väntar |
+| **1.6** | **Kapitelmotorn**: berättelsen som data | ett test går igenom hela berättelsen och visar att det alltid finns ett nästa steg som går att klara med det man har lärt sig | ny `story/`, `rpg/Story.ts` | M | Pågår |
 
 ## Etapp 2. Början
 
@@ -47,10 +47,10 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
-| **3.1** | **Klämman och Nyckeln**: Dash I, Rep I, första döden | en nybörjare dör av grinden, skrattar och klarar den i andra dyket | `story/`, `game/dive/` | M | Väntar |
-| **3.2** | **Operationen**, och grunden som alla avstickare byggs på | spolar tillbaka vid miss, sparar ofta, har medaljer | ny `game/detours/` | M | Väntar |
-| **3.3** | **Hammaren som slår**: Markslag, smedjan, första delarna | man kan bygga om sitt vapen och prova det på tio sekunder | `story/`, `ui/screens/lab/` | M | Väntar |
-| **3.4** | **Borrväktaren** och den nya svårighetskurvan | datorspelarna möter samma motstånd i varje kapitel, och Djupjakten är orörd | `world/ChunkGenerator.ts`, `game/boss/`, `tools/balance/` | M | Väntar |
+| **3.1** | **Klämman och Nyckeln**: Dash I, Rep I, första döden | en nybörjare dör av grinden, skrattar och klarar den i andra dyket | `story/`, `game/dive/` | M | Klar |
+| **3.2** | **Operationen**, och grunden som alla avstickare byggs på | spolar tillbaka vid miss, sparar ofta, har medaljer | ny `game/detours/` | M | Klar |
+| **3.3** | **Hammaren som slår**: Markslag, smedjan, första delarna | man kan bygga om sitt vapen och prova det på tio sekunder | `story/`, `ui/screens/lab/` | M | Pågår |
+| **3.4** | **Borrväktaren** och den nya svårighetskurvan | datorspelarna möter samma motstånd i varje kapitel, och Djupjakten är orörd | `world/ChunkGenerator.ts`, `game/boss/`, `tools/balance/` | M | Pågår |
 | **3.5** | **Malmbanan från sidan** | vagnen hoppar, duckar, tappas och fångas, och banan är rolig utan fiender | ny `game/detours/cart/` | L | Klar |
 | **3.6** | **Malmbanan framifrån**, bron, stupet och isväggen | sex till åtta minuter, tretton sparplatser, 60 bilder i sekunden på mobil | `game/detours/cart/` | L | Klar |
 

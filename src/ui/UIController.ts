@@ -1,3 +1,4 @@
+import { slimeware } from '../slimeware/SlimewareSystem';
 import { hear, heard } from '../game/Moments';
 import { memoryLines } from '../rpg/Memories';
 import { TALES } from '../rpg/catalog/Quests';
@@ -26,7 +27,7 @@ import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
 import { SHARDS } from '../rpg/Economy';
 import { MEMORIES } from '../rpg/catalog/Memories';
-import { ANVIL, stepsDone, chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { AFTER_KNIFE, ANVIL, BEFORE_KNIFE, stepsDone, chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
 import { growthOffer } from '../rpg/Growth';
 import { PACKS } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
@@ -58,6 +59,7 @@ import { worldArt } from '../rendering/world/WorldArt';
 import { visitSchool } from '../game/school/Visit';
 import { closeTunnel, startSlide } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
+import { OperationScreen } from './screens/OperationScreen';
 import { SchoolScreen } from './screens/SchoolScreen';
 import { RewardCeremony } from './RewardCeremony';
 import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
@@ -115,6 +117,7 @@ export class UIController implements UiHost {
   private house: HouseScreen;
   private growth: GrowthScreen;
   private school: SchoolScreen;
+  private operation: OperationScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
   private deed: DeedButton;
@@ -145,6 +148,7 @@ export class UIController implements UiHost {
     this.lab = new LabScreen(this);
     this.codex = new CodexScreen(this);
     this.school = new SchoolScreen(this, 'school-screen');
+    this.operation = new OperationScreen(this, 'operation-screen');
     this.schoolHud = new SchoolHud(sim);
     this.settings = new SettingsScreen(this, () => this.closeSettings());
     this.levelUp = new LevelUpScreen(this);
@@ -419,6 +423,11 @@ export class UIController implements UiHost {
       this.lab.setTab(tab);
       return;
     }
+    if (tab === 'ripper' && saveStore.data.limbs && stepsDone() === 1 && !heard('operated')) {
+      this.close();
+      this.openTalk({ lines: BEFORE_KNIFE, scene: { house: 'clinic' }, done: () => this.operate() });
+      return;
+    }
     if (tab === 'armory' && saveStore.data.limbs && stepsDone() === 2 && !heard('anvil')) {
       hear('anvil');
       this.close();
@@ -571,6 +580,36 @@ export class UIController implements UiHost {
   }
 
   /** The first thing anybody ever plays. */
+  /** Vex on Skarv's table. The first time it ends with a piece of chrome in his body. */
+  operate(again = false): void {
+    sfx.init();
+    this.showSurface(false);
+    this.operation.prepare({
+      again,
+      done: (op) => {
+        if (again || !op) return this.openCodex('memories');
+        hear('operated');
+        const def = slimeware.getImplant(op.chrome ?? 'core_biosync');
+        slimeware.equipOrBuy(def, Infinity);
+        const gold = { gold: 60, silver: 35, bronze: 15 }[op.medal];
+        saveStore.addGold(gold);
+        saveStore.save();
+        this.doll.sync();
+        this.openTalk({
+          lines: AFTER_KNIFE,
+          scene: { house: 'clinic' },
+          done: () => {
+            this.closeRunScreen();
+            this.toasts.push({ title: def.name, body: tr`Sitter i dig nu, för alltid eller tills du byter.`, art: def.id, color: def.color, aside: loot(gold, 0), seconds: 5 });
+            this.openLab('ripper');
+          },
+        });
+      },
+    });
+    this.open(this.operation);
+    this.syncRunMode();
+  }
+
   startPrologue(again = false): void {
     if (this.diving) return;
     sfx.init();
@@ -1156,6 +1195,10 @@ export class UIController implements UiHost {
 
   private navigate(screen: Screen): void {
     // Movement belongs to the active exercise. Back still exits immediately.
+    if (screen === this.operation && this.operation.busy) {
+      if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
+      return;
+    }
     if (screen === this.settings && this.settings.practising) {
       if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
       return;

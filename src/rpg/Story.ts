@@ -89,6 +89,9 @@ export interface Talk {
 
 /** Said when Vex wakes up in the tank for the first time. */
 const FIRST_DEATH: readonly Line[] = [ACT['k1-05'], ACT['k1-06'], ACT['k1-07'], ACT['k1-08'], ACT['k1-09'], ACT['k1-10'], ACT['k1-11']];
+/** On Skarv's table, before and after. */
+export const BEFORE_KNIFE: readonly Line[] = [ACT['k3-01'], ACT['k3-02'], ACT['k3-03']];
+export const AFTER_KNIFE: readonly Line[] = [ACT['k3-09'], ACT['k3-10'], ACT['k3-11']];
 /** Said the first time somebody comes in to work on the gun. */
 export const ANVIL: readonly Line[] = [ACT['k4-03'], ACT['k4-04'], ACT['k4-05'], ACT['k4-06']];
 
