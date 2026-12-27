@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="sv" data-zone="surface">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05080b" />
+    <meta name="robots" content="noindex" />
+    <title>Abyssal Slime: planen</title>
+    <link rel="icon" href="/icons/saw-64.png" type="image/png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/saw-180.png" />
+    <script>
+      // Only the part that was asked for is drawn, from the very first picture. main.ts takes over after that.
+      document.documentElement.classList.add('js');
+      const only = document.createElement('style');
+      only.id = 'only';
+      only.textContent = `.part:not(#${/^#([a-z]+)/.exec(location.hash)?.[1] ?? 'start'}){display:none}`;
+      document.head.append(only);
+    </script>
+    <link rel="stylesheet" href="/src/plan/plan.css" />
+    <script type="module" src="/src/plan/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#start">Hoppa till texten</a>
+    <div class="rock" aria-hidden="true"><i></i><i></i></div>
+
+    <header class="bar">
+      <div class="bar__row">
+        <button type="button" class="bar__btn needs-js" id="open-drawer" aria-label="Innehåll" aria-expanded="false" aria-controls="drawer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v20M17 2v20M7 6h10M7 12h10M7 18h10" /></svg>
+        </button>
+        <a class="bar__where" href="#start"><b id="where">Översikt</b> <span id="where-now"></span></a>
+        <button type="button" class="bar__btn needs-js" id="open-finder" aria-label="Sök i planen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.4 15.4 6 6" /></svg>
+        </button>
+        <p class="bar__deep"><span class="sr">Djup: </span><b id="deep">0</b><small>m</small></p>
+      </div>
+      <div class="bar__goo" aria-hidden="true"><i></i></div>
+      <button type="button" class="bar__vex needs-js" id="vex" aria-label="Peta på Vex"><span class="face face--vex" style="--c: 0; --r: 0"></span></button>
+      <p class="bar__says" id="says" role="status"></p>
+    </header>
+
+    <aside class="side">
+      <nav class="contents" id="contents" aria-label="Planens delar"><!--contents--></nav>
+    </aside>
+
+    <main id="plan"><!--parts--></main>
+
+    <dialog class="drawer" id="drawer" aria-label="Innehåll">
+      <div class="drawer__scroller">
+        <div class="drawer__sheet">
+          <button type="button" class="drawer__close" id="close-drawer" autofocus>Stäng</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="finder" id="finder" aria-label="Sök i planen">
+      <search>
+        <form method="dialog" id="find-form">
+          <input type="search" id="find" placeholder="Sök: vagnen, rep, kistor …" aria-label="Sök i planen" autocomplete="off" enterkeyhint="search" autofocus />
+          <button type="button" class="finder__close" id="close-finder">Stäng</button>
+        </form>
+        <p class="finder__count" id="found-count" role="status"></p>
+        <ul class="finder__list" id="found"></ul>
+      </search>
+    </dialog>
+
+    <aside class="padhelp" id="padhelp" hidden>
+      <span><kbd>A</kbd>öppna</span><span><kbd>B</kbd>tillbaka</span><span><kbd>L1</kbd><kbd>R1</kbd>byt del</span><span><kbd>X</kbd>bygg ut huset</span><span><kbd>Y</kbd>innehåll</span>
+    </aside>
+
+    <textarea id="answers" aria-hidden="true" hidden readonly></textarea>
+  </body>
+</html>

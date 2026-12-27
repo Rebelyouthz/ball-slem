@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
-import { FACES, VEX_FACES, WHO } from './faces.mjs';
+import { FACES, VEX_FACES, vexCell, WHO } from './faces.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
@@ -69,7 +69,8 @@ function face(who, mood = 'calm') {
   if (!SHEETS.has(who)) return `<span class="face">${small(who === 'boss' ? 't-bx_5' : `who-${who}`, 'face__one')}</span>`;
   const i = (who === 'vex' ? VEX_FACES : FACES).indexOf(mood);
   if (i < 0) throw new Error(`${who} has no face "${mood}"`);
-  return `<span class="face face--${who}" style="--c:${(i % 4) + (i > 15 ? 4 : 0)};--r:${Math.floor((i % 16) / 4)}"></span>`;
+  const [c, r] = who === 'vex' ? vexCell(mood) : [i % 4, Math.floor(i / 4)];
+  return `<span class="face face--${who}" style="--c:${c};--r:${r}"></span>`;
 }
 
 /** The painted thing with this name, if there is one. `where` tells apart things that are called the same. */
@@ -93,7 +94,7 @@ function picture(alt, src, first = false) {
   const load = first ? 'decoding="async"' : 'loading="lazy" decoding="async"';
   const img = `<img src="${at}${id}.webp"${half} alt="${first ? '' : esc(alt)}" width="1920" height="1080" ${load}>`;
   const caption = first ? '' : `<figcaption>${esc(alt)}</figcaption>`;
-  return `<figure class="pic${id.startsWith('room-') ? ' pic--room' : ''}" data-life="${id}">${tall ? `<picture>${tall}${img}</picture>` : img}${caption}</figure>`;
+  return `<figure class="pic${id.startsWith('room-') ? ' pic--room' : ''}" data-life="${id}"><div class="pic__box">${tall ? `<picture>${tall}${img}</picture>` : img}</div>${caption}</figure>`;
 }
 const pictureOf = (t) => (t?.type === 'paragraph' && t.tokens.every((x) => x.type === 'image' || !x.raw.trim()) ? t.tokens.filter((x) => x.type === 'image') : null);
 
@@ -173,10 +174,9 @@ const doors = (rows) => `<ol class="doors">${rows
 
 const rope = (rows) => `<div class="rope"><div class="rope__vex" aria-hidden="true">${face('vex', 'calm')}</div><ol>${rows
   .map(([time, what, can], i) => {
-    const mood = ROPE_FACES[i];
-    const at = VEX_FACES.indexOf(mood);
+    const [c, r] = vexCell(ROPE_FACES[i]);
     const skill = can && can !== 'ingenting' ? `<span class="skill">${thumb(can)}<small>Du kan nu</small> ${inline(can)}</span>` : '';
-    return `<li data-c="${(at % 4) + (at > 15 ? 4 : 0)}" data-r="${Math.floor((at % 16) / 4)}"${skill ? ' class="is-big"' : ''}><time>${time}</time><p>${inline(what)}</p>${skill}</li>`;
+    return `<li data-c="${c}" data-r="${r}"${skill ? ' class="is-big"' : ''}><time>${time}</time><p>${inline(what)}</p>${skill}</li>`;
   })
   .join('')}</ol></div>`;
 

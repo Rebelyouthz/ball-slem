@@ -19,9 +19,4 @@ export const WHO = {
   T: ['Text i bild', 'text'],
 };
 
-/** The faces that are painted, in the order they stand on their sheets: four by four, and for Vex eight by four. */
-export const FACES = 'calm talk wide think warm laugh smug sly sad hurt scared cry angry shout astonished weary'.split(' ');
-export const VEX_FACES = (
-  'calm talk wide blink wave happy laugh stars smug sly wink evil heartbroken sad bawl exhausted ' +
-  'nervous scared scream stalks grumpy angry roar suspicious think crosseyed disgust love yawn asleep silly hero'
-).split(' ');
+export { FACES, VEX_FACES, vexCell } from '../../src/ui/Faces.ts';
