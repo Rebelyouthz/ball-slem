@@ -1,3 +1,4 @@
+import { buildStreet } from './Street';
 import { startScene } from './Scene';
 import { ledges } from './Nova';
 import { buildSlide } from './Slide';
@@ -266,6 +267,7 @@ export function buildTunnel(sim: GameSimulation, t: Tunnel, beats: readonly Beat
     t.mason = m;
     return buildSlide(sim, t, m);
   }
+  if (t.door.street) return buildStreet(sim, t, m);
   if (t.door.scene) {
     t.scene=startScene(t.door.scene);
     t.calm=true;

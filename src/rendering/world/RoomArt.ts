@@ -48,6 +48,7 @@ export class RoomArt {
     for (const g of rooms.presses ?? []) if (g.floor.y < H + 200) this.press(ctx, g, time);
     for (const s of rooms.stalls) if (s.floor.y < H + 260) this.stall(ctx, s, time);
     for (const v of rooms.vaults) if (v.floor.y < H + 180) this.vault(ctx, v, time);
+    for (const d of rooms.dividers) if (d.low) grate(ctx, d, time);
     for (const d of rooms.dividers) if (d.kind === 'rock' && d.y < H + 60) this.rock(ctx, d, sim.zoneIdx);
     for (const f of rooms.forks) if (f.y < H + 60) this.signs(ctx, f, time);
   }
@@ -659,4 +660,46 @@ export class RoomArt {
     g.fillRect(4, 1, full - 8, 1.2);
     return c;
   }
+}
+
+/** Iron bars that end a hand above the floor. Only what has no bones gets under. */
+function grate(ctx: CanvasRenderingContext2D, d: Divider, t: number): void {
+  const w = d.half + 9, foot = d.y + d.h;
+  ctx.save();
+  const iron = ctx.createLinearGradient(d.x - w, 0, d.x + w, 0);
+  iron.addColorStop(0, '#93a7a8');
+  iron.addColorStop(0.3, '#4c5f63');
+  iron.addColorStop(1, '#1c2a2e');
+  ctx.strokeStyle = '#070d0f';
+  ctx.lineWidth = 3;
+  const bar = (x: number, y: number, bw: number, bh: number, r: number): void => {
+    ctx.fillStyle = iron;
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw, bh, r);
+    ctx.fill();
+    ctx.stroke();
+  };
+  for (const x of [-w + 1, -4, w - 9]) {
+    bar(d.x + x, d.y, 8, d.h - 12, 2);
+    // Ground to points, and slime from the last one who tried it round.
+    ctx.fillStyle = iron;
+    ctx.beginPath();
+    ctx.moveTo(d.x + x - 1, foot - 14);
+    ctx.lineTo(d.x + x + 4, foot + 2);
+    ctx.lineTo(d.x + x + 9, foot - 14);
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (let y = d.y + 26; y < foot - 24; y += 66) bar(d.x - w - 4, y, w * 2 + 8, 11, 3);
+  ctx.fillStyle = 'rgba(61,242,143,.85)';
+  const drip = 8 + 6 * Math.sin(t * 1.7);
+  ctx.beginPath();
+  ctx.moveTo(d.x - w - 2, foot - 32);
+  ctx.quadraticCurveTo(d.x, foot - 22, d.x + w + 2, foot - 32);
+  ctx.lineTo(d.x + w + 2, foot - 27);
+  ctx.quadraticCurveTo(d.x + 6, foot - 18, d.x + 3, foot - 16 + drip);
+  ctx.quadraticCurveTo(d.x, foot - 12 + drip, d.x - 3, foot - 16 + drip);
+  ctx.quadraticCurveTo(d.x - 6, foot - 18, d.x - w - 2, foot - 26);
+  ctx.fill();
+  ctx.restore();
 }

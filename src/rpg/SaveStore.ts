@@ -263,6 +263,9 @@ export class SaveManager {
           growth: { ...newGrowth(), ...(parsed.growth || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
+        // Spinning the aim came with the somersault once. Whoever has done it still can.
+        const has = this.data.limbs;
+        if (has?.includes('flip') && !has.includes('whirl') && this.data.tutorialsSeen.includes('tut_whirl')) has.push('whirl');
         if (!parsed.story) this.keepRooms();
       } else {
         // Carry over controller/audio/shake preferences from v3 while starting fresh naked v5 progression.

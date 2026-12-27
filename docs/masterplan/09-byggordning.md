@@ -80,10 +80,10 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
-| **6.1** | **Isen**: radion, Parering, Kryomatriarken | radion går att ratta in med bara vibrationen | `story/`, `game/detours/`, `game/boss/` | M | Väntar |
-| **6.2** | **Ventilen**: bli röret, Pöl, Rep II | tre rum, och syran känns farlig utan att vara orättvis | `game/detours/`, `dive/Motion.ts` | M | Väntar |
-| **6.3** | **Kvarnens gata**: smygandet | decibelmätaren stämmer med det man hör | `game/detours/`, `audio/` | M | Väntar |
-| **6.4** | **Alkemistkolossen**, Virvel, det lila taket | bossen har tre lägen och ett slut som inte är ett skott | `game/boss/` | M | Väntar |
+| **6.1** | **Isen**: radion, Parering, Kryomatriarken | radion går att ratta in med bara vibrationen | `story/`, `game/detours/`, `game/boss/` | M | Klar |
+| **6.2** | **Ventilen**: bli röret, Pöl, Rep II | tre rum, och syran känns farlig utan att vara orättvis | `game/detours/`, `dive/Motion.ts` | M | Pågår |
+| **6.3** | **Kvarnens gata**: smygandet | decibelmätaren stämmer med det man hör | `game/side/Street.ts`, `rendering/world/StreetArt.ts` | M | Klar |
+| **6.4** | **Alkemistkolossen**, Virvel, det lila taket | bossen har tre lägen och ett slut som inte är ett skott | `game/boss/` | M | Pågår |
 
 ## Etapp 7. Akt 3: Den andra droppen
 

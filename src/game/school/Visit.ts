@@ -7,7 +7,7 @@ import { suspend } from '../Suspend';
 import { enterSchool } from './School';
 
 /** What One and Vex say to each other the first time a piece is touched. */
-const HELLO: Partial<Record<MoveId, readonly ActLine[]>> = { hop: ['p2-13', 'p2-14', 'p2-15', 'p2-16'], land: ['p3-02'], dash: ['k1-04'], rope: ['k2-01'], flip: ['k3-12'], pound: ['k4-01'] };
+const HELLO: Partial<Record<MoveId, readonly ActLine[]>> = { hop: ['p2-13', 'p2-14', 'p2-15', 'p2-16'], land: ['p3-02'], dash: ['k1-04'], rope: ['k2-01'], flip: ['k3-12'], pound: ['k4-01'], parry: ['k7-06'], puddle: ['k9-01'] };
 
 /** Vex has touched a piece of One: into his memory, and afterwards back to the very same spot. */
 export function visitSchool(sim: GameSimulation, id: MoveId): void {

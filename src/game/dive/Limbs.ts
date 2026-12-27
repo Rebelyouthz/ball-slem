@@ -37,7 +37,9 @@ const HUNT: readonly { id: MoveId; from: number; step: number; best: number; say
   { id: 'flip', from: 45, step: 1, best: 240 },
   { id: 'pound', from: 60, step: 2, best: 420 },
   { id: 'wall', from: 60, step: 3, best: 620 },
-  { id: 'parry', from: 70, step: 4, best: 850 },
+  { id: 'parry', from: 70, step: 3, best: 850 },
+  { id: 'puddle', from: 70, step: 4, best: 1150 },
+  { id: 'whirl', from: 80, step: 4, best: 1500 },
 ];
 
 export function limbAt(sim: GameSimulation, l: Limb): [number, number] {

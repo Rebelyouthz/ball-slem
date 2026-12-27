@@ -11,6 +11,8 @@ export interface Divider {
   half: number;
   /** What it is: the rock between two ways down, or the door of a vault. */
   kind: 'rock' | 'door';
+  /** Ends a hand above the ground: a puddle gets under it. */
+  low?: boolean;
 }
 
 /** Room on one side of a wall in the middle. */

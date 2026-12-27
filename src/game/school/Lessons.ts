@@ -282,13 +282,58 @@ const parry: Lesson = {
     if (shotAt(r) < 108) h.press.add('chrono');
   },
 };
+/** Where the grate hangs. */
+const GRATE = 30;
+const puddle: Lesson = {
+  id: 'puddle', says: [1002, 18, 19],
+  build(r) {
+    r.sim.rooms.dividers.push({ x: r.mid + GRATE, y: r.floor - 330, h: 304, half: 13, kind: 'door', low: true });
+    r.start(r.mid - 200, 0);
+  },
+  cues: [
+    { text: tr`Rulla mot gallret`, key: 'move', done: (r) => r.sim.player.x > r.mid - 96 },
+    { text: tr`Spaken NER, och dash!`, key: 'dash', due: (r) => r.sim.player.x > r.mid - 84, ask: () => input.moveY > 0.5 && (input.peekPress('dash') || input.isHeld('dash')), done: (r) => r.sim.player.puddle > 0 },
+    { text: tr`Rinn under, åt höger`, key: 'move', done: (r) => r.sim.player.x > r.mid + GRATE + 44 },
+  ],
+  lost: (r) => r.s.step === 2 && r.sim.player.puddle <= 0 && r.sim.player.x < r.mid + GRATE + 44,
+  show(r, h) {
+    const p = r.sim.player;
+    h.x = 1;
+    if (p.x > r.mid - 84 && p.puddle <= 0 && p.x < r.mid) {
+      h.y = 1;
+      h.press.add('dash');
+    }
+  },
+};
+
+const whirl: Lesson = {
+  id: 'whirl', says: [1107, 18, 19],
+  build(r) {
+    r.dummy(r.mid + 170, 150);
+    r.dummy(r.mid - 170, 150);
+    r.start(r.mid, 0);
+  },
+  cues: [
+    { text: tr`Hoppa rakt upp`, key: 'jump', due: () => true, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
+    { text: tr`Snurra siktet ett varv!`, key: 'aim', due: (r) => airborne(r) && r.sim.player.vy > -90, ask: () => input.peekPress('whirl'), done: (r) => r.sim.player.ring > 0 },
+    { text: tr`Må illa.`, key: 'aim', done: (r) => r.s.hits >= 2 },
+  ],
+  lost: (r) => r.s.step === 1 && r.sim.player.onGround,
+  show(r, h) {
+    const p = r.sim.player;
+    if (p.onGround && r.s.t > 0.3 && r.s.step === 0) h.press.add('jump');
+    if (p.vy < 0) h.hold.add('jump');
+    if (airborne(r) && p.vy > -90 && p.ring <= 0 && !r.s.hits) h.press.add('whirl');
+  },
+};
+
 function shotAt(r: Room): number {
   const q = r.sim.projectiles.find((o) => !o.fromPlayer);
   const p = r.sim.player;
   return q ? Math.hypot(q.x - p.x, q.y - p.y) : Infinity;
 }
 
-export const LESSONS: Record<MoveId, Lesson> = { hop, shoot, stomp, land, dash, rope, flip, pound, wall, parry };
+export const LESSONS: Record<MoveId, Lesson> = { hop, shoot, stomp, land, dash, rope, flip, pound, wall, parry, puddle, whirl };
 /** The ground of the gym, seen from above: as low as it can be without the thumbs in front of it. */
 export const gymFloor = (clear: number): number => Math.round(Math.min(clear - 56, H * 0.86));
 export { SHAFT_L };

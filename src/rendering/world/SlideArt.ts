@@ -16,7 +16,7 @@ const STAND = 0.63;
 const FAR = 0.34;
 
 const PIECE: Record<MoveId, readonly [WorldPicture, number]> = {
-  hop: ['film_foot', 58], shoot: ['sl_fist', 40], stomp: ['rb_brow', 62], land: ['film_foot2', 60], dash: ['film_foot2', 56], rope: ['film_arm', 66], flip: ['sl_blob_tail', 46], pound: ['sl_blob', 52], wall: ['film_foot', 54], parry: ['sl_eye_string', 46],
+  hop: ['film_foot', 58], shoot: ['sl_fist', 40], stomp: ['rb_brow', 62], land: ['film_foot2', 60], dash: ['film_foot2', 56], rope: ['film_arm', 66], flip: ['sl_blob_tail', 46], pound: ['sl_blob', 52], wall: ['film_foot', 54], parry: ['sl_eye_string', 46], puddle: ['sl_spl_pool', 40], whirl: ['sl_heart', 48],
 };
 
 /** What lies about: picture, place, how high its foot is, size. */

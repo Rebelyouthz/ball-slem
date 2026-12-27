@@ -1,3 +1,4 @@
+import { callStreet } from './side/Street';
 import { updateMoments } from './Moments';
 import { leaveSchool, type School, updateSchool } from './school/School';
 import { GhostTrain } from './dive/GhostTrain';
@@ -184,6 +185,9 @@ export class GameSimulation {
     ringFrom: 0,
     ringShots: 0,
     ringDamage: 1,
+    /** Seconds left as a puddle, and until the next one. */
+    puddle: 0,
+    puddleCd: 0,
     /** Seconds until the aim can be whirled again. */
     whirlCd: 0,
     /** Somebody else decides where Vex walks: -1 or 1. */
@@ -662,6 +666,7 @@ export class GameSimulation {
     updateLimbs(this, dt);
     updateMoments(this, dt);
     updatePlug(this);
+    callStreet(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);

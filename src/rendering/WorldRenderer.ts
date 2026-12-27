@@ -233,7 +233,8 @@ export class WorldRenderer {
       if (pl.y < -70 || pl.y > H + 70 || pl.broken || pl.x > W + 60) continue;
       const dx = this.behindX(pl);
       if (dx) ctx.translate(dx, 0);
-      this.platforms.draw(ctx, pl, sim.zoneIdx, t, goo ? null : this.gel);
+      // The sunken street is painted all of a piece, water and all.
+      if (!(side?.street && pl.rock)) this.platforms.draw(ctx, pl, sim.zoneIdx, t, goo ? null : this.gel);
       if (goo && pl.sheet) goo.sheet(pl.sheet, pl.x + dx, pl.y, pl.h, pl.angle);
       if (dx) ctx.translate(-dx, 0);
     }
@@ -305,7 +306,7 @@ export class WorldRenderer {
     }
     if (sim.gears.length) this.gears.wheels(ctx, wheel(false), t, back);
     for (const pl of sim.platforms) {
-      if (pl.patch?.kind !== 'water' || pl.broken || pl.y < -70 || pl.y > H + 70) continue;
+      if (pl.patch?.kind !== 'water' || pl.broken || side?.street || pl.y < -70 || pl.y > H + 70) continue;
       const dx = this.behindX(pl);
       if (dx) ctx.translate(dx, 0);
       this.platforms.front(ctx, pl, t);
@@ -313,7 +314,8 @@ export class WorldRenderer {
     }
     if (side?.scene?.echo && side.scene.pick) paintQuilt(ctx, side.scene, side.gone, side.floor);
     if (side?.slide) this.tunnel.slide.jar(ctx, side.slide, wx, wy);
-    if (side && (!side.slide || side.slide.chase)) this.tunnel.saws(ctx, side, p.x, t);
+    if (side?.street) this.tunnel.street.front(ctx, side.street, t);
+    if (side && !side.street && (!side.slide || side.slide.chase)) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
     if (school) this.school.front(ctx, school, t, wx, wy);
     if (cart) this.cart.front(ctx, cart, t);

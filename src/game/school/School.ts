@@ -162,13 +162,14 @@ function lay(sim: GameSimulation): void {
   sim.lanterns = [];
   sim.worldProps = [];
   sim.pickups = [];
+  sim.rooms.dividers = [];
   const ground = makePlatform(new SeededRNG('gym'), -200, s.floor, W + 400, 'normal', 0, 'standard');
   ground.hasLaserGate = false;
   ground.rock = 'floor';
   sim.platforms.push(ground);
   Object.assign(p, {
     vx: 0, vy: 0, slipX: 0, slipY: 0, drop: 0, onGround: true, groundPlat: ground, grappleActive: false, hooked: null, meteorSlamActive: false, dashTimer: 0, dashCdTimer: 0, stun: 0, judge: 0, stance: null, hurtAnim: 0,
-    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, hijackTimer: 0, facing: 1, led: 0,
+    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, puddle: 0, puddleCd: 0, whirlCd: 0, ring: 0, hijackTimer: 0, facing: 1, led: 0,
   });
   sim.tricks.reset();
   sim.hands.clear();

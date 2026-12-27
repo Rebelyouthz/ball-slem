@@ -2,7 +2,7 @@ import { bus } from '../core/EventBus';
 import { tr } from '../i18n';
 import { saveStore } from './SaveStore';
 
-export type MoveId = 'hop' | 'shoot' | 'stomp' | 'land' | 'dash' | 'rope' | 'flip' | 'pound' | 'wall' | 'parry';
+export type MoveId = 'hop' | 'shoot' | 'stomp' | 'land' | 'dash' | 'rope' | 'flip' | 'pound' | 'wall' | 'parry' | 'puddle' | 'whirl';
 
 export interface MoveDef {
   id: MoveId;
@@ -26,6 +26,8 @@ export const MOVES: readonly MoveDef[] = [
   { id: 'pound', name: tr`Markslag`, limb: tr`Rumpan`, art: 'fm_anchor', color: '#818cf8', what: tr`Rakt ner. Allt under dig går sönder.` },
   { id: 'wall', name: tr`Väggspark`, limb: tr`Hälarna`, art: 'jump_wall', color: '#7fdcff', what: tr`Mot väggen, och ifrån den.` },
   { id: 'parry', name: tr`Parering`, limb: tr`Ögat`, art: 'btn_parry', color: '#c074ff', what: tr`Skicka tillbaka skottet.` },
+  { id: 'puddle', name: tr`Pöl`, limb: tr`Ryggraden`, art: 'sl_blob', color: '#2fd985', what: tr`Rinn under det som inte går att hoppa över.` },
+  { id: 'whirl', name: tr`Virvel`, limb: tr`Magen`, art: 'st_heart', color: '#ff6f9a', what: tr`Snurra siktet, och skjut åt alla håll.` },
 ];
 export const moveById = (id: MoveId): MoveDef => MOVES.find((m) => m.id === id)!;
 

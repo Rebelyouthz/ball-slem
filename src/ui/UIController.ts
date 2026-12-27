@@ -57,7 +57,7 @@ import { awardGold } from '../game/dive/Rewards';
 import { CART_ART } from '../rendering/world/CartArt';
 import { worldArt } from '../rendering/world/WorldArt';
 import { visitSchool } from '../game/school/Visit';
-import { closeTunnel, startSlide } from '../game/side/Run';
+import { closeTunnel, startSlide, startStreet } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
 import { PipesScreen } from './screens/PipesScreen';
@@ -270,6 +270,12 @@ export class UIController implements UiHost {
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('limb:found', ({ id }) => this.remember(id));
     bus.on('cart:called', () => this.rideCart());
+    bus.on('street:done', ({ caught, gold }) => {
+      if (this.replaying) return this.openTitle();
+      const body = caught ? tr`Hörd ${caught} gånger. Ingen dömer dig.` : tr`Ingen hörde dig. Inte ens du.`;
+      this.toasts.push({ title: tr`Kvarnens gata`, body, art: 'cur_gold', color: '#ffd76a', aside: loot(gold, 0), seconds: 5, rank: caught ? 3 : 4 });
+      this.hud.sync();
+    });
     bus.on('slide:done', () => {
       if (this.replaying) return this.openTitle();
       saveStore.data.prologue = 2;
@@ -377,7 +383,7 @@ export class UIController implements UiHost {
     }
     this.resetRunFlow();
     this.sim.leaveHome();
-    if (this.sim.side?.slide) closeTunnel(this.sim);
+    if (this.sim.side?.slide || this.sim.side?.street) closeTunnel(this.sim);
     dropCart(this.sim);
     this.sim.limb = null;
     this.sim.script.reset();
@@ -670,6 +676,24 @@ export class UIController implements UiHost {
     this.hud.sync();
   }
 
+  /** The sunken street once more, on a borrowed save. */
+  walkStreet(): void {
+    if (this.diving) return;
+    sfx.init();
+    saveStore.borrow();
+    this.replaying = true;
+    this.close();
+    this.showSurface(false);
+    this.homeHud.show(false);
+    this.title.el.classList.remove('is-leaving');
+    this.resetRunFlow();
+    this.beginRun();
+    this.sim.startRun();
+    startStreet(this.sim);
+    this.introPending = false;
+    this.hud.sync();
+  }
+
   private leaveLesson(): void {
     this.schoolHud.show(false);
     leaveSchool(this.sim);
@@ -796,7 +820,7 @@ export class UIController implements UiHost {
 
   togglePause(): void {
     if (this.sim.school) return this.outOfSchool();
-    if (this.sim.side?.slide) return this.openTitle();
+    if (this.sim.side?.slide || (this.sim.side?.street && this.replaying)) return this.openTitle();
     if (this.sim.cart && this.fromArchive) return this.sim.cart.back(false);
     if (this.sim.home) {
       if (!this.isScreenOpen()) this.openTitle();
@@ -1180,7 +1204,7 @@ export class UIController implements UiHost {
     // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
     const root = document.documentElement;
     const inside = !!this.sim.side;
-    root.classList.toggle('in-slide', !!this.sim.side?.slide || !!this.sim.cart);
+    root.classList.toggle('in-slide', !!this.sim.side?.slide || !!this.sim.side?.street || !!this.sim.cart);
     if (root.classList.contains('in-side') !== inside) {
       root.classList.toggle('in-side', inside);
       coach.leavePlace();

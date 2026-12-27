@@ -1,3 +1,4 @@
+import { StreetArt } from './StreetArt';
 import { SlideArt } from './SlideArt';
 import { paintScene } from './StageArt';
 import { scenes } from '../../rpg/Scenes';
@@ -46,6 +47,7 @@ export class TunnelArt {
   private frame: HTMLCanvasElement | null = null;
   private revision = -1;
   readonly slide = new SlideArt();
+  readonly street = new StreetArt();
   private patches = new PatchArt();
   private pools = new WeakMap<Pit, Platform>();
   /** Draws somebody from Randen, for the ones who wait at the end of a tunnel. */
@@ -81,6 +83,7 @@ export class TunnelArt {
       this.slide.props(ctx, sim, t, time);
       return;
     }
+    if (t.street) return this.street.back(ctx, sim, t, time);
     this.painting(ctx, t, zone, lagX * (1 - FAR));
     this.frames(ctx, t, zone, time);
     for (const pit of t.pits) if (pit.x < W + 60) this.pit(ctx, t, pit, time);

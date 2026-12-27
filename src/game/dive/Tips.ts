@@ -6,7 +6,7 @@ import type { GameSimulation } from '../GameSimulation';
 
 /** Shows a short tip the first time something new is close, and slows time while it is read. */
 export function showTips(sim: GameSimulation): void {
-  if (sim.side?.slide) return;
+  if (sim.side?.slide || sim.side?.street) return;
   const p = sim.player;
   // Contextual First-Time Shaft Tutorial Triggers (with Pointing Hand/Arrow!)
   if (sim.checkpointPhase === 'none') {
@@ -34,7 +34,7 @@ export function showTips(sim: GameSimulation): void {
       coach.tryTrigger('tut_shaft_grapple_slam');
     }
     if (sim.depth >= 45 && knows('flip') && !p.onGround && p.vy < 0 && !coach.activeStep) coach.tryTrigger('tut_air_trick');
-    if (sim.depth >= 130 && knows('flip') && !coach.activeStep && sim.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 360).length >= 2) {
+    if (sim.depth >= 130 && knows('whirl') && !coach.activeStep && sim.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 360).length >= 2) {
       if (coach.tryTrigger('tut_whirl')) sim.slowMoTimer = Math.max(sim.slowMoTimer, 1.1);
     }
     if (!coach.hasSeen('tut_shaft_beetle')) {

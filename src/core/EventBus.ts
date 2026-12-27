@@ -32,6 +32,7 @@ export interface GameEvents {
   'pair:found': {name:string; color:string; art:string};
   'stunt:done': {name:string; color:string; mood:import('../rendering/vex/Face').Mood; first:boolean; rank?:string; medal?:string; target:boolean; blueprint?:boolean};
   /** The last piece has been found and the lift is up. */
+  'street:done': { caught: number; gold: number };
   'slide:done': void;
   /** The shaft is plugged and the ore line waits. */
   'cart:called': void;
