@@ -353,8 +353,9 @@ function chestGold(sim: GameSimulation, pr: WorldProp, base: number): number {
 }
 
 /** Open in a third of a second, with the sound of what it is. Nothing stops for it down here. */
-function popOpen(pr: WorldProp, tier: RewardChestTier): ChestKind {
+function popOpen(sim: GameSimulation, pr: WorldProp, tier: RewardChestTier): ChestKind {
   const kind = (pr.kind ??= anyChest(tier));
+  sim.watch.chest(sim, kind);
   const { light, grade } = CHEST_KINDS[kind];
   const fine = grade * 0.7;
   sfx.sound('chest-quick', pr.x, 0.8, 1, 0.05, 'impact');
@@ -401,7 +402,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     fx.spawnText(pr.x, pr.y - 16, `+${g}`, '#38e8ff', 14);
   } else if (pr.type === 'chest_wood') {
     pr.opened = true;
-    const kind = popOpen(pr, 'wood');
+    const kind = popOpen(sim, pr, 'wood');
     feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
@@ -436,7 +437,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     }
     rpg.keys -= reqKeys;
     pr.opened = true;
-    const kind = popOpen(pr, pr.type.slice(6) as RewardChestTier);
+    const kind = popOpen(sim, pr, pr.type.slice(6) as RewardChestTier);
     feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;

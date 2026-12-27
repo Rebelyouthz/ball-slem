@@ -1,3 +1,4 @@
+import { feat } from '../../rpg/Emblems';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { freeSeconds } from '../../rpg/Variants';
@@ -177,6 +178,7 @@ export function touchDown(sim: GameSimulation, pl: Platform, y: number, stats: S
   p.judgedAt = y;
   p.judgedSlam = p.meteorSlamActive;
   p.judgedMoss = pl.type === 'moss';
+  if (p.judgedMoss) feat('ml-famn');
   p.judge = LATE;
   impulseSquish(sim, 1.6, 0.5);
   return true;
@@ -344,6 +346,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   addFever(sim, prize.fever);
   sim.score += metres * prize.score;
   sim.landings++;
+  sim.watch.landed(sim, v.grade, metres, top);
   landHeart(sim);
   sim.botched = 0;
   sim.gear.stunt(sim,'land');
@@ -428,6 +431,7 @@ function landHurt(sim: GameSimulation, y: number, v: Verdict, stats: Stats): voi
   }
   const hurt = damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
   const died = hurt && sim.mode !== 'playing';
+  sim.watch.landed(sim, died ? 'dead' : v.grade, Math.round(p.judged / 26), false);
   fx.spawnText(p.x, y - 128, landingName(died ? 'dead' : v.grade), soft ? '#ffd27a' : '#ff5a78', soft ? 18 : 21);
   if (!died && (!guidedFall(sim) || p.judgedSlam)) fx.spawnText(p.x, y - 152, advice(v), '#fff3cf', 15);
   impulseSquish(sim, soft ? 1.6 : 1.95, soft ? 0.5 : 0.36);

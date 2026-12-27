@@ -168,6 +168,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
         sim.finalLook=recordLook(kind.saw?'saw':kind.fall?'pancake':kind.look??'pop',sim.depth);
         (saveStore.data.story.stage??={}).lastFace=sim.finalLook.id;
       }
+      sim.watch.died(sim, kind, amount);
+      sim.watch.over(sim, false);
       endDive(sim, true);
       saveStore.save();
       // The report comes when there is nothing left to see.
@@ -203,6 +205,7 @@ export function spareCoreHp(): number {
 export function abandonRun(sim: GameSimulation): void {
   // With a save from an outpost the dive is not over, so nothing stays behind either.
   if (!achievements.loadSuspendedRun()) {
+    sim.watch.over(sim, true);
     saveStore.data.runsPlayed++;
     endDive(sim, false);
   }

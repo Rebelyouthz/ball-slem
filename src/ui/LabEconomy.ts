@@ -1,3 +1,6 @@
+import { best, feat } from '../rpg/Emblems';
+import { art } from './Art';
+import type { Better } from './UpgradeShow';
 import type { RewardShowcasePayload } from '../core/EventBus';
 import { listed, midway, tr } from '../i18n';
 import { achievements } from '../platform/Achievements';
@@ -7,7 +10,7 @@ import { pack, packedNow, packRoom } from '../rpg/Pack';
 import { saveStore } from '../rpg/SaveStore';
 import { PaintDef, paintById, SkinDef, skinById } from '../rpg/catalog/Looks';
 import { MOD_SLOTS, modById, WEAPON_MODS, WeaponModDef } from '../rpg/catalog/WeaponMods';
-import { META_UPGRADES, MetaUpgradeDef, upgradeById } from '../rpg/catalog/MetaUpgrades';
+import { META_UPGRADES, MetaUpgradeDef, branchOf, upgradeById } from '../rpg/catalog/MetaUpgrades';
 import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
 import { compareImplantStats, getClassStatLines } from '../rpg/StatLines';
 import { BuildingRoom, BUILDINGS, BuildingId } from '../rpg/Settlement';
@@ -35,7 +38,14 @@ export interface Offer {
 
 export type Outcome =
   | { ok: false; reason: string }
-  | { ok: true; ceremony?: RewardShowcasePayload };
+  | { ok: true; ceremony?: RewardShowcasePayload; better?: Better };
+
+/** Every single thing that becomes better counts, wherever it happens. */
+function improved(b: Better): Outcome {
+  feat('mv-forstastjarnan');
+  feat('mv-stamkund');
+  return { ok: true, better: b };
+}
 
 export const IMPLANT_MAX_MK = 5;
 export const SCAN_COST = { weapon: 200, body: 240 } as const;
@@ -98,7 +108,12 @@ export function buyMeta(id: string): Outcome {
   if (def.mode) saveStore.data.modes[def.branch] = def.id;
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   saveStore.save();
-  return { ok: true };
+  const level = saveStore.getMetaLevel(def.id);
+  if (def.mode) return { ok: true };
+  return improved({
+    art: art(def.id), title: def.name, level, of: def.maxLevel, color: branchOf(def.branch).color,
+    lines: [{ tone: 'up', text: def.shortEffect(level) }],
+  });
 }
 
 // ---------------------------------------------------------------- Implants and weapons
@@ -149,7 +164,10 @@ export function useImplant(id: string): Outcome {
   if (offer.action === 'upgrade') {
     const mk = slimeware.getLevel(def.id) + 1;
     slimeware.levels[def.id] = mk;
-    if (mk >= IMPLANT_MAX_MK) achievements.unlock('ach_mk5');
+    if (mk >= IMPLANT_MAX_MK) {
+      achievements.unlock('ach_mk5');
+      feat('mv-envishet');
+    }
     saveStore.save();
     // Only the steps that change how it works get the full ceremony.
     if (def.id === 'wpn_pistol' && (mk === 3 || mk === 5)) {
@@ -166,12 +184,13 @@ export function useImplant(id: string): Outcome {
         },
       };
     }
-    return { ok: true };
+    return improved({ art: art(def.id), title: def.name, level: mk, of: IMPLANT_MAX_MK, lines: stats, color: def.color });
   }
 
   slimeware.unlocked.add(def.id);
   slimeware.levels[def.id] = slimeware.getLevel(def.id);
   slimeware.equipped[def.slot] = def.id;
+  best('mv-elvaavelva', slimeware.unlocked.size);
   saveStore.save();
   if (def.chromeLoad > 0) achievements.unlock('ach_chrome');
   const sw = slimeware.computeStats();
@@ -239,6 +258,7 @@ export function modOffer(def: WeaponModDef): Offer {
 function refit(change: Partial<Fit>): void {
   const id = slimeware.equipped.weapon;
   saveStore.data.fits[id] = { ...saveStore.data.fits[id], ...change };
+  best('mv-livsverk', Object.values(saveStore.data.fits).reduce((n, f) => n + Object.keys(f ?? {}).filter((k) => k !== 'paint' && (f as Record<string, unknown>)[k]).length, 0));
   saveStore.save();
 }
 
@@ -377,6 +397,9 @@ export function build(id: BuildingId): Outcome {
   if (offer.action === 'none') return fail(offer.label);
   if (!offer.affordable) return fail(shortfall(offer.price!));
   if (!saveStore.upgradeBuilding(id)) return fail('');
+  feat('mv-forstastjarnan');
+  feat('mv-stamkund');
+  best('mb-valkommen', BUILDINGS.filter((b) => saveStore.getBuildingLevel(b.id) > 0).length);
   if (saveStore.getBuildingLevel(id) === 1 && packedNow().length < packRoom()) pack(id);
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   return { ok: true };

@@ -151,7 +151,7 @@ export class TitleScreen extends Screen {
         host.openSchool();
         break;
       case 'codex':
-        host.openCodex('trophies');
+        host.openCodex('emblems');
         break;
       case 'mute':
         toggleSound();

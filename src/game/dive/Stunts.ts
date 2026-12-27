@@ -1,3 +1,4 @@
+import { best } from '../../rpg/Emblems';
 import { stuntCount, stuntRanks } from '../../rpg/StuntMastery';
 import { BANK_SECONDS } from '../Parry';
 import { rpg } from '../../rpg/Progression';
@@ -97,6 +98,7 @@ export function awardStunt(sim: GameSimulation, id: Stunt, x: number, y: number)
   row.count++;
   if (rank) row.points++;
   counts[id] = count;
+  best('ms-helaboken', stunts.filter((s) => stuntCount(counts[s.id])).length);
   if(target){
     row.target=true;
     delete saveStore.data.stuntTarget;

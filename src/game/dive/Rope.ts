@@ -1,3 +1,4 @@
+import { feat } from '../../rpg/Emblems';
 import { tr } from '../../i18n';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
@@ -304,7 +305,10 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   p.airLeft = stats.airJumps;
   const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, stats.perks.mode.rope === 'rm_sling' ? 1.14 : 1);
   tellSchool(sim, perfect ? 'golden' : 'release');
-  if (perfect) didMove(sim, 'rope');
+  if (perfect) {
+    didMove(sim, 'rope');
+    if (eligible(sim)) feat('ms-repkonstnar');
+  }
   const speed = Math.hypot(p.vx, p.vy);
   p.flung = (perfect ? FLIGHT.perfect : FLIGHT.plain) * stats.perks.flight;
   sim.tricks.flight.goldenRelease = perfect && eligible(sim);

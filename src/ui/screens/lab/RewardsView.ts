@@ -130,7 +130,7 @@ export class RewardsView extends LabView {
       return;
     }
     if (act === 'trophies') {
-      this.host.openCodex('trophies');
+      this.host.openCodex('emblems');
       return;
     }
     const payload =

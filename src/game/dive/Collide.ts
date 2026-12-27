@@ -1,3 +1,5 @@
+import { eligible } from './Stunts';
+import { best, feat } from '../../rpg/Emblems';
 import { diveGoal } from './Letters';
 import { sendFairy } from './PairEffects';
 import { fireProjectile } from './Weapons';
@@ -222,14 +224,19 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
                 !e.dead && !e.isHoloDummy && Math.hypot(e.x-p.x, e.y-surfY)<blastR);
               const acid=sim.gear.spill(sim,p.x,surfY,false,contact);
               const stompMul = (sim.mutations.boosted?1.1:1) * (rpg.hasSkill('b3') ? 1.9 : 1.25) * (stats.stompDashTier >= 2 ? 1.35 : stats.stompDashTier >= 1 ? 1 : 0.8) * heft;
+              let flat = 0;
               for (const e of sim.enemies) {
                 if (!e.dead && Math.hypot(e.x - p.x, e.y - surfY) < blastR) {
                   e.flippedTimer = 3.8;
                   e.vy = -190;
                   e.hp -= stats.stompDmg * stompMul + acid;
-                  if (e.hp <= 0) finishEnemy(sim,e,true,'press');
+                  if (e.hp <= 0) {
+                    finishEnemy(sim,e,true,'press');
+                    flat++;
+                  }
                 }
               }
+              if (eligible(sim)) best('ml-grannarna', flat);
               for (const pr of sim.worldProps) {
                 if (!pr.broken && !pr.opened && Math.hypot(pr.x - p.x, pr.y - surfY) < 95) {
                   if (pr.type === 'crate' || pr.type === 'crystal' || pr.type === 'chest_wood') {
@@ -391,7 +398,7 @@ export function hitCeiling(sim: GameSimulation): void {
     // Right after a hit Vex is safe for a moment, so do not print damage that never happened.
     const hurts = p.invulnTimer <= 0;
     if (hurts) sfx.playExplosion(p.x, false);
-    damagePlayer(sim, ceilDmg, 410, { by: tr`Sågtaket`, saw: true });
+    if (damagePlayer(sim, ceilDmg, 410, { by: tr`Sågtaket`, saw: true }) && sim.mode === 'playing' && eligible(sim)) feat('mu-rorej');
     fx.spawnParticles(p.x, CEIL_SPIKE_H, 32, '#ff2a55', 330, 5.6, 560);
     fx.spawnParticles(p.x, CEIL_SPIKE_H + 6, 14, '#fde047', 280, 3.8, 320, false, Math.PI * 0.5, 1.3, true);
     if (hurts) fx.spawnText(p.x, CEIL_SPIKE_H + 34, tr`Sågtaket`, '#ff3358', 20);

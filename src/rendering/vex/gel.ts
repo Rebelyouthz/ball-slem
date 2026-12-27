@@ -35,6 +35,15 @@ const SKIN_GEL: Record<string, GelPalette> = {
   skin_galaxy: { hi: '#a37bff', mid: '#3c2391', deep: '#140b3c', outline: '#060316', rim: '#ff9df0' },
   skin_gold: { hi: '#ffe27a', mid: '#cb8d12', deep: '#64390a', outline: '#221103', rim: '#fff6cc' },
   skin_mother: { hi: '#3ff0a4', mid: '#0a7a52', deep: '#02301f', outline: '#010f0a', rim: '#ffe9a0' },
+  skin_ghost: { hi: '#e6fff4', mid: '#7fc9ad', deep: '#2f6d5a', outline: '#0c2a22', rim: '#ffffff' },
+  skin_feather: { hi: '#f2fffb', mid: '#7ed8cb', deep: '#2b8a83', outline: '#0a2f2d', rim: '#ffffff' },
+  skin_disco: { hi: '#ff9df5', mid: '#a13be0', deep: '#3d0f73', outline: '#160428', rim: '#fff0a8' },
+  skin_treasure: { hi: '#ffc26a', mid: '#b3541a', deep: '#4a1c08', outline: '#1a0802', rim: '#ffe9a0' },
+  skin_steel: { hi: '#e3eefb', mid: '#7b93b3', deep: '#33435c', outline: '#0d1420', rim: '#ffd08a' },
+  skin_lantern: { hi: '#ffb27a', mid: '#c0382a', deep: '#541010', outline: '#1e0404', rim: '#ffe39a' },
+  skin_trench: { hi: '#6fa4ff', mid: '#1b3a9c', deep: '#070f38', outline: '#02040f', rim: '#8ff5ff' },
+  skin_party: { hi: '#ffe67a', mid: '#f08a1d', deep: '#7a2a5a', outline: '#2a0a24', rim: '#ff9be0' },
+  skin_supreme: { hi: '#ffd65c', mid: '#3a2a12', deep: '#0d0906', outline: '#050302', rim: '#fff0b0' },
   skin_abyss: { hi: '#ff4a5e', mid: '#2b0d18', deep: '#0c0408', outline: '#030102', rim: '#ff9aa6' },
 };
 

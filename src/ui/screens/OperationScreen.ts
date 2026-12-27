@@ -1,3 +1,4 @@
+import { feat } from '../../rpg/Emblems';
 import { artUrl } from '../../assets/artFiles';
 import { sfx } from '../../audio/AudioEngine';
 import { type Hands, Operation, OP_STEPS, type OpEvent } from '../../game/detours/Operation';
@@ -217,6 +218,7 @@ export class OperationScreen extends DetourScreen {
       this.repaint();
     } else if (act === 'help') {
       this.op.help();
+      this.helped = true;
     } else if (act === 'out') this.end(null);
     else if (act === 'finish') this.end(this.op);
   }
@@ -230,10 +232,13 @@ export class OperationScreen extends DetourScreen {
     this.end(null);
   }
 
+  private helped = false;
   private end(op: Operation | null): void {
     const { plan } = this;
     this.plan = null;
     this.busy = false;
+    if (op && !this.helped) feat('mv-bipacksedel');
+    this.helped = false;
     plan?.done(op);
   }
 }

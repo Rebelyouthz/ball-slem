@@ -1,3 +1,4 @@
+import { fromSet } from './Emblems';
 import { saveStore } from './SaveStore';
 import type { BranchId } from './catalog/MetaUpgrades';
 
@@ -37,20 +38,20 @@ export interface Perks {
 export function readPerks(): Perks {
   const lvl = (id: string) => saveStore.getMetaLevel(id);
   return {
-    fallPain: 1 - lvl('fall_soft') * 0.1,
+    fallPain: (1 - lvl('fall_soft') * 0.1) * (1 - fromSet('death', 0.15)),
     fallReach: 1 + lvl('fall_far') * 0.08,
-    landing: 1 + lvl('fall_time') * 0.12,
+    landing: 1 + lvl('fall_time') * 0.12 + fromSet('landing', 0.15),
     airbag: lvl('fall_bag'),
     spring: 1 + lvl('jump_spring') * 0.06,
-    wallKicks: lvl('jump_wall'),
-    reach: 1 + lvl('rope_long') * 0.08,
+    wallKicks: lvl('jump_wall') + fromSet('deep', 1),
+    reach: 1 + lvl('rope_long') * 0.08 + fromSet('style', 0.1),
     ease: lvl('rope_swing') * 0.1,
-    flight: 1 + lvl('rope_fly') * 0.15,
+    flight: 1 + lvl('rope_fly') * 0.15 + fromSet('silly', 0.15),
     reel: lvl('rope_reel') * 12,
     pierce: lvl('shot_pierce'),
-    burnPain: 1 - lvl('body_hard') * 0.12,
-    crit: lvl('shot_crit') * 0.04,
-    luck: lvl('pocket_luck') * 0.06,
+    burnPain: (1 - lvl('body_hard') * 0.12) * (1 - fromSet('village', 0.15)),
+    crit: lvl('shot_crit') * 0.04 + fromSet('works', 0.05),
+    luck: lvl('pocket_luck') * 0.06 + fromSet('chests', 0.1),
     mode: {
       fall: saveStore.modeOf('fall'),
       jump: saveStore.modeOf('jump'),

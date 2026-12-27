@@ -7,7 +7,7 @@ import type { Paperdoll } from './Paperdoll';
 import type { Toasts } from './Toasts';
 
 export type LabTab = 'meta' | 'armory' | 'ripper' | 'classes' | 'story' | 'rewards';
-export type CodexTab = 'trophies' | 'tricks' | 'bestiary' | 'relics' | 'memories';
+export type CodexTab = 'emblems' | 'profile' | 'tricks' | 'bestiary' | 'relics' | 'memories';
 
 /** What a screen may ask of the interface around it. */
 export interface UiHost {
@@ -42,6 +42,8 @@ export interface UiHost {
   /** Closes the current blocking screen and lets the run continue. */
   closeRunScreen(): void;
   celebrate(payload: RewardShowcasePayload): void;
+  /** Something has become better: the short scene that every upgrade has. */
+  better(b: import('./UpgradeShow').Better): void;
   /** Turns the live surface scene behind the menus on or off. */
   showSurface(on: boolean): void;
   refreshHud(): void;

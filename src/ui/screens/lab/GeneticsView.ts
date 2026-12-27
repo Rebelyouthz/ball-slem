@@ -333,6 +333,7 @@ export class GeneticsView extends LabView {
     this.fresh = m.id;
     this.refresh();
     if (!known || !m.mode) this.host.doll.celebrate(branchOf(m.branch).color);
+    if (res.better) this.host.better(res.better);
   }
 
   // ---------------------------------------------------------------- Frame

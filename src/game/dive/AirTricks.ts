@@ -1,3 +1,5 @@
+import { eligible } from './Stunts';
+import { best, feat } from '../../rpg/Emblems';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { post } from './Letters';
@@ -106,7 +108,7 @@ export function payTricks(sim: GameSimulation): void {
   const { air } = sim.tricks;
   if (air.count === 0) return;
   const p = sim.player;
-  const { count, top } = air;
+  const { count, top, turns } = air;
   const points = Math.round((air.points * (1 + (count - 1) * 0.25)) / 5) * 5;
   sim.tricks.clearAir();
   sim.score += points * (rpg.feverTimer > 0 ? 2 : 1);
@@ -121,6 +123,11 @@ export function payTricks(sim: GameSimulation): void {
     checkComboMilestones(sim);
   }
   if (count >= 3) achievements.unlock('ach_air3');
+  if (eligible(sim)) {
+    if (count >= 5) feat('ms-alltpaengang');
+    if (turns >= 7) feat('mb-sjuvarv');
+    best('ms-ansvarig', Object.keys(saveStore.data.tricks).length);
+  }
   if (top === 3) achievements.unlock('ach_top_trick');
   const color = TIER_COLORS[Math.min(3, top + (count > 2 ? 1 : 0))];
   feel(sim, top >= 2 || count > 2 ? 'proud' : 'cheeky', 0.7);

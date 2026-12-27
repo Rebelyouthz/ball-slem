@@ -30,6 +30,15 @@ export const SKINS: readonly SkinDef[] = [
   { id: 'skin_abyss', name: tr`Avgrund`, short: tr`Sprickor`, color: '#ff4a5e', desc: tr`Sprickorna lyser. Något tittar ut.`, pattern: 'cracks', from: tr`Djupkistan vid 1 950 m` },
   { id: 'skin_aurora', name: tr`Norrsken`, short: tr`Skiftar färg`, color: '#6effc4', desc: tr`Byter färg hela tiden, som himlen gjorde förr.`, pattern: 'swirl', from: tr`Andra veckans sjunde dag` },
   { id: 'skin_mother', name: tr`Modersgelé`, short: tr`Guldstjärnor`, color: '#1fd68a', desc: tr`Djupgrön, med samma ljus i sig som hon har.`, pattern: 'stars', from: tr`Längst ner, i Hjärtat` },
+  { id: 'skin_ghost', name: tr`Vålnad`, short: tr`Lite genomskinlig`, color: '#b8ffe0', desc: tr`Du har dött så ofta att det syns.`, pattern: 'swirl', from: tr`Hela setet: Döden` },
+  { id: 'skin_feather', name: tr`Fjäder`, short: tr`Dun`, color: '#bff7ee', desc: tr`Så lätt att golvet knappt märker dig.`, pattern: 'flakes', from: tr`Hela setet: Landningen` },
+  { id: 'skin_disco', name: tr`Disko`, short: tr`Glitter`, color: '#e08bff', desc: tr`Någon svalde en spegelkula. Det var du.`, pattern: 'dots', from: tr`Hela setet: Stilen` },
+  { id: 'skin_treasure', name: tr`Skattkista`, short: tr`Guldmynt`, color: '#ff9a4d', desc: tr`Allt du öppnat sitter kvar i dig.`, pattern: 'comb', from: tr`Hela setet: Kistorna` },
+  { id: 'skin_steel', name: tr`Borstat stål`, short: tr`Nitar`, color: '#a9c7ea', desc: tr`Rost polerade dig. Du blev kär.`, pattern: 'stripes', from: tr`Hela setet: Verkstaden` },
+  { id: 'skin_lantern', name: tr`Lykta`, short: tr`Varmt sken`, color: '#ff7d5c', desc: tr`Det lyser i fönstren, och i dig.`, pattern: 'veins', from: tr`Hela setet: Byn` },
+  { id: 'skin_trench', name: tr`Djuphav`, short: tr`Ådror av ljus`, color: '#5b8dff', desc: tr`Ingen har sett den här färgen. Det är för mörkt där nere.`, pattern: 'circuit', from: tr`Hela setet: Djupet` },
+  { id: 'skin_party', name: tr`Kalas`, short: tr`Konfetti`, color: '#ffd34d', desc: tr`Du är festen.`, pattern: 'dots', from: tr`Hela setet: Dumheterna` },
+  { id: 'skin_supreme', name: tr`Supreme`, short: tr`Svart guld`, color: '#ffcf4d', desc: tr`Alla 72 emblem. Du kan sluta nu. Det kommer du inte att göra.`, pattern: 'veins', from: tr`Alla åtta seten` },
 ];
 
 export const skinById = (id: string | undefined): SkinDef | undefined => SKINS.find((s) => s.id === id);

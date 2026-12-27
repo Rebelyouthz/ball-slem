@@ -21,6 +21,7 @@ export function addFever(sim: GameSimulation, amount: number): void {
   rpg.fever = Math.min(100, rpg.fever + amount * (1 + grownShare('heat')) * (rpg.hasSkill('e5') ? 1.65 : 1));
   if (rpg.fever >= 100) {
     achievements.unlock('ach_fever');
+    sim.watch.fever(sim);
     rpg.fever = 100;
     rpg.feverTimer = rpg.hasRelic('rel_quantum') ? 9.2 : 7.4;
     sfx.playFeverFanfare();

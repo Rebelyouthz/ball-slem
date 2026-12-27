@@ -1,3 +1,4 @@
+import { feat } from '../../rpg/Emblems';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import type { SeededRNG } from '../../core/SeededRNG';
@@ -28,6 +29,8 @@ export interface Vault {
   door: Divider;
   side: -1 | 1;
   stones: Stone[];
+  /** Somebody has stepped on a wrong one. */
+  missed?: boolean;
   tune: number[];
   /** Notes played right so far. */
   got: number;
@@ -153,6 +156,7 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
   input.rumble(0.2, 0.35, 60);
   if (v.tune[v.got] !== i) {
     v.got = 0;
+    v.missed = true;
     v.clock = -0.5;
     for (const o of v.stones) o.wrong = 1;
     sfx.playArmorClang(s.x);
@@ -164,6 +168,7 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
   fx.spawnShockwave(s.x, s.y - 40, STONE_COLORS[i], 80);
   fx.spawnParticles(s.x, s.y - STONE_H, 10, STONE_COLORS[i], 210, 3.6, 260, false, -Math.PI / 2, 2, true);
   if (v.got < v.tune.length) return;
+  if (!v.missed) feat('mu-spelman');
 
   open(sim, v);
 }

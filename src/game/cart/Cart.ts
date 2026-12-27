@@ -1,3 +1,4 @@
+import { another, feat } from '../../rpg/Emblems';
 import { sfx } from '../../audio/AudioEngine';
 import { H, openWalls, setStage, type StageShape, UPRIGHT, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -657,6 +658,7 @@ function land(sim: GameSimulation, c: Cart): void {
   floor.rock = 'floor';
   sim.platforms = [floor];
   c.overs++;
+  another('md-tvadimensionell', 'cart');
   p.squishX = 0.7;
   p.squishY = 1.5;
   feel(sim, 'scared', 3);
@@ -702,6 +704,7 @@ function nextLeg(sim: GameSimulation, c: Cart): void {
     land(sim, c);
     return;
   }
+  if (c.leg.id === 'bridge' && c.said.has('knocks') && !c.said.has('noise')) feat('ms-tretva');
   begin(c, c.next);
   c.v = c.leg.speed ? Math.max(v, c.leg.speed * 0.7) : 0;
   c.reached = Math.max(c.reached, c.at);
@@ -811,6 +814,7 @@ function shoot(sim: GameSimulation, c: Cart, dt: number): void {
   if (input.hasManualAim) p.aimAngle = Math.atan2(input.aimY, input.aimX);
   else if (c.foes && c.foes.hp > 0 && !front) p.aimAngle = Math.PI;
   else p.aimAngle = 0;
+  if (pressed && c.leg.id === 'bridge') c.said.add('noise');
   if (pressed && c.fire <= 0 && !c.lost && c.leg.speed > 0 && c.shots.length < 40) {
     c.fire = 0.17;
     p.weaponRecoil = 1;

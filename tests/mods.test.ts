@@ -1,3 +1,5 @@
+import { SUPREME } from '../src/rpg/Emblems';
+import { EMBLEM_SETS } from '../src/rpg/catalog/Emblems';
 import { STORY } from '../src/rpg/catalog/Story';
 import '../tools/balance/browser';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -214,7 +216,7 @@ describe('prizes', () => {
   });
 
   it('are all somewhere to be won', () => {
-    const inChests = [...DAILY_LOGIN_REWARDS, ...MILESTONE_CHEST_NODES].flatMap((c) => c.looks ?? []).concat(STORY.flatMap((s) => s.look ?? []));
+    const inChests = [...DAILY_LOGIN_REWARDS, ...MILESTONE_CHEST_NODES].flatMap((c) => c.looks ?? []).concat(STORY.flatMap((s) => s.look ?? []), EMBLEM_SETS.map((s) => s.gift.skin), SUPREME);
     expect(inChests.sort()).toEqual([...SKINS, ...PAINTS].filter((l) => l.from).map((l) => l.id).sort());
   });
 
