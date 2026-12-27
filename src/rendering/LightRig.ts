@@ -1,6 +1,8 @@
 import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
 import type { GameSimulation } from '../game/GameSimulation';
 import { doorX } from '../game/rooms/Door';
+import { type Cart, leanOf, pitX, pitY, screenX, screenY } from '../game/cart/Cart';
+import { heightAt } from '../game/cart/Line';
 import { HOUSES, PIT } from '../game/home/Layout';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
@@ -44,6 +46,7 @@ const TRACER: Rgb = [1, 0.8, 0.5];
 const FUSE: Rgb = [1, 0.38, 0.12];
 const CLINIC: Rgb = [0.18, 0.97, 0.62];
 const LAVA: Rgb = [1, 0.42, 0.1];
+const WARM_LAMP: Rgb = [1, 0.7, 0.34];
 const PINK: Rgb = [0.92, 0.45, 0.98];
 const EMBER: Rgb = [1, 0.3, 0.14];
 const ACID: Rgb = [0.55, 0.9, 0.15];
@@ -151,6 +154,7 @@ export class LightRig {
     const calm = saveStore.data.settings.flashEnabled === false ? 0.22 : 1;
     this.gun(sim, rx, ry, calm);
     this.collect(sim, rx, ry);
+    if (sim.cart) this.rail(sim.cart, sim.time);
     const color = rgb1(LAMP_COLORS[sim.zoneIdx] ?? LAMP_COLORS[0]);
     for (const { pl, lamp } of this.lamps.seen) {
       // Down and a little to the side it leans, like a shade on a cord does.
@@ -170,6 +174,29 @@ export class LightRig {
     else this.block(sim, rx, ry);
     this.map.build(this.lights, this.count);
     this.front(sim, rx, ry);
+  }
+
+  /** The ore line: the lantern on the cart, the lamps over the rail, and everything that is about to go off. */
+  private rail(c: Cart, time: number): void {
+    if (c.leg.id === 'pit') return this.ask(pitX(), pitY() - 330, 70, 620, CLINIC, 1.5, false, 0, 1, 0.8);
+    if (c.leg.view === 'front') return;
+    const flick = 0.9 + 0.1 * Math.sin(time * 13) * Math.sin(time * 7.3);
+    if (!c.lost && c.leg.id !== 'wheel') {
+      const a = leanOf(c);
+      const x = screenX(c, c.s) + 62 * Math.cos(a) + 46 * Math.sin(a);
+      const y = screenY(c, c.alt) - 46 * Math.cos(a) + 62 * Math.sin(a);
+      this.ask(x, y, 44, 520, WARM_LAMP, 1.7 * flick, false, Math.cos(a), Math.sin(a), 0.6);
+      this.ask(x, y, 60, 230, WARM_LAMP, 0.7 * flick);
+      if (!c.air && c.v > 380) this.ask(x - 60, screenY(c, c.alt) - 4, 26, 150, TRACER, 0.5 * Math.abs(Math.sin(time * 37)));
+    }
+    for (const o of c.leg.things) {
+      const x = screenX(c, o.s);
+      if (o.gone > 0 || x < -420 || x > W + 420) continue;
+      const y = screenY(c, heightAt(c.leg, o.s));
+      if (o.kind === 'lamps') this.ask(x, y - 232, 70, 470, WARM_LAMP, 1.55 * (0.94 + 0.06 * Math.sin(time * 9 + o.s)), false, 0, 1, 0.35);
+      else if (o.kind === 'tnt') this.ask(x + 8, y - 48, 40, 190, FUSE, 0.5 + 0.7 * Math.abs(Math.sin(time * 9)));
+      else if (o.kind === 'gap') for (const s of [0, o.w]) this.ask(screenX(c, o.s + s), y - 6, 36, 170, RED, 0.75);
+    }
   }
 
   /** The flame in front of the barrel: most of it goes the way the shot went, and a little everywhere. */

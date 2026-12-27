@@ -136,6 +136,14 @@ export class SettingsScreen extends Screen {
     return 'sound';
   }
 
+  /** The page stays where it was: whoever has just pressed something wants to see what happened. */
+  repaint(): void {
+    const at = this.el.querySelector('.settings')?.scrollTop ?? 0;
+    super.repaint();
+    const page = this.el.querySelector('.settings');
+    if (page) page.scrollTop = at;
+  }
+
   paint(): void {
     if (this.practice || this.editor || this.school) return;
     const s = saveStore.data.settings;

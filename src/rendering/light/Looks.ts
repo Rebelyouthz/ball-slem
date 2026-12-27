@@ -27,9 +27,17 @@ export const DEFAULT_LIGHT = 2;
 export const lookNow = (): Look | null => LOOKS[saveStore.data.settings.light ?? DEFAULT_LIGHT] ?? null;
 
 const set = { ...LOOKS[1]! };
-/** At home and in the school people live with the light on, and the ore line has lamps of its own. */
-export function placed(look: Look, sim: { home: unknown; school: unknown; cart: unknown; side: { street?: unknown } | null }): Look {
-  const share = sim.home || sim.school ? 0.3 : sim.cart ? 0.45 : sim.side?.street ? 0.6 : 1;
+interface Where {
+  home: unknown;
+  school: unknown;
+  cart: { leg: { view: string } } | null;
+  side: { street?: unknown } | null;
+}
+/** How much of the darkness there is in a place. It is the same mine everywhere, only with more or fewer lamps. */
+const placeShare = (at: Where): number => (at.home || at.school ? 0.45 : at.cart ? (at.cart.leg.view === 'front' ? 0.5 : 0.85) : at.side?.street ? 0.75 : 1);
+/** At home and in the school people live with the light on, but it is never another world. */
+export function placed(look: Look, sim: Where): Look {
+  const share = placeShare(sim);
   if (share === 1) return look;
   Object.assign(set, look);
   set.dark = 1 + (look.dark - 1) * share;
