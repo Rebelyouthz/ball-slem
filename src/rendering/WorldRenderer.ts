@@ -38,6 +38,7 @@ import { VexTrail } from './vex/Trail';
 import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
 import { ArenaArt } from './world/ArenaArt';
 import { BossArt } from './world/BossArt';
+import { CartArt } from './world/CartArt';
 import { RoomArt } from './world/RoomArt';
 import { CreatureArt } from './world/CreatureArt';
 import { GearArt } from './world/GearArt';
@@ -87,6 +88,7 @@ export class WorldRenderer {
   private bosses = new BossArt();
   private arena = new ArenaArt();
   private rooms = new RoomArt();
+  private cart = new CartArt();
   private hazards = new HazardArt();
   private gears = new GearArt();
   private shots = new ShotArt();
@@ -175,7 +177,7 @@ export class WorldRenderer {
     // step back. Without this the shaft would jerk by whole steps while Vex glides.
     const back = (this.back = playing && sim.stepTime > 0 ? 1 - alpha : 0);
     const lag = sim.scrolled * back;
-    const { side, home, school } = sim;
+    const { side, home, school, cart } = sim;
     /** The same for a tunnel and at home, where things move to the left instead of up. */
     const lagX = ((side ?? home)?.slid ?? 0) * back;
     const rx = (playing ? p.x + (p.prevX - p.x) * back : p.x) + p.slipX;
@@ -208,16 +210,17 @@ export class WorldRenderer {
     goo?.begin(ctx.getTransform(), this.resolution);
     this.postFx.tint(this.gel);
 
-    if (!side && !home && !school) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
+    if (!side && !home && !school && !cart) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
     const beat = pulseOf(sim);
     if (beat > 0.02) drawGlow(ctx, '#ffe08a', W / 2, H * 0.96, W * (0.42 + beat * 0.22), beat * 0.34, H * (0.3 + beat * 0.2));
     ctx.save();
     ctx.translate(lagX, lag);
     goo?.ctx.translate(lagX, lag);
-    if (!side && !home && !school) drawBackSplats(ctx, this.gel);
+    if (!side && !home && !school && !cart) drawBackSplats(ctx, this.gel);
     if (home) this.home.back(ctx, sim, home, t, lagX);
     else if (side) this.tunnel.back(ctx, sim, side, t, lagX);
     else if (school) this.school.back(ctx, school, t);
+    else if (cart) this.cart.back(ctx, cart, t);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
     this.props.lanterns(ctx, sim.lanterns, t);
     this.gears.tracks(ctx, sim.gears);
@@ -283,15 +286,17 @@ export class WorldRenderer {
     if (goo) {
       if (sim.wallDecals.length) goo.walls(sim.wallDecals, SHAFT_L - 3, SHAFT_R + 3, this.gel.hi);
       goo.drops(slime, sim.stepTime * back, wx, wy, softSlime.jelly);
-      if (!sim.burst) goo.behind(wx, wy, softSlime.jelly);
+      if (!sim.burst && cart?.leg.view !== 'front') goo.behind(wx, wy, softSlime.jelly);
       clearChunks(goo.ctx, sim.stepTime * back);
     } else slime.draw(ctx, this.gel, sim.stepTime * back, wx, wy, softSlime.jelly);
     if (sim.looseEye && !sim.burst && !home && !side) drawLooseEye(ctx,sim.looseEye,wx,wy,this.gel);
+    // From the front Vex is seen from behind, and that is another picture.
+    const turned = cart?.leg.view === 'front';
     if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
-    else this.vex(wx, wy);
+    else if (!turned) this.vex(wx, wy);
     if (!sim.burst && !home && sim.time-sim.tricks.crownAt<1.55)
       coronation(ctx,wx,wy,p.r,sim.time-sim.tricks.crownAt,p.vx);
-    if (!sim.burst && !home && (sim.gear.urn || sim.gear.priest)) drawUrn(ctx,sim,wx,wy);
+    if (!sim.burst && !home && !cart && !school && (sim.gear.urn || sim.gear.priest)) drawUrn(ctx,sim,wx,wy);
     if (goo && !sim.burst && p.onGround && p.groundPlat && !p.wet) {
       const ground = p.groundPlat;
       const left = ground.x + this.behindX(ground);
@@ -311,19 +316,20 @@ export class WorldRenderer {
     if (side && (!side.slide || side.slide.chase)) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
     if (school) this.school.front(ctx, school, t, wx, wy);
+    if (cart) this.cart.front(ctx, cart, t);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
 
     fx.renderWorld(ctx, sim.stepTime * back);
     if(!home && !sim.race && !sim.burst && (sim.mutations.snaps.length || sim.mutations.snapUntil>sim.time))drawSnap(ctx,sim);
     ctx.restore();
-    if (!side && !home && !school) this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
+    if (!side && !home && !school && !cart) this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
     ctx.save();
     ctx.translate(0, lag);
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals, goo ? this.gel.hi : '');
     ctx.restore();
-    if (sim.checkpointPhase !== 'lab_intro' && !side && !home && !school) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
+    if (sim.checkpointPhase !== 'lab_intro' && !side && !home && !school && !cart) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
     fx.renderTexts(ctx);

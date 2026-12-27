@@ -51,8 +51,8 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | **3.2** | **Operationen**, och grunden som alla avstickare byggs på | spolar tillbaka vid miss, sparar ofta, har medaljer | ny `game/detours/` | M | Väntar |
 | **3.3** | **Hammaren som slår**: Markslag, smedjan, första delarna | man kan bygga om sitt vapen och prova det på tio sekunder | `story/`, `ui/screens/lab/` | M | Väntar |
 | **3.4** | **Borrväktaren** och den nya svårighetskurvan | datorspelarna möter samma motstånd i varje kapitel, och Djupjakten är orörd | `world/ChunkGenerator.ts`, `game/boss/`, `tools/balance/` | M | Väntar |
-| **3.5** | **Malmbanan från sidan** | vagnen hoppar, duckar, tappas och fångas, och banan är rolig utan fiender | ny `game/detours/cart/` | L | Väntar |
-| **3.6** | **Malmbanan framifrån**, bron, stupet och isväggen | sex till åtta minuter, tretton sparplatser, 60 bilder i sekunden på mobil | `game/detours/cart/` | L | Väntar |
+| **3.5** | **Malmbanan från sidan** | vagnen hoppar, duckar, tappas och fångas, och banan är rolig utan fiender | ny `game/detours/cart/` | L | Klar |
+| **3.6** | **Malmbanan framifrån**, bron, stupet och isväggen | sex till åtta minuter, tretton sparplatser, 60 bilder i sekunden på mobil | `game/detours/cart/` | L | Klar |
 
 ## Etapp 4. Kroppen
 

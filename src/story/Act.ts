@@ -38,6 +38,21 @@ export const ACT = {
   'k1-01': ['vex', tr`Vad är det där?`],
   'k1-02': ['kaelen', tr`Ja. Din vad.`],
   'k2-01': ['one', tr`Min högerarm! Den var alltid den långa.`],
+  'k6-01': ['smith', tr`Schaktet är korkat. Som resten av gruvan. Men Malmbanan går runt.`],
+  'k6-02': ['smith', tr`Den byggdes för malm. Malm skriker inte, så ingen vet hur den känns.`],
+  'k6-05': ['kaelen', tr`Bromsen sitter till vänster!`],
+  'k6-06': ['vex', tr`Den sitter i min hand!`],
+  'k6-07': ['kaelen', tr`Bra! Sätt tillbaka den!`],
+  'k6-08': ['vex', tr`Var det där en räls som saknades?`],
+  'k6-09': ['smith', tr`Beror på. Är du fortfarande i luften?`],
+  'k6-10': ['vex', tr`Det står ”fara” på dörren!`],
+  'k6-11': ['smith', tr`Vilken av dem?`],
+  'k6-12': ['vex', tr`Alla!`],
+  'k6-13': ['vex', tr`Hör du? Någon knackar på rälsen.`],
+  'k6-14': ['kaelen', tr`… Håll i dig, Vex. Det kommer en kurva.`],
+  'k6-15': ['vex', tr`Det kom ingen kurva.`],
+  'k6-16': ['kaelen', tr`Nej.`],
+  'k6-17': ['vex', tr`Jag vill åka igen.`],
 } as const satisfies Record<string, readonly [Speaker, string]>;
 
 export type ActLine = keyof typeof ACT;

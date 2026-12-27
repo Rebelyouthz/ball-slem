@@ -66,6 +66,12 @@ export function direct(sim: GameSimulation, stage: Stage, dt: number): void {
     if (sim.arena.stage === 'fall') return set([], DEEP[sim.zoneIdx][1], 0.4);
     return set(FIGHT[tier] ?? FIGHT[5], undefined, 0, true);
   }
+  if (sim.cart) {
+    const { id } = sim.cart.leg;
+    // Nothing at all over the bridge, and nothing after the ice.
+    if (id === 'bridge' || id === 'wheel') return set([], 'amb-crystal', 0.4);
+    return set(id === 'station' ? TUNNEL : RACE, 'amb-tunnel', 0.2);
+  }
   if (sim.side) return set(TUNNEL, 'amb-tunnel', 0.36);
   if (sfx.safeMode) return set(OUTPOST, 'amb-camp', 0.3);
   const next = ZONES[sim.zoneIdx + 1];

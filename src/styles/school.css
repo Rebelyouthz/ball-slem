@@ -422,6 +422,10 @@
   background: radial-gradient(circle at 50% 55%, #fff 0 34%, #d9ffe6 62%, #8df0b4 100%);
 }
 
+.memory--dark {
+  background: radial-gradient(circle at 50% 55%, #0d161c, #020405 70%);
+}
+
 /* What has not been learnt has no button. */
 [data-lacks~='hop'] .touch-btn--jump,
 [data-lacks~='dash'] .touch-btn--dash,

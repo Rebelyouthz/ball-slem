@@ -33,6 +33,8 @@ export interface GameEvents {
   'stunt:done': {name:string; color:string; mood:import('../rendering/vex/Face').Mood; first:boolean; rank?:string; medal?:string; target:boolean; blueprint?:boolean};
   /** The last piece has been found and the lift is up. */
   'slide:done': void;
+  /** The shaft is plugged and the ore line waits. */
+  'cart:called': void;
   /** Vex has touched a piece of One. */
   'limb:found': { id: import('../rpg/Mastery').MoveId };
   'comms:show': { take?: import('../story/Act').ActLine; who?: import('../rpg/catalog/Story').Speaker; tip?: import('../audio/Lines').Tip; speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };

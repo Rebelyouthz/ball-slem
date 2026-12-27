@@ -48,6 +48,11 @@ import { warmCoins } from '../rendering/Coin';
 import { fx } from '../core/ParticlePool';
 import { enterSchool, leaveSchool } from '../game/school/School';
 import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
+import { enterCart } from '../game/cart/Cart';
+import { dropCart, plugged } from '../game/cart/Plug';
+import { awardGold } from '../game/dive/Rewards';
+import { CART_ART } from '../rendering/world/CartArt';
+import { worldArt } from '../rendering/world/WorldArt';
 import { visitSchool } from '../game/school/Visit';
 import { closeTunnel, startSlide } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
@@ -251,6 +256,7 @@ export class UIController implements UiHost {
     });
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('limb:found', ({ id }) => this.remember(id));
+    bus.on('cart:called', () => this.rideCart());
     bus.on('slide:done', () => {
       if (this.replaying) return this.openTitle();
       saveStore.data.prologue = 2;
@@ -359,6 +365,7 @@ export class UIController implements UiHost {
     this.resetRunFlow();
     this.sim.leaveHome();
     if (this.sim.side?.slide) closeTunnel(this.sim);
+    dropCart(this.sim);
     this.sim.limb = null;
     this.sim.script.reset();
     this.endReplay();
@@ -470,13 +477,13 @@ export class UIController implements UiHost {
     });
   }
 
-  private whiten(then: () => void): void {
+  private whiten(then: () => void | Promise<void>, dark = false): void {
     const veil = document.createElement('div');
-    veil.className = 'memory';
+    veil.className = dark ? 'memory memory--dark' : 'memory';
     document.getElementById('game-shell')!.append(veil);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? 120 : 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
-      then();
+    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? 120 : 420, easing: 'ease-in', fill: 'forwards' }).finished.then(async () => {
+      await then();
       void veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 160 : 620, easing: 'ease-out', fill: 'forwards' }).finished.then(() => veil.remove());
     });
   }
@@ -500,6 +507,44 @@ export class UIController implements UiHost {
     });
   }
   private fading = false;
+  private fromArchive = false;
+
+  /** Onto the ore line: from the middle of a dive, or once more from the Archive. */
+  rideCart(again = false): void {
+    if (this.diving || this.fading || this.sim.cart) return;
+    sfx.init();
+    worldArt.fetch(CART_ART);
+    this.fading = true;
+    this.whiten(async () => {
+      // Never a ride in front of nothing. After four seconds it goes anyway.
+      for (let i = 0; i < 40 && CART_ART.some((id) => !worldArt.image(id)); i++) await new Promise((r) => setTimeout(r, 100));
+      this.fading = false;
+      const { sim } = this;
+      if (!again && (sim.mode !== 'playing' || !plugged(sim))) return;
+      this.close();
+      this.showSurface(false);
+      coach.completeCurrent(false);
+      this.hud.reset();
+      this.hud.show(true);
+      input.clearPresses();
+      this.fromArchive = again;
+      enterCart(sim, (won, c) => {
+        const d = saveStore.data;
+        if (won) {
+          const first = !d.cart;
+          const best = d.cart ?? { coins: 0, crashes: 99, trips: 0 };
+          d.cart = { coins: Math.max(best.coins, c.coins), crashes: Math.min(best.crashes, c.crashes), trips: best.trips + 1 };
+          saveStore.save();
+          if (!again) {
+            const gold = awardGold(sim, c.coins * 2 + (c.crashes ? 0 : 60));
+            this.toasts.push({ title: tr`Malmbanan`, body: tr`+${gold} guld`, art: 'cur_gold', color: '#ffd76a', seconds: 4, rank: 4 });
+          } else if (first) d.cart = undefined;
+        }
+        if (again) this.openTitle();
+        else this.hud.sync();
+      });
+    }, true);
+  }
 
   private replaying = false;
   private endReplay(): boolean {
@@ -659,6 +704,7 @@ export class UIController implements UiHost {
   togglePause(): void {
     if (this.sim.school) return this.outOfSchool();
     if (this.sim.side?.slide) return this.openTitle();
+    if (this.sim.cart && this.fromArchive) return this.sim.cart.back(false);
     if (this.sim.home) {
       if (!this.isScreenOpen()) this.openTitle();
       return;
@@ -1034,7 +1080,7 @@ export class UIController implements UiHost {
     // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
     const root = document.documentElement;
     const inside = !!this.sim.side;
-    root.classList.toggle('in-slide', !!this.sim.side?.slide);
+    root.classList.toggle('in-slide', !!this.sim.side?.slide || !!this.sim.cart);
     if (root.classList.contains('in-side') !== inside) {
       root.classList.toggle('in-side', inside);
       coach.leavePlace();
@@ -1074,7 +1120,7 @@ export class UIController implements UiHost {
   /** Buttons for what nobody has learnt yet are not there. */
   private strip(): void {
     const { sim } = this;
-    const now = MOVES.filter((m) => !can(sim, m.id)).map((m) => m.id).join(' ');
+    const now = sim.cart ? 'dash rope parry' : MOVES.filter((m) => !can(sim, m.id)).map((m) => m.id).join(' ');
     if (now === this.bare) return;
     this.bare = now;
     document.documentElement.dataset.lacks = now;

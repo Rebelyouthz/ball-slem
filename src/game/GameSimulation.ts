@@ -46,6 +46,8 @@ import { TrickDirector } from './Tricks';
 import { Arena, updateArena } from './boss/Arena';
 import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
 import { can, knows } from '../rpg/Mastery';
+import { dropCart, updatePlug } from './cart/Plug';
+import { type Cart, updateCart } from './cart/Cart';
 import { type Limb, touched, updateLimbs } from './dive/Limbs';
 import { Script } from './Script';
 import { goHome, type Home, leaveHome, updateHome } from './home/Home';
@@ -343,6 +345,8 @@ export class GameSimulation {
   home: Home | null = null;
   /** The gym in One's memory, while something is being learnt. */
   school: School | null = null;
+  /** On the ore line. */
+  cart: Cart | null = null;
   /** On the way through a door. */
   passage: Passage | null = null;
   stormAvatarTimer = 0;
@@ -398,6 +402,7 @@ export class GameSimulation {
     this.nextEndlessBossDepth = 3600;
     this.endlessLoopCount = 0;
     this.riskOverloadActive = false;
+    dropCart(this);
     this.limb = null;
     this.limbFrom = 0;
     this.script.reset();
@@ -579,6 +584,7 @@ export class GameSimulation {
 
     if (this.home) return updateHome(this, dt, this.home);
     if (this.school && this.mode === 'playing') return updateSchool(this, dt, this.school);
+    if (this.cart && this.mode === 'playing') return updateCart(this, dt, this.cart);
     if (this.mode === 'title') return this.idleOnTitle(dt);
     if (this.mode === 'gameover') return updateBurst(this, dt);
     if (this.mode !== 'playing') return;
@@ -653,6 +659,7 @@ export class GameSimulation {
     updateTunnel(this, dt);
     this.script.tick(dt);
     updateLimbs(this, dt);
+    updatePlug(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);

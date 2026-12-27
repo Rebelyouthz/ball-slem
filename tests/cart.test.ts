@@ -1,0 +1,167 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { newSave, saveStore } from '../src/rpg/SaveStore';
+import { wipeDisk } from '../tools/balance/browser';
+import { GameSimulation } from '../src/game/GameSimulation';
+import { type Cart, enterCart, HALF } from '../src/game/cart/Cart';
+import { LEGS, needOf, ROOF } from '../src/game/cart/Line';
+import { plugged } from '../src/game/cart/Plug';
+import { input } from '../src/input/InputManager';
+import { rpg } from '../src/rpg/Progression';
+
+const DT = 1 / 120;
+beforeEach(() => {
+  wipeDisk();
+  saveStore.data = newSave();
+  rpg.reset();
+  input.clearPresses();
+  input.moveX = input.moveY = 0;
+});
+
+function board(): { sim: GameSimulation; c: Cart; won: () => boolean | null } {
+  const sim = new GameSimulation();
+  sim.startRun('ore');
+  let end: boolean | null = null;
+  enterCart(sim, (won) => (end = won));
+  return { sim, c: sim.cart!, won: () => end };
+}
+
+/** Somebody who can see what comes, and has thumbs. `lazy` never does anything. */
+function drive(sim: GameSimulation, c: Cart, until: () => boolean, seconds: number, lazy = false, log?: (s: string) => void): number {
+  let t = 0;
+  let last = 0;
+  const press = new Set<string>();
+  const hold = new Set<string>();
+  for (; t < seconds && !until(); t += DT) {
+    press.clear();
+    hold.clear();
+    input.moveX = input.moveY = 0;
+    const view = c.leg.view;
+    if (!lazy) {
+      if (c.leg.id === 'station' && !c.aboard) {
+        input.moveX = 1;
+        if (c.ox > -150 && c.oy <= 0) press.add('jump');
+      } else if (c.leg.id === 'drop') input.moveX = Math.max(-1, Math.min(1, -Math.atan2(Math.sin(c.tilt), Math.cos(c.tilt)) * 3 - c.spin * 1.2));
+      else if (c.leg.id === 'wheel') press.add('jump');
+      else {
+        for (const o of c.leg.things) {
+          const need = needOf(o, view);
+          const d = o.s - c.s;
+          if (!need || o.gone || d + o.w < -HALF) continue;
+          const left = (d - HALF) / Math.max(200, c.v);
+          if (left > 0.6) break;
+          if (need === 'duck' && left < 0.2 && d > -50) input.moveY = 1;
+          if (need === 'jump' && left < 0.13 && !c.air && c.aboard) press.add('jump');
+          if (need === 'jump') hold.add('jump');
+          if (need === 'lane' && left < 0.55 && Math.round(c.lane) === o.lane) {
+            const open = [c.lane - 1, c.lane + 1, c.lane - 2, c.lane + 2].find((l) => l >= -1 && l <= 1 && !c.leg.things.some((q) => needOf(q, view) === 'lane' && q.lane === l && Math.abs(q.s - o.s) < 200));
+            input.moveX = c.leaned ? 0 : Math.sign((open ?? 0) - c.lane);
+          }
+          if (need === 'out' && c.aboard) {
+            hold.add('jump');
+            if (left < 0.34 && !c.air) press.add('jump');
+            else if (c.air && c.vy > -60 && d + o.w > 0) press.add('jump');
+          }
+        }
+        if (c.foes && c.foes.hp > 0) hold.add('fire');
+      }
+    }
+    input.puppet = { x: 0, y: 0, aim: null, press, hold } as never;
+    sim.fixedUpdate(DT);
+    input.puppet = null;
+    if (c.crashes > last) {
+      log?.(`${c.leg.id} ${Math.round(c.s)} ${c.why} vid ${c.leg.things.filter((o) => Math.abs(o.s - c.s) < 150 && o.kind !== 'coin').map((o) => o.kind)}`);
+      last = c.crashes;
+    }
+  }
+  return t;
+}
+
+describe('the ore line', () => {
+  it('can be ridden to the end by somebody with thumbs, in minutes and not in hours', () => {
+    const { sim, c, won } = board();
+    const seen: string[] = [];
+    const t = drive(sim, c, () => won() !== null, 420, false, (s) => seen.push(s));
+    expect(won(), `${c.leg.id} ${Math.round(c.s)} efter ${Math.round(t)} s: ${seen.join(' | ')}`).toBe(true);
+    console.log('tid', Math.round(t), 'smällar', c.crashes, 'mynt', c.coins, seen);
+    expect(t).toBeGreaterThan(120);
+    expect(t).toBeLessThan(600);
+    expect(c.crashes).toBeLessThan(6);
+    expect(c.coins).toBeGreaterThan(60);
+    expect(sim.cart).toBeNull();
+  });
+
+  it('forgives a short tap on the way under the first beam', () => {
+    const { sim, c } = board();
+    drive(sim, c, () => c.leg.id === 'hill', 30);
+    drive(sim, c, () => c.ask === 'duck', 14, true);
+    for (let i = 0; i < 24; i++) {
+      input.moveY = 1;
+      sim.fixedUpdate(DT);
+    }
+    drive(sim, c, () => c.s > 1420, 3, true);
+    expect(c.crashes).toBe(0);
+  });
+
+  it('waits for whoever does nothing', () => {
+    const { sim, c } = board();
+    drive(sim, c, () => c.leg.id === 'hill', 30);
+    drive(sim, c, () => false, 14, true);
+    // Time stands almost still in front of the first beam.
+    expect(c.ask).toBe('duck');
+    expect(c.crashes).toBe(0);
+  });
+
+  it('starts again from the last lamp, and never further back', () => {
+    const { sim, c } = board();
+    saveStore.data.settings.tutorialEnabled = false;
+    drive(sim, c, () => c.leg.id === 'hill' && c.s > 3500, 60);
+    expect(c.save).toBe(3300);
+    drive(sim, c, () => c.tries > 0, 30, true);
+    expect(c.tries).toBeGreaterThan(0);
+    drive(sim, c, () => !c.lost, 3, true);
+    expect(c.s).toBeGreaterThanOrEqual(3300);
+    expect(c.s).toBeLessThan(3500);
+    expect(c.parts).toBeLessThanOrEqual(2);
+  });
+
+  it('comes back to the same dive', () => {
+    const sim = new GameSimulation();
+    sim.startRun('ore');
+    for (let i = 0; i < 240; i++) sim.fixedUpdate(DT);
+    const { platforms, depth } = sim;
+    const at = [sim.player.x, sim.player.y, rpg.hp];
+    let back = false;
+    enterCart(sim, () => (back = true));
+    for (let i = 0; i < 100; i++) sim.fixedUpdate(DT);
+    sim.cart!.back(false);
+    expect(back).toBe(true);
+    expect(sim.platforms).toBe(platforms);
+    expect(sim.depth).toBe(depth);
+    expect([sim.player.x, sim.player.y, rpg.hp]).toEqual(at);
+  });
+
+  it('never asks for the impossible: things that need different hands are far enough apart', () => {
+    for (const make of LEGS) {
+      const leg = make();
+      const list = leg.things.filter((o) => needOf(o, leg.view)).sort((a, b) => a.s - b.s);
+      for (let i = 1; i < list.length; i++) {
+        const [a, b] = [list[i - 1], list[i]];
+        if (needOf(a, leg.view) === needOf(b, leg.view)) continue;
+        expect((b.s - a.s - a.w) / leg.speed, `${leg.id} ${a.kind} ${a.s} → ${b.kind} ${b.s}`).toBeGreaterThan(0.8);
+      }
+      // Every place to begin again has room to breathe.
+      for (const s of leg.saves) for (const o of list) expect(o.s + o.w < s - 20 || o.s - s > leg.speed * 0.7, `${leg.id} ${s} ${o.kind} ${o.s}`).toBe(true);
+    }
+    expect(ROOF).toBeGreaterThan(110);
+  });
+
+  it('only stands in the way once, and not before Rost is home', () => {
+    const sim = new GameSimulation();
+    sim.startRun('ore');
+    expect(plugged(sim)).toBe(false);
+    saveStore.data.story.step = 2;
+    expect(plugged(sim)).toBe(true);
+    saveStore.data.cart = { coins: 1, crashes: 1, trips: 1 };
+    expect(plugged(sim)).toBe(false);
+  });
+});

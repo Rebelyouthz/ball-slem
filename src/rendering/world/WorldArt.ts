@@ -64,7 +64,7 @@ const WORLD = [
   'pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5',
 ] as const;
 
-export type WorldPicture = (typeof WORLD)[number] | (typeof SHARED)[number] | `zone-${string}`;
+export type WorldPicture = `mc_${string}` | `mb_${string}` | `mo_${string}` | `mf_${string}` | (typeof WORLD)[number] | (typeof SHARED)[number] | `zone-${string}`;
 
 /**
  * Loads the painted sprites and hands out copies scaled to the size they are drawn at. Drawing a
@@ -77,7 +77,15 @@ class WorldArt {
   revision = 0;
 
   load(zones: readonly string[]): void {
-    for (const id of [...WORLD, ...SHARED, ...zones]) {
+    this.fetch([...WORLD, ...SHARED, ...zones]);
+  }
+
+  private asked = new Set<string>();
+  /** Pictures that only one part of the game needs. Asking twice costs nothing. */
+  fetch(ids: readonly string[]): void {
+    for (const id of ids) {
+      if (this.asked.has(id)) continue;
+      this.asked.add(id);
       const url = artUrl(id);
       if (!url) continue;
       const img = new Image();
@@ -88,7 +96,10 @@ class WorldArt {
           this.images.set(id, img);
           this.revision++;
         })
-        .catch(() => console.warn(`[art] ${id} could not be loaded`));
+        .catch(() => {
+          this.asked.delete(id);
+          console.warn(`[art] ${id} could not be loaded`);
+        });
     }
   }
 

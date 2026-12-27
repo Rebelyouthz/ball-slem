@@ -28,6 +28,7 @@ import { makePlatform } from '../../world/ChunkGenerator';
 import type { Platform } from '../../world/Entities';
 import { fitDeck } from '../dive/Deck';
 import { KNEES, layKnees, touched, updateLimbs } from '../dive/Limbs';
+import { dropCart } from '../cart/Plug';
 import { feel } from '../dive/Moves';
 import { ACT } from '../../story/Act';
 import { updatePlayer } from '../dive/Player';
@@ -90,6 +91,7 @@ const GONE = 128;
 export function goHome(sim: GameSimulation): void {
   closeTunnel(sim);
   leaveSchool(sim);
+  dropCart(sim);
   rpg.reset();
   Object.assign(sim, {
     depth: 0, scrollSpeed: 0, scrolled: 0, combo: 0, comboTimer: 0, hitstop: 0, slowMoTimer: 0, zoneIdx: 0, checkpointPhase: 'none', riskOverloadActive: false,
