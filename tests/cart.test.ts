@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 import { wipeDisk } from '../tools/balance/browser';
 import { GameSimulation } from '../src/game/GameSimulation';
-import { type Cart, enterCart, HALF } from '../src/game/cart/Cart';
-import { LEGS, needOf, ROOF } from '../src/game/cart/Line';
+import { bus } from '../src/core/EventBus';
+import { type Cart, CHANCES, enterCart, HALF, lead, leanOf, rideOn, screenY } from '../src/game/cart/Cart';
+import { heightAt, LEGS, needOf, ROOF } from '../src/game/cart/Line';
 import { plugged } from '../src/game/cart/Plug';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
@@ -114,17 +115,76 @@ describe('the ore line', () => {
     expect(c.crashes).toBe(0);
   });
 
-  it('starts again from the last lamp, and never further back', () => {
+  it('starts again from the last lamp, with one chance less, and the third time it is over', () => {
     const { sim, c } = board();
     saveStore.data.settings.tutorialEnabled = false;
     drive(sim, c, () => c.leg.id === 'hill' && c.s > 3500, 60);
     expect(c.save).toBe(3300);
-    drive(sim, c, () => c.tries > 0, 30, true);
-    expect(c.tries).toBeGreaterThan(0);
+    expect(c.left).toBe(CHANCES);
+    drive(sim, c, () => c.lost > 0, 30, true);
+    expect(c.left).toBe(CHANCES - 1);
     drive(sim, c, () => !c.lost, 3, true);
     expect(c.s).toBeGreaterThanOrEqual(3300);
     expect(c.s).toBeLessThan(3500);
-    expect(c.parts).toBeLessThanOrEqual(2);
+    let over = '';
+    const off = bus.on('cart:over', ({ why }) => (over = why));
+    drive(sim, c, () => !!over, 40, true);
+    off();
+    expect(over).not.toBe('');
+    expect(c.left).toBe(0);
+    expect(c.leg.id).toBe('pit');
+    expect(c.done).toBe(true);
+    expect(sim.burst?.eyes).toHaveLength(2);
+    // A new cart starts at the top, and nobody is in pieces any more.
+    rideOn(sim, c);
+    expect(sim.burst).toBeNull();
+    expect([c.leg.id, c.left, c.coins, c.done]).toEqual(['hill', CHANCES, 0, false]);
+  });
+
+  it('gives a chance back behind every door, and never more than there were', () => {
+    const { sim, c } = board();
+    drive(sim, c, () => c.leg.id === 'hill', 30);
+    c.left = 1;
+    c.s = c.leg.length - 40;
+    drive(sim, c, () => c.leg.id === 'danger', 4);
+    expect([c.left, c.mended]).toEqual([2, true]);
+    c.left = CHANCES;
+    c.s = c.leg.length - 40;
+    drive(sim, c, () => c.leg.id === 'bridge', 4);
+    expect(c.left).toBe(CHANCES);
+  });
+
+  it('shows the sign again to whoever has made the same mistake twice', () => {
+    const { sim, c } = board();
+    drive(sim, c, () => c.leg.id === 'hill' && c.s > 600, 40);
+    c.known.add('duck');
+    for (let i = 0; i < 2; i++) {
+      const crashes = c.crashes;
+      c.s = 1100;
+      c.leg.things.forEach((o) => (o.gone = 0));
+      drive(sim, c, () => c.crashes > crashes, 6, true);
+      drive(sim, c, () => c.hurt <= 0, 4, true);
+    }
+    expect(c.known.has('duck')).toBe(false);
+  });
+
+  it('lets Vex find his shape again after a crash, and keeps him in his seat uphill', () => {
+    const { sim, c } = board();
+    drive(sim, c, () => c.leg.id === 'hill' && c.s > 600, 40);
+    sim.player.squishX = 1.6;
+    sim.player.squishY = 0.5;
+    drive(sim, c, () => false, 1.2, true);
+    expect(sim.player.squishY).toBeGreaterThan(0.85);
+    expect(sim.player.squishX).toBeLessThan(1.15);
+    c.s = 2300;
+    c.alt = heightAt(c.leg, 2300);
+    drive(sim, c, () => false, 0.1, true);
+    const a = leanOf(c);
+    expect(Math.abs(a)).toBeGreaterThan(0.1);
+    // Along the cart he sits right in the middle, however it leans.
+    const dx = sim.player.x - lead();
+    const dy = sim.player.y - screenY(c, c.alt);
+    expect(dx * Math.cos(a) + dy * Math.sin(a)).toBeCloseTo(-6, 0);
   });
 
   it('comes back to the same dive', () => {

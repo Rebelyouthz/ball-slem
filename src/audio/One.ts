@@ -22,5 +22,9 @@ export const ONE: Record<number, string> = {
   906: tr`Tre missar. Då tar vi det långsamt, som när man förklarar för en vuxen.`,
   907: tr`Jag stannar tiden. Gör det när du är redo. Jag är död, jag har inte bråttom.`,
   909: tr`Du behöver inte mig för det här längre. Märkte du det?`,
+  1002: tr`Släpp allt. Tänk på en måndag. Så, nu är du en pöl.`,
+  1012: tr`Mina hälsenor! Landa som en katt med dåligt samvete.`,
+  1110: tr`Släpp den ena, ta nästa. Så skötte jag alla mina förhållanden.`,
+  1107: tr`Min mage! Snurra, skjut, må illa. I den ordningen.`,
   312: tr`Välkommen till Gympasalen! Allt jag kan finns här. Det tar en stund. Jag kan mycket.`,
 };

@@ -22,6 +22,8 @@ export class FixedLoop {
   private fpsFrames = 0;
   private reported = new Set<string>();
   public fps = 120;
+  /** How long the work of a frame takes, in seconds: the mean of the last ones. */
+  public busy = 0;
 
   constructor(private cb: LoopCallbacks) {}
 
@@ -49,6 +51,7 @@ export class FixedLoop {
       this.fpsFrames = 0;
     }
 
+    const from = performance.now();
     try {
       this.cb.pollInput(rawDt);
     } catch (err) {
@@ -81,6 +84,7 @@ export class FixedLoop {
     } catch (err) {
       this.report('render', err);
     }
+    this.busy += ((performance.now() - from) / 1000 - this.busy) * 0.05;
   };
 
   /** Log each distinct failure once instead of flooding the console 120 times a second. */

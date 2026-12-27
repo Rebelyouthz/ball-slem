@@ -1,4 +1,5 @@
 import {
+  BufferImageSource,
   WebGLRenderer,
   CanvasSource,
   Geometry,
@@ -12,14 +13,16 @@ import { BloomChain, quadGeometry, quadVertex } from './BloomChain';
 import { rgbOf } from './GlowSprites';
 import { GOO_SHADE, GOO_UNIFORMS, GooPass } from './goo/GooPass';
 import type { GelPalette } from './vex/gel';
+import type { Look } from './light/Looks';
+import { RAYS } from './light/ShadowMap';
 
 /**
  * Lights the finished scene and puts it on screen in a single pass: surface relief from the
- * picture itself, up to 16 point lights with highlights, platform shadows, bloom, heat haze,
+ * picture itself, up to 20 lamps with highlights and shadows of their own, or 16 the old way, platform shadows, bloom, heat haze,
  * shockwaves and a filmic curve. Vex is masked so no light washes out the face.
  */
 
-export const MAX_GPU_LIGHTS = 16;
+export const MAX_GPU_LIGHTS = 20;
 
 export interface GpuPointLight {
   x: number;       // World/Screen X (0..W)
@@ -31,9 +34,14 @@ export interface GpuPointLight {
   b: number;       // 0..1
   intensity: number;
   isPlayerLight?: boolean;
+  /** Which way it is turned, and how narrow: 0 shines everywhere. */
+  dx?: number;
+  dy?: number;
+  focus?: number;
 }
 
-const FRAGMENT = `#version 300 es
+/** `lamps`: every light throws shadows of its own, and the rock is only as bright as they make it. */
+const fragment = (lamps: boolean): string => `#version 300 es
 in vec2 vTextureCoord;
 out vec4 finalColor;
 
@@ -52,9 +60,9 @@ uniform sampler2D uBloomTex;
 uniform vec3 uWave;       // xy = center UV, z = progress (0..1)
 uniform vec3 uPlayerMask; // xy = player UV, z = player UV radius
 uniform float uLightCount;
-uniform vec4 uLightPos[16]; // x = uvX, y = uvY, z = zNorm, w = radiusNorm
-uniform vec4 uLightCol[16]; // rgb = color, w = intensity (negative w = player light with anti-self-glow!)
-${GOO_UNIFORMS}
+uniform vec4 uLightPos[${MAX_GPU_LIGHTS}]; // x = uvX, y = uvY, z = zNorm, w = radiusNorm
+uniform vec4 uLightCol[${MAX_GPU_LIGHTS}]; // rgb = color, w = intensity (negative w = player light with anti-self-glow!)
+${lamps ? LAMP_HEAD : ''}${GOO_UNIFORMS}
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
@@ -143,7 +151,14 @@ ${GOO_SHADE}
 
   // Sample 2D Shadow Occlusion (R = shadow visibility 0..1, GBA = soft emissive bounce)
   vec4 shadowSample = texture(uShadowTex, uv);
-  float shadowVis = mix(1.0, shadowSample.a, playerBodyProtect);
+  ${lamps ? `playerBodyProtect = 1.0 - shadowSample.r;
+  // What shines by itself does so in the dark as well: strong colours, and the white in signs.
+  float peak = max(albedo.r, max(albedo.g, albedo.b));
+  float rich = peak - min(albedo.r, min(albedo.g, albedo.b));
+  float self = max(smoothstep(0.62, 0.95, peak) * smoothstep(0.22, 0.6, rich), smoothstep(0.86, 0.98, peak) * 0.9) * (1.0 - wet);
+  float dust = 0.0;
+  vec3 haze = vec3(0.0);` : ''}
+  float shadowVis = mix(1.0, ${lamps ? '1.0' : 'shadowSample.a'}, playerBodyProtect);
   // Gel keeps its colour in the dark, but lamps still tint it.
   playerBodyProtect *= 1.0 - wet * 0.55;
 
@@ -156,13 +171,14 @@ ${GOO_SHADE}
   else if (abs(uBiome - 4.0) < 0.5) ambient = vec3(0.78, 0.76, 0.94);
   else if (abs(uBiome - 5.0) < 0.5) ambient = vec3(0.74, 0.70, 0.88);
 
+  ${lamps ? `ambient *= mix(uLook.x * uMood, vec3(1.0), max(max(1.0 - playerBodyProtect, self), shadowSample.g * 0.55));` : ''}
   vec3 diffuseAccum = vec3(0.0);
   vec3 specAccum = vec3(0.0);
   float edgeMask = clamp(length(vec2(dX, dY)) * 3.2, 0.0, 1.0);
   edgeMask = max(edgeMask, wet * (1.0 - gelNormal.z * 0.65));
   int count = int(uLightCount + 0.5);
 
-  for (int i = 0; i < 16; i++) {
+  for (int i = 0; i < ${MAX_GPU_LIGHTS}; i++) {
     if (i >= count) break;
     vec4 lp = uLightPos[i];
     vec4 lc = uLightCol[i];
@@ -174,12 +190,12 @@ ${GOO_SHADE}
     float reach = dot(delta, delta) / (lp.w * lp.w);
     if (reach >= 1.0) continue;
     float atten = (1.0 - reach) * (1.0 - reach);
-
+${lamps ? LAMP_EACH : ''}
     // Vex's own light falls on everything except Vex.
     if (isPlayerSrc) {
       atten *= playerBodyProtect * shadowVis;
     } else {
-      atten *= mix(0.22, 1.0, playerBodyProtect);
+      atten *= mix(${lamps ? '0.34' : '0.22'}, 1.0, playerBodyProtect);
     }
 
     vec3 lightVec = normalize(vec3(delta, lp.z));
@@ -195,9 +211,9 @@ ${GOO_SHADE}
 
   // Physically shaded color: Albedo * (Ambient + 3D Normal-Mapped Diffuse) + Crisp Bevel Specular.
   // Notice: Vex (where playerBodyProtect == 0) keeps 100% pure crisp un-washed sprite colors.
-  vec3 litScene = albedo * mix(vec3(1.0), ambient + diffuseAccum * 0.88, playerBodyProtect) + specAccum * 0.42 + gleam;
+  vec3 litScene = albedo * mix(vec3(1.0), ambient + diffuseAccum * ${lamps ? 'uLook.z' : '0.88'}, ${lamps ? 'clamp(playerBodyProtect + 0.55, 0.0, 1.0)' : 'playerBodyProtect'}) + specAccum * 0.42 + gleam;
 
-  // 7. Subtle Volumetric Diagonal Cavern Shaft God-Rays (background atmosphere only, masked off Vex!)
+${lamps ? '  // Dust in the air catches what the lamps let past.\n  litScene += haze * uLook.w * (1.0 - self * 0.6);\n' : ''}  // 7. Subtle Volumetric Diagonal Cavern Shaft God-Rays (background atmosphere only, masked off Vex!)
   float rayCoord = uv.x * 3.6 - uv.y * 1.15 + sin(uTime * 0.35) * 0.12;
   float rays = pow(0.5 + 0.5 * sin(rayCoord * 6.2831), 5.0) * (1.0 - smoothstep(0.05, 0.88, uv.y));
   vec3 rayCol = abs(uBiome - 3.0) < 0.5 ? vec3(1.0, 0.45, 0.15)
@@ -230,10 +246,54 @@ ${GOO_SHADE}
 }
 `;
 
+const LAMP_HEAD = `
+uniform sampler2D uMap;
+uniform vec4 uLook;                        // dark, shade, gain, air
+uniform vec3 uMood;                        // the colour of the dark in this place
+uniform float uLip;                        // how far into a thing its lit side goes
+uniform vec4 uLightDir[${MAX_GPU_LIGHTS}]; // xy = way it is turned, z = how narrow, w = size of the flame
+const float ROWS = ${MAX_GPU_LIGHTS}.0;
+
+/** How much of lamp number row arrives here. away: from the lamp to this place, far: how far, 1 is as far as it goes. */
+float arrives(float row, vec2 away, float far, float size, float lip) {
+  float turn = atan(away.y, away.x) * 0.15915494 + 0.5;
+  float y = (row + 0.5) / ROWS;
+  float near = min(texture(uMap, vec2(turn, y)).r, min(texture(uMap, vec2(turn - size * 1.4, y)).r, texture(uMap, vec2(turn + size * 1.4, y)).r));
+  if (far <= near + lip) return 1.0;
+  // A flame has a size. Close behind the edge the shadow is sharp, and further away it is not.
+  float fan = 0.0006 + size * clamp((far - near) / (near + 0.08), 0.0, 1.6) * 0.5;
+  float lit = 0.0;
+  for (int k = -3; k <= 3; k++) {
+    float at = texture(uMap, vec2(turn + fan * float(k), y)).r;
+    lit += (1.0 - smoothstep(at + lip, at + lip + 0.045, far)) * (k == 3 || k == -3 ? 0.5 : 1.0);
+  }
+  return lit / 6.0;
+}
+`;
+
+const LAMP_EACH = `
+    vec4 turned = uLightDir[i];
+    float far = sqrt(reach);
+    vec2 away = -delta;
+    if (turned.z > 0.0) {
+      float ahead = dot(away, turned.xy) / max(length(away), 0.0001);
+      // Around the flame itself it is light on every side.
+      float beam = smoothstep(-0.25, 0.95, ahead);
+      atten *= mix(1.0, mix(0.1 + beam * beam * 0.95, 1.0, 1.0 - smoothstep(0.02, 0.16, far)), turned.z);
+    }
+    if (atten < 0.003) continue;
+    float gets = mix(1.0, arrives(float(i), away, far, turned.w, uLip / lp.w), uLook.y);
+    haze += lc.rgb * (intensity * atten * gets * (1.0 + turned.z * 1.3));
+    // What stands in front is lit from the front too. Only the wall behind it is in full shade.
+    atten *= mix(gets, 1.0, max(shadowSample.r, shadowSample.g * 0.5));
+`;
+
 export class WebGLPostFX {
   private renderer: WebGLRenderer | null = null;
   private chain: BloomChain | null = null;
-  private quad: Mesh<Geometry, Shader> | null = null;
+  /** The old light and the lamps. Each is made the first time it is needed. */
+  private quads: (Mesh<Geometry, Shader> | null)[] = [null, null];
+  private make: ((lamps: boolean) => Mesh<Geometry, Shader>) | null = null;
   private sceneSource: CanvasSource | null = null;
   private shadowSource: CanvasSource | null = null;
   private gooSource: CanvasSource | null = null;
@@ -244,6 +304,12 @@ export class WebGLPostFX {
   private uniforms: UniformGroup | null = null;
   private lightPosData = new Float32Array(MAX_GPU_LIGHTS * 4);
   private lightColData = new Float32Array(MAX_GPU_LIGHTS * 4);
+  private lightDirData = new Float32Array(MAX_GPU_LIGHTS * 4);
+  private lookData = new Float32Array(4);
+  private map: BufferImageSource | null = null;
+  private mood = new Float32Array([1, 1, 1]);
+  /** Set before `present`. Null is the light as it always was. */
+  look: Look | null = null;
 
   /** Strength of the glow around bright things. 0 turns the pass off on slow machines. */
   public bloom = 0.85;
@@ -261,7 +327,8 @@ export class WebGLPostFX {
     displayCanvas: HTMLCanvasElement,
     sceneCanvas: HTMLCanvasElement,
     shadowCanvas: HTMLCanvasElement,
-    gooCanvas: HTMLCanvasElement
+    gooCanvas: HTMLCanvasElement,
+    mapData: Uint8Array
   ): boolean {
     if (this.enabled || this.initializing) return true;
     this.initializing = true;
@@ -310,7 +377,12 @@ export class WebGLPostFX {
           uLightCount: { value: 0, type: 'f32' },
           uLightPos: { value: this.lightPosData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
           uLightCol: { value: this.lightColData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
+          uLightDir: { value: this.lightDirData, type: 'vec4<f32>', size: MAX_GPU_LIGHTS },
+          uLook: { value: this.lookData, type: 'vec4<f32>' },
+          uLip: { value: 15 / H, type: 'f32' },
+          uMood: { value: this.mood, type: 'vec3<f32>' },
         });
+        this.map = new BufferImageSource({ resource: mapData, width: RAYS, height: MAX_GPU_LIGHTS, format: 'r8unorm', scaleMode: 'nearest', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', alphaMode: 'no-premultiply-alpha' });
 
         this.build();
         this.renderer = renderer;
@@ -328,31 +400,36 @@ export class WebGLPostFX {
 
   /** The passes that are made for one size of the stage. */
   private build(): void {
-    this.quad?.shader?.destroy();
-    this.quad?.destroy();
+    for (const q of this.quads) {
+      q?.shader?.destroy();
+      q?.destroy();
+    }
+    this.quads.fill(null);
     this.chain?.destroy();
     this.goo?.destroy();
     const scene = this.sceneSource!;
     const shadow = this.shadowSource!;
     this.chain = new BloomChain(scene);
     this.goo = new GooPass(this.gooSource!);
-    const shader = new Shader({
-      glProgram: GlProgram.from({ vertex: quadVertex(true), fragment: FRAGMENT, name: 'abyssal-light', preferredFragmentPrecision: 'highp' }),
+    const { chain, goo } = this;
+    const make = (lamps: boolean): Mesh<Geometry, Shader> => new Mesh({ geometry: quadGeometry, shader: new Shader({
+      glProgram: GlProgram.from({ vertex: quadVertex(true), fragment: fragment(lamps), name: lamps ? 'abyssal-lamps' : 'abyssal-light', preferredFragmentPrecision: 'highp' }),
       resources: {
         lightUniforms: this.uniforms,
         uTexture: scene,
         uTextureSampler: scene.style,
-        uBloomTex: this.chain.output.source,
-        uBloomTexSampler: this.chain.output.source.style,
+        uBloomTex: chain.output.source,
+        uBloomTexSampler: chain.output.source.style,
         uShadowTex: shadow,
         uShadowTexSampler: shadow.style,
-        uGoo: this.goo.output.source,
-        uGooSampler: this.goo.output.source.style,
-        uInk: this.goo.ink.source,
-        uInkSampler: this.goo.ink.source.style,
+        uGoo: goo.output.source,
+        uGooSampler: goo.output.source.style,
+        uInk: goo.ink.source,
+        uInkSampler: goo.ink.source.style,
+        ...(lamps && { uMap: this.map!, uMapSampler: this.map!.style }),
       },
-    });
-    this.quad = new Mesh({ geometry: quadGeometry, shader });
+    }) });
+    this.make = make;
     this.builtW = W;
     this.builtH = H;
   }
@@ -374,6 +451,12 @@ export class WebGLPostFX {
     size[0] = W;
     size[1] = H;
     this.build();
+  }
+
+  /** The dark is never grey: it has the colour of the place, as bright as before. */
+  dusk(hex: string, share: number): void {
+    const [r, g, b] = rgbOf(hex), mean = (r + g + b) / 3;
+    [r, g, b].forEach((v, i) => (this.mood[i] += (1 + (v / mean - 1) * share - this.mood[i]) * 0.08));
   }
 
   /** The colour of the slime. */
@@ -404,12 +487,18 @@ export class WebGLPostFX {
     waveY = 0.5,
     waveProg = 0
   ): void {
-    if (!this.enabled || !this.renderer || !this.quad || !this.sceneSource || !this.shadowSource || !this.uniforms) {
+    if (!this.enabled || !this.renderer || !this.make || !this.sceneSource || !this.shadowSource || !this.uniforms) {
       return;
     }
 
+    const kind = this.look ? 1 : 0;
+    const quad = (this.quads[kind] ??= this.make!(!!this.look));
     this.sceneSource.update();
     this.shadowSource.update();
+    if (this.look) {
+      this.map!.update();
+      this.lookData.set([this.look.dark, this.look.shade, this.look.gain, this.look.air]);
+    }
     this.gooSource!.update();
 
     const u = this.uniforms.uniforms as any;
@@ -430,7 +519,8 @@ export class WebGLPostFX {
     u.uPlayerMask[2] = (playerRadiusPx / H) * 1.15;
 
     u.uLightCount = count;
-    u.uBloom = this.bloom * this.air;
+    u.uBloom = this.bloom * this.air * (this.look?.bloom ?? 1);
+    u.uLip = 15 / H;
 
     for (let i = 0; i < count; i++) {
       const L = lights[i];
@@ -439,6 +529,11 @@ export class WebGLPostFX {
       this.lightPosData[base + 1] = L.y / H;
       this.lightPosData[base + 2] = L.z / H;
       this.lightPosData[base + 3] = L.radius / H;
+
+      this.lightDirData[base] = L.dx ?? 0;
+      this.lightDirData[base + 1] = L.dy ?? 0;
+      this.lightDirData[base + 2] = L.focus ?? 0;
+      this.lightDirData[base + 3] = 0.011;
 
       this.lightColData[base] = L.r;
       this.lightColData[base + 1] = L.g;
@@ -450,6 +545,6 @@ export class WebGLPostFX {
     this.uniforms.update();
     if (this.bloom > 0.01) this.chain?.render(this.renderer);
     this.goo?.render(this.renderer, this.inked);
-    this.renderer.render({ container: this.quad });
+    this.renderer.render({ container: quad });
   }
 }

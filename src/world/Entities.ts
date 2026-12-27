@@ -52,6 +52,8 @@ export interface Platform extends Moves {
   angVel: number;
   crumbleTimer: number;
   crumbling: boolean;
+  /** Somebody has landed on it without a sound: it has not noticed, and holds. */
+  hushed?: boolean;
   broken: boolean;
   bounceSquish: number;
   /** Seconds a pad that has just thrown Vex stays slack. It lets him fall through on the way down. */
@@ -285,7 +287,7 @@ export type BossAct = 'enter' | 'idle' | 'telegraph' | 'attack' | 'stunned';
 export type BossMove =
   | 'rush' | 'dig' | 'quake'
   | 'orbs' | 'spikes' | 'web' | 'blizzard'
-  | 'slam' | 'spit' | 'flood'
+  | 'slam' | 'spit' | 'flood' | 'stir'
   | 'hammer' | 'columns' | 'cross' | 'bombs'
   | 'lance' | 'feathers' | 'mirage' | 'swoop'
   | 'claw' | 'sweep' | 'drones';
@@ -321,6 +323,7 @@ export interface BossEntity extends Moves {
   squash: number;
   /** 0 hangs down, 1 is raised over the head. */
   arm: number;
+  ladle?: import('../game/boss/Ladle').Ladle;
   /** 0..1 how far down in the floor. */
   sunk: number;
   /** Seconds it stands still after a hit on the head. */
@@ -330,6 +333,8 @@ export interface BossEntity extends Moves {
   hurtTimer: number;
   /** Seconds until the wreck blows up. 0 while the boss is alive. */
   dying: number;
+  /** It asks for something instead of blowing up. */
+  plea?: import('../game/boss/Plea').Plea;
   /** Hands out what was won, once the wreck is out of the way. */
   whenGone?: () => void;
   /** Turning beams: how many, and where the first one points. */

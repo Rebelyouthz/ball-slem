@@ -29,6 +29,8 @@ L:talk|Det läcker i tre skarvar. Bli packning.|It's leaking at three joints. Be
 V:nervous|Hur länge?|For how long?
 L:smug|Tills det slutar göra ont. Då har du gjort fel.|Until it stops hurting. That means you did it wrong.
 L:shout|Åt vänster! Syran ska åt vänster! Ditt andra vänster!|Left! The acid goes left! Your other left!
+E:laugh|Min armbåge! Nu når du allt du borde låta bli.|My elbow! Now you can reach everything you should leave alone.
+V:smug|Galler. Den som byggde det där har aldrig varit en pöl.|Bars. Whoever built that has never been a puddle.
 
 # K10|Kvarnens gata|Mill Street
 ~ 1 080 meter. En sjunken stad. Lyktor under vattnet. En mätare tänds i hörnet: 0 dB.
@@ -46,6 +48,7 @@ V:think|Det står på dörrkarmen: ”Elva fyra år. Elva fem år. Elva sex år.
 V:crosseyed|Den som skrev det här kunde inte räkna.|Whoever wrote this couldn't count.
 K:hurt|Nej.|No.
 K:sad|Det kunde han inte.|He couldn't.
+E:smug|Mina hälsenor! Landa som en katt med dåligt samvete.|My Achilles tendons! Land like a cat with a guilty conscience.
 
 # K11|Alkemistkolossen|The Alchemist Colossus
 ~ 1 350 meter. En gryta stor som ett hus. Någon rör om.
@@ -59,6 +62,8 @@ L:angry|Slå den i skopan, Vex.|Hit the ladle, Vex.
 E:scared|Min mage! Snurra, skjut, må illa. I den ordningen.|My stomach! Spin, shoot, feel sick. In that order.
 ~ Den välter. Soppan rinner ut. Den doppar ett finger och smakar en sista gång.
 B|FÖR MYCKET SALT.|TOO MUCH SALT.
+K:astonished|Lila. Den färgen fanns inte i budgeten.|Purple. That colour wasn't in the budget.
+E:smug|Släpp den ena, ta nästa. Så skötte jag alla mina förhållanden.|Let go of one, grab the next. That's how I ran all my relationships.
 
 # K12|Den andra kapseln|The Other Pod
 ~ 1 500 meter. Mötet med Nova ligger kvar. Efter hennes första replik är radion tyst.

@@ -91,7 +91,7 @@ export class SchoolHud {
   private done(): void {
     const s = this.sim.school!;
     const move = moveById(s.lesson.id);
-    const real = stageOf(move.id) >= 3;
+    const real = stageOf(s.lesson.id) >= 3;
     const next = nextMove();
     if (s.back) {
       this.root.innerHTML = `

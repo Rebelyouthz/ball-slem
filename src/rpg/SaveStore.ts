@@ -34,7 +34,13 @@ export interface PersistentSaveData {
   /** The film before the story has been on. */
   filmSeen?: boolean;
   /** The pieces of One that have been found, for games that began without any. */
-  limbs?: import('./Mastery').MoveId[];
+  limbs?: import('./Mastery').PieceId[];
+  /** The rope comes in three lengths in this game. */
+  longArms?: boolean;
+  /** What has been said and done once and for all. */
+  heard?: string[];
+  /** Times the press has got Vex. */
+  squeezed?: number;
   /** The best trip on the ore line. */
   cart?: { coins: number; crashes: number; trips: number };
   /** 1: on the way up from the jar. 2: home. */
@@ -118,6 +124,11 @@ export interface PersistentSaveData {
   tutorialsSeen: string[];
   settings: {
     soundOn: boolean;
+    /** Which of the lights in rendering/light/Looks.ts. */
+    light?: number;
+    /** How fine the picture is. Nothing means that the game finds out. */
+    quality?: import('../platform/Quality').Quality;
+    showFps?: boolean;
     /** 0 to 1. */
     musicVolume: number;
     effectsVolume: number;
@@ -259,6 +270,12 @@ export class SaveManager {
           growth: { ...newGrowth(), ...(parsed.growth || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
+        // Spinning the aim came with the somersault once. Whoever has done it still can.
+        const has = this.data.limbs;
+        if (has?.includes('flip') && !has.includes('whirl') && this.data.tutorialsSeen.includes('tut_whirl')) has.push('whirl');
+        // Whoever found the arm when there was only one rope keeps all of it.
+        if (has?.includes('rope') && !this.data.longArms) for (const id of ['rope2', 'rope3'] as const) if (!has.includes(id)) has.push(id);
+        if (has) this.data.longArms = true;
         if (!parsed.story) this.keepRooms();
       } else {
         // Carry over controller/audio/shake preferences from v3 while starting fresh naked v5 progression.
@@ -274,8 +291,8 @@ export class SaveManager {
     slimeware.loadPersistentState(this.data);
   }
 
-  /** Everything from the beginning, with settings kept. The old save is put aside, see `bringBack`. */
-  startOver(): void {
+  /** Everything from the beginning, with settings kept. The old save is put aside, see `bringBack`. `all` forgets the tips too. */
+  startOver(all = false): void {
     this.save();
     try {
       localStorage.setItem(OLD_KEY, localStorage.getItem(SAVE_KEY) ?? '');
@@ -283,7 +300,7 @@ export class SaveManager {
       return;
     }
     const { settings, tutorialsSeen } = this.data;
-    this.data = { ...newSave(), settings, tutorialsSeen };
+    this.data = { ...newSave(), settings, tutorialsSeen: all ? [] : tutorialsSeen };
     slimeware.loadPersistentState(this.data);
     this.save();
   }
@@ -299,10 +316,21 @@ export class SaveManager {
   /** Changes places between the save that was put aside and this one, so nothing is ever lost. */
   bringBack(): void {
     this.save();
-    const old = localStorage.getItem(OLD_KEY);
-    if (!old) return;
-    localStorage.setItem(OLD_KEY, localStorage.getItem(SAVE_KEY) ?? '');
-    localStorage.setItem(SAVE_KEY, old);
+    try {
+      const old = localStorage.getItem(OLD_KEY);
+      if (!old) return;
+      const now = localStorage.getItem(SAVE_KEY) ?? '';
+      localStorage.setItem(OLD_KEY, now);
+      try {
+        localStorage.setItem(SAVE_KEY, old);
+      } catch {
+        // Half a change is worse than none: the disk is full, so everything goes back to where it was.
+        localStorage.setItem(OLD_KEY, old);
+        return;
+      }
+    } catch {
+      return;
+    }
     this.data = newSave();
     this.load();
   }

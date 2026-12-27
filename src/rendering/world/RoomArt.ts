@@ -3,6 +3,7 @@ import type { GameSimulation } from '../../game/GameSimulation';
 import type { Divider } from '../../game/rooms/Divider';
 import type { Waterfall } from '../../game/rooms/Waterfall';
 import type { Fork } from '../../game/rooms/Fork';
+import { PRESS, type Press } from '../../game/rooms/Press';
 import type { Stall, WareKind } from '../../game/rooms/Stall';
 import { STONE_COLORS, STONE_H, Vault } from '../../game/rooms/Vault';
 import { WARE_NAME } from '../../game/rooms/Stall';
@@ -10,7 +11,7 @@ import { tr } from '../../i18n';
 import { rpg } from '../../rpg/Progression';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { WALL_ART } from './ShaftArt';
-import { BAKE, drawStamp, drawStanding, makeCanvas, rrect, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
+import { drawSign, BAKE, drawStamp, drawStanding, makeCanvas, rrect, WORLD_FONT, worldArt, WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 const { sin, min, max, PI, abs } = Math;
@@ -29,13 +30,14 @@ export class RoomArt {
   private board: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
   private awning: HTMLCanvasElement | null = null;
   private water: HTMLCanvasElement | null = null;
+  private steel: HTMLCanvasElement | null = null;
   private revision = -1;
 
   private sync(): void {
     if (this.revision === worldArt.revision) return;
     this.revision = worldArt.revision;
     this.walls.clear();
-    this.board = this.awning = this.water = null;
+    this.board = this.awning = this.water = this.steel = null;
   }
 
   /** Behind everything that moves. */
@@ -43,10 +45,173 @@ export class RoomArt {
     const { rooms } = sim;
     this.sync();
     for (const f of rooms.falls) if (f.y < H + 60) this.fall(ctx, f, time);
+    for (const g of rooms.presses ?? []) if (g.floor.y < H + 200) this.press(ctx, g, time);
     for (const s of rooms.stalls) if (s.floor.y < H + 260) this.stall(ctx, s, time);
     for (const v of rooms.vaults) if (v.floor.y < H + 180) this.vault(ctx, v, time);
+    for (const d of rooms.dividers) if (d.low) grate(ctx, d, time);
     for (const d of rooms.dividers) if (d.kind === 'rock' && d.y < H + 60) this.rock(ctx, d, sim.zoneIdx);
     for (const f of rooms.forks) if (f.y < H + 60) this.signs(ctx, f, time);
+  }
+
+  // ---------------------------------------------------------------- The Squeeze
+
+  /** The block itself: worn steel with warning stripes at the bottom, painted once. */
+  private block(): HTMLCanvasElement {
+    if (this.steel) return this.steel;
+    const w = PRESS.half * 2, h = PRESS.high;
+    const [c, g] = makeCanvas(w * BAKE, h * BAKE);
+    g.scale(BAKE, BAKE);
+    const face = g.createLinearGradient(0, 0, w, 0);
+    for (const [at, col] of [[0, '#8fa3ae'], [0.1, '#5d707b'], [0.45, '#46565f'], [0.82, '#2c383f'], [1, '#161d22']] as const) face.addColorStop(at, col);
+    g.fillStyle = '#05090c';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = face;
+    rrect(g, 2, -6, w - 4, h + 4, 5);
+    g.fill();
+    // Rust that has run down from the rivets.
+    let seed = 7;
+    const r = (): number => ((seed = (seed * 16807) % 2147483647) % 1000) / 1000;
+    for (let i = 0; i < 34; i++) {
+      g.fillStyle = `rgba(${150 + r() * 50},${70 + r() * 30},30,${0.05 + r() * 0.13})`;
+      g.fillRect(6 + r() * (w - 14), r() * h, 1 + r() * 3, 8 + r() * 34);
+    }
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.22)';
+      g.lineWidth = 0.8;
+      const x = 5 + r() * (w - 22), y = r() * h;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + 5 + r() * 14, y + (r() - 0.5) * 9);
+      g.stroke();
+    }
+    g.save();
+    rrect(g, 3, h - 27, w - 6, 20, 2);
+    g.clip();
+    g.fillStyle = '#d99a1c';
+    g.fillRect(0, h - 27, w, 20);
+    g.fillStyle = '#14191c';
+    for (let x = -20; x < w + 20; x += 22) {
+      g.beginPath();
+      g.moveTo(x, h - 7);
+      g.lineTo(x + 11, h - 7);
+      g.lineTo(x + 25, h - 27);
+      g.lineTo(x + 14, h - 27);
+      g.fill();
+    }
+    const worn = g.createLinearGradient(0, h - 27, 0, h - 7);
+    worn.addColorStop(0, 'rgba(255,255,255,.2)');
+    worn.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = worn;
+    g.fillRect(0, h - 27, w, 20);
+    g.restore();
+    g.fillStyle = '#b9c9d1';
+    g.fillRect(3, h - 6, w - 6, 3);
+    for (const x of [11, w - 11]) for (const y of [14, h - 38]) {
+      g.fillStyle = '#0b1115';
+      g.beginPath();
+      g.arc(x, y + 1, 4.4, 0, 7);
+      g.fill();
+      g.fillStyle = '#9db0bb';
+      g.beginPath();
+      g.arc(x - 0.6, y - 0.4, 3, 0, 7);
+      g.fill();
+    }
+    // The window the count is shown in.
+    g.fillStyle = '#04080a';
+    rrect(g, w / 2 - 22, h - 88, 44, 46, 7);
+    g.fill();
+    g.strokeStyle = '#8297a2';
+    g.lineWidth = 2;
+    g.stroke();
+    return (this.steel = c);
+  }
+
+  private press(ctx: Ctx, g: Press, time: number): void {
+    const y = g.floor.y, roof = y - PRESS.high, left = min(g.floor.x, g.roof.x), right = max(g.floor.x + g.floor.w, g.roof.x + g.roof.w);
+    const from = g.side > 0 ? g.roof.x : g.floor.x, to = g.side > 0 ? g.floor.x + g.floor.w : g.roof.x + g.roof.w;
+    // The passage: dark, and darkest under the roof.
+    const dark = ctx.createLinearGradient(0, roof, 0, y);
+    dark.addColorStop(0, 'rgba(3,6,9,.92)');
+    dark.addColorStop(0.6, 'rgba(6,11,15,.72)');
+    dark.addColorStop(1, 'rgba(9,16,20,.55)');
+    ctx.fillStyle = dark;
+    ctx.fillRect(from, roof, to - from, PRESS.high);
+    // Chains and ribs behind, so it is a machine and not a hole.
+    ctx.strokeStyle = 'rgba(120,142,154,.2)';
+    ctx.lineWidth = 7;
+    for (let x = from + 34; x < to - 10; x += 74) {
+      if (abs(x - g.x) < PRESS.half + 14) continue;
+      ctx.beginPath();
+      ctx.moveTo(x, roof);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+    const go = g.count === 0;
+    const light = go ? '#5dffa8' : g.count === 3 ? '#ffd23c' : '#ff4a3a';
+    drawGlow(ctx, light, g.x, y - 30, 128, 0.32 + (go ? 0.24 : 0.1 * flicker(time * 2, 5)), 84);
+
+    const lift = g.up * 82;
+    const shake = g.shake * 3 * sin(time * 90);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, roof, right - left, PRESS.high + 1);
+    ctx.clip();
+    ctx.fillStyle = `rgba(0,0,0,${0.62 - g.up * 0.36})`;
+    ctx.beginPath();
+    ctx.ellipse(g.x + 5, y - 1, PRESS.half + 9 + g.up * 10, 5, 0, 0, 7);
+    ctx.fill();
+    const bx = g.x - PRESS.half + shake, by = roof - lift;
+    ctx.drawImage(this.block(), bx, by, PRESS.half * 2, PRESS.high);
+    if (g.goo > 0) {
+      // What is left of the ones who did not wait for three.
+      ctx.globalAlpha = min(1, g.goo + 0.3);
+      ctx.fillStyle = '#2fd47e';
+      ctx.beginPath();
+      const base = by + PRESS.high;
+      ctx.moveTo(bx + 8, base - 9);
+      for (let i = 0; i <= 6; i++) {
+        const x = bx + 8 + i * 10.6;
+        const drip = (4 + 9 * abs(sin(i * 2.3 + 1))) * g.goo * (0.55 + g.up * 0.75);
+        ctx.quadraticCurveTo(x + 2.6, base - 3 + drip, x + 5.3, base - 4);
+      }
+      ctx.lineTo(bx + PRESS.half * 2 - 8, base - 9);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    // The count hangs over the press, where it can be read from both sides.
+    const cy = go ? roof - 13 : by + PRESS.high - 65;
+    drawGlow(ctx, light, g.x, cy, go ? 54 : 40, 0.75);
+    ctx.save();
+    ctx.translate(g.x + shake, cy);
+    const beat = 1 + 0.22 * (go ? abs(sin(time * 16)) : max(0, 1 - ((g.t / 0.52) % 1) * 3));
+    ctx.scale(beat, beat);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 ${go ? 34 : 42}px ${WORLD_FONT}`;
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#04080a';
+    ctx.fillStyle = light;
+    const text = go ? tr`NU` : String(g.count);
+    ctx.strokeText(text, 0, 2);
+    ctx.fillText(text, 0, 2);
+    ctx.restore();
+    // Arrows on the floor lead the way until it has been done.
+    if (!g.done) for (let i = 0; i < 3; i++) {
+      const x = g.x - g.side * (PRESS.half + 88 - i * 20);
+      ctx.globalAlpha = 0.25 + 0.65 * max(0, sin(time * 6 - i * 0.9));
+      ctx.strokeStyle = light;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - g.side * 5, y - 96);
+      ctx.lineTo(x + g.side * 4, y - 88);
+      ctx.lineTo(x - g.side * 5, y - 80);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   // ---------------------------------------------------------------- Water
@@ -301,6 +466,12 @@ export class RoomArt {
     const open = min(1, v.opened * 2);
     drawGlow(ctx, '#fde047', x + w / 2, y - 30, w * 0.8, 0.2 + open * 0.4 + 0.08 * flicker(time, 3), 66);
 
+    if (v.bars) {
+      const lift = open * open * (3 - 2 * open);
+      if (v.state === 'open') grate(ctx, { ...v.door, y: v.door.y - lift * 84 }, time, v.roof.y + v.roof.h - 4);
+      drawSign(ctx, tr`Endast pölar`, '#7dffc6', v.door.x - v.side * 84, y - 128, 17);
+      return;
+    }
     this.door(ctx, v, y, open, time);
 
     v.stones.forEach((s, i) => {
@@ -495,4 +666,52 @@ export class RoomArt {
     g.fillRect(4, 1, full - 8, 1.2);
     return c;
   }
+}
+
+/** Iron bars that end a hand above the floor. Only what has no bones gets under. */
+function grate(ctx: CanvasRenderingContext2D, d: Divider, t: number, slot = -Infinity): void {
+  const w = d.half + 9, foot = d.y + d.h;
+  ctx.save();
+  if (slot > -Infinity) {
+    // It goes up into the roof, and what is in there is not seen.
+    ctx.beginPath();
+    ctx.rect(d.x - 60, slot, 120, 400);
+    ctx.clip();
+  }
+  const iron = ctx.createLinearGradient(d.x - w, 0, d.x + w, 0);
+  iron.addColorStop(0, '#93a7a8');
+  iron.addColorStop(0.3, '#4c5f63');
+  iron.addColorStop(1, '#1c2a2e');
+  ctx.strokeStyle = '#070d0f';
+  ctx.lineWidth = 3;
+  const bar = (x: number, y: number, bw: number, bh: number, r: number): void => {
+    ctx.fillStyle = iron;
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw, bh, r);
+    ctx.fill();
+    ctx.stroke();
+  };
+  for (const x of [-w + 1, -4, w - 9]) {
+    bar(d.x + x, d.y, 8, d.h - 12, 2);
+    // Ground to points, and slime from the last one who tried it round.
+    ctx.fillStyle = iron;
+    ctx.beginPath();
+    ctx.moveTo(d.x + x - 1, foot - 14);
+    ctx.lineTo(d.x + x + 4, foot + 2);
+    ctx.lineTo(d.x + x + 9, foot - 14);
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (let y = d.y + 26; y < foot - 24; y += 66) bar(d.x - w - 4, y, w * 2 + 8, 11, 3);
+  ctx.fillStyle = 'rgba(61,242,143,.85)';
+  const drip = 8 + 6 * Math.sin(t * 1.7);
+  ctx.beginPath();
+  ctx.moveTo(d.x - w - 2, foot - 32);
+  ctx.quadraticCurveTo(d.x, foot - 22, d.x + w + 2, foot - 32);
+  ctx.lineTo(d.x + w + 2, foot - 27);
+  ctx.quadraticCurveTo(d.x + 6, foot - 18, d.x + 3, foot - 16 + drip);
+  ctx.quadraticCurveTo(d.x, foot - 12 + drip, d.x - 3, foot - 16 + drip);
+  ctx.quadraticCurveTo(d.x - 6, foot - 18, d.x - w - 2, foot - 26);
+  ctx.fill();
+  ctx.restore();
 }

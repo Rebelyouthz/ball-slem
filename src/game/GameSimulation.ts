@@ -1,3 +1,5 @@
+import { callStreet } from './side/Street';
+import { updateMoments } from './Moments';
 import { leaveSchool, type School, updateSchool } from './school/School';
 import { GhostTrain } from './dive/GhostTrain';
 import { meritSources, type Merits } from '../rpg/Profile';
@@ -47,7 +49,7 @@ import { Arena, updateArena } from './boss/Arena';
 import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
 import { can, knows } from '../rpg/Mastery';
 import { dropCart, updatePlug } from './cart/Plug';
-import { type Cart, updateCart } from './cart/Cart';
+import { type Cart, gripOf, updateCart } from './cart/Cart';
 import { type Limb, touched, updateLimbs } from './dive/Limbs';
 import { Script } from './Script';
 import { goHome, type Home, leaveHome, updateHome } from './home/Home';
@@ -183,6 +185,14 @@ export class GameSimulation {
     ringFrom: 0,
     ringShots: 0,
     ringDamage: 1,
+    /** Lines thrown since the last landing or bounce, and how many of them followed straight on another. */
+    throws: 0,
+    snaps: 0,
+    /** When it may be said again that there is no line left. */
+    sulk: 0,
+    /** Seconds left as a puddle, and until the next one. */
+    puddle: 0,
+    puddleCd: 0,
     /** Seconds until the aim can be whirled again. */
     whirlCd: 0,
     /** Somebody else decides where Vex walks: -1 or 1. */
@@ -659,7 +669,9 @@ export class GameSimulation {
     updateTunnel(this, dt);
     this.script.tick(dt);
     updateLimbs(this, dt);
+    updateMoments(this, dt);
     updatePlug(this);
+    callStreet(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
     updateProjectilesAndPickups(this, dt, wDt, stats);
@@ -832,6 +844,9 @@ export class GameSimulation {
     s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
     s.sick = p.onGround && !!p.groundPlat && (p.groundPlat.type === 'poison' || (p.groundPlat.patch?.kind === 'poison' && onPatch(p.groundPlat, p.x))) && s.species !== 'myco';
     s.wet = p.wet;
+    // His own lines come out of his own mouth, also in the middle of a jump.
+    s.speech = this.script.who === 'vex' ? sfx.lips() : null;
+    s.holds = this.cart ? gripOf(this.cart) : undefined;
     s.ringing = p.ring > 0;
     s.cold = p.onGround && p.groundPlat?.type === 'ice';
     s.nucleusX = p.nucleusX;

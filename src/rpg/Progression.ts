@@ -1,7 +1,8 @@
+import { ceiling, under } from './Ceiling';
 import { recordCard } from './CardAlbum';
 import { cardFloor, hazardPct, magnetBonus, canRefine, freshCards, refinable, rollGrade } from './Variants';
 export const heartHp = (grade: number) => grade >= 4 ? 16 : grade ? 14 : 12;
-import { SeededRNG } from '../core/SeededRNG';
+import { deal, SeededRNG } from '../core/SeededRNG';
 import { bus } from '../core/EventBus';
 import { HOP_SPEED } from '../game/Gravity';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
@@ -198,7 +199,7 @@ export class RPGState {
     if (!redraw && ids.length) {
       const id = ids[Math.floor(dice() * ids.length)];
       const { dry, boss } = this.cards;
-      const g = rollGrade(this.offerDepth, boss, this.dailyCards ? 0 : dry, dice, cardFloor(id));
+      const g = rollGrade(this.offerDepth, boss, this.dailyCards ? 0 : dry, dice, cardFloor(id), this.dailyCards ? 5 : ceiling());
       this.cards.grades[id] = g;
       if (id === 'v6') this.heart.grade = g;
       this.cards.boss = false;
@@ -247,9 +248,10 @@ export class RPGState {
   }
 
   rollRelicDraftChoices(count = 3): RelicDef[] {
-    const pool = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    this.pendingRelicChoices = shuffled.slice(0, count);
+    const dice = () => this.dailyCards?.next() ?? Math.random();
+    const left = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
+    // The dive of the day has the same relics for everybody, however far they have come.
+    this.pendingRelicChoices = deal(this.dailyCards ? left : under(left), count, dice);
     return this.pendingRelicChoices;
   }
 
@@ -283,9 +285,10 @@ export class RPGState {
   }
 
   grantRandomRelic(): RelicDef | null {
-    const pool = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
+    const left = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
+    const pool = this.dailyCards ? left : under(left);
     if (pool.length === 0) return null;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const pick = pool[Math.floor((this.dailyCards?.next() ?? Math.random()) * pool.length)];
     return this.pickRelicFromDraft(pick.id);
   }
 

@@ -14,13 +14,17 @@ export type SimMode = 'title' | 'playing' | 'paused' | 'gameover' | 'victory';
 export type RunScreen =
   /** Something the story was waiting for, by step. */
   | { kind: 'talk'; id: string }
+  /** Finer things than ever can be found from now on. */
+  | { kind: 'ceiling'; from: number; to: number }
+  /** The cart is gone, and so is the rail. */
+  | { kind: 'derailed' }
   | { kind: 'reward'; payload: RewardShowcasePayload }
   | { kind: 'levelup'; level: number }
   | { kind: 'outpost' }
   | { kind: 'end'; result: 'gameover' | 'victory' };
 
 /** Lower runs first: what somebody has to say, loot, level-ups, the outpost, and the end-of-run report last. */
-const PRIORITY: Record<RunScreen['kind'], number> = { talk: 0, reward: 1, levelup: 2, outpost: 3, end: 4 };
+const PRIORITY: Record<RunScreen['kind'], number> = { talk: 0, ceiling: 1, derailed: 1, reward: 2, levelup: 3, outpost: 4, end: 5 };
 
 export class RunScreenQueue {
   private items: RunScreen[] = [];

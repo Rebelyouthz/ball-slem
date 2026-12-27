@@ -7,9 +7,13 @@ import { input } from '../../input/InputManager';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { cam } from '../../rendering/Camera2D';
 import { saveStore } from '../../rpg/SaveStore';
+import { settleSquash } from '../dive/Body';
+import { burstApart, stepEyes } from '../dive/Burst';
 import { fitDeck } from '../dive/Deck';
 import { feel, impulseSquish } from '../dive/Moves';
 import { resetSlime, spill, sprayAround, updateSlime } from '../dive/Slime';
+import { makePlatform } from '../../world/ChunkGenerator';
+import { SeededRNG } from '../../core/SeededRNG';
 import type { GameSimulation } from '../GameSimulation';
 import { suspend } from '../Suspend';
 import { heightAt, type Leg, LEGS, LOW, type Need, needOf, ROOF, TALL, type Thing } from './Line';
@@ -23,12 +27,22 @@ export const HALF = 58;
 /** How high Vex sits in it, sitting up and as a puddle. */
 const SEAT = 92;
 const PUDDLE = 60;
+/** The edge of the cart over the rail. */
+export const RIM = 78;
+/** That is where the head is. The body sits a little further down between the sides. */
+const SUNK = 7;
 /** Where the cart is held on the screen. */
 export const lead = (): number => W * (UPRIGHT ? 0.3 : 0.32);
 export const railY = (): number => Math.round(UPRIGHT ? H * 0.47 : H * 0.7);
-/** So many parts can fall off before there is nothing left to sit in. */
-export const PARTS = 5;
+/** So many chances there are for the whole line. Somebody nails one of them back on behind every door. */
+export const CHANCES = 3;
+/** After so many rides that ended in the dark, the next one starts at the last door, and every sign is shown again. */
+const MERCY = 2;
 const LOST = 1.15;
+/** Seconds from the last crash until the light goes out, and what happens at the bottom. */
+const OUT_OF_IT = 0.95;
+export const PIT = { lands: 0.62, wheel: 1.5, over: 2.7 } as const;
+const PIT_LEG: Leg = { id: 'pit', view: 'side', speed: 0, length: 1, bumps: [], saves: [0], things: [] };
 export const DROP = 3.4;
 
 interface Shot {
@@ -65,13 +79,26 @@ export interface Cart {
   lane: number;
   laneX: number;
   leaned: boolean;
-  parts: number;
+  /** Chances left. */
+  left: number;
+  /** It has been nailed together by somebody. */
+  mended: boolean;
+  /** Counts down after a chance was lost or given back, for the row of carts that shows it. */
+  told: number;
   hurt: number;
   /** Counts up after a crash that ended it, and is 0 otherwise. */
   lost: number;
   /** What did it, the last time. */
   why: string;
-  tries: number;
+  /** How many times the same thing has gone wrong in a row, and how many rides have ended at the bottom. */
+  misses: Partial<Record<Need, number>>;
+  /** The same, since the last new cart. It tells what to give advice about. */
+  fails: Partial<Record<Need, number>>;
+  /** How far along the leg it ended. */
+  fell: number;
+  overs: number;
+  /** The furthest leg so far. */
+  reached: number;
   crashes: number;
   coins: number;
   purse: number;
@@ -94,6 +121,8 @@ export interface Cart {
   /** The picture between two legs: seconds, 0 for none. */
   veil: number;
   swapped: boolean;
+  /** The leg behind that picture. Below zero is the bottom of everything. */
+  next: number;
   done: boolean;
   back: (won: boolean) => void;
 }
@@ -106,10 +135,12 @@ export function enterCart(sim: GameSimulation, after: (won: boolean, c: Cart) =>
   fx.clearAll();
   sim.script.reset();
   const p = sim.player;
+  // A little closer to the camera than in the shaft. The way back puts it right.
+  p.r *= 1.22;
   Object.assign(p, { vx: 0, vy: 0, slipX: 0, slipY: 0, drop: 0, onGround: false, groundPlat: null, grappleActive: false, hooked: null, meteorSlamActive: false, dashTimer: 0, stun: 0, judge: 0, stance: null, hurtAnim: 0, cling: 0, flung: 0, invulnTimer: 0, facing: 1, led: 0, wet: false });
   const c: Cart = {
-    leg: LEGS[0](), at: 0, t: 0, s: 0, v: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: false, ox: -270, oy: 0, ovx: 0, ovy: 0, onRoof: false, lane: 0, laneX: 0, leaned: false, parts: 0, hurt: 0, lost: 0, why: '', tries: 0, crashes: 0,
-    coins: 0, purse: 0, save: 0, known: new Set(), ask: null, flow: 1, eye: 0, shots: [], fire: 0, foes: null, said: new Set(), tilt: 0, spin: 0, grade: -1, veil: 0, swapped: true, done: false,
+    leg: LEGS[0](), at: 0, t: 0, s: 0, v: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: false, ox: -270, oy: 0, ovx: 0, ovy: 0, onRoof: false, lane: 0, laneX: 0, leaned: false, left: CHANCES, mended: false, told: 0, hurt: 0, lost: 0, why: '', misses: {}, fails: {}, fell: 0, overs: 0, reached: 1, crashes: 0,
+    coins: 0, purse: 0, save: 0, known: new Set(), ask: null, flow: 1, eye: 0, shots: [], fire: 0, foes: null, said: new Set(), tilt: 0, spin: 0, grade: -1, veil: 0, swapped: true, next: 0, done: false,
     back: () => {},
   };
   c.back = (won) => {
@@ -134,6 +165,38 @@ export function enterCart(sim: GameSimulation, after: (won: boolean, c: Cart) =>
   p.prevX = p.x;
   p.prevY = p.y;
   bus.emit('hud:dirty', undefined);
+}
+
+/** The heap at the bottom. Lying down, the right half belongs to the words. */
+export const pitX = (): number => W * (UPRIGHT ? 0.5 : 0.3);
+export const pitY = (): number => Math.round(UPRIGHT ? H * 0.47 : H * 0.8);
+
+/** Which of the painted carts it is by now. */
+export const wreckOf = (c: Cart): number => (c.left >= 3 ? (c.mended ? 1 : 0) : c.left === 2 ? (c.mended ? 3 : 2) : c.left === 1 ? 4 : 5);
+
+/** How the cart leans: along the rail, and with the nose after the jump. */
+export function leanOf(c: Cart): number {
+  if (c.leg.id === 'drop' || c.leg.id === 'station') return 0;
+  if (c.air) return Math.max(-0.24, Math.min(0.24, c.vy / 3600));
+  return Math.atan2(heightAt(c.leg, c.s - 34) - heightAt(c.leg, c.s + 34), 68);
+}
+
+const hold = { x: 0, y: 0, up: false };
+/** Where the free hand is, around the middle of Vex: on the edge behind him, or up in the air when it goes downhill. */
+export function gripOf(c: Cart): typeof hold | undefined {
+  if (!c.aboard || c.leg.view === 'front' || c.leg.id === 'pit' || c.lost || c.leg.id === 'station') return undefined;
+  const a = leanOf(c);
+  hold.up = c.duck < 0.3 && (c.air || a > 0.17);
+  if (hold.up) {
+    hold.x = -24 + Math.sin(c.t * 21) * 4;
+    hold.y = -36 + Math.cos(c.t * 17) * 3;
+    return hold;
+  }
+  const up = SEAT - SUNK - (SEAT - PUDDLE) * c.duck;
+  const [x, y] = [-32 + 6, RIM + 2 - up];
+  hold.x = x * Math.cos(a) + y * Math.sin(a);
+  hold.y = x * Math.sin(a) - y * Math.cos(a);
+  return hold;
 }
 
 export const screenX = (c: Cart, s: number): number => lead() + s - c.s;
@@ -163,11 +226,15 @@ export function updateCart(sim: GameSimulation, dt: number, c: Cart): void {
   sim.stepTime = step;
   c.t += step;
   if (c.hurt > 0) c.hurt -= step;
+  if (c.told > 0) c.told -= dt;
   if (c.lost > 0) {
     c.lost += dt;
     c.s += c.v * 0.3 * step;
-    if (c.lost > LOST) again(sim, c);
-  } else if (c.leg.id === 'station') station(sim, c, step);
+    if (c.left > 0) {
+      if (c.lost > LOST) again(sim, c);
+    } else if (c.lost > OUT_OF_IT && !c.veil) change(sim, c, -1);
+  } else if (c.leg.id === 'pit') bottom(sim, c, dt);
+  else if (c.leg.id === 'station') station(sim, c, step);
   else if (c.leg.id === 'drop') fall(sim, c, step);
   else if (c.leg.id === 'wheel') wheel(sim, c);
   else ride(sim, c, step);
@@ -176,6 +243,8 @@ export function updateCart(sim: GameSimulation, dt: number, c: Cart): void {
   place(sim, c);
   const p = sim.player;
   p.animTime += step * 8;
+  // In here nobody else lets the body find its shape again.
+  settleSquash(p, step);
   fx.update(step, sim.platforms, spill);
   if (!c.leg || c.leg.view === 'side') fx.scrollAll(0, c.lost ? 0 : c.v * step);
   softSlime.updateMembrane(dt, sim.slimeStateAt(p.x, p.y));
@@ -183,7 +252,7 @@ export function updateCart(sim: GameSimulation, dt: number, c: Cart): void {
   cam.update(dt, p.x, p.vy, false, 0);
 }
 
-/** The first of every kind, and all of them after three crashes in a row: time stands still until it is done. */
+/** The first of every kind, and again when the same thing has gone wrong twice: time stands still until it is done. */
 function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
   let want = 1;
   const before = c.ask;
@@ -194,7 +263,7 @@ function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
       if (!need || o.gone || o.s + o.w < c.s) continue;
       const left = (o.s - c.s - HALF) / Math.max(120, c.v);
       if (left > 0.62) break;
-      if (c.known.has(need) && c.tries < 3) continue;
+      if (c.known.has(need) && c.overs <= MERCY) continue;
       const soon = need === 'duck' ? 0.2 : need === 'out' ? 0.42 : need === 'lane' ? 0.5 : 0.24;
       if (left > soon || left < -0.05 || met(c, o, need)) continue;
       c.ask = need;
@@ -204,6 +273,7 @@ function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
   }
   if (before && !c.ask) {
     c.known.add(before);
+    c.misses[before] = 0;
     sfx.sound('right', sim.player.x, 0.5);
   } else if (!before && c.ask) sfx.sound('slow-in', sim.player.x, 0.4);
   c.flow += (want - c.flow) * Math.min(1, dt * (want < 1 ? 26 : 14));
@@ -427,7 +497,7 @@ function meet(sim: GameSimulation, c: Cart): void {
     if (o.kind === 'roof') {
       if (c.aboard) {
         o.gone = 0.001;
-        hit(sim, c, tr`Lågt i tak`);
+        hit(sim, c, tr`Lågt i tak`, 'out');
         // The gears spit the cart out again at the other end, somewhat narrower.
         o.gone = 0;
         o.s -= 2000;
@@ -452,7 +522,16 @@ function strike(sim: GameSimulation, c: Cart, o: Thing): void {
   const by: Partial<Record<Thing['kind'], string>> = { beam: tr`Bjälken vann`, smile: tr`Bjälken vann`, log: tr`Stock i ansiktet`, bat: tr`Väckte en fladdermus`, bats: tr`Fladdermöss i munnen`, rock: tr`Droppsten`, goat: tr`Get.`, tnt: tr`Dynamit`, barrel: tr`Dynamit`, crates: tr`Lådor`, gear: tr`Kugghjul`, boulder: tr`Sten` };
   if (AWAY[o.kind]) smash(sim, c, o);
   if (o.kind === 'goat') sfx.sound('boing', sim.player.x, 0.9);
-  hit(sim, c, by[o.kind] ?? '');
+  hit(sim, c, by[o.kind] ?? '', needOf(o, c.leg.view));
+}
+
+/** Twice the same mistake, and the sign comes back with time standing still. */
+function learn(c: Cart, need: Need | null): void {
+  if (!need) return;
+  c.fails[need] = (c.fails[need] ?? 0) + 1;
+  const n = (c.misses[need] ?? 0) + 1;
+  c.misses[need] = n % 2;
+  if (n >= 2) c.known.delete(need);
 }
 
 /** Whatever it was is in pieces now. */
@@ -472,34 +551,45 @@ function smash(sim: GameSimulation, c: Cart, o: Thing): void {
   fx.spawnParticles(x, y, boom ? 44 : 22, AWAY[o.kind]!, boom ? 480 : 300, 5, 520, false, null, Math.PI * 2, boom);
 }
 
-function hit(sim: GameSimulation, c: Cart, by: string): void {
+function hit(sim: GameSimulation, c: Cart, by: string, need: Need | null = null): void {
   if (c.hurt > 0 || c.lost) return;
   const p = sim.player;
-  c.parts++;
+  c.left--;
+  c.told = 1.6;
   c.crashes++;
   c.why = by;
+  learn(c, need);
+  const last = c.left <= 0;
   c.hurt = 1.3;
-  sim.freeze(0.09);
-  cam.addTrauma(0.62);
-  cam.flash('#ff2a55', 0.2);
-  input.rumble(0.8, 0.6, 220);
+  sim.freeze(last ? 0.2 : 0.11);
+  cam.addTrauma(last ? 0.95 : 0.62);
+  cam.flash('#ff2a55', last ? 0.34 : 0.2);
+  input.rumble(last ? 1 : 0.8, last ? 1 : 0.6, last ? 420 : 220);
   sfx.sound('cart-crash', p.x, 1);
   sfx.playHurt(p.x, 0.4);
-  feel(sim, c.parts > 3 ? 'scared' : 'dizzy', 1.2);
+  feel(sim, c.left < 2 ? 'scared' : 'dizzy', 1.2);
   impulseSquish(sim, 1.5, 0.56);
-  sprayAround(sim, 20, 330, 3.6);
-  fx.spawnParticles(p.x, p.y + 20, 18, '#b8895a', 380, 5, 700);
+  sprayAround(sim, last ? 34 : 20, last ? 430 : 330, 3.6);
+  // Planks, rivets and rust.
+  fx.spawnParticles(p.x, p.y + 20, last ? 30 : 14, '#b8895a', 380, 5, 700);
+  fx.spawnParticles(p.x, p.y + 26, last ? 26 : 10, '#7d8a90', 440, 3.4, 900);
   if (by) fx.spawnText(p.x, p.y - 58, by, '#ff8a9a', 22);
-  if (c.parts > PARTS) crash(sim, c, false);
+  if (last) crash(sim, c, false);
+  else fx.spawnText(p.x, p.y - 92, c.left === 1 ? tr`Sista chansen` : tr`Två chanser kvar`, c.left === 1 ? '#ff5a6e' : '#ffd76a', c.left === 1 ? 26 : 20);
 }
 
 function crash(sim: GameSimulation, c: Cart, gap: boolean): void {
   if (c.lost) return;
   const p = sim.player;
   c.lost = 0.001;
-  c.tries++;
-  c.crashes++;
-  c.why = gap ? 'gap' : 'parts';
+  c.fell = c.s;
+  if (gap) {
+    c.left--;
+    c.told = 1.6;
+    c.crashes++;
+    c.why = tr`Rälsen var på semester`;
+    learn(c, 'jump');
+  }
   c.aboard = false;
   c.oy = c.alt + SEAT;
   c.ovy = 760;
@@ -510,10 +600,10 @@ function crash(sim: GameSimulation, c: Cart, gap: boolean): void {
   cam.addTrauma(0.7);
   feel(sim, 'scared', 1.4);
   if (gap) fx.spawnText(p.x, p.y - 60, tr`Rälsen var på semester`, '#ff8a9a', 24);
-  else fx.spawnText(p.x, p.y - 60, tr`Det var hela vagnen`, '#ff8a9a', 24);
+  if (c.left <= 0) fx.spawnText(p.x, p.y - 92, tr`Det var hela vagnen`, '#ff5a6e', 26);
 }
 
-/** Back to the last lamp, with a cart somebody has nailed together. */
+/** Back to the last lamp, in what is left of the cart. */
 function again(sim: GameSimulation, c: Cart): void {
   const s = c.save;
   const coins = c.purse;
@@ -521,7 +611,6 @@ function again(sim: GameSimulation, c: Cart): void {
   c.s = c.save = s;
   c.leg.things = c.leg.things.filter((o) => o.s + o.w > s - 60);
   c.coins = coins;
-  c.parts = Math.min(c.parts, 2);
   c.alt = c.leg.view === 'side' ? heightAt(c.leg, s) : 0;
   c.v = c.leg.speed * 0.6;
   c.hurt = 1.1;
@@ -530,30 +619,103 @@ function again(sim: GameSimulation, c: Cart): void {
   resetSlime();
 }
 
-function begin(c: Cart, at: number): void {
-  Object.assign(c, { at, leg: LEGS[at](), t: 0, s: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: true, onRoof: false, lane: 0, laneX: 0, lost: 0, foes: null, tilt: 0, spin: 0, grade: -1, save: 0, eye: 0, shots: [] });
+// ---------------------------------------------------------------- The bottom
+
+/** Where carts go when they die, and whoever sat in them. */
+function bottom(sim: GameSimulation, c: Cart, dt: number): void {
+  const p = sim.player;
+  const before = c.t - dt;
+  const { lands, wheel: rolls, over } = PIT;
+  if (before < lands && c.t >= lands) {
+    p.onGround = true;
+    sfx.sound('splat-big', p.x, 1);
+    sfx.sound('cart-crash', p.x, 0.6);
+    sim.freeze(0.09);
+    burstApart(sim, 'pancake');
+  }
+  if (sim.burst) {
+    sim.burst.t += dt;
+    stepEyes(sim.burst, sim.platforms, dt * (sim.burst.t < 0.3 ? 0.4 : 1));
+  }
+  // The last wheel takes its time, and always finds the way.
+  if (before < rolls && c.t >= rolls) {
+    sfx.sound('boing', p.x, 0.9, 0.8);
+    cam.addTrauma(0.24);
+    input.rumble(0.4, 0.2, 90);
+    for (const e of sim.burst?.eyes ?? []) Object.assign(e, { still: false, rest: undefined, vy: -260 - Math.random() * 90, vx: (Math.random() - 0.5) * 160 });
+  }
+  const early = c.t > rolls + 0.3 && (input.consumePress('jump') || input.consumePress('menuConfirm'));
+  if (c.t <= over && !early) return;
+  c.done = true;
+  bus.emit('cart:over', { why: c.why });
+}
+
+function land(sim: GameSimulation, c: Cart): void {
+  const p = sim.player;
+  const floor = makePlatform(new SeededRNG('pit'), -400, pitY(), W + 800, 'normal', 0, 'standard');
+  floor.hasLaserGate = false;
+  floor.rock = 'floor';
+  sim.platforms = [floor];
+  c.overs++;
+  p.squishX = 0.7;
+  p.squishY = 1.5;
+  feel(sim, 'scared', 3);
+  sfx.sound('fall-scream', p.x, 0.5, 0.8);
+}
+
+/** The next cart, please. From the start, or from the last door for whoever has been down here too often. */
+export function rideOn(sim: GameSimulation, c: Cart): void {
+  sim.burst = null;
+  sim.platforms = [];
+  resetSlime();
+  fx.clearAll();
+  const at = c.overs > MERCY ? c.reached : 1;
+  begin(c, at);
+  Object.assign(c, { left: CHANCES, mended: false, told: 0, hurt: 1.1, veil: 0.36, swapped: true, done: false, fails: {}, v: c.leg.speed * 0.7 });
+  if (at === 1) c.coins = c.purse = 0;
+  sim.player.onGround = false;
+  sim.player.squishX = sim.player.squishY = 1;
+  sfx.sound('cart-lever', sim.player.x, 0.8);
+}
+
+function begin(c: Cart, at: number, leg = LEGS[at]()): void {
+  Object.assign(c, { at, leg, t: 0, s: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: true, onRoof: false, lane: 0, laneX: 0, lost: 0, foes: null, tilt: 0, spin: 0, grade: -1, save: 0, eye: 0, shots: [] });
 }
 
 /** Through a door, and everything looks different on the other side. */
-function change(sim: GameSimulation, c: Cart): void {
+function change(sim: GameSimulation, c: Cart, to = c.at + 1): void {
   if (c.veil) return;
+  // Whoever has heard the bridge once does not have to sit through it again.
+  c.next = to > 0 && LEGS[to]().id === 'bridge' && c.said.has('bend') ? to + 1 : to;
   c.veil = 0.001;
   c.swapped = false;
-  sfx.sound('cart-door', sim.player.x, 0.9);
+  if (to > 0) sfx.sound('cart-door', sim.player.x, 0.9);
 }
 
 function nextLeg(sim: GameSimulation, c: Cart): void {
   const v = c.v;
-  begin(c, c.at + 1);
-  c.v = c.leg.speed ? Math.max(v, c.leg.speed * 0.7) : 0;
-  c.tries = 0;
-  c.purse = c.coins;
   resetSlime();
   fx.clearAll();
   const p = sim.player;
+  if (c.next < 0) {
+    begin(c, c.at, PIT_LEG);
+    land(sim, c);
+    return;
+  }
+  begin(c, c.next);
+  c.v = c.leg.speed ? Math.max(v, c.leg.speed * 0.7) : 0;
+  c.reached = Math.max(c.reached, c.at);
+  c.purse = c.coins;
+  // Behind every door somebody has left a hammer, and one chance.
+  if (c.left < CHANCES && c.leg.speed > 0) {
+    c.left++;
+    c.mended = true;
+    c.told = 1.8;
+    sfx.sound('cart-lever', p.x, 0.9);
+    fx.spawnText(W / 2, H * 0.3, tr`Någon har spikat ihop vagnen`, '#7dff9a', 24);
+  }
   if (c.leg.id === 'danger') {
-    sim.script.drop();
-    sim.script.say('k6-10', 'k6-11', 'k6-12');
+    say(sim, c, 'danger', true, 'k6-10', 'k6-11', 'k6-12');
     cam.addTrauma(0.5);
   }
   if (c.leg.id === 'drop') {
@@ -576,7 +738,6 @@ function talk(sim: GameSimulation, c: Cart): void {
     if (s <= c.save || c.s < s) continue;
     c.save = s;
     c.purse = c.coins;
-    c.tries = 0;
   }
   if (id === 'hill') say(sim, c, 'rail', c.s > 4000, 'k6-08', 'k6-09');
   if (id !== 'bridge') return;
@@ -748,7 +909,12 @@ function place(sim: GameSimulation, c: Cart): void {
   const { id } = c.leg;
   const want = id === 'drop' || c.leg.view === 'front' ? 0 : heightAt(c.leg, c.s + 60);
   c.eye += (want - c.eye) * 0.07;
-  if (c.lost > 0) {
+  if (id === 'pit') {
+    // Head first out of the light, and flat on whoever came before.
+    const k = Math.min(1, c.t / PIT.lands);
+    p.x = pitX();
+    p.y = -70 + (pitY() - p.r * 0.7 + 70) * k * k;
+  } else if (c.lost > 0) {
     c.ovy -= G * sim.stepTime;
     c.oy += c.ovy * sim.stepTime;
     p.x = lead() + c.lost * 90;
@@ -767,15 +933,18 @@ function place(sim: GameSimulation, c: Cart): void {
     p.y = railY() - c.oy - p.r;
     p.onGround = c.oy <= 0;
   } else if (c.aboard) {
-    p.x = lead() - 6;
-    p.y = screenY(c, c.alt + SEAT - (SEAT - PUDDLE) * c.duck);
+    // Fixed to the seat, so the seat takes Vex along when the cart leans.
+    const a = leanOf(c);
+    const up = SEAT - SUNK - (SEAT - PUDDLE) * c.duck;
+    p.x = lead() - 6 * Math.cos(a) + up * Math.sin(a);
+    p.y = screenY(c, c.alt) - up * Math.cos(a) - 6 * Math.sin(a);
     p.onGround = false;
   } else {
     p.x = lead() + c.ox;
     p.y = screenY(c, c.oy);
   }
-  p.vx = c.aboard ? Math.min(140, c.v * 0.2) : c.ovx + (id === 'station' ? 0 : 190);
-  p.vy = c.aboard ? (c.air ? c.vy * 0.4 : 0) : -c.ovy;
+  p.vx = id === 'pit' ? 0 : c.aboard ? Math.min(140, c.v * 0.2) : c.ovx + (id === 'station' ? 0 : 190);
+  p.vy = id === 'pit' ? (c.t < PIT.lands ? 900 : 0) : c.aboard ? (c.air ? c.vy * 0.4 : 0) : -c.ovy;
 }
 
 function sparks(c: Cart, n: number): void {

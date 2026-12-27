@@ -150,7 +150,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
       if (p.dashTimer > 0) tryCrackSecretWall(sim, 'R', p.y);
       if (!kickOff(sim, 1)) p.vx = p.vx > 220 ? p.vx * (p.grappleActive ? -0.6 : -0.18) : Math.min(0, p.vx);
     }
-    if (sim.rooms.dividers.length) pushOut(sim.rooms.dividers, p, (nx, ny) => hitDivider(sim, nx, ny));
+    if (sim.rooms.dividers.length) pushOut(p.puddle > 0 ? sim.rooms.dividers.filter((d) => !d.low) : sim.rooms.dividers, p, (nx, ny) => hitDivider(sim, nx, ny));
 
     if (p.vy >= 0) {
       const footPrev = prevY + p.r;
@@ -345,7 +345,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             p.vy = 0;
             p.meteorSlamActive = false;
             landedPlat = pl;
-            if (pl.type === 'crumble') pl.crumbling = true;
+            if (pl.type === 'crumble' && !pl.hushed) pl.crumbling = true;
             break;
           }
         }

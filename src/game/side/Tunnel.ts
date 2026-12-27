@@ -59,6 +59,7 @@ export interface Prize {
 export interface Tunnel {
   scene?: import('./Scene').SceneRun;
   slide?: import('./Slide').Slide;
+  street?: import('./Street').Street;
   mason?: import('./Beats').Mason;
   take?: import('./Nova').Take;
   door: Door;

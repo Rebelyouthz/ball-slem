@@ -42,6 +42,8 @@ const SAFE_FILM = 1.5;
 export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, kind: HitKind = {}): boolean {
   const p = sim.player;
   if (p.invulnTimer > 0 || sim.mode !== 'playing' || sim.home || sim.school) return false;
+  // Nobody is hurt in the sunken street. It is only embarrassing.
+  if (sim.side?.street) return false;
   const stats = rpg.getStats();
   // Before there is a village there is no tank to come back to.
   if (sim.side?.slide) rawAmount = Math.min(rawAmount, 9, rpg.hp - 1);

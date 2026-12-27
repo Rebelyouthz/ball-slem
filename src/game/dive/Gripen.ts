@@ -1,3 +1,4 @@
+import { hear, heard } from '../Moments';
 import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H, SHAFT_L, SHAFT_R, SHAFT_W, W, ZONES } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -81,7 +82,17 @@ function turnUp(sim: GameSimulation, c: Chase): void {
   sfx.playWarning(foe.x);
   fx.spawnShockwave(foe.x, foe.y, '#facc15', 90);
   const known = saveStore.data.tutorialsSeen;
-  if (!known.includes('gripen')) {
+  if (saveStore.data.limbs && !known.includes('gripen') && !heard('thief') && stepsDone() < 3) {
+    // The very first time it only takes something, and nobody else will admit to having seen it.
+    hear('thief');
+    const p = sim.player;
+    if (saveStore.data.gold > 0) saveStore.data.gold--;
+    fx.spawnText(p.x, p.y - 40, '-1', '#ffd76a', 20);
+    fx.spawnParticles(p.x, p.y, 7, '#ffd76a', 260, 4, 60, true);
+    feel(sim, 'angry', 2.4);
+    sim.script.reset();
+    sim.script.say('k1-12', 'k1-13', 'k1-14');
+  } else if (!known.includes('gripen')) {
     known.push('gripen');
     radio('kaelen', tr`Där! Klon där har något som är ditt. Hoppa på den eller skjut, tre gånger, så släpper den.`, 6);
   } else say(TAUNTS[rng.int(0, TAUNTS.length - 1)]);

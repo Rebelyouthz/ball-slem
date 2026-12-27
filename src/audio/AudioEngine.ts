@@ -1,3 +1,4 @@
+import { Ear, type Lips } from '../ui/face/Lips';
 import type { TouchKey } from '../input/TouchLayout';
 import type { Tip, VoiceLine } from './Lines';
 import { lang } from '../i18n';
@@ -97,6 +98,7 @@ export class AudioEngine {
   private request = 0;
   private readonly loading = new Map<string,Promise<AudioBuffer|undefined>>();
   private backing?: GainNode;
+  private ear?: Ear;
 
   get canSpeak() {
     return !this.muted && this.narration && this.voiceVolume>.01;
@@ -106,6 +108,11 @@ export class AudioEngine {
     const active=this.speech;
     if(!this.ctx || active?.name!==name || !active.source.buffer)return null;
     return Math.min(1,(this.ctx.currentTime-active.started)/active.source.buffer.duration);
+  }
+
+  /** What the mouth of whoever speaks looks like right now, heard from the voice itself. Null when nobody does. */
+  lips(): Lips | null {
+    return this.speech && this.ear ? this.ear.hear() : null;
   }
 
   setNarration(on:boolean) {
@@ -189,12 +196,13 @@ export class AudioEngine {
     const started=performance.now();
     const clip=this.clips.get(lineRoot+name) ?? await this.lineClip(name);
     if(!clip || token!==this.request || ctx.state!=='running' || document.hidden ||
-      performance.now()-started>(name.startsWith('talk')?3500:650))return false;
+      performance.now()-started>(/^(talk|[kp]\d)/.test(name)?3500:650))return false;
     const source=ctx.createBufferSource();
     source.buffer=clip;
     const fade=ctx.createGain();
     fade.gain.value=1.38;
     source.connect(fade).connect(this.voiceBus);
+    this.listen(fade);
     this.speech={source,fade,name,started:ctx.currentTime};
     this.backing?.gain.setTargetAtTime(.32,ctx.currentTime,.028);
     source.onended=()=>{
@@ -205,6 +213,12 @@ export class AudioEngine {
     };
     source.start();
     return true;
+  }
+
+  private listen(voice: AudioNode): void {
+    this.ear ??= new Ear(this.ctx!.createAnalyser());
+    this.ear.reset();
+    voice.connect(this.ear.node);
   }
 
   /** Somebody else decides what is played: the director stays away while a film is on. */
@@ -228,6 +242,7 @@ export class AudioEngine {
     const fade = ctx.createGain();
     fade.gain.value = how.far ? 1 : 1.38;
     source.connect(fade).connect(voiceBus);
+    this.listen(fade);
     if (how.far || how.near) {
       const back = ctx.createDelay(1), less = ctx.createGain(), dull = ctx.createBiquadFilter();
       back.delayTime.value = how.far ? 0.34 : 0.11;
@@ -246,6 +261,42 @@ export class AudioEngine {
       this.backing?.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
     };
     source.start();
+  }
+
+  private static?: { source: AudioBufferSourceNode; band: BiquadFilterNode; gain: GainNode };
+
+  /** Radio noise, for as long as somebody asks for it. `tone` is where in the air it lies, in hertz. */
+  hiss(level: number, tone = 1400): void {
+    const { ctx, sfxBus } = this;
+    if (!ctx || !sfxBus) return;
+    if (level <= 0 || this.muted) {
+      const s = this.static;
+      if (!s) return;
+      this.static = undefined;
+      s.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+      s.source.stop(ctx.currentTime + 0.5);
+      s.source.onended = () => [s.source, s.band, s.gain].forEach((n) => n.disconnect());
+      return;
+    }
+    if (!this.static) {
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), data = buffer.getChannelData(0);
+      let slow = 0;
+      for (let i = 0; i < data.length; i++) {
+        slow = slow * 0.9994 + (Math.random() - 0.5) * 0.02;
+        data[i] = (Math.random() * 2 - 1) * (0.55 + slow * 3) + (Math.random() < 0.0006 ? 0.9 : 0);
+      }
+      const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      band.type = 'bandpass';
+      band.Q.value = 0.7;
+      gain.gain.value = 0;
+      source.connect(band).connect(gain).connect(sfxBus);
+      source.start();
+      this.static = { source, band, gain };
+    }
+    this.static.gain.gain.setTargetAtTime(level * 0.17, ctx.currentTime, 0.06);
+    this.static.band.frequency.setTargetAtTime(tone, ctx.currentTime, 0.05);
   }
 
   warmFilm(numbers: readonly number[]): void {

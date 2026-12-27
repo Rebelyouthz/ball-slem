@@ -1,0 +1,164 @@
+import { sfx } from '../../audio/AudioEngine';
+import { H, W } from '../../core/Constants';
+import { fx } from '../../core/ParticlePool';
+import { input } from '../../input/InputManager';
+import { cam } from '../../rendering/Camera2D';
+import type { BossEntity } from '../../world/Entities';
+import { spawnGoldCoins } from '../dive/Rewards';
+import { bleed } from '../dive/Slime';
+import type { GameSimulation } from '../GameSimulation';
+import { hear, heard } from '../Moments';
+
+/** The first time each of them is beaten it does not just blow up. The Drill Warden has a question. */
+export interface Plea {
+  t: number;
+  asked: boolean;
+  /** Seconds it has been allowed to drill. */
+  bore: number;
+}
+
+/** Seconds from the last hit until it dares to ask. */
+const ASKS = 1.1;
+/** Seconds to get the nose down before it goes. */
+const AIMS = 0.7;
+
+/** What it is remembered as when it has happened. */
+const NAMED = ['bored', 'cold', 'salt'] as const;
+
+export const begs = (sim: GameSimulation, b: BossEntity): boolean => b.tier < NAMED.length && !sim.arena?.endless && !sim.isDailyRun && !heard(NAMED[b.tier]);
+
+/** True until it has drilled itself out of sight. */
+export function updatePlea(sim: GameSimulation, b: BossEntity, dt: number): boolean {
+  const q = b.plea!;
+  const floor = sim.arena?.floor.y ?? H;
+  if (b.tier === 1) return melt(sim, b, q, floor, dt);
+  if (b.tier === 2) return taste(sim, b, q, floor, dt);
+  const rest = floor - b.r * 0.7;
+  q.t += dt;
+  if (b.hurtTimer > 0) b.hurtTimer -= dt;
+  if (!q.asked) {
+    b.y = Math.min(rest, b.y + 300 * dt);
+    b.tilt += (-b.tilt) * Math.min(1, dt * 5);
+    if (Math.random() < dt * 9) fx.spawnParticles(b.x + (Math.random() - 0.5) * 90, b.y - 40, 3, '#94a3b8', 60, 5, -90);
+    if (q.t < ASKS) return true;
+    q.asked = true;
+    b.y = rest;
+    sim.script.reset();
+    sim.script.say('k5-08', 'k5-09', 'k5-10');
+    return true;
+  }
+  if (!q.bore && !sim.script.ending(1.7)) {
+    // It holds its breath, as far as a drilling machine can.
+    b.tilt = Math.sin(q.t * 5) * 0.03;
+    b.squash = Math.sin(q.t * 9) * 0.05;
+    return true;
+  }
+  if (!q.bore) sfx.sound('drill', b.x, 1.15);
+  q.bore += dt;
+  const down = Math.min(1, q.bore / AIMS);
+  b.tilt = b.face * (Math.PI / 2) * down * down * (3 - 2 * down);
+  if (q.bore < AIMS) {
+    b.y = rest - Math.sin(down * Math.PI) * 74;
+    return true;
+  }
+  // Straight down, faster and faster, with the floor flying around it.
+  const s = q.bore - AIMS;
+  b.y += (70 + s * 560) * dt;
+  b.x += Math.sin(s * 70) * 90 * dt;
+  cam.addTrauma(dt * 2.4);
+  if (Math.random() < dt * 34) {
+    fx.spawnGibs(b.x + (Math.random() - 0.5) * 110, floor, 3, '#64748b', '#8a5a3a');
+    fx.spawnParticles(b.x + (Math.random() - 0.5) * 90, floor, 5, Math.random() < 0.5 ? '#ffd27a' : '#cbd5e1', 380, 4.4, 620, false, -Math.PI / 2, 1.9, true);
+  }
+  if (b.y < Math.max(H, floor) + 190) return true;
+  hear('bored');
+  sfx.playExplosion(b.x, false);
+  sfx.sound('boss-win', W / 2, 0.9, 1, 1, 'impact', 0.35);
+  sfx.jingle('gold-rain', 0.5, 0.5);
+  cam.addTrauma(0.7);
+  cam.triggerShockwave(b.x, floor);
+  input.rumble(0.8, 1, 420);
+  fx.spawnShockwave(b.x, floor, '#ffd27a', 220);
+  spawnGoldCoins(sim, b.x, floor - 40, 13);
+  return false;
+}
+
+/** The Cryo Matriarch looks down into her arms. There is nobody in them. */
+function melt(sim: GameSimulation, b: BossEntity, q: Plea, floor: number, dt: number): boolean {
+  q.t += dt;
+  const rest = floor - b.r * 1.15;
+  if (b.hurtTimer > 0) b.hurtTimer -= dt;
+  if (!q.bore) {
+    b.x += (W / 2 - b.x) * Math.min(1, dt * 1.6);
+    b.y += (rest - b.y) * Math.min(1, dt * 2.2);
+    b.tilt += (0.1 * b.face - b.tilt) * Math.min(1, dt * 2);
+    if (Math.random() < dt * 16) fx.spawnParticles(b.x + (Math.random() - 0.5) * 150, b.y - 70, 1, '#e8fbff', 40, 3.4, 60, true);
+  }
+  if (!q.asked) {
+    if (q.t < 1.5) return true;
+    q.asked = true;
+    sim.script.reset();
+    sim.script.say('k8-05');
+    sfx.sound('sob', b.x, 0.5, 0.8);
+    return true;
+  }
+  if (!q.bore && !sim.script.ending(0.5)) return true;
+  if (!q.bore) sfx.sound('dissolve', b.x, 1);
+  q.bore += dt;
+  const k = Math.min(1, q.bore / 2.1);
+  b.squash = k * k * 3.4;
+  b.y = rest + k * k * 230;
+  if (Math.random() < dt * 40) fx.spawnParticles(b.x + (Math.random() - 0.5) * 170 * (1 - k * 0.4), floor - 6, 2, Math.random() < 0.6 ? '#bfeeff' : '#ffffff', 150, 4, 420, false, -Math.PI / 2, 2.4, true);
+  if (k < 1) return true;
+  // One warm drop is left. It rises, and it is violet.
+  fx.spawnParticles(b.x, floor - 30, 22, '#c79bff', 90, 4.6, -140, true);
+  fx.spawnShockwave(b.x, floor - 20, '#c79bff', 150);
+  hear('cold');
+  sfx.jingle('gold-rain', 0.5, 0.5);
+  spawnGoldCoins(sim, b.x, floor - 60, 16);
+  sim.script.say('k8-06', 'k8-07');
+  return false;
+}
+
+/** The Alchemist tastes its own soup at last. */
+function taste(sim: GameSimulation, b: BossEntity, q: Plea, floor: number, dt: number): boolean {
+  q.t += dt;
+  const rest = floor - b.r * 0.8;
+  if (b.hurtTimer > 0) b.hurtTimer -= dt;
+  b.y = Math.min(rest, b.y + 420 * dt);
+  b.tilt += -b.tilt * Math.min(1, dt * 5);
+  if (!q.asked) {
+    b.squash = 0.25 * Math.sin(q.t * 11) * Math.exp(-q.t * 1.6);
+    if (q.t < 1.3) return true;
+    q.asked = true;
+    sfx.sound('gulp', b.x, 1, 0.6);
+    fx.spawnParticles(b.x + b.face * 40, b.y - 60, 18, '#c6ff3d', 190, 5, 420, false, -Math.PI / 2, 1.6, true);
+    sim.script.reset();
+    sim.script.say('k11-08');
+    return true;
+  }
+  if (!q.bore && !sim.script.ending(0.4)) {
+    b.squash = 0.06 * Math.sin(q.t * 7);
+    return true;
+  }
+  q.bore += dt;
+  // It swells. That was a great deal of salt.
+  const k = Math.min(1, q.bore / 1.25);
+  b.squash = 1.7 * k + 0.3 * Math.sin(q.bore * (20 + 40 * k)) * k;
+  b.hurtTimer = 0.1;
+  cam.addTrauma(dt * 1.6 * k);
+  if (k < 1) return true;
+  hear('salt');
+  sfx.sound('puke', b.x, 1, 0.7);
+  sfx.playExplosion(b.x, true);
+  sfx.jingle('gold-rain', 0.5, 0.5);
+  cam.addTrauma(1);
+  cam.triggerShockwave(b.x, b.y);
+  input.rumble(1, 1, 460);
+  fx.spawnGibs(b.x, b.y, 30, '#b87333', '#6b8f2a');
+  fx.spawnParticles(b.x, b.y, 60, '#c6ff3d', 520, 6.4, 620, false, null, Math.PI * 2, true);
+  fx.spawnParticles(b.x, b.y - 30, 40, '#ffffff', 420, 3, 480, false, null, Math.PI * 2);
+  for (let i = 0; i < 5; i++) bleed(b.x + (Math.random() - 0.5) * 120, b.y, -Math.PI / 2, Math.PI * 1.4, '#a6ee3a', 1);
+  spawnGoldCoins(sim, b.x, b.y, 16);
+  return false;
+}

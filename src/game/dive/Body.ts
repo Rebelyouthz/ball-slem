@@ -54,6 +54,7 @@ export function settleBody(sim: GameSimulation, dt: number): void {
   const p = sim.player;
   settleSquash(p, dt);
   // Spread out like a parachute, with the air tugging at the edges.
+  if (p.puddle > 0) p.squishVy += ((0.3 + Math.sin(sim.time * 22) * 0.02 - p.squishY) * 420) * dt;
   if (p.gliding) p.squishVy += ((0.66 + Math.sin(sim.time * 15) * 0.05 - p.squishY) * 210) * dt;
 
   const keep = Math.exp(-dt * 24);

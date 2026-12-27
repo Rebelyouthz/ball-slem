@@ -1,3 +1,6 @@
+import { CeilingScreen } from './screens/CeilingScreen';
+import { slimeware } from '../slimeware/SlimewareSystem';
+import { hear, heard } from '../game/Moments';
 import { memoryLines } from '../rpg/Memories';
 import { TALES } from '../rpg/catalog/Quests';
 import { replayLines, sideRecording } from '../audio/StoryVoices';
@@ -25,7 +28,7 @@ import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
 import { SHARDS } from '../rpg/Economy';
 import { MEMORIES } from '../rpg/catalog/Memories';
-import { chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { AFTER_KNIFE, ANVIL, BEFORE_KNIFE, stepsDone, chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
 import { growthOffer } from '../rpg/Growth';
 import { PACKS } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
@@ -49,14 +52,19 @@ import { fx } from '../core/ParticlePool';
 import { enterSchool, leaveSchool } from '../game/school/School';
 import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
 import { STAGES } from '../rendering/living/story';
-import { enterCart } from '../game/cart/Cart';
+import { enterCart, rideOn } from '../game/cart/Cart';
+import { DerailScreen } from './screens/DerailScreen';
 import { dropCart, plugged } from '../game/cart/Plug';
 import { awardGold } from '../game/dive/Rewards';
 import { CART_ART } from '../rendering/world/CartArt';
 import { worldArt } from '../rendering/world/WorldArt';
 import { visitSchool } from '../game/school/Visit';
-import { closeTunnel, startSlide } from '../game/side/Run';
+import { closeTunnel, startSlide, startStreet } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
+import { OperationScreen } from './screens/OperationScreen';
+import { PipesScreen } from './screens/PipesScreen';
+import { RadioScreen } from './screens/RadioScreen';
+import { DetourScreen } from './screens/DetourScreen';
 import { SchoolScreen } from './screens/SchoolScreen';
 import { RewardCeremony } from './RewardCeremony';
 import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
@@ -114,6 +122,11 @@ export class UIController implements UiHost {
   private house: HouseScreen;
   private growth: GrowthScreen;
   private school: SchoolScreen;
+  private operation: OperationScreen;
+  private radioSet: RadioScreen;
+  private pipeRoom: PipesScreen;
+  private roof: CeilingScreen;
+  private wreck: DerailScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
   private deed: DeedButton;
@@ -144,6 +157,11 @@ export class UIController implements UiHost {
     this.lab = new LabScreen(this);
     this.codex = new CodexScreen(this);
     this.school = new SchoolScreen(this, 'school-screen');
+    this.operation = new OperationScreen(this, 'operation-screen');
+    this.radioSet = new RadioScreen(this, 'radio-screen');
+    this.pipeRoom = new PipesScreen(this, 'pipes-screen');
+    this.roof = new CeilingScreen(this);
+    this.wreck = new DerailScreen(this);
     this.schoolHud = new SchoolHud(sim);
     this.settings = new SettingsScreen(this, () => this.closeSettings());
     this.levelUp = new LevelUpScreen(this);
@@ -258,6 +276,15 @@ export class UIController implements UiHost {
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('limb:found', ({ id }) => this.remember(id));
     bus.on('cart:called', () => this.rideCart());
+    bus.on('cart:over', () => this.enqueueRunScreen({ kind: 'derailed' }));
+    bus.on('ceiling:raised', ({ from, to }) => this.enqueueRunScreen({ kind: 'ceiling', from, to }));
+    bus.on('piece:grown', ({ name, what, color }) => this.toasts.push({ title: name, body: what, art: 'btn_rope', color, seconds: 5, rank: 4 }));
+    bus.on('street:done', ({ caught, gold }) => {
+      if (this.replaying) return this.openTitle();
+      const body = caught ? tr`Hörd ${caught} gånger. Ingen dömer dig.` : tr`Ingen hörde dig. Inte ens du.`;
+      this.toasts.push({ title: tr`Kvarnens gata`, body, art: 'cur_gold', color: '#ffd76a', aside: loot(gold, 0), seconds: 5, rank: caught ? 3 : 4 });
+      this.hud.sync();
+    });
     bus.on('slide:done', () => {
       if (this.replaying) return this.openTitle();
       saveStore.data.prologue = 2;
@@ -365,7 +392,7 @@ export class UIController implements UiHost {
     }
     this.resetRunFlow();
     this.sim.leaveHome();
-    if (this.sim.side?.slide) closeTunnel(this.sim);
+    if (this.sim.side?.slide || this.sim.side?.street) closeTunnel(this.sim);
     dropCart(this.sim);
     this.sim.limb = null;
     this.sim.script.reset();
@@ -416,6 +443,24 @@ export class UIController implements UiHost {
     }
     if (this.current === this.lab) {
       this.lab.setTab(tab);
+      return;
+    }
+    if (tab === 'ripper' && saveStore.data.limbs && stepsDone() === 1 && !heard('operated')) {
+      this.close();
+      this.openTalk({ lines: BEFORE_KNIFE, scene: { house: 'clinic' }, done: () => this.operate() });
+      return;
+    }
+    if (tab === 'armory' && saveStore.data.limbs && stepsDone() === 2 && !heard('anvil')) {
+      hear('anvil');
+      this.close();
+      this.openTalk({
+        lines: ANVIL,
+        scene: { house: 'forge' },
+        done: () => {
+          this.closeRunScreen();
+          this.openLab(tab);
+        },
+      });
       return;
     }
     this.close();
@@ -547,6 +592,31 @@ export class UIController implements UiHost {
     }, true);
   }
 
+  /** Three chances are gone. A new cart, or no more carts today. */
+  private derailed(): void {
+    const { sim } = this;
+    const c = sim.cart;
+    if (!c) return;
+    const again = !!this.fromArchive;
+    this.wreck.prepare({
+      cart: c, again,
+      retry: () => {
+        rideOn(sim, c);
+        this.closeRunScreen();
+      },
+      leave: () => {
+        this.close();
+        c.back(false);
+        if (again) return;
+        // The shaft is still full of drilling machine, so the dive ends here.
+        sim.abandonRun();
+        this.toasts.push({ title: tr`Dyket avslutades`, body: tr`Guld och skärvor är sparade.`, art: 'tab_base' });
+        this.openHome();
+      },
+    });
+    this.open(this.wreck);
+  }
+
   private replaying = false;
   private endReplay(): boolean {
     if (!this.replaying) return false;
@@ -557,6 +627,68 @@ export class UIController implements UiHost {
   }
 
   /** The first thing anybody ever plays. */
+  /** Sprak is in there somewhere, behind the noise. */
+  tuneRadio(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.radioSet.prepare({
+      again,
+      done: () => {
+        if (again) return this.openCodex('memories');
+        hear('tuned');
+        then?.();
+      },
+    });
+    this.open(this.radioSet);
+    this.syncRunMode();
+  }
+
+  /** Three rooms of pipes, and Vex is what is missing. */
+  bePipe(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.pipeRoom.prepare({
+      again,
+      done: () => {
+        if (again) return this.openCodex('memories');
+        hear('piped');
+        then?.();
+      },
+    });
+    this.open(this.pipeRoom);
+    this.syncRunMode();
+  }
+
+  /** Vex on Skarv's table. The first time it ends with a piece of chrome in his body. */
+  operate(again = false): void {
+    sfx.init();
+    this.showSurface(false);
+    this.operation.prepare({
+      again,
+      done: (op) => {
+        if (again || !op) return this.openCodex('memories');
+        hear('operated');
+        const def = slimeware.getImplant(op.chrome ?? 'core_biosync');
+        slimeware.equipOrBuy(def, Infinity);
+        const gold = { gold: 60, silver: 35, bronze: 15 }[op.medal];
+        saveStore.addGold(gold);
+        saveStore.save();
+        this.doll.sync();
+        this.openTalk({
+          lines: AFTER_KNIFE,
+          scene: { house: 'clinic' },
+          done: () => {
+            this.closeRunScreen();
+            this.toasts.push({ title: def.name, body: tr`Sitter i dig nu, för alltid eller tills du byter.`, art: def.id, color: def.color, aside: loot(gold, 0), seconds: 5 });
+            this.openLab('ripper');
+          },
+        });
+      },
+    });
+    this.open(this.operation);
+    this.syncRunMode();
+  }
+
   startPrologue(again = false): void {
     if (this.diving) return;
     sfx.init();
@@ -574,6 +706,24 @@ export class UIController implements UiHost {
     this.beginRun();
     this.sim.startRun();
     startSlide(this.sim);
+    this.introPending = false;
+    this.hud.sync();
+  }
+
+  /** The sunken street once more, on a borrowed save. */
+  walkStreet(): void {
+    if (this.diving) return;
+    sfx.init();
+    saveStore.borrow();
+    this.replaying = true;
+    this.close();
+    this.showSurface(false);
+    this.homeHud.show(false);
+    this.title.el.classList.remove('is-leaving');
+    this.resetRunFlow();
+    this.beginRun();
+    this.sim.startRun();
+    startStreet(this.sim);
     this.introPending = false;
     this.hud.sync();
   }
@@ -704,7 +854,7 @@ export class UIController implements UiHost {
 
   togglePause(): void {
     if (this.sim.school) return this.outOfSchool();
-    if (this.sim.side?.slide) return this.openTitle();
+    if (this.sim.side?.slide || (this.sim.side?.street && this.replaying)) return this.openTitle();
     if (this.sim.cart && this.fromArchive) return this.sim.cart.back(false);
     if (this.sim.home) {
       if (!this.isScreenOpen()) this.openTitle();
@@ -909,7 +1059,7 @@ export class UIController implements UiHost {
         ],
         done,
       });
-    } else this.openTalk({ lines: talk.lines, scene: STAGES[talk.id] ?? (talk.from?.house ? { house: talk.from.house } : undefined), done });
+    } else this.openTalk({ lines: talk.lines, scene: talk.id === 'first-death' ? { house: 'genelab' } : STAGES[talk.id] ?? (talk.from?.house ? { house: talk.from.house } : undefined), done });
   }
 
   private startOver(): void {
@@ -940,7 +1090,18 @@ export class UIController implements UiHost {
     while (!this.isScreenOpen()) {
       const next = this.runScreens.next();
       if (!next) break;
-      if (next.kind === 'talk') this.openTalk({ lines: foundLines(next.id), scene: STAGES[`${next.id}!`], done: () => this.stepDone(next.id) });
+      if (next.kind === 'talk') {
+        const talk = (): void => this.openTalk({ lines: foundLines(next.id), scene: STAGES[`${next.id}!`], done: () => this.stepDone(next.id) });
+        // Some of them have to be reached in another way first.
+        if (next.id === 'radio' && !heard('tuned')) this.tuneRadio(false, talk);
+        else if (next.id === 'engineer' && !heard('piped')) this.bePipe(false, talk);
+        else talk();
+      }
+      else if (next.kind === 'ceiling') {
+        this.roof.prepare(next.from, next.to, () => this.closeRunScreen());
+        this.open(this.roof);
+      }
+      else if (next.kind === 'derailed') this.derailed();
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {
@@ -1082,7 +1243,7 @@ export class UIController implements UiHost {
     // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
     const root = document.documentElement;
     const inside = !!this.sim.side;
-    root.classList.toggle('in-slide', !!this.sim.side?.slide || !!this.sim.cart);
+    root.classList.toggle('in-slide', !!this.sim.side?.slide || !!this.sim.side?.street || !!this.sim.cart);
     if (root.classList.contains('in-side') !== inside) {
       root.classList.toggle('in-side', inside);
       coach.leavePlace();
@@ -1142,6 +1303,10 @@ export class UIController implements UiHost {
 
   private navigate(screen: Screen): void {
     // Movement belongs to the active exercise. Back still exits immediately.
+    if (screen instanceof DetourScreen && screen.busy) {
+      if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
+      return;
+    }
     if (screen === this.settings && this.settings.practising) {
       if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
       return;

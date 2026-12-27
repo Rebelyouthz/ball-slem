@@ -296,7 +296,7 @@ export class Pilot {
       return true;
     }
     for (const v of sim.rooms.vaults) {
-      if (v.floor !== pl || v.state === 'open' || v.calm < 0 || !this.wants(v)) continue;
+      if (v.floor !== pl || !v.stones.length || v.state === 'open' || v.calm < 0 || !this.wants(v)) continue;
       const stone = v.stones[v.tune[v.got]];
       const gap = Math.abs(stone.x - p.x);
       // From a bit away, so there is speed to land on it with.
@@ -311,7 +311,7 @@ export class Pilot {
   private melody(): boolean {
     const p = this.sim.player;
     for (const v of this.sim.rooms.vaults) {
-      if (v.state === 'open' || v.calm < 0 || p.y > v.floor.y || v.floor.y - p.y > 190 || !this.wants(v)) continue;
+      if (!v.stones.length || v.state === 'open' || v.calm < 0 || p.y > v.floor.y || v.floor.y - p.y > 190 || !this.wants(v)) continue;
       const stone = v.stones[v.tune[v.got]];
       this.steer(stone.x, 10);
       return true;

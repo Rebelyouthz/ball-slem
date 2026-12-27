@@ -10,6 +10,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { Divider, keepSides } from './Divider';
 import { Door, buildDoor, updateDoor } from './Door';
 import { Fork, buildFork } from './Fork';
+import { Press, buildPress, pressAhead, updatePress } from './Press';
 import { Stall, buildStall, updateStall } from './Stall';
 import { Vault, buildVault, updateVault } from './Vault';
 import { Waterfall, buildWaterfall, updateFalls } from './Waterfall';
@@ -26,6 +27,8 @@ export interface Rooms {
   stalls: Stall[];
   doors: Door[];
   falls: Waterfall[];
+  /** The Squeeze, while it has not been passed. */
+  presses?: Press[];
   /** Depth of the next waterfall, in the one area that has them. */
   fallAt: number;
   /** Depth of the next one. */
@@ -60,6 +63,10 @@ export function buildRoom(sim: GameSimulation, y: number): number | null {
   // The door the story is about does not wait for its turn.
   const step = depth >= sim.storyAt ? storyGoal() : null;
   const falls = !step && ZONES[zoneAt(depth)].id === 'city' && depth >= rooms.fallAt;
+  if (!step && pressAhead(sim, depth) && stopAhead(sim) - depth > 34) {
+    rooms.nextAt = Math.max(rooms.nextAt, depth + 40);
+    return buildPress(sim, rng, y, depth, saveStore.data.difficulty || 'standard');
+  }
   if (!step && !falls && depth < rooms.nextAt) return null;
   if (falls) {
     if (stopAhead(sim) - depth < FALL_LENGTH + 14) return null;
@@ -119,16 +126,17 @@ export function hurryOf(sim: GameSimulation): number {
   for (const v of vaults) if (busy(sim, v)) return CALM;
   for (const s of stalls) if (busy(sim, s)) return CALM;
   for (const d of doors) if (!d.used && busy(sim, d)) return CALM;
+  for (const g of sim.rooms.presses ?? []) if (!g.done && busy(sim, g)) return CALM;
   return 1;
 }
 
 const CALM = 0.22;
-const busy = (sim: GameSimulation, r: Vault | Stall | Door): boolean =>
+const busy = (sim: GameSimulation, r: Vault | Stall | Door | Press): boolean =>
   r.calm > 0 && sim.player.y < r.floor.y && r.floor.y - sim.player.y < 190;
 
 export function updateRooms(sim: GameSimulation, dt: number): void {
   const { rooms } = sim;
-  if (!rooms.dividers.length && !rooms.vaults.length && !rooms.stalls.length && !rooms.doors.length && !rooms.falls.length) return;
+  if (!rooms.dividers.length && !rooms.vaults.length && !rooms.stalls.length && !rooms.doors.length && !rooms.falls.length && !rooms.presses?.length) return;
   const p = sim.player;
   for (const v of rooms.vaults) {
     if (p.onGround && p.groundPlat === v.floor) v.calm -= dt;
@@ -141,6 +149,10 @@ export function updateRooms(sim: GameSimulation, dt: number): void {
   for (const d of rooms.doors) {
     if (p.onGround && p.groundPlat === d.floor) d.calm -= dt;
     updateDoor(sim, d, dt);
+  }
+  for (const g of rooms.presses ?? []) {
+    if (g.met) g.calm -= dt;
+    updatePress(sim, g, dt);
   }
   updateFalls(sim, dt);
   keepSides(sim, rooms.dividers);
@@ -156,13 +168,14 @@ export function scrollRooms(sim: GameSimulation, step: number): void {
   if (rooms.forks.some((f) => f.y < -160)) rooms.forks = rooms.forks.filter((f) => f.y >= -160);
   if (rooms.vaults.some(past)) rooms.vaults = rooms.vaults.filter((v) => !past(v));
   if (rooms.stalls.some(past)) rooms.stalls = rooms.stalls.filter((s) => !past(s));
+  if (rooms.presses?.some(past)) rooms.presses = rooms.presses.filter((g) => !past(g));
   if (rooms.doors.some(past)) {
     if (rooms.doors.some((d) => past(d) && d.item && !d.used)) radio('kaelen', tr`Du missade dörren. Det finns en väg in till, ungefär ${AGAIN} meter ner.`);
     rooms.doors = rooms.doors.filter((d) => !past(d));
   }
 }
 
-const past = (r: Vault | Stall | Door): boolean => r.floor.y < -60 || r.floor.broken;
+const past = (r: Vault | Stall | Door | Press): boolean => r.floor.y < -60 || r.floor.broken;
 const gone = (d: Divider): boolean => d.y + d.h < -60;
 
 /** Something else begins at `y`: what has not been reached yet goes away, and a wall ends there. */
@@ -171,6 +184,7 @@ export function clearRoomsBelow(sim: GameSimulation, y: number): void {
   rooms.vaults = rooms.vaults.filter((v) => v.floor.y < y);
   rooms.stalls = rooms.stalls.filter((s) => s.floor.y < y);
   rooms.doors = rooms.doors.filter((d) => d.floor.y < y);
+  rooms.presses = rooms.presses?.filter((g) => g.floor.y < y);
   rooms.forks = rooms.forks.filter((f) => f.y < y);
   rooms.falls = rooms.falls.filter((f) => f.y < y - 60);
   for (const f of rooms.falls) f.h = Math.min(f.h, y - f.y);
@@ -190,6 +204,7 @@ export function breakRooms(sim: GameSimulation): void {
     for (const w of s.goods) burst(w.x, s.floor.y - 30);
   }
   for (const d of rooms.dividers) burst(d.x, d.y + d.h);
+  rooms.presses = [];
   rooms.vaults = [];
   rooms.stalls = [];
   rooms.doors = [];
@@ -211,6 +226,7 @@ export function reshapeRooms(sim: GameSimulation, across: (x: number) => number,
     f.y += lower;
   }
   for (const v of rooms.vaults) for (const s of v.stones) s.x = across(s.x);
+  for (const g of rooms.presses ?? []) g.x = across(g.x);
   for (const s of rooms.stalls) {
     s.keeperX = across(s.keeperX);
     for (const w of s.goods) w.x = across(w.x);

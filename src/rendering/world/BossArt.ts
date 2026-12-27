@@ -1,4 +1,5 @@
 import type { BossEntity } from '../../world/Entities';
+import type { Ladle } from '../../game/boss/Ladle';
 import { flicker } from '../GlowSprites';
 import { Ctx, HURT, asPortrait, glow, part } from './Parts';
 import { WorldPicture, worldArt } from './WorldArt';
@@ -42,8 +43,9 @@ export class BossArt {
     glow(ctx, light, b.x, b.y, 168, (0.4 + 0.08 * sin(time * 4)) * (1 - b.sunk));
     if (s.rage) glow(ctx, '#ff3b30', b.x, b.y, 128, 0.3 + 0.16 * sin(time * 9));
 
+    if (b.ladle && b.ladle.front <= 0.5) ladle(ctx, b, b.ladle, floor, time);
     ctx.save();
-    if (b.sunk > 0) {
+    if (b.sunk > 0 || b.plea?.bore) {
       // Goes down into the floor, not behind it.
       ctx.beginPath();
       ctx.rect(b.x - 260, floor - 500, 520, 500);
@@ -51,12 +53,13 @@ export class BossArt {
     }
     ctx.translate(b.x, b.y);
     if (s.loads || b.dying > 0) {
-      const shake = b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
+      const shake = b.plea ? (b.plea.bore ? 7 : 1.5) : b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
       ctx.translate((random() - 0.5) * shake, (random() - 0.5) * shake);
     }
     RIGS[b.tier](ctx, s, floor - b.y);
     ctx.restore();
 
+    if (b.ladle && b.ladle.front > 0.5) ladle(ctx, b, b.ladle, floor, time);
     if (s.stunned && b.dying <= 0) this.stars(ctx, b, time);
   }
 
@@ -164,6 +167,102 @@ function toad(ctx: Ctx, s: Shot, feet: number): void {
   // The acid in the glass belly slops and lights up before it is used.
   const full = s.loads ? 0.6 + 0.4 * sin(t * 24) : 0.3 + 0.12 * sin(t * 3 + 1);
   glow(ctx, '#c6ff3d', 6 + sin(t * 4) * 4, 16, 62, full, 48);
+}
+
+/** As long as a man, and nobody has ever washed it. Behind the belly it is smaller and in the dark. */
+function ladle(ctx: Ctx, b: BossEntity, l: Ladle, floor: number, t: number): void {
+  const size = 0.62 + 0.38 * l.front;
+  const x = b.x + (l.x - b.x) * l.up, y = b.y - 120 + (l.y - b.y + 120) * l.up;
+  const hx = b.x + (x - b.x) * 0.16, hy = b.y - 62 - l.front * 6;
+  const a = Math.atan2(y - hy, x - hx), long = Math.hypot(x - hx, y - hy);
+  if (l.front > 0.5 && !l.back) {
+    // What it drags along: soup, and everything that was in it.
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const k = i / 5, far = 40 + k * 120;
+      ctx.strokeStyle = i % 2 ? `rgba(214,255,110,${0.5 - k * 0.38})` : `rgba(120,190,40,${0.55 - k * 0.4})`;
+      ctx.lineWidth = 13 - i * 2;
+      ctx.beginPath();
+      ctx.moveTo(x + l.way * 20, floor - 8 - i * 7);
+      ctx.quadraticCurveTo(x + l.way * far * 0.6, floor - 24 - i * 9 + sin(t * 14 + i) * 5, x + l.way * (far + 46), floor - 6 - i * 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+    glow(ctx, '#c6ff3d', x, floor - 12, 96, 0.6, 30);
+  }
+  ctx.save();
+  ctx.globalAlpha = l.front < 0.35 ? 0.72 : 1;
+  ctx.translate(hx, hy);
+  ctx.rotate(a);
+  const rod = ctx.createLinearGradient(0, -7, 0, 7);
+  rod.addColorStop(0, '#f6e2ae');
+  rod.addColorStop(0.35, '#a9834a');
+  rod.addColorStop(1, '#3d2911');
+  ctx.fillStyle = rod;
+  ctx.strokeStyle = '#0c0803';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-34, -7 * size, long + 12, 14 * size, 6);
+  ctx.fill();
+  ctx.stroke();
+  for (let i = 1; i < 4; i++) {
+    ctx.fillStyle = '#2a1b0a';
+    ctx.fillRect((long * i) / 4, -8 * size, 5, 16 * size);
+  }
+  ctx.restore();
+  // The bowl hangs by itself, however the handle is turned.
+  ctx.save();
+  ctx.globalAlpha = l.front < 0.35 ? 0.72 : 1;
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.rotate((l.back ? l.back * 7 : -l.way * 0.24 * sin(l.at)) + 0.04 * sin(t * 9));
+  const R = 42;
+  ctx.fillStyle = '#1c1206';
+  ctx.strokeStyle = '#0c0803';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(0, -14, R, 13, 0, 0, 7);
+  ctx.fill();
+  ctx.stroke();
+  const soup = ctx.createLinearGradient(-R, 0, R, 0);
+  soup.addColorStop(0, '#f1ffae');
+  soup.addColorStop(0.5, '#b8f22f');
+  soup.addColorStop(1, '#5f9614');
+  ctx.fillStyle = soup;
+  ctx.beginPath();
+  ctx.ellipse(0, -12, R - 5, 9, 0.05 * sin(t * 11), 0, 7);
+  ctx.fill();
+  for (let i = 0; i < 3; i++) {
+    const k = (t * 1.3 + i * 0.37) % 1;
+    ctx.fillStyle = `rgba(250,255,210,${1 - k})`;
+    ctx.beginPath();
+    ctx.arc(-18 + i * 17, -13, 1 + k * 5, 0, 7);
+    ctx.fill();
+  }
+  const bowl = ctx.createLinearGradient(-R, -10, R, 30);
+  bowl.addColorStop(0, '#ffe9b0');
+  bowl.addColorStop(0.3, '#c9975a');
+  bowl.addColorStop(0.65, '#8a5a2a');
+  bowl.addColorStop(1, '#38200c');
+  ctx.fillStyle = bowl;
+  ctx.beginPath();
+  ctx.moveTo(-R, -14);
+  ctx.bezierCurveTo(-R, 34, R, 34, R, -14);
+  ctx.bezierCurveTo(R * 0.6, 2, -R * 0.6, 2, -R, -14);
+  ctx.fill();
+  ctx.stroke();
+  // Dents, one for everybody who tried.
+  ctx.strokeStyle = 'rgba(40,20,6,.55)';
+  ctx.lineWidth = 2;
+  for (const [dx, dy, dr] of [[-18, 8, 6], [9, 13, 8], [22, 2, 4]]) {
+    ctx.beginPath();
+    ctx.arc(dx, dy, dr, 0.4, 2.9);
+    ctx.stroke();
+  }
+  for (let i = 0; i < l.hits; i++) glow(ctx, '#ff7a3c', -14 + i * 14, 8, 16, 0.9);
+  ctx.restore();
+  if (l.front > 0.56 && !l.back) glow(ctx, '#ffe9a0', x, y - 6, 62, 0.28 + 0.2 * sin(t * 12));
 }
 
 /** The arm with the hammer is a part of its own and swings from the shoulder. */

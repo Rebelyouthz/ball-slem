@@ -1,14 +1,18 @@
+import { bus } from './core/EventBus';
 import { FixedLoop } from './core/FixedLoop';
 import { watchStage } from './core/StageFit';
 import { reshapeStage } from './game/dive/Reshape';
 import { input } from './input/InputManager';
+import { gpuName, quality } from './platform/Quality';
 import { rpg } from './rpg/Progression';
 import { saveStore } from './rpg/SaveStore';
 import { GameSimulation } from './game/GameSimulation';
 import { WorldRenderer } from './rendering/WorldRenderer';
+import { planArt } from './rendering/world/ArtPlan';
 import { Film } from './story/film/Film';
 import { Cover } from './ui/Cover';
 import { Ident } from './ui/Ident';
+import { meter } from './ui/Meter';
 import { dressPage } from './ui/PageTexts';
 import { UIController } from './ui/UIController';
 
@@ -28,12 +32,14 @@ export function bootstrap(): void {
   let warm = 24;
   const hidden = () => Cover.covers && !(cover && cover.age > 1.2 && warm-- > 0);
 
+  quality.begin(gpuName(), navigator.maxTouchPoints > 0);
   const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
   input.init(canvas);
 
   const sim = new GameSimulation();
   const world = new WorldRenderer(sim, canvas);
   const ui = new UIController(sim);
+  bus.on('quality:chosen', () => world.tune());
   ui.init();
   watchStage(document.getElementById('game-shell')!, (shape, turned) => {
     reshapeStage(sim, shape);
@@ -51,12 +57,13 @@ export function bootstrap(): void {
     },
     uiUpdate: (rawDt) => {
       if (!hidden()) ui.update(rawDt);
+      meter(rawDt, loop.fps, loop.busy);
     },
     render: (alpha, rawDt) => {
       if (ui.coversGame || Cover.covers || Film.on) return;
       // Behind a card or a shop the shaft stands still, so a third of the frames is enough.
       if (ui.isScreenOpen() && !sim.home && ++resting % 3) return;
-      world.render(alpha, rawDt);
+      world.render(alpha, rawDt, loop.busy);
     },
   });
 
@@ -66,6 +73,10 @@ export function bootstrap(): void {
     loop.start();
   };
   if (!fresh) start();
+  // The menu first. The mine comes in behind it, when nobody is waiting for anything.
+  const later = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
+  addEventListener('load', () => setTimeout(() => later(planArt, { timeout: 2000 }), 900), { once: true });
+  if (document.readyState === 'complete') setTimeout(planArt, 900);
 
   // Phones may never fire anything after "hidden", so write the save there too.
   addEventListener('pagehide', saveStore.flush);

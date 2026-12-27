@@ -33,7 +33,7 @@ export class ShotArt {
   }
 
   /** `back` is how much of the last step the shots are drawn behind where they are. */
-  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number, target?:Projectile, bank = false): void {
+  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number, target?:Projectile, bank = false, lamps = false): void {
     for (const pj of list) {
       const x = pj.fromX === undefined ? pj.x : pj.x + (pj.fromX - pj.x) * back;
       const y = pj.fromY === undefined ? pj.y : pj.y + (pj.fromY - pj.y) * back;
@@ -81,7 +81,17 @@ export class ShotArt {
         const v = Math.hypot(pj.vx, pj.vy) || 1;
         const dx = pj.vx / v;
         const dy = pj.vy / v;
-        drawGlow(ctx, col, x, y, 17, 0.6);
+        if (lamps) {
+          // Air that burns behind it: long and thin, never a ring.
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.atan2(dy, dx));
+          ctx.globalCompositeOperation = 'lighter';
+          drawGlow(ctx, col, -17, 0, 42, 0.5, 8);
+          drawGlow(ctx, col, -5, 0, 20, 0.7, 5.5);
+          drawGlow(ctx, '#ffffff', 0, 0, 9, 0.8, 3.6);
+          ctx.restore();
+        } else drawGlow(ctx, col, x, y, 17, 0.6);
         ctx.strokeStyle = col;
         ctx.lineCap = 'round';
         ctx.lineWidth = 3.4;

@@ -17,6 +17,7 @@ import { wallImpulse, CUT_PULL, DIVE_PULL, DIVE_SPEED, FALL_PULL, FALL_SPEED, GR
 import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
+import { flow, pour, PUDDLE, rise } from './Puddle';
 import { airTrick, shootAround, whirl } from './AirTricks';
 import { moveClone, settleBody } from './Body';
 import { actStance, awaitLanding, countDrop, feelHands, groundBelow, mustLand, rebound, springUp } from './Falls';
@@ -77,9 +78,13 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   fly(sim, dt);
   // On the bridge the same button opens the hatch.
   if (input.consumePress('chrono') && can(sim, 'parry') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
-  if (input.consumePress('dash') && can(sim, 'dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
+  if (p.onGround || p.wallTouchTimer > 0) p.throws = p.snaps = 0;
+  if (p.puddleCd > 0) p.puddleCd -= dt;
+  if (p.puddle > 0) flow(sim, dt);
+  else if (p.onGround && moveY > 0.5 && p.puddleCd <= 0 && p.stun <= 0 && can(sim, 'puddle') && input.consumePress('dash')) pour(sim, stats, moveX);
+  if (p.puddle <= 0 && input.consumePress('dash') && can(sim, 'dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
   if (can(sim, 'pound')) stompDown(sim, stats);
-  if (input.consumePress('whirl') && can(sim, 'flip')) whirl(sim, stats, input.whirlDir);
+  if (input.consumePress('whirl') && can(sim, 'whirl')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
   if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
 
@@ -126,7 +131,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
   const onRail = p.onGround && p.groundPlat?.type === 'rail';
   if (p.leap > 0) p.leap = p.onGround ? 0 : p.leap - dt;
   const flies = (p.flung > 0 || p.leap > 0) && !p.onGround;
-  const top = stats.moveSpeed * RUN_TOP * (onPoison ? 0.75 : 1) * (onRail ? 1.3 : 1) * (atApex ? 1.08 : 1) * (p.wet ? WADE : 1);
+  const top = stats.moveSpeed * RUN_TOP * (onPoison ? 0.75 : 1) * (onRail ? 1.3 : 1) * (atApex ? 1.08 : 1) * (p.wet ? WADE : 1) * (p.puddle > 0 ? PUDDLE.pace : 1);
 
   if (p.dashTimer > 0) {
     p.dashTimer -= dt;
@@ -160,7 +165,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
       // In flight the speed of the throw is kept for as long as the stick does not fight it.
       p.vx = accelerate(p.vx, moveX, flies ? Math.max(top, p.vx * Math.sign(moveX) * 0.998) : top, stats.accel * aMul, dt, p.onGround);
     } else {
-      const drag = p.onGround ? (onIce ? 0.986 : onRail ? 0.95 : 0.7) : flies ? 0.994 : 0.935;
+      const drag = p.puddle > 0 ? 0.988 : p.onGround ? (onIce ? 0.986 : onRail ? 0.95 : 0.7) : flies ? 0.994 : 0.935;
       p.vx *= Math.pow(drag, dt * 60);
       if (Math.abs(p.vx) < 6) p.vx = 0;
     }
@@ -266,6 +271,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   const p = sim.player;
   const { sw } = stats;
   if (p.coyoteTimer > 0 || p.onGround) {
+    if (p.puddle > 0) rise(sim);
     post(sim, 'jump');
     if (p.wet && p.groundPlat?.patch?.kind === 'water') {
       const amount = sim.mutations.water(p.groundPlat);

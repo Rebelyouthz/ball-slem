@@ -1,3 +1,4 @@
+import { flares } from './Flares';
 import { SHAFT_L, SHAFT_R } from './Constants';
 import { glowSprite } from '../rendering/GlowSprites';
 import type { Platform } from '../world/Entities';
@@ -26,6 +27,9 @@ const TEXTS_AT_ONCE = 5;
 const TEXT_EXIT = 0.2;
 
 export class ParticlePool {
+  /** Share of everything asked for that is really made. Slow machines get fewer pieces, never none. */
+  density = 1;
+
   // Particles SoA
   public pCount = 0;
   public px = new Float32Array(MAX_PARTICLES);
@@ -106,7 +110,8 @@ export class ParticlePool {
     glow = false
   ): void {
     const flags = (stick ? 1 : 0) | (MATTE.has(color) ? 2 : 0) | (glow ? 4 : 0);
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(1, Math.round(count * this.density));
+    for (let i = 0; i < n; i++) {
       const idx = this.pCursor;
       this.pCursor = (this.pCursor + 1) % MAX_PARTICLES;
       const a = angCenter !== null ? angCenter + (Math.random() - 0.5) * spread : Math.random() * Math.PI * 2;
@@ -169,6 +174,8 @@ export class ParticlePool {
     this.rlife[idx] = dur;
     this.rmax[idx] = dur;
     this.rcolor[idx] = color;
+    // Whatever goes off lights up what is around it.
+    flares.add(x, y, color, 60 + maxR * 1.5, Math.min(1.5, 0.35 + maxR / 190), dur * 1.15);
   }
 
   spawnSlash(x: number, y: number, color = '#fde047', len = 140, ang?: number): void {

@@ -32,11 +32,18 @@ export interface GameEvents {
   'pair:found': {name:string; color:string; art:string};
   'stunt:done': {name:string; color:string; mood:import('../rendering/vex/Face').Mood; first:boolean; rank?:string; medal?:string; target:boolean; blueprint?:boolean};
   /** The last piece has been found and the lift is up. */
+  'street:done': { caught: number; gold: number };
   'slide:done': void;
   /** The shaft is plugged and the ore line waits. */
+  /** Another picture was chosen in the settings. */
+  'quality:chosen': void;
   'cart:called': void;
+  /** Three chances, and they are gone. Vex lies among the carts at the bottom. */
+  'cart:over': { why: string };
   /** Vex has touched a piece of One. */
   'limb:found': { id: import('../rpg/Mastery').MoveId };
+  'piece:grown': { name: string; what: string; color: string };
+  'ceiling:raised': { from: number; to: number };
   'comms:show': { take?: import('../story/Act').ActLine; who?: import('../rpg/catalog/Story').Speaker; tip?: import('../audio/Lines').Tip; speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };
   'screen:changed': { top: string | null };
   'slimeware:updated': void;

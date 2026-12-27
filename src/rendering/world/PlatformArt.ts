@@ -36,7 +36,7 @@ const LOOKS: Record<PlatformType, Look> = {
   bridge: { art: 'pl_bridge', tall: 34, over: 1, edge: '#8dffd8', plain: ['#0f766e', '#042f2e'] },
 };
 
-const DECKS: readonly WorldPicture[] = ['pl_mine', 'pl_glow', 'pl_frost', 'pl_acid', 'pl_city', 'pl_magma', 'pl_crystal', 'pl_crystal', 'pl_root', 'pl_heart'];
+export const DECK_ART: readonly WorldPicture[] = ['pl_mine', 'pl_glow', 'pl_frost', 'pl_acid', 'pl_city', 'pl_magma', 'pl_crystal', 'pl_crystal', 'pl_root', 'pl_heart'];
 
 const FLOORS: readonly WorldPicture[] = ['pl_arena0', 'pl_arena1', 'pl_arena2', 'pl_arena3', 'pl_arena4', 'pl_arena5'];
 
@@ -198,7 +198,7 @@ export class PlatformArt {
     b.scale(BAKE, BAKE);
     b.translate(PAD, PAD);
     const top = -look.over;
-    const img = worldArt.image(type === 'arena' ? FLOORS[zone] : look.art ?? DECKS[zone] ?? 'pl_mine');
+    const img = worldArt.image(type === 'arena' ? FLOORS[zone] : look.art ?? DECK_ART[zone] ?? 'pl_mine');
     if (img) {
       layStrip(b, img, 0, top, w, look.tall);
     } else {

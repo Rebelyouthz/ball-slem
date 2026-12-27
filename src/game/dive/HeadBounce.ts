@@ -48,6 +48,7 @@ export function throwUp(sim: GameSimulation, speed: number): void {
   const p = sim.player;
   p.hop = false;
   p.cling = 0;
+  p.throws = 0;
   p.vy = -throwSpeed(speed, p.y, roofOf(sim) + p.r + 30, rideNow(sim));
 }
 

@@ -1,4 +1,5 @@
-import { didMove } from '../../rpg/Mastery';
+import { tr } from '../../i18n';
+import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { primeSnap } from './PairEffects';
@@ -34,7 +35,17 @@ const TAU = Math.PI * 2;
 /** Where the line would hold right now. One object, filled again every time. */
 export const aimPoint = { x: 0, y: 0, lamp: undefined as Lantern | undefined, plat: null as Platform | null, found: false };
 
-const ropeReach = (sim: GameSimulation) => LINE_REACH * sim.stats.perks.reach + sim.tank.extraReach;
+/**
+ * The arm grows twice. A short one throws once in every jump, a longer one twice, and the whole one as often as
+ * it likes. In tunnels and rooms the hooks hang where a hook should, so there it always reaches.
+ */
+export const ropeLevel = (sim: GameSimulation): 1 | 2 | 3 => (sim.side || sim.home || can(sim, 'rope3') ? 3 : can(sim, 'rope2') ? 2 : 1);
+const ARM = { 1: { reach: 0.7, seconds: 0.67, throws: 1 }, 2: { reach: 0.85, seconds: 0.84, throws: 2 }, 3: { reach: 1, seconds: 1, throws: Infinity } } as const;
+const ropeReach = (sim: GameSimulation) => (LINE_REACH * sim.stats.perks.reach + sim.tank.extraReach) * ARM[ropeLevel(sim)].reach;
+/** No lines left before the next landing or bounce. */
+export const ropesOut = (sim: GameSimulation): boolean => sim.player.throws >= ARM[ropeLevel(sim)].throws;
+/** So soon after letting go, the next line is one move with the last. */
+const SNAP = 0.45;
 
 /** Looks for the best thing to throw at: lanterns before ledges, and rather ahead than behind. */
 export function findAnchor(sim: GameSimulation): boolean {
@@ -45,6 +56,7 @@ export function findAnchor(sim: GameSimulation): boolean {
   let best = Infinity;
   aimPoint.found = false;
   aimPoint.lamp = undefined;
+  if (ropesOut(sim)) return false;
   const box=sim.side?.scene && catchable(sim,sim.side);
   if(box) {
     aimPoint.x=box.x;aimPoint.y=box.y;aimPoint.plat=null;aimPoint.found=true;
@@ -72,7 +84,7 @@ export function findAnchor(sim: GameSimulation): boolean {
   return aimPoint.found;
 }
 
-const swingFor = (stats: Stats): number => SWING_SECONDS * (stats.perks.mode.rope === 'rm_twin' ? 1.5 : 1);
+const swingFor = (sim: GameSimulation, stats: Stats): number => SWING_SECONDS * ARM[ropeLevel(sim)].seconds * (stats.perks.mode.rope === 'rm_twin' ? 1.5 : 1);
 
 /** Radians around the aim where the hook finds a head, and how fast it pulls. */
 const HOOK = { cone: 0.5, speed: 980, seconds: 0.6 } as const;
@@ -152,7 +164,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
     }
   }
   if (stats.perks.mode.rope === 'rm_hook' && hookOn(sim)) return;
-  if (!findAnchor(sim)) return;
+  if (!findAnchor(sim)) return refuse(sim);
   payTricks(sim);
   // Two lines: from one to the next without losing a step.
   if (stats.perks.mode.rope === 'rm_twin' && p.lineRest > 0 && !p.onGround) {
@@ -160,6 +172,8 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
     p.vy *= 1.16;
     fx.spawnShockwave(p.x, p.y, '#c8f04f', 70, 0.24);
   }
+  if (p.lineRest > 0 && 0.6 - p.lineRest < SNAP && !p.onGround) snap(sim, stats);
+  p.throws++;
   sim.gear.wind=0;
   sim.tricks.flight.yoyo.clear(p.x);
   sim.tricks.flight.bankUntil = -1;
@@ -174,11 +188,11 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   throwLine(p, aimPoint.x, aimPoint.y);
   if(aimPoint.lamp) {
     if(sim.home) greetWorker(sim,aimPoint.lamp);
-    else sim.train.board(sim,aimPoint.lamp);
+    else if(!sim.school) sim.train.board(sim,aimPoint.lamp);
   }
   p.anchorTo = aimPoint.plat;
   p.anchorOff = aimPoint.plat ? aimPoint.x - aimPoint.plat.x : 0;
-  p.grappleTimer = swingFor(stats);
+  p.grappleTimer = swingFor(sim, stats);
   p.swingDir = 0;
   p.swept = 0;
   p.flung = 0;
@@ -188,6 +202,32 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   p.dashTimer = 0;
   if (!sfx.sound('rope-bite', p.x, .55)) sfx.playSquish(1.4, 0.22, p.x);
   input.rumble(0.2, 0.4, 70);
+}
+
+/** From one line straight to the next. The fingers know the way, and a little speed comes along. */
+function snap(sim: GameSimulation, stats: Stats): void {
+  const p = sim.player;
+  tellSchool(sim, 'snap');
+  if (sim.race || sim.isDailyRun || !can(sim, 'rope3')) return;
+  didMove(sim, 'rope3');
+  p.snaps++;
+  if (stats.perks.mode.rope !== 'rm_twin') {
+    p.vx *= 1.08;
+    p.vy *= 1.08;
+  }
+  fx.spawnText(p.x, p.y - 58, p.snaps > 1 ? tr`Nytt tag × ${p.snaps}` : tr`Nytt tag`, '#8df3ff', 16 + Math.min(8, p.snaps * 2));
+  fx.spawnShockwave(p.x, p.y, '#8df3ff', 60 + p.snaps * 14, 0.24);
+  sfx.sound('perfect', p.x, 0.35, 1 + Math.min(0.6, p.snaps * 0.1));
+}
+
+/** The arm is empty, and it is felt at once why nothing happened. */
+function refuse(sim: GameSimulation): void {
+  const p = sim.player;
+  if (!ropesOut(sim) || p.onGround || sim.time < p.sulk) return;
+  p.sulk = sim.time + 1.4;
+  impulseSquish(sim, 0.9, 1.12);
+  sfx.sound('empty', p.x, 0.5);
+  fx.spawnText(p.x, p.y - 54, ropeLevel(sim) > 1 ? tr`Bara två rep i luften` : tr`Bara ett rep i luften`, '#8df3ff', 15);
 }
 
 /** One step on the line, until it is let go. */
@@ -243,7 +283,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
     fx.spawnParticles(p.x - p.vx * 0.03, p.y - p.vy * 0.03, 1, '#b9ffe2', 60, 2.2, 0, false, Math.atan2(-p.vy, -p.vx), 0.3, true);
   }
 
-  const age = swingFor(stats) - p.grappleTimer;
+  const age = swingFor(sim, stats) - p.grappleTimer;
   const jump = p.jumpBuffer > 0;
   const landed = p.onGround && age > 0.3;
   if (!jump && !landed && !pl?.broken && input.isHeld('grapple') && p.grappleTimer > 0 && p.grappleY > roofOf(sim) + 14) return;

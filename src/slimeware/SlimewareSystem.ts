@@ -1,3 +1,4 @@
+import { under } from '../rpg/Ceiling';
 import { bus } from '../core/EventBus';
 import { tr } from '../i18n';
 import {
@@ -109,7 +110,7 @@ export class SlimewareManager {
   }
 
   discoverRandomBlueprint(): ImplantDef | null {
-    const pool = this.blueprintPool();
+    const pool = under(this.blueprintPool());
     if (pool.length === 0) return null;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     this.blueprints.add(pick.id);

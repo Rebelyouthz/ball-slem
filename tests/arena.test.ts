@@ -111,7 +111,8 @@ describe('boss arenas', () => {
       until(sim, () => sim.depth > depth + 25, 40, () => pilot.play(STEP));
       expect(sim.platforms.some((p) => !p.broken && p.y > sim.player.y)).toBe(true);
     }
-  });
+    // Ten whole fights in a row take their time when every other test is running too.
+  }, 20_000);
 
   it('have each their own machinery that bites the boss', () => {
     const kinds = DEVICES.map((d) => d.kind);

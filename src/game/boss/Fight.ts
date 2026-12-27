@@ -119,6 +119,7 @@ export function stunBoss(sim: GameSimulation, seconds: number): void {
   b.vx = b.vy = 0;
   b.beams = 0;
   b.sunk = 0;
+  b.ladle = undefined;
   for (const c of b.clonePositions) c.alive = false;
   if (sim.arena) {
     sim.arena.wind = 0;
@@ -192,6 +193,7 @@ function turnPhase(sim: GameSimulation, a: Arena, b: BossEntity): void {
     a.wind = 0;
     b.beams = 0;
     b.sunk = 0;
+    b.ladle = undefined;
     for (const c of b.clonePositions) c.alive = false;
     rest0(b, 0.8);
   }

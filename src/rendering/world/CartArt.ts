@@ -1,9 +1,10 @@
 import { H, UPRIGHT, W } from '../../core/Constants';
-import { type Cart, DROP, lead, railY, screenX, screenY } from '../../game/cart/Cart';
+import { type Cart, CHANCES, DROP, gripOf, lead, leanOf, PIT, pitX, pitY, railY, screenX, screenY, wreckOf } from '../../game/cart/Cart';
 import { heightAt, LEGS, LOW, needOf, ROOF, type Thing, type ThingKind } from '../../game/cart/Line';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { drawGlow } from '../GlowSprites';
+import type { GelPalette } from '../vex/gel';
 import { drawSign, drawStamp, drawStanding, rrect, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
@@ -20,23 +21,37 @@ export const CART_ART = [
 const FAR = { station: 'station', hill: 'hill', bridge: 'bridge', coaster: 'coaster', drop: 'drop', wheel: 'ice' } as const;
 const CARTS: readonly WorldPicture[] = ['mc_whole', 'mc_dent', 'mc_hole', 'mc_torn', 'mc_half', 'mc_plank'];
 const COIN = 'cur_gold';
+const WIDE = 138;
+/** The upper edge of the side that is towards us, as shares of the width: what is over it is inside the cart, behind Vex. */
+const EDGE: readonly (readonly number[])[] = [
+  [0, 0.078, 1, 0.078],
+  [0, 0.075, 0.2, 0.072, 0.47, 0.1, 0.62, 0.075, 0.66, 0.1, 0.69, 0.068, 1, 0.066],
+  [0, 0.075, 0.17, 0.078, 0.3, 0.075, 0.45, 0.1, 0.55, 0.085, 0.575, 0.16, 0.52, 0.23, 0.51, 0.3, 0.57, 0.36, 0.7, 0.37, 0.73, 0.3, 0.69, 0.22, 0.72, 0.17, 0.675, 0.13, 0.69, 0.068, 1, 0.066],
+  [0, 0.08, 0.2, 0.08, 0.4, 0.1, 0.55, 0.08, 0.55, 0.12, 0.5, 0.16, 0.56, 0.23, 0.5, 0.3, 0.54, 0.37, 0.62, 0.31, 0.66, 0.38, 0.78, 0.4, 0.85, 0.32, 1, 0.3],
+  [0, 0.085, 0.38, 0.085, 0.42, 0.13, 0.46, 0.2, 0.4, 0.28, 0.5, 0.36, 0.56, 0.42, 0.62, 0.47, 0.8, 0.43, 0.87, 0.3, 1, 0.3],
+  [0, 0.27, 1, 0.27],
+];
 
 /** The ride, drawn from the side and from the front. The Vex from the side is the living one. */
 export class CartArt {
   back(ctx: Ctx, c: Cart, t: number): void {
+    if (c.leg.id === 'pit') return this.pit(ctx, t);
     if (c.leg.view === 'front') return this.tunnel(ctx, c, t);
     this.far(ctx, c, t);
-    if (c.leg.id === 'drop' && c.grade < 0) return;
+    if (c.leg.id === 'drop' && c.grade < 0) return this.cart(ctx, c, t, false);
     this.track(ctx, c);
     for (const o of c.leg.things) if (o.s - c.s < W && o.s + o.w - c.s > -lead() - 260) this.thing(ctx, c, o, t);
     if (c.foes) this.company(ctx, c, t);
     if (c.leg.id === 'station') this.station(ctx, c, t);
+    this.cart(ctx, c, t, false);
   }
 
   /** Over Vex: the front side of the cart, and everything that is said about it. */
-  front(ctx: Ctx, c: Cart, t: number): void {
-    if (c.leg.view === 'side') {
-      this.cart(ctx, c, t);
+  front(ctx: Ctx, c: Cart, t: number, gel: GelPalette): void {
+    if (c.leg.id === 'pit') this.wheelie(ctx, c);
+    else if (c.leg.view === 'side') {
+      this.cart(ctx, c, t, true);
+      this.fingers(ctx, c, gel);
       this.shots(ctx, c);
       if (c.leg.speed > 300) this.wind(ctx, c, t);
     }
@@ -363,21 +378,33 @@ export class CartArt {
     if (!c.aboard) drawSign(ctx, tr`Hoppa i vagnen!`, '#7dff9a', screenX(c, 0), y - 128 + sin(t * 4) * 5, 26);
   }
 
-  private cart(ctx: Ctx, c: Cart, t: number): void {
+  /** Twice: all of it behind Vex, and then only the side that is towards us, in front of him. */
+  private cart(ctx: Ctx, c: Cart, t: number, near: boolean): void {
     const { id } = c.leg;
-    if (id === 'wheel') return this.wheel(ctx, c, t);
+    if (id === 'wheel') return near ? this.wheel(ctx, c, t) : undefined;
     const falls = id === 'drop' && c.grade < 0;
+    if (c.lost && c.left <= 0) return near ? this.scrap(ctx, c) : undefined;
     const x = falls ? lead() : screenX(c, c.s);
     const y = falls ? railY() - 90 + sin(c.t * 2.2) * 14 : screenY(c, c.alt);
-    const slope = id === 'drop' || c.air ? 0 : Math.atan2(heightAt(c.leg, c.s - 34) - heightAt(c.leg, c.s + 34), 68);
+    const k = wreckOf(c);
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(falls ? c.tilt : c.lost ? c.lost * 5 : slope + (c.air ? max(-0.24, min(0.24, c.vy / 3600)) : sin(t * 23) * 0.006 * (c.v / 400)));
+    ctx.rotate(falls ? c.tilt : c.lost ? c.lost * 5 : leanOf(c) + sin(t * 23) * 0.006 * (c.v / 400));
     if (falls) ctx.translate(0, 40);
-    drawGlow(ctx, '#ffc46a', 62, -46, 130, 0.5);
-    const hot = c.v > 470 && c.leg.id === 'coaster' && c.parts < 1;
-    drawStanding(ctx, hot ? 'mc_hot' : CARTS[min(5, c.parts)], 138, 0, 7);
+    if (near) {
+      const img = worldArt.image(CARTS[k]);
+      const high = img ? (img.naturalHeight / img.naturalWidth) * WIDE : 96;
+      const line = EDGE[k];
+      ctx.beginPath();
+      for (let i = 0; i < line.length; i += 2) ctx.lineTo((line[i] - 0.5) * WIDE, 7 - high + line[i + 1] * WIDE);
+      ctx.lineTo(WIDE, 40);
+      ctx.lineTo(-WIDE, 40);
+      ctx.clip();
+    } else drawGlow(ctx, '#ffc46a', 62, -46, 130, 0.5);
+    const hot = c.v > 470 && id === 'coaster' && k < 1;
+    drawStanding(ctx, hot ? 'mc_hot' : CARTS[k], WIDE, 0, 7);
     ctx.restore();
+    if (!near) return;
     if (falls) {
       const off = Math.atan2(sin(c.tilt), cos(c.tilt));
       drawSign(ctx, abs(off) < 0.22 ? tr`Håll den där!` : off > 0 ? tr`Vrid den åt vänster` : tr`Vrid den åt höger`, abs(off) < 0.22 ? '#ffd76a' : '#eafff4', W / 2, UPRIGHT ? H * 0.16 : 120, 28);
@@ -387,6 +414,153 @@ export class CartArt {
       ctx.fillStyle = '#7dff9a';
       ctx.fillRect(W / 2 - 110, (UPRIGHT ? H * 0.16 : 120) + 18, 220 * left, 7);
     }
+  }
+
+  /** Three fingers over the edge, so it is clear who is holding on to whom. */
+  private fingers(ctx: Ctx, c: Cart, gel: GelPalette): void {
+    const grip = gripOf(c);
+    if (!grip || grip.up) return;
+    const a = leanOf(c);
+    ctx.save();
+    ctx.translate(lead() - 6 * cos(a), screenY(c, c.alt));
+    ctx.rotate(a);
+    for (const [pass, color] of [[1.5, gel.outline], [0, gel.mid]] as const) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = -1; i <= 1; i++) {
+        const x = -27 + i * 5.2;
+        ctx.moveTo(x + 3, -76);
+        ctx.ellipse(x, -76, 2.7 + pass, 5.4 + pass, i * -0.12, 0, PI * 2);
+      }
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = -1; i <= 1; i++) ctx.fillRect(-28 + i * 5.2, -79.4, 1.5, 2.6);
+    ctx.restore();
+  }
+
+  /** The last crash: planks, wheels and a lantern, each on its own way. */
+  private scrap(ctx: Ctx, c: Cart): void {
+    const x = screenX(c, c.s);
+    const y = screenY(c, c.alt) - 40;
+    const k = c.lost;
+    const bits: readonly (readonly [WorldPicture, number, number, number, number])[] = [
+      ['mc_half', 120, -150, -420, -5], ['mc_plank', 104, 190, -560, 7], ['mc_wheel', 60, 330, -330, 15], ['mc_wheel', 50, -260, -640, -12],
+    ];
+    for (const [id, size, vx, vy, spin] of bits) {
+      ctx.save();
+      ctx.translate(x + vx * k, y + vy * k + 1150 * k * k);
+      ctx.rotate(spin * k);
+      drawStamp(ctx, id, size, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------- The bottom
+
+  /** A hole with a little light from far up, and everybody who has ever used the cart. */
+  private pit(ctx: Ctx, t: number): void {
+    const x = pitX();
+    const y = pitY();
+    ctx.fillStyle = '#04080a';
+    ctx.fillRect(-80, -80, W + 160, H + 160);
+    const img = worldArt.image('zone-cart-drop');
+    if (img) {
+      const z = max((W * 1.3) / img.naturalWidth, (H * 1.1) / img.naturalHeight);
+      ctx.globalAlpha = 0.5;
+      const w = img.naturalWidth * z;
+      // The picture always reaches from wall to wall, wherever the heap is.
+      ctx.drawImage(img, max(W + 80 - w, min(-80, x - w * 0.5)), y - img.naturalHeight * z * 0.86, w, img.naturalHeight * z);
+      ctx.globalAlpha = 1;
+    }
+    const dark = ctx.createLinearGradient(0, 0, 0, H);
+    dark.addColorStop(0, 'rgba(3,7,9,0.35)');
+    dark.addColorStop(min(0.9, y / H), 'rgba(3,7,9,0.72)');
+    dark.addColorStop(1, 'rgba(2,5,6,0.97)');
+    ctx.fillStyle = dark;
+    ctx.fillRect(-80, -80, W + 160, H + 160);
+    // One ray, right where it hurts.
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const ray = ctx.createLinearGradient(0, -80, 0, y + 20);
+    ray.addColorStop(0, 'rgba(150,235,205,0.34)');
+    ray.addColorStop(1, 'rgba(120,220,180,0.05)');
+    ctx.fillStyle = ray;
+    ctx.beginPath();
+    ctx.moveTo(x - 44, -80);
+    ctx.lineTo(x + 40, -80);
+    ctx.lineTo(x + 176, y + 14);
+    ctx.lineTo(x - 176, y + 14);
+    ctx.fill();
+    ctx.restore();
+    // The heap. Nobody has ever tidied it.
+    const heap: readonly (readonly [WorldPicture, number, number, number, number])[] = [
+      ['mc_dent', 172, -196, 20, -0.5], ['mc_torn', 164, 190, 16, 0.62], ['mf_bones', 150, -112, 14, -0.12], ['mf_bones', 136, 118, 16, 0.2], ['mc_half', 150, 262, 30, 2.7], ['mc_plank', 138, -278, 30, 0.34], ['mc_wheel', 58, -58, 14, 0.4], ['mc_wheel', 50, 62, 16, 1.9],
+    ];
+    ctx.fillStyle = '#0a0f10';
+    ctx.beginPath();
+    ctx.moveTo(-80, H + 80);
+    ctx.lineTo(-80, y + 26);
+    for (let i = 0; i <= 24; i++) {
+      const px = -80 + (i / 24) * (W + 160);
+      ctx.lineTo(px, y + 15 - max(0, 1 - abs(px - x) / 330) * 13 + sin(i * 2.7) * 4);
+    }
+    ctx.lineTo(W + 80, H + 80);
+    ctx.fill();
+    for (const [id, size, dx, dy, a] of heap) {
+      ctx.save();
+      ctx.translate(x + dx, y + dy - size * 0.2);
+      ctx.rotate(a);
+      drawStamp(ctx, id, size, 0, 0);
+      ctx.restore();
+    }
+    drawGlow(ctx, '#9affd0', x, y - 6, 190, 0.28);
+    // The board has been here longer than the light.
+    const bx = x - (UPRIGHT ? 0 : 8);
+    const by = y - (UPRIGHT ? 232 : 196);
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(0.035);
+    ctx.fillStyle = '#0c0805';
+    ctx.fillRect(-7, 28, 14, 120);
+    ctx.fillStyle = '#4f3724';
+    ctx.fillRect(-4, 28, 8, 120);
+    ctx.fillStyle = '#0c0805';
+    rrect(ctx, -146, -34, 292, 74, 7);
+    ctx.fill();
+    ctx.fillStyle = '#6b4a30';
+    rrect(ctx, -141, -29, 282, 64, 5);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(12,8,5,0.4)';
+    ctx.fillRect(-141, 4, 282, 2);
+    drawSign(ctx, tr`Vagnkyrkogården`, '#ffd9a0', 0, -5, 24);
+    drawSign(ctx, tr`Parkering på egen risk.`, '#f1e2c6', 0, 26, 17);
+    ctx.restore();
+    for (let i = 0; i < 22; i++) {
+      const k = (t * (0.02 + (i % 5) * 0.006) + i * 0.37) % 1;
+      ctx.fillStyle = `rgba(200,255,228,${0.4 * sin(k * PI)})`;
+      ctx.beginPath();
+      ctx.arc(x + sin(i * 9.1 + t * 0.3) * (40 + k * 120), k * y, 1 + (i % 3) * 0.6, 0, PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /** The last wheel. It has been rolling since the rail, and it knows exactly where to go. */
+  private wheelie(ctx: Ctx, c: Cart): void {
+    const from = PIT.wheel - 0.42;
+    if (c.t < from) return;
+    const img = worldArt.image('mc_wheel');
+    if (!img) return;
+    const k = c.t - PIT.wheel;
+    const x = pitX() + (k < 0 ? k * 60 : 14 + k * 150);
+    const floor = pitY() - 22;
+    const high = pitY() - 50;
+    const y = k < 0 ? high - (k / 0.42) ** 2 * (high + 90) : min(floor, high - 330 * k + 900 * k * k);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(c.t * 6 + max(0, k) * 5);
+    ctx.drawImage(img, 0, 0, img.naturalWidth * 0.42, img.naturalHeight, -24, -24, 48, 48);
+    ctx.restore();
   }
 
   /** It rolls on and on. Nobody has told it. */
@@ -413,7 +587,7 @@ export class CartArt {
     drawSign(ctx, tr`Du är framme`, '#eafff4', W / 2, H * 0.2, 44);
     drawStamp(ctx, COIN, 34, W / 2 - 92, H * 0.2 + 46);
     drawSign(ctx, `${c.coins}`, '#ffd76a', W / 2 - 54, H * 0.2 + 55, 28);
-    drawStamp(ctx, CARTS[min(5, c.parts)], 58, W / 2 + 26, H * 0.2 + 46);
+    drawStamp(ctx, CARTS[wreckOf(c)], 58, W / 2 + 26, H * 0.2 + 46);
     drawSign(ctx, c.crashes ? tr`${c.crashes} smällar` : tr`Inte en repa`, c.crashes ? '#ff9a8a' : '#7dff9a', W / 2 + 116, H * 0.2 + 55, 22);
     ctx.globalAlpha = 1;
   }
@@ -720,12 +894,34 @@ export class CartArt {
   }
 
   private score(ctx: Ctx, c: Cart): void {
-    if (c.leg.id === 'station' || c.leg.id === 'wheel') return;
+    if (c.leg.id === 'station' || c.leg.id === 'wheel' || c.leg.id === 'pit') return;
     const y = 46;
-    const x = W - (UPRIGHT ? 158 : 250);
-    drawStamp(ctx, COIN, 30, x, y);
-    drawSign(ctx, `${c.coins}`, '#ffd76a', x + 34, y + 8, 24);
-    drawStamp(ctx, CARTS[min(5, c.parts)], 52, x + 88, y);
+    const x = W - (UPRIGHT ? 172 : 264);
+    drawStamp(ctx, COIN, 28, x, y);
+    drawSign(ctx, `${c.coins}`, '#ffd76a', x + 32, y + 8, 22);
+    // Three carts are three chances. The one that was just lost falls off the row, a mended one jumps back on.
+    for (let i = 0; i < CHANCES; i++) {
+      const px = x + 68 + i * 34;
+      const here = i < c.left;
+      const news = c.told > 0 && (i === c.left || (c.mended && i === c.left - 1)) ? c.told / 1.6 : 0;
+      ctx.save();
+      ctx.translate(px, y + (here ? -abs(sin(news * PI)) * 14 : 0));
+      if (here) {
+        if (c.left === 1) drawGlow(ctx, '#ff5a4a', 0, 0, 26, 0.45 + 0.35 * sin(c.t * 9));
+        drawStamp(ctx, i === c.left - 1 && c.left < CHANCES ? CARTS[wreckOf(c)] : 'mc_whole', 33 + news * 8, 0, 0);
+      } else {
+        ctx.globalAlpha = 0.26;
+        drawStamp(ctx, 'mc_plank', 30, 0, 3);
+        if (news > 0.02) {
+          const k = 1 - news;
+          ctx.globalAlpha = news;
+          ctx.translate(k * 26, k * k * 150);
+          ctx.rotate(k * 3);
+          drawStamp(ctx, 'mc_half', 38, 0, 0);
+        }
+      }
+      ctx.restore();
+    }
     // How far it is, one lamp for every stretch.
     const n = LEGS.length - 2;
     const from = W / 2 - (n - 1) * 17;

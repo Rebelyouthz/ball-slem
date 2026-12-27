@@ -1,6 +1,8 @@
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R, SHAFT_W } from '../../core/Constants';
 import type { SeededRNG } from '../../core/SeededRNG';
+import { can, didMove } from '../../rpg/Mastery';
+import { hear, heard } from '../Moments';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
@@ -34,6 +36,10 @@ export interface Vault {
   clock: number;
   /** Seconds the door has been open. */
   opened: number;
+  /** No tune here: bars that only a puddle gets under. They go up from the inside. */
+  bars?: boolean;
+  /** Vex has been close enough to see what they are. */
+  met?: boolean;
   /** Time to try that is left before the saws stop waiting. */
   calm: number;
 }
@@ -54,6 +60,10 @@ const PAUSE = 1.1;
 const HALF = 30;
 export const STONE_H = 54;
 
+/** Every other chamber from here on has bars. Seen before one can get in, so there is something to come back for. */
+const BARS = 620;
+const GAP = 27;
+
 export function buildVault(sim: GameSimulation, rng: SeededRNG, top: number, depth: number, diff: DifficultyId): number {
   const side = rng.chance(0.5) ? -1 : 1;
   const w = Math.min(560, SHAFT_W - 96);
@@ -66,10 +76,17 @@ export function buildVault(sim: GameSimulation, rng: SeededRNG, top: number, dep
   const roof = makePlatform(rng, side < 0 ? SHAFT_L + 6 : SHAFT_R - 6 - room - 14, y - 118, room + 14, 'normal', depth, diff);
   roof.hasLaserGate = false;
   sim.platforms.push(floor, roof);
-  const door: Divider = { x: wall - side * room, y: y - 96, h: 96, half: 12, kind: 'door' };
+  const bars = !sim.race && !sim.isDailyRun && depth > BARS && Math.floor(depth) % 2 === 1;
+  const door: Divider = bars
+    ? { x: wall - side * room, y: y - 118, h: 118 - GAP, half: 13, kind: 'door', low: true }
+    : { x: wall - side * room, y: y - 96, h: 96, half: 12, kind: 'door' };
   sim.rooms.dividers.push(door);
   sim.worldProps.push({ type: 'chest_gold', x: wall - side * 58, y: y - 22, plat: floor, broken: false, fuse: 0, lit: false, free: true });
 
+  if (bars) {
+    sim.rooms.vaults.push({ floor, roof, door, side, stones: [], tune: [], got: 0, state: 'closed', clock: 0, opened: 0, calm: 9, bars });
+    return y + 118;
+  }
   const from = side < 0 ? door.x + 70 : x + 46;
   const to = side < 0 ? x + w - 46 : door.x - 70;
   const stones: Stone[] = [0, 1, 2].map((i) => ({ x: from + ((to - from) * i) / 2, y, glow: 0, wrong: 0 }));
@@ -103,6 +120,7 @@ export function updateVault(sim: GameSimulation, v: Vault, dt: number): void {
     v.opened += dt;
     return;
   }
+  if (v.bars) return atBars(sim, v);
   const near = Math.abs(p.y - y) < 230 && y < 1500;
   if (v.got === 0 && near) {
     const before = shown(v);
@@ -147,6 +165,28 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
   fx.spawnParticles(s.x, s.y - STONE_H, 10, STONE_COLORS[i], 210, 3.6, 260, false, -Math.PI / 2, 2, true);
   if (v.got < v.tune.length) return;
 
+  open(sim, v);
+}
+
+/** Under them, or not. Once Vex stands up in there they have lost. */
+function atBars(sim: GameSimulation, v: Vault): void {
+  const p = sim.player;
+  if (p.groundPlat !== v.floor || !p.onGround) return;
+  const gap = (p.x - v.door.x) * v.side;
+  if (!v.met && gap > -90) {
+    v.met = true;
+    if (!heard('bars')) {
+      hear('bars');
+      sim.script.say('k9-08');
+    }
+    if (!can(sim, 'puddle')) fx.spawnText(v.door.x - v.side * 60, v.floor.y - 140, tr`Inte än`, '#8fb0a8', 18);
+  }
+  if (gap < v.door.half + p.r + 2 || p.puddle > 0) return;
+  didMove(sim, 'puddle');
+  open(sim, v);
+}
+
+function open(sim: GameSimulation, v: Vault): void {
   v.state = 'open';
   sim.rooms.dividers = sim.rooms.dividers.filter((d) => d !== v.door);
   saveStore.data.totalSecretsCracked = (saveStore.data.totalSecretsCracked || 0) + 1;
