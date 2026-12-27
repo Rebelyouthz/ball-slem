@@ -426,6 +426,19 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
   plop -= dt;
   slime.update(dt, world);
   bin.update(dt, sim.platforms);
+  if (!sim.burst) for (let i = 0; i < slime.capacity; i++) {
+    // Somebody else's insides on him: he is made of the same kind of thing, so they stay for a while.
+    if (!slime.ink[i] || slime.life[i] <= 0.1) continue;
+    const dx = slime.x[i] - p.x, dy = slime.y[i] - p.y;
+    if (dx * dx + dy * dy > p.r * p.r * 0.8) continue;
+    softSlime.wounds.stain(dx / p.r, dy / p.r, 0.1 + slime.r[i] * 0.035, slime.ink[i]);
+    softSlime.jelly.shove(slime.vx[i] * 0.05, slime.vy[i] * 0.05);
+    slime.life[i] = 1e-6;
+    if (slime.r[i] > 2.4) {
+      sfx.sound('splat-small', p.x, 0.3, 1.1, 0.1);
+      if (random() < 0.12) sfx.say('vex-eww', p.x, 0.5, 3.5);
+    }
+  }
   backSplats.update(dt);
   const tearAt = slime.pull(dt, p.x + p.slipX, p.y + p.slipY, softSlime.jelly);
   if (tearAt !== undefined && !sim.burst) sfx.playTear(tearAt);
@@ -503,6 +516,7 @@ const drip = (rx: number, down: number, r: number, drift: number, ink: number): 
 
 export function resetSlime(): void {
   bin.clear();
+  softSlime.wounds.clear();
   loose = 1;
   slime.clear();
   backSplats.clear();

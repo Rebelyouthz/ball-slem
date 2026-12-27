@@ -263,8 +263,21 @@ export class JellyBody {
       }
       if (d.onGround) {
         const past = Math.max(d.ledgeL - px, px - d.ledgeR);
-        // Beyond the edge nothing holds the gel up, so it runs down the side.
-        if (past > 0) py += Math.min(13, past * 1.1) * (0.35 + below);
+        // Beyond the edge nothing holds the gel up. It bends over the corner like something left in the sun: the
+        // belly hugs the side of the rock, the shoulder follows, and a heavy lip swells at the lowest point.
+        if (past > 0) {
+          const side = px > d.ledgeR ? 1 : -1;
+          const k = Math.min(1, past / (r * 1.15));
+          const heavy = 1 + 0.13 * Math.sin(t * 2.1) + 0.07 * Math.sin(t * 3.7 + 1);
+          const round = Math.pow(below, 0.42);
+          py += k * (0.4 + 0.6 * k) * r * (0.15 + 0.68 * round) * heavy;
+          px -= side * past * (0.2 + 0.1 * below);
+          // The lowest part fills out instead of ending in a point.
+          if (below > 0) py -= below * below * below * k * r * 0.1;
+          // A dent where the corner is.
+          const corner = Math.max(0, 1 - Math.abs(past - 3) / 7) * below;
+          py -= corner * 2.4;
+        }
         else if (py > d.r - 0.8) py = d.r - 0.8;
       }
       tx[i] = px;

@@ -136,6 +136,19 @@ export class GooField {
     ctx.quadraticCurveTo(r - (r - br) * 0.55, f.y - 3.5, r + 1, f.y + 3);
     ctx.closePath();
     ctx.fill();
+    // What hangs outside runs over the corner and down the side, thinner the further it gets.
+    for (const side of [-1, 1]) {
+      const edge = side > 0 ? f.right : f.left;
+      const over = side > 0 ? f.x + wide - edge : edge - (f.x - wide);
+      if (over < 4 || over > wide * 2.1) continue;
+      const k = min(1, over / f.r);
+      const down = f.r * (0.35 + 0.75 * k);
+      ctx.beginPath();
+      limb(ctx, edge - side * 7, f.y - 1.5, 4.5, edge + side * 1.5, f.y + 2.5, 4.6, 4.2);
+      limb(ctx, edge + side * 1.5, f.y + 1, 4.8, edge + side * 0.5, f.y + down, 2.6 + k * 1.4, 2.5);
+      limb(ctx, edge + side * 4, f.y + 1, 3.4, edge + side * 5, f.y + down * 0.62, 2.4, 1.8);
+      ctx.fill();
+    }
     if (f.angle) ctx.restore();
   }
 

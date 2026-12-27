@@ -111,6 +111,8 @@ export class VexFace {
   private speed = new Float32Array(KEYS.length);
   private gazeX = 0;
   private gazeY = 0;
+  /** How bloodshot the eyes are, 0..1. */
+  sore = 0;
   private blink = 0;
   private blinkIn = 2;
   private time = 0;
@@ -248,6 +250,25 @@ export class VexFace {
     ctx.beginPath();
     ctx.ellipse(x, EYE_Y - ry * 0.95, rx * 1.1, ry * 0.62, 0, 0, TAU);
     ctx.fill();
+
+    if (this.sore > 0.06) {
+      // Red from the corners in, and veins that beat.
+      const beat = 0.8 + 0.2 * Math.sin(this.time * 7);
+      ctx.fillStyle = `rgba(255, 92, 100, ${0.34 * this.sore * beat})`;
+      ctx.fillRect(x - rx, EYE_Y - ry, rx * 2, ry * 2);
+      ctx.strokeStyle = `rgba(206, 22, 44, ${Math.min(1, this.sore * 1.2)})`;
+      ctx.lineWidth = 0.55 + this.sore * 0.35;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + side * 0.4;
+        const long = 0.42 + 0.2 * ((i * 7) % 3) * this.sore;
+        const ex = Math.cos(a);
+        const ey = Math.sin(a);
+        ctx.moveTo(x + ex * rx, EYE_Y + ey * ry);
+        ctx.quadraticCurveTo(x + Math.cos(a + 0.3) * rx * 0.75, EYE_Y + Math.sin(a + 0.3) * ry * 0.75, x + ex * rx * (1 - long), EYE_Y + ey * ry * (1 - long));
+      }
+      ctx.stroke();
+    }
 
     const cross = clamp(v[K.cross], 0, 1);
     const gx = x + clamp(lookX * 0.52, -2.5, 2.5) * (1 - cross) - side * 2.5 * cross;
