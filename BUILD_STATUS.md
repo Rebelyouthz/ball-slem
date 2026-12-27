@@ -590,3 +590,7 @@ Integrated the masterplan branch through 2bcfb8d, including the school, ore line
 ## Platform materials
 
 Landing edges catch the colour of the mine. Acid and lava spill over the lip, polished metal and ice catch a split reflection, and a raised launch mark flexes with the spring. All are part of the existing cached sprite. The cache keeps 72 entries at most, refreshes a missing picture when it arrives and no longer discards other platforms when unrelated pictures finish loading. The moving track now restores the previous paint colour. A 20-platform browser fixture used the same 25 image draws before and after.
+
+## The ore line
+
+One tunnel image sets the vanishing point. In portrait the sleepers and rails now extend below the cart to the bottom of the screen. The cart lamp catches the rails, wheels roll with distance and the track follows each gap to its edge. Timber is cached and the same sampled line supplies the steel and its highlights. Checked nine scenes, including ice, gaps and an airborne cart. Physics and controls are unchanged.
