@@ -18,7 +18,7 @@ Du är en klick slem i en syltburk. Du faller ner i en gruva, dör, vaknar och k
 | [6. Kistor och belöningar](06-kistor-och-beloningar.md) | Sjutton kistor, stämpelklockan, säsongskortet | vad får jag? |
 | [7. Döden, minerna, ljuset och ljudet](07-dod-miner-grafik-ljud.md) | Allt som får det att kännas | hur ser det ut när det gör ont? |
 | [8. Siffrorna](08-siffror.md) | Styrka, pengar, tid. Räknas fram ur spelets kod | håller det ihop? |
-| [9. Byggordningen](09-byggordning.md) | 61 paket i ordning, och hur långt vi har kommit | när får jag det? |
+| [9. Byggordningen](09-byggordning.md) | 62 paket i ordning, och hur långt vi har kommit | när får jag det? |
 | [10. Listorna](10-listorna.md) | Varje nytt kort, prov, recept, kontrakt och medalj | ja, men exakt *vad*? |
 
 Har du ont om tid: läs den här sidan och handlingen.

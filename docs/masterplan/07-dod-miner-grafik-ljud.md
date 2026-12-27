@@ -56,6 +56,8 @@ I dag finns sex sidor. Det blir 88, en för varje sätt, med din egen bild, ditt
 
 ### Blod, fast slem
 
+**Vex är levande slem, aldrig en färdig animation.** Han ritas av spelets egen fysik i varje ögonblick, och känslan i fart, hopp och landning rörs inte. Målade bilder används till fiender, rum, kistor och kort. Allt nytt slem läggs ovanpå det som redan känns rätt.
+
 - **Gelén är blodet.** Den är tunn och ljus i ytan och mörk och tjock längst in. Den sprutar, rinner, drar trådar och ligger kvar på väggen resten av dyket, i din egen färg.
 - **Ögonen säger hur illa det är.** De blir rödare ju mindre hälsa du har. Under en fjärdedel spricker ett blodkärl. Under tio poppar ett öga ut och hänger i sin tråd, och du sköter resten av dyket med det dinglande.
 - **Hålen syns.** Ett skott går igenom, det lyser rött i kanten, och sen flyter hålet ihop. Den arm du tappar växer ut igen, lite för kort först.

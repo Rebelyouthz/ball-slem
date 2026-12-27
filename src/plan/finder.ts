@@ -60,7 +60,7 @@ export class Finder {
       const blocks = part.querySelectorAll<HTMLElement>('h1, h2, h3, h4, .body p:not(.also), .sec p, .points li, .steps li, .list li, .bits li, tbody tr, .film li, .moves li li, .facts > div, blockquote, .week li, pre');
       for (const el of blocks) {
         if (el.closest('.notes, .ask__pick, .drops, .grow') || el.parentElement!.closest('tr, blockquote, .steps li, .list li')) continue;
-        const text = (el.tagName === 'TR' ? [...el.children].map((c) => c.textContent).join('. ') : el.innerText || el.textContent!).replace(/\s+/g, ' ').trim();
+        const text = (el.tagName === 'TR' ? [...el.children].map((c) => c.textContent!.trim()).filter(Boolean).join(' · ') : el.innerText || el.textContent!).replace(/\s+/g, ' ').trim();
         if (text.length < 2) continue;
         const head = el.closest('.sec')?.querySelector('h2, h3');
         this.lines.push({ el, text, folded: fold(text), place: [part.dataset.short, head && head !== el ? head.textContent!.trim() : ''].filter(Boolean).join(' · '), head: /^H\d/.test(el.tagName) });
@@ -77,7 +77,7 @@ export class Finder {
     this.hits = found.sort((a, b) => rank.get(a)! - rank.get(b)!).slice(0, MOST);
     this.count.textContent = !words.length ? '' : !found.length ? 'Inget hittat. Prova ett annat ord.' : found.length > MOST ? `${found.length} träffar. De ${MOST} bästa visas.` : `${found.length} ${found.length === 1 ? 'träff' : 'träffar'}`;
     this.list.innerHTML = this.hits
-      .map((l, i) => `<li><a href="#" data-hit="${i}" data-nav>${l.head ? `<b>${this.mark(l, words, 90)}</b>` : this.mark(l, words, 150)}<br><small>${safe(l.place)}</small></a></li>`)
+      .map((l, i) => `<li><a href="#" data-hit="${i}" data-nav><${l.head ? 'b' : 'span'}>${this.mark(l, words, l.head ? 90 : 150)}</${l.head ? 'b' : 'span'}><small>${safe(l.place)}</small></a></li>`)
       .join('');
     this.list.scrollTop = 0;
   }
