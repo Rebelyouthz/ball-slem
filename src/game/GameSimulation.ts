@@ -49,7 +49,7 @@ import { Arena, updateArena } from './boss/Arena';
 import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
 import { can, knows } from '../rpg/Mastery';
 import { dropCart, updatePlug } from './cart/Plug';
-import { type Cart, updateCart } from './cart/Cart';
+import { type Cart, gripOf, updateCart } from './cart/Cart';
 import { type Limb, touched, updateLimbs } from './dive/Limbs';
 import { Script } from './Script';
 import { goHome, type Home, leaveHome, updateHome } from './home/Home';
@@ -844,6 +844,9 @@ export class GameSimulation {
     s.firing = p.weaponRecoil > 0.05 || p.fireCdTimer > 0;
     s.sick = p.onGround && !!p.groundPlat && (p.groundPlat.type === 'poison' || (p.groundPlat.patch?.kind === 'poison' && onPatch(p.groundPlat, p.x))) && s.species !== 'myco';
     s.wet = p.wet;
+    // His own lines come out of his own mouth, also in the middle of a jump.
+    s.speech = this.script.who === 'vex' ? sfx.lips() : null;
+    s.holds = this.cart ? gripOf(this.cart) : undefined;
     s.ringing = p.ring > 0;
     s.cold = p.onGround && p.groundPlat?.type === 'ice';
     s.nucleusX = p.nucleusX;

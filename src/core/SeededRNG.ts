@@ -74,3 +74,14 @@ export class SeededRNG {
     return entries[entries.length - 1].item;
   }
 }
+
+/** The top cards of a shuffled deck: every order is as likely as any other, and the deck itself is left alone. */
+export function deal<T>(deck: readonly T[], count: number, dice: () => number): T[] {
+  const cards = [...deck];
+  const n = Math.min(count, cards.length);
+  for (let i = 0; i < n; i++) {
+    const j = i + Math.floor(dice() * (cards.length - i));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards.slice(0, n);
+}

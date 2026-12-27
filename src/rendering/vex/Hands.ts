@@ -40,9 +40,11 @@ export interface HandInput {
   /** 1 reaching up before the ground, 2 down for it. */
   reaching?: number;
   farewell?: number;
+  /** Something to hold on to, or both arms in the air. */
+  holds?: { x: number; y: number; up: boolean };
 }
 
-export type Gesture = 'wave' | 'rest' | 'run' | 'rope' | 'ceiling' | 'plant' | 'wall' | 'tuck' | 'spread' | 'flail' | 'steady' | 'trail' | 'up' | 'out' | 'act' | 'raise' | 'catch';
+export type Gesture = 'wave' | 'rest' | 'run' | 'rope' | 'ceiling' | 'plant' | 'wall' | 'tuck' | 'spread' | 'flail' | 'steady' | 'trail' | 'up' | 'out' | 'act' | 'raise' | 'catch' | 'hold';
 
 /**
  * The free hand. The other one carries the weapon and goes where the aim goes; this one shows what
@@ -153,6 +155,14 @@ export class FreeHand {
         soft = 76;
         break;
       }
+      case 'hold':
+        tx = s.holds!.x;
+        ty = s.holds!.y;
+        point = s.holds!.up ? -Math.PI / 2 - 0.25 : Math.PI / 2;
+        grip = s.holds!.up ? 0 : 0.55;
+        stiff = 2200;
+        soft = 72;
+        break;
       case 'act': {
         const st = STANCES[s.stance!];
         const k = s.stanceT ?? 0;
@@ -256,6 +266,7 @@ export class FreeHand {
 
   private choose(s: HandInput): Gesture {
     if (s.ceiling !== undefined) return 'ceiling';
+    if (s.holds) return 'hold';
     if (s.grappleActive) return 'rope';
     if (s.stance && s.onGround && !s.trick) return 'act';
     if (s.reaching && !s.onGround) return s.reaching === 1 ? 'raise' : 'catch';

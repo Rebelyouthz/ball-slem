@@ -52,7 +52,8 @@ import { fx } from '../core/ParticlePool';
 import { enterSchool, leaveSchool } from '../game/school/School';
 import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
 import { STAGES } from '../rendering/living/story';
-import { enterCart } from '../game/cart/Cart';
+import { enterCart, rideOn } from '../game/cart/Cart';
+import { DerailScreen } from './screens/DerailScreen';
 import { dropCart, plugged } from '../game/cart/Plug';
 import { awardGold } from '../game/dive/Rewards';
 import { CART_ART } from '../rendering/world/CartArt';
@@ -125,6 +126,7 @@ export class UIController implements UiHost {
   private radioSet: RadioScreen;
   private pipeRoom: PipesScreen;
   private roof: CeilingScreen;
+  private wreck: DerailScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
   private deed: DeedButton;
@@ -159,6 +161,7 @@ export class UIController implements UiHost {
     this.radioSet = new RadioScreen(this, 'radio-screen');
     this.pipeRoom = new PipesScreen(this, 'pipes-screen');
     this.roof = new CeilingScreen(this);
+    this.wreck = new DerailScreen(this);
     this.schoolHud = new SchoolHud(sim);
     this.settings = new SettingsScreen(this, () => this.closeSettings());
     this.levelUp = new LevelUpScreen(this);
@@ -273,6 +276,7 @@ export class UIController implements UiHost {
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('limb:found', ({ id }) => this.remember(id));
     bus.on('cart:called', () => this.rideCart());
+    bus.on('cart:over', () => this.enqueueRunScreen({ kind: 'derailed' }));
     bus.on('ceiling:raised', ({ from, to }) => this.enqueueRunScreen({ kind: 'ceiling', from, to }));
     bus.on('piece:grown', ({ name, what, color }) => this.toasts.push({ title: name, body: what, art: 'btn_rope', color, seconds: 5, rank: 4 }));
     bus.on('street:done', ({ caught, gold }) => {
@@ -586,6 +590,31 @@ export class UIController implements UiHost {
         else this.hud.sync();
       });
     }, true);
+  }
+
+  /** Three chances are gone. A new cart, or no more carts today. */
+  private derailed(): void {
+    const { sim } = this;
+    const c = sim.cart;
+    if (!c) return;
+    const again = !!this.fromArchive;
+    this.wreck.prepare({
+      cart: c, again,
+      retry: () => {
+        rideOn(sim, c);
+        this.closeRunScreen();
+      },
+      leave: () => {
+        this.close();
+        c.back(false);
+        if (again) return;
+        // The shaft is still full of drilling machine, so the dive ends here.
+        sim.abandonRun();
+        this.toasts.push({ title: tr`Dyket avslutades`, body: tr`Guld och skärvor är sparade.`, art: 'tab_base' });
+        this.openHome();
+      },
+    });
+    this.open(this.wreck);
   }
 
   private replaying = false;
@@ -1072,6 +1101,7 @@ export class UIController implements UiHost {
         this.roof.prepare(next.from, next.to, () => this.closeRunScreen());
         this.open(this.roof);
       }
+      else if (next.kind === 'derailed') this.derailed();
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {

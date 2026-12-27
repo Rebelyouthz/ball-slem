@@ -10,8 +10,9 @@ import { STORY_PICTURES, type StoryPicture } from '../../rendering/living/story'
 import { saveStore } from '../../rpg/SaveStore';
 import type { BuildingId } from '../../rpg/Settlement';
 import { LivingRoom } from '../LivingRoom';
-import { toneOf } from '../Mood';
-import { TalkingFace } from '../TalkingFace';
+import { moodOf } from '../../story/ActMoods';
+import { scripted, toneOf, vexScripted } from '../Mood';
+import { TalkingFace, warmFaces } from '../TalkingFace';
 import type { UiHost } from '../Screen';
 import { DialogScreen } from './DialogScreen';
 
@@ -86,6 +87,7 @@ export class TalkScreen extends DialogScreen {
     this.auto = !!plan.continuous && !plan.answers;
     this.at = 0;
     this.shown = this.read = 0;
+    warmFaces(plan.lines.map((l) => l[0]));
   }
 
   private setStage(): void {
@@ -154,8 +156,9 @@ export class TalkScreen extends DialogScreen {
           }
         </footer>
       </div>`;
-    this.el.prepend(this.face.canvas);
-    this.face.set(line[0], toneOf(line[1]));
+    this.el.prepend(this.face.el);
+    const mood = moodOf(this.voice?.name);
+    this.face.set(line[0], scripted(mood) ?? toneOf(line[1]), line[1], this.voice?.marks ?? null, line[0] === 'vex' ? vexScripted(mood) : null);
     this.face.update(0, false);
     this.setStage();
     this.said = this.el.querySelector('[data-ref="said"]');
@@ -195,7 +198,8 @@ export class TalkScreen extends DialogScreen {
   }
 
   update(dt: number): void {
-    this.face.update(dt, (this.voice && sfx.lineProgress(this.voice.name) !== null) || this.shown < this.text.length);
+    const heard = this.voice ? sfx.lineProgress(this.voice.name) : null;
+    this.face.update(dt, heard !== null || this.shown < this.text.length, heard ?? (this.voice ? null : this.shown / Math.max(1, this.text.length)));
     if (this.plan?.scene) {
       if (typeof this.plan.scene === 'string') this.life?.draw(dt);
       else this.room.step(dt);

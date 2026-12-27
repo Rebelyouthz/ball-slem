@@ -85,6 +85,10 @@ export interface SlimeRenderState {
   sick: boolean;
   /** Under water. */
   wet?: boolean;
+  /** What the mouth does while Vex says something. */
+  speech?: { open: number; wide: number } | null;
+  /** Something to hold on to, around the middle of the body. */
+  holds?: { x: number; y: number; up: boolean };
   /** On ice. */
   cold?: boolean;
   /** Shooting all around: the aim belongs to the shots. */
@@ -423,6 +427,7 @@ export class SoftBodySlimeRenderer {
     }
     this.wounds.update(dt, this === softSlime ? s.hp / Math.max(1, rpg.maxHp) : 1);
     face.sore = this.wounds.sore;
+    face.speech = s.speech ?? null;
     face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : s.wallSlap ? 1.8 : 1);
   }
 

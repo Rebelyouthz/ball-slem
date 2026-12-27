@@ -8,7 +8,11 @@ import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { ControllerProfileOverride, input } from '../../input/InputManager';
 import { chooseHomeIcon, homeIcon, type HomeIcon } from '../../platform/HomeIcon';
+import { nameOf, type Quality, quality } from '../../platform/Quality';
 import { applySettings, fullscreen } from '../../platform/Settings';
+import { bus } from '../../core/EventBus';
+import { DEFAULT_LIGHT } from '../../rendering/light/Looks';
+import { QUALITY_NAMES } from '../Meter';
 import { saveStore } from '../../rpg/SaveStore';
 import { artUrl } from '../../assets/artFiles';
 import { art } from '../Art';
@@ -40,6 +44,13 @@ const LIGHTS: readonly { v: number; label: string }[] = [
   { v: 1, label: tr`Mjukt` },
   { v: 2, label: tr`Gruvljus` },
   { v: 3, label: tr`Kolmörkt` },
+];
+const QUALITIES: readonly { v: Quality; label: string }[] = [
+  { v: 'auto', label: tr`Automatiskt` },
+  { v: 'low', label: QUALITY_NAMES.low },
+  { v: 'mid', label: QUALITY_NAMES.mid },
+  { v: 'high', label: QUALITY_NAMES.high },
+  { v: 'max', label: QUALITY_NAMES.max },
 ];
 const SHAKE: readonly { v: number; label: string }[] = [
   { v: 1, label: 'Full' },
@@ -86,6 +97,8 @@ export class SettingsScreen extends Screen {
   private school?: StuntSchool;
 
   private fromArchive=false;
+  /** The button that wipes everything has been pressed once. */
+  private sure = false;
 
   get practising() { return !!this.practice?.falling || !!this.school?.active; }
 
@@ -96,6 +109,7 @@ export class SettingsScreen extends Screen {
   }
 
   leave(): void {
+    this.sure = false;
     this.school?.leave();
     this.school=undefined;
     this.editor?.leave();
@@ -160,8 +174,10 @@ export class SettingsScreen extends Screen {
             ${heading(art('set_screen'), tr`Bild`, '', 2)}
             ${fullscreen.available ? toggle('fullscreen', tr`Helskärm`, fullscreen.on) : ''}
             ${toggle('flash', tr`Blixtar`, s.flashEnabled, tr`Stäng av om du är känslig för blinkande ljus`)}
-            ${choice('light', tr`Ljus`, LIGHTS, s.light ?? 0, tr`Nya ljuset har lampor som gungar och skuggor som rör sig. Går att byta mitt i ett dyk.`)}
+            ${choice('quality', tr`Grafik`, QUALITIES, s.quality ?? 'auto', (s.quality ?? 'auto') === 'auto' ? tr`Spelet känner av din maskin. Just nu: ${QUALITY_NAMES[nameOf(quality.index)]}.` : tr`Högre är skarpare med fler skuggor. Välj lägre om det hackar.`)}
+            ${choice('light', tr`Ljus`, LIGHTS, s.light ?? DEFAULT_LIGHT, tr`Nya ljuset har lampor som gungar och skuggor som rör sig. Går att byta mitt i ett dyk.`)}
             ${choice('shake', tr`Skärmskakning`, SHAKE, s.shakeScale)}
+            ${toggle('fps', tr`Visa bilder per sekund`, !!s.showFps)}
             ${pictures('front', tr`Framsida`, FRONTS, s.cover ?? '', tr`Tavlan som möter dig när spelet startar.`, `<button type="button" class="btn" data-act="show" data-nav="show">${tr`Visa`}</button>`)}
             ${pictures('icon', tr`Ikon på hemskärmen`, ICONS, homeIcon(), tr`Välj bild, ta bort den gamla ikonen från hemskärmen och lägg till spelet igen.`)}
           </section>
@@ -170,7 +186,8 @@ export class SettingsScreen extends Screen {
             ${this.diving ? `<div class="set-row"><div><b>${LANGUAGE}</b><span>${tr`Går att byta när dyket är slut`}</span></div></div>` : choice('language', LANGUAGE, LANGS, lang)}
             ${toggle('tutorial', tr`Tips under spelet`, s.tutorialEnabled !== false)}
             <div class="set-row"><div><b>${tr`Visa alla tips igen`}</b><span>${tr`Börjar om guiden från början`}</span></div><button type="button" class="btn" data-act="reset" data-nav="reset"><span>${tr`Visa igen`}</span></button></div>
-            ${saveStore.hasOld ? `<div class="set-row"><div><b>${tr`Byt sparfil`}</b><span>${tr`Den från före historien ligger kvar. Du kan byta fram och tillbaka.`}</span></div><button type="button" class="btn" data-act="swap" data-nav="swap"><span>${tr`Byt`}</span></button></div>` : ''}
+            ${saveStore.hasOld ? `<div class="set-row"><div><b>${tr`Byt sparfil`}</b><span>${tr`Den du lade undan ligger kvar. Du kan byta fram och tillbaka.`}</span></div><button type="button" class="btn" data-act="swap" data-nav="swap"><span>${tr`Byt`}</span></button></div>` : ''}
+            ${this.diving ? '' : `<div class="set-row"><div><b>${tr`Börja om från början`}</b><span>${this.sure ? tr`Allt nollställs: guld, hus, rörelser och historien. Den gamla sparfilen läggs undan så att du kan byta tillbaka.` : tr`Som första gången, med film och allt.`}</span></div><button type="button" class="btn${this.sure ? ' btn--sure' : ''}" data-act="wipe" data-nav="wipe"><span>${this.sure ? tr`Ja, börja om` : tr`Börja om`}</span></button></div>`}
           </section>
         </div>
         <section class="plate">
@@ -182,9 +199,10 @@ export class SettingsScreen extends Screen {
           ${toggle('flick',tr`Hoppa med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
           ${choice('deadzone',tr`Dödzon för handkontroll`,[10,17,24].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
           ${toggle('rivals',tr`Rivaler i Djupjakten`,s.showRivals!==false,tr`Visa nästa spelares djup under tävlingen. Ditt rekord syns när rivalerna är avstängda.`)}
-          ${toggle('haptics', 'Vibration', s.hapticsEnabled)}
+          ${'vibrate' in navigator || pad ? toggle('haptics', 'Vibration', s.hapticsEnabled) : ''}
           <ul class="controls">${CONTROLS.map(([k, label]) => `<li>${key(k)}<span>${label}</span></li>`).join('')}</ul>
         </section>
+        <p class="settings__build">${tr`Bygge ${__BUILD__}`}</p>
       </main>
       ${hints(['nav', tr`Välj`], ['confirm', tr`Ändra`], ['back', tr`Tillbaka`])}`;
   }
@@ -280,6 +298,26 @@ export class SettingsScreen extends Screen {
       case 'light':
         s.light = Number(arg);
         break;
+      case 'quality':
+        s.quality = arg as Quality;
+        bus.emit('quality:chosen', undefined);
+        break;
+      case 'fps':
+        s.showFps = !s.showFps;
+        break;
+      case 'wipe':
+        if (!this.sure) {
+          this.sure = true;
+          sfx.playUiMove();
+          this.repaint();
+          return;
+        }
+        saveStore.startOver(true);
+        achievements.clearSuspendedRun();
+        // Every corner of the game starts from nothing, and the surest way there is to start it again.
+        sessionStorage.setItem('abyssal_no_ident', '1');
+        location.reload();
+        return;
       case 'shake':
         s.shakeScale = Number(arg);
         break;

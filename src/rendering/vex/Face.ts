@@ -118,6 +118,12 @@ export class VexFace {
   private time = 0;
   private puffAge = 1;
 
+  /** Set while Vex says something: the mouth follows the voice, and the rest of the face keeps the mood. */
+  speech: { open: number; wide: number } | null = null;
+  private said = 0;
+  private saidOpen = 0;
+  private saidWide = 1;
+
   /** `gazeX`/`gazeY` are -1..1. A stiffer `snap` makes the change more sudden. */
   update(dt: number, next: Mood, gazeX: number, gazeY: number, snap = 1): void {
     this.puffAge = next === 'puffed' ? (this.current === next ? this.puffAge + dt : 0) : 1;
@@ -130,6 +136,10 @@ export class VexFace {
       this.speed[i] += ((to[i] - this.at[i]) * k - this.speed[i] * c) * dt;
       this.at[i] += this.speed[i] * dt;
     }
+    const sp = this.speech;
+    this.said += ((sp ? 1 : 0) - this.said) * (1 - Math.exp(-dt * 13));
+    this.saidOpen += ((sp?.open ?? 0) - this.saidOpen) * (1 - Math.exp(-dt * ((sp?.open ?? 0) > this.saidOpen ? 38 : 21)));
+    this.saidWide += ((sp?.wide ?? 1) - this.saidWide) * (1 - Math.exp(-dt * 16));
     // Eyes jump to a new point and rest there, they do not slide.
     const quick = 1 - Math.exp(-dt * 26);
     this.gazeX += (clamp(gazeX, -1, 1) - this.gazeX) * quick;
@@ -400,10 +410,12 @@ export class VexFace {
 
   private mouth(ctx: CanvasRenderingContext2D, facing: number): void {
     const v = this.at;
-    const w = 5 * clamp(v[K.width], 0.25, 1.6);
-    const smile = clamp(v[K.smile], -1, 1);
-    const open = clamp(v[K.open], 0, 1.4);
-    const round = clamp(v[K.round], 0, 1);
+    const said = this.said;
+    const mix = (a: number, b: number): number => a + (b - a) * said;
+    const w = 5 * mix(clamp(v[K.width], 0.25, 1.6), clamp(0.55 * v[K.width] + 0.5, 0.7, 1.3) * this.saidWide);
+    const smile = clamp(v[K.smile], -1, 1) * (1 - 0.3 * said);
+    const open = clamp(mix(v[K.open], this.saidOpen * 1.02), 0, 1.4);
+    const round = clamp(mix(v[K.round], (1.02 - this.saidWide) * 3.2 * Math.min(1, this.saidOpen * 2)), 0, 1);
     const skew = v[K.skew] * facing * 1.7;
     const y = 6.4;
     ctx.strokeStyle = INK;
@@ -427,7 +439,7 @@ export class VexFace {
       ctx.lineWidth = 2;
     }
 
-    if (v[K.wave] > 0.4 && open < 0.3) {
+    if (v[K.wave] > 0.4 && open < 0.3 && said < 0.4) {
       ctx.beginPath();
       for (let i = 0; i <= 12; i++) {
         const t = i / 12;
@@ -460,7 +472,7 @@ export class VexFace {
     ctx.fill();
     ctx.save();
     ctx.clip();
-    const tongue = clamp(v[K.tongue], 0, 1);
+    const tongue = Math.max(clamp(v[K.tongue], 0, 1), said * 0.75);
     if (tongue > 0.05) {
       ctx.fillStyle = '#fb7185';
       ctx.beginPath();
@@ -469,7 +481,8 @@ export class VexFace {
       ctx.ellipse(0, floor + 0.8, w * 0.56, 2.6 * tongue + open * 0.9, 0, 0, TAU);
       ctx.fill();
     }
-    const teeth = clamp(v[K.teeth], 0, 1);
+    // Clenched teeth and words do not go together.
+    const teeth = Math.min(clamp(v[K.teeth], 0, 1), 1 - said * 0.5);
     if (teeth > 0.8) {
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(-w - 1, y - 6, w * 2 + 2, 18);

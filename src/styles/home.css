@@ -249,11 +249,18 @@
   z-index: 1;
   width: 15rem;
   height: 18.5rem;
-  object-fit: cover;
-  object-position: 50% 20%;
   border-radius: 0.8rem;
   background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--accent) 45%, #14212a), #0a1116);
   box-shadow: inset 0 0 0 3px var(--accent), 0 0 0 3px var(--accent), 0 0 0 7px #0a1015, 0 1.4rem 3rem rgb(0 0 0 / 0.65);
+}
+/* The head may be taller than its frame, the shoulders may not. */
+.talk__face > canvas {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  width: calc(100% - 6px);
+  height: calc(118% - 6px);
+  clip-path: inset(0 round 0 0 0.62rem 0.62rem);
 }
 .talk__box {
   display: grid;
@@ -1199,12 +1206,6 @@ canvas.house__site {
 }
 .popup--talk.has-stage .talk__box {
   background: linear-gradient(180deg, color-mix(in oklab, color-mix(in oklab, var(--accent) 12%, #131e26) 88%, transparent), rgb(8 14 18 / 0.93));
-}
-canvas.talk__face {
-  object-fit: cover;
-}
-.popup--talk[data-side='right'] canvas.talk__face {
-  object-position: 50% 50%;
 }
 
 .popup--talk.has-stage::backdrop {

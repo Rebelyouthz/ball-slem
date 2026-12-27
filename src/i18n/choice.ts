@@ -1,4 +1,4 @@
-/** Which language the player picked. Kept apart from the texts, because it is asked before the game is loaded. */
+/** Which language the game is in. Kept apart from the texts, because it is settled before the game is loaded. */
 
 export type Lang = 'en' | 'sv';
 
@@ -13,6 +13,15 @@ export function chosenLang(): Lang | null {
   } catch {
     return null;
   }
+}
+
+/** For whoever has not chosen: the first language of the phone that the game can speak. Everybody else gets English. */
+export function guessLang(wanted: readonly string[] = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]): Lang {
+  for (const l of wanted) {
+    const base = l.toLowerCase().split('-')[0];
+    if (isLang(base)) return base;
+  }
+  return 'en';
 }
 
 export function chooseLang(lang: Lang): void {

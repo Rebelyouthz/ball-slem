@@ -102,6 +102,7 @@ html:not(.is-touch) .detour__table {
   bottom: auto;
   width: clamp(5rem, 17vmin, 9rem);
   height: auto;
+  aspect-ratio: 1;
   border: 2px solid #2fd985;
   border-radius: 0.6rem;
   background: linear-gradient(#0f3d2c, #06201a);
@@ -306,4 +307,98 @@ html:not(.is-touch) .detour__table {
   .ceiling.is-open .ceiling__words {
     transition: opacity 0.2s;
   }
+}
+
+/* The end of the line: the heap keeps its half of the screen, the words get the other. */
+.derail-screen {
+  display: grid;
+  place-items: center;
+  padding: max(0.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: none;
+}
+.derail {
+  display: grid;
+  gap: 0.6rem;
+  width: min(25rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 1.1rem 1.2rem 1rem;
+  text-align: center;
+  transform-origin: 50% 0;
+}
+@media (orientation: landscape) {
+  .derail-screen {
+    justify-items: end;
+  }
+  .derail {
+    width: min(25rem, 47vw);
+  }
+}
+@media (orientation: portrait) {
+  .derail-screen {
+    align-items: end;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .derail {
+    animation: derail-in 0.62s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+  @keyframes derail-in {
+    from {
+      opacity: 0;
+      rotate: -7deg;
+      translate: 0 -3rem;
+    }
+  }
+}
+.derail h2 {
+  margin: 0;
+  font: 900 clamp(1.9rem, 6vmin + 0.6rem, 2.9rem) / 0.95 var(--font-display);
+  color: #ffd76a;
+}
+.derail__cause {
+  margin: 0;
+  font: 700 1.05rem/1.2 var(--font-body);
+  color: #ff9aa6;
+}
+.derail__facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.derail__facts li {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0.2rem 0.45rem;
+  border-radius: 0.6rem;
+  background: rgb(3 12 14 / 0.55);
+}
+.derail__facts img {
+  width: 2.1rem;
+  height: 2.1rem;
+  object-fit: contain;
+}
+.derail__facts b {
+  font: 800 1.3rem/1 var(--font-display);
+}
+.derail__facts span {
+  font: 600 0.85rem/1.1 var(--font-body);
+  color: #a9c4c0;
+}
+.derail__tip {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.6rem;
+  background: rgb(61 242 160 / 0.12);
+  color: #c9ffe4;
+  font: 600 1rem/1.3 var(--font-body);
+}
+.derail footer {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 0.6rem;
 }

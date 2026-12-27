@@ -35,7 +35,11 @@ export interface GameEvents {
   'street:done': { caught: number; gold: number };
   'slide:done': void;
   /** The shaft is plugged and the ore line waits. */
+  /** Another picture was chosen in the settings. */
+  'quality:chosen': void;
   'cart:called': void;
+  /** Three chances, and they are gone. Vex lies among the carts at the bottom. */
+  'cart:over': { why: string };
   /** Vex has touched a piece of One. */
   'limb:found': { id: import('../rpg/Mastery').MoveId };
   'piece:grown': { name: string; what: string; color: string };

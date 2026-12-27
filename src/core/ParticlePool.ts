@@ -27,6 +27,9 @@ const TEXTS_AT_ONCE = 5;
 const TEXT_EXIT = 0.2;
 
 export class ParticlePool {
+  /** Share of everything asked for that is really made. Slow machines get fewer pieces, never none. */
+  density = 1;
+
   // Particles SoA
   public pCount = 0;
   public px = new Float32Array(MAX_PARTICLES);
@@ -107,7 +110,8 @@ export class ParticlePool {
     glow = false
   ): void {
     const flags = (stick ? 1 : 0) | (MATTE.has(color) ? 2 : 0) | (glow ? 4 : 0);
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(1, Math.round(count * this.density));
+    for (let i = 0; i < n; i++) {
       const idx = this.pCursor;
       this.pCursor = (this.pCursor + 1) % MAX_PARTICLES;
       const a = angCenter !== null ? angCenter + (Math.random() - 0.5) * spread : Math.random() * Math.PI * 2;

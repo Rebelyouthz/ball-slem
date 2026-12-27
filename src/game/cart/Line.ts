@@ -24,7 +24,7 @@ export interface Bump {
 }
 
 export interface Leg {
-  id: 'station' | 'hill' | 'danger' | 'bridge' | 'coaster' | 'drop' | 'ice' | 'wheel';
+  id: 'station' | 'hill' | 'danger' | 'bridge' | 'coaster' | 'drop' | 'ice' | 'wheel' | 'pit';
   view: 'side' | 'front';
   /** px a second on the flat. */
   speed: number;

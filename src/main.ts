@@ -26,7 +26,7 @@ import './styles/language.css';
 import './styles/upright.css';
 import { chooseLang } from './i18n/choice';
 
-// English on a fresh install. An explicit link can also select a language for an existing profile.
+// The language of the phone on a fresh install. An explicit link can also select a language for an existing profile.
 const params=new URLSearchParams(location.search);
 const requested=params.get('lang');
 if (requested==='en'||requested==='sv') {

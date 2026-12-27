@@ -16,13 +16,15 @@ export type RunScreen =
   | { kind: 'talk'; id: string }
   /** Finer things than ever can be found from now on. */
   | { kind: 'ceiling'; from: number; to: number }
+  /** The cart is gone, and so is the rail. */
+  | { kind: 'derailed' }
   | { kind: 'reward'; payload: RewardShowcasePayload }
   | { kind: 'levelup'; level: number }
   | { kind: 'outpost' }
   | { kind: 'end'; result: 'gameover' | 'victory' };
 
 /** Lower runs first: what somebody has to say, loot, level-ups, the outpost, and the end-of-run report last. */
-const PRIORITY: Record<RunScreen['kind'], number> = { talk: 0, ceiling: 1, reward: 2, levelup: 3, outpost: 4, end: 5 };
+const PRIORITY: Record<RunScreen['kind'], number> = { talk: 0, ceiling: 1, derailed: 1, reward: 2, levelup: 3, outpost: 4, end: 5 };
 
 export class RunScreenQueue {
   private items: RunScreen[] = [];

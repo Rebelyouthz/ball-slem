@@ -437,3 +437,29 @@
   .school .drop-console .choice:first-child{grid-template-columns:minmax(44px,.8fr) 1.08fr .92fr 1fr 1.3fr}
   .school .drop-console .choice:first-child button:nth-child(n){grid-column:auto;min-width:0;padding-inline:0;font-size:.93rem}
 }
+
+.meter {
+  position: fixed;
+  z-index: 200;
+  top: env(safe-area-inset-top);
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.15rem 0.6rem;
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: rgb(3 10 12 / 0.72);
+  color: #8dffc8;
+  font: 700 0.8rem/1.3 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.settings__build {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font: 600 0.9rem/1.3 var(--font-body);
+  text-align: center;
+}
+.btn--sure {
+  background: linear-gradient(#ff7a7a, #d22c3c);
+  color: #fff;
+}

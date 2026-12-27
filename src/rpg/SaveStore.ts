@@ -126,6 +126,9 @@ export interface PersistentSaveData {
     soundOn: boolean;
     /** Which of the lights in rendering/light/Looks.ts. */
     light?: number;
+    /** How fine the picture is. Nothing means that the game finds out. */
+    quality?: import('../platform/Quality').Quality;
+    showFps?: boolean;
     /** 0 to 1. */
     musicVolume: number;
     effectsVolume: number;
@@ -288,8 +291,8 @@ export class SaveManager {
     slimeware.loadPersistentState(this.data);
   }
 
-  /** Everything from the beginning, with settings kept. The old save is put aside, see `bringBack`. */
-  startOver(): void {
+  /** Everything from the beginning, with settings kept. The old save is put aside, see `bringBack`. `all` forgets the tips too. */
+  startOver(all = false): void {
     this.save();
     try {
       localStorage.setItem(OLD_KEY, localStorage.getItem(SAVE_KEY) ?? '');
@@ -297,7 +300,7 @@ export class SaveManager {
       return;
     }
     const { settings, tutorialsSeen } = this.data;
-    this.data = { ...newSave(), settings, tutorialsSeen };
+    this.data = { ...newSave(), settings, tutorialsSeen: all ? [] : tutorialsSeen };
     slimeware.loadPersistentState(this.data);
     this.save();
   }
@@ -313,10 +316,21 @@ export class SaveManager {
   /** Changes places between the save that was put aside and this one, so nothing is ever lost. */
   bringBack(): void {
     this.save();
-    const old = localStorage.getItem(OLD_KEY);
-    if (!old) return;
-    localStorage.setItem(OLD_KEY, localStorage.getItem(SAVE_KEY) ?? '');
-    localStorage.setItem(SAVE_KEY, old);
+    try {
+      const old = localStorage.getItem(OLD_KEY);
+      if (!old) return;
+      const now = localStorage.getItem(SAVE_KEY) ?? '';
+      localStorage.setItem(OLD_KEY, now);
+      try {
+        localStorage.setItem(SAVE_KEY, old);
+      } catch {
+        // Half a change is worse than none: the disk is full, so everything goes back to where it was.
+        localStorage.setItem(OLD_KEY, old);
+        return;
+      }
+    } catch {
+      return;
+    }
     this.data = newSave();
     this.load();
   }

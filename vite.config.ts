@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
 // @ts-expect-error A plain script, shared with the tools that write the plan.
 import { planPage } from './tools/plan/page.mjs';
@@ -15,7 +16,19 @@ const fetchGameEarly: Plugin = {
   },
 };
 
+/** Which commit this is, and from which day. It stands at the bottom of the settings, so nobody has to guess what is live. */
+const stamp = (): string => {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    const run = (c: string): string => execSync(c, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    return `${run('git rev-parse --short HEAD')}${run('git status --porcelain -- src index.html') ? '+' : ''} · ${day}`;
+  } catch {
+    return day;
+  }
+};
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(stamp()) },
   plugins: [fetchGameEarly, planPage()],
   base: './',
   server: {

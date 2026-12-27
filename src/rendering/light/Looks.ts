@@ -1,6 +1,6 @@
 import { saveStore } from '../../rpg/SaveStore';
 
-/** How the light behaves. The first one is how it has always been. */
+/** How the light behaves. The first one is how it was in the beginning. */
 export interface Look {
   /** What is left of the light that comes from nowhere. */
   dark: number;
@@ -22,7 +22,9 @@ export const LOOKS: readonly (Look | null)[] = [
   { dark: 0.27, shade: 0.95, gain: 1.9, air: 0.1, own: 1.75, ownPower: 1.15, bloom: 0.92 },
 ];
 
-export const lookNow = (): Look | null => LOOKS[saveStore.data.settings.light ?? 0] ?? null;
+/** The mine as it is meant to be. */
+export const DEFAULT_LIGHT = 2;
+export const lookNow = (): Look | null => LOOKS[saveStore.data.settings.light ?? DEFAULT_LIGHT] ?? null;
 
 const set = { ...LOOKS[1]! };
 /** At home and in the school people live with the light on, and the ore line has lamps of its own. */

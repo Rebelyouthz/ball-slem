@@ -1,3 +1,4 @@
+import { Ear, type Lips } from '../ui/face/Lips';
 import type { TouchKey } from '../input/TouchLayout';
 import type { Tip, VoiceLine } from './Lines';
 import { lang } from '../i18n';
@@ -97,6 +98,7 @@ export class AudioEngine {
   private request = 0;
   private readonly loading = new Map<string,Promise<AudioBuffer|undefined>>();
   private backing?: GainNode;
+  private ear?: Ear;
 
   get canSpeak() {
     return !this.muted && this.narration && this.voiceVolume>.01;
@@ -106,6 +108,11 @@ export class AudioEngine {
     const active=this.speech;
     if(!this.ctx || active?.name!==name || !active.source.buffer)return null;
     return Math.min(1,(this.ctx.currentTime-active.started)/active.source.buffer.duration);
+  }
+
+  /** What the mouth of whoever speaks looks like right now, heard from the voice itself. Null when nobody does. */
+  lips(): Lips | null {
+    return this.speech && this.ear ? this.ear.hear() : null;
   }
 
   setNarration(on:boolean) {
@@ -195,6 +202,7 @@ export class AudioEngine {
     const fade=ctx.createGain();
     fade.gain.value=1.38;
     source.connect(fade).connect(this.voiceBus);
+    this.listen(fade);
     this.speech={source,fade,name,started:ctx.currentTime};
     this.backing?.gain.setTargetAtTime(.32,ctx.currentTime,.028);
     source.onended=()=>{
@@ -205,6 +213,12 @@ export class AudioEngine {
     };
     source.start();
     return true;
+  }
+
+  private listen(voice: AudioNode): void {
+    this.ear ??= new Ear(this.ctx!.createAnalyser());
+    this.ear.reset();
+    voice.connect(this.ear.node);
   }
 
   /** Somebody else decides what is played: the director stays away while a film is on. */
@@ -228,6 +242,7 @@ export class AudioEngine {
     const fade = ctx.createGain();
     fade.gain.value = how.far ? 1 : 1.38;
     source.connect(fade).connect(voiceBus);
+    this.listen(fade);
     if (how.far || how.near) {
       const back = ctx.createDelay(1), less = ctx.createGain(), dull = ctx.createBiquadFilter();
       back.delayTime.value = how.far ? 0.34 : 0.11;

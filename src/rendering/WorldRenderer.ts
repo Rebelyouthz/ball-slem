@@ -1,3 +1,4 @@
+import { quality } from '../platform/Quality';
 import { drawMuzzle } from './light/MuzzleFlame';
 import { lookNow, placed } from './light/Looks';
 import { LAMP_COLORS } from './light/MineLamps';
@@ -38,7 +39,8 @@ import { gelOf } from './vex/gel';
 import { vexGel } from '../rpg/Looks';
 import { TIER_COLORS } from './vex/shared';
 import { VexTrail } from './vex/Trail';
-import { Backdrop, blurredZone, ZONE_PICTURES } from './world/Backdrop';
+import { followArt } from './world/ArtPlan';
+import { Backdrop, blurredZone } from './world/Backdrop';
 import { ArenaArt } from './world/ArenaArt';
 import { BossArt } from './world/BossArt';
 import { CartArt } from './world/CartArt';
@@ -101,8 +103,9 @@ export class WorldRenderer {
   private school = new SchoolArt();
 
   private resolution = 1;
-  private ceiling: number = RESOLUTIONS[RESOLUTIONS.length - 1];
-  private slow = 0;
+  private ceiling = 0;
+  private looked = 0;
+  private rested = true;
   private surround = document.getElementById('backfill');
   private surroundZone = -1;
   private hurtEdge: HTMLCanvasElement | null = null;
@@ -110,12 +113,11 @@ export class WorldRenderer {
   private bridgeRevision = -1;
 
   constructor(private sim: GameSimulation, private display: HTMLCanvasElement) {
-    worldArt.load(ZONE_PICTURES);
     this.tunnel.guest = this.home.person.bind(this.home);
     const gl = typeof WebGL2RenderingContext !== 'undefined';
     if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas, this.goo.canvas, this.rig.map.data)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
-    this.fit();
+    this.tune();
   }
 
   // ---------------------------------------------------------------- Resolution
@@ -156,25 +158,36 @@ export class WorldRenderer {
     }
   }
 
-  /** Steps down after about a second of frames under 50 a second. Never back up in the same visit. */
-  private watchSpeed(frame: number): void {
-    this.slow = Math.max(0, this.slow + (frame > 1 / 50 ? Math.min(frame, 0.1) : -frame * 1.5));
-    if (this.slow < 1.1) return;
-    this.slow = 0;
-    if (this.resolution > 1) {
-      this.ceiling = RESOLUTIONS[RESOLUTIONS.indexOf(this.resolution as 1) - 1] ?? 1;
+  /** Hands what the machine manages to whatever costs something. */
+  tune(): void {
+    const q = quality.now;
+    this.rig.plain = !q.shadows;
+    this.postFx.bloom = q.bloom;
+    fx.density = q.bits;
+    if (this.ceiling !== q.res) {
+      this.ceiling = q.res;
       this.fit();
-    } else if (this.postFx.look && !this.rig.plain) this.rig.plain = true;
-    else this.postFx.bloom = 0;
+    }
   }
 
   // ---------------------------------------------------------------- Frame
 
-  render(alpha: number, frame: number): void {
+  /** `busy` is how much of the last frame was work, in seconds. */
+  render(alpha: number, frame: number, busy = 0): void {
     const { ctx, sim } = this;
     const p = sim.player;
     const playing = sim.mode === 'playing';
-    if (playing) this.watchSpeed(frame);
+    if (playing && !sim.home) {
+      this.rested = false;
+      if (quality.frame(frame, busy)) this.tune();
+    } else if (!this.rested) {
+      this.rested = true;
+      if (quality.rest()) this.tune();
+    }
+    if ((this.looked -= frame) < 0) {
+      this.looked = 0.5;
+      followArt(sim);
+    }
     const look = this.postFx.enabled ? lookNow() : null;
     this.postFx.look = look && placed(look, sim);
     if (look) this.postFx.dusk(ZONES[sim.zoneIdx].accent, sim.home || sim.school || sim.side || sim.cart ? 0 : 0.5);
@@ -335,7 +348,7 @@ export class WorldRenderer {
     if (side && !side.street && (!side.slide || side.slide.chase)) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
     if (school) this.school.front(ctx, school, t, wx, wy);
-    if (cart) this.cart.front(ctx, cart, t);
+    if (cart) this.cart.front(ctx, cart, t, this.gel);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
 

@@ -115,7 +115,7 @@ export abstract class DetourScreen extends Screen {
   /** Puts the living things back after the markup has been written. */
   protected settle(): void {
     this.el.prepend(this.canvas);
-    this.el.append(this.face.canvas);
+    this.el.append(this.face.el);
     this.showGoal();
     this.speak();
   }

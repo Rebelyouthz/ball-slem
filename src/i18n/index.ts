@@ -1,4 +1,4 @@
-import { chosenLang, type Lang } from './choice';
+import { chosenLang, guessLang, type Lang } from './choice';
 import { EN } from './en';
 
 /**
@@ -6,7 +6,7 @@ import { EN } from './en';
  * other language: tr`${n} m kvar` looks up "{0} m kvar". The language is settled once, before any other part of
  * the game is loaded, so a list of names at the top of a file is right from the start. A change reloads the page.
  */
-export const lang: Lang = chosenLang() ?? 'en';
+export const lang: Lang = chosenLang() ?? guessLang();
 
 type Piece = string | number;
 /** A text is only looked up the first time its line of code runs. After that it costs a glance. */
