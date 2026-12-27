@@ -1,4 +1,5 @@
-import { DOWN_FS, LENS_FS, LOGO_FS, LOGO_VS, ROOM_FS, SCREEN_VS, SLIME_FS, SPECK_FS, SPECK_VS, UP_FS } from './shaders';
+import type { Pose } from './Act';
+import { DOWN_FS, LENS_FS, LOGO_FS, LOGO_VS, ROOM_FS, SCREEN_VS, SLIME_FS, SPECK_FS, SPECK_VS, SPRITE_FS, SPRITE_VS, UP_FS } from './shaders';
 
 /** Everything the picture depends on at one moment. Lengths are CSS pixels, y is down. */
 export interface Look {
@@ -28,12 +29,26 @@ export interface Look {
   /** x, y, age, strength for every ring on the wet floor. */
   rings: Float32Array;
   /** Where the slime begins and ends, or null before it comes. */
-  slime: { front: number; back: number; covered: boolean } | null;
+  slime: { front: number; back: number; surge: number; covered: boolean } | null;
+  /** Corners of the logo, of Vex and of his mirror image: x, y and depth for each. */
+  at: Float32Array;
+  vex: Float32Array;
+  wet: Float32Array;
+  act: Pose;
+  /** How far the green has come from where it was hit. */
+  goo: number;
+  /** Cosines of how far it has turned and tipped, for the mirror image in the floor. */
+  spin: number;
+  fold: number;
+  /** x, y, size and tail of what sticks to the glass. */
+  blobs: Float32Array;
 }
 
 /** x, y, size, angle | red, green, blue, strength | kind, stretch */
 export const SPECK = 10;
-export const SPECKS = 420;
+export const SPECKS = 560;
+/** Room around the game's name in its texture, so that the slime can swell around it. */
+export const MARGIN = 0.12;
 
 /** The drips in the painting: middle, half width, where they start and where they end, in shares of the logo. */
 export const DRIPS: readonly (readonly [number, number, number, number])[] = [
@@ -58,6 +73,13 @@ export class Stage {
   private up: Program;
   private lens: Program;
   private slime: Program;
+  private sprite: Program;
+  private vex: WebGLTexture;
+  private word: WebGLTexture | null = null;
+  /** The same, soft and swollen, for the shape it has under the slime. */
+  private puff: WebGLTexture | null = null;
+  /** Where the game's name is to stand, in CSS pixels, and how far it has come out: the shape, and then the paint. */
+  name = { x: 0, y: 0, w: 0, h: 0, up: 0, on: 0 };
   private empty: WebGLVertexArrayObject;
   private speckVao: WebGLVertexArrayObject;
   private speckBuffer: WebGLBuffer;
@@ -78,6 +100,7 @@ export class Stage {
     this.up = this.program(SCREEN_VS, UP_FS);
     this.lens = this.program(SCREEN_VS, LENS_FS);
     this.slime = this.program(SCREEN_VS, SLIME_FS);
+    this.sprite = this.program(SPRITE_VS, SPRITE_FS);
     this.empty = gl.createVertexArray()!;
     this.speckVao = gl.createVertexArray()!;
     this.speckBuffer = gl.createBuffer()!;
@@ -90,6 +113,7 @@ export class Stage {
       gl.vertexAttribDivisor(i, 1);
     });
     this.painting = this.texture(painting, true);
+    this.vex = this.texture(new ImageData(1, 1), true);
     this.hasRelief = !!relief;
     this.relief = this.texture(relief ?? new ImageData(new Uint8ClampedArray([128, 128, 115, 255]), 1, 1), false);
   }
@@ -144,6 +168,47 @@ export class Stage {
     const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
     if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     return tex;
+  }
+
+  /** Vex, as he looks right now. */
+  dress(picture: HTMLCanvasElement): void {
+    const { gl } = this;
+    gl.bindTexture(gl.TEXTURE_2D, this.vex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  }
+
+  /** The name of the game, with some air around it. */
+  title(picture: HTMLImageElement): void {
+    const c = document.createElement('canvas');
+    const { naturalWidth: w, naturalHeight: h } = picture;
+    c.width = Math.round(w * (1 + MARGIN * 2));
+    c.height = Math.round(h * (1 + MARGIN * 2));
+    c.getContext('2d')!.drawImage(picture, w * MARGIN, h * MARGIN);
+    this.word = this.texture(c, true);
+    // Small and up again, twice over, is as soft as a blur and works everywhere.
+    const soft = document.createElement('canvas');
+    soft.width = 420;
+    soft.height = Math.round((420 * c.height) / c.width);
+    const g = soft.getContext('2d')!;
+    g.globalCompositeOperation = 'lighter';
+    g.imageSmoothingQuality = 'high';
+    for (const [across, much] of [[26, 0.45], [60, 0.35], [130, 0.2]]) {
+      let from = c;
+      for (const w2 of [360, 180, across]) {
+        const to = document.createElement('canvas');
+        to.width = w2;
+        to.height = Math.max(2, Math.round((w2 * c.height) / c.width));
+        const t = to.getContext('2d')!;
+        t.imageSmoothingQuality = 'high';
+        t.drawImage(from, 0, 0, to.width, to.height);
+        from = to;
+      }
+      g.globalAlpha = much;
+      g.drawImage(from, 0, 0, soft.width, soft.height);
+    }
+    this.puff = this.texture(soft, true);
   }
 
   private target(w: number, h: number): Target {
@@ -215,18 +280,20 @@ export class Stage {
       gl.uniform1f(at.uLit, look.lit);
       gl.uniform1f(at.uFlash, look.flash);
       gl.uniform4fv(at.uRings, look.rings);
+      gl.uniform1f(at.uGreen, Math.min(1, look.goo));
+      gl.uniform2f(at.uTurn, Math.abs(look.spin) < 0.03 ? 0.03 : look.spin, look.fold);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const { act } = look;
+      if (act.seen && !act.stuck) this.vexed(look, look.wet, 1);
+      if (act.seen && act.stuck && look.spin < 0) this.vexed(look, look.vex, 0);
       at = this.use(this.logo, scene);
       this.bind(0, this.painting, at.uLogo);
       this.bind(1, this.relief, at.uMap);
-      gl.uniform2f(at.uRes, this.w, this.h);
-      gl.uniform4f(at.uBox, box.x, box.y, box.w, box.h);
-      gl.uniform1f(at.uScale, look.scale);
+      gl.uniform3fv(at.uAt, look.at);
       gl.uniform2f(at.uTilt, look.tilt[0], look.tilt[1]);
-      gl.uniform2f(at.uShift, look.shift[0], look.shift[1]);
       gl.uniform1f(at.uTime, look.time);
       gl.uniform1f(at.uSince, look.since);
       gl.uniform1f(at.uTrace, look.trace);
@@ -235,9 +302,12 @@ export class Stage {
       gl.uniform1f(at.uLit, look.lit);
       gl.uniform1f(at.uLamp, look.lamp);
       gl.uniform1f(at.uRelief, this.hasRelief ? 1 : 0);
+      gl.uniform1f(at.uGoo, look.goo);
+      gl.uniform1f(at.uBehind, look.spin < 0 ? 1 : 0);
       gl.uniform4fv(at.uDrips, this.drips);
       gl.uniform1fv(at.uSag, look.sag);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (act.seen && !(act.stuck && look.spin < 0)) this.vexed(look, look.vex, 0);
 
       if (count > 0) {
         at = this.use(this.speck, scene);
@@ -252,7 +322,8 @@ export class Stage {
       this.bloom(scene);
     }
     gl.disable(gl.BLEND);
-    const at = this.use(slime ? this.slime : this.lens, null);
+    const thick = slime || look.goo > 0;
+    const at = this.use(thick ? this.slime : this.lens, null);
     this.bind(0, scene.tex, at.uScene);
     this.bind(1, this.blooms[0].tex, at.uBloom);
     gl.uniform2f(at.uRes, this.w, this.h);
@@ -262,12 +333,30 @@ export class Stage {
     gl.uniform1f(at.uTime, look.time);
     gl.uniform1f(at.uFade, look.fade);
     gl.uniform1f(at.uUnit, box.w);
-    if (slime) {
-      gl.uniform1f(at.uFront, slime.front);
-      gl.uniform1f(at.uBack, slime.back);
+    if (thick) {
+      const { name, word } = this;
+      gl.uniform1f(at.uFront, slime?.front ?? this.h * 9);
+      gl.uniform1f(at.uBack, slime?.back ?? this.h * 9);
+      gl.uniform1f(at.uSurge, slime?.surge ?? 0);
       gl.uniform1f(at.uCovered, gone ? 1 : 0);
+      gl.uniform4fv(at.uBlobs, look.blobs);
+      this.bind(2, word ?? this.vex, at.uWord);
+      this.bind(3, this.puff ?? this.vex, at.uPuff);
+      gl.uniform4f(at.uWordBox, name.x - name.w * MARGIN, name.y - name.h * MARGIN, Math.max(1, name.w * (1 + MARGIN * 2)), Math.max(1, name.h * (1 + MARGIN * 2)));
+      gl.uniform2f(at.uWordUp, word && gone ? name.up : 0, word && gone ? name.on : 0);
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  private vexed(look: Look, corners: Float32Array, wet: number): void {
+    const { gl } = this;
+    const at = this.use(this.sprite, this.scene);
+    this.bind(0, this.vex, at.uPic);
+    gl.uniform3fv(at.uAt, corners);
+    gl.uniform1f(at.uWet, wet);
+    gl.uniform1f(at.uTime, look.time);
+    gl.uniform1f(at.uFlash, look.flash);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   /** Bright things glow: down through smaller and smaller pictures, and softly up again. */

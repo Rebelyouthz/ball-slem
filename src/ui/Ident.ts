@@ -1,7 +1,11 @@
 const identSound = './audio/ident.mp3';
 import reliefUrl from '../assets/brand/ttgames-relief.avif';
 import { saveStore } from '../rpg/SaveStore';
-import { CUE, Show } from './ident/Show';
+import { artUrl } from '../assets/artFiles';
+import { SlimeActor } from '../rendering/SlimeActor';
+import type { Mood } from '../rendering/vex/Face';
+import { CUE } from './ident/Act';
+import { Show } from './ident/Show';
 import { Stage } from './ident/Stage';
 
 /** More pixels than this cost more than they show. */
@@ -9,15 +13,18 @@ const MOST_PIXELS = 3.4e6;
 /** Milliseconds for a picture, on average, before the resolution goes down a step. */
 const TOO_SLOW = 23;
 /** The still version for whoever wants less motion: how long it stays, and the moment it shows. */
-const STILL = { stays: 1.7, at: 3.3 } as const;
+const STILL = { stays: 1.7, at: 2.28 } as const;
+/** Pixels across the picture of Vex. */
+const VEX_PIXELS = 384;
 const FADE = 0.45;
 
 const soon = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
   Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
 /**
- * TTGames before the game. The logo is drawn in fire, comes in like a hammer and cools from white hot to
- * gold, and then green slime runs down over it and takes it along, so the start screen is what is left.
+ * TTGames before the game. The logo is drawn in fire, comes in like a hammer and cools from white hot to gold.
+ * Then Vex comes bouncing, sees it, and jumps. It turns green, spins, and falls on top of him. The slime from
+ * that rises over everything, the name of the game pushes out of it, and it goes up like a curtain.
  */
 export class Ident {
   private root = document.getElementById('ident')!;
@@ -29,8 +36,12 @@ export class Ident {
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private density = 1;
   private t = 0;
-  /** 0 to 1 while the slime runs down. Below 0 before that. */
-  private slime = -1;
+  private vex = new SlimeActor();
+  private picture = document.createElement('canvas');
+  private mood: Mood | null = null;
+  private name = new Image();
+  /** When the name began to come out of the slime. */
+  private named = Infinity;
   private opened = false;
   private over = false;
   private held = true;
@@ -60,9 +71,13 @@ export class Ident {
     const painting = this.logo.querySelector('img')!;
     const relief = new Image();
     relief.src = reliefUrl;
+    this.name.src = artUrl('logo') ?? '';
+    const named = soon(this.name.decode().then(() => true), 3500);
     const [seen, shaped] = await Promise.all([soon(painting.decode().then(() => true), 3500), soon(relief.decode().then(() => true), 3500)]);
     if (this.over) return;
     if (seen) this.stage = Stage.make(this.canvas, painting, shaped ? relief : null);
+    void named.then((ok) => ok && this.stage?.title(this.name));
+    this.undress();
     this.root.classList.add(this.stage ? 'is-lit' : 'is-flat');
     if (this.calm) this.rewind(STILL.at);
     this.resize();
@@ -99,8 +114,59 @@ export class Ident {
   };
 
   private skip = (): void => {
-    this.t = Math.max(this.t, CUE.slime);
+    if (this.t >= CUE.slime) return;
+    this.t = CUE.slime;
+    this.show.cut();
+    if (!this.sound.paused) this.sound.currentTime = CUE.slime;
   };
+
+  /** The Vex of the intro has nothing in his hands and is always green, whatever has been bought since. */
+  private undress(): void {
+    const { state } = this.vex;
+    this.vex.sync();
+    Object.assign(state, { species: 'vex01', skin: undefined, bare: true, evolutionTier: 0, portrait: true });
+    this.picture.width = this.picture.height = VEX_PIXELS;
+  }
+
+  private act(dt: number): void {
+    const { act } = this.show.look;
+    if (!act.seen || !this.stage) return;
+    const { vex, picture } = this;
+    if (act.mood !== this.mood) vex.feel((this.mood = act.mood), 60);
+    // Up at the logo while he is thinking, and otherwise where he is going.
+    vex.lookAt(this.t < CUE.leap && this.t > CUE.stop ? 60 : 90, this.t < CUE.leap && this.t > CUE.stop ? -70 : 0);
+    vex.update(dt);
+    const ctx = picture.getContext('2d')!;
+    ctx.clearRect(0, 0, VEX_PIXELS, VEX_PIXELS);
+    vex.draw(ctx, VEX_PIXELS / 2, VEX_PIXELS * 0.97, VEX_PIXELS / 58);
+    this.stage.dress(picture);
+  }
+
+  /** The name comes out of the slime in the middle of everything. When the curtain goes up it flies to its place on the page behind. */
+  private spell(): void {
+    const { stage, name } = this;
+    if (!stage || !this.opened || !name.naturalWidth) return;
+    if (this.named === Infinity) this.named = this.t;
+    const since = this.t - this.named;
+    const push = Math.min(1, since / 0.3);
+    stage.name.up = push * push * (3 - 2 * push) * (1 + Math.exp(-since * 6) * Math.sin(since * 22) * 0.35);
+    stage.name.on = Math.max(0, Math.min(1, (since - 0.2) / 0.36));
+    const w = Math.min(innerWidth * 0.86, innerHeight * 1.25);
+    // A breath in when the paint lands, and a small swing while it stands there.
+    const pop = since > 0.2 ? 1 + Math.exp(-(since - 0.2) * 7) * Math.cos((since - 0.2) * 19) * 0.12 : 1.12;
+    const big = { w: w * pop, h: (w * pop * name.naturalHeight) / name.naturalWidth };
+    const from = { x: (innerWidth - big.w) / 2, y: innerHeight * 0.47 - big.h / 2, ...big };
+    const home = Ident.home();
+    const k = home ? Math.max(0, Math.min(1, (this.t - CUE.lift - 0.06) / (CUE.end - CUE.lift - 0.14))) : 0;
+    const go = k * k * (3 - 2 * k);
+    for (const side of ['x', 'y', 'w', 'h'] as const) stage.name[side] = from[side] + ((home?.[side] ?? 0) - from[side]) * go;
+  }
+
+  /** Where the page has the name: on the front page, or on the start screen where there is none. */
+  private static home(): { x: number; y: number; w: number; h: number } | null {
+    const at = (document.querySelector('#cover .cover__logo img') ?? document.querySelector('#title-screen.show .title-menu .logo img'))?.getBoundingClientRect();
+    return at?.width ? { x: at.x, y: at.y, w: at.width, h: at.height } : null;
+  }
 
   private resize = (): void => {
     const w = innerWidth;
@@ -132,12 +198,13 @@ export class Ident {
     this.t += dt;
     // The eye forgives a skipped picture, but not a blow that is heard at the wrong time.
     const late = this.sound.currentTime - this.t;
-    if (!this.sound.paused && this.t < CUE.slime && Math.abs(late) < 0.4) this.t += late * 0.12;
+    if (!this.sound.paused && this.t < CUE.end && Math.abs(late) < 0.6) this.t += late * 0.12;
     if (this.calm || !this.stage) return this.fade();
-    if (this.t >= CUE.slime) this.slime = (this.t - CUE.slime) / (CUE.end - CUE.slime);
-    const more = this.show.step(Math.max(0, this.t - this.show.t), this.slime);
+    const more = this.show.step(Math.max(0, this.t - this.show.t));
+    this.act(dt);
+    if (this.t >= CUE.cover) this.open();
+    this.spell();
     this.draw();
-    if (this.slime >= 0.52) this.open();
     if (!more) this.end();
     return more;
   }
@@ -161,13 +228,19 @@ export class Ident {
 
   /** Straight to a moment, in steps small enough for everything that falls. */
   private rewind(to: number): void {
-    while (this.show.t < to) this.show.step(Math.min(1 / 90, to - this.show.t + 1e-4), to > CUE.slime ? (this.show.t - CUE.slime) / (CUE.end - CUE.slime) : -1);
+    while (this.show.t < to) {
+      this.t = Math.min(to, this.show.t + 1 / 90 + 1e-4);
+      const dt = this.t - this.show.t;
+      this.show.step(dt);
+      this.act(dt);
+      if (this.t >= CUE.cover) this.open();
+      this.spell();
+    }
   }
 
   private film(t: number): void {
     this.rewind(t);
     this.draw();
-    if (t >= CUE.slime + 0.55 * (CUE.end - CUE.slime)) this.open();
   }
 
   /** Any button on a pad skips too, once the ones held from before have been let go. */
@@ -180,12 +253,15 @@ export class Ident {
   private open(): void {
     if (this.opened) return;
     this.opened = true;
+    // The page keeps its own name back until this one has landed on the very same spot.
+    if (this.stage && !this.calm) document.documentElement.classList.add('is-naming');
     this.root.classList.add('is-gone');
     this.ready();
   }
 
   private end(): void {
     this.over = true;
+    document.documentElement.classList.replace('is-naming', 'was-named');
     removeEventListener('keydown', this.onKey, true);
     removeEventListener('resize', this.resize);
     this.sound.pause();

@@ -1,10 +1,9 @@
+import { CUE, pose, standing } from './Act';
 import { DRIPS, SPECK, SPECKS, type Look } from './Stage';
 
-/** Seconds from the start. The blow, the second accent and the drops are the same moments as in the sound. */
-export const CUE = { blow: 1.25, enamel: 1.7, full: 2.75, accent: 3.65, slime: 4.75, end: 6 } as const;
 /** When a painted drip lets go of a drop, and which one it is. */
 const FALLS: readonly (readonly [at: number, drip: number])[] = [
-  [2.02, 0], [2.36, 10], [2.62, 5], [2.95, 7], [3.2, 1], [3.45, 4], [3.72, 5], [3.98, 0], [4.2, 13], [4.3, 6], [4.5, 1],
+  [2.02, 0], [2.36, 10], [2.62, 5], [2.95, 7], [3.2, 1], [3.45, 4], [3.66, 5],
 ];
 /** Gems that catch the light at the accent. */
 const GEMS: readonly (readonly [number, number, number])[] = [
@@ -14,7 +13,15 @@ const GEMS: readonly (readonly [number, number, number])[] = [
 const GOLD = new Set([0, 2, 5, 8, 9, 11, 12, 13]);
 const GOLD_PAINT = [0.62, 0.3, 0.045] as const;
 const RED_PAINT = [0.5, 0.012, 0.014] as const;
+const GREEN = [0.012, 0.4, 0.15] as const;
 const GRAVITY = 2300;
+/** How big Vex is, as a share of the logo's width. */
+export const VEX = 0.2;
+/** The quad the logo is drawn on is a little larger than the picture. */
+const ROOM = 0.08;
+
+/** Lumps of slime that hit the glass between us and it all. */
+export const BLOBS = 7;
 
 const enum Kind { Spark, Drop, Glint, Puff }
 
@@ -43,6 +50,7 @@ export class Show {
   readonly look: Look = {
     time: 0, since: -1, box: { x: 0, y: 0, w: 1, h: 1 }, floor: 1, scale: 1, tilt: [0, 0], shift: [0, 0], trace: 0, fill: 1.1, pulse: 0,
     lit: 0, lamp: -1.4, glow: 0, flash: 0, ring: 0, fringe: 0, fade: 1, sag: new Float32Array(DRIPS.length), rings: new Float32Array(32), slime: null,
+    at: new Float32Array(12), vex: new Float32Array(12), wet: new Float32Array(12), act: standing(), goo: 0, spin: 1, fold: 1, blobs: new Float32Array(BLOBS * 4),
   };
   private bits: Bit[] = Array.from({ length: SPECKS - 20 }, () => ({
     kind: Kind.Spark, x: 0, y: 0, vx: 0, vy: 0, r: 0, life: 0, max: 1, red: 0, green: 0, blue: 0, ground: 0, small: false, on: false,
@@ -53,6 +61,11 @@ export class Show {
   private loose = new Float32Array(DRIPS.length).fill(9);
   private ring = 0;
   private struck = false;
+  private splashed = false;
+  private fell = false;
+  /** When somebody pressed skip. Whatever was going on stops there, and the slime comes at once. */
+  private cutAt = Infinity;
+  private stuckTo = Array.from({ length: BLOBS }, () => ({ x: 0, y: 0, r: 0, at: Infinity, v: 0 }));
   private w = 1;
   private h = 1;
 
@@ -76,17 +89,30 @@ export class Show {
     return b;
   }
 
+  /** Straight to the slime. The logo stays as it is. */
+  cut(): void {
+    if (this.t >= CUE.slime) return;
+    this.cutAt = this.t;
+    this.t = CUE.slime;
+  }
+
   /** One step. Returns false once everything has run off the screen. */
-  step(dt: number, slime: number): boolean {
+  step(dt: number): boolean {
     this.t += dt;
     const { t, look } = this;
     const { box } = look;
+    const a = Math.min(t, this.cutAt);
+    const act = pose(a, -box.x / box.w - 0.14, (look.floor - box.y - box.h / 2) / box.w, look.act);
+    look.goo = act.goo;
+    if (a >= CUE.hit && !this.splashed) this.splash();
+    if (a >= CUE.thud && !this.fell) this.thud();
+    if (act.stuck && a < CUE.spun) this.fling(dt, act.yaw);
     const since = t - CUE.blow;
     look.time = t;
     look.since = since;
     this.embers(dt);
     if (since >= 0 && !this.struck) this.blow();
-    while (this.fallen < FALLS.length && t >= FALLS[this.fallen][0]) this.letGo(FALLS[this.fallen++][1]);
+    while (this.fallen < FALLS.length && a >= FALLS[this.fallen][0]) this.letGo(FALLS[this.fallen++][1]);
     this.sag(dt);
     this.fly(dt);
     for (let i = 0; i < 8; i++) if (look.rings[i * 4 + 3] > 0 && (look.rings[i * 4 + 2] += dt) > 2.6) look.rings[i * 4 + 3] = 0;
@@ -101,7 +127,9 @@ export class Show {
     look.tilt = since < 0
       ? [Math.sin(t * 1.1) * 0.16 * (1 - rush), (0.2 + pull * 0.14) * (1 - rush)]
       : [Math.sin(since * 1.25 + 0.4) * 0.15 * ease(0.1, 1.2, since) + settle * 0.03, Math.sin(since * 0.9) * 0.055 * ease(0.1, 1, since) - settle * 0.06];
-    const quake = since > 0 ? Math.exp(-since * 6.2) * box.w * 0.016 : 0;
+    const hit = a - CUE.hit;
+    const crash = a - CUE.thud;
+    const quake = (since > 0 ? Math.exp(-since * 6.2) * 0.016 : 0) * box.w + (hit > 0 ? Math.exp(-hit * 7) * 0.012 : 0) * box.w + (crash > 0 ? Math.exp(-crash * 6) * 0.02 : 0) * box.w;
     look.shift = [Math.sin(t * 91) * quake + Math.sin(t * 57) * quake * 0.5, Math.cos(t * 83) * quake + quake * 0.6];
     look.trace = -0.12 + ease(0.05, 1.12, t) * 1.15;
     look.fill = t < CUE.enamel ? 1.1 : 1.04 - ease(CUE.enamel, CUE.full, t) * 1.02;
@@ -110,22 +138,149 @@ export class Show {
     // The lamp goes over once while the metal cools, and once more with the accent.
     look.lamp = t < 3.3 ? -1.5 + ease(1.75, 3.15, t) * 3 : 1.5 - ease(3.45, 4.7, t) * 2.35;
     look.glow = since < 0 ? 0.16 * ease(0.1, 1.1, t) : Math.exp(-since * 1.75) * 1.05 + hum * 0.16;
-    look.flash = since < 0 ? 0 : Math.exp(-since * 9.5) * 1.1;
-    look.ring = Math.max(0, since);
-    look.fringe = since < 0 ? rush * 0.6 : Math.exp(-since * 5) * 1.5;
+    look.flash = since < 0 ? 0 : Math.exp(-since * 9.5) * 1.1 + (hit > 0 ? Math.exp(-hit * 8) * 0.7 : 0);
+    if (hit > 0) look.glow += Math.exp(-hit * 2.2) * 0.35;
+    look.ring = hit > 0 ? hit : Math.max(0, since);
+    look.fringe = since < 0 ? rush * 0.6 : Math.exp(-since * 5) * 1.5 + (hit > 0 ? Math.exp(-hit * 6) : 0);
     look.fade = ease(0, 0.35, t);
 
-    if (slime >= 0) {
-      const reach = this.h * 0.24;
-      const front = -reach * 1.2 + (this.h + reach * 2) * Math.min(1, slime / 0.52) ** 1.35;
-      const back = -reach * 1.6 + (this.h + reach * 3) * Math.max(0, (slime - 0.5) / 0.5) ** 1.5;
-      look.slime ??= { front: 0, back: 0, covered: false };
-      look.slime.front = front;
-      look.slime.back = back;
-      look.slime.covered = slime >= 0.52;
-    }
+    this.slide(dt);
+    this.spread(act);
+    if (t >= CUE.slime) this.curtain();
     this.pack(accent);
-    return slime < 1;
+    return t < CUE.end;
+  }
+
+  /** The slime from under the logo rises over everything, stands still for the name, and goes up like a curtain. */
+  private curtain(): void {
+    const { t, look, h } = this;
+    const reach = h * 0.24;
+    const up = 1 - (1 - clamp((t - CUE.slime) / (CUE.cover - CUE.slime))) ** 1.5;
+    const away = clamp((t - CUE.lift) / (CUE.end - CUE.lift)) ** 1.8;
+    look.slime ??= { front: 0, back: 0, surge: 0, covered: false };
+    look.slime.front = h + reach * 0.5 - (h + reach * 2.2) * up;
+    look.slime.surge = reach * 1.7 * Math.sin(Math.PI * up ** 0.7);
+    look.slime.back = h + reach * 0.4 - (h + reach * 2.1) * away;
+    look.slime.covered = t >= CUE.cover;
+  }
+
+  /** The corners of the logo and of Vex on the screen, once everything has turned the way it should. */
+  private spread(act: Look['act']): void {
+    const { look, w, h } = this;
+    const { box } = look;
+    const yaw = look.tilt[0] + act.yaw;
+    look.spin = Math.cos(yaw);
+    look.fold = Math.max(0.03, Math.cos(act.fall));
+    // Seen from behind, the light falls on it as if it had turned half a lap less.
+    look.tilt = [Math.asin(Math.sin(yaw)) * (look.spin < 0 ? -1 : 1), look.tilt[1]];
+    const scale = look.scale * (1 - act.push * 0.09);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cx = Math.cos(look.tilt[1]), sx = Math.sin(look.tilt[1]);
+    const cz = Math.cos(act.roll), sz = Math.sin(act.roll);
+    const cf = Math.cos(act.fall), sf = Math.sin(act.fall);
+    const base = box.h * scale * 0.5;
+    const ox = ((box.x + box.w / 2 + look.shift[0]) / w) * 2 - 1;
+    const oy = ((box.y + box.h / 2 + look.shift[1]) / h) * 2 - 1;
+    const put = (to: Float32Array, i: number, qx: number, qy: number): void => {
+      let x = (qx - 0.5) * box.w * scale;
+      let y = (qy - 0.5) * box.h * scale;
+      // Sways around the point it stands on, turns around its middle, and tips over its lower edge.
+      const low = y - base;
+      [x, y] = [x * cz - low * sz, base + x * sz + low * cz];
+      let z = x * sy;
+      x *= cy;
+      [y, z] = [y * cx - z * sx, y * sx + z * cx];
+      const up = base - y;
+      y = base - up * cf + Math.abs(sf) * box.h * 0.05;
+      z -= up * sf;
+      const d = 1 + z / (box.w * 1.9);
+      to[i * 3] = ox * d + (x / w) * 2;
+      to[i * 3 + 1] = -(oy * d + (y / h) * 2);
+      to[i * 3 + 2] = d;
+    };
+    look.tilt = [look.tilt[0], look.tilt[1] + act.fall * 0.7];
+    for (let i = 0; i < 4; i++) put(look.at, i, (i & 1) * (1 + ROOM * 2) - ROOM, (i >> 1) * (1 + ROOM * 2) - ROOM);
+
+    const size = VEX * act.near;
+    const ct = Math.cos(act.turn), st = Math.sin(act.turn);
+    for (let i = 0; i < 4; i++) {
+      // On the floor Vex stands on the lower edge of the picture. On the logo he is stuck by the middle.
+      const u = ((i & 1) - 0.5) * size * act.wide;
+      const v = ((i >> 1) - (act.stuck ? 0.5 : 1)) * size * act.tall;
+      const mid = act.stuck ? 0 : -size * act.tall * 0.5;
+      const x = u * ct - (v - mid) * st;
+      const y = u * st + (v - mid) * ct + mid;
+      if (act.stuck) {
+        put(look.vex, i, act.x + x, act.y + (y * box.w) / box.h);
+        continue;
+      }
+      const ground = look.floor + box.h * 0.05;
+      const px = box.x + (act.x + x) * box.w;
+      const py = ground + (y - act.y) * box.w;
+      look.vex.set([(px / w) * 2 - 1, 1 - (py / h) * 2, 1], i * 3);
+      look.wet.set([(px / w) * 2 - 1, 1 - ((2 * ground - py) / h) * 2, 1], i * 3);
+    }
+  }
+
+  /** Straight into the middle of it. Slime in every direction, and some on the glass. */
+  private splash(): void {
+    this.splashed = true;
+    const { box } = this.look;
+    const u = box.w / 1000;
+    const x = box.x + box.w / 2, y = box.y + box.h * 0.46;
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (260 + Math.random() ** 1.6 * 1500) * Math.sqrt(u);
+      this.bit(Kind.Drop, x + Math.cos(a) * 40 * u, y + Math.sin(a) * 30 * u, Math.cos(a) * v, Math.sin(a) * v * 0.8 - 260 * Math.sqrt(u), (3 + Math.random() ** 2.4 * 19) * u, 3, GREEN);
+    }
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (500 + Math.random() * 1500) * Math.sqrt(u);
+      this.bit(Kind.Spark, x, y, Math.cos(a) * v, Math.sin(a) * v, (1 + Math.random() * 1.4) * Math.max(0.55, u), 0.3 + Math.random() * 0.5, [0.7, 4.2, 1.5]);
+    }
+    this.stuckTo.forEach((b, i) => {
+      const a = (i / BLOBS) * Math.PI * 2 + Math.random() * 0.7;
+      b.x = this.w * (0.5 + Math.cos(a) * (0.27 + Math.random() * 0.16));
+      b.y = this.h * (0.42 + Math.sin(a) * (0.24 + Math.random() * 0.13));
+      b.r = Math.min(this.w, this.h) * (0.02 + Math.random() ** 2 * 0.055);
+      b.at = this.t + 0.05 + Math.random() * 0.2;
+      b.v = 0;
+    });
+  }
+
+  /** While it spins, it throws slime around itself. */
+  private fling(dt: number, yaw: number): void {
+    const { box } = this.look;
+    const u = box.w / 1000;
+    const speed = Math.max(0, 1 - (this.t - CUE.hit) / (CUE.spun - CUE.hit));
+    if (Math.random() > dt * 90 * speed) return;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    this.bit(Kind.Drop, box.x + box.w * (0.5 + side * 0.4 * Math.abs(Math.cos(yaw))), box.y + box.h * (0.15 + Math.random() * 0.7), side * (300 + Math.random() * 900) * Math.sqrt(u), -(100 + Math.random() * 500) * Math.sqrt(u), (3 + Math.random() ** 2 * 11) * u, 3, GREEN);
+  }
+
+  /** It comes down on top of whoever sat on it. */
+  private thud(): void {
+    this.fell = true;
+    const { box, floor } = this.look;
+    const u = box.w / 1000;
+    for (let i = 0; i < 110; i++) {
+      const side = Math.random() * 2 - 1;
+      this.bit(Kind.Drop, box.x + box.w * (0.5 + side * 0.45), floor + Math.random() * 20 * u, side * 900 * Math.sqrt(u) + (Math.random() - 0.5) * 300, -(500 + Math.random() * 1700) * Math.sqrt(u), (4 + Math.random() ** 2 * 20) * u, 3, GREEN);
+    }
+    this.wave(box.x + box.w / 2, floor + box.h * 0.05, 1.7);
+  }
+
+  /** What is on the glass hangs on for a moment and then runs. */
+  private slide(dt: number): void {
+    const { blobs } = this.look;
+    this.stuckTo.forEach((b, i) => {
+      const age = this.t - b.at;
+      if (age < 0) return blobs.fill(0, i * 4, i * 4 + 4);
+      b.v += (age > 0.3 ? 150 : 14) * dt * (b.r / 40);
+      b.y += b.v * dt;
+      const pop = 1 + Math.exp(-age * 9) * Math.cos(age * 30) * 0.5;
+      blobs.set([b.x, b.y, b.r * Math.min(1, age * 14) * pop, Math.min(2.2, (b.v * age) / b.r)], i * 4);
+    });
   }
 
   /** Glowing dust that rises from the first moment. */

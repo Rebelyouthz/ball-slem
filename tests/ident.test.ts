@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CUE, Show } from '../src/ui/ident/Show';
-import { LOGO_FS } from '../src/ui/ident/shaders';
+import { CUE, pose, standing } from '../src/ui/ident/Act';
+import { BLOBS, Show, VEX } from '../src/ui/ident/Show';
+import { LOGO_FS, SLIME_FS } from '../src/ui/ident/shaders';
 import { DRIPS, SPECK, SPECKS } from '../src/ui/ident/Stage';
 
 /** The intro without a screen: only what happens when. */
@@ -9,16 +10,16 @@ function film(until: number, each: (show: Show) => void = () => {}): { show: Sho
   show.resize(844, 390, { x: 215, y: 20, w: 413, h: 275 });
   let more = true;
   while (show.t < until && more) {
-    more = show.step(1 / 60, show.t > CUE.slime ? (show.t - CUE.slime) / (CUE.end - CUE.slime) : -1);
+    more = show.step(1 / 60);
     each(show);
   }
   return { show, more };
 }
 
 describe('the studio logo', () => {
-  it('hits once, cools and fills with enamel in time for the accent', () => {
+  it('hits once, cools and fills with enamel before Vex jumps', () => {
     expect(film(CUE.blow - 0.1).show.look.lit).toBeLessThan(0.1);
-    const { look } = film(CUE.accent).show;
+    const { look } = film(CUE.full + 0.1).show;
     expect(look.scale).toBeCloseTo(1, 1);
     expect(look.lit).toBeCloseTo(1, 1);
     expect(look.fill).toBeLessThan(0.05);
@@ -37,8 +38,8 @@ describe('the studio logo', () => {
     const { more } = film(CUE.end + 1, ({ look, t }) => {
       if (!look.slime?.covered || covered) return;
       covered = t;
-      expect(look.slime.front).toBeGreaterThan(390);
-      expect(look.slime.back).toBeLessThan(0);
+      expect(look.slime.front).toBeLessThan(-390 * 0.24);
+      expect(look.slime.back).toBeGreaterThan(390);
     });
     expect(covered).toBeGreaterThan(CUE.slime);
     expect(more).toBe(false);
@@ -51,5 +52,37 @@ describe('the studio logo', () => {
       expect(x - half).toBeGreaterThan(0);
       expect(x + half).toBeLessThan(1);
     }
+  });
+
+  it('lets Vex bounce in, jump, stick, and end up under it', () => {
+    const at = (t: number) => pose(t, -0.2, 0.36, standing());
+    expect(at(CUE.enter - 0.01).seen).toBe(false);
+    expect(at(CUE.enter).x).toBeCloseTo(-0.2);
+    for (const t of [CUE.land, CUE.stop, CUE.leap - 0.001]) expect(at(t).y).toBeCloseTo(0, 1);
+    // From the floor to the middle of the logo, without a jump in the picture.
+    const before = at(CUE.hit - 0.001);
+    expect(before.x).toBeCloseTo(0.5, 1);
+    expect(before.y + (VEX * before.near * before.tall) / 2).toBeCloseTo(0.36 + 0.02, 0);
+    expect(at(CUE.hit).stuck).toBe(true);
+    // Two whole turns, so it faces us again before it falls.
+    expect(Math.cos(at(CUE.spun).yaw)).toBeCloseTo(1);
+    expect(at(CUE.hit - 0.01).goo).toBe(0);
+    expect(at(CUE.spun).goo).toBeGreaterThan(1.7);
+    expect(at(CUE.thud).fall).toBeGreaterThan(1.4);
+    expect(at(CUE.thud).seen).toBe(false);
+  });
+
+  it('leaves the logo where it is when somebody skips', () => {
+    const { show } = film(1.6);
+    show.cut();
+    expect(show.t).toBe(CUE.slime);
+    show.step(1 / 60);
+    expect(show.look.act.yaw).toBe(0);
+    expect(show.look.goo).toBe(0);
+    expect(show.look.slime).not.toBeNull();
+  });
+
+  it('has room in the shader for everything that sticks to the glass', () => {
+    expect(SLIME_FS).toContain(`uBlobs[${BLOBS}]`);
   });
 });
