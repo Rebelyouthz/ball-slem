@@ -1172,3 +1172,45 @@ canvas.house__site {
 .has-room .stage {
   background: linear-gradient(180deg, transparent 40%, rgb(6 10 14 / 0.6));
 }
+
+/* ---------------------------------------------------------------- A moment out of the story, behind whoever talks */
+.talk__stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #05090c;
+  animation: stage-in 0.7s ease-out both;
+}
+.talk__stage > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.talk__stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(4 8 11 / 0.3), transparent 22%, transparent 48%, rgb(4 8 11 / 0.86));
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+  }
+}
+.popup--talk.has-stage .talk__box {
+  background: linear-gradient(180deg, color-mix(in oklab, color-mix(in oklab, var(--accent) 12%, #131e26) 88%, transparent), rgb(8 14 18 / 0.93));
+}
+canvas.talk__face {
+  object-fit: cover;
+}
+.popup--talk[data-side='right'] canvas.talk__face {
+  object-position: 50% 50%;
+}
+
+.popup--talk.has-stage::backdrop {
+  background: none;
+  backdrop-filter: none;
+}

@@ -48,6 +48,7 @@ import { warmCoins } from '../rendering/Coin';
 import { fx } from '../core/ParticlePool';
 import { enterSchool, leaveSchool } from '../game/school/School';
 import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
+import { STAGES } from '../rendering/living/story';
 import { enterCart } from '../game/cart/Cart';
 import { dropCart, plugged } from '../game/cart/Plug';
 import { awardGold } from '../game/dive/Rewards';
@@ -900,6 +901,7 @@ export class UIController implements UiHost {
     // Somebody who played before there was a story chooses: the whole of it, or everything they own.
     if (talk.id === 'intro' && d.runsPlayed > 0 && d.bestDepth > OLD_HAND) {
       this.openTalk({
+        scene: STAGES.intro,
         lines: [...talk.lines, ['kaelen', tr`En sak till. Du bär på mycket från förr. Ska vi börja om från noll, som det är tänkt, eller behåller du allt? Det gamla sparas, så du kan ångra dig i Inställningar.`]],
         answers: [
           { label: tr`Börja om från noll`, pick: () => this.startOver() },
@@ -907,7 +909,7 @@ export class UIController implements UiHost {
         ],
         done,
       });
-    } else this.openTalk({ lines: talk.lines, done });
+    } else this.openTalk({ lines: talk.lines, scene: STAGES[talk.id] ?? (talk.from?.house ? { house: talk.from.house } : undefined), done });
   }
 
   private startOver(): void {
@@ -938,7 +940,7 @@ export class UIController implements UiHost {
     while (!this.isScreenOpen()) {
       const next = this.runScreens.next();
       if (!next) break;
-      if (next.kind === 'talk') this.openTalk({ lines: foundLines(next.id), done: () => this.stepDone(next.id) });
+      if (next.kind === 'talk') this.openTalk({ lines: foundLines(next.id), scene: STAGES[`${next.id}!`], done: () => this.stepDone(next.id) });
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {
