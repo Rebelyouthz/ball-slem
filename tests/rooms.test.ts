@@ -8,7 +8,9 @@ import { pushOut } from '../src/game/rooms/Divider';
 import { buildFork } from '../src/game/rooms/Fork';
 import { buildRoom } from '../src/game/rooms/Rooms';
 import { buildStall } from '../src/game/rooms/Stall';
-import { STONE_H, buildVault } from '../src/game/rooms/Vault';
+import { saveStore } from '../src/rpg/SaveStore';
+import { SeededRNG } from '../src/core/SeededRNG';
+import { numbersOf, STONE_H, buildVault } from '../src/game/rooms/Vault';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
 import { BOSS_ROSTER } from '../src/world/Entities';
@@ -125,6 +127,25 @@ describe('rooms on the way down', () => {
       sim.fixedUpdate(STEP);
       expect(chest.opened).toBe(true);
     }
+  });
+
+  it('number the stones the very first time, and again for whoever has missed twice', () => {
+    saveStore.data.heard = [];
+    const sim = emptyDive('vault');
+    buildVault(sim, new SeededRNG('one'), 200, 300, 'standard');
+    const v = sim.rooms.vaults[0];
+    expect([...v.tune].sort()).toEqual([0, 1, 2]);
+    expect(v.tune.map((k) => numbersOf(v, k))).toEqual(['1', '2', '3']);
+    v.got = 1;
+    expect(numbersOf(v, v.tune[0])).toBe('');
+    saveStore.data.heard = ['stones'];
+    const later = emptyDive('vault');
+    buildVault(later, new SeededRNG('one'), 200, 300, 'standard');
+    const w = later.rooms.vaults[0];
+    expect([0, 1, 2].map((k) => numbersOf(w, k)).join('')).toBe('');
+    w.misses = 2;
+    expect(numbersOf(w, w.tune[0])).toBe('1');
+    expect([0, 1, 2].map((k) => numbersOf(w, k)).join('')).toBe('1');
   });
 
   it('keep the vault out of reach until then', () => {

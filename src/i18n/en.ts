@@ -1677,6 +1677,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Dubbelkast': 'Double toss',
   'Nytt trick: {0}': 'New trick: {0}',
   'Satt! {0} ×{1}': 'Stuck it! {0} ×{1}',
+  'Nästa gång är ordningen en annan': 'Next time the order is different',
+  'Hoppa 1, 2, 3 så öppnas valvet': 'Jump 1, 2, 3 and the vault opens',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',
