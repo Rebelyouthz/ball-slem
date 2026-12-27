@@ -183,12 +183,14 @@ export interface Tally {
   points: number;
   /** The hardest one. */
   top: number;
+  /** Whole turns, all of them together. */
+  turns: number;
 }
 
 export class TrickDirector {
   /** 0..100. How well the dive is flowing. */
   flow = 0;
-  readonly air: Tally = { count: 0, points: 0, top: 0 };
+  readonly air: Tally = { count: 0, points: 0, top: 0, turns: 0 };
   /** The current move is one the player asked for. */
   chosen = false;
   current: TrickDef | null = null;
@@ -255,7 +257,7 @@ export class TrickDirector {
   }
 
   clearAir(): void {
-    this.air.count = this.air.points = this.air.top = 0;
+    this.air.count = this.air.points = this.air.top = this.air.turns = 0;
   }
 
   /**
@@ -280,6 +282,7 @@ export class TrickDirector {
   count(res: TrickResult): void {
     this.air.count++;
     this.air.points += res.points;
+    this.air.turns += Math.abs(res.trick.roll) + Math.abs(res.trick.twist) + Math.abs(res.trick.tumble);
     this.air.top = Math.max(this.air.top, res.trick.tier);
   }
 

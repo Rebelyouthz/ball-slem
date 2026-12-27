@@ -353,7 +353,8 @@ export class LightRig {
     }
 
     const boss = sim.activeBoss ?? sim.wreck;
-    if (boss) this.push(boss.x, boss.y - 26, 95, boss.dying > 0 ? 420 : 300, BOSS[boss.tier % 6], 1.05);
+    // It lights up the room around it, not itself: what it looks like is the whole point.
+    if (boss) this.push(boss.x, boss.y - 26, 95, boss.dying > 0 ? 420 : 320, BOSS[boss.tier % 6], boss.dying > 0 ? 1 : 0.55);
     if (sim.arena) {
       for (const s of sim.arena.strikes) {
         if (s.alive && s.warn <= 0 && HOT.has(s.kind)) this.push(s.x, s.y - 20, 60, 190, s.kind === 'glob' || s.kind === 'pool' ? ACID : LAVA, 0.9);

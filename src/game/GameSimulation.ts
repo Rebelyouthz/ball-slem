@@ -49,6 +49,7 @@ import { Arena, updateArena } from './boss/Arena';
 import { emptyRooms, storyDepth, updateRooms } from './rooms/Rooms';
 import { can, knows } from '../rpg/Mastery';
 import { dropCart, updatePlug } from './cart/Plug';
+import { EmblemWatch } from './EmblemWatch';
 import { type Cart, gripOf, updateCart } from './cart/Cart';
 import { type Limb, touched, updateLimbs } from './dive/Limbs';
 import { Script } from './Script';
@@ -527,6 +528,7 @@ export class GameSimulation {
       return;
     }
     if (daily) achievements.unlock('ach_daily');
+    this.watch.begin(this);
 
     const diffId = saveStore.data.difficulty || 'standard';
     // The mouth of the shaft: three rows that show how a dive works. Whoever runs off the first ledge is
@@ -586,11 +588,15 @@ export class GameSimulation {
   }
 
   /** One step of 1/120 s. Everything that happens in a dive happens in this order. */
+  readonly watch = new EmblemWatch();
+
   fixedUpdate(dt: number): void {
     this.time += dt;
     const p = this.player;
     p.prevX = p.x;
     p.prevY = p.y;
+    if (this.home) this.watch.home(this, dt);
+    else if (this.mode === 'playing') this.watch.update(this, dt);
 
     if (this.home) return updateHome(this, dt, this.home);
     if (this.school && this.mode === 'playing') return updateSchool(this, dt, this.school);

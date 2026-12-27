@@ -38,7 +38,7 @@ export const ROOM_FS = `${HEAD}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uLogo;
 uniform vec2 uRes; uniform vec4 uBox; uniform float uFloor, uScale, uTime, uGlow, uLit, uFlash;
-uniform vec4 uRings[8];
+uniform vec4 uRings[8]; uniform float uGreen; uniform vec2 uTurn;
 ${NOISE}
 void main() {
   vec2 p = vec2(vUv.x, 1. - vUv.y) * uRes;
@@ -64,44 +64,57 @@ void main() {
   float r = length(d * vec2(1., 1.35));
   float smoke = fbm(d * 3.1 + vec2(uTime * .05, uTime * -.11));
   smoke *= fbm(d * 6.3 - vec2(uTime * .08, uTime * .05) + 4.7) * 1.7;
-  vec3 warm = vec3(1., .33, .1);
+  vec3 warm = mix(vec3(1., .33, .1), vec3(.1, 1., .38), uGreen), blaze = mix(vec3(.8, .62, .45), vec3(.3, .95, .5), uGreen);
   vec3 col = vec3(.003, .0024, .0032) + warm * .022 * exp(-r * r * 4.) * (.35 + uLit);
-  col += (warm * (.085 * uLit + .8 * uGlow) + vec3(.8, .62, .45) * uFlash) * smoke * smoke * 1.5 * exp(-r * 2.6);
+  col += (warm * (.085 * uLit + .8 * uGlow) + blaze * uFlash) * smoke * smoke * 1.5 * exp(-r * 2.6);
   float a = atan(d.y, d.x);
   float rays = noise(vec2(a * 5.5 + uTime * .13, uTime * .2)) * noise(vec2(a * 13. - uTime * .1, 3.));
-  col += vec3(1., .55, .25) * rays * exp(-r * 1.9) * smoothstep(.08, .5, r) * (.045 * uLit + .6 * uGlow + .75 * uFlash);
+  col += mix(vec3(1., .55, .25), vec3(.25, 1., .5), uGreen) * rays * exp(-r * 1.9) * smoothstep(.08, .5, r) * (.045 * uLit + .6 * uGlow + .75 * uFlash);
   if (wet) {
-    vec2 uv = (s - c) / (uBox.zw * uScale) + .5;
+    float base = c.y + uBox.w * uScale * .5;
+    vec2 uv = vec2((s.x - c.x) / (uBox.z * uScale * uTurn.x) + .5, 1. - (base - s.y) / (uBox.w * uScale * uTurn.y));
     float far = down / uBox.w;
     vec4 m = vec4(0);
     if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) m = textureLod(uLogo, uv, 1.6 + far * 9.);
-    vec3 mirror = m.rgb * m.rgb * (.95 * uLit) + (m.a * .12 + dot(m.rgb, vec3(.5, .9, .2))) * vec3(1., .3, .06) * uGlow * .9;
+    vec3 seen = m.rgb * m.rgb; seen = mix(seen, dot(seen, vec3(.5, .4, .1)) * vec3(.15, 1.5, .6), uGreen);
+    vec3 mirror = seen * (.95 * uLit) + (m.a * .12 + dot(m.rgb, vec3(.5, .9, .2))) * mix(vec3(1., .3, .06), vec3(.1, 1., .4), uGreen) * uGlow * .9;
     col = col * .5 + mirror * exp(-far * 3.1) * .7;
-    col += vec3(1., .62, .34) * shine * (.1 + .3 * uGlow) * exp(-far * 1.5);
+    col += mix(vec3(1., .62, .34), vec3(.4, 1., .6), uGreen) * shine * (.1 + .3 * uGlow) * exp(-far * 1.5);
     col += warm * .05 * exp(-down / (unit * .012)) * (.3 + uLit + uGlow * 2.);
   }
   o = vec4(col, 1);
 }`;
 
+/** The corners are worked out beforehand, because the light and the floor need to know them too. */
 export const LOGO_VS = `${HEAD}
-uniform vec2 uRes; uniform vec4 uBox; uniform float uScale; uniform vec2 uTilt, uShift;
+uniform vec3 uAt[4];
 out vec2 vUv;
+void main() { vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 1.16 - .08; vec3 p = uAt[gl_VertexID]; gl_Position = vec4(p.xy, 0, p.z); }`;
+
+export const SPRITE_VS = `${HEAD}
+uniform vec3 uAt[4];
+out vec2 vUv;
+void main() { vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec3 p = uAt[gl_VertexID]; gl_Position = vec4(p.xy, 0, p.z); }`;
+
+/** Vex himself, or what the wet floor shows of him. */
+export const SPRITE_FS = `${HEAD}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uPic; uniform float uWet, uTime, uFlash;
+${NOISE}
 void main() {
-  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 1.16 - .08;
-  vUv = q;
-  vec3 p = vec3((q - .5) * uBox.zw * uScale, 0);
-  float cy = cos(uTilt.x), sy = sin(uTilt.x), cx = cos(uTilt.y), sx = sin(uTilt.y);
-  p = vec3(p.x * cy, p.y, p.x * sy);
-  p = vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);
-  float w = 1. + p.z / (uBox.z * 1.9);
-  vec2 at = (uBox.xy + uBox.zw * .5 + uShift) / uRes * 2. - 1.;
-  gl_Position = vec4(at.x * w + p.x / uRes.x * 2., -(at.y * w + p.y / uRes.y * 2.), 0, w);
+  vec2 uv = vUv;
+  if (uWet > .5) uv += (vec2(noise(uv * vec2(3., 14.) + uTime * .8), noise(uv * vec2(5., 11.) - uTime)) - .5) * .05 * (1.2 - uv.y);
+  vec4 t = texture(uPic, uv);
+  vec3 c = t.rgb / max(t.a, .004);
+  c *= c * (1.05 + uFlash * .8);
+  float a = t.a * (uWet > .5 ? .42 * smoothstep(.1, 1., uv.y) : 1.);
+  o = vec4(c * a, a);
 }`;
 
 export const LOGO_FS = `${HEAD}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uLogo, uMap;
-uniform vec2 uTilt; uniform float uTime, uSince, uTrace, uFill, uPulse, uLit, uRelief;
+uniform vec2 uTilt; uniform float uTime, uSince, uTrace, uFill, uPulse, uLit, uRelief, uGoo, uBehind;
 uniform vec4 uDrips[14]; uniform float uSag[14];
 ${NOISE}
 ${STUDIO}
@@ -166,6 +179,31 @@ void main() {
     heat *= mix(1., .62, steel) * mix(1., .35, red * full);
     col = mix(col, col * .35, clamp(heat, 0., .8)) + ember(heat) * (.16 + .95 * worn * (.35 + .65 * smoothstep(.05, .75, bright + gold * .3)));
   }
+  // Nobody was meant to see the back of it: bare iron.
+  if (uBehind > .5) col = (vec3(.05, .055, .06) + env * .3) * (.25 + .75 * h) * uLit;
+  // And then the slime, from where Vex hit and outwards. It hangs down where it has run the furthest.
+  if (uGoo > 0.) {
+    float far = length((uv - vec2(.5, .46)) * vec2(1.7, 1.15));
+    float run = max(0., uv.y - .4) * pow(noise(vec2(uv.x * 31., 2.)), 2.) * 1.5;
+    float edge_ = uGoo - far - (fbm(uv * vec2(8., 5.5) + 3.) - .5) * .62 + run * smoothstep(0., .6, uGoo);
+    float goo = smoothstep(0., .025, edge_);
+    if (goo > 0.) {
+      // It fills the grooves and rounds off the edges, and it moves downwards all the time.
+      vec2 q = uv * vec2(26., 9.) - vec2(0, uTime * .55);
+      float e = .06, f = noise(q), fx = noise(q + vec2(e, 0)) - f, fy = noise(q + vec2(0, e)) - f;
+      vec2 soft = (textureLod(uMap, uv, 2.2).rg * 2. - 1.) * uRelief * .95 - vec2(fx, -fy) / e * .16;
+      soft += vec2(0, .8) * exp(-edge_ * 26.) ;
+      vec3 k = normalize(vec3(soft.x + sin(uTilt.x), -soft.y - sin(uTilt.y), 1.));
+      vec3 kr = reflect(vec3(0, 0, -1), k), kenv = studio(kr);
+      float kup = max(0., dot(k, normalize(vec3(uLamp * .8, .55, .75))));
+      vec3 paint = gold * vec3(.085, .62, .07) + red * vec3(.0, .055, .03) + steel * vec3(.0015, .022, .013);
+      paint *= mix(1., .55, uBehind);
+      vec3 jelly = paint * (.25 + 1.1 * kup) * (.45 + .9 * h) + vec3(.2, 1., .4) * .07 * pow(1. - k.z, 2.);
+      jelly += dot(kenv, vec3(.33)) * vec3(.55, 1., .7) * (.012 + .2 * pow(1. - k.z, 2.5)) * (.35 + gold) + vec3(.9, 1., .95) * pow(max(0., dot(k, normalize(vec3(-.38, .55, .74)))), 70.) * (.5 + gold);
+      jelly += vec3(.3, 1., .55) * exp(-edge_ * 34.) * .55;
+      col = mix(col, jelly * uLit, goo);
+    }
+  }
   o = vec4(col * al, al);
 }`;
 
@@ -204,7 +242,7 @@ void main() {
     vec3 w = vec3(-n.y, -n.x, n.z), r = reflect(vec3(0, 0, -1), w), env = studio(r);
     float metal = step(.5, vColor.g / vColor.r), rim = pow(1. - n.z, 3.);
     vec3 b = vColor.rgb;
-    vec3 col = metal > .5 ? b * (.3 + .5 * n.z) + env * vec3(1., .7, .28) * .85 : b * (.25 + 1.1 * n.z * n.z) + env * (.07 + .7 * rim);
+    vec3 col = b.g > b.r * 3. ? b * (.45 + .9 * n.z) + vec3(.2, 1., .5) * .2 * rim + env * vec3(.7, 1., .8) * (.06 + .4 * rim) : metal > .5 ? b * (.3 + .5 * n.z) + env * vec3(1., .7, .28) * .85 : b * (.25 + 1.1 * n.z * n.z) + env * (.07 + .7 * rim);
     col += vec3(1., .96, .9) * pow(max(0., dot(w, normalize(vec3(-.45, .62, .7)))), 60.) * 2.4;
     o = vec4(col * vColor.a, vColor.a) * al;
   } else if (vKind.x < 2.5) {
@@ -270,7 +308,8 @@ void main() { o = vec4(lens(vUv), 1); }`;
 export const SLIME_FS = `${HEAD}
 in vec2 vUv; out vec4 o;
 ${LENS}
-uniform float uFront, uBack, uCovered;
+uniform float uFront, uBack, uSurge, uCovered; uniform vec4 uBlobs[7];
+uniform sampler2D uWord, uPuff; uniform vec4 uWordBox; uniform vec2 uWordUp;
 ${NOISE}
 float fingers(float x, float seed, float reach) {
   float n = max(6., floor(uRes.x / 92. + .5)), u = x / uRes.x * n + seed * 5., sum = 0.;
@@ -283,23 +322,58 @@ float fingers(float x, float seed, float reach) {
   }
   return sin(x / uRes.x * 4.1 + seed) * .03 * uRes.y + sum * reach;
 }
+/** Inside is above 0. It rises like a wave, thickest in the middle, and when it leaves it hangs in drips. */
 float thick(vec2 p) {
-  float reach = .24 * uRes.y;
-  return min(uFront + fingers(p.x, .4, reach) - p.y, p.y - uBack - fingers(p.x, 1.3, reach * .8));
+  float d = -1e4;
+  if (uFront < uRes.y * 2.) {
+    float reach = .24 * uRes.y, m = (p.x / uRes.x - .5) * 2.6;
+    d = min(p.y - uFront + fingers(p.x, .4, reach * .5) + uSurge * exp(-m * m), uBack + fingers(p.x, 1.3, reach * .8) - p.y);
+  }
+  if (uCovered > .5) return d;
+  for (int i = 0; i < 7; i++) {
+    vec4 b = uBlobs[i];
+    if (b.z <= 0.) continue;
+    vec2 q = p - b.xy;
+    // Round at the bottom, with a thinner and thinner trail where it has been.
+    if (q.y < 0.) { float t = q.y / b.z; q.y /= 1. + b.w; q.x *= 1. + min(1.6, t * t * .16); }
+    float a = atan(q.y, q.x), w = b.z * (1. + (.07 * sin(a * 3. + b.x) + .05 * sin(a * 2. + b.x * 2.)) * smoothstep(.2, .9, length(q) / b.z));
+    // A dome, not a cone: nothing may crease in the middle.
+    d = max(d, .55 * w * (1. - dot(q, q) / (w * w)));
+  }
+  return d;
+}
+/** The name of the game, as something that pushes from behind. */
+vec2 spot(vec2 p) { return (p - uWordBox.xy) / uWordBox.zw; }
+float word(vec2 p) {
+  vec2 q = spot(p);
+  if (uWordUp.x <= 0. || q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return 0.;
+  return texture(uPuff, q).a * 1.5 * uWordUp.x;
+}
+/** The paint comes from the middle and outwards, with a burning edge. It lies on top of everything, slime or not. */
+vec4 painted(vec2 p, vec4 under) {
+  vec2 q = spot(p);
+  if (uWordUp.y <= 0. || q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return under;
+  vec4 w = texture(uWord, q);
+  float cut = uWordUp.y * 1.75 - length((q - .5) * vec2(1.5, .8)) - noise(q * vec2(16., 9.)) * .3;
+  float on = smoothstep(0., .05, cut);
+  float shade = texture(uPuff, q - vec2(0, .035)).a * .5 * on * (1. - w.a);
+  under = vec4(under.rgb * (1. - shade), under.a + shade * (1. - under.a));
+  vec3 lit = w.rgb * (1. + .9 * exp(-cut * 3.2)) + vec3(.45, 1., .6) * w.a * exp(-abs(cut) * 26.) * .8;
+  return vec4(under.rgb * (1. - w.a * on) + lit * on, under.a + w.a * on * (1. - under.a));
 }
 float bulge(vec2 p) {
   float d = thick(p);
   float swell = 1. - exp(-max(0., d) / (uUnit * .03));
   float k = 900. / uUnit;
-  float flow = noise(vec2(p.x * .016, (p.y - uFront * .55) * .0045) * k + 3.) * .7 + noise(vec2(p.x * .043, (p.y - uFront * .8) * .011) * k) * .3 + noise(vec2(p.x * .1, (p.y - uFront * .7) * .035) * k + 9.) * .022;
-  return swell * (.72 + flow * .95);
+  float flow = noise(vec2(p.x * .016, (p.y - uFront * .55) * .0048) * k + 3.) * .74 + noise(vec2(p.x * .034, (p.y - uFront * .8) * .012) * k) * .26;
+  return swell * (.72 + flow * .8) + word(p);
 }
 void main() {
   vec2 p = vec2(vUv.x, 1. - vUv.y) * uRes;
   float d = thick(p);
   vec4 behind = uCovered > .5 ? vec4(0) : vec4(lens(vUv), 1);
   float al = smoothstep(-1., 1., d);
-  if (al <= 0.) { o = behind; return; }
+  if (al <= 0.) { o = painted(p, behind); return; }
   float e = max(1.5, uUnit * .0035), h = bulge(p);
   vec2 g = vec2(bulge(p + vec2(e, 0)) - h, bulge(p + vec2(0, e)) - h) / e * uUnit * .062;
   // Bubbles ride along inside.
@@ -319,8 +393,12 @@ void main() {
   if (see > .01) { vec3 b = lens(vUv + vec2(n.x, n.y) * -.055); col += b * b * vec3(.3, 1., .6) * see * 1.4; }
   float hi = pow(max(0., dot(n, normalize(vec3(-.42, .5, .76)))), 70.) + .6 * pow(max(0., dot(n, normalize(vec3(.5, .22, .84)))), 120.), wide = pow(max(0., dot(n, normalize(vec3(-.3, .6, .74)))), 12.);
   float box = smoothstep(.34, .42, n.y) * smoothstep(.72, .6, n.y) * smoothstep(-.5, -.1, -abs(n.x) + .1);
-  col += vec3(.95, 1., .97) * (hi * 2.4 + box * .3) + lit * wide * .3;
+  col += vec3(.8, 1., .9) * (hi * 1.15 + box * .05) + lit * wide * .24;
+  // Deeper towards the edges, so that what is in the middle stands out.
+  vec2 rim = (vUv - .5) * vec2(1.15, 1.);
+  col *= 1. - uCovered * min(.78, dot(rim, rim) * 2.1);
   col = pow(film(col), vec3(1. / 2.2));
   o = vec4(mix(behind.rgb, col, al), max(behind.a, al));
   if (uCovered > .5) o = vec4(col * al, al);
+  o = painted(p, o);
 }`;

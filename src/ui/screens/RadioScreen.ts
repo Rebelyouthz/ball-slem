@@ -1,3 +1,4 @@
+import { another } from '../../rpg/Emblems';
 import { artUrl } from '../../assets/artFiles';
 import { sfx } from '../../audio/AudioEngine';
 import { STATIONS, type Station, Tuning } from '../../game/detours/Tuning';
@@ -115,6 +116,7 @@ export class RadioScreen extends DetourScreen {
   }
 
   private found(s: Station): void {
+    another('mb-stationer', s.id);
     this.flash = 1;
     this.photo = s;
     this.say(...s.lines);

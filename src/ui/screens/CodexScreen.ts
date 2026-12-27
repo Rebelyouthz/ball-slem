@@ -1,3 +1,4 @@
+import { EmblemsView, emblemsToTap } from './EmblemsView';
 import { heard } from '../../game/Moments';
 import { Film } from '../../story/film/Film';
 import { practiceFor } from './StuntSchool';
@@ -27,7 +28,6 @@ import { sfx } from '../../audio/AudioEngine';
 import { ZONES } from '../../core/Constants';
 import { FLOW_TIERS, LADDER, LINES, TRICKS, type TrickDef, type TrickLine, type TrickTrigger } from '../../game/Tricks';
 import { tr, word } from '../../i18n';
-import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { tankBook, updateTankBook } from '../TankBook';
 import { cycleRank, profile, title, fullWeeks, portraitOptions, depthPrizes } from '../../rpg/Profile';
 import { growthOffer, growthNeed, timesGrown, RANKS, TRAITS } from '../../rpg/Growth';
@@ -37,7 +37,6 @@ import { hasMemory, memoryLines, memoriesFound, memoriesUnread, readMemories } f
 import { MEMORIES } from '../../rpg/catalog/Memories';
 import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
 import { getRelicStatLines } from '../../rpg/StatLines';
-import { storyRewards } from '../../rpg/StoryAndRewards';
 import { BOSS_ROSTER, ENEMY_INFO, EnemyType } from '../../world/Entities';
 import { art, tagArt } from '../Art';
 import { claimTrophies } from '../Claims';
@@ -47,10 +46,10 @@ import { bossPortrait, enemyPortrait } from '../Portraits';
 import { CodexTab, Screen, UiHost } from '../Screen';
 import { TIER_COLORS } from '../../rendering/vex/shared';
 import { TrickStage } from '../TrickStage';
-import { trophyArt } from '../TrophyArt';
 
 const TABS: readonly { id: CodexTab; label: string; art: string }[] = [
-  { id: 'trophies', label: tr`Troféer`, art: 'tab_trophies' },
+  { id: 'emblems', label: tr`Emblemen`, art: 'tab_trophies' },
+  { id: 'profile', label: tr`Profil`, art: 'tab_genetics' },
   { id: 'tricks', label: tr`Trick`, art: 'tab_tricks' },
   { id: 'bestiary', label: tr`Fiender`, art: 'tab_beasts' },
   { id: 'relics', label: tr`Reliker`, art: 'tab_relics' },
@@ -100,7 +99,8 @@ const LINE_NAMES: readonly [TrickLine, string][] = [
 /** Everything found so far: trophies to cash in, enemies to learn and relics to look up. */
 export class CodexScreen extends Screen {
   readonly opaque = true;
-  private current: CodexTab = 'trophies';
+  private current: CodexTab = 'emblems';
+  private readonly album: EmblemsView;
   private stage = new TrickStage();
   private readonly reel = new ArchiveReel();
   private demo?:PairStage;
@@ -163,6 +163,8 @@ export class CodexScreen extends Screen {
 
   constructor(host: UiHost) {
     super(host, 'codex-screen');
+    this.album = new EmblemsView(host);
+    this.el.addEventListener('pointermove', (e) => this.album.open && this.album.tilt(this.el, e.clientX, e.clientY));
   }
 
   override leave(): void { this.demo=undefined; this.reel.close(); }
@@ -202,7 +204,7 @@ export class CodexScreen extends Screen {
     }
     if(tankTier)updateTankBook(this.el,'tankTier',tankTier);
     else if(tankFilter)updateTankBook(this.el,'tankFilter',tankFilter);
-    if(this.current==='trophies')this.demo?.mount(this.el);
+    if(this.current==='profile')this.demo?.mount(this.el);
     this.el.querySelector('.codex__body')!.scrollTop = scroll;
     this.host.nav.refresh();
   }
@@ -216,30 +218,26 @@ export class CodexScreen extends Screen {
         <button type="button" class="btn btn--icon" data-act="back" data-nav="back" aria-label="${tr`Tillbaka`}">${icon('back')}</button>
         ${key('tabPrev')}
         <nav class="tabs" role="tablist" aria-label="${tr`Arkiv`}">${TABS.map(
-          (t) => `<button type="button" class="tab${t.id === this.current ? ' is-on' : ''}" role="tab" aria-selected="${t.id === this.current}" data-act="tab" data-arg="${t.id}" data-nav="tab-${t.id}"><span class="tab__art">${art(t.art)}</span><span class="tab__label">${t.label}</span>${t.id === 'memories' && this.current !== t.id && memoriesUnread() ? '<i class="shelf__dot"></i>' : ''}</button>`
+          (t) => `<button type="button" class="tab${t.id === this.current ? ' is-on' : ''}" role="tab" aria-selected="${t.id === this.current}" data-act="tab" data-arg="${t.id}" data-nav="tab-${t.id}"><span class="tab__art">${art(t.art)}</span><span class="tab__label">${t.label}</span>${this.current !== t.id && ((t.id === 'memories' && memoriesUnread()) || (t.id === 'emblems' && emblemsToTap())) ? '<i class="shelf__dot"></i>' : ''}</button>`
         ).join('')}</nav>
         ${key('tabNext')}
         <h1 class="lab-bar__title">${tr`Arkivet`}</h1>
       </header>
       <main class="codex__body scroll" role="tabpanel">${
-        this.current === 'trophies' ? this.trophies() : this.current === 'tricks' ? this.tricks() : this.current === 'bestiary' ? this.bestiary() : this.current === 'relics' ? this.relics() : this.memories()
+        this.current === 'emblems' ? this.album.html() : this.current === 'profile' ? this.profile() : this.current === 'tricks' ? this.tricks() : this.current === 'bestiary' ? this.bestiary() : this.current === 'relics' ? this.relics() : this.memories()
       }</main>
       ${hints(['nav', tr`Bläddra`], ['tabNext', tr`Nästa flik`], ['back', tr`Tillbaka`])}`;
     if (this.current === 'tricks') this.stage.mount(this.el.querySelector<HTMLElement>('.tricks__stage')!);
-    if (this.current === 'trophies') this.reel.mount(this.el);
+    if (this.current === 'profile') this.reel.mount(this.el);
     if (same) this.el.querySelector<HTMLElement>('.codex__body')!.scrollTop = at;
   }
 
-  private trophies(): string {
-    const can = (id: string) => storyRewards.canClaimAchievementReward(id);
-    const rank = (id: string) => (can(id) ? 0 : achievements.unlocked.has(id) ? 2 : 1);
-    const list = [...ACHIEVEMENTS].sort((a, b) => rank(a.id) - rank(b.id));
+  private profile(): string {
     const d = saveStore.data;
     const info=profile(), merit=info.merit, growth=timesGrown();
     const pic=portraitOptions(info.level);
     const last=d.recentDive;
     const favorite=TRICKS.filter(t=>d.tricks[t.id]).sort((a,b)=>d.tricks[b.id]-d.tricks[a.id])[0];
-    const waiting = list.filter((a) => can(a.id)).length;
     return `
       <div class="rank-line">
         <div><button class="vex-photo${pic.prizes>=3?' fishbowl':''}" aria-label="${tr`Byt pose`}" data-act="pose" data-nav="pose" ${pic.count===1?'disabled':''}>
@@ -254,7 +252,20 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
-        ${frameShelf(pic)}${cardBook()}${pairBook()}${wildBook()}${lookBook()}${nightBook()}
+        <section class="shelf plate">${heading(art('tab_relics'), tr`Kort och byggen`)}
+        ${cardBook()}${pairBook()}${wildBook()}
+        <div class="archive-build">${buildTracker(last?.cards ?? [])}</div>
+        </section>
+        <section class="shelf plate">${heading(art('tab_genetics'), tr`Utseende`)}
+        ${frameShelf(pic)}
+        <details class="pins"><summary data-nav="depth-prizes">${tr`Profilposer`} · ${pic.count}${pic.next?' · '+tr`Nästa vid nivå ${pic.next}`:''} · ${tr`Djupmål`} ${pic.prizes}/4</summary>
+          <p>${pic.count>1?tr`Tryck på porträttet för att byta pose.`:tr`En ny min var fjärde profilnivå.`}</p>
+          ${depthPrizes.map(p=>`<p>${d.bestDepth>=p.at?'✓':'◇'} ${num(p.at)} m · ${p.name}</p>`).join('')}
+          ${pic.prizes>=2?`<button class="btn" data-act="helmet" data-nav="helmet">${pic.helmet?tr`Ta av hjälmen`:tr`Ta på hjälmen`}</button>`:''}
+        </details>
+        </section>
+        <section class="shelf plate">${heading(art('st_memory'), tr`Miner och foton`)}
+        ${lookBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
@@ -276,33 +287,22 @@ export class CodexScreen extends Screen {
           }).join('')}</div>
           <button class="btn" data-act="eye" data-nav="eye-replay">${d.replayEye?tr`Avboka omspelning`:tr`Fånga ditt öga nästa dyk`}</button>
         </details>` : ''}
+        </section>
+        <section class="shelf plate">${heading(art('medal_gold'), tr`Meriter`)}
         ${fullWeeks()?`<p>${art('tab_daily')}<b>${tr`Sju liv senare`} × ${fullWeeks()}</b> · ${tr`Alla sju kistor öppnade`}</p>`:''}
         ${d.story.cinema?.films[0] && d.story.cinema.films[1]?`<p>${art('npc_nova')}<b>${tr`Stuntdubbel`}</b> · ${tr`Novas filmstudio`} 2/2</p>`:''}
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`Hela skift`} × ${d.fullShifts??0} · ${tr`${merit} meriter`}
         ${info.next ? ' · '+tr`${32-merit%32} kvar till ${info.next}`:''}</span></p>
         ${pinCollection()}
-        <details class="pins"><summary data-nav="depth-prizes">${tr`Profilposer`} · ${pic.count}${pic.next?' · '+tr`Nästa vid nivå ${pic.next}`:''} · ${tr`Djupmål`} ${pic.prizes}/4</summary>
-          <p>${pic.count>1?tr`Tryck på porträttet för att byta pose.`:tr`En ny min var fjärde profilnivå.`}</p>
-          ${depthPrizes.map(p=>`<p>${d.bestDepth>=p.at?'✓':'◇'} ${num(p.at)} m · ${p.name}</p>`).join('')}
-          ${pic.prizes>=2?`<button class="btn" data-act="helmet" data-nav="helmet">${pic.helmet?tr`Ta av hjälmen`:tr`Ta på hjälmen`}</button>`:''}
-        </details>
-        <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:growthOffer()?.length?tr`Ett val väntar i tanken.`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
-        ${tankBook()}
+        ${nightBook()}
         ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
-        <div class="archive-build">${buildTracker(last?.cards ?? [])}</div>
-      </div>
-      <header class="codex__head"><p><b class="num">${achievements.unlocked.size}/${ACHIEVEMENTS.length}</b> ${tr`troféer hittade`}</p>
-        ${waiting ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${waiting === 1 ? tr`belöningen` : tr`alla ${waiting}`}`}</span></button>` : ''}</header>
-      <div class="trophies">${list
-        .map((a) => {
-          const got = achievements.unlocked.has(a.id);
-          const ready = can(a.id);
-          const sum = storyRewards.getAchievementRewardAmounts(a.id);
-          return `<button type="button" class="trophy${got ? ' is-got' : ''}${ready ? ' is-ready' : ''}" data-act="claim" data-arg="${a.id}" data-nav="t-${a.id}"${ready ? '' : ' aria-disabled="true"'}>
-            <span class="trophy__medal">${trophyArt(a)}</span><span class="trophy__text"><b>${a.title}</b><span>${a.desc}</span></span>${ready ? `<span class="chip chip--ready">${tr`Hämta`}</span>` : got ? icon('check') : loot(sum.gold, sum.shards)}</button>`;
-        })
-        .join('')}</div>`;
+        </section>
+        <section class="shelf plate">${heading(art('gw_core'), tr`Tanken`)}
+        <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:growthOffer()?.length?tr`Ett val väntar i tanken.`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
+        ${tankBook()}
+        </section>
+      </div>`;
   }
 
   private stuntBook(): string {
@@ -367,7 +367,7 @@ export class CodexScreen extends Screen {
 
   update(dt: number): void {
     if (this.current === 'tricks') this.stage.update(dt);
-    if (this.current === 'trophies') this.demo?.update(dt);
+    if (this.current === 'profile') this.demo?.update(dt);
   }
 
   private bestiary(): string {
@@ -434,7 +434,7 @@ export class CodexScreen extends Screen {
       }).join('')}</div>`;
   }
 
-  act(act: string, arg: string): void {
+  act(act: string, arg: string, el: HTMLElement): void {
     if (act === 'cart') return this.host.rideCart(true);
     if (act === 'operate') return this.host.operate(true);
     if (act === 'radio') return this.host.tuneRadio(true);
@@ -582,6 +582,10 @@ export class CodexScreen extends Screen {
       sfx.playUiMove();
       return;
     }
+    if (this.current === 'emblems' && ['emblem', 'trophy', 'shut', 'set', 'supreme', 'cash'].includes(act)) {
+      if (this.album.act(act, arg, el)) this.repaint();
+      return;
+    }
     if (act === 'title') { cycleRank(); this.repaint(); return; }
     if (act === 'back') this.back();
     if (act === 'tab') {
@@ -621,6 +625,7 @@ export class CodexScreen extends Screen {
   }
 
   back(): void {
+    if (this.current === 'emblems' && this.album.back()) return this.repaint();
     this.host.openTitle();
   }
 }

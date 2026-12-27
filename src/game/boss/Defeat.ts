@@ -1,3 +1,5 @@
+import { eligible } from '../dive/Stunts';
+import { feat } from '../../rpg/Emblems';
 import { ceiling } from '../../rpg/Ceiling';
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
@@ -53,6 +55,10 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   fx.spawnShockwave(b.x, b.y, '#fff3cf', 190, 0.3);
 
   if (BOSS_ACHIEVEMENTS[b.tier]) achievements.unlock(BOSS_ACHIEVEMENTS[b.tier]);
+  if (eligible(sim)) {
+    if (sim.tricks.current && !sim.player.onGround) feat('ms-slutnumret');
+    if (b.tier === 5) for (const id of ['mj-klart', 'mj-engangtill']) feat(id);
+  }
   const contract = BOSS_CONTRACTS[b.tier] && saveStore.tryCompleteContract(BOSS_CONTRACTS[b.tier]);
   if (contract) rpg.runContractsDone.push(contract);
 

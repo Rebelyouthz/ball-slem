@@ -118,7 +118,8 @@ Går att bygga i vilken ordning som helst, och delar kan flyttas in mellan akter
 | **9.5** | **Tretton nya kistor** | varje sort har eget lock, eget ljud och tre varianter | `dive/Chests.ts`, `ui/ceremony/` | M | Klar |
 | **9.6** | **Bottenlös**: lamporna, klausulerna, drömmarna | det finns alltid ett nästa mål efter slutet | `story/`, `game/` | L | Väntar |
 | **9.7** | **Mytisk+**: elva saker, elva mästarprov | varje prov passar bara den saken | `rpg/Rarity.ts`, `game/school/` | L | Väntar |
-| **9.8** | **Vexikon, medaljer, kontrakt** | allt man har sett finns någonstans att titta på | `ui/screens/CodexScreen.ts`, `platform/Achievements.ts` | M | Väntar |
+| **9.8** | **Emblemen**: 72 i åtta set, Supreme, plattan, scenen för varje uppgradering och arkivet i hyllor | allt man vinner går att se, röra vid och hämta | `rpg/Emblems.ts`, `ui/screens/EmblemsView.ts` | M | Klar |
+| **9.9** | **Vexikon och kontrakt** | allt man har sett finns någonstans att titta på | `ui/screens/CodexScreen.ts` | S | Väntar |
 
 ## Etapp 10. Sista putsningen
 

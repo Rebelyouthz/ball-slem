@@ -113,6 +113,7 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
     this.refresh();
     this.host.doll.celebrate(this.colorOf(item));
     if (res.ceremony) this.host.celebrate(res.ceremony);
+    else if (res.better) this.host.better(res.better);
   }
 
   protected colorOf(_item: T): string {

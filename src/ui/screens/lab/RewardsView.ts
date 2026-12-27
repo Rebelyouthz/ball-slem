@@ -1,8 +1,9 @@
+import { EMBLEMS_IN_ALL, emblemsInHand } from '../EmblemsView';
 import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { weeklyPurchases } from '../../LabEconomy';
 import type { LootLine } from '../../../core/EventBus';
 import { tr } from '../../../i18n';
-import { ACHIEVEMENTS, achievements } from '../../../platform/Achievements';
+import { ACHIEVEMENTS } from '../../../platform/Achievements';
 import { lookById, lookIn, ownsLook } from '../../../rpg/Looks';
 import { saveStore } from '../../../rpg/SaveStore';
 import { storyRewards } from '../../../rpg/StoryAndRewards';
@@ -108,7 +109,7 @@ export class RewardsView extends LabView {
         </section>
         <section class="plate trophies-line">
           ${art('tab_trophies')}
-          <div><h4>${tr`Troféer`}</h4><p>${tr`${achievements.unlocked.size} av ${ACHIEVEMENTS.length} hittade`}</p>${meter(achievements.unlocked.size / ACHIEVEMENTS.length)}</div>
+          <div><h4>${tr`Emblemen`}</h4><p>${tr`${emblemsInHand()} av ${EMBLEMS_IN_ALL} hittade`}</p>${meter(emblemsInHand() / EMBLEMS_IN_ALL)}</div>
           <button type="button" class="btn" data-act="trophies" data-nav="trophies"><span>${tr`Öppna arkivet`}</span>${icon('next')}</button>
         </section>
       </div>`;
@@ -130,7 +131,7 @@ export class RewardsView extends LabView {
       return;
     }
     if (act === 'trophies') {
-      this.host.openCodex('trophies');
+      this.host.openCodex('emblems');
       return;
     }
     const payload =

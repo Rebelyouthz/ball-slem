@@ -1,3 +1,6 @@
+import { another, best, feat } from '../rpg/Emblems';
+import { EmblemPlaque } from './EmblemPlaque';
+import { type Better, UpgradeShow } from './UpgradeShow';
 import { CeilingScreen } from './screens/CeilingScreen';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { hear, heard } from '../game/Moments';
@@ -207,6 +210,7 @@ export class UIController implements UiHost {
     bus.on('wild:found',p=>this.toasts.push({
       title:p.name,body:tr`Nytt bygge · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,rank:3,
     }));
+    bus.on('pair:found',p=>{ feat('mv-syskonkarlek'); another('mv-kocksmastare', p.name); });
     bus.on('pair:found',p=>this.toasts.push({
       title:p.name,body:tr`Ny profilram · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,rank:2,
     }));
@@ -258,6 +262,7 @@ export class UIController implements UiHost {
       if (top === 'gameover' || top === 'victory') this.enqueueRunScreen({ kind: 'end', result: top });
     });
     bus.on('memory:found', ({ id }) => {
+      best('mj-drommar', saveStore.data.memories.length);
       const m = MEMORIES.find((o) => o.id === id)!;
       this.toasts.push({ title: m.title, body: tr`Ett nytt minne i Arkivet.`, art: 'st_memory', color: '#c79bff', aside: loot(0, SHARDS.memory), seconds: 5 });
       sfx.jingle('secret');
@@ -273,6 +278,7 @@ export class UIController implements UiHost {
       this.toasts.push({title:shiftHint(true),art:'cur_shards',color:'#e4acff',seconds:3});
       bus.emit('hud:dirty',undefined);
     });
+    bus.on('emblem:won', ({ id }) => this.plaque.push(id));
     bus.on('home:badge', () => this.toasts.push({title:tr`Nytt dagsmärke i Arkivet`,art:'medal_gold',color:'#ffc857'}));
     bus.on('limb:found', ({ id }) => this.remember(id));
     bus.on('cart:called', () => this.rideCart());
@@ -280,6 +286,7 @@ export class UIController implements UiHost {
     bus.on('ceiling:raised', ({ from, to }) => this.enqueueRunScreen({ kind: 'ceiling', from, to }));
     bus.on('piece:grown', ({ name, what, color }) => this.toasts.push({ title: name, body: what, art: 'btn_rope', color, seconds: 5, rank: 4 }));
     bus.on('street:done', ({ caught, gold }) => {
+      if (!this.replaying && !caught) feat('ml-tyst');
       if (this.replaying) return this.openTitle();
       const body = caught ? tr`Hörd ${caught} gånger. Ingen dömer dig.` : tr`Ingen hörde dig. Inte ens du.`;
       this.toasts.push({ title: tr`Kvarnens gata`, body, art: 'cur_gold', color: '#ffd76a', aside: loot(gold, 0), seconds: 5, rank: caught ? 3 : 4 });
@@ -470,7 +477,7 @@ export class UIController implements UiHost {
     this.lab.coachFor();
   }
 
-  openCodex(tab: CodexTab = 'trophies'): void {
+  openCodex(tab: CodexTab = 'emblems'): void {
     this.showSurface(false);
     this.codex.setTab(tab);
     this.open(this.codex);
@@ -618,6 +625,8 @@ export class UIController implements UiHost {
   }
 
   private replaying = false;
+  /** Seconds the pause menu has been open. */
+  private holding = 0;
   private endReplay(): boolean {
     if (!this.replaying) return false;
     this.replaying = false;
@@ -934,7 +943,10 @@ export class UIController implements UiHost {
     if (near.kind === 'daily') {
       const day = storyRewards.nextLoginDay();
       const found = day && claimLogin(day.day);
-      if (found) sfx.jingle('stamp-day');
+      if (found) {
+        sfx.jingle('stamp-day');
+        feat('mk-manadens');
+      }
       if (!found) return refreshHome(this.sim);
       openDaily(this.sim);
       this.showRewardShowcase(found);
@@ -950,6 +962,8 @@ export class UIController implements UiHost {
     if (near.kind === 'crate') this.open(this.packing);
     else {
       this.house.prepare(near.id);
+      this.sim.watch.visits.add(near.id);
+      best('mu-kaffet', this.sim.watch.visits.size);
       this.open(this.house);
     }
     this.syncRunMode();
@@ -1036,6 +1050,7 @@ export class UIController implements UiHost {
     };
     const letter = letters[talk.id];
     const quest = TALES.find(q => q.id === talk.id);
+    if (quest) best('mb-gransamja', TALES.filter((q) => saveStore.data.claimedQuests.includes(q.id)).length);
     if (letter && quest) {
       this.openTalk({
         lines: letterLines(quest, true),
@@ -1114,6 +1129,7 @@ export class UIController implements UiHost {
 
   /** What the find was worth, once everybody has said what they wanted. */
   private stepDone(id: string): void {
+    best('mb-allahemma', stepsDone());
     const step = STORY.find((s) => s.id === id);
     if (step) {
       const who = step.who === 'mother' ? tr`Hon har hittat er.` : step.who ? tr`${PEOPLE[step.who].name} är på väg hem.` : tr`Den är på väg hem i rörposten.`;
@@ -1171,6 +1187,12 @@ export class UIController implements UiHost {
   }
 
   // ---------------------------------------------------------------- Rewards
+  private readonly upgrades = new UpgradeShow();
+  private readonly plaque = new EmblemPlaque();
+  better(b: Better): void {
+    this.upgrades.show(b);
+  }
+
   celebrate(payload: RewardShowcasePayload): void {
     this.showRewardShowcase(payload);
   }
@@ -1250,6 +1272,11 @@ export class UIController implements UiHost {
     }
     const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.sim.school && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
     this.toasts.update(rawDt, blocking || spoken);
+    this.upgrades.update(rawDt);
+    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open);
+    // Somebody who can wait that long deserves something.
+    if (this.sim.mode === 'paused' && this.current === this.report) best('mu-ko', (this.holding += rawDt));
+    else this.holding = 0;
     if (!this.sim.race) coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
 
     if (this.bossCard.open) {

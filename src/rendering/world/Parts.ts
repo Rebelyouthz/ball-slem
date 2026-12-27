@@ -6,6 +6,22 @@ import { BAKE, WorldPicture, worldArt } from './WorldArt';
 export type Ctx = CanvasRenderingContext2D;
 
 export const HURT = 'rgba(255,238,238,0.58)';
+/** Something as big as a boss lights up the whole room when it flashes, so it flashes less. */
+export const HURT_BIG = 'rgba(255,238,238,0.3)';
+const FLASH = 0.055;
+const REST = 0.3;
+
+/**
+ * Whether what was hit is white right now. A quick weapon hits many times a second, and without a rest in between
+ * the thing would be nothing but white for as long as somebody shoots at it.
+ */
+export function flashing(who: { hurtTimer: number; flashAt?: number }, time: number): boolean {
+  const since = time - (who.flashAt ?? -9);
+  if (since >= 0 && since < FLASH) return true;
+  if (who.hurtTimer <= 0.17 || (since >= 0 && since < REST)) return false;
+  who.flashAt = time;
+  return true;
+}
 
 /** Portraits are drawn large, once, straight from the pictures, and without any light around them. */
 let fine = false;

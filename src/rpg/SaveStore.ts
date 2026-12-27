@@ -120,6 +120,8 @@ export interface PersistentSaveData {
   weeks: number;
   /** What Gripen has let go of, by memory id, and how many of them have been read. */
   memories: string[];
+  /** The painted emblems, see rpg/Emblems.ts. */
+  emblems?: import('./Emblems').EmblemLog;
   memoriesRead: number;
   tutorialsSeen: string[];
   settings: {

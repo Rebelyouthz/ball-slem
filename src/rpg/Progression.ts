@@ -1,3 +1,4 @@
+import { another } from './Emblems';
 import { ceiling, under } from './Ceiling';
 import { recordCard } from './CardAlbum';
 import { cardFloor, hazardPct, magnetBonus, canRefine, freshCards, refinable, rollGrade } from './Variants';
@@ -214,6 +215,7 @@ export class RPGState {
     if (!this.dailyCards && recordCard(saveStore.data.cardAlbum ??= {}, card.id, this.variant(card.id))) {
       saveStore.saveSoon();
     }
+    if (!this.dailyCards) another('mv-paletten', String(this.variant(card.id)));
     this.pendingSkillChoices = [];
     if (card.id === 'v1') {
       this.maxHp += HP.membrane;

@@ -1,3 +1,4 @@
+import { feat } from '../../rpg/Emblems';
 import { artUrl } from '../../assets/artFiles';
 import { sfx } from '../../audio/AudioEngine';
 import { back, type Cell, type Dir, E, N, Pipes, type PipeEvent, ROOMS, S, SIZE, STEP, WEST } from '../../game/detours/Pipes';
@@ -398,6 +399,7 @@ export class PipesScreen extends DetourScreen {
     if (act === 'help') {
       this.offer = false;
       this.pipes.help();
+      this.helped = true;
       this.repaint();
     } else if (act === 'out') this.finish();
   }
@@ -406,10 +408,13 @@ export class PipesScreen extends DetourScreen {
     this.finish();
   }
 
+  private helped = false;
   private finish(): void {
     const { plan } = this;
     this.plan = null;
     this.busy = false;
+    if (this.pipes.over && !this.helped) feat('mb-polska');
+    this.helped = false;
     plan?.done();
   }
 }
