@@ -1,5 +1,3 @@
-import { SeededRNG } from '../src/core/SeededRNG';
-import { refreshHome } from '../src/game/home/Home';
 import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
@@ -49,10 +47,7 @@ describe('faces', () => {
 });
 
 describe('the people in Randen', () => {
-  it('walk about, never far from their own door, and stop when Vex comes', ({ onTestFinished }) => {
-    const rng = new SeededRNG('home-animation');
-    const random = vi.spyOn(Math, 'random').mockImplementation(() => rng.next());
-    onTestFinished(() => random.mockRestore());
+  it('walk about, never far from their own door, and stop when Vex comes', () => {
     saveStore.data.runsPlayed = 9;
     saveStore.data.story = { step: 5, told: ['intro', 'key', 'key+', 'smith', 'smith+', 'radio', 'radio+', 'engineer', 'engineer+', 'nova', 'nova+'], chats: {} };
     const sim = new GameSimulation();
@@ -89,11 +84,5 @@ describe('the people in Randen', () => {
       sim.fixedUpdate(1 / 120);
     }
     expect(rost.off).toBe(off);
-    rost.off = 35;
-    refreshHome(sim);
-    const spot = h.spots.find(s => s.kind === 'person' && s.who === 'smith');
-    expect(spot?.x).toBe(at + 35);
-    rost.off = -27;
-    expect(spot?.x).toBe(at - 27);
   });
 });

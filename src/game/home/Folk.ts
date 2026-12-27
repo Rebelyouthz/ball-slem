@@ -11,8 +11,6 @@ export type Act = 'stand' | 'walk' | 'work' | 'laugh' | 'look' | 'stretch' | 'gr
 
 /** Somebody who lives in Randen, between two talks. */
 export interface Villager {
-  readonly kind: 'person';
-  readonly x: number;
   who: Speaker;
   /** px from where they belong. */
   off: number;
@@ -36,12 +34,7 @@ const TASTE: Partial<Record<Speaker, readonly Act[]>> = {
 };
 const LAST: Record<Act, readonly [number, number]> = { stand: [1.5, 3], walk: [1, 4], work: [3.2, 6], laugh: [1.4, 2.2], look: [2, 3.6], stretch: [2.4, 3], greet: [1.5, 1.5] };
 
-// Rendering, speech and interaction all use this same moving spot, even after refreshHome.
-export const gather = (): Villager[] => PEOPLE_AT.map(({ who, x }, i): Villager => ({
-  kind: 'person', who,
-  get x() { return x + this.off; },
-  off: 0, to: 0, dir: 1, act: 'stand', t: 0, dur: 0.6 + i * 0.7, step: 0, greeted: false,
-}));
+export const gather = (): Villager[] => PEOPLE_AT.map(({ who }, i) => ({ who, off: 0, to: 0, dir: 1, act: 'stand', t: 0, dur: 0.6 + i * 0.7, step: 0, greeted: false }));
 
 function next(v: Villager): void {
   const list = TASTE[v.who] ?? ['stand', 'walk', 'look'];
@@ -62,7 +55,8 @@ export function live(sim: GameSimulation, h: Home, dt: number): void {
   const px = sim.player.x - h.left;
   for (const v of h.folk) {
     if (!isHome(v.who)) continue;
-    const x = v.x;
+    const at = PEOPLE_AT.find((o) => o.who === v.who)!.x;
+    const x = at + v.off;
     const near = Math.abs(px - x) < 120;
     const busy = near || h.say?.who === v.who || h.caller === v.who;
     v.t += dt;
@@ -90,6 +84,8 @@ export function live(sim: GameSimulation, h: Home, dt: number): void {
       } else if (v.act === 'look' && v.t > v.dur * 0.55 && v.t - dt <= v.dur * 0.55) v.dir = -v.dir as 1 | -1;
       else if (v.act === 'work' && v.who === 'smith') strike(h, v, x, dt);
     }
+    const spot = h.spots.find((s) => s.kind === 'person' && s.who === v.who);
+    if (spot) spot.x = at + v.off;
   }
 }
 

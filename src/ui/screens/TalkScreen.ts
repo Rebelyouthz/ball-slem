@@ -1,17 +1,16 @@
 import { recording } from '../../audio/StoryVoices';
 import { sfx } from '../../audio/AudioEngine';
-import { lang, tr } from '../../i18n';
+import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { Line, PEOPLE, Speaker } from '../../rpg/catalog/Story';
 import { artUrl } from '../../assets/artFiles';
 import { escapeHtml, icon } from '../Icons';
 import { LivingPicture } from '../../rendering/living/LivingPicture';
-import { STORY_PICTURES } from '../../rendering/living/story';
+import { STORY_PICTURES, type StoryPicture } from '../../rendering/living/story';
 import { saveStore } from '../../rpg/SaveStore';
-import { replayStage, type StoryStage } from '../StoryStage';
+import type { BuildingId } from '../../rpg/Settlement';
 import { LivingRoom } from '../LivingRoom';
 import { toneOf } from '../Mood';
-import { vexLine } from '../VexLines';
 import { TalkingFace } from '../TalkingFace';
 import type { UiHost } from '../Screen';
 import { DialogScreen } from './DialogScreen';
@@ -21,8 +20,7 @@ export interface TalkPlan {
   continuous?: boolean;
   lines: readonly Line[];
   /** The painting behind them: a moment out of the story, or the inside of a house. */
-  scene?: StoryStage;
-  replay?: boolean;
+  scene?: StoryPicture | { house: BuildingId };
   /** Asked together with the last line. Without them the talk just ends. */
   answers?: readonly { label: string; pick(): void }[];
   done(): void;
@@ -66,11 +64,9 @@ export class TalkScreen extends DialogScreen {
   }
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
   private face = new TalkingFace();
-  private acting?: ReturnType<typeof vexLine>;
   private room = new LivingRoom();
   /** The painting stays while the lines change. */
   private stage = document.createElement('div');
-  private scene?: StoryStage;
   private staged = '';
   private life = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : LivingPicture.get();
   private said: HTMLElement | null = null;
@@ -92,17 +88,12 @@ export class TalkScreen extends DialogScreen {
     this.shown = this.read = 0;
   }
 
-  /** Keep the last game frame for the crossfade. Plain conversations still show the world. */
-  get hasStage(): boolean {
-    return !!this.scene;
-  }
-
-  private setStage(line: Line): void {
-    const scene = this.plan?.replay ? replayStage(line) : this.plan?.scene;
-    this.scene = scene;
+  private setStage(): void {
+    const scene = this.plan?.scene;
     this.el.classList.toggle('has-stage', !!scene);
     if (!scene) {
-      if (this.staged) this.clearStage();
+      this.stage.remove();
+      this.staged = '';
       return;
     }
     // Under the dialog, which has a layer of its own, and over everything else.
@@ -164,11 +155,9 @@ export class TalkScreen extends DialogScreen {
         </footer>
       </div>`;
     this.el.prepend(this.face.canvas);
-    this.acting = line[0] === 'vex' && this.voice ? vexLine(this.voice.name) : undefined;
-    const lead = voiced && !this.calm.matches ? this.acting?.lead : undefined;
-    this.face.set(line[0], toneOf(line[1]), lead ?? this.acting?.pose);
+    this.face.set(line[0], toneOf(line[1]));
     this.face.update(0, false);
-    this.setStage(line);
+    this.setStage();
     this.said = this.el.querySelector('[data-ref="said"]');
     this.rest = this.el.querySelector('[data-ref="rest"]');
     this.words=[];
@@ -194,16 +183,11 @@ export class TalkScreen extends DialogScreen {
     this.rest!.textContent = this.text.slice(n);
   }
 
-  private clearStage(): void {
-    this.scene = undefined;
+  leave(): void {
     this.staged = '';
     this.stage.remove();
     this.life?.hide(this.stage);
     this.room.leave();
-  }
-
-  leave(): void {
-    this.clearStage();
     this.playToken++;
     this.voice=null;
     this.words=[];
@@ -211,20 +195,13 @@ export class TalkScreen extends DialogScreen {
   }
 
   update(dt: number): void {
-    const t = this.voice ? sfx.lineProgress(this.voice.name) : null;
-    // Drive the existing expression springs from the same clock as the subtitles.
-    // Replaying the line rewinds the cue. A missing take holds the final pose.
-    if (this.acting?.lead && this.voice) {
-      const mark = this.voice.marks[this.acting[lang]!];
-      const before = t === null ? this.audioState === 'loading' : t * 1000 < mark;
-      this.face.react(before && !this.calm.matches ? this.acting.lead : this.acting.pose);
-    }
-    this.face.update(dt, t !== null || this.shown < this.text.length);
-    if (this.scene) {
-      if (typeof this.scene === 'string') this.life?.draw(dt);
+    this.face.update(dt, (this.voice && sfx.lineProgress(this.voice.name) !== null) || this.shown < this.text.length);
+    if (this.plan?.scene) {
+      if (typeof this.plan.scene === 'string') this.life?.draw(dt);
       else this.room.step(dt);
     }
     if(this.voice) {
+      const t=sfx.lineProgress(this.voice.name);
       if (this.auto && !document.hidden && this.audioState !== 'loading') {
         // Use the actual audio clock. A muted or missing take gets a reading interval.
         this.silence = t === null ? this.silence + dt : 0;

@@ -1,4 +1,3 @@
-import { ceilingSaw, tunnelSaw } from './VisibleSaws';
 import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
 import type { GameSimulation } from '../game/GameSimulation';
 import { doorX } from '../game/rooms/Door';
@@ -141,13 +140,13 @@ export class LightRig {
         if (level) this.push(home.left + o.x, home.floor - 96, 84, 280 + level * 34, HOUSE_LIGHT[o.id], Math.min(1, level) * (0.62 + level * 0.14));
       }
     } else if (side) {
-      if (tunnelSaw(side)) this.push(side.saw + 20, (side.floor + side.roof) / 2, 65, 260, RED, 0.9);
+      this.push(side.saw + 20, (side.floor + side.roof) / 2, 65, 260, RED, 0.9);
       for (const pit of side.pits) {
         if (pit.kind !== 'spikes') for (let x = 90; x < pit.w; x += 180) this.push(pit.x + x, side.floor + 26, 56, 200, pit.kind === 'lava' ? LAVA : ACID, 0.85);
       }
       this.push(side.exitX, side.floor - 80, 70, 230, LANTERN_WARM, 0.8);
       if (side.prize.id && !side.prize.taken) this.push(side.prize.x, side.floor - 80, 70, 260, GOLD, 1.1);
-    } else if (ceilingSaw(sim)) {
+    } else if (sim.checkpointPhase !== 'lab_intro') {
       const pulse = 0.5 + 0.5 * Math.sin(sim.time * 5);
       this.push(SHAFT_L + 160, 34 - this.lag, 65, 230, RED, 0.5 + pulse * 0.5);
       this.push(SHAFT_R - 160, 34 - this.lag, 65, 230, RED, 1 - pulse * 0.5);

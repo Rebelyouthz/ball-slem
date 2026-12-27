@@ -582,29 +582,3 @@ A delivered parcel gets a physical landing at its destination. The clinic tucks 
 ## Story sound
 
 Four playable letters now have separate sound cues for each reply. A button run builds to an electrical snap. A stamp sheds a bead, a microphone gets eaten and two little landings lead into one huge one. The parcel only sounds on the delivery visit. Props use the game's own recordings, follow the animation clock, pan with the action and play more quietly during dialogue. Tested crossings at 30, 60 and 120 Hz, dropped frames, replay and off-screen delivery.
-
-## Film and lighting budget
-
-Integrated the masterplan branch through 2bcfb8d, including the school, ore line, opening film and living rooms. The title scene now sleeps behind the film and resumes on exit. In a 24-frame browser sample, hidden title draws went from 24 to zero. With post-processing disabled the light rig also skipped all 24 unused updates. One visibility rule now controls both saw art and saw warning lights.
-
-## Platform materials
-
-Landing edges catch the colour of the mine. Acid and lava spill over the lip, polished metal and ice catch a split reflection, and a raised launch mark flexes with the spring. All are part of the existing cached sprite. The cache keeps 72 entries at most, refreshes a missing picture when it arrives and no longer discards other platforms when unrelated pictures finish loading. The moving track now restores the previous paint colour. A 20-platform browser fixture used the same 25 image draws before and after.
-
-## The ore line
-
-One tunnel image sets the vanishing point. In portrait the sleepers and rails now extend below the cart to the bottom of the screen. The cart lamp catches the rails, wheels roll with distance and the track follows each gap to its edge. Timber is cached and the same sampled line supplies the steel and its highlights. Checked nine scenes, including ice, gaps and an airborne cart. Physics and controls are unchanged.
-
-## Acting and conversation scenes
-
-Integrated the masterplan story paintings and moving portraits through fb7becb. Vex has 47 directed lines, including 28 changes of expression cued to English and Swedish word marks. Radio portraits reuse the current outfit. Replays rewind the acting cue, and muted or reduced-motion playback can show the final expression. A full-screen conversation pauses the obscured scene, with the original background retained for ordinary dialogues. The still yields to the live painting after its fade. Removed duplicate preload hints for shared startup modules.
-
-Archive replays follow the original locations as each chapter unfolds. Letters appear at the sender's house when built and at the Rim otherwise. Both share the same scene and face renderer. Bilingual vocabulary for detecting the tone of unrecorded lines lives with the other language resources.
-
-## The people in Randen
-
-Integrated village movement through 9a4293a. Each resident now has one position for the animated figure, speech, arrows and interaction, including immediately after a house refresh. The puppet reuses the cut pieces until the actual source sprite changes. A seeded village simulation checks walks, gestures, greetings and moving interaction points.
-
-## School timing help
-
-Settings → Help → School timing help now saves Always, When needed or Never. The default guides the player after three consecutive misses. Two guided successes return to full speed, where two clean attempts are required for everyone. The existing spotlight reuses its gradient and the active control lights on cue changes. Tested the touch prompt and saved settings in narrow portrait and landscape layouts.

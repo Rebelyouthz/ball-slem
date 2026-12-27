@@ -1,14 +1,4 @@
-/* Let the still stand in until the first live frame. Restore it immediately on context loss. */
-.film__frame:has(> .living.is-on) > .film__still,
-:is(.talk__stage, .living-room):has(> .living.is-on) > img {
-  visibility: hidden;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .film__frame:has(> .living.is-on) > .film__still,
-  :is(.talk__stage, .living-room):has(> .living.is-on) > img {
-    transition: visibility 0s .3s;
-  }
-}
+/* A painting and the canvas that makes it move, one on top of the other. */
 .living {
   position: absolute;
   inset: 0;

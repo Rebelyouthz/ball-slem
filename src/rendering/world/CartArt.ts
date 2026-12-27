@@ -4,7 +4,7 @@ import { heightAt, LEGS, LOW, needOf, ROOF, type Thing, type ThingKind } from '.
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { drawGlow } from '../GlowSprites';
-import { drawSign, drawStamp, drawStanding, makeCanvas, rrect, worldArt, type WorldPicture } from './WorldArt';
+import { drawSign, drawStamp, drawStanding, rrect, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 const { PI, sin, cos, max, min, floor, abs } = Math;
@@ -116,37 +116,6 @@ export class CartArt {
     if (calm) drawGlow(ctx, '#3dffa0', W * 0.5, H * 1.02, W * 0.7, 0.32 + 0.06 * sin(t * 0.8), H * 0.4);
   }
 
-  /** A tie seen end-on and a whole row in perspective. Paint the bevels and dogs once. */
-  private readonly ties = new Map<string, HTMLCanvasElement>();
-  private timber(view: 'end' | 'wood' | 'ice'): HTMLCanvasElement {
-    const known = this.ties.get(view);
-    if (known) return known;
-    const end = view === 'end';
-    const ice = view === 'ice';
-    const width = end ? 24 : 200;
-    const [image, g] = makeCanvas(end ? width : 700, 18);
-    const wood = g.createLinearGradient(0, 0, 0, 18);
-    wood.addColorStop(0, ice ? '#a2d9e8' : '#ba8759');
-    wood.addColorStop(0.13, ice ? '#527e94' : '#745034');
-    wood.addColorStop(0.65, ice ? '#405d71' : '#563720');
-    wood.addColorStop(0.69, ice ? '#213c4a' : '#291b13');
-    wood.addColorStop(1, '#100f0e');
-    for (let x = 0; x < image.width; x += 250) {
-      g.fillStyle = '#100d0b';
-      g.fillRect(x, 0, width, 18);
-      g.fillStyle = wood;
-      g.fillRect(x + 2, 1, width - 4, 16);
-      for (const offset of end ? [10] : [11, width - 16]) {
-        g.fillStyle = '#251f1c';
-        g.fillRect(x + offset, 5, 5, 5);
-        g.fillStyle = ice ? '#b9f4ff' : '#c29767';
-        g.fillRect(x + offset, 5, 4, 2);
-      }
-    }
-    this.ties.set(view, image);
-    return image;
-  }
-
   /** Rail on sleepers on timber. Where it is gone there is only the timber's opinion. */
   private track(ctx: Ctx, c: Cart): void {
     const { leg } = c;
@@ -155,85 +124,72 @@ export class CartArt {
     const gaps = leg.things.filter((o) => o.kind === 'gap' && o.s < to && o.s + o.w > from);
     const solid = (s: number): boolean => !gaps.some((o) => s > o.s && s < o.s + o.w);
     const y = (s: number): number => screenY(c, heightAt(leg, s));
-    const posts = new Path2D();
-    const braces = new Path2D();
+    // Legs down into the dark, crossed, every so often.
     for (let s = floor(from / 150) * 150; s < to; s += 150) {
       if (!solid(s)) continue;
       const x = screenX(c, s);
-      const top = y(s) + 10;
-      posts.moveTo(x, top);
-      posts.lineTo(x, max(top + 40, H + 60));
-      if (gaps.some(o => o.s < s + 150 && o.s + o.w > s)) continue;
-      const nt = y(s + 150) + 10;
-      braces.moveTo(x, top + 34);
-      braces.lineTo(x + 150, nt + 170);
-      braces.moveTo(x + 150, nt + 34);
-      braces.lineTo(x, top + 170);
+      const top = y(s) + 16;
+      for (const [w, color] of [[24, '#0c0805'], [17, '#4a3322'], [5, '#7a5638']] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(x - (w === 5 ? 5 : 0), top);
+        ctx.lineTo(x - (w === 5 ? 5 : 0), max(top + 40, H + 60));
+        ctx.stroke();
+      }
+      if (!solid(s + 150)) continue;
+      const nx = x + 150;
+      const nt = y(s + 150) + 16;
+      for (const [w, color] of [[15, '#0c0805'], [9, '#3a281b']] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(x, top + 34);
+        ctx.lineTo(nx, nt + 170);
+        ctx.moveTo(nx, nt + 34);
+        ctx.lineTo(x, top + 170);
+        ctx.stroke();
+      }
     }
-    const stroke = (path: Path2D, width: number, color: string | CanvasGradient): void => {
-      ctx.lineWidth = width;
-      ctx.strokeStyle = color;
-      ctx.stroke(path);
-    };
-    ctx.save();
-    stroke(braces, 15, '#0c0805');
-    stroke(braces, 9, '#39281b');
-    stroke(posts, 24, '#0c0805');
-    stroke(posts, 17, '#493120');
-    ctx.translate(-5, 0);
-    stroke(posts, 4, '#795336');
-    ctx.restore();
-
-    const tie = this.timber('end');
+    // Sleepers.
     for (let s = floor(from / 34) * 34; s < to; s += 34) {
-      if (!solid(s - 12) || !solid(s + 12)) continue;
+      if (!solid(s - 8) || !solid(s + 8)) continue;
       const x = screenX(c, s);
-      const left = y(s - 10);
-      const right = y(s + 10);
-      const top = (left + right) * 0.5 + 2;
-      if (left === right) {
-        ctx.drawImage(tie, x - 12, top);
-      } else {
-        ctx.save();
-        ctx.translate(x, top);
-        ctx.rotate(Math.atan2(right - left, 20));
-        ctx.drawImage(tie, -12, 0);
-        ctx.restore();
-      }
+      const at = y(s);
+      const a = Math.atan2(y(s + 10) - y(s - 10), 20);
+      ctx.save();
+      ctx.translate(x, at + 7);
+      ctx.rotate(a);
+      ctx.fillStyle = '#0c0805';
+      ctx.fillRect(-12, -5, 24, 17);
+      ctx.fillStyle = s % 68 ? '#6b4a30' : '#5a3d28';
+      ctx.fillRect(-10, -3, 20, 12);
+      ctx.fillStyle = 'rgba(255,214,160,0.28)';
+      ctx.fillRect(-10, -3, 20, 2);
+      ctx.restore();
     }
-
-    // Sample once in world space. End each span at the exact lip of its gap.
-    const rail = new Path2D();
-    const span = (start: number, end: number): void => {
-      if (start >= end) return;
-      rail.moveTo(screenX(c, start), y(start));
-      for (let s = (floor(start / 14) + 1) * 14; s < end; s += 14) {
-        rail.lineTo(screenX(c, s), y(s));
+    // The rail itself: dark, steel, and a line of light that runs along with the lamp.
+    const line = (dy: number, w: number, color: string): void => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let pen = false;
+      for (let s = from; s <= to; s += 14) {
+        if (!solid(s)) {
+          pen = false;
+          continue;
+        }
+        const x = screenX(c, s);
+        if (pen) ctx.lineTo(x, y(s) + dy);
+        else ctx.moveTo(x, y(s) + dy);
+        pen = true;
       }
-      rail.lineTo(screenX(c, end), y(end));
+      ctx.stroke();
     };
-    let start = from;
-    for (const gap of gaps) {
-      span(start, gap.s);
-      start = gap.s + gap.w;
-    }
-    span(start, to);
-    ctx.save();
-    ctx.lineJoin = 'round';
-    stroke(rail, 12, '#0a0d10');
-    stroke(rail, 7.5, '#627484');
-    // Shade the rolling surface under the wheels, then catch the cart lamp.
-    ctx.translate(0, -2.6);
-    if (!c.air && !c.lost && leg.id !== 'wheel') {
-      const light = ctx.createLinearGradient(lead() - 90, 0, lead() + 150, 0);
-      light.addColorStop(0, '#dff3ff');
-      light.addColorStop(0.24, '#3c4248');
-      light.addColorStop(0.48, '#3c4248');
-      light.addColorStop(0.66, '#ffd28b');
-      light.addColorStop(1, '#dff3ff');
-      stroke(rail, 2.4, light);
-    } else stroke(rail, 2.4, '#dff3ff');
-    ctx.restore();
+    line(0, 12, '#0a0d10');
+    line(-0.5, 7.5, '#6d7f8a');
+    line(-2.6, 2.4, '#dff3ff');
     // Torn ends, bent up and down.
     for (const o of gaps) {
       for (const [s, dir] of [[o.s, 1], [o.s + o.w, -1]] as const) {
@@ -413,14 +369,14 @@ export class CartArt {
     const falls = id === 'drop' && c.grade < 0;
     const x = falls ? lead() : screenX(c, c.s);
     const y = falls ? railY() - 90 + sin(c.t * 2.2) * 14 : screenY(c, c.alt);
-    const slope = id === 'drop' || c.air ? 0 : Math.atan2(heightAt(c.leg, c.s - 28) - heightAt(c.leg, c.s + 28), 56);
+    const slope = id === 'drop' || c.air ? 0 : Math.atan2(heightAt(c.leg, c.s - 34) - heightAt(c.leg, c.s + 34), 68);
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(falls ? c.tilt : c.lost ? c.lost * 5 : slope + (c.air ? max(-0.24, min(0.24, c.vy / 3600)) : sin(c.s * PI * 2 / 34) * 0.006 * (c.v / 400)));
+    ctx.rotate(falls ? c.tilt : c.lost ? c.lost * 5 : slope + (c.air ? max(-0.24, min(0.24, c.vy / 3600)) : sin(t * 23) * 0.006 * (c.v / 400)));
     if (falls) ctx.translate(0, 40);
     drawGlow(ctx, '#ffc46a', 62, -46, 130, 0.5);
     const hot = c.v > 470 && c.leg.id === 'coaster' && c.parts < 1;
-    drawStanding(ctx, hot ? 'mc_hot' : CARTS[min(5, c.parts)], 138, 0, falls ? 7 : -2);
+    drawStanding(ctx, hot ? 'mc_hot' : CARTS[min(5, c.parts)], 138, 0, 7);
     ctx.restore();
     if (falls) {
       const off = Math.atan2(sin(c.tilt), cos(c.tilt));
@@ -436,10 +392,10 @@ export class CartArt {
   /** It rolls on and on. Nobody has told it. */
   private wheel(ctx: Ctx, c: Cart, t: number): void {
     const y = railY();
-    const travel = min(c.t, 9) * W * 0.075;
+    const x = W * 0.12 + min(c.t, 9) * W * 0.075;
     ctx.save();
-    ctx.translate(W * 0.12 + travel, y - 29);
-    ctx.rotate(travel / 26);
+    ctx.translate(x, y - 24);
+    ctx.rotate(c.t * 2.6 * max(0.15, 1 - c.t / 12));
     const img = worldArt.image('mc_wheel');
     // Only the wheel out of the picture, not the scrap beside it.
     if (img) ctx.drawImage(img, 0, 0, img.naturalWidth * 0.42, img.naturalHeight, -26, -26, 52, 52);
@@ -517,14 +473,18 @@ export class CartArt {
     const sway = -c.laneX * W * 0.035;
     ctx.save();
     ctx.translate(sway, 0);
-    // Keep a single sharp vanishing point. The moving sleepers supply the rush.
+    // The painted tunnel, over and over, each a little bigger than the one inside it.
     const img = worldArt.image('zone-cart-tunnel');
     if (img) {
-      const cover = max((W * 1.14) / img.naturalWidth, (UPRIGHT ? H * 0.88 : H * 1.2) / img.naturalHeight);
-      const zoom = cover * (1.03 - 0.03 * cos(c.s * PI / 1500));
-      const w = img.naturalWidth * zoom;
-      const h = img.naturalHeight * zoom;
-      ctx.drawImage(img, W / 2 - w * 0.497, hole - h * 0.49, w, h);
+      const go = (c.s / 1500) % 1;
+      const cover = max((W * 1.14) / img.naturalWidth, (UPRIGHT ? H * 0.74 : H * 1.12) / img.naturalHeight);
+      for (const [z, a] of [[1 + go * 0.55, 1], [1 + (go - 1) * 0.36, go]] as const) {
+        const w = img.naturalWidth * cover * z;
+        const h = img.naturalHeight * cover * z;
+        ctx.globalAlpha = a;
+        ctx.drawImage(img, W / 2 - w * 0.497, hole - h * 0.49, w, h);
+      }
+      ctx.globalAlpha = 1;
     }
     this.floor(ctx, c, ice);
     if (ice) this.iceWall(ctx, c);
@@ -551,13 +511,11 @@ export class CartArt {
 
   /** Sleepers that come at you, and three pairs of rails that hold still. */
   private floor(ctx: Ctx, c: Cart, ice: boolean): void {
-    // In portrait the ground plane extends well past the cart and under the controls.
-    const near = (H + 80 - this.hole()) / (this.foot() - this.hole());
+    const near = 1.5;
     const g = ctx.createLinearGradient(0, this.hole(), 0, this.groundY(near));
     g.addColorStop(0, 'rgba(6,8,8,0)');
     g.addColorStop(0.25, ice ? 'rgba(18,34,42,0.8)' : 'rgba(16,13,10,0.8)');
-    g.addColorStop(0.58, ice ? '#1c333e' : '#17110c');
-    g.addColorStop(1, '#080d12');
+    g.addColorStop(1, ice ? '#1c333e' : '#17110c');
     ctx.fillStyle = g;
     const wide = 1.75;
     ctx.beginPath();
@@ -567,44 +525,32 @@ export class CartArt {
     ctx.lineTo(this.laneX(-wide, near), this.groundY(near));
     ctx.fill();
     const gap = 92;
-    const row = this.timber(ice ? 'ice' : 'wood');
-    const pitch = this.laneX(1, 1) - W / 2;
     for (let i = 34; i >= 0; i--) {
       const d = i * gap - (c.s % gap) - 110;
       const k = this.at(d);
       const y = this.groundY(k);
-      if (y > H + 60) break;
-      const w = 2.8 * pitch * k;
-      ctx.globalAlpha = min(1, k * 2.4);
-      ctx.drawImage(row, (W - w) / 2, y, w, max(1, 18 * k));
+      if (y > H + 60) continue;
+      const h = max(1, 17 * k);
+      for (const lane of [-1, 0, 1]) {
+        ctx.fillStyle = ice ? `rgba(70,96,108,${min(1, k * 2.4)})` : `rgba(74,52,34,${min(1, k * 2.4)})`;
+        ctx.fillRect(this.laneX(lane - 0.4, k), y, this.laneX(lane + 0.4, k) - this.laneX(lane - 0.4, k), h);
+        ctx.fillStyle = `rgba(255,220,170,${0.18 * min(1, k * 2)})`;
+        ctx.fillRect(this.laneX(lane - 0.4, k), y, this.laneX(lane + 0.4, k) - this.laneX(lane - 0.4, k), max(0.6, 2.4 * k));
+      }
     }
-    ctx.globalAlpha = 1;
-
-    // Match the axle of the rear-view cart where the wheels meet the tracks.
-    const gauge = this.cartSize() * 0.29 / pitch;
-    const rail = (w: number, color: string | CanvasGradient): void => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (let lane = -1; lane <= 1; lane++) {
-        for (let side = -1; side <= 1; side += 2) {
-          const at = lane + side * gauge;
-          ctx.moveTo(this.laneX(at - w, 0.03), this.groundY(0.03));
-          ctx.lineTo(this.laneX(at + w, 0.03), this.groundY(0.03));
-          ctx.lineTo(this.laneX(at + w, near), this.groundY(near));
-          ctx.lineTo(this.laneX(at - w, near), this.groundY(near));
-          ctx.closePath();
+    for (const lane of [-1, 0, 1]) {
+      for (const side of [-0.24, 0.24]) {
+        for (const [w, color] of [[0.052, '#0a0d10'], [0.032, '#7d909c'], [0.01, '#e6f7ff']] as const) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(this.laneX(lane + side - w, 0.03), this.groundY(0.03));
+          ctx.lineTo(this.laneX(lane + side + w, 0.03), this.groundY(0.03));
+          ctx.lineTo(this.laneX(lane + side + w, near), this.groundY(near));
+          ctx.lineTo(this.laneX(lane + side - w, near), this.groundY(near));
+          ctx.fill();
         }
       }
-      ctx.fill();
-    };
-    const glint = ctx.createLinearGradient(0, this.hole(), 0, this.foot());
-    glint.addColorStop(0, '#4e6169');
-    glint.addColorStop(0.35, ice ? '#bceaff' : '#ffda97');
-    glint.addColorStop(0.62, '#d7f0ff');
-    glint.addColorStop(1, '#8eafbe');
-    rail(0.052, '#0a0d10');
-    rail(0.032, '#536977');
-    rail(0.011, glint);
+    }
   }
 
   private iceWall(ctx: Ctx, c: Cart): void {
@@ -687,39 +633,37 @@ export class CartArt {
     ctx.globalAlpha = 1;
   }
 
-  private cartSize(): number {
-    return UPRIGHT ? 236 : 290;
-  }
-
   /** Vex from behind, with the hands on the edge. */
   private behind(ctx: Ctx, c: Cart, t: number): void {
     const lean = c.lane - c.laneX;
     const id: WorldPicture = c.lost ? 'mb_empty' : c.hurt > 0.5 ? 'mb_look' : c.duck > 0.5 ? 'mb_duck' : c.air ? 'mb_hop' : lean < -0.25 ? 'mb_left' : lean > 0.25 ? 'mb_right' : c.fire > 0.02 ? 'mb_fire' : 'mb_sit';
-    const size = this.cartSize();
-    const x = this.laneX(c.laneX, 1) - c.laneX * W * 0.035;
-    const bounce = c.air || c.lost ? 0 : sin(c.s * PI * 2 / 92) * 1.1;
-    const y = this.foot() - c.alt * 1.5 + bounce;
-    const contact = 1 / (1 + max(0, c.alt) / 140);
-    drawGlow(ctx, '#030508', x, this.foot() - 3, size * 0.68, 0.95 * contact, size * 0.13);
+    const k = this.at(16);
+    const x = this.laneX(c.laneX, k) - c.laneX * W * 0.035;
+    const y = this.groundY(k) - c.alt * 1.5 + 10;
+    const size = UPRIGHT ? 236 : 290;
+    const g = ctx.createRadialGradient(x, y - 60, 20, x, y - 60, 420);
+    g.addColorStop(0, 'rgba(90,255,170,0.22)');
+    g.addColorStop(1, 'rgba(90,255,170,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 420, y - 480, 840, 840);
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x, y + sin(t * 31) * 1.4);
     ctx.rotate(lean * 0.1 + (c.lost ? c.lost * 2 : 0));
-    drawStanding(ctx, id, size, 0, 0);
+    drawStanding(ctx, id, size, 0, 16);
     ctx.restore();
-    if (c.air || c.lost || abs(lean) <= 0.08) return;
-    ctx.strokeStyle = '#ffd37a';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
     for (const s of [-1, 1]) {
       const n = floor(t * 40 + s) % 5;
+      ctx.strokeStyle = '#ffd37a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
       for (let i = 0; i < 4; i++) {
         const a = PI * (s < 0 ? 1.1 : -0.1) + s * ((i * 0.23 + n * 0.11) % 0.7);
         const r = 14 + ((i * 17 + n * 23) % 40);
         ctx.moveTo(x + s * size * 0.3, y);
         ctx.lineTo(x + s * size * 0.3 + cos(a) * r, y - abs(sin(a)) * r);
       }
+      if (!c.air && !c.lost && abs(lean) > 0.08) ctx.stroke();
     }
-    ctx.stroke();
   }
 
   /** Eight of them. All of them say the same thing. */

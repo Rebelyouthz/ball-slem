@@ -14,7 +14,7 @@ S är ett litet paket, M är två till tre små och L är fyra till sex.
 |---|---|---|---|---|---|
 | **0.1** | Fem framsidor, tre ikoner | de rör sig, och man väljer i Inställningar | `ui/Cover.ts`, `rendering/living/` | M | Klar |
 | **0.2** | Planen som sida på nätet | går att läsa på mobil, dator och med handkontroll | `plan/`, `src/plan/` | M | Klar |
-| **0.3** | Samtal med miner, ordstyrda reaktioner och scener i arkivet | varje replik i spelet har en min, och kläder och krom syns på Vex | `ui/screens/TalkScreen.ts`, `rendering/living/` | M | Klar |
+| **0.3** | Samtalen: personen och Vex får miner som följer orden | varje replik i spelet har en min, och kläder och krom syns på Vex | `ui/screens/TalkScreen.ts`, `rendering/living/` | M | Pågår |
 | **0.4** | Ljuden: flera tagningar av allt | ett test visar att samma tagning aldrig kommer två gånger i rad | `audio/AudioEngine.ts`, `public/audio/more/` | M | Klar |
 | **0.5** | Musiken: 30 spår som byter på taktslaget | ingen skarv hörs i mätningen, och minnet håller på mobil | `audio/Score.ts` | L | Klar |
 | **0.6** | Husen: levande rum, bygge del för del, folk som rör sig | alla sju hus, tre nivåer, 60 bilder i sekunden på mobil | `ui/screens/HouseScreen.ts`, `rendering/world/ConstructionArt.ts`, `game/home/` | L | Klar |
@@ -30,7 +30,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | **1.1** | **En enda färgskala** på vapen, krom, kort, reliker och kistor | det finns en lista i koden, ett test letar efter andra, och ingen gammal sak har blivit svagare | ny `rpg/Rarity.ts`, `rpg/Grade.ts`, `slimeware/Implants.ts` | M | Klar |
 | **1.2** | **Kistor i farten**, och påsen som packas upp hemma | ingen kista stoppar ett dyk, och dagens fyra kistor har varsin öppning | ny `game/dive/Chests.ts`, `dive/Props.ts`, `game/RunRewards.ts`, `ui/ceremony/ChestShow.ts` | M | Klar |
 | **1.3** | **Rörelseboken**: vilken nivå du har på varje rörelse | med allt på nivå III spelar inspelade dyk exakt som i dag, på metern | ny `rpg/Moves.ts`, `dive/Player.ts`, `dive/Motion.ts`, `dive/Rope.ts`, `input/TouchLayout.ts` | M | Pågår |
-| **1.4** | **Tiden och hjälpen** i skolan | I läget Vid behov får du hjälp efter tre missar. Två rena försök tar bort hjälpen. Du kan också välja Alltid eller Aldrig. | `game/school/School.ts`, `ui/SchoolHud.ts`, `ui/screens/SettingsScreen.ts` | M | Klar |
+| **1.4** | **Tiden och hjälpen**: slowmotion som väntar in dig med 1 – 2 – 3 | tre missar ger hjälp, två träffar tar bort den, och den går att stänga av | ny `game/Clock.ts`, ny `game/Helper.ts`, `game/PracticeDrop.ts` | M | Pågår |
 | **1.5** | **Skolan** på startskärmen | dagens rörelser har alla tre stegen på 40–70 sekunder, och Inställningar har bara en länk | ny `game/school/`, ny `ui/screens/SchoolScreen.ts` | L | Klar |
 | **1.6** | **Kapitelmotorn**: berättelsen som data | ett test går igenom hela berättelsen och visar att det alltid finns ett nästa steg som går att klara med det man har lärt sig | ny `story/`, `rpg/Story.ts` | M | Väntar |
 

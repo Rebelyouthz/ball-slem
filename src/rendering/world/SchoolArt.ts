@@ -15,8 +15,6 @@ export class SchoolArt {
   private mat: HTMLCanvasElement | null = null;
   private matFor = 0;
   private hush = 0;
-  private shade?: CanvasGradient;
-  private shadeRadius = 0;
 
   back(ctx: Ctx, s: School, t: number): void {
     const { floor } = s;
@@ -105,24 +103,16 @@ export class SchoolArt {
   }
 
   /** On top of everything: while time stands still the room goes dark and only the next thing to do is lit. */
-  front(ctx: Ctx, s: School, _t: number, wx: number, wy: number): void {
+  front(ctx: Ctx, s: School, t: number, wx: number, wy: number): void {
     this.hush += ((s.waiting ? 1 : 0) - this.hush) * 0.18;
     const { color } = moveById(s.lesson.id);
     if (this.hush > 0.02) {
-      const radius = Math.max(W, H) * 0.62;
-      if (!this.shade || radius !== this.shadeRadius) {
-        this.shadeRadius = radius;
-        const g = this.shade = ctx.createRadialGradient(0, 0, 60, 0, 0, radius);
-        g.addColorStop(0, 'rgba(3,8,14,0)');
-        g.addColorStop(0.4, 'rgba(3,8,14,0.42)');
-        g.addColorStop(1, 'rgba(3,8,14,0.82)');
-      }
-      ctx.save();
-      ctx.translate(wx, wy);
-      ctx.globalAlpha *= this.hush;
-      ctx.fillStyle = this.shade;
-      ctx.fillRect(-60 - wx, -60 - wy, W + 120, H + 120);
-      ctx.restore();
+      const g = ctx.createRadialGradient(wx, wy, 60, wx, wy, Math.max(W, H) * 0.62);
+      g.addColorStop(0, 'rgba(3,8,14,0)');
+      g.addColorStop(0.4, `rgba(3,8,14,${0.42 * this.hush})`);
+      g.addColorStop(1, `rgba(3,8,14,${0.82 * this.hush})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(-60, -60, W + 120, H + 120);
     }
     const cue = s.lesson.cues[s.step];
     if (!cue || (s.phase !== 'try' && s.phase !== 'show')) return;
@@ -140,16 +130,14 @@ export class SchoolArt {
     }
     // The landing has a picture of its own beside Vex.
     if (cue.key === 'land' || cue.key === 'catch') return;
-    const size = s.waiting ? 38 : 24;
+    const size = s.waiting ? 38 + Math.sin(t * 7) * 1.6 : 24;
     const up = wy < 190 ? 104 : -86;
     ctx.globalAlpha = s.waiting ? 1 : 0.8;
     const text = `${s.step + 1}  ${cue.text}`;
     ctx.font = `800 ${size}px ${WORLD_FONT}`;
-    const width = ctx.measureText(text).width;
-    const fit = Math.min(1, (W - 28) / Math.max(1, width));
-    const half = width * fit / 2 + 14;
+    const half = Math.min(W / 2 - 14, ctx.measureText(text).width / 2 + 14);
     const x = Math.max(half, Math.min(W - half, wx));
-    drawSign(ctx, text, s.waiting ? '#ffffff' : color, x, wy + up, size * fit);
+    drawSign(ctx, text, s.waiting ? '#ffffff' : color, x, wy + up, size);
     ctx.globalAlpha = 1;
   }
 

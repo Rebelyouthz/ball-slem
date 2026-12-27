@@ -50,8 +50,7 @@ export function bootstrap(): void {
       if (!ui.coversGame && !Cover.covers && !Film.on) sim.fixedUpdate(dt);
     },
     uiUpdate: (rawDt) => {
-      // Film owns its own clock and input. Do not animate the hidden title scene or measure its layout.
-      if (!Film.on && !hidden()) ui.update(rawDt);
+      if (!hidden()) ui.update(rawDt);
     },
     render: (alpha, rawDt) => {
       if (ui.coversGame || Cover.covers || Film.on) return;

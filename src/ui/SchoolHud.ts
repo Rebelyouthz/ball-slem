@@ -29,7 +29,6 @@ export class SchoolHud {
   show(on: boolean): void {
     document.documentElement.classList.toggle('at-school', on);
     this.serial = this.spoke = -1;
-    this.asked = false;
     this.light(null);
     if (!on) {
       sfx.stopLine();
@@ -52,10 +51,9 @@ export class SchoolHud {
       s.said = { n: 907, at: this.sim.time };
     }
     if (this.quiet > 0 && (this.quiet -= dt) <= 0) this.root.querySelector('.school__one')?.classList.remove('is-on');
-    if (s.serial === this.serial) return;
     const cue = s.phase === 'try' ? s.lesson.cues[s.step] : undefined;
-    const target = cue && ON_GLASS[cue.key];
-    this.light(input.device === 'touch' && target && (s.waiting || s.pace === 0 || s.help) ? document.querySelector(target) : null);
+    this.light(input.device === 'touch' && cue && (s.waiting || s.pace === 0) ? document.querySelector(ON_GLASS[cue.key] ?? 'nothing') : null);
+    if (s.serial === this.serial) return;
     const before = this.root.dataset.phase;
     this.serial = s.serial;
     this.root.dataset.phase = s.phase;
@@ -132,5 +130,6 @@ export class SchoolHud {
     this.lit?.classList.remove('is-called');
     el?.classList.add('is-called');
     this.lit = el;
+    if (el) this.asked = false;
   }
 }

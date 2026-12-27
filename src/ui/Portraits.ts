@@ -8,7 +8,6 @@ import { drawWeapon } from '../rendering/SlimeGear';
 import { skinById } from '../rpg/catalog/Looks';
 import { fitOf } from '../rpg/Mods';
 import { drawPortrait } from '../rendering/world/CreatureArt';
-import { storyRewards } from '../rpg/StoryAndRewards';
 import { saveStore } from '../rpg/SaveStore';
 import type { SlimeClassId } from '../rpg/catalog/Species';
 import { slimeware } from '../slimeware/SlimewareSystem';
@@ -114,17 +113,10 @@ export function filmPortrait(reel:Reel, i:number) {
   return drawVex(`nova:${reel.species}:${reel.skin}:${reel.poses[i]}`,reel.species,reel.skin,SIZE,reel.poses[i]);
 }
 
-// Expressions share just the current outfit. Changing chrome must neither reuse
-// an old face nor keep a complete set of portraits for every previous loadout.
-let profileLook = '';
-export function profilePortrait(mood: Mood, helmet: boolean | 'crown') {
-  const d = saveStore.data;
-  const look = `${d.selectedClass}:${d.skin}:${storyRewards.computeVisualEvolutionTier()}:${Object.values(slimeware.equipped).join()}`;
-  if (look !== profileLook) {
-    for (const key of cache.keys()) if (key.startsWith('profile:')) cache.delete(key);
-    profileLook = look;
-  }
-  return drawVex(`profile:${mood}:${helmet}`, undefined, undefined, SIZE, mood, helmet);
+export function profilePortrait(mood:Mood, helmet:boolean | 'crown') {
+  const d=saveStore.data;
+  return drawVex(`profile:${d.selectedClass}:${d.skin}:${mood}:${helmet}:${JSON.stringify(fitOf(slimeware.equipped.weapon))}:${Object.values(slimeware.equipped).join()}`,
+    undefined,undefined,SIZE,mood,helmet);
 }
 
 /** Vex as they look right now, for the radio and the report. */

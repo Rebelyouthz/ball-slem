@@ -40,7 +40,7 @@ import { closeTunnel, settle, startPassage, updatePassage } from '../side/Run';
 import { floorLevel } from '../side/Tunnel';
 import { gather, live as liveOn, type Villager } from './Folk';
 import { guide } from './Guide';
-import { BOARD_X, CRATE_X, DAILY_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PIT, TANK_X } from './Layout';
+import { BOARD_X, CRATE_X, DAILY_X, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TANK_X } from './Layout';
 
 /** Something Vex can do where Vex stands. */
 export type Spot = { x: number } & ({ kind: 'house'; id: BuildingId } | { kind: 'person'; who: Speaker } | { kind: 'board' } | { kind: 'crate' } | { kind: 'daily' } | { kind: 'lift' });
@@ -145,7 +145,7 @@ export function refreshHome(sim: GameSimulation): void {
   h.caller = talkWaiting()?.lines.find(([who]) => who !== 'vex' && who !== 'overseer')?.[0] ?? null;
   h.spots = [
     ...HOUSES.map((o): Spot => ({ kind: 'house', id: o.id, x: o.x })),
-    ...h.folk.filter(o => isHome(o.who)),
+    ...PEOPLE_AT.filter((o) => isHome(o.who)).map((o): Spot => ({ kind: 'person', who: o.who, x: o.x })),
     { kind: 'board', x: BOARD_X },
   ];
   const next = storyRewards.nextLoginDay();

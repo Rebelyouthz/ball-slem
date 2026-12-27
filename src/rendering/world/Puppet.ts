@@ -22,14 +22,14 @@ const JOINTS: Partial<Record<Speaker, Joints>> = {
   engineer: { neck: [0.4, 0.2], hem: 0.62, gap: 0.46, waist: [0.45, 0.6] },
 };
 /** The paintings all look to the left. */
-const pieces = new Map<string, { source: HTMLCanvasElement; parts: HTMLCanvasElement[] }>();
+const pieces = new Map<string, { at: number; parts: HTMLCanvasElement[] }>();
 
 /** Head, body and two legs, cut out of one painting. Each overlaps the next, so nothing shows when it bends. */
 function cut(who: Speaker, id: WorldPicture, tall: number, j: Joints): HTMLCanvasElement[] | null {
   const s = worldArt.stamp(id, tall);
   if (!s) return null;
   const known = pieces.get(who);
-  if (known?.source === s) return known.parts;
+  if (known && known.at === worldArt.revision && known.parts[0].width === s.width) return known.parts;
   const w = s.width;
   const h = s.height;
   const take = (x0: number, y0: number, x1: number, y1: number, soft: number): HTMLCanvasElement => {
@@ -46,7 +46,7 @@ function cut(who: Speaker, id: WorldPicture, tall: number, j: Joints): HTMLCanva
   };
   const over = 7 * BAKE;
   const parts = [take(0, j.hem - 0.07, j.gap, 1, 0), take(j.gap, j.hem - 0.07, 1, 1, 0), take(0, j.neck[1], 1, j.hem + 0.006, over), take(0, 0, 1, j.neck[1] + 0.022, 0)];
-  pieces.set(who, { source: s, parts });
+  pieces.set(who, { at: worldArt.revision, parts });
   return parts;
 }
 

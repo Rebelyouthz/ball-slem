@@ -1,4 +1,3 @@
-import { schoolHelp } from '../../game/school/School';
 import { StuntSchool, practiceFor } from './StuntSchool';
 import { TouchEditor } from './TouchEditor';
 import { LandingPractice } from './LandingPractice';
@@ -34,18 +33,6 @@ const LANGS: readonly { v: Lang; label: string }[] = [
   { v: 'en', label: 'English' },
   { v: 'sv', label: 'Svenska' },
 ];
-
-const SCHOOL_HELP = [
-  { v: 'always', label: tr`Alltid` },
-  { v: 'auto', label: tr`Vid behov` },
-  { v: 'never', label: tr`Aldrig` },
-] as const;
-
-const SCHOOL_HINT = {
-  always: tr`Värm upp i slowmotion och få hjälp efter varje miss.`,
-  auto: tr`Få hjälp i slowmotion efter tre missar i rad.`,
-  never: tr`Efter introduktionen övar du alltid i full fart.`,
-};
 
 const SHAKE: readonly { v: number; label: string }[] = [
   { v: 1, label: 'Full' },
@@ -146,7 +133,6 @@ export class SettingsScreen extends Screen {
       return `<div class="set-row"><label for="set-${id}"><b>${label}</b></label><div class="volume"><input type="range" id="set-${id}" class="range" min="0" max="100" step="10" value="${v}" style="--control-value:${v}" aria-valuetext="${tr`${v} procent`}" data-id="${id}" data-nav="${id}"${s.soundOn ? '' : ' disabled'}><output class="num" for="set-${id}">${v}</output></div></div>`;
     };
     const pad = input.detectedGamepadName;
-    const help = schoolHelp();
 
     this.el.innerHTML = `
       <header class="lab-bar">
@@ -174,7 +160,6 @@ export class SettingsScreen extends Screen {
           <section class="plate">
             ${heading(art('set_help'), tr`Hjälp`, '', 2)}
             ${this.diving ? `<div class="set-row"><div><b>${LANGUAGE}</b><span>${tr`Går att byta när dyket är slut`}</span></div></div>` : choice('language', LANGUAGE, LANGS, lang)}
-            ${choice('school-help', tr`Tajmingshjälp i skolan`, SCHOOL_HELP, help, SCHOOL_HINT[help])}
             ${toggle('tutorial', tr`Tips under spelet`, s.tutorialEnabled !== false)}
             <div class="set-row"><div><b>${tr`Visa alla tips igen`}</b><span>${tr`Börjar om guiden från början`}</span></div><button type="button" class="btn" data-act="reset" data-nav="reset"><span>${tr`Visa igen`}</span></button></div>
             ${saveStore.hasOld ? `<div class="set-row"><div><b>${tr`Byt sparfil`}</b><span>${tr`Den från före historien ligger kvar. Du kan byta fram och tillbaka.`}</span></div><button type="button" class="btn" data-act="swap" data-nav="swap"><span>${tr`Byt`}</span></button></div>` : ''}
@@ -298,10 +283,6 @@ export class SettingsScreen extends Screen {
         break;
       case 'profile':
         s.controllerProfile = arg as ControllerProfileOverride;
-        break;
-      case 'school-help':
-        if (arg !== 'always' && arg !== 'auto' && arg !== 'never') return;
-        s.schoolHelp = arg;
         break;
       case 'tutorial':
         s.tutorialEnabled = s.tutorialEnabled === false;

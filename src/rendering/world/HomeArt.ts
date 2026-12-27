@@ -10,7 +10,7 @@ import { hasRoof, installed, power, signHeight } from '../../game/home/Construct
 import { H, UPRIGHT, W } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Home } from '../../game/home/Home';
-import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PIT, TALL } from '../../game/home/Layout';
+import { BOARD_X, CAGE, CRATE_X, DAILY_X, House, HOUSES, LAMPS, LEDGES, LENGTH, LIFT_W, LIFT_X, PEOPLE_AT, PIT, TALL } from '../../game/home/Layout';
 import { tr } from '../../i18n';
 import { packable, packedNow, packRoom, PACKS } from '../../rpg/Pack';
 import { saveStore } from '../../rpg/SaveStore';
@@ -513,20 +513,22 @@ export class HomeArt {
 
   /** Where somebody is right now. They walk about. */
   private where(h: Home, who: Speaker): { x: number } | undefined {
-    return h.folk.find(f => f.who === who);
+    const at = PEOPLE_AT.find((o) => o.who === who);
+    return at && { x: at.x + (h.folk.find((f) => f.who === who)?.off ?? 0) };
   }
 
   private people(ctx: Ctx, sim: GameSimulation, h: Home, time: number): void {
-    for (const o of h.folk) {
-      const x = h.left + o.x;
+    for (const o of PEOPLE_AT) {
+      const v = h.folk.find((f) => f.who === o.who);
+      const x = h.left + o.x + (v?.off ?? 0);
       if (!isHome(o.who) || x < -90 || x > W + 90) continue;
       if (o.who === 'ripper' && hasVisitor() && power('clinic', h.built) > .8) {
         const seat = x + 70;
         waitingRoom(ctx, seat, h.floor, time, h.awake - (h.visitAt ?? -10), Math.tanh((sim.player.x - seat) / 42));
       }
       const id = BODY[o.who];
-      if (!id || !drawPuppet(ctx, o, id, TALL[o.who] ?? 130, x, h.floor + 4, time, h.say?.who === o.who))
-        this.person(ctx, o.who, x, h.floor + 4, o.dir > 0, time, h.say?.who === o.who);
+      if (!v || !id || !drawPuppet(ctx, v, id, TALL[o.who] ?? 130, x, h.floor + 4, time, h.say?.who === o.who))
+        this.person(ctx, o.who, x, h.floor + 4, v ? v.dir > 0 : sim.player.x > x, time, h.say?.who === o.who);
       const tall = TALL[o.who] ?? 130;
       if (h.caller === o.who) this.mark(ctx, x, h.floor - tall - 30, time);
     }

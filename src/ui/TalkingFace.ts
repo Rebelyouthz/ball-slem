@@ -1,5 +1,4 @@
 import { artUrl } from '../assets/artFiles';
-import type { Mood } from '../rendering/vex/Face';
 import { SlimeActor } from '../rendering/SlimeActor';
 import { PEOPLE, type Speaker } from '../rpg/catalog/Story';
 import { SHEETS, type Tone, VEX_MOOD } from './Mood';
@@ -66,7 +65,7 @@ export class TalkingFace {
     this.canvas.setAttribute('aria-hidden', 'true');
   }
 
-  set(who: Speaker, tone: Tone, pose?: Mood): void {
+  set(who: Speaker, tone: Tone): void {
     const same = this.who === who;
     this.who = who;
     this.tone = tone;
@@ -79,13 +78,9 @@ export class TalkingFace {
         this.vex.state.species = 'nova';
         this.vex.state.evolutionTier = 0;
       }
-      this.vex.feel(pose ?? VEX_MOOD[tone], 60);
+      this.vex.feel(VEX_MOOD[tone], 60);
       this.vex.poke(tone === 'shout' || tone === 'wow' ? 1 : 0.5);
     } else picture(SHEETS[who]?.art ?? PEOPLE[who].face);
-  }
-
-  react(pose: Mood): void {
-    if (this.who === 'vex' && this.vex && this.vex.state.mood !== pose) this.vex.feel(pose, 60);
   }
 
   /** `voice` is 0 when nobody speaks, and 1 in the middle of a word. */
