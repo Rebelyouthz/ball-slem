@@ -15,6 +15,9 @@ export interface Thing {
   /** Seconds since it was hit, taken or passed. */
   gone: number;
   hurt: number;
+  /** Points: the track they lie on, and the one they lead to when the sign is green. */
+  from?: number;
+  to?: number;
 }
 
 export interface Bump {
@@ -37,9 +40,9 @@ export interface Leg {
 
 const NEEDS: Partial<Record<ThingKind, Need>> = { beam: 'duck', log: 'duck', bat: 'duck', rock: 'duck', smile: 'duck', bats: 'duck', crates: 'jump', gear: 'jump', boulder: 'jump', gap: 'jump', tnt: 'jump', roof: 'out' };
 /** What saves Vex from it. Seen from the front everything on the track itself can be driven around. */
-export const needOf = (t: Thing, view: Leg['view']): Need | null => (view === 'front' && (t.kind === 'gear' || t.kind === 'barrel' || t.kind === 'goat') ? 'lane' : NEEDS[t.kind] ?? null);
+export const needOf = (t: Thing, view: Leg['view']): Need | null => (view === 'front' && (t.kind === 'gear' || t.kind === 'barrel' || t.kind === 'goat') ? 'lane' : view === 'front' && t.kind === 'red' && t.to !== undefined ? 'shoot' : NEEDS[t.kind] ?? null);
 
-export const HP: Partial<Record<ThingKind, number>> = { crates: 2, tnt: 1, bat: 1, barrel: 2, bats: 2 };
+export const HP: Partial<Record<ThingKind, number>> = { crates: 2, tnt: 1, bat: 1, barrel: 2, bats: 2, red: 1 };
 /** How high what stands on the rail is. The cart has to be over that. */
 export const TALL: Partial<Record<ThingKind, number>> = { crates: 46, gear: 40, boulder: 54, tnt: 40 };
 /** The lower edge of what hangs down. A Vex that sits up is higher than that, and a puddle is not. */
@@ -51,6 +54,10 @@ const put = (kind: ThingKind, s: number, more: Partial<Thing> = {}): Thing => ({
 /** A row of coins, flat or in an arc over something. */
 const coins = (s: number, n: number, up: number, arc = 0, lane = 0, step = 44): Thing[] =>
   Array.from({ length: n }, (_, i) => put('coin', s + i * step, { up: up + Math.sin(((i + 0.5) / n) * Math.PI) * arc, lane }));
+/** How long the rails take from one track to the next. */
+export const POINTS = 460;
+/** A sign between two tracks. Shoot it, and the rails lead over. */
+const points = (s: number, from: number, to: number): Thing => put('red', s, { lane: (from + to) / 2, from, to });
 const over = (s: number): Thing[] => coins(s - 88, 5, 96, 74);
 
 export const heightAt = (leg: Leg, s: number): number => {
@@ -79,11 +86,11 @@ export const LEGS: readonly (() => Leg)[] = [
   () => ({
     id: 'danger', view: 'front', speed: 640, length: 17600, bumps: [], saves: [0, 4900, 9100, 13400],
     things: [
-      put('bones', 700, { lane: -2.1 }), ...coins(900, 4, 0, 0, 0, 150), put('green', 1900, { lane: 1 }), put('red', 1900), put('barrel', 2500), ...coins(2300, 4, 0, 0, 1, 150),
-      put('smile', 3500), ...coins(3900, 3, 0, 0, 1, 150), put('gear', 4400, { lane: 1 }), put('gear', 4400), ...coins(4200, 4, 0, 0, -1, 150),
-      put('rock', 5500), put('goat', 6300, { lane: -1 }), put('barrel', 6900, { lane: 0 }), put('barrel', 6900, { lane: -1 }), ...coins(6700, 4, 0, 0, 1, 150), put('bats', 7900),
-      put('gear', 8600, { lane: 1 }), put('steam', 8600, { lane: 0 }), ...coins(8500, 4, 0, 0, 0, 150), put('gear', 9600, { lane: 0 }), put('gear', 9600, { lane: -1 }), put('smile', 10300), put('barrel', 10900, { lane: 1 }), ...coins(10700, 4, 0, 0, 0, 150),
-      put('bats', 11800), put('goat', 12400, { lane: 0 }), put('goat', 12700, { lane: 1 }), ...coins(12500, 5, 0, 0, -1, 150), put('gear', 13900, { lane: -1 }), put('gear', 13900, { lane: 1 }), ...coins(13800, 5, 0, 0, 0, 150), put('rock', 14900), put('barrel', 15500, { lane: 0 }), put('barrel', 15500, { lane: 1 }), ...coins(15300, 5, 0, 0, -1, 150), put('smile', 16400),
+      put('bones', 700, { lane: -2.1 }), ...coins(900, 4, 0, 0, 0, 150), points(1750, 0, 1), put('barrel', 2500), ...coins(2300, 4, 0, 0, 1, 150),
+      put('smile', 3500), ...coins(3900, 3, 0, 0, 1, 150), points(3850, 0, -1), put('gear', 4400, { lane: 1 }), put('gear', 4400), ...coins(4200, 4, 0, 0, -1, 150),
+      put('rock', 5500), put('goat', 6300, { lane: -1 }), points(6420, 0, 1), put('barrel', 6900, { lane: 0 }), put('barrel', 6900, { lane: -1 }), ...coins(6700, 4, 0, 0, 1, 150), put('bats', 7900),
+      put('gear', 8600, { lane: 1 }), put('steam', 8600, { lane: 0 }), ...coins(8500, 4, 0, 0, 0, 150), points(9120, 0, 1), put('gear', 9600, { lane: 0 }), put('gear', 9600, { lane: -1 }), put('smile', 10300), put('barrel', 10900, { lane: 1 }), ...coins(10700, 4, 0, 0, 0, 150),
+      put('bats', 11800), put('goat', 12400, { lane: 0 }), put('goat', 12700, { lane: 1 }), ...coins(12500, 5, 0, 0, -1, 150), points(13200, -1, 0), put('gear', 13900, { lane: -1 }), put('gear', 13900, { lane: 1 }), ...coins(13800, 5, 0, 0, 0, 150), put('rock', 14900), points(15010, 0, -1), put('barrel', 15500, { lane: 0 }), put('barrel', 15500, { lane: 1 }), ...coins(15300, 5, 0, 0, -1, 150), put('smile', 16400),
     ],
   }),
   // Nothing at all. That is the point.

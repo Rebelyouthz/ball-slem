@@ -3,6 +3,7 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { doorX } from '../game/rooms/Door';
 import { type Cart, leanOf, pitX, pitY, screenX, screenY } from '../game/cart/Cart';
 import { heightAt } from '../game/cart/Line';
+import { roofLamps } from '../game/cart/Lamps';
 import { HOUSES, PIT } from '../game/home/Layout';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
@@ -179,7 +180,7 @@ export class LightRig {
   /** The ore line: the lantern on the cart, the lamps over the rail, and everything that is about to go off. */
   private rail(c: Cart, time: number): void {
     if (c.leg.id === 'pit') return this.ask(pitX(), pitY() - 330, 70, 620, CLINIC, 1.5, false, 0, 1, 0.8);
-    if (c.leg.view === 'front') return;
+    if (c.leg.view === 'front') return this.tunnel(c, time);
     const flick = 0.9 + 0.1 * Math.sin(time * 13) * Math.sin(time * 7.3);
     if (!c.lost && c.leg.id !== 'wheel') {
       const a = leanOf(c);
@@ -196,6 +197,16 @@ export class LightRig {
       if (o.kind === 'lamps') this.ask(x, y - 232, 70, 470, WARM_LAMP, 1.55 * (0.94 + 0.06 * Math.sin(time * 9 + o.s)), false, 0, 1, 0.35);
       else if (o.kind === 'tnt') this.ask(x + 8, y - 48, 40, 190, FUSE, 0.5 + 0.7 * Math.abs(Math.sin(time * 9)));
       else if (o.kind === 'gap') for (const s of [0, o.w]) this.ask(screenX(c, o.s + s), y - 6, 36, 170, RED, 0.75);
+    }
+  }
+
+  /** Lamps that come out of the dark, grow and pass over. How big things are there is up to CartArt. */
+  private tunnel(c: Cart, time: number): void {
+    if (c.leg.id === 'ice') return this.ask(W / 2, H * 0.42, 90, 620, CYAN, 1.1);
+    for (const l of roofLamps(c, time)) {
+      if (l.burns <= 0 || l.d < -180 || l.d > 1300) continue;
+      const k = 1 / (1 + Math.max(-0.6, l.d / 270));
+      this.ask(W / 2 + l.side * k * W * 0.26, H * 0.4 - H * 0.42 * k, 60 + 60 * k, 170 + 420 * k, WARM_LAMP, 1.5 * Math.min(1, k * 1.6) * l.burns, false, 0, 1, 0.45);
     }
   }
 
@@ -323,6 +334,8 @@ export class LightRig {
     this.count = 0;
     // Vex glows a little, and more the better the player is doing.
     const glow = sim.skillGlow();
+    // Seen from behind Vex is a painting, and carries the light in it.
+    if (sim.cart?.leg.view === 'front') return;
     if (rpg.feverTimer > 0) this.push(rx, ry, 80, 365, FEVER, 1.15, true);
     else if (sim.player.meteorSlamActive) this.push(rx, ry, 72, 270, SLAM, 0.92, true);
     else if (glow > 0.05) {

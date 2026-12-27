@@ -17,7 +17,7 @@ import { makePlatform } from '../../world/ChunkGenerator';
 import { SeededRNG } from '../../core/SeededRNG';
 import type { GameSimulation } from '../GameSimulation';
 import { suspend } from '../Suspend';
-import { heightAt, type Leg, LEGS, LOW, type Need, needOf, ROOF, TALL, type Thing } from './Line';
+import { heightAt, type Leg, LEGS, LOW, type Need, needOf, POINTS, ROOF, TALL, type Thing } from './Line';
 
 const G = 2098;
 /** A jump with the cart, and the one out of it. */
@@ -80,6 +80,13 @@ export interface Cart {
   lane: number;
   laneX: number;
   leaned: boolean;
+  /** Leaning out where there is no track winds the cart up against the wall: -1 to 1. */
+  swing: number;
+  /** Seconds left of looking back, and where on the rail that happens next. */
+  turn: number;
+  turnAt: number;
+  /** The rails that lead the cart over right now. */
+  points: Thing | null;
   /** Chances left. */
   left: number;
   /** It has been nailed together by somebody. */
@@ -140,7 +147,7 @@ export function enterCart(sim: GameSimulation, after: (won: boolean, c: Cart) =>
   p.r *= 1.22;
   Object.assign(p, { vx: 0, vy: 0, slipX: 0, slipY: 0, drop: 0, onGround: false, groundPlat: null, grappleActive: false, hooked: null, meteorSlamActive: false, dashTimer: 0, stun: 0, judge: 0, stance: null, hurtAnim: 0, cling: 0, flung: 0, invulnTimer: 0, facing: 1, led: 0, wet: false });
   const c: Cart = {
-    leg: LEGS[0](), at: 0, t: 0, s: 0, v: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: false, ox: -270, oy: 0, ovx: 0, ovy: 0, onRoof: false, lane: 0, laneX: 0, leaned: false, left: CHANCES, mended: false, told: 0, hurt: 0, lost: 0, why: '', misses: {}, fails: {}, fell: 0, overs: 0, reached: 1, crashes: 0,
+    leg: LEGS[0](), at: 0, t: 0, s: 0, v: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: false, ox: -270, oy: 0, ovx: 0, ovy: 0, onRoof: false, lane: 0, laneX: 0, leaned: false, swing: 0, turn: 0, turnAt: 900, points: null, left: CHANCES, mended: false, told: 0, hurt: 0, lost: 0, why: '', misses: {}, fails: {}, fell: 0, overs: 0, reached: 1, crashes: 0,
     coins: 0, purse: 0, save: 0, known: new Set(), ask: null, flow: 1, eye: 0, shots: [], fire: 0, foes: null, said: new Set(), tilt: 0, spin: 0, grade: -1, veil: 0, swapped: true, next: 0, done: false,
     back: () => {},
   };
@@ -265,7 +272,7 @@ function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
       const left = (o.s - c.s - HALF) / Math.max(120, c.v);
       if (left > 0.62) break;
       if (c.known.has(need) && c.overs <= MERCY) continue;
-      const soon = need === 'duck' ? 0.2 : need === 'out' ? 0.42 : need === 'lane' ? 0.5 : 0.24;
+      const soon = need === 'duck' ? 0.2 : need === 'out' ? 0.42 : need === 'lane' || need === 'shoot' ? 0.5 : 0.24;
       if (left > soon || left < -0.05 || met(c, o, need)) continue;
       c.ask = need;
       want = 0;
@@ -286,6 +293,7 @@ function met(c: Cart, o: Thing, need: Need): boolean {
   if (need === 'jump') return c.air && c.vy < 200;
   // On the way up there is nothing to wait for. At the top there is.
   if (need === 'out') return !c.aboard || (c.air && c.vy < -90);
+  if (need === 'shoot') return c.shots.length > 0 || Math.round(c.laneX) !== o.from;
   if (need === 'lane') return c.lane !== o.lane || o.lane !== Math.round(c.laneX);
   return false;
 }
@@ -362,19 +370,8 @@ function ride(sim: GameSimulation, c: Cart, dt: number): void {
   c.duck += ((down && c.aboard ? 1 : 0) - c.duck) * Math.min(1, dt * (down ? 26 : 13));
 
   if (front) {
-    // Leaning is a push, not a hold: one track at a time.
-    const x = input.moveX;
-    if (Math.abs(x) < 0.3) c.leaned = false;
-    else if (!c.leaned && Math.abs(x) > 0.5) {
-      c.leaned = true;
-      const to = Math.max(-1, Math.min(1, c.lane + Math.sign(x)));
-      if (to !== c.lane) {
-        c.lane = to;
-        sfx.sound('cart-spark', p.x, 0.6);
-        input.rumble(0.2, 0.3, 60);
-      }
-    }
-    c.laneX += (c.lane - c.laneX) * Math.min(1, dt * 11);
+    steer(sim, c, dt);
+    lookBack(sim, c, dt);
   }
 
   const ground = front ? 0 : heightAt(leg, c.s);
@@ -425,6 +422,62 @@ function ride(sim: GameSimulation, c: Cart, dt: number): void {
   if (!c.aboard) alone(sim, c, dt);
   meet(sim, c);
   company(sim, c, dt);
+}
+
+/** Leaning is a push, not a hold: one track at a time. In the air the whole cart hops over, and with a run-up over two. */
+function steer(sim: GameSimulation, c: Cart, dt: number): void {
+  const p = sim.player;
+  const x = input.moveX;
+  const push = Math.abs(x) > 0.5 ? Math.sign(x) : 0;
+  if (push && push === c.lane && !c.air) {
+    if (Math.abs(c.swing) < 0.1) sfx.sound('stretch', p.x, 0.5);
+    c.swing += (push - c.swing) * Math.min(1, dt * 5);
+  } else if (!c.air) c.swing -= c.swing * Math.min(1, dt * 3.2);
+  if (Math.abs(x) < 0.3) c.leaned = false;
+  else if (!c.leaned && push) {
+    c.leaned = true;
+    const far = Math.abs(c.swing) > 0.55 && Math.sign(c.swing) === -push;
+    const to = Math.max(-1, Math.min(1, c.lane + push * (far && c.air ? 2 : 1)));
+    if (to !== c.lane) {
+      const both = Math.abs(to - c.lane) === 2;
+      c.lane = to;
+      c.points = null;
+      if (far) c.swing = 0;
+      sfx.sound('cart-spark', p.x, 0.6);
+      if (c.air) sfx.sound('cart-jump', p.x, 0.7, 1.25);
+      input.rumble(0.2, 0.3, 60);
+      if (both) {
+        c.coins += 3;
+        sfx.sound('coin', p.x, 0.6, 1.2);
+        impulseSquish(sim, 0.7, 1.4);
+        fx.spawnText(p.x, p.y - 150, tr`Dubbelt spårhopp!`, '#ffd76a', 24);
+      }
+    }
+  }
+  const on = c.points;
+  if (on) {
+    // The rails decide.
+    const k = Math.min(1, (c.s - on.s) / POINTS);
+    c.laneX = on.from! + (on.to! - on.from!) * k * k * (3 - 2 * k);
+    if (k >= 1) c.points = null;
+  } else c.laneX += (c.lane - c.laneX) * Math.min(1, dt * (c.air ? 15 : 10));
+}
+
+/** Now and then, when nothing is coming, it is hard not to look at who is watching. */
+function lookBack(sim: GameSimulation, c: Cart, dt: number): void {
+  const p = sim.player;
+  const near = c.leg.things.some((o) => !o.gone && o.s > c.s - 60 && o.s < c.s + c.v * (c.turn > 0 ? 0.75 : 1.9) && needOf(o, 'front'));
+  if (c.turn > 0) {
+    c.turn = near ? Math.min(c.turn, 0.16) : c.turn;
+    c.turn = Math.max(0, c.turn - dt);
+    return;
+  }
+  if (c.s < c.turnAt || near || c.air || c.duck > 0.1 || c.hurt > 0 || c.leg.id !== 'danger') return;
+  c.turn = 1.35;
+  c.turnAt = c.s + 2300;
+  feel(sim, 'scared', 1.3);
+  const says = [tr`Vem är det som kör?`, tr`Var sitter bromsen?`, tr`Säg åt den att stanna!`, tr`Titta inte på mig. Titta på rälsen!`];
+  fx.spawnText(p.x, p.y - 170, says[Math.floor(c.s / 2300) % says.length], '#eafff4', 22);
 }
 
 /** Vex without a cart: as fast as the cart was, and the stick decides the rest. */
@@ -503,6 +556,17 @@ function meet(sim: GameSimulation, c: Cart): void {
         o.gone = 0;
         o.s -= 2000;
       }
+      continue;
+    }
+    if (front && o.kind === 'green' && o.to !== undefined && !c.points && !c.air && d <= 0 && Math.abs(c.laneX - o.from!) < 0.5) {
+      c.points = { ...o };
+      c.lane = o.to;
+      o.to = undefined;
+      c.turnAt = Math.max(c.turnAt, c.s + 1100);
+      c.coins += 2;
+      sfx.sound('cart-spark', p.x, 0.9);
+      input.rumble(0.3, 0.4, 120);
+      fx.spawnText(p.x, p.y - 150, tr`Växlat!`, '#7dff9a', 22);
       continue;
     }
     if (c.hurt > 0) continue;
@@ -681,7 +745,7 @@ export function rideOn(sim: GameSimulation, c: Cart): void {
 }
 
 function begin(c: Cart, at: number, leg = LEGS[at]()): void {
-  Object.assign(c, { at, leg, t: 0, s: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: true, onRoof: false, lane: 0, laneX: 0, lost: 0, foes: null, tilt: 0, spin: 0, grade: -1, save: 0, eye: 0, shots: [] });
+  Object.assign(c, { at, leg, t: 0, s: 0, alt: 0, vy: 0, air: false, duck: 0, stay: 0, aboard: true, onRoof: false, lane: 0, laneX: 0, swing: 0, turn: 0, turnAt: 900, points: null, lost: 0, foes: null, tilt: 0, spin: 0, grade: -1, save: 0, eye: 0, shots: [] });
 }
 
 /** Through a door, and everything looks different on the other side. */
@@ -858,6 +922,14 @@ function shoot(sim: GameSimulation, c: Cart, dt: number): void {
 
 function wound(sim: GameSimulation, c: Cart, o: Thing): void {
   o.hurt = 0.14;
+  if (o.kind === 'red') {
+    o.kind = 'green';
+    o.hp = 0;
+    sfx.sound('cart-lever', undefined, 0.9);
+    sfx.sound('right', undefined, 0.5);
+    fx.spawnParticles(W / 2 + o.lane * W * 0.2, H * 0.5, 14, '#7dff9a', 260, 4, 380, false, null, Math.PI * 2, true);
+    return;
+  }
   if (--o.hp <= 0) smash(sim, c, o);
   else sfx.sound('hit-soft', undefined, 0.6);
 }
