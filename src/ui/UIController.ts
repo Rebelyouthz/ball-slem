@@ -45,6 +45,11 @@ import { grade, grades } from '../rpg/Grade';
 import { loot, lootBits, num } from './html';
 import { Paperdoll } from './Paperdoll';
 import { warmCoins } from '../rendering/Coin';
+import { fx } from '../core/ParticlePool';
+import { enterSchool, leaveSchool } from '../game/school/School';
+import { moveById, type MoveId } from '../rpg/Mastery';
+import { SchoolHud } from './SchoolHud';
+import { SchoolScreen } from './screens/SchoolScreen';
 import { RewardCeremony } from './RewardCeremony';
 import { resolveRunMode, RunScreen, RunScreenQueue } from './RunFlow';
 import type { CodexTab, LabTab, Screen, UiHost } from './Screen';
@@ -100,6 +105,8 @@ export class UIController implements UiHost {
   private talk: TalkScreen;
   private house: HouseScreen;
   private growth: GrowthScreen;
+  private school: SchoolScreen;
+  private schoolHud: SchoolHud;
   private packing: PackScreen;
   private deed: DeedButton;
   /** What Kaelen says about the way Vex died, kept for the talk by the tank. */
@@ -128,6 +135,8 @@ export class UIController implements UiHost {
     this.title = new TitleScreen(this, 'title-screen');
     this.lab = new LabScreen(this);
     this.codex = new CodexScreen(this);
+    this.school = new SchoolScreen(this, 'school-screen');
+    this.schoolHud = new SchoolHud(sim);
     this.settings = new SettingsScreen(this, () => this.closeSettings());
     this.levelUp = new LevelUpScreen(this);
     this.outpost = new OutpostScreen(this);
@@ -179,6 +188,14 @@ export class UIController implements UiHost {
       title:s.name,body:s.rank ? tr`${s.rank} · +1 profilpoäng` : s.blueprint ? tr`Ny ritning · Käftsmäll` : !s.target ? tr`Nytt stunt · +1 profilpoäng` : s.first?tr`Stuntmål klart · +1 profilpoäng`:tr`Stuntmål klart`,
       mood:s.medal ? undefined : s.mood,art:s.medal ?? 'tab_tricks',color:s.color,seconds:2.6,rank:s.medal?.includes('gold') ? 4 : s.medal?.includes('silver') ? 2 : s.medal ? 1 : 0,
     }));
+    bus.on('move:mastered', ({ id }) => {
+      const m = moveById(id);
+      const p = this.sim.player;
+      fx.spawnText(p.x, p.y - 76, tr`Ny rörelse: ${m.name}`, '#ffd76a', 28);
+      fx.spawnShockwave(p.x, p.y, '#ffd76a', 190);
+      sfx.jingle('new-move');
+      this.toasts.push({ title: m.name, body: tr`Bemästrad på riktigt`, art: m.art, color: '#ffd76a', seconds: 3, rank: 4 });
+    });
     bus.on('hud:dirty', () => this.hud.sync());
     bus.on('slimeware:updated', () => this.hud.sync());
     bus.on('comms:show', (p) => {
@@ -314,6 +331,7 @@ export class UIController implements UiHost {
   }
 
   openTitle(): void {
+    this.leaveLesson();
     if(this.sim.race) {
       this.sim.race=null;
       this.sim.burst=null;
@@ -393,6 +411,46 @@ export class UIController implements UiHost {
     this.open(this.settings);
   }
 
+  /** The gym. Out of a lesson it is the same way back. */
+  openSchool(): void {
+    if (this.diving) return;
+    if (this.sim.school || this.sim.mode !== 'title') this.openTitle();
+    this.showSurface(false);
+    this.open(this.school);
+  }
+
+  startLesson(id: MoveId): void {
+    if (this.diving) return;
+    sfx.init();
+    coach.completeCurrent(false);
+    this.resetRunFlow();
+    this.close();
+    this.showSurface(false);
+    this.hud.reset();
+    this.hud.show(false);
+    this.homeHud.show(false);
+    this.schoolHud.show(true);
+    input.clearPresses();
+    enterSchool(this.sim, id);
+  }
+
+  private leaveLesson(): void {
+    this.schoolHud.show(false);
+    leaveSchool(this.sim);
+  }
+
+  private atSchool(dt: number): void {
+    const s = this.sim.school!;
+    this.schoolHud.update(dt);
+    if (input.consumePress('pause') || input.consumePress('menuBack')) return this.openSchool();
+    if (s.phase === 'done' && s.since > 0.6 && (input.consumePress('menuConfirm') || input.consumePress('jump'))) this.schoolHud.confirm();
+  }
+
+  openFallSchool(): void {
+    this.openSettings();
+    this.settings.act('practice', '');
+  }
+
   openStuntSchool(): void {
     this.openSettings();
     this.settings.startSchool(true);
@@ -401,7 +459,8 @@ export class UIController implements UiHost {
   private closeSettings(): void {
     const back = this.returnTo;
     this.returnTo = null;
-    if (back === this.codex) {
+    if (back === this.school) this.open(this.school);
+    else if (back === this.codex) {
       this.openCodex('tricks');
       this.nav.enter(this.codex.el,'school');
       this.codex.el.querySelector('[data-nav=school]')?.scrollIntoView({block:'center'});
@@ -500,6 +559,7 @@ export class UIController implements UiHost {
   }
 
   togglePause(): void {
+    if (this.sim.school) return this.openSchool();
     if (this.sim.home) {
       if (!this.isScreenOpen()) this.openTitle();
       return;
@@ -836,6 +896,15 @@ export class UIController implements UiHost {
       if (!this.current) this.useSpot();
       return;
     }
+    if (this.sim.school && !this.current) {
+      if (el.dataset.act === 'school-leave') this.openSchool();
+      else if (el.dataset.act === 'school-lesson') this.startLesson(el.dataset.arg as MoveId);
+      else if (el.dataset.act === 'school-dive') {
+        this.leaveLesson();
+        this.startRun(false);
+      }
+      return;
+    }
     if (!this.current?.el.contains(el)) return;
     // A shot fired as the cards appear must not pick one.
     if (!this.current.opaque && this.age < INPUT_GUARD) return;
@@ -868,7 +937,7 @@ export class UIController implements UiHost {
       root.classList.toggle('in-side', inside);
       coach.leavePlace();
     }
-    const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
+    const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.sim.school && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
     this.toasts.update(rawDt, blocking || spoken);
     if (!this.sim.race) coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
 
@@ -883,7 +952,8 @@ export class UIController implements UiHost {
       if (!this.diving) this.navigate(this.current);
       this.current?.update(rawDt);
     } else if (this.sim.mode === 'playing') {
-      if (input.consumePress('pause')) this.togglePause();
+      if (!this.sim.school && input.consumePress('pause')) this.togglePause();
+      else if (this.sim.school) this.atSchool(rawDt);
       else if (this.sim.home) this.atHome();
       else {
         if (input.consumePress('interact')) this.useDoor();

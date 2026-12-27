@@ -33,6 +33,8 @@ export interface PersistentSaveData {
   hideHelmet?: boolean;
   /** The film before the story has been on. */
   filmSeen?: boolean;
+  /** How far each move has been learnt. */
+  school?: Partial<Record<import('./Mastery').MoveId, number>>;
   wildGoal?: import('./WildBuilds').WildId;
   buildGoal?: string[];
   cardAlbum?: CardAlbum;

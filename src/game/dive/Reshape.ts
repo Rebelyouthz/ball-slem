@@ -1,3 +1,4 @@
+import { reshapeSchool } from '../school/School';
 import { BRIDGE_LINE, CEIL_SPIKE_H, DEPTH_LINE, H, SHAFT_L, SHAFT_R, SHAFT_W, StageShape, openWalls, setStage } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import type { BossEntity, Moves } from '../../world/Entities';
@@ -16,6 +17,7 @@ import { resetSlime } from './Slime';
  */
 export function reshapeStage(sim: GameSimulation, shape: StageShape): void {
   if (sim.home) return reshapeHome(sim, shape);
+  if (sim.school) return reshapeSchool(sim, shape);
   const t = sim.side;
   if (t) {
     // What waits on the shelf is turned the ordinary way, and then the tunnel by itself.

@@ -211,27 +211,33 @@ export class AudioEngine {
   taken = false;
 
   /** A line out of the film. With `far` it echoes up out of the hole. */
-  async film(n: number, far = false): Promise<void> {
-    const key = `${lineRoot}film-${n}`;
+  film(n: number, far = false): Promise<void> {
+    return this.recorded(`film-${n}`, { far, only: () => this.taken });
+  }
+
+  /** Any other recorded line. `far` echoes for a long time, `near` like somebody in an empty hall. */
+  async recorded(name: string, how: { far?: boolean; near?: boolean; only?: () => boolean } = {}): Promise<void> {
+    const key = lineRoot + name;
+    this.stopLine();
+    const token = this.request;
     const clip = this.clips.get(key) ?? (await this.fetchClip(key));
     const { ctx, voiceBus } = this;
-    if (!ctx || !clip || !voiceBus || !this.taken || this.muted || !this.narration || document.hidden) return;
-    this.stopLine();
+    if (!ctx || !clip || !voiceBus || token !== this.request || this.muted || !this.narration || document.hidden || how.only?.() === false) return;
     const source = ctx.createBufferSource();
     source.buffer = clip;
     const fade = ctx.createGain();
-    fade.gain.value = far ? 1 : 1.38;
+    fade.gain.value = how.far ? 1 : 1.38;
     source.connect(fade).connect(voiceBus);
-    if (far) {
+    if (how.far || how.near) {
       const back = ctx.createDelay(1), less = ctx.createGain(), dull = ctx.createBiquadFilter();
-      back.delayTime.value = 0.34;
-      less.gain.value = 0.46;
-      dull.frequency.value = 1500;
+      back.delayTime.value = how.far ? 0.34 : 0.11;
+      less.gain.value = how.far ? 0.46 : 0.24;
+      dull.frequency.value = how.far ? 1500 : 2600;
       fade.connect(back).connect(dull).connect(less).connect(voiceBus);
       less.connect(back);
-      setTimeout(() => [fade, back, less, dull].forEach((x) => x.disconnect()), 6000);
+      setTimeout(() => [fade, back, less, dull].forEach((x) => x.disconnect()), clip.duration * 1000 + 4000);
     }
-    const spoken = { source, fade, name: `talk${-n}` as VoiceLine, started: ctx.currentTime };
+    const spoken = { source, fade, name: `rec-${name}` as VoiceLine, started: ctx.currentTime };
     this.speech = spoken;
     this.backing?.gain.setTargetAtTime(0.34, ctx.currentTime, 0.03);
     source.onended = () => {

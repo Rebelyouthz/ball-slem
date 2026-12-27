@@ -1,0 +1,294 @@
+import { H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import { tr } from '../../i18n';
+import { input, type ActionName } from '../../input/InputManager';
+import type { MoveId } from '../../rpg/Mastery';
+import type { Enemy, Platform } from '../../world/Entities';
+import type { GameSimulation } from '../GameSimulation';
+import { perfectWindow } from '../Swing';
+import type { School } from './School';
+
+/** What a lesson can see: the dive it runs in, and what it has written down for itself since Vex was put in place. */
+export interface Room {
+  sim: GameSimulation;
+  s: School;
+  floor: number;
+  mid: number;
+  ledge(x: number, up: number, w: number): Platform;
+  dummy(x: number, up: number): Enemy;
+  lamp(x: number, up: number): void;
+  start(x: number, up: number): void;
+}
+
+/** The hands of whoever shows how it is done. */
+export interface Show {
+  x: number;
+  y: number;
+  aim: number | null;
+  press: Set<ActionName>;
+  hold: Set<ActionName>;
+}
+
+/** What to press, by the name the key pictures know it under. */
+export type Key = 'move' | 'jump' | 'aim' | 'fire' | 'land' | 'catch' | 'dash' | 'grapple' | 'slam' | 'chrono';
+
+export interface Cue {
+  text: string;
+  key: Key;
+  /** The moment has come. While it is learnt slowly everything waits here for the right hand. */
+  due?(r: Room): boolean;
+  /** The right thing is being done. */
+  ask?(r: Room): boolean;
+  done(r: Room): boolean;
+}
+
+export interface Lesson {
+  id: MoveId;
+  /** What One says before it slowly, at full speed, and for real. */
+  says: readonly [number, number, number];
+  build(r: Room): void;
+  cues: readonly [Cue, Cue, Cue];
+  /** It cannot be done any more from here. */
+  lost?(r: Room): boolean;
+  show(r: Room, h: Show): void;
+}
+
+const pressed = (a: ActionName) => (): boolean => input.peekPress(a) || input.isHeld(a);
+const onLedge = (r: Room, i: number): boolean => r.sim.player.onGround && r.sim.player.groundPlat === r.s.ledges[i];
+const airborne = (r: Room): boolean => !r.sim.player.onGround;
+
+const hop: Lesson = {
+  id: 'hop', says: [17, 18, 19],
+  build(r) {
+    r.ledge(r.mid + 40, 46, 210);
+    r.start(r.mid - 190, 0);
+  },
+  cues: [
+    { text: tr`Rulla mot hyllan`, key: 'move', done: (r) => r.sim.player.x > r.mid - 62 },
+    { text: tr`Hoppa!`, key: 'jump', due: (r) => r.sim.player.x > r.mid - 44, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
+    { text: tr`Styr in över kanten`, key: 'move', done: (r) => onLedge(r, 0) },
+  ],
+  lost: (r) => r.s.step === 2 && r.sim.player.onGround && !onLedge(r, 0),
+  show(r, h) {
+    const p = r.sim.player;
+    h.x = 1;
+    if (p.onGround && p.x > r.mid - 40 && p.x < r.mid + 20) h.press.add('jump');
+    if (p.vy < 0) h.hold.add('jump');
+  },
+};
+
+const shoot: Lesson = {
+  id: 'shoot', says: [27, 18, 19],
+  build(r) {
+    r.dummy(r.mid + 150, 190);
+    r.start(r.mid - 120, 0);
+  },
+  cues: [
+    { text: tr`Sikta på dockan`, key: 'aim', done: (r) => aimed(r) },
+    { text: tr`Skjut!`, key: 'fire', due: () => true, ask: pressed('fire'), done: (r) => r.sim.projectiles.some((q) => q.fromPlayer) },
+    { text: tr`Håll kvar siktet`, key: 'aim', done: (r) => r.s.hits >= 3 },
+  ],
+  show(r, h) {
+    const e = r.sim.enemies[0];
+    const p = r.sim.player;
+    if (!e) return;
+    h.aim = Math.atan2(e.y - p.y, e.x - p.x);
+    if (r.s.t > 0.5) h.hold.add('fire');
+  },
+};
+function aimed(r: Room): boolean {
+  const e = r.sim.enemies[0];
+  const p = r.sim.player;
+  if (!e) return false;
+  const off = Math.atan2(e.y - p.y, e.x - p.x) - p.aimAngle;
+  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.22;
+}
+
+/** How far it is down to the head, from the lower edge of Vex. */
+const overHead = (r: Room): number => {
+  const e = r.sim.enemies[0];
+  const p = r.sim.player;
+  return e ? e.y - e.r - p.y - p.r : 999;
+};
+const stomp: Lesson = {
+  id: 'stomp', says: [29, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 260, 190, 190);
+    r.dummy(r.mid - 8, 44);
+    r.start(r.mid - 190, 190);
+  },
+  cues: [
+    { text: tr`Rulla ut över huvudet`, key: 'move', done: (r) => airborne(r) && r.sim.player.vy > 30 },
+    { text: tr`Hopp precis före träffen!`, key: 'jump', due: (r) => r.sim.player.vy > 60 && overHead(r) < 26, ask: pressed('jump'), done: (r) => r.sim.player.jumpBuffer > 0 || r.sim.player.vy < -200 },
+    { text: tr`Upp igen!`, key: 'jump', done: (r) => r.s.bounced >= 2 },
+  ],
+  lost: (r) => r.s.step > 0 && r.sim.player.onGround,
+  show(r, h) {
+    const p = r.sim.player;
+    const e = r.sim.enemies[0];
+    h.x = p.onGround ? 1 : Math.max(-1, Math.min(1, (e.x - p.x - p.vx * 0.12) / 30));
+    if (p.vy > 60 && overHead(r) < 22) h.press.add('jump');
+  },
+};
+
+const land: Lesson = {
+  id: 'land', says: [103, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 250, r.floor - 118, 170);
+    r.start(r.mid - 190, r.floor - 118);
+  },
+  cues: [
+    { text: tr`Rulla ut och fall`, key: 'move', done: airborne },
+    { text: tr`Spaken UPP, strax före marken`, key: 'land', due: (r) => r.sim.ahead.height > 1 && r.sim.ahead.left < 0.24, ask: () => input.moveY < -0.5, done: (r) => r.sim.hands.up < 1 },
+    { text: tr`NER när du tar i!`, key: 'catch', due: (r) => r.sim.player.judge > 0 || r.sim.ahead.left < 0.016, ask: () => input.moveY > 0.34, done: (r) => r.s.landed > 0 },
+  ],
+  lost: (r) => r.s.landed < 0,
+  show(r, h) {
+    const p = r.sim.player;
+    const { ahead, hands } = r.sim;
+    if (p.onGround && p.judge <= 0) h.x = r.s.t > 0.3 && p.y < r.floor - 200 ? 1 : 0;
+    else if (ahead.left < 0.02 || p.judge > 0) h.y = 1;
+    else if (ahead.left < 0.22 || hands.up < 0.1) h.y = -1;
+  },
+};
+
+const dash: Lesson = {
+  id: 'dash', says: [203, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 260, 120, 160);
+    r.ledge(r.mid + 128, 120, 150);
+    r.start(r.mid - 225, 120);
+  },
+  cues: [
+    { text: tr`Full fart mot kanten`, key: 'move', done: (r) => r.sim.player.x > r.mid - 128 },
+    { text: tr`Hoppa!`, key: 'jump', due: (r) => r.sim.player.x > r.mid - 108, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
+    { text: tr`Dasha i toppen!`, key: 'dash', due: (r) => airborne(r) && r.sim.player.vy > -60 && r.s.dashed === 0, ask: pressed('dash'), done: (r) => r.s.dashed > 0 && onLedge(r, 1) },
+  ],
+  lost: (r) => r.s.step > 0 && r.sim.player.y > r.floor - 90,
+  show(r, h) {
+    const p = r.sim.player;
+    h.x = 1;
+    if (p.onGround && p.x > r.mid - 108 && p.x < r.mid) h.press.add('jump');
+    if (p.vy < 0) h.hold.add('jump');
+    if (!p.onGround && p.vy > -40 && !r.s.dashed) h.press.add('dash');
+  },
+};
+
+const rope: Lesson = {
+  id: 'rope', says: [302, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 270, 140, 130);
+    // A golden throw goes far, so there is a lot of floor on the other side.
+    r.ledge(r.mid + 150, 140, Math.min(400, SHAFT_R - r.mid - 150));
+    r.lamp(r.mid - 14, Math.min(360, r.floor - 110));
+    r.start(r.mid - 235, 140);
+  },
+  cues: [
+    { text: tr`Hoppa ut i tomma intet`, key: 'jump', due: (r) => r.sim.player.x > r.mid - 158, ask: pressed('jump'), done: (r) => airborne(r) },
+    { text: tr`Kasta linan, och håll kvar!`, key: 'grapple', due: (r) => airborne(r) && r.sim.player.vy > -40, ask: pressed('grapple'), done: (r) => r.sim.player.grappleActive },
+    { text: tr`Släpp när ringen blir guld!`, key: 'grapple', due: (r) => golden(r), ask: () => !input.isHeld('grapple'), done: (r) => r.s.released === 2 && onLedge(r, 1) },
+  ],
+  lost: (r) => r.s.step > 0 && r.sim.player.y > r.floor - 60,
+  show(r, h) {
+    const p = r.sim.player;
+    h.x = r.s.released && p.x > r.mid + 170 ? -1 : 1;
+    if (p.onGround && p.x > r.mid - 156 && p.x < r.mid) h.press.add('jump');
+    if (airborne(r) && !r.s.released && !p.grappleActive && p.vy > -40) h.press.add('grapple');
+    if ((p.grappleActive || h.press.has('grapple')) && !golden(r)) h.hold.add('grapple');
+  },
+};
+const golden = (r: Room): boolean => {
+  const p = r.sim.player;
+  return p.grappleActive && p.vx > 0 && p.x > p.grappleX && perfectWindow(p, r.sim.stats.perks.ease);
+};
+
+const flip: Lesson = {
+  id: 'flip', says: [313, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 250, 170, 170);
+    r.start(r.mid - 200, 170);
+  },
+  cues: [
+    { text: tr`Hoppa ut från kanten`, key: 'jump', due: (r) => r.sim.player.x > r.mid - 100, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
+    { text: tr`Hopp en gång till: volt!`, key: 'jump', due: (r) => airborne(r) && r.sim.player.vy > -70, ask: () => input.peekPress('jump'), done: (r) => r.s.flips > 0 },
+    { text: tr`Rör ingenting. Landa.`, key: 'move', done: (r) => r.s.flips > 0 && r.sim.player.onGround && r.sim.player.stance !== 'faceplant' },
+  ],
+  lost: (r) => r.sim.player.onGround && r.sim.player.y > r.floor - 60 && (r.s.flips === 0 || r.sim.player.stance === 'faceplant'),
+  show(r, h) {
+    const p = r.sim.player;
+    if (p.onGround) h.x = 1;
+    if (p.onGround && p.x > r.mid - 100 && p.x < r.mid - 40) h.press.add('jump');
+    if (p.vy < -160) h.hold.add('jump');
+    if (airborne(r) && p.vy > -70 && !r.s.flips) h.press.add('jump');
+  },
+};
+
+const pound: Lesson = {
+  id: 'pound', says: [402, 18, 19],
+  build(r) {
+    r.ledge(r.mid - 250, 220, 180);
+    r.sim.worldProps.push({ type: 'crate', x: r.mid + 10, y: r.floor - 22, plat: null, broken: false, fuse: 0, lit: false });
+    r.start(r.mid - 190, 220);
+  },
+  cues: [
+    { text: tr`Hoppa ut över lådan`, key: 'jump', due: (r) => r.sim.player.x > r.mid - 92, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
+    { text: tr`Båda spakarna ner!`, key: 'slam', due: (r) => airborne(r) && r.sim.player.vy > -30 && r.sim.player.x > r.mid - 34, ask: pressed('slam'), done: (r) => r.sim.player.meteorSlamActive },
+    { text: tr`Sitt.`, key: 'slam', done: (r) => r.sim.player.onGround && r.sim.player.y > r.floor - 60 },
+  ],
+  lost: (r) => r.s.step > 0 && r.s.step < 2 && r.sim.player.onGround,
+  show(r, h) {
+    const p = r.sim.player;
+    if (p.onGround && p.y < r.floor - 100) h.x = 1;
+    else if (!p.meteorSlamActive) h.x = p.x < r.mid - 10 ? 1 : 0;
+    if (p.onGround && p.x > r.mid - 92 && p.x < r.mid - 40 && p.y < r.floor - 100) h.press.add('jump');
+    if (p.vy < 0) h.hold.add('jump');
+    if (airborne(r) && p.vy > -30 && p.x > r.mid - 34) h.press.add('slam');
+  },
+};
+
+const wall: Lesson = {
+  id: 'wall', says: [604, 18, 19],
+  build(r) {
+    r.ledge(SHAFT_R - 330, 118, 170);
+    r.start(SHAFT_R - 130, 0);
+  },
+  cues: [
+    { text: tr`Hoppa mot väggen`, key: 'jump', due: (r) => r.sim.player.x > SHAFT_R - 96, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
+    { text: tr`Hopp när du tar i väggen!`, key: 'jump', due: (r) => airborne(r) && r.sim.player.wallTouchTimer > 0, ask: () => input.peekPress('jump'), done: (r) => r.s.kicked > 0 },
+    { text: tr`Styr in över hyllan`, key: 'move', done: (r) => onLedge(r, 0) },
+  ],
+  lost: (r) => r.s.step > 0 && r.sim.player.onGround && !onLedge(r, 0),
+  show(r, h) {
+    const p = r.sim.player;
+    h.x = r.s.kicked ? (p.x > SHAFT_R - 230 ? -1 : 0) : 1;
+    if (p.onGround && !r.s.kicked && p.x > SHAFT_R - 96) h.press.add('jump');
+    if (p.vy < 0 && p.wallTouchTimer <= 0) h.hold.add('jump');
+    if (airborne(r) && p.wallTouchTimer > 0 && !r.s.kicked) h.press.add('jump');
+  },
+};
+
+const parry: Lesson = {
+  id: 'parry', says: [707, 18, 19],
+  build(r) {
+    r.dummy(Math.min(W - 90, r.mid + 230), 60);
+    r.start(r.mid - 170, 0);
+  },
+  cues: [
+    { text: tr`Vänta. Den skjuter.`, key: 'move', done: (r) => r.sim.projectiles.some((q) => !q.fromPlayer) },
+    { text: tr`Parera när skottet är nära!`, key: 'chrono', due: (r) => shotAt(r) < 112, ask: pressed('chrono'), done: (r) => r.s.parried > 0 },
+    { text: tr`Retur till avsändaren`, key: 'chrono', done: (r) => r.s.hits > 0 },
+  ],
+  lost: (r) => r.s.t > 1.6 && r.s.parried === 0 && r.s.fired > 0 && !r.sim.projectiles.length,
+  show(r, h) {
+    if (shotAt(r) < 108) h.press.add('chrono');
+  },
+};
+function shotAt(r: Room): number {
+  const q = r.sim.projectiles.find((o) => !o.fromPlayer);
+  const p = r.sim.player;
+  return q ? Math.hypot(q.x - p.x, q.y - p.y) : Infinity;
+}
+
+export const LESSONS: Record<MoveId, Lesson> = { hop, shoot, stomp, land, dash, rope, flip, pound, wall, parry };
+/** The ground of the gym, seen from above: as low as it can be without the thumbs in front of it. */
+export const gymFloor = (clear: number): number => Math.round(Math.min(clear - 56, H * 0.86));
+export { SHAFT_L };

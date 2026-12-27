@@ -1,0 +1,393 @@
+/* The gym: the signs around a lesson, and the list of everything there is to learn. */
+#school-hud {
+  position: absolute;
+  inset: 0;
+  font-size: max(2cqh, min(10.5px, 1.8cqw));
+  pointer-events: none;
+  visibility: hidden;
+}
+.at-school:not(.menu-open) #school-hud {
+  visibility: visible;
+}
+#school-hud .btn {
+  pointer-events: auto;
+}
+.is-touch.at-school:not(.menu-open) #touch-controls {
+  display: block;
+}
+.school__head {
+  position: absolute;
+  left: 0.9em;
+  top: 0.9em;
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.45em 1.2em 0.45em 0.5em;
+  border-radius: 0.5em;
+  background: rgb(6 11 15 / 0.8);
+}
+.school__head p {
+  display: grid;
+}
+.school__head b {
+  font: 900 1.8em/1 var(--font-display);
+}
+.school__head p span {
+  font-weight: 700;
+  color: var(--move);
+}
+.school__pips {
+  display: flex;
+  gap: 0.4em;
+}
+.school__pips i {
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  background: #17242c;
+  box-shadow: inset 0 0 0 0.16em #3a4c57;
+}
+.school__pips i.is-on {
+  background: var(--move);
+  box-shadow: 0 0 0.9em var(--move);
+}
+.school__steps {
+  position: absolute;
+  top: 0.9em;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.school__steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.5em 0.9em 0.5em 0.5em;
+  border-radius: 0.5em;
+  background: rgb(6 11 15 / 0.72);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.school__steps li > b {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  background: #22323c;
+  font: 900 1.15em/1 var(--font-display);
+}
+.school__steps li.is-now {
+  background: color-mix(in oklab, var(--move) 26%, #0a1318);
+  box-shadow: 0 0 0 0.16em var(--move);
+  color: #fff;
+}
+.school__steps li.is-now > b {
+  background: var(--move);
+  color: #071015;
+}
+.school__steps li.is-done > b {
+  background: #1f7a52;
+  color: #dfffee;
+}
+.school__one {
+  position: absolute;
+  left: 0.9em;
+  bottom: 36%;
+  max-width: 21em;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.school__one.is-on {
+  opacity: 1;
+}
+.school__one span {
+  display: block;
+  padding: 0.7em 1.1em 0.8em;
+  border-radius: 0.8em 0.8em 0.8em 0.15em;
+  background: rgb(6 14 12 / 0.9);
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.school__one b {
+  display: block;
+  font-size: 0.86em;
+  color: #7dffb0;
+}
+.school__done {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.7em;
+  width: min(36em, 92%);
+  padding: 1.5em 1.8em 1.7em;
+  text-align: center;
+}
+.school__done h2 {
+  font: 900 3em/1 var(--font-display);
+  color: #ffd76a;
+}
+.school__done div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7em;
+  margin-top: 0.4em;
+}
+.touch-btn.is-called .gel-socket {
+  opacity: 1;
+}
+/* Upright: the name and what One says share the band above the room, and only the step of the moment is spelled out. */
+.is-upright #school-hud {
+  inset: calc(-1 * var(--head)) 0 0;
+  font-size: var(--u);
+}
+.is-upright #school-hud::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--head);
+  background: linear-gradient(180deg, transparent calc(100% - 0.62em), #41525e 0, #2a3942 calc(100% - 0.42em), transparent 0), linear-gradient(180deg, #05090c, #15202a 62%, #0d151b);
+}
+.is-upright .school__head {
+  top: var(--row1);
+  left: 0.5em;
+  gap: 0.7em;
+  padding: 0;
+  background: none;
+}
+.is-upright .school__head p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+.is-upright .school__head b {
+  font-size: 1.6em;
+}
+.is-upright .school__steps {
+  top: calc(var(--head) + 0.6em);
+  left: 0.6em;
+  right: 0.6em;
+  translate: none;
+  align-items: stretch;
+  gap: 0.4em;
+}
+.is-upright .school__steps li {
+  padding: 0.35em 0.45em;
+}
+.is-upright .school__steps li.is-now {
+  flex: 1;
+  padding-right: 0.8em;
+}
+.is-upright .school__steps li:not(.is-now) > :not(b) {
+  display: none;
+}
+.is-upright .school__steps kbd {
+  margin-left: auto;
+}
+.is-upright .school__one {
+  top: calc(var(--row1) + 4.3em);
+  bottom: auto;
+  left: 1em;
+  right: 1em;
+  max-width: none;
+}
+.is-upright .school__one b {
+  display: none;
+}
+.is-upright .school__one span {
+  padding: 0;
+  background: none;
+  font-size: 1.05em;
+  line-height: 1.25;
+  color: #b9ffd6;
+}
+.is-upright .school__done {
+  top: 24%;
+}
+
+#school-screen {
+  background: #0b0906 center / cover;
+  background-image: linear-gradient(180deg, rgb(8 8 9 / 0.78), rgb(8 8 9 / 0.9)), var(--gym);
+}
+.school-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffd76a;
+}
+.school-sum .ico {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.school-menu {
+  display: grid;
+  grid-template-columns: minmax(17rem, 24rem) 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 1.2rem 1.6rem;
+  align-items: start;
+  padding: 1rem clamp(1rem, 4vw, 3.5rem) 1.4rem;
+}
+.school-teacher {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.school-teacher img {
+  width: min(15rem, 32vh);
+  filter: drop-shadow(0 0 2rem rgb(90 255 160 / 0.28));
+}
+.school-teacher p {
+  font-size: 1.12rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.school-teacher p b {
+  display: block;
+  color: #7dffb0;
+}
+.school-teacher > div {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+}
+.school-moves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.school-move {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 5.2rem;
+  padding: 0.5rem 0.9rem 0.5rem 0.6rem;
+  border: 0;
+  border-radius: var(--r-m);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--move) 15%, #10181d), #10181d 60%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--move) 28%, #22303a);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.school-move:hover,
+.school-move.is-focus {
+  box-shadow: inset 0 0 0 2px var(--move);
+}
+.school-move.is-mastered {
+  background: linear-gradient(90deg, #4a3a12, #17150d 65%);
+  box-shadow: inset 0 0 0 1px #ffd76a88;
+}
+.school-move__art .art {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+}
+.school-move:not(.is-begun, .is-mastered) .school-move__art .art {
+  filter: saturate(0.35) brightness(0.72);
+}
+.school-move__text b {
+  display: block;
+  font: 900 1.5rem/1.05 var(--font-display);
+}
+.school-move__text small {
+  font-size: 0.92rem;
+  line-height: 1.25;
+  color: var(--text-2);
+}
+.school-move__stars {
+  display: grid;
+  grid-template-columns: repeat(3, 1.35rem);
+  justify-items: center;
+  color: #33434d;
+}
+.school-move__stars .ico {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.school-move__stars .is-on {
+  color: #ffd76a;
+}
+.school-move__stars small {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.school-more {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+}
+.school-more .btn {
+  display: grid;
+  gap: 0.1rem;
+  text-align: left;
+  justify-items: start;
+}
+.school-more .btn span {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.is-upright .school-menu {
+  display: block;
+  padding: 0.6rem 1rem 1.2rem;
+}
+.is-upright .school-teacher {
+  grid-template-columns: 6.4rem 1fr;
+  align-items: center;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+.is-upright .school-teacher img {
+  width: 6.4rem;
+}
+.is-upright .school-teacher > div {
+  justify-items: start;
+}
+.is-upright .school-moves {
+  grid-template-columns: 1fr;
+}
+.is-upright .school-more {
+  margin-top: 0.8rem;
+  grid-template-columns: 1fr;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .touch-btn.is-called .gel-cap {
+    animation: called 0.7s ease-in-out infinite;
+  }
+  .school__steps li.is-now {
+    animation: step-now 0.28s cubic-bezier(0.2, 1.7, 0.4, 1);
+  }
+  .school__done {
+    animation: step-now 0.36s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+  @keyframes called {
+    50% { transform: scale(1.18); filter: brightness(1.45) drop-shadow(0 0 0.8em #fff); }
+  }
+  @keyframes step-now {
+    from { scale: 0.86; }
+  }
+}

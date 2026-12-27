@@ -1,3 +1,5 @@
+import { didMove } from '../../rpg/Mastery';
+import { tellSchool } from '../school/School';
 import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
@@ -53,6 +55,7 @@ export function airTrick(sim: GameSimulation, stats: Stats): void {
   sim.tricks.room = airTime(sim);
   const res = sim.tricks.ask(line, Math.abs(p.vx) > 40 ? p.vx : p.facing);
   if (!res) return;
+  tellSchool(sim, 'flip');
   p.jumpBuffer = 0;
   // Turning takes a little out of the fall, once.
   if (first && p.vy > 0) p.vy *= 0.78;
@@ -81,6 +84,7 @@ export function landTricks(sim: GameSimulation): void {
   const clean = tricks.land();
   if (tricks.air.count === 0) return;
   if (clean) {
+    didMove(sim, 'flip');
     // The better the moves, the bigger the bow.
     const { count, top } = tricks.air;
     strike(sim, top >= 3 || count > 3 ? 'hero' : top >= 1 || count > 1 ? 'handplant' : 'squat');

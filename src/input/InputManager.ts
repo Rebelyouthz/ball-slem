@@ -611,11 +611,20 @@ export class InputManager {
     this.held.fire = !!(this.mouseDownLeft || this.keys['KeyJ'] || gpFire || this.touch.fire);
   }
 
+  /** Somebody else has the sticks for a moment: whoever shows how it is done. */
+  puppet: { press: Set<ActionName>; hold: Set<ActionName> } | null = null;
+
+  /** In slow motion a tap is over long before the jump is, so it counts as held until the top. */
+  latched = false;
+
   isHeld(action: ActionName): boolean {
+    if (this.latched && action === 'jump') return true;
+    if (this.puppet) return this.puppet.hold.has(action) || this.puppet.press.has(action);
     return !!this.held[action];
   }
 
   consumePress(action: ActionName): boolean {
+    if (this.puppet) return this.puppet.press.delete(action);
     if (this.justPressedFrame[action]) {
       this.justPressedFrame[action] = false;
       this.pendingTime[action] = 0;
@@ -632,6 +641,7 @@ export class InputManager {
   }
 
   peekPress(action: ActionName): boolean {
+    if (this.puppet) return this.puppet.press.has(action);
     return !!this.justPressedFrame[action];
   }
 

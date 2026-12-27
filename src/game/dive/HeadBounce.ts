@@ -1,3 +1,5 @@
+import { didMove } from '../../rpg/Mastery';
+import { tellSchool } from '../school/School';
 import { quakePct, bouncePlasma, skullPct } from '../../rpg/Variants';
 import { stompStunts } from './Stunts';
 import { diveGoal, post } from './Letters';
@@ -75,6 +77,8 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   const impact = p.vy;
   const grade = gradeHit(p.jumpBuffer, stats.timedWindow, input.isHeld('jump') && p.vy > 40);
   const g = GRADES[grade];
+  tellSchool(sim, 'bounce', grade);
+  if (grade >= 2) didMove(sim, 'stomp');
   const timed = grade >= 2;
   if (grade===3 && stats.fit.grip==='mod_teeth') sim.gear.teeth=sim.time+1.2;
   if (grade === 3 && rpg.hasSkill('b9')) sim.mutations.echo = true;

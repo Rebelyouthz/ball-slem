@@ -55,6 +55,7 @@ export function direct(sim: GameSimulation, stage: Stage, dt: number): void {
 
   if (stage.title) return set(TITLE, 'amb-village', 0.16);
   if (stage.house) return set(HOUSES[stage.house], HOUSE[stage.house][1], 0.34);
+  if (sim.school) return set(OUTPOST, 'amb-camp', 0.14);
   if (sim.home) return set(Object.values(saveStore.data.settlement ?? {}).filter((n) => Number(n) > 0).length > 3 ? GROWN : YOUNG, 'amb-village', 0.3);
   if (stage.report || !diving) return set(QUIET, undefined, 0);
   if (sim.race) return set(RACE, undefined, 0);

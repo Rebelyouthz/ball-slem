@@ -1,3 +1,5 @@
+import { didMove } from '../../rpg/Mastery';
+import { tellSchool } from '../school/School';
 import { diveGoal } from './Letters';
 import { fireSnap, mendHeart, payInterest } from "./PairEffects";
 import { refundHP } from '../../rpg/Variants';
@@ -119,6 +121,8 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     }
     if (parried > 0) {
       diveGoal(sim,'parry');
+      didMove(sim, 'parry');
+      tellSchool(sim, 'parry');
       sim.reflectedAt = sim.time;
       if (rpg.hasSkill('v10') && rpg.hp < rpg.maxHp) {
         const before = rpg.hp;
@@ -177,6 +181,8 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
     if (stunt) fx.spawnText(p.x, p.y + 46, stunt.name, stunt.color, 18);
   }
   p.dashCdTimer = stats.dashCd;
+  didMove(sim, 'dash');
+  tellSchool(sim, 'dash');
   p.invulnTimer = Math.max(p.invulnTimer, 0.28);
   p.grappleActive = false;
 
@@ -235,6 +241,7 @@ export function stompDown(sim: GameSimulation, stats: Stats): void {
       sim.mutations.slamUntil = -1;
       if (sim.mutations.boosted) fx.spawnShockwave(p.x,p.y,'#ce96ff',95);
       p.meteorSlamActive = true;
+      didMove(sim, 'pound');
       p.dashTimer = 0;
       p.grappleActive = false;
       p.vy = Math.max(p.vy, 980 + stats.stompDashTier * 65);

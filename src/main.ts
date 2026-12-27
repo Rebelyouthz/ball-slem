@@ -20,6 +20,7 @@ import './styles/run.css';
 import './styles/reward.css';
 import './styles/bosscard.css';
 import './styles/film.css';
+import './styles/school.css';
 import './styles/language.css';
 import './styles/upright.css';
 import { chooseLang } from './i18n/choice';

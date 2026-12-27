@@ -1,3 +1,5 @@
+import { didMove } from '../../rpg/Mastery';
+import { tellSchool } from '../school/School';
 import { kickMs } from '../../rpg/Variants';
 import { armBank, eligible } from './Stunts';
 import { post } from './Letters';
@@ -275,6 +277,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
       p.vx += p.platLiftVx * 0.45;
     }
     if (!isWaveDash) leap(sim, stats);
+    didMove(sim, 'hop');
     p.onGround = false;
     p.groundPlat = null;
     p.hop = true;
@@ -290,7 +293,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
   } else if (
     ((p.wallStick !== 0 || p.wallStickBuffer > 0) && sw.hasIceGrip) ||
     // In good flow, or with the legs for it, Vex can kick off a wall without the implant.
-    (p.wallTouchTimer > 0 && p.kicks < Math.max(sim.time <= sim.mutations.kickUntil ? 1 : 0, sim.tricks.tier >= 1 ? 1 : 0, stats.perks.wallKicks))
+    (p.wallTouchTimer > 0 && p.kicks < Math.max(sim.school ? 1 : 0, sim.time <= sim.mutations.kickUntil ? 1 : 0, sim.tricks.tier >= 1 ? 1 : 0, stats.perks.wallKicks))
   ) {
     const wDir = p.wallStick !== 0 ? p.wallStick : p.wallTouchTimer > 0 ? p.wallTouch : p.lastWallDir;
     p.kicks++;
@@ -325,6 +328,8 @@ export function jump(sim: GameSimulation, stats: Stats): void {
       fx.spawnParticles(p.x, p.y, 8, '#b8ffff', 190, 3, 180, false, wDir > 0 ? Math.PI : 0, .8, true);
     }
     trick(sim, 'wall');
+    didMove(sim, 'wall');
+    tellSchool(sim, 'kick');
     sfx.playJump(1.18, p.x, 'wall-kick');
   } else if (p.airLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {
     p.vy = -stats.jumpVel * stats.airJump;

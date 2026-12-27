@@ -1,3 +1,4 @@
+import { SchoolArt } from './world/SchoolArt';
 import { coronation } from './Coronation';
 import { paintQuilt } from './world/EchoArt';
 import { drawUrn } from './Urn';
@@ -92,6 +93,7 @@ export class WorldRenderer {
   private hints = new HintArt();
   private tunnel = new TunnelArt();
   private home = new HomeArt(this.tunnel);
+  private school = new SchoolArt();
 
   private resolution = 1;
   private ceiling: number = RESOLUTIONS[RESOLUTIONS.length - 1];
@@ -173,7 +175,7 @@ export class WorldRenderer {
     // step back. Without this the shaft would jerk by whole steps while Vex glides.
     const back = (this.back = playing && sim.stepTime > 0 ? 1 - alpha : 0);
     const lag = sim.scrolled * back;
-    const { side, home } = sim;
+    const { side, home, school } = sim;
     /** The same for a tunnel and at home, where things move to the left instead of up. */
     const lagX = ((side ?? home)?.slid ?? 0) * back;
     const rx = (playing ? p.x + (p.prevX - p.x) * back : p.x) + p.slipX;
@@ -206,15 +208,16 @@ export class WorldRenderer {
     goo?.begin(ctx.getTransform(), this.resolution);
     this.postFx.tint(this.gel);
 
-    if (!side && !home) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
+    if (!side && !home && !school) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
     const beat = pulseOf(sim);
     if (beat > 0.02) drawGlow(ctx, '#ffe08a', W / 2, H * 0.96, W * (0.42 + beat * 0.22), beat * 0.34, H * (0.3 + beat * 0.2));
     ctx.save();
     ctx.translate(lagX, lag);
     goo?.ctx.translate(lagX, lag);
-    if (!side && !home) drawBackSplats(ctx, this.gel);
+    if (!side && !home && !school) drawBackSplats(ctx, this.gel);
     if (home) this.home.back(ctx, sim, home, t, lagX);
     else if (side) this.tunnel.back(ctx, sim, side, t, lagX);
+    else if (school) this.school.back(ctx, school, t);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
     this.props.lanterns(ctx, sim.lanterns, t);
     this.gears.tracks(ctx, sim.gears);
@@ -305,19 +308,20 @@ export class WorldRenderer {
     if (side?.scene?.echo && side.scene.pick) paintQuilt(ctx, side.scene, side.gone, side.floor);
     if (side) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
+    if (school) this.school.front(ctx, school, t, wx, wy);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
 
     fx.renderWorld(ctx, sim.stepTime * back);
     if(!home && !sim.race && !sim.burst && (sim.mutations.snaps.length || sim.mutations.snapUntil>sim.time))drawSnap(ctx,sim);
     ctx.restore();
-    if (!side && !home) this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
+    if (!side && !home && !school) this.shaft.renderWalls(ctx, sim.zoneIdx, seen);
     ctx.save();
     ctx.translate(0, lag);
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals, goo ? this.gel.hi : '');
     ctx.restore();
-    if (sim.checkpointPhase !== 'lab_intro' && !side && !home) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
+    if (sim.checkpointPhase !== 'lab_intro' && !side && !home && !school) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
     fx.renderTexts(ctx);
@@ -332,7 +336,7 @@ export class WorldRenderer {
     this.rig.update(sim, wx, wy, lag);
     this.postFx.inked = this.goo.inked;
     if (this.postFx.enabled) {
-      this.postFx.air = sim.home ? HOME_AIR : 1;
+      this.postFx.air = sim.home || sim.school ? HOME_AIR : 1;
       this.postFx.present(
         this.rig.lights,
         this.rig.count,
@@ -366,7 +370,7 @@ export class WorldRenderer {
 
   private recordLine(): void {
     const { ctx, sim } = this;
-    if (sim.side || sim.home || sim.prevBestDepthAtRunStart < 25 || sim.passedBestRecordThisRun) return;
+    if (sim.side || sim.home || sim.school || sim.prevBestDepthAtRunStart < 25 || sim.passedBestRecordThisRun) return;
     const y = DEPTH_LINE + (sim.prevBestDepthAtRunStart - sim.depth) * 26;
     if (y < 40 || y > H + 40) return;
     drawGlow(ctx, YELLOW, W / 2, y, SHAFT_W / 2, 0.28, 16);

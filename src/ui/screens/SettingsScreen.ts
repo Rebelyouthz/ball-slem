@@ -147,7 +147,6 @@ export class SettingsScreen extends Screen {
             ${slider('musicVolume', tr`Musik`)}
             ${slider('effectsVolume', tr`Effekter`)}
             ${slider('voiceVolume', tr`Vex och röster`)}
-            <div class="set-row"><div><b>${tr`Landningsträning`}</b><span>${tr`Öva långfall utan att förlora liv.`}</span></div><button type="button" class="btn btn--go" data-act="practice" data-nav="practice">${tr`Till träningen`}</button></div>
             ${toggle('narration',tr`Talade repliker och tips`,s.narration!==false,tr`Texten syns även utan tal.`)}
           </section>
           <section class="plate">
@@ -168,7 +167,7 @@ export class SettingsScreen extends Screen {
         </div>
         <section class="plate">
           ${heading(art('set_pad'), tr`Styrning`, '', 2)}
-          <div class="set-row"><div><b>${tr`Stuntskola`}</b><span>${tr`Öva på att svinga och parera i luften.`}</span></div><button type="button" class="btn btn--go" data-act="school" data-nav="school">${tr`Till träningen`}</button></div>
+          ${this.diving ? '' : `<div class="set-row"><div><b>${tr`Skolan`}</b><span>${tr`Alla rörelser ligger på startskärmen nu.`}</span></div><button type="button" class="btn btn--go" data-act="to-school" data-nav="to-school">${tr`Till skolan`}</button></div>`}
           ${choice('profile', tr`Kontroll`, PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, tr`Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
           <div class="set-row"><div><b>${tr`Pekknappar`}</b><span>${tr`Egna lägen för stående och liggande spel. Djupjakten har fasta knappar.`}</span></div><button class="btn" data-act="layout" data-nav="layout">${tr`Flytta`}</button></div>
           ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,120].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Kortare rörelse når full fart tidigare.`)}
@@ -228,6 +227,9 @@ export class SettingsScreen extends Screen {
       case 'speed':
         this.school?.choose(arg);
         return;
+      case 'to-school':
+        this.host.openSchool();
+        break;
       case 'practice':
         this.practice = new LandingPractice(this.el);
         this.host.nav.enter(this.el, 'drop');

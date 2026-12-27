@@ -1,0 +1,51 @@
+import { bus } from '../core/EventBus';
+import { tr } from '../i18n';
+import { saveStore } from './SaveStore';
+
+export type MoveId = 'hop' | 'shoot' | 'stomp' | 'land' | 'dash' | 'rope' | 'flip' | 'pound' | 'wall' | 'parry';
+
+export interface MoveDef {
+  id: MoveId;
+  name: string;
+  /** The piece of One that remembers it. */
+  limb: string;
+  art: string;
+  color: string;
+  what: string;
+}
+
+/** In the order they are taught. */
+export const MOVES: readonly MoveDef[] = [
+  { id: 'hop', name: tr`Hopp`, limb: tr`Foten`, art: 'btn_jump', color: '#4fe07c', what: tr`Upp på en hylla.` },
+  { id: 'shoot', name: tr`Skott`, limb: tr`Handen`, art: 'wpn_pistol', color: '#ffb224', what: tr`Sikta åt ett håll, åk åt ett annat.` },
+  { id: 'stomp', name: tr`Skallestuds`, limb: tr`Pannan`, art: 'btn_stomp', color: '#ff8a5a', what: tr`Tryck hopp precis när du träffar huvudet.` },
+  { id: 'land', name: tr`Landning`, limb: tr`Knäna`, art: 'film_foot2', color: '#5fd9f5', what: tr`Spaken upp i luften, ner i marken.` },
+  { id: 'dash', name: tr`Dash`, limb: tr`Vaden`, art: 'btn_dash', color: '#ff9f43', what: tr`Bli ett streck över hålet.` },
+  { id: 'rope', name: tr`Rep`, limb: tr`Armen`, art: 'btn_rope', color: '#38e8ff', what: tr`Kasta, häng och släpp när ringen blir guld.` },
+  { id: 'flip', name: tr`Volt`, limb: tr`Innerörat`, art: 'tab_tricks', color: '#e879f9', what: tr`Hoppa, snurra, och hinn landa.` },
+  { id: 'pound', name: tr`Markslag`, limb: tr`Rumpan`, art: 'fm_anchor', color: '#818cf8', what: tr`Rakt ner. Allt under dig går sönder.` },
+  { id: 'wall', name: tr`Väggspark`, limb: tr`Hälarna`, art: 'jump_wall', color: '#7fdcff', what: tr`Mot väggen, och ifrån den.` },
+  { id: 'parry', name: tr`Parering`, limb: tr`Ögat`, art: 'btn_parry', color: '#c074ff', what: tr`Skicka tillbaka skottet.` },
+];
+export const moveById = (id: MoveId): MoveDef => MOVES.find((m) => m.id === id)!;
+
+/** 0 never tried, 1 slowly, 2 at full speed, 3 out there. */
+export const stageOf = (id: MoveId): number => Math.max(0, Math.min(3, saveStore.data.school?.[id] ?? 0));
+
+/** The next one to learn, if there is one left. */
+export const nextMove = (): MoveDef | undefined => MOVES.find((m) => stageOf(m.id) < 2) ?? MOVES.find((m) => stageOf(m.id) < 3);
+export const starsInAll = (): number => MOVES.reduce((n, m) => n + stageOf(m.id), 0);
+
+export function reach(id: MoveId, stage: number): boolean {
+  if (stageOf(id) >= stage) return false;
+  (saveStore.data.school ??= {})[id] = stage;
+  saveStore.saveSoon();
+  return true;
+}
+
+/** Done for real in a dive. It only counts once it has been learnt at full speed. */
+export function didMove(sim: { home: unknown; school: unknown; race: unknown; mode: string }, id: MoveId): void {
+  if (stageOf(id) !== 2 || sim.home || sim.school || sim.race || sim.mode !== 'playing') return;
+  reach(id, 3);
+  bus.emit('move:mastered', { id });
+}

@@ -1,3 +1,5 @@
+import { didMove } from '../../rpg/Mastery';
+import { tellSchool } from '../school/School';
 import { freeSeconds } from '../../rpg/Variants';
 import { bus } from '../../core/EventBus';
 import { feedback, landingTip, landingName } from '../../audio/Lines';
@@ -201,7 +203,11 @@ export function awaitLanding(sim: GameSimulation, dt: number, stats: Stats): voi
   const y = p.judgedAt;
   const report=guidedFall(sim) && !p.judgedMoss && !p.judgedSlam;
   sim.fallCue='ready';
-  if (rankOf(verdict.grade) >= rankOf('good')) landWhole(sim, y, verdict, p.judged, stats);
+  tellSchool(sim, rankOf(verdict.grade) >= rankOf('good') ? 'land' : 'crash');
+  if (rankOf(verdict.grade) >= rankOf('good')) {
+    didMove(sim, 'land');
+    landWhole(sim, y, verdict, p.judged, stats);
+  }
   else if (p.bags > 0 && verdict.pain > 0.3) popBag(sim, y);
   else if (stats.perks.mode.fall === 'fm_ball' && height <= BALL_REACH && !p.judgedSlam) ballOff(sim, y, verdict, stats);
   else landHurt(sim, y, verdict, stats);

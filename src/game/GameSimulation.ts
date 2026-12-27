@@ -1,3 +1,4 @@
+import { leaveSchool, type School, updateSchool } from './school/School';
 import { GhostTrain } from './dive/GhostTrain';
 import { meritSources, type Merits } from '../rpg/Profile';
 import { updatePearls, updateSharks, updateSnaps } from './dive/PairEffects';
@@ -332,6 +333,8 @@ export class GameSimulation {
   storyAt = Infinity;
   /** Randen, at the top of the shaft, while Vex is there. */
   home: Home | null = null;
+  /** The gym in One's memory, while something is being learnt. */
+  school: School | null = null;
   /** On the way through a door. */
   passage: Passage | null = null;
   stormAvatarTimer = 0;
@@ -564,6 +567,7 @@ export class GameSimulation {
     p.prevY = p.y;
 
     if (this.home) return updateHome(this, dt, this.home);
+    if (this.school && this.mode === 'playing') return updateSchool(this, dt, this.school);
     if (this.mode === 'title') return this.idleOnTitle(dt);
     if (this.mode === 'gameover') return updateBurst(this, dt);
     if (this.mode !== 'playing') return;
@@ -688,6 +692,7 @@ export class GameSimulation {
     goHome(this);
   }
   leaveHome(): void {
+    leaveSchool(this);
     if (!this.home) return;
     closeTunnel(this);
     leaveHome(this);

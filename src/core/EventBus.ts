@@ -27,6 +27,7 @@ export interface RewardShowcasePayload {
 
 export interface GameEvents {
   'hud:dirty': void;
+  'move:mastered': { id: import('../rpg/Mastery').MoveId };
   'wild:found': {name:string; color:string; art:string};
   'pair:found': {name:string; color:string; art:string};
   'stunt:done': {name:string; color:string; mood:import('../rendering/vex/Face').Mood; first:boolean; rank?:string; medal?:string; target:boolean; blueprint?:boolean};

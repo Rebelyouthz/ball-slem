@@ -41,7 +41,7 @@ const SAFE_FILM = 1.5;
 
 export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0, kind: HitKind = {}): boolean {
   const p = sim.player;
-  if (p.invulnTimer > 0 || sim.mode !== 'playing' || sim.home) return false;
+  if (p.invulnTimer > 0 || sim.mode !== 'playing' || sim.home || sim.school) return false;
   const stats = rpg.getStats();
 
   // Katamari Scrap-Armor absorbs 1 hit per 3 stacks.

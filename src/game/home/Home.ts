@@ -1,3 +1,4 @@
+import { leaveSchool } from '../school/School';
 import { chunks } from '../dive/Chunks';
 import { followWorker } from './NightShift';
 import { sideRecording } from '../../audio/StoryVoices';
@@ -84,6 +85,7 @@ const GONE = 128;
 
 export function goHome(sim: GameSimulation): void {
   closeTunnel(sim);
+  leaveSchool(sim);
   rpg.reset();
   Object.assign(sim, {
     depth: 0, scrollSpeed: 0, scrolled: 0, combo: 0, comboTimer: 0, hitstop: 0, slowMoTimer: 0, zoneIdx: 0, checkpointPhase: 'none', riskOverloadActive: false,

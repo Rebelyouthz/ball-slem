@@ -30,6 +30,9 @@ export interface UiHost {
   replayStory(index: number, continuous?: boolean):void;
   openSettings(): void;
   openStuntSchool(): void;
+  openFallSchool(): void;
+  openSchool(): void;
+  startLesson(id: import('../rpg/Mastery').MoveId): void;
   /** Closes the current blocking screen and lets the run continue. */
   closeRunScreen(): void;
   celebrate(payload: RewardShowcasePayload): void;
