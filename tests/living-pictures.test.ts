@@ -2,9 +2,13 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lay } from '../src/rendering/living/LivingPicture';
 import { COVERS, type CoverPicture } from '../src/rendering/living/pictures';
+import { PER_LEVEL, ROOMS } from '../src/rendering/living/rooms';
+import { SCENES } from '../src/rendering/living/scenes';
 import { SHARD, shatter } from '../src/rendering/living/shards';
 
 const both = COVERS.flatMap((c) => [c.wide, c.tall]);
+const rooms = Object.values(ROOMS);
+const scenes = Object.values(SCENES);
 const file = (name: string) => existsSync(`src/assets/art/scenes/${name}.webp`);
 
 describe('living pictures', () => {
@@ -13,11 +17,28 @@ describe('living pictures', () => {
     for (const c of COVERS) expect(file(`cover-${c.name}-small`)).toBe(true);
   });
 
+  it('has all the files for every room and every scene', () => {
+    for (const p of rooms) expect([p.id, file(p.id), file(`${p.id}-life`), file(`${p.id}-more`)]).toEqual([p.id, true, true, true]);
+    for (const p of scenes) expect([p.id, file(p.id), file(`${p.id}-life`), file(`${p.id}-small`)]).toEqual([p.id, true, true, true]);
+  });
+
   it('keeps everything it adds inside the painting', () => {
     const inside = (v: number) => v >= -0.05 && v <= 1.05;
-    for (const p of both) {
+    for (const p of [...both, ...rooms, ...scenes]) {
       for (const [x, y, rx, ry] of p.eyes ?? []) expect(inside(x - rx) && inside(x + rx) && inside(y - ry) && inside(y + ry)).toBe(true);
-      for (const [x, y, w] of [(p as CoverPicture).logo]) expect(inside(x) && inside(y) && w > 0.2 && w < 1).toBe(true);
+      for (const [x0, y0, x1, y1] of p.boxes ?? []) expect(x0 >= 0 && y0 >= 0 && x1 <= 1 && y1 <= 1 && x0 < x1 && y0 < y1).toBe(true);
+      for (const { at: [x, y] } of p.sprays) expect(inside(x) && inside(y)).toBe(true);
+      // The shader has room for six eyes and two of them blinking apart.
+      expect((p.eyes ?? []).length).toBeLessThanOrEqual(6);
+      expect((p.eyes ?? []).every((e) => e[7] === 0 || e[7] === 1)).toBe(true);
+    }
+    for (const { logo: [x, y, w] } of both as CoverPicture[]) expect(inside(x) && inside(y) && w > 0.2 && w < 1).toBe(true);
+  });
+
+  it('lets every room grow two times, with sprays only from parts that exist', () => {
+    for (const p of rooms) {
+      expect(p.boxes).toHaveLength(PER_LEVEL * 2);
+      for (const s of p.sprays) expect(s.part ?? 0).toBeLessThanOrEqual(PER_LEVEL * 2);
     }
   });
 

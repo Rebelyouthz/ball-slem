@@ -154,6 +154,8 @@ const ladderRows = LADDER.map(([n, v, f]) => { v.forEach((x, i) => i && must(x /
 
 const out = `# Siffrorna
 
+![Raffinaderiet](../../src/assets/art/scenes/room-refinery.webp)
+
 Den här filen räknas fram av ett skript som läser dagens värden direkt ur spelets kod och sedan kontrollerar att hela planen går ihop. Ändrar vi en trappa kör vi om skriptet, så syns det direkt om något annat går sönder.
 
 \`\`\`bash

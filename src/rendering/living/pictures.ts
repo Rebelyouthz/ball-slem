@@ -40,7 +40,7 @@ export interface Picture {
   sprays: readonly Spray[];
   /** Corners of what a bigger house adds, from number 1. */
   boxes?: readonly (readonly [number, number, number, number])[];
-  /** How wet the floor shines, and how fast the liquids rise. */
+  /** How wet the floor shines (a room's map always says where it is), and how fast the liquids rise. */
   wet?: number;
   rise?: number;
 }
@@ -54,19 +54,24 @@ export interface CoverPicture extends Picture {
 
 const ORANGE = [1, 0.52, 0.16, 1] as const;
 const YELLOW = [1, 0.78, 0.34, 1] as const;
-const GREEN = [0.2, 1, 0.56, 0.75] as const;
+export const GREEN = [0.2, 1, 0.56, 0.75] as const;
 const RED = [1, 0.22, 0.12, 0.9] as const;
 
-const spark = (x: number, y: number, w: number, n: number, wind = 0, down = 0.18): Spray => ({
+export const spark = (x: number, y: number, w: number, n: number, wind = 0, down = 0.18): Spray => ({
   at: [x, y, w, 0.02], way: [0.42, down, 1.15, wind], kind: Bit.Spark, n, life: 0.85, size: 0.0042, tint: ORANGE,
 });
 /** Light that rises out of the deep. */
-const deep = (n = 30, tint: Spray['tint'] = GREEN): Spray => ({ at: [0.5, 1.0, 1.05, 0.35], way: [0.02, -0.075, 0, 0.035], kind: Bit.Glow, n, life: 7, size: 0.0065, tint });
-const embers = (n = 22): Spray => ({ at: [0.5, 0.35, 1.05, 0.7], way: [0.03, 0.05, 0.01, 0.05], kind: Bit.Glow, n, life: 5, size: 0.0048, tint: [1, 0.5, 0.15, 0.8] });
-const drip = (x: number, y: number, size = 0.011): Spray => ({ at: [x, y, 0.004, 0], way: [0, 0.02, 0.85, 0], kind: Bit.Drop, n: 1, life: 1.5, size, tint: [0.12, 0.85, 0.5, 1] });
+export const deep = (n = 30, tint: Spray['tint'] = GREEN): Spray => ({ at: [0.5, 1.0, 1.05, 0.35], way: [0.02, -0.075, 0, 0.035], kind: Bit.Glow, n, life: 7, size: 0.0065, tint });
+export const embers = (n = 22): Spray => ({ at: [0.5, 0.35, 1.05, 0.7], way: [0.03, 0.05, 0.01, 0.05], kind: Bit.Glow, n, life: 5, size: 0.0048, tint: [1, 0.5, 0.15, 0.8] });
+export const drip = (x: number, y: number, size = 0.011): Spray => ({ at: [x, y, 0.004, 0], way: [0, 0.02, 0.85, 0], kind: Bit.Drop, n: 1, life: 1.5, size, tint: [0.12, 0.85, 0.5, 1] });
 const muzzle = (x: number, y: number, wide: number, down: number, wind: number): Spray => ({ at: [x, y, 0.01, 0.01], way: [wide, down, 0.4, wind], kind: Bit.Spark, n: 12, life: 0.34, size: 0.0046, tint: YELLOW });
 
-const ABYSS = [0.05, 0.62, 0.36, 0.42] as const;
+/** Dust and light that hang in the air over an area. */
+export const motes = (at: Spray['at'], n: number, tint: Spray['tint'], up = 0.02): Spray => ({ at, way: [0.012, -up, 0, 0.025], kind: Bit.Glow, n, life: 6, size: 0.0044, tint });
+export const bubbles = (at: Spray['at'], n: number, tint: Spray['tint'], size = 0.008): Spray => ({ at, way: [0.006, -0.055, -0.01, 0.006], kind: Bit.Bubble, n, life: 2.6, size, tint });
+export const steam = (at: Spray['at'], n: number, tint: Spray['tint'], size = 0.05, up = 0.06): Spray => ({ at, way: [0.03, -up, 0, 0.03], kind: Bit.Steam, n, life: 3.4, size, tint });
+
+export const ABYSS = [0.05, 0.62, 0.36, 0.42] as const;
 
 /** The five front pages, lying down and standing up. */
 export const COVERS: readonly { name: string; wide: CoverPicture; tall: CoverPicture }[] = [

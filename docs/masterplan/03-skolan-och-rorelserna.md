@@ -1,6 +1,6 @@
 # Skolan och rörelserna
 
-![Platt](../../src/assets/art/scenes/cover-splat-wide.webp)
+![Gympasalen](../../src/assets/art/scenes/scene-school.webp)
 
 Du börjar som en klick som bara kan luta sig. På slutet springer du på taket, delar dig i fyra och snappar ett rep i farten medan du skjuter med ryggen före. Däremellan finns **18 rörelser med fem nivåer var**, och du lär dig var och en på samma sätt.
 

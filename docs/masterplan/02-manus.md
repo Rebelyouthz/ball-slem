@@ -1,5 +1,7 @@
 # Manuset
 
+![Skolans trappa](../../src/assets/art/scenes/scene-steps.webp)
+
 Alla nya repliker på båda språken. De gamla, inspelade replikerna ligger kvar i spelet som de är och nämns bara där de kommer in.
 
 - **Fet** är den som talar. Raden under är engelskan.

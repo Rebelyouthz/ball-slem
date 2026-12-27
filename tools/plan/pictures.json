@@ -1,0 +1,52 @@
+{
+  "Vex 02": "@vex", "Ettan": "@one", "Dr Kaelen": "@kaelen", "Kaelen": "@kaelen", "Skarv": "@ripper", "Rost": "@smith", "Sprak": "@radio",
+  "Lut": "@engineer", "Nova": "@nova", "Gripen": "@gripen", "Mor": "@mother", "Personalavdelningen": "@hr", "Klick, Kladd och Klet": "@crew",
+  "Personerna|Overseer-9": "@overseer", "Superkrafterna|Familjen": "@body", "En av dina gamla kroppar": "@body", "Vex egen röst": "@vex",
+
+  "Rulla": "gw_legs", "Hopp": "btn_jump", "Hopp, volt, väggspark": "btn_jump", "Skott": "wpn_pistol", "Studs": "jm_bounce", "Landning": "fall_soft",
+  "Dash": "btn_dash", "Rep": "btn_rope", "Repet": "btn_rope", "Volt": "core_airgyro", "Markslag": "btn_stomp", "Väggspark": "jump_wall", "Parering": "btn_parry",
+  "Pöl": "mem_naked", "Virvel": "wpn_orbitalsaw", "Sluka": "gw_bite", "Takgrepp": "mem_smartgrip", "Klyvning": "wet_mitosis", "Hinnsegel": "rope_fly", "Pulshopp": "rel_bioheart",
+  "Dubbelhoppet": "jm_double", "Fjädern": "fm_feather", "Dubbellinan": "rm_twin",
+
+  "Fart": "stat_speed", "Hopphöjd": "btn_jump", "Repets längd": "rope_long", "Hur länge man får hänga": "fall_time", "Rep i luften": "rm_hook", "Paus mellan dashar": "rel_hourglass",
+  "Fart i sidled": "stat_speed", "Tid mellan skott": "stat_rate", "Kritisk chans": "stat_crit", "Skydd mot skada": "bm_tough", "Andel av tiden i slowmotion": "btn_parry", "Saker som lever samtidigt": "set_screen",
+
+  "Gruvpistolen": "wpn_pistol", "Pulshagelgeväret": "wpn_shotgun", "Smartnålarna": "wpn_smartswarm", "Avgrundens railgun": "wpn_railgun", "Railgun": "wpn_railgun", "Monotråden": "wpn_monowire",
+  "Graviton-mörsaren": "wpn_graviton", "Orbitala sågarna": "wpn_orbitalsaw", "Bårhuset": "wpn_coffin", "Harpunen": "rm_hook",
+  "Lång pipa": "mod_long", "Tratt": "mod_flare", "Kylmantel": "mod_cool", "Hicka": "mod_hic", "Brandammo": "mod_fire", "Syraammo": "mod_acid", "Splitter": "mod_shard", "Bubbelplast": "mod_wrap",
+  "Kickkolv": "mod_kick", "Stabil kolv": "mod_steady", "Bandmatare": "mod_feed", "Löständer": "mod_teeth",
+  "Blixt": "tag_blixt", "Magma": "tag_magma", "Syra": "tag_syra", "Krono": "tag_krono", "Kinetik": "tag_kinetik", "Kristall": "tag_kristall",
+
+  "Blinkkondensator": "thr_blinkwarp", "Hydraulisk katapult": "thr_piston", "Rakbladsgel": "mem_razor", "Spegelkrom": "mem_mirror", "Parasitkapare": "wet_parasite", "Mitos": "wet_mitosis",
+  "Kronokärnan": "core_sandevistan", "Skrotmagnet": "wet_katamari",
+  "Segare hinna": "gw_hide", "Vassare skott": "gw_bite", "Snabbare rull": "gw_legs", "Mer spänst": "gw_spring", "Klibbiga fingrar": "gw_nose", "Större kärna": "gw_core", "Fler veck": "gw_brain",
+  "Starkare dragning": "gw_pull", "Tyngre mage": "gw_heavy", "Tarmsnöre": "gw_silk", "Returplåt": "gw_buckler", "Flådig fångst": "gw_sleight", "Hjärnbubbla": "gw_bubble", "Väggfjäder": "gw_boot",
+  "Broskatt": "gw_salvage", "Geléreserv": "gw_jam", "Bakström": "gw_dynamo", "Iskrok": "gw_frostline", "Skallskridskor": "gw_skates", "Matlåda": "gw_lunch", "Spökhinna": "gw_veil",
+  "Fjädersenor": "meta_jump", "Aerogel-reflexer": "meta_air", "Spänd fjäder": "jump_spring", "Tjockare sula": "fall_far", "Längre lina": "rope_long", "Kritiskt öga": "shot_crit", "Turnisse": "pocket_luck", "Guldnäsa": "meta_gold",
+
+  "Superkrafterna|Borren": "bx_0", "Superkrafterna|Vintern": "bx_1", "Superkrafterna|Grytan": "bx_2", "Superkrafterna|Städet": "bx_3", "Superkrafterna|Spegelsalen": "bx_4", "Superkrafterna|Paragraf 1": "bx_5",
+  "Borrväktaren": "bx_0", "Kryomatriarken": "bx_1", "Alkemistkolossen": "bx_2", "Vulkansmeden": "bx_3", "Prismaserafen": "bx_4", "Overseer-9": "bx_5",
+  "Montera": "meta_weapon", "Smida": "bld_forge", "Smälta": "bld_refinery", "Sammanfoga": "rel_fluxcoil", "Utveckla": "tab_genetics",
+  "Krom": "wet_chatter", "Vapen": "wpn_shotgun", "Rörelser": "core_airgyro", "Rörelse": "btn_dash", "Kropp": "gw_hide",
+
+  "Stämpeln": "en_stamp", "Klipparen": "en_scissor", "Nya fiender|Golvet": "en_floor", "Glasgrodan": "en_frog", "Bokhållaren": "en_clerk", "Masken": "en_worm", "Vikarien": "en_fake", "Tystnaden": "en_hush",
+  "Gripen har semester.": "@gripen", "Kistan som säger nej.": "chest_teeth",
+
+  "Träkistan": "chest_wood", "Guldkistan": "chest_gold", "Cyberkistan": "chest_cyber", "Mytiska kistan": "chest_mythic", "Matlådan": "chest_lunch", "Verktygslådan": "chest_tools", "Organväskan": "chest_organ",
+  "Brevlådan": "chest_mail", "Musslan": "chest_clam", "Kassaskåpet": "chest_safe", "Spargrisen": "chest_pig", "Bikupan": "chest_hive", "Kylskåpet": "chest_fridge", "Urverkskistan": "chest_clock",
+  "Glasklockan": "chest_bell", "Hjärtkistan": "chest_ribs", "Moderns hand": "chest_hand",
+  "Tur och otur|Matlåda": "chest_lunch", "Verktygslåda": "chest_tools", "Kassaskåp": "chest_safe", "Urverkskista": "chest_clock", "Hjärtkista (boss)": "chest_ribs",
+  "Djup": "fall_far", "Stil": "record", "Byte": "chest_gold", "Randen": "tab_base", "Jubileum": "tab_daily",
+
+  "Taksågen": "die_saw", "Kugghjulet": "die_gear", "Golvet": "die_floor", "Pressen": "die_press", "Skottet": "die_shot", "Spikarna": "die_spikes", "Lavan": "die_lava", "Syran": "die_acid", "Lasern": "die_laser",
+  "Frosten": "die_frost", "Strömmen": "die_volt", "Bomben": "die_bomb", "Uppäten": "die_eaten", "Klippt": "die_snip", "Svarta hålet": "die_void", "Blanketten": "die_form", "Bossen": "bx_5", "Istappen": "hz_icicle",
+
+  "Genlabbet": "bld_genelab", "Kliniken": "bld_clinic", "Smedjan": "bld_forge", "Klonkapslarna": "bld_pods", "Radiomasten": "bld_mast", "Raffinaderiet": "bld_refinery", "Valvet": "bld_vault",
+  "Steg och rull": "gw_legs", "Träffar": "shot_pierce", "Platsen": "tab_quests",
+
+  "Fall": "fall_far", "Lina": "rope_long", "Slag": "body_hard", "Fickor": "pocket_luck",
+  "Hoppet": "btn_jump", "Landningen": "fall_soft", "Dashen": "btn_dash", "Ditt eget vapen": "meta_weapon", "Familjen": "@body", "Hjärtat": "core_stitch", "Folkmassan": "wet_mitosis", "Nio år": "tab_daily",
+
+  "rulla": "gw_legs", "hoppa": "btn_jump", "skjuta": "wpn_pistol", "studsa på huvuden": "jm_bounce", "springa för livet": "stat_speed", "landa": "fall_soft", "öva vad du vill": "tab_tricks",
+  "dasha": "btn_dash", "svinga dig": "btn_rope", "göra volter": "core_airgyro"
+}

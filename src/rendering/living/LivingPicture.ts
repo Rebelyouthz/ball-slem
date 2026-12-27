@@ -263,7 +263,7 @@ export class LivingPicture {
     gl.uniform2f(p.at.uPan, this.pan[0], this.pan[1]);
     gl.uniform1f(p.at.uTime, this.t);
     gl.uniform1f(p.at.uAspect, aspect);
-    gl.uniform4f(p.at.uSoft, 1, this.kick, picture.rise ?? 0, picture.boxes ? (picture.wet ?? 1) : 0);
+    gl.uniform4f(p.at.uSoft, 1, this.kick, picture.rise ?? 0, picture.wet ?? (picture.boxes ? 1 : 0));
     gl.uniform4f(p.at.uFog, ...picture.fog);
     gl.uniform4f(p.at.uTone, this.blur, this.dim, picture.glow, picture.flicker);
     lamps.forEach((l, i) => {

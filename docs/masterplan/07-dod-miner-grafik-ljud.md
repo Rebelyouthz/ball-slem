@@ -1,6 +1,6 @@
 # Döden, minerna, ljuset och ljudet
 
-![Ögat](../../src/assets/art/scenes/cover-eye-wide.webp)
+![Platt](../../src/assets/art/scenes/cover-splat-wide.webp)
 
 Det här är delen som gör att man ropar på någon i rummet: *”Kom hit. Titta. Titta vad som hände med honom.”*
 
@@ -131,6 +131,14 @@ Han är gjord av gelé. Allt runt honom ska märka det.
 Vill man ha ännu mer finns en metod där ljuset studsar på riktigt mellan väggarna. Den provar vi en gång, i ett eget rum, och behåller den bara om den tar mindre än två och en halv millisekund.
 
 ## Levande hus
+
+![Genlabbet](../../src/assets/art/scenes/room-genelab.webp)
+![Kliniken](../../src/assets/art/scenes/room-clinic.webp)
+![Smedjan](../../src/assets/art/scenes/room-forge.webp)
+![Klonkapslarna](../../src/assets/art/scenes/room-pods.webp)
+![Radiomasten](../../src/assets/art/scenes/room-mast.webp)
+![Raffinaderiet](../../src/assets/art/scenes/room-refinery.webp)
+![Valvet](../../src/assets/art/scenes/room-vault.webp)
 
 Målade rum är grunden. Koden får dem att andas. Varje hus har två utbyggnader, och varje ny sak kommer in som en egen del.
 

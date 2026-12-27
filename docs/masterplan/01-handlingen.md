@@ -55,7 +55,7 @@ Ungefär 20 minuter. Här lär man sig att spelet är roligt innan man lär sig 
 
 ### P1. Natten då Schakt 9 brast
 
-![Raset](../../src/assets/art/world/zone-surface.webp)
+![Elva lampor](../../src/assets/art/scenes/scene-lamps.webp)
 
 **Introfilmen, 84 sekunder, fjorton klipp.** En riktig film, gjord med dina egna verktyg. Varje klipp är beskrivet i bildpaketet, bild för bild. Klippen är utan tal: rösterna, texten och musiken lägger spelet på, så samma film fungerar på båda språken. Filmen går att hoppa över och att se igen i Arkivet. Tills den är klar visar spelet samma scener som levande bilder.
 
@@ -72,6 +72,8 @@ Ungefär 20 minuter. Här lär man sig att spelet är roligt innan man lär sig 
 11. **79–84 s. Två ögon** öppnas i burken. Ingen klippning. Nu är det du som styr.
 
 ### P2. Rasbranten
+
+![Burken](../../src/assets/art/scenes/scene-jar.webp)
 
 **Var:** 240 meter sidledes genom rasmassorna. **Rörelser:** Rulla, Hopp, Skott, Studs. **Tid:** 8–10 minuter.
 
@@ -123,9 +125,9 @@ Här dör nästan alla för första gången, och det är planerat. Du vaknar i t
 
 ### K3. Stygnen håller
 
-**Plats:** kliniken. **Rörelse:** Volt. **Avstickare:** du opererar dig själv, 3 minuter.
-
 ![Kliniken](../../src/assets/art/scenes/room-clinic.webp)
+
+**Plats:** kliniken. **Rörelse:** Volt. **Avstickare:** du opererar dig själv, 3 minuter.
 
 Kliniken byggs, och Skarv ber dig hålla i skalpellen. Det är ju din mage. Följ linjen med ena spaken, håll såret öppet med den andra. Ögat rullar iväg. Det är alltid ögat. Du väljer ditt första krom av tre, och det syns i kroppen resten av spelet.
 
@@ -139,7 +141,7 @@ Rost har slagit på samma vägg i elva dagar. Golvet du måste igenom är för t
 
 ### K5. Borrväktaren
 
-![Ögat](../../src/assets/art/scenes/cover-eye-wide.webp)
+![Borrväktaren](../../src/assets/art/world/bx_0.webp)
 
 **Djup:** 350 m. **Boss 1.** **Taket höjs:** nu kan saker bli blå.
 
@@ -169,6 +171,8 @@ Du vrider på båda spakarna och letar efter Sprak i bruset. Första stationen �
 
 ### K8. Kryomatriarken
 
+![Kryomatriarken](../../src/assets/art/world/bx_1.webp)
+
 **Djup:** 800 m. **Boss 2.**
 
 Hon frös en gång ner en liten lila droppe och tror att det gjorde henne till mamma. Hon håller kylan redo tills barnet kommer tillbaka. Sista orden: *”HÅLL HENNE KALL.”* Du har ingen aning om vem hon menar. Än.
@@ -181,6 +185,8 @@ Tre rum med trasiga rör, och du är packningen. Rinn genom rören som en pöl, 
 
 ### K10. Kvarnens gata
 
+![Kvarnens gata](../../src/assets/art/scenes/scene-street.webp)
+
 **Djup:** 1 080–1 350 m. **Rörelse:** Tyst landning (Landning III). **Avstickare:** smyg, 5 minuter. **Nytt kapitel.**
 
 Den sjunkna staden. Här bodde alla innan Randen. Overseer-9 lyssnar, och en decibelmätare hänger i bild. Rulla långsamt. Landa perfekt, så hörs du inte. Allt du har lärt dig om landningar blir plötsligt till att smyga. Klockan i kyrktornet ringer fast ingen drar i repet.
@@ -188,6 +194,8 @@ Den sjunkna staden. Här bodde alla innan Randen. Overseer-9 lyssnar, och en dec
 I ett av husen har någon skrivit på dörrkarmen: *Elva 4 år. Elva 5 år. Elva 6 år.* Vex läser högt: *”Den som skrev det här kunde inte räkna.”* Det är tyst i radion länge. *”Nej”*, säger Kaelen. *”Det kunde han inte.”*
 
 ### K11. Alkemistkolossen
+
+![Alkemistkolossen](../../src/assets/art/world/bx_2.webp)
 
 **Djup:** 1 350 m. **Boss 3.** **Rörelse:** Virvel. **Taket höjs:** lila.
 
@@ -207,6 +215,8 @@ Hon har Elvas röst. Han känner igen den på första stavelsen. Spelaren får v
 
 ### K13. Nova lär sig gå
 
+![Nova lär sig hoppa](../../src/assets/art/scenes/scene-lesson.webp)
+
 **Djup:** 0–200 m. **Rörelse:** Dubbelhopp (Hopp III). **Avstickare:** hon härmar dig, 4 minuter. **Nytt kapitel.**
 
 Nu är det du som är läraren. Nova gör allt du gör en sekund efter dig, så du måste röra dig så att det funkar för två. Hon hoppar fel och hoppar en gång till i luften. *”Två droppar, två hopp!”* Så det är av henne du lär dig dubbelhoppet, inte av Ettan. Han är förolämpad i två dagar.
@@ -217,6 +227,8 @@ Nu är det du som är läraren. Nova gör allt du gör en sekund efter dig, så 
 
 ![Smedjan](../../src/assets/art/scenes/room-forge.webp)
 
+![Vulkansmeden](../../src/assets/art/world/bx_3.webp)
+
 **Djup:** 1 950 m. **Boss 4.** **Rörelser:** Takgrepp, Markslag III.
 
 Rosts gamla lärling, en maskin som gör sågar. *”Jag sa åt den att fortsätta tills jag sa stopp. Sen glömde jag säga stopp.”* Den kan inte besegras med våld. När den ligger på knä måste Rost säga det i radion. ”Stopp.” Och maskinen svarar: *”ÄNTLIGEN.”*
@@ -226,6 +238,8 @@ Rosts gamla lärling, en maskin som gör sågar. *”Jag sa åt den att fortsät
 **Djup:** 2 050 m, Kristallkryptan. **Rörelse:** Dash III, genom galler. **Nytt hus:** Valvet. Finns i dag och ligger kvar.
 
 ### K16. Prismaserafen
+
+![Prismaserafen](../../src/assets/art/world/bx_4.webp)
 
 **Djup:** 2 550 m. **Boss 5.** **Rörelse:** Parering III. **Taket höjs:** gulorange.
 
@@ -241,7 +255,7 @@ För att komma in i arkivet måste du vara död och kunna styrka det. ”Har du 
 
 ### K18. Sista natten
 
-![Familjen](../../src/assets/art/scenes/cover-family-wide.webp)
+![Skolans trappa](../../src/assets/art/scenes/scene-steps.webp)
 
 **Plats:** Randen. **Avstickare:** polskan, 3 minuter. **Nytt kapitel, inga strider.**
 
@@ -256,6 +270,10 @@ Sen sitter Kaelen ensam i skolans trappa.
 I dörren står Nova och har hört allt.
 
 ### K19. Maskinens hjärta
+
+![Ögat](../../src/assets/art/scenes/cover-eye-wide.webp)
+
+![Overseer-9](../../src/assets/art/world/bx_5.webp)
 
 **Djup:** 3 000 m. **Boss 6, Overseer-9.** **Taket höjs:** röd. Finns i dag och ligger kvar.
 
@@ -299,6 +317,8 @@ Sprak har hört det varje natt i nio år och kallat det brus. Lut hällde syra p
 
 ### K23. Den elfte droppen
 
+![Alla du har varit](../../src/assets/art/scenes/scene-queue.webp)
+
 **Djup:** 4 350 m, Hjärtat. **Alla rörelser. Alla sju husen har skickat med en sak.** Finns i dag och byggs ut.
 
 De gamla replikerna ligger kvar. De nya vävs in mellan dem.
@@ -319,6 +339,8 @@ Ungefär en timme. Allt du kan, allt du har och alla du har varit.
 
 ### K24. Uppåt
 
+![Uppåt](../../src/assets/art/scenes/scene-upwards.webp)
+
 **4 350 meter på 4 minuter. Stafett. Går inte att förlora, men går att göra vackert.**
 
 Hela spelet har gått neråt. Nu ska du upp, genom varje plats du har varit på, med ett sovande barn inuti dig. Hennes lampa lyser genom din kropp, så det är du som är ljuset.
@@ -338,6 +360,8 @@ En liten röst: *”Elva.”*
 Svart.
 
 ### Epilog. Frukost
+
+![Hela familjen](../../src/assets/art/scenes/cover-family-wide.webp)
 
 Du steker pannkakor. Volten du lärde dig i kapitel 3 är exakt samma rörelse. På bordet står en ny burk: LINGON 2. Den röda jackan passar fortfarande. Kroken i skolan är tom.
 

@@ -1,6 +1,6 @@
 # Listorna
 
-![Raffinaderiet](../../src/assets/art/scenes/room-refinery.webp)
+![Radiorummet](../../src/assets/art/scenes/room-mast.webp)
 
 Allt nytt, sak för sak, så att ingen behöver hitta på något när det väl ska byggas. Det som redan finns i spelet står inte här, för det ligger kvar.
 

@@ -1,6 +1,6 @@
 # Masterplanen
 
-![Vex](../../src/assets/art/scenes/cover-cart-wide.webp)
+![Hela familjen](../../src/assets/art/scenes/cover-family-wide.webp)
 
 Du är en klick slem i en syltburk. Du faller ner i en gruva, dör, vaknar och kommer lite längre. Varje gång har du något nytt med dig hem: en rörelse, ett vapen, en granne. Längst ner är det någon som knackar, och alla i byn vet varför, men ingen vill säga det. När du till slut får veta är du stark nog att göra något åt det.
 
@@ -41,7 +41,7 @@ Det är här man bestämmer sig för om man tycker om ett spel.
 | Tid | Vad som händer | Du kan nu |
 |---|---|---|
 | 0:00 | Filmen. Elva lampor i mörkret. En fest, en ton för mycket, ett rött öga. Ettan räddar alla utom sig själv. | ingenting |
-| 1:15 | Två ögon öppnas i en syltburk. Du kan luta den. Den ramlar. | rulla |
+| 1:24 | Två ögon öppnas i en syltburk. Du kan luta den. Den ramlar. | rulla |
 | 2:30 | En kant. En fot. Gympasalen, långsamt, 1 – 2 – 3. Tillbaka vid kanten: hopp. | hoppa |
 | 4:30 | En hand som håller i en pistol. Den vill inte släppa. | skjuta |
 | 6:30 | Två vaktkrypare och en panna. | studsa på huvuden |

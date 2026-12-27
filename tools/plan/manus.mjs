@@ -10,42 +10,19 @@
  *   K:warm|svensk replik|English line      who, with which face
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { FACES, VEX_FACES, WHO } from './faces.mjs';
 
 const here = new URL('./manus/', import.meta.url);
 const docs = new URL('../../docs/masterplan/', import.meta.url);
 
-const WHO = {
-  K: ['Kaelen', 'kaelen'],
-  V: ['Vex', 'vex'],
-  E: ['Ettan', 'one'],
-  S: ['Skarv', 'ripper'],
-  R: ['Rost', 'smith'],
-  P: ['Sprak', 'radio'],
-  L: ['Lut', 'engineer'],
-  N: ['Nova', 'nova'],
-  O: ['Overseer-9', 'overseer'],
-  G: ['Gripen', 'gripen'],
-  M: ['Mor', 'mother'],
-  H: ['Personalavdelningen', 'hr'],
-  B: ['Bossen', 'boss'],
-  A: ['Elva', 'elva'],
-  C: ['Klick, Kladd och Klet', 'crew'],
-  D: ['En av dina kroppar', 'body'],
-  T: ['Text i bild', 'text'],
-};
-
-/** The faces that are painted, in the order they stand on their sheets. */
-export const FACES = 'calm talk wide think warm laugh smug sly sad hurt scared cry angry shout astonished weary'.split(' ');
-export const VEX_FACES = (
-  'calm talk wide blink wave happy laugh stars smug sly wink evil heartbroken sad bawl exhausted ' +
-  'nervous scared scream stalks grumpy angry roar suspicious think crosseyed disgust love yawn asleep silly hero'
-).split(' ');
 const FACELESS = 'HTBCDG';
 
 const LABEL = { EP: 'Epilog', BO: 'Efter slutet' };
 const lines = [];
 const out = [
   `# Manuset
+
+![Skolans trappa](../../src/assets/art/scenes/scene-steps.webp)
 
 Alla nya repliker på båda språken. De gamla, inspelade replikerna ligger kvar i spelet som de är och nämns bara där de kommer in.
 
