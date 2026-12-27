@@ -1,3 +1,4 @@
+import { stillOf } from './face/Stills';
 import { photos } from '../rpg/EyeAlbum';
 import { sfx } from '../audio/AudioEngine';
 import type { VoiceLine } from '../audio/Lines';
@@ -438,6 +439,7 @@ export class Hud {
     this.flag('boss', 'on', false);
   }
 
+  private lines = 0;
   /** True while somebody talks on the radio. */
   get onAir(): boolean {
     return this.commsLeft > 0;
@@ -448,6 +450,10 @@ export class Hud {
     const actor = p.who && PEOPLE[p.who];
     const face = actor?.face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen');
     img.src = p.avatar === 'VX' || p.who === 'vex' ? vexPortrait() : artUrl(face);
+    // The face that fits what is said, as soon as it is there.
+    const line = ++this.lines;
+    const who = p.avatar === 'VX' ? 'vex' : p.who;
+    if (who) void stillOf(who, p.text).then((url) => url && line === this.lines && (img.src = url));
     this.transmission = voice;
     this.ref.comms.style.setProperty('--radio', actor?.color ?? 'var(--slime)');
     this.ref.comms.style.removeProperty('--elapsed');

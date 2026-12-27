@@ -11,7 +11,7 @@ import { saveStore } from '../../rpg/SaveStore';
 import type { BuildingId } from '../../rpg/Settlement';
 import { LivingRoom } from '../LivingRoom';
 import { moodOf } from '../../story/ActMoods';
-import { scripted, toneOf, vexScripted } from '../Mood';
+import { scripted, toneOf } from '../Mood';
 import { TalkingFace, warmFaces } from '../TalkingFace';
 import type { UiHost } from '../Screen';
 import { DialogScreen } from './DialogScreen';
@@ -158,7 +158,7 @@ export class TalkScreen extends DialogScreen {
       </div>`;
     this.el.prepend(this.face.el);
     const mood = moodOf(this.voice?.name);
-    this.face.set(line[0], scripted(mood) ?? toneOf(line[1]), line[1], this.voice?.marks ?? null, line[0] === 'vex' ? vexScripted(mood) : null);
+    this.face.set(line[0], scripted(mood) ?? toneOf(line[1]), line[1], this.voice?.marks ?? null, line[0] === 'vex' ? (mood ?? null) : null);
     this.face.update(0, false);
     this.setStage();
     this.said = this.el.querySelector('[data-ref="said"]');

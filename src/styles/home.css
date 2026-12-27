@@ -1212,3 +1212,40 @@ canvas.house__site {
   background: none;
   backdrop-filter: none;
 }
+
+/* Vex does not sit in a frame. He sits in himself. */
+.talk__face.is-vex {
+  width: 20rem;
+  height: 15.4rem;
+  margin-inline: -2.6rem -2.2rem;
+  background: none;
+  box-shadow: none;
+}
+.talk__face.is-vex::before,
+.talk__face.is-vex::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.talk__face.is-vex::before {
+  inset: 4% 0 6%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) 46%, transparent), transparent);
+}
+.talk__face.is-vex::after {
+  left: 6%;
+  right: 4%;
+  bottom: 0.5rem;
+  height: 2.2rem;
+  border-radius: 48% 52% 46% 54% / 60% 58% 42% 40%;
+  background:
+    radial-gradient(26% 22% at 24% 34%, #ffffffcc, transparent),
+    radial-gradient(9% 16% at 80% 40%, #ffffff99, transparent),
+    linear-gradient(color-mix(in oklab, var(--gel-hi, #35e094) 78%, var(--gel-deep, #0b5c3b)), var(--gel-deep, #0b5c3b));
+  box-shadow: 0 0 0 3px #04140e, 0 0.6rem 1.4rem rgb(0 0 0 / 0.6);
+}
+@media (max-height: 520px) {
+  .talk__face.is-vex {
+    width: 14rem;
+    height: 10.8rem;
+  }
+}

@@ -12,6 +12,8 @@ varying vec2 uv;
 uniform sampler2D uSheet;
 uniform mat3 uView;
 uniform vec4 uCells;
+uniform vec2 uGrid, uShut;
+uniform float uGive;
 uniform float uMix;
 uniform vec4 uCornersA, uCornersB, uLipsA, uLipsB;
 uniform vec4 uTalk;
@@ -24,7 +26,7 @@ uniform vec3 uKey;
 
 vec4 cell(vec2 p, vec2 c){
   vec2 q=clamp(p,.005,.995);
-  vec4 t=texture2D(uSheet,(c+q)*.25);
+  vec4 t=texture2D(uSheet,(c+q)/uGrid);
   // Nothing at all outside the painting, and nothing hard along its sides.
   vec2 e=smoothstep(vec2(-.004),vec2(.006),p)*smoothstep(vec2(-.004),vec2(.006),1.-p);
   return t*e.x*e.y;
@@ -39,7 +41,7 @@ vec2 jaw(vec2 p, vec4 m, vec4 n, float k, float w){
   float lens=max(0.,1.-pow(abs(u),n.z)), mid=(m.y+m.w)*.5, base=mix(m.y,m.w,clamp(u*.5+.5,0.,1.));
   float top=base-(mid-n.x)*lens, h=(tall)*lens, g=h*k, y=p.y;
   // The chin follows, but not all the way: the skin under the lip gives a little. The jaw goes along to its corners.
-  float gone=tall*(1.-k)*.72, side=1.-smoothstep(.9,3.3,abs(u));
+  float gone=tall*(1.-k)*uGive, side=1.-smoothstep(.9,3.3,abs(u));
   if(y<top) return vec2(x,y);
   if(g>.0005 && y<top+g){
     float t=(y-top)/g;
@@ -66,7 +68,7 @@ void main(){
     if(e.z<=0.) continue;
     vec2 d=(p-e.xy)/e.zw;
     float line=smoothstep(.14,-.14,d.y-(uLid*2.3-1.15)+.22*d.x*d.x);
-    a=mix(a,cell(p,vec2(3.)),line*smoothstep(1.,.72,length(d)));
+    a=mix(a,cell(p,uShut),line*smoothstep(1.,.72,length(d)));
   }
   if(uLamp.w>0.){
     float l=exp(-dot(p-uLamp.xy,p-uLamp.xy)/(uLamp.z*uLamp.z));
@@ -76,7 +78,7 @@ void main(){
   gl_FragColor=a;
 }`;
 
-const UNIFORMS = ['uSheet', 'uView', 'uCells', 'uMix', 'uCornersA', 'uCornersB', 'uLipsA', 'uLipsB', 'uTalk', 'uEyes', 'uLid', 'uMove', 'uLamp', 'uLampColor', 'uKey'] as const;
+const UNIFORMS = ['uSheet', 'uView', 'uCells', 'uGrid', 'uShut', 'uGive', 'uMix', 'uCornersA', 'uCornersB', 'uLipsA', 'uLipsB', 'uTalk', 'uEyes', 'uLid', 'uMove', 'uLamp', 'uLampColor', 'uKey'] as const;
 /** Sheets are big, and seldom more than three people talk. */
 const KEPT = 4;
 
@@ -168,7 +170,7 @@ export class FacePainter {
   }
 
   /** Hands a sheet to the graphics card. That is slow once, so it is done before the talk. */
-  load(id: string, sheet: ImageBitmap | HTMLImageElement): void {
+  load(id: string, sheet: ImageBitmap | HTMLImageElement | ImageData): void {
     if (this.sheets.has(id) || this.lost) return;
     const { gl } = this;
     while (this.sheets.size >= KEPT) {
@@ -207,7 +209,12 @@ export class FacePainter {
     const tall = h / w;
     this.view.set([c, -s, 0, s * tall, c * tall, 0, 0.5 - c * f.x - s * tall * f.y, 1 + s * f.x - c * tall * f.y, 1]);
     gl.uniformMatrix3fv(u.uView, false, this.view);
-    gl.uniform4f(u.uCells, f.from.cell % 4, f.from.cell >> 2, f.to.cell % 4, f.to.cell >> 2);
+    const [cols, rows] = who.grid ?? [4, 4];
+    const shut = who.shut ?? 15;
+    gl.uniform2f(u.uGrid, cols, rows);
+    gl.uniform1f(u.uGive, who.give ?? 0.72);
+    gl.uniform2f(u.uShut, shut % cols, Math.floor(shut / cols));
+    gl.uniform4f(u.uCells, f.from.cell % cols, Math.floor(f.from.cell / cols), f.to.cell % cols, Math.floor(f.to.cell / cols));
     gl.uniform1f(u.uMix, f.mix);
     for (const [pose, corners, lips] of [[f.from, u.uCornersA, u.uLipsA], [f.to, u.uCornersB, u.uLipsB]] as const) {
       const m = pose.mouth;
@@ -219,7 +226,7 @@ export class FacePainter {
     this.eyes.fill(0);
     who.eyes.forEach((e, i) => this.eyes.set(e, i * 4));
     gl.uniform4fv(u.uEyes, this.eyes);
-    gl.uniform1f(u.uLid, who.eyes.length ? f.lid : 0);
+    gl.uniform1f(u.uLid, who.eyes.length && (!who.blinks || who.blinks.includes(f.to.cell)) ? f.lid : 0);
     gl.uniform4f(u.uMove, f.turnX, f.turnY, f.breath, f.sway);
     const l = who.lamp;
     gl.uniform4f(u.uLamp, l?.[0] ?? 0, l?.[1] ?? 0, l?.[2] ?? 1, l ? f.lamp : 0);
