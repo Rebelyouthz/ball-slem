@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Display;
 import android.view.View;
 import android.view.WindowInsets;
@@ -23,6 +24,9 @@ import android.widget.TextView;
 public final class MainActivity extends Activity {
   private WebView view;
   private GameFiles files;
+  /** How many times in a row the page has died, and when it last did. */
+  private int falls;
+  private long fell;
 
   @Override
   protected void onCreate(Bundle state) {
@@ -38,11 +42,7 @@ public final class MainActivity extends Activity {
       view = new WebView(this);
     } catch (RuntimeException gone) {
       // The part of Android that shows pages is being updated, or has been turned off.
-      TextView sorry = new TextView(this);
-      sorry.setText(R.string.old_view);
-      sorry.setTextColor(Color.WHITE);
-      sorry.setPadding(64, 200, 64, 64);
-      setContentView(sorry);
+      sorry();
       return;
     }
     view.setBackgroundColor(getColor(R.color.dark));
@@ -84,7 +84,12 @@ public final class MainActivity extends Activity {
         // The phone ran out of memory. The save is already written, so the game can simply start again.
         v.destroy();
         view = null;
-        open();
+        long now = SystemClock.elapsedRealtime();
+        falls = now - fell < 60_000 ? falls + 1 : 1;
+        fell = now;
+        // Three times in a row is not bad luck.
+        if (falls < 3) open();
+        else sorry();
         return true;
       }
     });
@@ -92,6 +97,15 @@ public final class MainActivity extends Activity {
     wholeScreen();
     view.loadUrl("https://" + GameFiles.HOST + "/index.html");
     view.requestFocus();
+  }
+
+  private void sorry() {
+    TextView text = new TextView(this);
+    text.setText(R.string.old_view);
+    text.setTextColor(Color.WHITE);
+    text.setTextSize(20);
+    text.setPadding(64, 200, 64, 64);
+    setContentView(text);
   }
 
   /** Phones with 90 or 120 pictures a second only give them to those who ask. */
