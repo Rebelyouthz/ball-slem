@@ -1,3 +1,4 @@
+import { ANDROID } from './edition';
 import { bus } from './core/EventBus';
 import { FixedLoop } from './core/FixedLoop';
 import { watchStage } from './core/StageFit';
@@ -83,6 +84,15 @@ export function bootstrap(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveStore.flush();
   });
+
+  // The back gesture of the phone is Escape, and on the start screen it leaves the game.
+  if (ANDROID) {
+    (window as unknown as Record<string, unknown>).__back = (): boolean => {
+      if (ui.atTitle && !Film.on) return true;
+      for (const type of ['keydown', 'keyup']) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', bubbles: true }));
+      return false;
+    };
+  }
 
   // Handle for browser tests and profiling. Removed from production builds.
   if (import.meta.env.DEV) {

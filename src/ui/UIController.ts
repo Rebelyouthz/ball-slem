@@ -333,6 +333,11 @@ export class UIController implements UiHost {
     return this.current !== null || this.ceremony.isOpen || this.bossCard.open;
   }
 
+  /** The start screen, with nothing on top of it. */
+  get atTitle(): boolean {
+    return this.current === this.title && !this.ceremony.isOpen && !document.querySelector('dialog[open]');
+  }
+
   /** The game is completely hidden, so neither simulating nor drawing it does any good. */
   get coversGame(): boolean {
     return !!this.current?.opaque || this.bossCard.covers;

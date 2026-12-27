@@ -28,7 +28,7 @@ const stamp = (): string => {
   }
 };
 
-/** `demo` and `desktop` are built for itch.io, see src/edition.ts. */
+/** `demo`, `desktop` and `android` are built for itch.io, see src/edition.ts. */
 const edition = process.env.VITE_EDITION ?? 'web';
 const forItch = edition !== 'web';
 

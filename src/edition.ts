@@ -1,11 +1,12 @@
 /**
  * Which game this is. The one on the web has everything, the demo ends in the middle of the third place, and the
- * program for a computer is everything without the parts that need a page around it.
+ * program for a computer and the app for a phone are everything without the parts that need a page around it.
  */
-export type Edition = 'web' | 'demo' | 'desktop';
+export type Edition = 'web' | 'demo' | 'desktop' | 'android';
 export const EDITION: Edition = (import.meta.env.VITE_EDITION as Edition | undefined) ?? 'web';
 export const DEMO = EDITION === 'demo';
 export const DESKTOP = EDITION === 'desktop';
+export const ANDROID = EDITION === 'android';
 /** The race of the week is checked by a server that only knows the web page. */
 export const HAS_RACE = EDITION === 'web';
 

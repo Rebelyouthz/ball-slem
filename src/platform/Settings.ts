@@ -1,4 +1,4 @@
-import { DESKTOP, fillScreen } from '../edition';
+import { ANDROID, DESKTOP, fillScreen } from '../edition';
 import { sfx } from '../audio/AudioEngine';
 import { input } from '../input/InputManager';
 import { cam } from '../rendering/Camera2D';
@@ -33,9 +33,9 @@ interface KeyboardLock {
 export const fullscreen = {
   /** The program opens over the whole screen. */
   filled: true,
-  /** iPhones have no fullscreen for pages. */
+  /** iPhones have no fullscreen for pages, and the app never has anything else. */
   get available(): boolean {
-    return DESKTOP || document.fullscreenEnabled === true;
+    return DESKTOP || (!ANDROID && document.fullscreenEnabled === true);
   },
   get on(): boolean {
     return DESKTOP ? this.filled : document.fullscreenElement !== null;
