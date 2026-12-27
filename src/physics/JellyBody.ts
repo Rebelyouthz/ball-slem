@@ -270,7 +270,7 @@ export class JellyBody {
           const k = Math.min(1, past / (r * 1.15));
           const heavy = 1 + 0.13 * Math.sin(t * 2.1) + 0.07 * Math.sin(t * 3.7 + 1);
           const round = Math.pow(below, 0.42);
-          py += k * (0.4 + 0.6 * k) * r * (0.15 + 0.68 * round) * heavy;
+          py += k * (0.4 + 0.6 * k) * r * (0.16 + 0.75 * round) * heavy;
           px -= side * past * (0.2 + 0.1 * below);
           // The lowest part fills out instead of ending in a point.
           if (below > 0) py -= below * below * below * k * r * 0.1;
