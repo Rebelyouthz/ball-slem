@@ -109,10 +109,10 @@ export function buyMeta(id: string): Outcome {
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   saveStore.save();
   const level = saveStore.getMetaLevel(def.id);
-  if (def.mode) return { ok: true };
+  if (def.mode) return improved({ art: art(def.id), title: def.name, level: 1, of: 1, color: branchOf(def.branch).color, lines: [{ tone: 'up', text: def.shortEffect(1) }], move: def.id });
   return improved({
     art: art(def.id), title: def.name, level, of: def.maxLevel, color: branchOf(def.branch).color,
-    lines: [{ tone: 'up', text: def.shortEffect(level) }],
+    lines: [{ tone: 'up', text: def.shortEffect(level) }], was: level > 1 ? def.shortEffect(level - 1) : undefined,
   });
 }
 

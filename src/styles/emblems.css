@@ -641,6 +641,28 @@ p.set-card__gift small {
   max-width: 100%;
   max-height: 100%;
 }
+.better__new {
+  margin: 0;
+  padding: 0.2rem 0.9rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: #06100c;
+  font: 900 1rem/1.2 var(--font-display);
+  letter-spacing: 0.04em;
+}
+.better__move {
+  width: min(30rem, 92vw);
+}
+.better__stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360 / 210;
+}
+.better__was {
+  margin: 0;
+  color: #9fb3ad;
+  font: 600 1rem/1.2 var(--font-body);
+}
 .better__stars {
   display: flex;
   gap: 0.2rem;
@@ -723,6 +745,12 @@ p.set-card__gift small {
   }
   .better h2 {
     animation: better-pop 0.34s 0.12s both;
+  }
+  .better__new {
+    animation: star-stamp 0.42s 0.1s cubic-bezier(0.5, 0, 0.7, 1.4) both;
+  }
+  .better__was {
+    animation: better-pop 0.3s 0.2s both;
   }
   .better li {
     animation: better-pop 0.3s 0.34s both;
