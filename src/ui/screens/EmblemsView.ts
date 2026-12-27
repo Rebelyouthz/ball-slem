@@ -36,7 +36,8 @@ export class EmblemsView {
       <header class="album__head">
         <div class="album__ring" style="--v:${(have / EMBLEMS_IN_ALL).toFixed(3)}"><b class="num">${have}</b><span>${tr`av ${EMBLEMS_IN_ALL}`}</span></div>
         <div><h2>${tr`Emblemen`}</h2><p>${tr`Ett helt set ger en förmåga för alltid och en färg som ingen annan har.`}</p>
-          ${next ? `<button type="button" class="album__next" data-act="emblem" data-arg="${next.id}" data-nav="em-next">${emblemArt(next.id, 'is-dim')}<span><small>${tr`Närmast`}</small><b>${next.name}</b>${this.bar(next)}</span></button>` : ''}</div>
+          ${next ? `<button type="button" class="album__next" data-act="emblem" data-arg="${next.id}" data-nav="em-next">${emblemArt(next.id, 'is-dim')}<span><small>${tr`Närmast`}</small><b>${next.name}</b>${this.bar(next)}</span></button>` : ''}
+          ${emblemsWaiting() > 2 ? `<button type="button" class="btn btn--gold album__all" data-act="cash" data-arg="" data-nav="cash"><span>${tr`Hämta ${tr`alla ${emblemsWaiting()}`}`}</span></button>` : ''}</div>
       </header>
       <div class="album">${EMBLEM_SETS.map((s) => this.set(s)).join('')}${this.crown()}${this.shelf()}</div>
       ${this.picked ? this.card(this.picked) : ''}`;
@@ -152,6 +153,18 @@ export class EmblemsView {
       }
       sfx.playUiMove();
       this.picked = arg;
+      return true;
+    }
+    if (act === 'cash') {
+      let gold = 0, shards = 0;
+      for (const e of EMBLEMS) {
+        const paid = cashEmblem(e.id);
+        gold += paid?.gold ?? 0;
+        shards += paid?.shards ?? 0;
+      }
+      this.burst(el, gold);
+      sfx.playDopamineReward('epic');
+      this.host.toasts.push({ title: tr`Emblemen hämtade`, art: 'tab_trophies', color: '#ffcb52', aside: loot(gold, shards) });
       return true;
     }
     if (act === 'trophy') {

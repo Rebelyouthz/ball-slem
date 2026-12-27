@@ -252,7 +252,20 @@ export class CodexScreen extends Screen {
         <small>${growth} · ${tr`Permanenta förbättringar`}</small></span></div>
       </div>
       <div class="profile-log">
-        ${frameShelf(pic)}${cardBook()}${pairBook()}${wildBook()}${lookBook()}${nightBook()}
+        <section class="shelf plate">${heading(art('tab_relics'), tr`Kort och byggen`)}
+        ${cardBook()}${pairBook()}${wildBook()}
+        <div class="archive-build">${buildTracker(last?.cards ?? [])}</div>
+        </section>
+        <section class="shelf plate">${heading(art('tab_genetics'), tr`Utseende`)}
+        ${frameShelf(pic)}
+        <details class="pins"><summary data-nav="depth-prizes">${tr`Profilposer`} · ${pic.count}${pic.next?' · '+tr`Nästa vid nivå ${pic.next}`:''} · ${tr`Djupmål`} ${pic.prizes}/4</summary>
+          <p>${pic.count>1?tr`Tryck på porträttet för att byta pose.`:tr`En ny min var fjärde profilnivå.`}</p>
+          ${depthPrizes.map(p=>`<p>${d.bestDepth>=p.at?'✓':'◇'} ${num(p.at)} m · ${p.name}</p>`).join('')}
+          ${pic.prizes>=2?`<button class="btn" data-act="helmet" data-nav="helmet">${pic.helmet?tr`Ta av hjälmen`:tr`Ta på hjälmen`}</button>`:''}
+        </details>
+        </section>
+        <section class="shelf plate">${heading(art('st_memory'), tr`Miner och foton`)}
+        ${lookBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
           <p>${foundFaces() === outtakes.length ? tr`Alla sex · +1 profilnivå` : tr`Peta på Vex på startskärmen. Alla sex ger en profilnivå.`}</p>
@@ -274,21 +287,21 @@ export class CodexScreen extends Screen {
           }).join('')}</div>
           <button class="btn" data-act="eye" data-nav="eye-replay">${d.replayEye?tr`Avboka omspelning`:tr`Fånga ditt öga nästa dyk`}</button>
         </details>` : ''}
+        </section>
+        <section class="shelf plate">${heading(art('medal_gold'), tr`Meriter`)}
         ${fullWeeks()?`<p>${art('tab_daily')}<b>${tr`Sju liv senare`} × ${fullWeeks()}</b> · ${tr`Alla sju kistor öppnade`}</p>`:''}
         ${d.story.cinema?.films[0] && d.story.cinema.films[1]?`<p>${art('npc_nova')}<b>${tr`Stuntdubbel`}</b> · ${tr`Novas filmstudio`} 2/2</p>`:''}
         <p>${art('medal_gold')}<span><b>${tr`Dagsmärken`} × ${d.badges??0}</b> · ${tr`Hela skift`} × ${d.fullShifts??0} · ${tr`${merit} meriter`}
         ${info.next ? ' · '+tr`${32-merit%32} kvar till ${info.next}`:''}</span></p>
         ${pinCollection()}
-        <details class="pins"><summary data-nav="depth-prizes">${tr`Profilposer`} · ${pic.count}${pic.next?' · '+tr`Nästa vid nivå ${pic.next}`:''} · ${tr`Djupmål`} ${pic.prizes}/4</summary>
-          <p>${pic.count>1?tr`Tryck på porträttet för att byta pose.`:tr`En ny min var fjärde profilnivå.`}</p>
-          ${depthPrizes.map(p=>`<p>${d.bestDepth>=p.at?'✓':'◇'} ${num(p.at)} m · ${p.name}</p>`).join('')}
-          ${pic.prizes>=2?`<button class="btn" data-act="helmet" data-nav="helmet">${pic.helmet?tr`Ta av hjälmen`:tr`Ta på hjälmen`}</button>`:''}
-        </details>
-        <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:growthOffer()?.length?tr`Ett val väntar i tanken.`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
-        ${tankBook()}
+        ${nightBook()}
         ${last?`<p>${art('record')}<span><b>${tr`Senaste dyket`}</b> · ${last.depth} m · ${tr`Nivå`} ${last.level}
           ${last.cards.length?' · '+last.cards.map(id=>SKILL_NODES.find(n=>n.id===id)?.name).filter(Boolean).join(' · '):''}</span></p>`:''}
-        <div class="archive-build">${buildTracker(last?.cards ?? [])}</div>
+        </section>
+        <section class="shelf plate">${heading(art('gw_core'), tr`Tanken`)}
+        <p>${art('gw_core')}<span>${growth===TRAITS.length*RANKS?tr`Tanken är full`:growthOffer()?.length?tr`Ett val väntar i tanken.`:tr`Nästa tankval vid ${growthNeed()} m`}${favorite?' · '+tr`Favorittrick`+' '+favorite.name+' × '+d.tricks[favorite.id]:''}</span></p>
+        ${tankBook()}
+        </section>
       </div>`;
   }
 
@@ -569,7 +582,7 @@ export class CodexScreen extends Screen {
       sfx.playUiMove();
       return;
     }
-    if (this.current === 'emblems' && ['emblem', 'trophy', 'shut', 'set', 'supreme'].includes(act)) {
+    if (this.current === 'emblems' && ['emblem', 'trophy', 'shut', 'set', 'supreme', 'cash'].includes(act)) {
       if (this.album.act(act, arg, el)) this.repaint();
       return;
     }

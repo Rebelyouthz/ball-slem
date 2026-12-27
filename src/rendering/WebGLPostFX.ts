@@ -211,7 +211,11 @@ ${lamps ? LAMP_EACH : ''}
 
   // Physically shaded color: Albedo * (Ambient + 3D Normal-Mapped Diffuse) + Crisp Bevel Specular.
   // Notice: Vex (where playerBodyProtect == 0) keeps 100% pure crisp un-washed sprite colors.
-  vec3 litScene = albedo * mix(vec3(1.0), ambient + diffuseAccum * ${lamps ? 'uLook.z' : '0.88'}, ${lamps ? 'clamp(playerBodyProtect + 0.55, 0.0, 1.0)' : 'playerBodyProtect'}) + specAccum * 0.42 + gleam;
+  vec3 light = ambient + diffuseAccum * ${lamps ? 'uLook.z' : '0.88'};
+  // Many lamps on the same spot add up, but an eye gets used to it: past a point more light hardly makes it brighter.
+  float most = max(light.r, max(light.g, light.b));
+  if (most > 1.2) light *= (1.2 + 0.42 * (1.0 - exp((1.2 - most) * 0.9))) / most;
+  vec3 litScene = albedo * mix(vec3(1.0), light, ${lamps ? 'clamp(playerBodyProtect + 0.55, 0.0, 1.0)' : 'playerBodyProtect'}) + specAccum * 0.42 + gleam;
 
 ${lamps ? '  // Dust in the air catches what the lamps let past.\n  litScene += haze * uLook.w * (1.0 - self * 0.6);\n' : ''}  // 7. Subtle Volumetric Diagonal Cavern Shaft God-Rays (background atmosphere only, masked off Vex!)
   float rayCoord = uv.x * 3.6 - uv.y * 1.15 + sin(uTime * 0.35) * 0.12;
@@ -240,6 +244,9 @@ ${lamps ? '  // Dust in the air catches what the lamps let past.\n  litScene += 
   // 9. Cinema Depth Vignette & ACES Contrast Polish
   float vig = smoothstep(0.92, 0.36, distCenter);
   col *= mix(0.56, 1.03, vig);
+  // What is too bright keeps its colour and its drawing. Only the very hottest turns white.
+  float hot = max(col.r, max(col.g, col.b));
+  if (hot > 0.84) col = mix(col * ((0.84 + 0.16 * (1.0 - exp((0.84 - hot) * 2.6))) / hot), min(col, vec3(1.0)), 0.22 + 0.4 * smoothstep(1.6, 3.2, hot));
   col = mix(col, acesFilmic(col * 1.06), 0.32);
 
   finalColor = vec4(clamp(col, 0.0, 1.0), 1.0);

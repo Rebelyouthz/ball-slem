@@ -12,17 +12,19 @@ import { stepsDone, storyStep, talkWaiting } from '../../rpg/Story';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { DIFFICULTY_MODES, DifficultyId } from '../../rpg/catalog/Difficulty';
 import { art, difficultyArt } from '../Art';
-import { hints, meter, num, wallet } from '../html';
+import { hints, meter, badge, num, wallet } from '../html';
 import { icon, IconName } from '../Icons';
 import { logoImg } from '../Logo';
+import { memoriesUnread } from '../../rpg/Memories';
 import { Screen } from '../Screen';
+import { emblemsToTap } from './EmblemsView';
 
 const DIFFICULTIES: readonly DifficultyId[] = ['standard', 'hard', 'very_hard'];
 
 const TILES: readonly { act: string; label: string; art: string; icon: IconName }[] = [
-  { act: 'hunt', label: tr`Djupjakten`, art: 'medal_gold', icon: 'trophy' },
-  { act: 'daily', label: `${tr`Dagens`}<span class="wide"> ${tr`schakt`}</span>`, art: 'tab_daily', icon: 'calendar' },
   { act: 'school', label: tr`Skolan`, art: 'btn_jump', icon: 'star' },
+  { act: 'daily', label: `${tr`Dagens`}<span class="wide"> ${tr`schakt`}</span>`, art: 'tab_daily', icon: 'calendar' },
+  { act: 'hunt', label: tr`Djupjakten`, art: 'medal_gold', icon: 'trophy' },
   { act: 'codex', label: tr`Arkivet`, art: 'tab_archive', icon: 'eye' },
   { act: 'settings', label: tr`Inställningar`, art: 'set_pad', icon: 'settings' },
 ];
@@ -91,7 +93,7 @@ export class TitleScreen extends Screen {
           <p class="diff__desc" style="--accent:${diff.color}"><b>${diff.reward}.</b> ${diff.desc}</p>
         </div>
         <nav class="tiles" aria-label="${tr`Mer`}">
-          ${TILES.map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}</span><span>${t.label}</span></button>`).join('')}
+          ${TILES.map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}${t.act === 'codex' ? badge(emblemsToTap() + memoriesUnread()) : ''}</span><span>${t.label}</span></button>`).join('')}
         </nav>
       </div>
 
