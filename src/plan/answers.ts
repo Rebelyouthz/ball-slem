@@ -46,7 +46,9 @@ export function answers(): void {
     mine.value = saved.asks[id] ?? '';
     own.checked = !!mine.value;
     mine.hidden = !own.checked;
-    ask.addEventListener('change', () => {
+    ask.addEventListener('change', (e) => {
+      // The text box tells of its changes when it is left. Only a choice may move the focus.
+      if (e.target === mine) return;
       mine.hidden = !own.checked;
       if (own.checked) mine.focus();
       saved.asks[id] = agree.checked ? '' : mine.value;
