@@ -45,7 +45,7 @@ export function summonBoss(sim: GameSimulation, a: Arena): void {
     beams: 0, laserAngle: 0, acidLevel: 0, trueCloneIdx: 1,
     clonePositions: [clone(), clone(), clone()], cryoWebs: [],
   };
-  sfx.playFeverFanfare();
+  sfx.wantBoss(a.tier);
   bus.emit('boss:spawn', { name, hp, maxHp: hp, phase: 1 });
 }
 
@@ -80,6 +80,7 @@ export function enterBoss(sim: GameSimulation, a: Arena, k: number): void {
     b.step = 1;
     b.squash = 0.9;
     sfx.playExplosion(b.x, true);
+    sfx.boss(a.tier, 'roar', b.x);
     cam.addTrauma(0.85);
     cam.kickZoom(1.1);
     cam.triggerShockwave(b.x, b.y);
@@ -173,7 +174,8 @@ function turnPhase(sim: GameSimulation, a: Arena, b: BossEntity): void {
   const phase = left <= 0.34 ? 3 : left <= 0.67 ? 2 : 1;
   if (phase === b.phase) return;
   b.phase = phase;
-  sfx.playFeverFanfare();
+  sfx.sound('boss-angry', W / 2, .8, 1, 1, 'impact');
+  sfx.boss(b.tier, 'roar', b.x);
   cam.addTrauma(0.75);
   cam.flash('#ff3358', 0.22);
   cam.kickZoom(1.08);
@@ -358,6 +360,7 @@ export function damageBoss(sim: GameSimulation, dmg: number): boolean {
   dmg *= softness(b);
   b.hp -= dmg;
   b.hurtTimer = 0.28;
+  sfx.boss(b.tier, 'hurt', b.x);
   fx.spawnText(b.x + (Math.random() - 0.5) * 40, b.y - b.r * 0.9, `${Math.round(dmg)}`, '#ffcb52', dmg > 60 ? 21 : 16);
   bus.emit('boss:update', { hp: max(0, b.hp), maxHp: b.maxHp, phase: b.phase });
   if (b.hp <= 0) beatBoss(sim, b);

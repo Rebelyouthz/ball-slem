@@ -65,7 +65,7 @@ export function passRecord(sim: GameSimulation): void {
     sim.passedBestRecordThisRun = true;
     feel(sim, 'stars', 1.4);
     awardGold(sim, GOLD.record);
-    sfx.playDopamineReward('epic');
+    sfx.jingle('record');
     cam.kickZoom(1.06);
     cam.triggerShockwave(p.x, p.y);
     fx.spawnShockwave(p.x, p.y, '#fde047', 190);

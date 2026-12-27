@@ -3,7 +3,7 @@ import { sendFairy } from './PairEffects';
 import { fireProjectile } from './Weapons';
 import { edgeMs, toothPct } from '../../rpg/Variants';
 import { hearse } from './Combinations';
-import { sfx } from '../../audio/AudioEngine';
+import { sfx, type Ground } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
@@ -49,7 +49,7 @@ function hitWall(sim: GameSimulation, side: -1 | 1): void {
   p.wallSlap = side * (.4 + .6 * hard);
   p.slapAt = sim.time;
   impulseSquish(sim, 0.7 - hard * 0.2, 1.28 + hard * 0.24);
-  sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
+  if (!sfx.sound('cling', p.x, .3 + hard * .45, 1.08 - hard * .2, .1)) sfx.playSquish(0.86, 0.08 + hard * 0.1, p.x);
   wallSplash(sim, side, hard);
   cam.kickDir(side * (2 + hard * 4), 0);
 }
@@ -84,10 +84,25 @@ function hitDivider(sim: GameSimulation, nx: number, ny: number): void {
 /** Long enough for the highest throw and the way back down. */
 const SLACK = 2.2;
 
+/** What it sounds like to land there. */
+export function groundOf(pl: Platform | null, x: number): Ground {
+  if (!pl) return 'stone';
+  const wet = pl.patch;
+  if (wet && wet.kind !== 'spikes' && x > pl.x + wet.rx && x < pl.x + wet.rx + wet.w) return 'water';
+  switch (pl.type) {
+    case 'ice': return 'ice';
+    case 'poison': return 'water';
+    case 'moss': case 'bounce': return 'soft';
+    case 'crumble': case 'tipping': return 'wood';
+    case 'rail': case 'moving': case 'bridge': case 'arena': return 'metal';
+    default: return 'stone';
+  }
+}
+
 /** Flat as a pancake, and slime to all sides. */
 function splat(sim: GameSimulation, pl: Platform, y: number, impact: number): void {
   impulseSquish(sim, 1.24 + impact * 0.46, 0.76 - impact * 0.3);
-  sfx.playSquish(1.08 - impact * 0.3, 0.1 + impact * 0.16, sim.player.x);
+  sfx.playTouch(groundOf(pl, sim.player.x), sim.player.x, impact);
   landSplash(sim, pl, y, impact);
 }
 

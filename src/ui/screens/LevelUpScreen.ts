@@ -99,7 +99,7 @@ export class LevelUpScreen extends Screen {
       this.host.toasts.push({ title: tr`Kortmålet klart`, body: n.name, art: 'record', color: '#ffda7c', seconds: 2.4 });
     }
     coach.completeCurrent(false);
-    sfx.playDopamineReward('epic');
+    sfx.jingle('new-move', .6);
     this.leaving = LEAVE_SECONDS;
     this.el.querySelectorAll<HTMLElement>('.draft-card').forEach((c, k) => c.classList.add(k === i ? 'is-picked' : 'is-passed'));
     this.host.refreshHud();

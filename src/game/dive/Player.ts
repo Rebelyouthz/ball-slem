@@ -325,7 +325,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
       fx.spawnParticles(p.x, p.y, 8, '#b8ffff', 190, 3, 180, false, wDir > 0 ? Math.PI : 0, .8, true);
     }
     trick(sim, 'wall');
-    sfx.playJump(1.18, p.x);
+    sfx.playJump(1.18, p.x, 'wall-kick');
   } else if (p.airLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {
     p.vy = -stats.jumpVel * stats.airJump;
     p.hop = false;
@@ -336,7 +336,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     trick(sim, 'double');
     impulseSquish(sim, 0.7, 1.44);
     sprayDown(sim, 9, 260);
-    sfx.playJump(1.28, p.x);
+    sfx.playJump(1.28, p.x, 'hop-air');
     fx.spawnShockwave(p.x, p.y + 10, '#ffbe3b', 56);
   } else if (!headBelow(sim) && !p.grappleActive) airTrick(sim, stats);
 }

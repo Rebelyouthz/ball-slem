@@ -75,6 +75,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
 
     // How each kind moves and attacks.
     const dist = Math.hypot(p.x-e.x, p.y-e.y);
+    if (!e.isHoloDummy) listen(e, dist, wDt);
     // Only steer ordinary enemies. Contact damage still uses the real body.
     const skin = sim.mutations.husk;
     const lure = skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : null;
@@ -337,6 +338,21 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
   updateWreck(sim, wDt);
 }
 
+/** Mutters when Vex is near, and yelps when something new hits it. */
+function listen(e: Enemy, dist: number, dt: number): void {
+  if (e.mutter === undefined) {
+    sfx.want(`foe-${e.type}`);
+    e.mutter = 0.5 + Math.random() * 3;
+  }
+  if (e.hurtTimer > (e.sore ?? 0) + 0.001) sfx.foe(e.type, 'hurt', e.x);
+  e.sore = e.hurtTimer;
+  if (dist > 420) return;
+  e.mutter -= dt;
+  if (e.mutter > 0) return;
+  e.mutter = 3.5 + Math.random() * 5;
+  sfx.foe(e.type, 'call', e.x, 1 - dist / 620);
+}
+
 export function finishEnemy(sim:GameSimulation,e:Enemy,timed:boolean,kind:NonNullable<Enemy['finish']>['kind'],speed=Math.hypot(sim.player.vx,sim.player.vy)) {
   if(e.dead)return;
   killEnemy(sim,e,timed);
@@ -345,7 +361,9 @@ export function finishEnemy(sim:GameSimulation,e:Enemy,timed:boolean,kind:NonNul
   if (e.finish?.kind === 'eviction' && kind !== 'letter') return;
   const dir=Math.sign(e.x-sim.player.x) || sim.player.facing || 1;
   e.finish={kind,dir,speed:Math.min(1,speed/860)};
-  if(kind==='saw')sfx.playTear(e.x);
+  if(kind==='saw')sfx.sound('slice',e.x,.8,1,.08,'impact');
+  else if(kind==='press')sfx.sound('flatten',e.x,.75,1,.08,'impact');
+  else if(kind==='bite')sfx.sound('crunch',e.x,.8,1,.08,'impact');
 }
 
 // Both entries reserve the same Death rattle charge. Keep challenge rope damage unchanged.
@@ -379,6 +397,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
     e.finish = { kind: 'eviction', dir: e.knock.dir, speed: 0 };
   }
   sim.kills++;
+  sfx.foe(e.type, 'die', e.x);
   if (e.type === 'beetle') achievements.unlock('ach_beetleflip');
   if (e.elite !== 'none') {
     achievements.unlock('ach_elite');

@@ -122,6 +122,7 @@ export class RewardCeremony {
     this.openT = 0;
     this.el.classList.add('is-open');
     sfx.playDopamineReward(p.tier ?? 'standard');
+    if (p.loot?.length && p.chest) sfx.jingle('gold-rain', .4, .3);
     if (p.chest) this.chest.open();
     this.measure();
     if (this.calm.matches) return;

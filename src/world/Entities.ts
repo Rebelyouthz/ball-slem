@@ -242,6 +242,9 @@ export interface Enemy extends Moves {
   hp: number;
   maxHp: number;
   hurtTimer: number;
+  /** Sound: how sore it was a step ago, and seconds until it says something. */
+  sore?: number;
+  mutter?: number;
   /** On fire, how badly, and softened by acid. See game/dive/Ammo.ts. */
   burn?: number;
   burnDps?: number;

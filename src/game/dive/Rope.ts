@@ -106,7 +106,7 @@ function hookOn(sim: GameSimulation): boolean {
   p.hop = false;
   p.onGround = false;
   p.coyoteTimer = 0;
-  sfx.playSquish(1.5, 0.3, p.x);
+  sfx.sound('rope-bite', p.x, .7, 1, .1, 'impact');
   sfx.playSwoosh(0.7, p.x);
   input.rumble(0.3, 0.5, 80);
   impulseSquish(sim, 0.66, 1.4);
@@ -184,7 +184,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   p.hop = false;
   p.meteorSlamActive = false;
   p.dashTimer = 0;
-  sfx.playSquish(1.4, 0.22, p.x);
+  if (!sfx.sound('rope-bite', p.x, .55)) sfx.playSquish(1.4, 0.22, p.x);
   input.rumble(0.2, 0.4, 70);
 }
 
@@ -294,7 +294,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   p.onGround = false;
   p.coyoteTimer = 0;
   impulseSquish(sim, 0.68, 1.42);
-  sfx.playJump(perfect ? 1.45 : 1.25, p.x);
+  sfx.playJump(perfect ? 1.45 : 1.25, p.x, 'rope-release');
   if (speed > 480) sfx.playSwoosh(0.9, p.x);
   if (Math.abs(p.vx) > 60) p.facing = Math.sign(p.vx);
   const res = age > 0.16 || perfect ? trick(sim, 'release', perfect) : null;
@@ -345,7 +345,7 @@ export function kickOff(sim: GameSimulation, side: number): boolean {
   p.flung = Math.max(p.flung, 0.5);
   impulseSquish(sim, 0.62, 1.36);
   trick(sim, 'wall');
-  sfx.playJump(1.2, p.x);
+  sfx.playJump(1.2, p.x, 'wall-kick');
   input.rumble(0.25, 0.4, 70);
   fx.spawnParticles(side < 0 ? p.x - p.r : p.x + p.r, p.y, 9, '#94a3b8', 170, 3, 300, false, side < 0 ? 0 : Math.PI, 1.5);
   return true;

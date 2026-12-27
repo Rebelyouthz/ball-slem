@@ -166,14 +166,14 @@ export class UIController implements UiHost {
 
   private listen(): void {
     bus.on('wild:found',p=>this.toasts.push({
-      title:p.name,body:tr`Nytt bygge · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,
+      title:p.name,body:tr`Nytt bygge · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,rank:3,
     }));
     bus.on('pair:found',p=>this.toasts.push({
-      title:p.name,body:tr`Ny profilram · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,
+      title:p.name,body:tr`Ny profilram · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,rank:2,
     }));
     bus.on('stunt:done',s=>this.toasts.push({
       title:s.name,body:s.rank ? tr`${s.rank} · +1 profilpoäng` : s.blueprint ? tr`Ny ritning · Käftsmäll` : !s.target ? tr`Nytt stunt · +1 profilpoäng` : s.first?tr`Stuntmål klart · +1 profilpoäng`:tr`Stuntmål klart`,
-      mood:s.medal ? undefined : s.mood,art:s.medal ?? 'tab_tricks',color:s.color,seconds:2.6,
+      mood:s.medal ? undefined : s.mood,art:s.medal ?? 'tab_tricks',color:s.color,seconds:2.6,rank:s.medal?.includes('gold') ? 4 : s.medal?.includes('silver') ? 2 : s.medal ? 1 : 0,
     }));
     bus.on('hud:dirty', () => this.hud.sync());
     bus.on('slimeware:updated', () => this.hud.sync());
@@ -191,7 +191,10 @@ export class UIController implements UiHost {
     bus.on('boss:defeated', () => this.hud.hideBoss());
     bus.on('combat:milestone', (p) => this.hud.milestone(p.color));
     bus.on('levelup:draft', ({ level }) => {
-      if (this.sim.mode !== 'gameover') this.enqueueRunScreen({ kind: 'levelup', level });
+      if (this.sim.mode === 'gameover') return;
+      sfx.jingle('level-up');
+      sfx.react('triumph');
+      this.enqueueRunScreen({ kind: 'levelup', level });
     });
     bus.on('outpost:arrived', () => this.enqueueRunScreen({ kind: 'outpost' }));
     bus.on('screen:changed', ({ top }) => {
@@ -200,11 +203,16 @@ export class UIController implements UiHost {
     bus.on('memory:found', ({ id }) => {
       const m = MEMORIES.find((o) => o.id === id)!;
       this.toasts.push({ title: m.title, body: tr`Ett nytt minne i Arkivet.`, art: 'st_memory', color: '#c79bff', aside: loot(0, SHARDS.memory), seconds: 5 });
+      sfx.jingle('secret');
       radio('vex', m.text, 9);
     });
-    bus.on('story:found', ({ id }) => this.enqueueRunScreen({ kind: 'talk', id }));
+    bus.on('story:found', ({ id }) => {
+      sfx.jingle('quest-new');
+      this.enqueueRunScreen({ kind: 'talk', id });
+    });
+    bus.on('zone:entered', () => sfx.jingle('chapter', .5));
     bus.on('shift:done',()=>{
-      sfx.playDopamineReward('iconic');
+      sfx.jingle('quest-done');
       this.toasts.push({title:shiftHint(true),art:'cur_shards',color:'#e4acff',seconds:3});
       bus.emit('hud:dirty',undefined);
     });
@@ -222,7 +230,7 @@ export class UIController implements UiHost {
     bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
     achievements.onUnlock = (def) => {
       const sum = storyRewards.getAchievementRewardAmounts(def.id);
-      this.toasts.push({ title: def.title, body: def.desc, art: 'tab_trophies', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6 });
+      this.toasts.push({ title: def.title, body: def.desc, art: 'tab_trophies', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6, rank: sum.shards >= 30 ? 5 : sum.shards >= 15 ? 4 : sum.shards >= 8 ? 3 : 2 });
     };
   }
 
@@ -382,7 +390,9 @@ export class UIController implements UiHost {
 
   refuse(reason: string): void {
     sfx.init();
-    sfx.playHurt();
+    sfx.touched = undefined;
+    sfx.ui('no', .7);
+    sfx.react('sob');
     const el = this.nav.focused;
     if (el) {
       el.classList.remove('is-refused');
@@ -546,6 +556,7 @@ export class UIController implements UiHost {
     if (near.kind === 'daily') {
       const day = storyRewards.nextLoginDay();
       const found = day && claimLogin(day.day);
+      if (found) sfx.jingle('stamp-day');
       if (!found) return refreshHome(this.sim);
       openDaily(this.sim);
       this.showRewardShowcase(found);
@@ -807,7 +818,13 @@ export class UIController implements UiHost {
     // A shot fired as the cards appear must not pick one.
     if (!this.current.opaque && this.age < INPUT_GUARD) return;
     sfx.init();
-    this.current.act(el.dataset.act!, el.dataset.arg ?? '', el);
+    const act = el.dataset.act!;
+    sfx.touched = el.getAttribute('aria-disabled') === 'true' ? 'no' : act === 'back' || act === 'leave' ? 'back' : act === 'tab' || act === 'page' || act === 'top' ? 'tab' : act.includes('letter') ? 'letter' : undefined;
+    const marked = !!sfx.touched;
+    this.current.act(act, el.dataset.arg ?? '', el);
+    // Screens that say nothing of their own still answer the finger.
+    if (marked && sfx.touched) sfx.playUiMove();
+    sfx.touched = undefined;
   }
 
   update(rawDt: number): void {
@@ -883,9 +900,14 @@ export class UIController implements UiHost {
       }
       if (this.nav.move(dir)) sfx.playUiMove();
     }
-    if (input.consumePress('menuTabPrev')) screen.tab(-1);
-    else if (input.consumePress('menuTabNext')) screen.tab(1);
-    else if (input.consumePress('menuBack') || input.consumePress('pause')) screen.back();
+    const turn = input.consumePress('menuTabPrev') ? -1 : input.consumePress('menuTabNext') ? 1 : 0;
+    if (turn) {
+      sfx.ui('tab');
+      screen.tab(turn);
+    } else if (input.consumePress('menuBack') || input.consumePress('pause')) {
+      sfx.ui('back');
+      screen.back();
+    }
     else if (screen.opaque || this.age > INPUT_GUARD) {
       screen.keys();
       if (this.current === screen && input.consumePress('menuConfirm')) this.nav.confirm();

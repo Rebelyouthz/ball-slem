@@ -23,6 +23,8 @@ import {
   drawWetware,
 } from '../rendering/SlimeGear';
 import { FaceColors, Mood, VexFace } from '../rendering/vex/Face';
+import { slime } from '../core/SlimeDrops';
+import { idleFoley } from '../audio/IdleFoley';
 import { IdleLife } from '../rendering/vex/Idle';
 import { FreeHand } from '../rendering/vex/Hands';
 import { VexPose } from '../rendering/vex/Pose';
@@ -361,7 +363,25 @@ export class SoftBodySlimeRenderer {
       !s.sick &&
       s.y > FEAR_LINE &&
       (!threat || Math.hypot(s.nearestEnemyX! - s.x, s.nearestEnemyY! - s.y) > 175);
+    const act = idle.act;
+    const before = idle.t;
     idle.update(dt, resting);
+    if (this === softSlime && sfx.isPlaying) {
+      const from = idle.act === act ? before : 0;
+      idleFoley(idle.act, from, idle.t, s.x);
+      const now = (at: number) => from < at && idle.t >= at;
+      // What comes out of him is the same slime as everything else, and lands where it lands.
+      if (idle.act === 'spit' && now(0.55)) {
+        slime.spawn(s.x + s.facing * 13, s.y + 5, s.facing * 330, -190, 4.4, -1, 1.7);
+        for (let i = 0; i < 4; i++) slime.spawn(s.x + s.facing * 13, s.y + 5, s.facing * (190 + Math.random() * 210), -130 - Math.random() * 120, 1.2 + Math.random() * 1.3, -1, 1.2);
+      } else if (idle.act === 'sneeze' && now(0.665)) {
+        for (let i = 0; i < 13; i++) slime.spawn(s.x + s.facing * 12, s.y + 3, s.facing * (150 + Math.random() * 330), -40 - Math.random() * 190, 1 + Math.random() * 2.2, -1, 1.2);
+      } else if (idle.act === 'bubble' && now(0.79)) {
+        for (let i = 0; i < 9; i++) slime.spawn(s.x + s.facing * 15, s.y + 2, Math.cos(i * 0.7) * 150, Math.sin(i * 0.7) * 120 - 60, 1 + Math.random(), -1, 0.9);
+      } else if (idle.act === 'burp' && now(0.5)) {
+        for (let i = 0; i < 3; i++) slime.spawn(s.x + s.facing * 12, s.y + 6, s.facing * (60 + Math.random() * 90), -60 - Math.random() * 60, 1 + Math.random() * 1.2, -1, 1);
+      }
+    }
     pose.update(dt, s, idle.sway);
 
     let gx = s.facing * 0.72 + s.vx * 0.0011;
@@ -391,7 +411,7 @@ export class SoftBodySlimeRenderer {
       gy=(eye.y-s.y)/50;
     }
     const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, idle.mood);
-    if (face.current !== mood && this === softSlime && sfx.isPlaying) sfx.react(mood, s.x);
+    if (face.current !== mood && this === softSlime && sfx.isPlaying && !idle.act) sfx.react(mood, s.x);
     if (s.cloneGrudge !== undefined) {
       const age = s.cloneGrudge;
       this.sitterFace.update(dt, age < .17 ? 'wince' : age < .67 ? 'grit' : 'weary', 0, -.85, 2);

@@ -262,7 +262,7 @@ function footfalls(on: Platform, p: { x: number; y: number; r: number; vx: numbe
   pour(on, x, 11, 9);
   slime.strand(x, on.y, PI / 2 + way * 0.55, 1.9 + random() * 1.1, 24 + random() * 20 + speed * 0.03, on);
   if (speed > 170) slime.spawn(x, on.y - 2, -way * (30 + random() * 60), -90 - random() * 80, 1.3 + random() * 1.3, -1, 0.8);
-  sfx.playSquish(foot > 0 ? 2.05 : 2.4, 0.022 + Math.min(0.03, speed * 0.00008), x);
+  if (!sfx.sound('step', x, 0.1 + Math.min(0.16, speed * 0.0004), foot > 0 ? .96 : 1.06)) sfx.playSquish(foot > 0 ? 2.05 : 2.4, 0.022 + Math.min(0.03, speed * 0.00008), x);
 }
 
 // ---------------------------------------------------------------- Every step

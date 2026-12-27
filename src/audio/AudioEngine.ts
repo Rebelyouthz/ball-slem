@@ -5,6 +5,9 @@ const lineRoot='lines/'+lang+'/';
 import { W } from '../core/Constants';
 
 import type { Mood } from '../rendering/vex/Face';
+import type { EnemyType } from '../world/Entities';
+import { LOOPS } from './Bank.generated';
+import { SoundBank, groupOf, type Group, type SoundName, type Take } from './SoundBank';
 
 export const effects = ['button','jump','land','drip','wall','tear','coin','pistol','danger','dash','splash','ouch','flip','burst','death','saw','card','metal','glass','shotgun','rail','wood','radio','warn','chest','giggle','strain','lick','wow',
   'pulse','prick','skewer','charge','arc','plunge','cascade','gib',
@@ -15,16 +18,51 @@ export const keyCues = ['keyJump','keyDash','keyRope','keyParry','keyDud','keyPe
 type KeyCue = typeof keyCues[number];
 const byKey:Record<TouchKey,KeyCue> = {jump:'keyJump',dash:'keyDash',grapple:'keyRope',chrono:'keyParry'};
 type Sound = typeof effects[number] | KeyCue;
-const reactions: Record<Mood, Sound | null> = {
-  calm:null, menace:'strain', content:'lick', happy:'giggle', joy:'flip', whee:'flip', stars:'wow',
-  triumph:'flip', cocky:'giggle', cool:'lick', fierce:'strain', aim:null, focus:null, grit:'strain',
-  strain:'strain', wow:'wow', falling:'wow', scared:'whimper', hurt:'ouch', dizzy:'dazed', weary:'strain',
-  sick:'belch', curious:'wow', yawn:'strain', sleepy:'snore', doze:'snore', whistle:'flip', proud:'giggle',
-  cheeky:'giggle', evil:'snicker', crosseyed:'dazed', love:'smooch', rich:'giggle', rush:'flip', puffed:'strain',
-  shiver:'strain', angry:'strain', shock:'ouch', sob:'ouch', dazed:'dazed', wince:'ouch', phew:'strain',
-  smug:'snicker', starry:'wow', goofy:'giggle', bliss:'lick', yum:'lick',
+type Bus = 'sfx' | 'impact' | 'voice';
+export type LoopName = (typeof LOOPS)[number];
+
+/** What the old names are called in the banks, where the old takes lie among many new ones. */
+const NOW: Partial<Record<Sound, SoundName>> = {
+  button: 'ui-tap', jump: 'hop', land: 'land-firm', drip: 'drip', wall: 'cling', tear: 'rip', coin: 'coin',
+  pistol: 'pistol', dash: 'dash', splash: 'splat-big', ouch: 'yelp', burst: 'burst-goo', card: 'ui-card',
+  metal: 'hit-armour', glass: 'burst-crystal', shotgun: 'shotgun', rail: 'rail', wood: 'beam', giggle: 'vex-ha',
+  strain: 'vex-effort', lick: 'vex-lick', wow: 'gasp', skewer: 'spikes', plunge: 'land-water', gib: 'guts',
+  smooch: 'vex-kiss', belch: 'vex-burp', snore: 'vex-snore', snicker: 'vex-evil', whimper: 'sob', dazed: 'vex-dizzy',
 };
-const names = Object.keys(reactions);
+/** These have no newer version. */
+const ALONE = effects.filter(n => !NOW[n]);
+
+/** What each face sounds like. One of them is picked, so the same face is not the same sound. */
+const reactions: Record<Mood, readonly SoundName[]> = {
+  calm: [], aim: [], focus: [],
+  menace: ['vex-evil', 'grumble'], content: ['vex-phew', 'vex-smack', 'vex-hum'], happy: ['vex-ha', 'laugh', 'whoop'],
+  joy: ['whoop', 'vex-tada', 'laugh'], whee: ['whoop', 'vex-hup'], stars: ['gasp', 'vex-tada'],
+  triumph: ['vex-tada', 'whoop'], cocky: ['vex-ha', 'vex-whistle'], cool: ['vex-whistle', 'vex-smack'],
+  fierce: ['grumble', 'vex-effort'], grit: ['vex-effort', 'grumble'], strain: ['vex-effort'], wow: ['gasp'],
+  falling: ['gasp', 'vex-ohno'], scared: ['vex-ohno', 'vex-chatter', 'gasp'], hurt: ['yelp', 'vex-oof'],
+  dizzy: ['vex-dizzy'], weary: ['vex-phew', 'vex-yawn'], sick: ['vex-burp', 'vex-eww', 'vex-gulp'],
+  curious: ['gasp', 'vex-blink'], yawn: ['vex-yawn'], sleepy: ['vex-yawn', 'vex-smack'], doze: ['vex-snore'],
+  whistle: ['vex-whistle', 'vex-hum'], proud: ['vex-tada', 'vex-ha'], cheeky: ['vex-raspberry', 'vex-ha'],
+  evil: ['vex-evil'], crosseyed: ['vex-dizzy', 'vex-hic'], love: ['vex-kiss'], rich: ['vex-ha', 'laugh'],
+  rush: ['whoop', 'vex-hup'], puffed: ['vex-effort', 'vex-phew'], shiver: ['vex-chatter'], angry: ['grumble', 'vex-raspberry'],
+  shock: ['gasp', 'yelp'], sob: ['sob', 'vex-sorry'], dazed: ['vex-dizzy', 'vex-hic'], wince: ['vex-oof', 'yelp'],
+  phew: ['vex-phew'], smug: ['vex-evil', 'vex-ha'], starry: ['gasp', 'vex-tada'], goofy: ['vex-raspberry', 'laugh', 'vex-hic'],
+  bliss: ['vex-hum', 'vex-lick'], yum: ['vex-smack', 'vex-chew', 'vex-lick'],
+};
+const pickOf = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+
+/** What comes out of something that is hit, and what falls down afterwards. */
+const STUFF: Record<'wet' | 'metal' | 'glass' | 'bone', { splash: SoundName; rain: SoundName }> = {
+  wet: { splash: 'splat-big', rain: 'bits' }, metal: { splash: 'burst-robot', rain: 'bolts' },
+  glass: { splash: 'burst-crystal', rain: 'glassbits' }, bone: { splash: 'bones', rain: 'bits' },
+};
+const INSIDE: Partial<Record<EnemyType, keyof typeof STUFF>> = {
+  spider: 'metal', drone: 'metal', turret: 'metal', mech: 'metal', gripen: 'metal', prism: 'glass', mimic: 'glass', thorn: 'bone',
+};
+const BOSSES = ['borr', 'kryo', 'kolos', 'smed', 'seraf', 'eye'] as const;
+export type BossSound = 'roar' | 'attack' | 'hurt' | 'die';
+export type Ground = 'stone' | 'wood' | 'ice' | 'metal' | 'water' | 'soft';
+export type DeathSound = 'saw' | 'pancake' | 'spikes' | 'pop';
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -164,6 +202,8 @@ export class AudioEngine {
 
   private readonly clips = new Map<string,AudioBuffer>();
   private readonly played = new Map<string,number>();
+  private readonly bank = new SoundBank();
+  private readonly drawn: Take = { buffer: null!, start: 0, length: 0 };
   private readonly takes = new Map<Sound,number>();
   private track?: { name:string; player:AudioBufferSourceNode; fade:GainNode };
   private active = 0;
@@ -265,16 +305,27 @@ export class AudioEngine {
 
   /** Keep concurrent decodes bounded on mobile. Music is independent of the physics clock. */
   private async load(): Promise<void> {
-    const queue = [...effects.map(n => n+'0'), 'home','dive',
-      ...effects.filter(n => n !== 'dash' && n !== 'shotgun').map(n => n+'1'), 'boss'];
-    if (navigator.maxTouchPoints > 0) queue.unshift('keycaps');
-    const worker = async () => {
-      while (queue.length) {
-        const name = queue.shift()!;
-        await this.fetchClip(name);
-      }
+    const core: Group[] = ['move', 'ui', 'gore', 'vex'];
+    const queue: string[] = [];
+    if (navigator.maxTouchPoints > 0) queue.push('keycaps');
+    queue.push('home', ...ALONE.flatMap(n => [n + '0', n + '1']), 'dive', 'boss');
+    const banks = async () => {
+      for (const g of core) await this.bank.want(g);
+      // An old copy of the page without the banks still has its old sounds.
+      if (!core.every(g => this.bank.has(g))) queue.push(...effects.flatMap(n => n === 'dash' || n === 'shotgun' ? [n + '0'] : [n + '0', n + '1']));
+      await this.bank.want('guns');
+      await this.bank.want('prize');
     };
-    await Promise.all([worker(),worker(),worker(),worker()]);
+    const worker = async () => {
+      while (queue.length) await this.fetchClip(queue.shift()!);
+    };
+    await Promise.all([banks(), worker(), worker()]);
+    await worker();
+  }
+
+  /** Fetches a bank a little before it is needed. */
+  want(...groups: Group[]): void {
+    if (this.ctx && !this.muted) for (const g of groups) void this.bank.want(g);
   }
 
   private score(): void {
@@ -317,8 +368,10 @@ export class AudioEngine {
 
   private hit(name: Sound, x = W/2, level = .65, rate = 1, gap = .065, bus = this.sfxBus, keySlot?:number): void {
     const ctx = this.ctx;
-    if (!ctx || !bus || this.muted || ctx.state !== 'running' || this.active >= 22) return;
-    if (this.active >= 16 && bus === this.sfxBus) return;
+    if (!ctx || !bus || this.muted || ctx.state !== 'running' || this.active >= 28) return;
+    if (this.active >= 20 && bus === this.sfxBus) return;
+    const newer = keySlot === undefined && NOW[name];
+    if (newer && this.sound(newer, x, level, rate, gap, bus === this.impactBus ? 'impact' : bus === this.voiceBus ? 'voice' : 'sfx')) return;
     const t = ctx.currentTime;
     if (t - (this.played.get(name) ?? -5) < gap) return;
     const take = this.takes.get(name) ?? 0;
@@ -346,32 +399,150 @@ export class AudioEngine {
     else src.start(0,(keySlot*2 + take%2)*.25,.21);
   }
 
+  /**
+   * One sound out of the banks, another take every time and never quite the same pitch.
+   * `after` waits that many seconds. False when it could not be heard, so the caller may try something else.
+   */
+  sound(name: SoundName, x = W / 2, level = .65, rate = 1, gap = .05, to: Bus = 'sfx', after = 0): boolean {
+    const ctx = this.ctx;
+    const bus = to === 'impact' ? this.impactBus : to === 'voice' ? this.voiceBus : this.sfxBus;
+    if (!ctx || !bus || this.muted || ctx.state !== 'running' || this.active >= 28) return false;
+    if (this.active >= 20 && to === 'sfx') return false;
+    const t = ctx.currentTime;
+    // Too soon after the last one: that one is what is heard.
+    if (t + after - (this.played.get(name) ?? -5) < gap) return true;
+    const take = this.drawn;
+    if (!this.bank.take(name, take)) return false;
+    this.played.set(name, t + after);
+    const src = ctx.createBufferSource();
+    src.buffer = take.buffer;
+    const speed = Math.max(.45, Math.min(2.5, rate * (.965 + Math.random() * .07)));
+    src.playbackRate.value = speed;
+    const gain = ctx.createGain();
+    gain.gain.value = Math.min(1.5, level * (.92 + Math.random() * .12));
+    const pan = this.panNode(x, bus);
+    src.connect(gain).connect(pan);
+    this.active++;
+    src.onended = () => {
+      this.active--;
+      src.disconnect();
+      gain.disconnect();
+      if (pan !== bus) pan.disconnect();
+    };
+    src.start(t + after, take.start, take.length + .02);
+    return true;
+  }
+
+  /** What a face sounds like. Vex says one thing at a time. */
   react(mood: Mood, x=W/2): void {
-    const voice = reactions[mood];
-    if (this.speech || !this.ctx || !voice || this.ctx.currentTime - this.lastVoice < 1.65) return;
-    this.lastVoice = this.ctx.currentTime;
-    this.hit(voice,x,.59,.9 + (names.indexOf(mood) % 9) * .058,.5,this.voiceBus);
+    const list = reactions[mood];
+    if (list.length) this.say(pickOf(list), x, .62, 1.65);
+  }
+
+  /** Vex's own mouth. `rest` is how long it has to have been quiet. */
+  say(name: SoundName, x = W / 2, level = .62, rest = .7, after = 0): boolean {
+    if (this.speech || !this.ctx || this.ctx.currentTime + after - this.lastVoice < rest) return false;
+    if (!this.sound(name, x, level, 1, .1, 'voice', after)) return false;
+    this.lastVoice = this.ctx.currentTime + after;
+    return true;
   }
 
   /** A direct request in the album may be the first gesture that enables audio. */
   private preview = 0;
   async audition(mood: Mood) {
     this.init();
-    const voice = reactions[mood];
-    if (!voice || !this.ctx || this.speech || this.muted) return;
+    const list = reactions[mood];
+    if (!list.length || !this.ctx || this.speech || this.muted) return;
     const token = ++this.preview;
     const at = performance.now();
     const request = this.request;
-    await this.fetchClip(voice + '0');
+    const name = pickOf(list);
+    await this.bank.want(groupOf(name));
     if (token !== this.preview || request !== this.request || performance.now() - at > 950 || document.hidden) return;
-    this.hit(voice, W/2, .74, 1, .45, this.voiceBus);
+    this.sound(name, W / 2, .74, 1, .3, 'voice');
   }
 
-  playDeath(x:number):void {
-    this.hit('death',x,1,.95,.6,this.voiceBus);
-    this.hit('burst',x,.72);
-    this.hit('gib',x,.58,.97,.2,this.impactBus);
-    this.duckMusic(.15,.7);
+  // ---------------------------------------------------------------- Things that sound the whole time
+  private readonly running = new Map<LoopName, { src: AudioBufferSourceNode; gain: GainNode; level: number }>();
+  /** Turns a loop up or down. Call it as often as you like; at zero it fades away and stops. */
+  loop(name: LoopName, level: number, rate = 1): void {
+    const { ctx } = this;
+    const on = this.running.get(name);
+    if (!ctx || !this.sfxBus || (!on && (level < .01 || this.muted))) return;
+    const t = ctx.currentTime;
+    if (on) {
+      if (Math.abs(on.level - level) > .015 || (level < .01 && on.level > 0)) {
+        on.level = level < .01 ? 0 : level;
+        on.gain.gain.setTargetAtTime(on.level, t, level < .01 ? .3 : .12);
+      }
+      on.src.playbackRate.setTargetAtTime(rate, t, .1);
+      if (level < .01) {
+        on.src.stop(t + 1.6);
+        this.running.delete(name);
+      }
+      return;
+    }
+    const key = `bank/${name}`;
+    const buffer = this.clips.get(key);
+    if (!buffer) return void this.fetchClip(key);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    // The first and last hundredths are padding from the file format.
+    src.loopStart = .06;
+    src.loopEnd = buffer.duration - .06;
+    src.playbackRate.value = rate;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(level, t, .25);
+    src.connect(gain).connect(this.sfxBus);
+    src.onended = () => { src.disconnect(); gain.disconnect(); };
+    src.start(t, .06 + Math.random() * (buffer.duration - .2));
+    this.running.set(name, { src, gain, level });
+  }
+
+  private room?: LoopName;
+  /** The air of the place Vex is in. */
+  ambience(name: LoopName | undefined, level = .3): void {
+    if (this.room && this.room !== name) this.loop(this.room, 0);
+    this.room = name;
+    if (name) this.loop(name, level);
+  }
+
+  // ---------------------------------------------------------------- Monsters, bosses, Vex
+  /** Something that lives down there opens its mouth, is hit or comes apart. */
+  foe(type: EnemyType, what: 'call' | 'hurt' | 'die', x: number, level = 1): void {
+    const bus: Bus = what === 'call' ? 'sfx' : 'impact';
+    this.sound(`${type}-${what}` as SoundName, x, (what === 'call' ? .3 : what === 'hurt' ? .5 : .74) * level, 1, what === 'call' ? .6 : .07, bus);
+    const { splash, rain } = STUFF[INSIDE[type] ?? 'wet'];
+    if (what === 'die') {
+      this.sound(splash, x, .62, 1, .06, 'impact');
+      this.sound(rain, x, .4, 1, .2, 'sfx', .24 + Math.random() * .1);
+      this.duckMusic(.42, .3);
+    } else if (what === 'hurt') this.sound(splash === 'splat-big' ? 'splat-small' : 'hit-armour', x, .34, 1, .06);
+  }
+
+  boss(tier: number, what: BossSound, x: number): void {
+    const name = `${BOSSES[Math.min(5, tier)]}-${what}` as SoundName;
+    this.sound(name, x, what === 'hurt' ? .62 : 1, 1, { roar: 1.4, attack: .8, hurt: .3, die: 2 }[what], 'impact');
+  }
+
+  wantBoss(tier: number): void {
+    this.want('boss', `boss-${BOSSES[Math.min(5, tier)]}`);
+  }
+
+  playDeath(x: number, how: DeathSound = 'pop'): void {
+    const own = ({ saw: 'death-saw', pancake: 'death-press', spikes: 'death-spikes', pop: 'death-pop' } as const)[how];
+    this.lastVoice = -5;
+    this.say('vex-last', x, .8, 0);
+    if (!this.sound(own, x, 1, 1, .4, 'impact', .05)) this.hit('death',x,1,.95,.6,this.voiceBus);
+    this.sound(how === 'saw' ? 'slice' : how === 'pancake' ? 'flatten' : how === 'spikes' ? 'hole' : 'splat-huge', x, .9, 1, .2, 'impact', .07);
+    this.sound('splat-huge', x, .8, .9, .2, 'impact', .16);
+    this.sound('eye-pop', x, .8, 1, .2, 'impact', .3);
+    this.sound('guts', x, .6, 1, .2, 'sfx', .42);
+    this.sound('bits', x, .5, 1, .2, 'sfx', .62);
+    this.sound('eye-roll', x, .6, 1, .2, 'sfx', .95);
+    this.duckMusic(.12,1.1);
   }
   /** Quiet, spatial props. Dialogue keeps the foreground even on a phone speaker. */
   playFoley(sound:typeof effects[number],x:number,level:number,rate:number):void {
@@ -393,7 +564,7 @@ export class AudioEngine {
     this.creak = what === 'creak' ? src : undefined;
   }
 
-  playStick(x:number):void { this.hit('wall',x,.8); }
+  playStick(x:number):void { this.hit('wall',x,.8); this.sound('squelch',x,.3,1,.12); }
   playTear(x:number):void { this.hit('tear',x,.77); }
   // Keep the reserved impact channels for timing cues when the ordinary effects pool is busy.
   playPulse(): void {
@@ -417,33 +588,72 @@ export class AudioEngine {
   playSquish(pitch=1,vol=.2,x=W/2):void {
     this.hit(vol<.08?'drip':pitch<.82?'splash':'land',x,vol*2.35,.67+pitch*.33,vol<.08?.19:.075);
   }
-  playJump(power=1,x=W/2):void { this.hit('jump',x,.74,power,.07); }
+  /** `kind` when it is not simply a hop: in the air, off a wall, out of the rope. The strength picks the rest. */
+  playJump(power=1,x=W/2,kind?:'hop-air'|'wall-kick'|'rope-release'):void {
+    const name: SoundName = kind ?? (power < .9 ? 'hop-low' : power < 1.24 ? 'hop' : 'hop-high');
+    const pitch = kind ? 1 : power < .9 ? .9 + power * .12 : 1 + (power - 1) * .22;
+    if (!this.sound(name, x, .8, pitch, .07)) this.hit('jump',x,.74,power,.07);
+    if (kind === 'rope-release') this.sound('hop-high', x, .5, 1.04);
+    if (Math.random() < (power > 1.24 ? .3 : .07)) this.say('vex-hup', x, .46, 2.6, .02);
+  }
   playDash(x=W/2,isBlink=false):void { this.hit('dash',x,.74,isBlink?1.46:1); }
   playTrick(tier:number,perfect:boolean,x=W/2):void { this.hit('card',x,perfect?.63:.36,.92+tier*.12); }
   playStompDiveWhistle(x=W/2):void { this.hit('dash',x,.72,.69); }
   playFall(x=W/2):void { this.hit('dash',x,.51,.85); }
   playSwoosh(fast:number,x=W/2):void { this.hit('dash',x,.29,1+fast*.32,.24); }
-  playLanding(level:number,x=W/2):void {
-    this.hit('land',x,.95,.74+level*.1,.08,this.impactBus);
-    if (level>1) this.hit('card',x,.5,1.15+level*.1);
+  private streak = 0;
+  /**
+   * 0 is a landing that hurt, 1 a good one and 4 a magic one. Every good one after another rings a little higher,
+   * and a miss after a long row is heard to fall down again.
+   */
+  playLanding(level:number,x=W/2,ground:Ground='stone'):void {
+    const on = ground === 'stone' ? undefined : `land-${ground}` as SoundName;
+    if (level <= 0) {
+      if (!this.sound('land-hard',x,1,1,.08,'impact')) this.hit('land',x,.95,.74,.08,this.impactBus);
+      this.sound('flatten',x,.5,1,.1,'impact',.02);
+      this.sound('splat-big',x,.5,.9);
+      if (this.streak > 3) this.sound('streak-lost',W/2,.42,1,1,'sfx',.2);
+      this.streak = 0;
+      return;
+    }
+    if (!this.sound(on ?? (level > 1 ? 'land-firm' : 'land-soft'),x,.92,.96+level*.03,.08,'impact')) this.hit('land',x,.95,.74+level*.1,.08,this.impactBus);
+    this.sound('splat-small',x,.4,1.02+level*.05);
+    if (level < 2) return;
+    const step = Math.min(7,this.streak++);
+    this.hit('card',x,.32,1.02+step*.05);
+    if (level >= 3) this.sound('perfect',x,level > 3 ? .85 : .6,2**(Math.min(5,step)/12),.2);
+    if (level > 3) this.say(pickOf(['vex-tada','whoop','laugh'] as const),x,.6,1.2,.16);
   }
-  playGearBite(x=W/2):void { this.hit('saw',x,.91,1,.2,this.impactBus); this.duckMusic(); }
+  /** Light feet: the small drop off a ledge or out of a hop. */
+  playTouch(ground:Ground,x:number,hard:number):void {
+    const name = ground === 'stone' ? 'land-soft' : `land-${ground}` as SoundName;
+    this.sound(name,x,.16+hard*.4,1.12-hard*.16,.1);
+  }
+  playGearBite(x=W/2):void { this.hit('saw',x,.91,1,.2,this.impactBus); this.sound('slice',x,.7,1,.2,'impact'); this.sound('spurt',x,.6,1,.2,'sfx',.08); this.duckMusic(); }
   playWarning(x=W/2):void { this.hit('danger',x,1.03,1,.36,this.impactBus); }
   playCyberWeapon(kind:'pistol'|'shotgun'|'smart'|'railgun'|'monowire'|'graviton'|'saw',x=W/2):void {
     const [name,rate] = ({pistol:['pistol',1],shotgun:['shotgun',1],smart:['pistol',1.45],
       railgun:['rail',1.1],monowire:['tear',1.35],graviton:['rail',.57],saw:['saw',1.36]} as const)[kind];
-    this.hit(name,x,.53,rate,.055);
+    const own=({smart:'swarm',monowire:'wire',graviton:'graviton',saw:'disc'} as const)[kind as 'smart'];
+    if(!own || !this.sound(own,x,.5,1,.055))this.hit(name,x,.53,rate,.055);
   }
   playRipperSurgery():void { this.hit('metal'); this.hit('splash',W/2,.83,.75); }
-  playStomp(combo=1,timed=false,x=W/2):void { this.hit('splash',x,.87,.82+Math.min(8,combo)*.058); if(timed)this.hit('coin',x,.42); }
+  playStomp(combo=1,timed=false,x=W/2):void {
+    const up = 2 ** (Math.min(12,combo)/16);
+    this.hit('splash',x,.6,.9+Math.min(8,combo)*.03);
+    this.sound('head',x,.86,up,.05,'impact');
+    this.sound('boing',x,.3,up);
+    if(timed)this.sound('crit',x,.62,up,.05,'impact');
+  }
   playRune(note:number,x=W/2,strength=1):void { this.hit('glass',x,.65*strength,.78*2**(note/9)); }
-  playGem(x=W/2):void { this.hit('coin',x,.51,1.42,.045); }
+  playGem(x=W/2):void { if(!this.sound('shard',x,.5,1.05,.045))this.hit('coin',x,.51,1.42,.045); }
   playCoin(hard:number,pitch=1):void { this.hit('coin',W/2,.25+.3*hard,pitch); }
   playCount(share:number):void { this.hit('button',W/2,.35,1+share); }
   playChest(what:'land'|'rattle'|'open',heavy=.5):void {
+    if(what!=='open' && this.sound(what==='rattle'?'chest-shake':'land-wood',W/2,.72,1.13-.26*heavy,.1,'impact'))return;
     this.hit(what==='land'?'wood':what==='rattle'?'metal':'chest',W/2,.72,1.13-.26*heavy);
   }
-  playFeverFanfare():void { this.hit('glass'); this.react('triumph'); }
+  playFeverFanfare():void { if(!this.jingle('evolve',.5))this.hit('glass'); this.react('triumph'); }
   playExplosion(x=W/2,big=false):void { this.hit('burst',x,big?1:.72,big?.73:1,.09,this.impactBus); this.duckMusic(); }
   playCrystalBreak(x=W/2):void { this.hit('glass',x); }
   playWoodBreak(x=W/2):void { this.hit('wood',x); }
@@ -452,20 +662,46 @@ export class AudioEngine {
     this.hit('splash',x,.54,1.27,.08,this.impactBus);
   }
   playArmorClang(x=W/2):void { this.hit('metal',x); }
-  playHurt():void { this.hit('splash',W/2,.82,.79); this.react('hurt'); }
+  playHurt(x=W/2,share=.2):void {
+    this.hit('splash',x,.66,1.02-share*.3);
+    this.sound(share>.35?'gush':'spurt',x,.4+share*.4,1,.1,'sfx',.05);
+    this.lastVoice=-5;
+    this.react('hurt',x);
+  }
   playBridgeRetract():void { this.hit('warn',W/2,.62,.68); }
   playVoiceComms(tone:'kaelen'|'overseer'|'vex'|'ripper'='kaelen'):void {
     this.hit(tone==='vex'?'wow':'radio',W/2,.83,{kaelen:1.04,overseer:.65,vex:1.34,ripper:.88}[tone],.25,this.voiceBus);
     this.duckMusic();
   }
-  playUiMove():void { this.hit('button',W/2,.49); }
-  playSkillTick(pct:number):void { this.hit('button',W/2,.45,.9+pct); }
-  playSkillUnlock():void { this.hit('card'); }
-  playUiHover():void { this.hit('button',W/2,.24,1.27,.09); }
-  playDopamineReward(tier:'standard'|'epic'|'iconic'='epic'):void {
-    this.hit('card',W/2,.8,{standard:.92,epic:1.13,iconic:1.38}[tier]);
-    if (tier==='iconic') this.hit('chest');
+  /** What the button just pressed is for. Set by whoever saw the press, used once. */
+  touched?:'back'|'tab'|'no'|'buy'|'equip'|'letter';
+  playUiMove():void {
+    const what=this.touched;
+    this.touched=undefined;
+    if(what)return this.ui(what,.5);
+    if(!this.sound('ui-tap',W/2,.5))this.hit('button',W/2,.49);
   }
-  playComboMilestone(tier:number):void { this.hit('coin',W/2,.63,1+tier*.12); this.react('joy'); }
+  /** The small sounds of the menus. */
+  ui(what:'back'|'tab'|'open'|'close'|'tick'|'no'|'buy'|'letter'|'type'|'equip',level=.5):void { this.sound(`ui-${what}`,W/2,level); }
+  /** Something won, 0 for grey up to 6 for the rarest there is. The higher, the bigger. */
+  prize(rank:number,after=0):void {
+    const r=Math.max(0,Math.min(6,Math.round(rank)));
+    if(!this.sound(`medal-${r+1}` as SoundName,W/2,.62+r*.05,1,.5,'impact',after))this.hit('card',W/2,.8,.92+r*.08);
+    this.duckMusic(.4-r*.05,.5+r*.2);
+  }
+  /** A little sign comes down, or is pulled up again. */
+  toast(up=false):void { this.sound(up?'toast-out':'toast-in',W/2,up?.22:.4,1,.12); }
+  jingle(name:'level-up'|'new-move'|'record'|'quest-new'|'quest-step'|'quest-done'|'chapter'|'secret'|'season-up'|'season-gift'|'star'|'almost'|'revive'|'evolve'|'unlock'|'gold-rain'|'drumroll'|'stamp-day'|'tally',level=.72,after=0):boolean {
+    const heard=this.sound(name,W/2,level,1,.4,'impact',after);
+    if(heard && level>.5)this.duckMusic(.3,.8);
+    return heard;
+  }
+  playSkillTick(pct:number):void { if(!this.sound('ui-tick',W/2,.4,.9+pct*.5,.03))this.hit('button',W/2,.45,.9+pct); }
+  playSkillUnlock():void { if(!this.sound('star',W/2,.42,1,.12))this.hit('card'); }
+  playUiHover():void { if(!this.sound('ui-tick',W/2,.26,1,.09))this.hit('button',W/2,.24,1.27,.09); }
+  playDopamineReward(tier:'standard'|'epic'|'iconic'='epic'):void {
+    this.prize({standard:1,epic:3,iconic:4}[tier]);
+  }
+  playComboMilestone(tier:number):void { if(!this.sound('streak',W/2,.6,1+tier*.07,.2))this.hit('coin',W/2,.63,1+tier*.12); this.react('joy'); }
 }
 export const sfx = new AudioEngine();

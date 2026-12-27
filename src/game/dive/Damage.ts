@@ -119,7 +119,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   sim.freeze(0.075);
   sim.combo = 0;
   sim.comboMilestoneTier = 0;
-  sfx.playHurt();
+  sfx.playHurt(p.x, amount / rpg.maxHp);
   impulseSquish(sim, 1.5, 0.56);
   sprayAround(sim, 18, 300, 3.4);
   fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);

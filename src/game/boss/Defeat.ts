@@ -1,5 +1,6 @@
 import { sfx } from '../../audio/AudioEngine';
 import { bus } from '../../core/EventBus';
+import { W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
@@ -38,6 +39,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   b.vx = 0;
   for (const pj of sim.projectiles) if (!pj.fromPlayer) pj.life = 0;
   sfx.playExplosion(b.x, false);
+  sfx.boss(b.tier, 'die', b.x);
   cam.addTrauma(0.7);
   cam.flash('#fff3cf', 0.3);
   cam.chroma = 1.0;
@@ -125,6 +127,8 @@ export function updateWreck(sim: GameSimulation, wDt: number): void {
 function blowUp(sim: GameSimulation, b: BossEntity): void {
   sim.wreck = null;
   sfx.playExplosion(b.x, true);
+  sfx.sound('boss-win', W / 2, .9, 1, 1, 'impact', .35);
+  sfx.jingle('gold-rain', .5, .5);
   cam.addTrauma(1.0);
   cam.flash('#fde047', 0.36);
   cam.chroma = 1.0;

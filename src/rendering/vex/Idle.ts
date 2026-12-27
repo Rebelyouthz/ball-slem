@@ -1,7 +1,7 @@
 import type { Mood } from './Face';
 
 /** What Vex does when nothing happens. */
-export type IdleAct = 'look' | 'yawn' | 'stretch' | 'hum' | 'twirl' | 'smile' | 'bubble' | 'sneeze' | 'lick' | 'toss' | 'doze';
+export type IdleAct = 'look' | 'yawn' | 'stretch' | 'hum' | 'twirl' | 'smile' | 'bubble' | 'sneeze' | 'lick' | 'toss' | 'spit' | 'burp' | 'scratch' | 'hiccup' | 'poke' | 'doze';
 
 const TIME: Record<IdleAct, number> = {
   look: 2.8,
@@ -14,9 +14,16 @@ const TIME: Record<IdleAct, number> = {
   sneeze: 2.4,
   lick: 2,
   toss: 1.5,
+  spit: 2,
+  burp: 1.9,
+  scratch: 1.8,
+  hiccup: 2.7,
+  poke: 1.7,
   doze: 9,
 };
-const PICKS: readonly IdleAct[] = ['look', 'yawn', 'stretch', 'hum', 'twirl', 'smile', 'bubble', 'sneeze', 'lick', 'toss'];
+const PICKS: readonly IdleAct[] = ['look', 'yawn', 'stretch', 'hum', 'twirl', 'smile', 'bubble', 'sneeze', 'lick', 'toss', 'spit', 'burp', 'scratch', 'hiccup', 'poke'];
+/** When the hiccups come, and how high they throw. */
+const HICS = [[0.1, 0.12], [0.36, 0.17], [0.68, 0.32]] as const;
 const FIRST = 2;
 const SLEEPY = 22;
 
@@ -47,6 +54,8 @@ export class IdleLife {
   bubble = 0;
   /** 0..1 through throwing the weapon up and catching it again. */
   toss = 0;
+  /** Way the spit flies, 0..1. */
+  spit = 0;
 
   /** Seconds this Vex has lived, for everything that shakes. */
   clock = 0;
@@ -104,7 +113,7 @@ export class IdleLife {
     this.t = 0;
     this.mood = null;
     this.looks = false;
-    this.gazeX = this.gazeY = this.stretch = this.sway = this.twirl = this.bubble = this.toss = 0;
+    this.gazeX = this.gazeY = this.stretch = this.sway = this.twirl = this.bubble = this.toss = this.spit = 0;
   }
 
   private look(x: number, y: number): void {
@@ -177,6 +186,50 @@ export class IdleLife {
         this.look(0.35, t < 0.12 ? 0 : t < 0.78 ? -1 : 0.2);
         this.stretch = t < 0.14 ? -0.08 : t > 0.8 ? -0.09 * Math.sin(((t - 0.8) / 0.2) * Math.PI) : 0.05;
         break;
+      case 'spit': {
+        // Gathers it, leans back, lets go, and watches where it lands.
+        const go = 0.55;
+        this.mood = t < go - 0.12 ? 'puffed' : t < go ? 'aim' : t < 0.66 ? 'cheeky' : t < 0.8 ? 'curious' : 'proud';
+        this.stretch = t < go ? hold(Math.min(1, t / go), 0.7, 0.99) * 0.12 : t < 0.66 ? -0.16 * Math.sin(((t - go) / 0.11) * Math.PI) : 0;
+        this.sway = t < go ? -0.55 * hold(Math.min(1, t / go), 0.6, 0.99) : t < 0.66 ? 1.1 * Math.sin(((t - go) / 0.11) * Math.PI) : 0;
+        this.spit = t < go ? 0 : Math.min(1, (t - go) / 0.17);
+        this.look(1, t < go ? -0.2 : t < 0.8 ? 0.8 : 0);
+        break;
+      }
+      case 'burp': {
+        const out = 0.42;
+        this.mood = t < 0.3 ? 'sick' : t < out ? 'puffed' : t < 0.68 ? 'yawn' : t < 0.8 ? 'wow' : 'proud';
+        const shake = t > out && t < 0.68 ? Math.sin(t * 160) * 0.02 : 0;
+        this.stretch = t < out ? -0.1 * smooth(t / out) : 0.14 * hold((t - out) / (1 - out), 0.12, 0.45) + shake;
+        this.sway = t > out && t < 0.68 ? 0.3 : 0;
+        this.look(0.2, t < out ? 0.4 : -0.4);
+        break;
+      }
+      case 'scratch':
+        this.mood = t < 0.12 ? 'grit' : t < 0.74 ? 'bliss' : 'content';
+        this.sway = t < 0.74 ? 0.5 + Math.sin(t * 95) * 0.28 * hold(Math.min(1, t / 0.74), 0.1, 0.9) : 0;
+        this.stretch = t < 0.74 ? -0.05 : 0.05 * Math.sin(((t - 0.74) / 0.26) * Math.PI);
+        this.look(-0.6, 0.2);
+        break;
+      case 'hiccup': {
+        // The third one takes all of Vex along.
+        let jolt = 0;
+        for (const [at, force] of HICS) if (t >= at && t < at + 0.12) jolt = force * Math.sin(((t - at) / 0.12) * Math.PI);
+        this.mood = jolt > 0.02 ? 'shock' : t < 0.78 ? 'curious' : 'crosseyed';
+        this.stretch = jolt;
+        this.sway = jolt * 1.4;
+        this.look(0, jolt > 0.02 ? -0.8 : 0.2);
+        break;
+      }
+      case 'poke': {
+        // Pokes his own belly to see it wobble. It never gets old.
+        const wave = (at: number) => (t < at ? 0 : Math.exp(-(t - at) * 9) * Math.sin((t - at) * 62));
+        this.mood = t < 0.16 ? 'curious' : t < 0.62 ? 'goofy' : 'cheeky';
+        this.stretch = 0.15 * (wave(0.16) + wave(0.42));
+        this.sway = 0.5 * (wave(0.16) - wave(0.42));
+        this.look(0.2, 1);
+        break;
+      }
       case 'doze':
         this.mood = t < 0.08 ? 'sleepy' : 'doze';
         this.stretch = -0.07 * hold(t, 0.1, 0.95) + Math.sin(t * Math.PI * 9) * 0.035;

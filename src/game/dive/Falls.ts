@@ -2,6 +2,7 @@ import { freeSeconds } from '../../rpg/Variants';
 import { bus } from '../../core/EventBus';
 import { feedback, landingTip, landingName } from '../../audio/Lines';
 import { leadTime, GUIDED_SPEED, DOWN_CALL, SLOW_AT, contactHands } from '../Landing';
+import { groundOf } from './Collide';
 import { post } from './Letters';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { landHeart } from './Combinations';
@@ -374,7 +375,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   cam.kickDir(0, prize.kick);
   cam.kickZoom(prize.zoom);
   input.rumble(0.3 + prize.kick * 0.03, 0.5 + prize.kick * 0.025, 60 + prize.kick * 6);
-  sfx.playLanding(rankOf(v.grade) - rankOf('good') + 1, p.x);
+  sfx.playLanding(rankOf(v.grade) - rankOf('good') + 1, p.x, groundOf(p.groundPlat, p.x));
   burstRing(p.x, y - 4, 6 + Math.round(prize.sparks * 0.35), 190 + prize.kick * 9);
   fx.spawnShockwave(p.x, y, color, prize.ring, 0.3);
   fx.spawnParticles(p.x, y, prize.sparks, color, 260, 3.8, 320, false, -Math.PI / 2, 2.7, true);

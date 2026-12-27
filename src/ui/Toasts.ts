@@ -1,5 +1,6 @@
 import type { Mood } from '../rendering/vex/Face';
 import { profilePortrait } from './Portraits';
+import { sfx } from '../audio/AudioEngine';
 import { art } from './Art';
 
 export interface ToastOptions {
@@ -12,6 +13,8 @@ export interface ToastOptions {
   /** Extra HTML on the right, for example what was earned. */
   aside?: string;
   seconds?: number;
+  /** How fine the news is, 0 to 6: the medal it rings like. Without it only the sign is heard. */
+  rank?: number;
 }
 
 interface LiveToast {
@@ -48,6 +51,7 @@ export class Toasts {
       t.left -= dt;
       if (t.left <= 0) {
         t.el.classList.remove('show');
+        sfx.toast(true);
         this.live.splice(i, 1);
         window.setTimeout(() => t.el.remove(), LEAVE_MS);
       }
@@ -71,6 +75,8 @@ export class Toasts {
     // Force layout so the enter transition starts from the hidden state in every browser.
     void el.offsetWidth;
     el.classList.add('show');
+    sfx.toast();
+    if (t.rank !== undefined) sfx.prize(t.rank, .16);
     this.live.push({ el, left: t.seconds ?? 4.2 });
   }
 }

@@ -19,13 +19,14 @@ GROUPS=[ # the first pattern that fits decides
  ('world',r'(lava-|acid-|ice-crack|crystal-touch|mushroom|gust|pebbles|lantern|rope-creak|gears|press|spikes|fuse|boulder|bat-wings|pipe-steam|hatch|wake-lamp|rocks|crumble|glass-break|pane|steam|door|vault-door|power-on|neon|bell)'),
  ('work',r'(anvil|beam|brick|built|chain|crane|crew|drill|hammers|implant|knock|latch|nail|part$|plate|quench|ratchet|roof|stitch|surgery-saw|syringe|tank|weld|smelt|pour|attach|engrave|polish|glass-creak)'),
  ('move',r'(hop|land-|cling|wall-kick|dash|step|rope-|head|roll|pound|rocket-jump|boot|perfect|slow-|beat|hit-|crit|parry|coin|shard|plasma|drip|spark)')]
+# The sounds the game has always had go on living among the new ones.
+OLD={'jump':'hop','land':'land-firm','wall':'cling','tear':'rip','coin':'coin','pistol':'pistol','splash':'splat-big','ouch':'yelp','snore':'vex-snore','lick':'vex-lick','belch':'vex-burp','smooch':'vex-kiss','giggle':'vex-ha','snicker':'vex-evil','strain':'vex-effort','wow':'gasp','whimper':'sob','dazed':'vex-dizzy','drip':'drip','burst':'burst-goo','gib':'guts','button':'ui-tap','shotgun':'shotgun','rail':'rail','metal':'hit-armour','glass':'burst-crystal','dash':'dash','card':'ui-card','wood':'beam','skewer':'spikes','plunge':'land-water'}
 def group(n): return next(g for g,p in GROUPS if re.match(p,n))
-LEVEL=json.load(open('tools/sound/levels.json')) if os.path.exists('tools/sound/levels.json') else {}
-def one(f,raw):
+def one(n,f,raw):
     m=serie.load(f)
     if raw:
         e=20*np.log10(serie.env(m)/serie.env(m).max()); on=np.where(e>-46)[0]; a=max(0,on[0]-int(.004*SR)); m=m[a:on[-1]+int(.05*SR)].copy()
-        m=serie.finish(m,False)
+        m=serie.finish(m,bool(serie.SOFT.match(n)))
     return m
 def main():
     takes=collections.defaultdict(list)
@@ -35,8 +36,10 @@ def main():
     for f in sorted(glob.glob(CUT+'/*.mp3')):
         n=re.sub(r'-\d+\.mp3$','',os.path.basename(f))
         if not n.startswith('loop-'): takes[n].append((f,False))
+    for k,n in OLD.items():
+        for f in sorted(glob.glob(f'public/audio/{k}[01].mp3')): takes[n].append((f,True))
     jobs=[(n,f,r) for n,l in takes.items() for f,r in l]
-    with cf.ThreadPoolExecutor(4) as x: done=list(x.map(lambda j:(j[0],one(j[1],j[2])),jobs))
+    with cf.ThreadPoolExecutor(4) as x: done=list(x.map(lambda j:(j[0],one(j[0],j[1],j[2])),jobs))
     banks=collections.defaultdict(lambda:collections.defaultdict(list))
     for n,m in done:
         if m is not None and len(m)>.03*SR: banks[group(n)][n].append(m)

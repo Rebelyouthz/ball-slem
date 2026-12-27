@@ -151,7 +151,7 @@ export class HouseScreen extends DialogScreen {
       return;
     }
     this.trouble = '';
-    sfx.playDopamineReward('epic');
+    sfx.ui('buy', .8);
     // The house goes up in the village, so the panel steps aside.
     this.close();
     celebrateHouse(this.host.sim, this.id, from);
