@@ -604,3 +604,7 @@ Archive replays follow the original locations as each chapter unfolds. Letters a
 ## The people in Randen
 
 Integrated village movement through 9a4293a. Each resident now has one position for the animated figure, speech, arrows and interaction, including immediately after a house refresh. The puppet reuses the cut pieces until the actual source sprite changes. A seeded village simulation checks walks, gestures, greetings and moving interaction points.
+
+## School timing help
+
+Settings → Help → School timing help now saves Always, When needed or Never. The default guides the player after three consecutive misses. Two guided successes return to full speed, where two clean attempts are required for everyone. The existing spotlight reuses its gradient and the active control lights on cue changes. Tested the touch prompt and saved settings in narrow portrait and landscape layouts.

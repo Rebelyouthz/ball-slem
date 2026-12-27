@@ -7,6 +7,7 @@ import { input } from '../../input/InputManager';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { cam } from '../../rendering/Camera2D';
 import { learn, moveById, type MoveId, reach, stageOf } from '../../rpg/Mastery';
+import { saveStore } from '../../rpg/SaveStore';
 import { type ActLine, actTime } from '../../story/Act';
 import { rpg } from '../../rpg/Progression';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -30,6 +31,12 @@ export const CLEAN = 2;
 /** Misses in a row at full speed before time waits again. */
 const PATIENCE = 3;
 
+// The initial slow lesson and the unassisted final test are the same for everyone.
+export function schoolHelp() {
+  const option = saveStore.data.settings.schoolHelp;
+  return option === 'always' || option === 'never' ? option : 'auto';
+}
+
 export type Phase = 'talk' | 'show' | 'try' | 'good' | 'miss' | 'done';
 
 /** The gym inside One's memory. The same Vex, the same buttons and the same physics as out there. */
@@ -48,7 +55,7 @@ export interface School {
   /** Time stands still until the right thing is done. */
   waiting: boolean;
   waited: number;
-  /** Time waits at full speed too, after too many misses. */
+  /** A guided warm-up or retry before another pair of full-speed attempts. */
   help: boolean;
   /** The speed things go at right now. */
   flow: number;
@@ -91,9 +98,12 @@ export function enterSchool(sim: GameSimulation, id: MoveId): void {
     lesson: LESSONS[id], pace: known >= 1 ? 1 : 0, phase: 'show', since: 0, t: 0, step: 0, clean: 0, misses: 0, waiting: false, waited: 0, help: false, flow: 1, floor: 0, ledges: [],
     hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, fired: 0, over: 0, serial: 0, talk: [], said: { n: 0, at: 0 },
   };
-  if (known >= 1) sim.school.phase = 'try';
+  if (known >= 1) {
+    sim.school.phase = 'try';
+    sim.school.help = schoolHelp() === 'always';
+  }
   lay(sim);
-  say(sim, LESSONS[id].says[known >= 1 ? 1 : 0]);
+  say(sim, LESSONS[id].says[known >= 1 && !sim.school.help ? 1 : 0]);
   sim.mode = 'playing';
   sfx.isPlaying = true;
   sfx.zone = 0;
@@ -243,6 +253,7 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
     // Time stands still. Whoever is dead is in no hurry.
     if (!s.waiting) {
       s.waiting = true;
+      s.waited = 0;
       s.serial++;
       sfx.sound('slow-in', p.x, 0.4);
     }
@@ -311,9 +322,10 @@ function miss(sim: GameSimulation, s: School): void {
   sfx.sound('wrong', p.x, 0.5);
   if (s.misses === 1) sfx.sound('crowd-aww', undefined, 0.3);
   feel(sim, s.misses > 2 ? 'sob' : 'wince', 0.8);
-  if (s.misses >= PATIENCE && !s.help && s.pace === 1) {
+  const option = schoolHelp();
+  if (s.pace === 1 && !s.help && (option === 'always' || (option === 'auto' && s.misses >= PATIENCE))) {
     s.help = true;
-    say(sim, 906);
+    say(sim, option === 'always' ? 905 : 906);
   } else say(sim, s.misses % 3 === 1 ? 901 : s.misses % 3 === 2 ? 903 : 905);
 }
 

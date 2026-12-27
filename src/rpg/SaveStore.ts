@@ -126,6 +126,8 @@ export interface PersistentSaveData {
     flashEnabled: boolean;
     hapticsEnabled: boolean;
     tutorialEnabled: boolean;
+    /** Extra guided retries in the gym only. */
+    schoolHelp?: 'always' | 'auto' | 'never';
     narration?: boolean;
     showRivals?: boolean;
     /** The front page: a name from the list, 'off', or nothing to let them take turns. */
@@ -209,6 +211,7 @@ export const newSave = (): PersistentSaveData => ({
       flashEnabled: true,
       hapticsEnabled: true,
       tutorialEnabled: true,
+      schoolHelp: 'auto',
       padDeadzone: 17,
       touchTravel: 100,
       flickJump: true,

@@ -6,10 +6,10 @@ import { LYING, setStage } from '../src/core/Constants';
 import { uprightShape } from '../src/core/StageFit';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { LESSONS } from '../src/game/school/Lessons';
-import { CLEAN, enterSchool, leaveSchool, type School } from '../src/game/school/School';
+import { CLEAN, enterSchool, leaveSchool, schoolHelp, type School } from '../src/game/school/School';
 import { input } from '../src/input/InputManager';
 import { didMove, MOVES, reach, stageOf } from '../src/rpg/Mastery';
-import { saveStore } from '../src/rpg/SaveStore';
+import { newSave, saveStore } from '../src/rpg/SaveStore';
 
 const DT = 1 / 120;
 
@@ -28,8 +28,8 @@ function obey(s: School, h: { x: number; y: number; press: Set<string>; hold: Se
 }
 
 /** Somebody with the hands of the one who shows it does the whole lesson. */
-function pupil(sim: GameSimulation, seconds: number): void {
-  for (let i = 0; i < seconds / DT && sim.school!.phase !== 'done'; i++) {
+function pupil(sim: GameSimulation, seconds: number, until = () => false): void {
+  for (let i = 0; i < seconds / DT && sim.school!.phase !== 'done' && !until(); i++) {
     const s = sim.school!;
     const h = { x: 0, y: 0, aim: null as number | null, press: new Set<never>(), hold: new Set<never>() };
     if (s.phase === 'try') s.lesson.show({ sim, s, floor: s.floor, mid: roomMid() } as never, h as never);
@@ -109,5 +109,98 @@ describe('what has been learnt', () => {
   it('has three things to do in every lesson, and a way to show them', () => {
     expect(CLEAN).toBe(2);
     for (const m of MOVES) expect(LESSONS[m.id].cues).toHaveLength(3);
+  });
+});
+
+describe('optional timing help at school', () => {
+  beforeEach(() => {
+    saveStore.data = newSave();
+    width = LYING.w;
+  });
+  afterEach(() => {
+    saveStore.data = newSave();
+    input.moveX = input.moveY = 0;
+  });
+
+  function miss(sim: GameSimulation) {
+    const s = sim.school!;
+    expect(s.phase).toBe('try');
+    s.t = 10;
+    sim.fixedUpdate(DT);
+    expect(s.phase).toBe('miss');
+    for (let i = 0; i < 1 / DT && s.phase === 'miss'; i++) sim.fixedUpdate(DT);
+    expect(s.phase).toBe('try');
+    expect(s.clean).toBe(0);
+  }
+
+  it('uses the existing default for absent or unknown settings', () => {
+    expect(schoolHelp()).toBe('auto');
+    delete saveStore.data.settings.schoolHelp;
+    expect(schoolHelp()).toBe('auto');
+    Object.assign(saveStore.data.settings, { schoolHelp: 'invalid' });
+    expect(schoolHelp()).toBe('auto');
+  });
+
+  it('waits after three consecutive misses, then asks for two fresh full-speed runs', () => {
+    const sim = new GameSimulation();
+    reach('hop', 1);
+    enterSchool(sim, 'hop');
+    const s = sim.school!;
+    miss(sim);
+    miss(sim);
+    expect(s.help).toBe(false);
+    pupil(sim, 8, () => s.clean === 1 && s.phase === 'try');
+    expect(s.misses).toBe(0);
+    miss(sim);
+    miss(sim);
+    expect(s.help).toBe(false);
+    miss(sim);
+    expect(s.help).toBe(true);
+    input.moveX = 1;
+    for (let i = 0; i < 3 / DT && !s.waiting; i++) sim.fixedUpdate(DT);
+    expect(s.waiting).toBe(true);
+    pupil(sim, 10, () => s.clean === 1 && s.phase === 'try');
+    expect(s.help).toBe(true);
+    pupil(sim, 10, () => !s.help);
+    expect(s).toMatchObject({ help: false, pace: 1, clean: 0 });
+    expect(stageOf('hop')).toBe(1);
+    pupil(sim, 8, () => s.clean === 1 && s.phase === 'try');
+    expect(stageOf('hop')).toBe(1);
+    pupil(sim, 8);
+    expect(stageOf('hop')).toBe(2);
+    leaveSchool(sim);
+  });
+
+  it('always warms up on a revisit and guides the first failed retry', () => {
+    saveStore.data.settings.schoolHelp = 'always';
+    const sim = new GameSimulation();
+    reach('hop', 1);
+    enterSchool(sim, 'hop');
+    const s = sim.school!;
+    expect(s.help).toBe(true);
+    pupil(sim, 20, () => !s.help);
+    expect(s).toMatchObject({ help: false, pace: 1, clean: 0 });
+    expect(stageOf('hop')).toBe(1);
+    miss(sim);
+    expect(s.help).toBe(true);
+    pupil(sim, 30);
+    expect(stageOf('hop')).toBe(2);
+    leaveSchool(sim);
+  });
+
+  it('never skips the slow introduction even when guided retries are disabled', () => {
+    saveStore.data.settings.schoolHelp = 'never';
+    const sim = new GameSimulation();
+    enterSchool(sim, 'hop');
+    const s = sim.school!;
+    expect(s).toMatchObject({ phase: 'show', pace: 0 });
+    pupil(sim, 25, () => s.pace === 1);
+    expect(stageOf('hop')).toBe(1);
+    for (let i = 0; i < 4; i++) miss(sim);
+    expect(s.help).toBe(false);
+    expect(stageOf('hop')).toBe(1);
+    pupil(sim, 12);
+    expect(stageOf('hop')).toBe(2);
+    leaveSchool(sim);
   });
 });
