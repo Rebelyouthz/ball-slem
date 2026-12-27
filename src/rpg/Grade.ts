@@ -1,12 +1,14 @@
 /** Fixed identity, independent of trim, save order and localised names. */
 export const grades = [
-  { label: 'I Common', color: '#bcc6d1' },
-  { label: 'II Uncommon', color: '#61e896' },
-  { label: 'III Rare', color: '#60baff' },
-  { label: 'IV Epic', color: '#cb95ff' },
-  { label: 'V Legendary', color: '#ffa44c' },
-  { label: 'VI Mythical', color: '#ff6574' },
+  { label: 'I Common', color: '#b4bdc7' },
+  { label: 'II Uncommon', color: '#4fe07c' },
+  { label: 'III Rare', color: '#4aa8ff' },
+  { label: 'IV Epic', color: '#b978ff' },
+  { label: 'V Legendary', color: '#ffb224' },
+  { label: 'VI Mythical', color: '#ff4754' },
 ] as const;
+/** Above everything. Only the few things that are at their very best in every other way can get there. */
+export const mythicPlus = { label: 'VII Mythical+', color: '#ff4754', gold: '#ffd76a', oil: '#140a10' } as const;
 const byGrade = [
   'ear core_naked core_biosync thr_naked thr_tendons wpn_pistol mem_naked mem_gel opt_naked opt_basic wet_none k1 e1 b1 v1 v6 k7 vex01 rel_shardlens skin_rose skin_honey paint_moss paint_rust mod_long hide bite legs core fall_soft fall_far meta_jump meta_air rope_long rope_swing meta_hp body_hard meta_weapon shot_crit meta_gold meta_magnet heal',
   'mod_hic dry lunch salvage silk k12 k11 k9 k10 core_airgyro thr_piston thr_hovergyro wpn_shotgun wpn_smartswarm wpn_orbitalsaw mem_smartgrip opt_kiroshi k2 e2 b2 v2 k6 e6 e7 v7 b8 obsidian rel_static rel_nitro rel_afterburn rel_greed rel_railcap rel_cryocool rel_meteorite rel_gelarmor rel_chronogel rel_hypertrigger rel_springcore rel_fluxcoil rel_shockboot rel_zerodrag skin_ink skin_milk skin_tiger paint_hazard paint_ice mod_flare mod_cool mod_kick spring nose brain pull heavy fall_time jump_spring rope_fly meta_chrome meta_stompdash meta_startkey key draft',

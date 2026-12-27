@@ -41,6 +41,7 @@ const SHARED = [
   'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics',
   'chest_wood', 'chest_gold', 'chest_cyber', 'chest_mythic',
   'chest_wood_open', 'chest_gold_open', 'chest_cyber_open', 'chest_mythic_open',
+  'chest_lunch', 'chest_lunch_open', 'chest_tools', 'chest_tools_open', 'chest_mail', 'chest_mail_open', 'chest_pig', 'chest_pig_open', 'chest_organ', 'chest_organ_open', 'chest_clam', 'chest_clam_open', 'chest_hive', 'chest_hive_open', 'chest_safe', 'chest_safe_open', 'chest_clock', 'chest_clock_open', 'chest_fridge', 'chest_fridge_open', 'chest_bell', 'chest_bell_open', 'chest_ribs', 'chest_ribs_open', 'chest_hand', 'chest_hand_open', 'chest_teeth', 'chest_teeth_open',
   'pk_clinic', 'pk_forge', 'pk_genelab', 'pk_mast', 'pk_refinery', 'pk_pods', 'pk_vault',
 ] as const;
 

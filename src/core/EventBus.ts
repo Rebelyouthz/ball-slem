@@ -17,6 +17,8 @@ export interface RewardShowcasePayload {
   art: string;
   /** Opens this chest before the content is shown. */
   chest?: RewardChestTier;
+  /** Which of the containers of that worth. Any of them if it is not said. */
+  kind?: import('../rpg/catalog/ChestKinds').ChestKind;
   accentColor: string;
   tier?: 'standard' | 'epic' | 'iconic';
   loot?: LootLine[];

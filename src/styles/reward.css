@@ -44,6 +44,14 @@
   width: min(40rem, 94vw);
   text-align: center;
 }
+.reward__kind {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.reward__kind .grade-label {
+  margin-left: 0.3em;
+}
 .reward__category {
   font-weight: 700;
   font-size: 1.15rem;

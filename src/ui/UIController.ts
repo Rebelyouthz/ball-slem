@@ -40,7 +40,9 @@ import { readyQuests } from './Claims';
 import { roomOpen } from './LabEconomy';
 import { TouchPad } from './TouchPad';
 import { installIcons } from './Icons';
-import { loot, num } from './html';
+import { CHEST_KINDS } from '../rpg/catalog/ChestKinds';
+import { grade, grades } from '../rpg/Grade';
+import { loot, lootBits, num } from './html';
 import { Paperdoll } from './Paperdoll';
 import { warmCoins } from '../rendering/Coin';
 import { RewardCeremony } from './RewardCeremony';
@@ -234,7 +236,17 @@ export class UIController implements UiHost {
       }
       this.hud.sync();
     });
-    bus.on('reward:claim', (payload) => this.enqueueRunScreen({ kind: 'reward', payload }));
+    bus.on('reward:claim', (p) => {
+      // In the middle of a dive nothing may stand between Vex and the next ledge. Only a beaten boss stops the clock.
+      const quick = this.sim.mode === 'playing' && !this.sim.home && (p.chest || p.tier !== 'iconic');
+      if (!quick) return this.enqueueRunScreen({ kind: 'reward', payload: p });
+      const rank = p.kind ? CHEST_KINDS[p.kind].grade : grades.indexOf(grade(p.art));
+      const first = p.stats.find((s) => s.tone === 'up');
+      this.toasts.push({
+        title: p.title, body: first ? first.text : p.category, art: p.art, color: grades[rank].color,
+        aside: p.loot?.length ? lootBits(p.loot) : undefined, seconds: 2.6 + rank * 0.3, rank,
+      });
+    });
     achievements.onUnlock = (def) => {
       const sum = storyRewards.getAchievementRewardAmounts(def.id);
       this.toasts.push({ title: def.title, body: def.desc, art: 'tab_trophies', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6, rank: sum.shards >= 30 ? 5 : sum.shards >= 15 ? 4 : sum.shards >= 8 ? 3 : 2 });

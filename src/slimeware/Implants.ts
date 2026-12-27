@@ -49,19 +49,6 @@ export const SLOT_LABELS: Record<SlimewareSlot, { title: string; role: string }>
   wetware: { title: 'Wetware', role: tr`Mutationer från svarta börsen` },
 };
 
-export const RARITY_LABELS: Record<ImplantRarity, string> = {
-  standard: 'Standard',
-  milspec: 'Milspec',
-  prototype: tr`Prototyp`,
-  iconic: tr`Ikonisk`,
-};
-
-export const RARITY_COLORS: Record<ImplantRarity, string> = {
-  standard: '#38e8ff',
-  milspec: '#2ef79f',
-  prototype: '#c074ff',
-  iconic: '#ffbe3b',
-};
 
 export const IMPLANT_CATALOG: readonly ImplantDef[] = [
   // Cores

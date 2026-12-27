@@ -12,7 +12,8 @@ import { SLIME_CLASSES, SlimeClassDef } from '../rpg/catalog/Species';
 import { compareImplantStats, getClassStatLines } from '../rpg/StatLines';
 import { BuildingRoom, BUILDINGS, BuildingId } from '../rpg/Settlement';
 import { houseOpen, stepOf } from '../rpg/Story';
-import { IMPLANT_CATALOG, ImplantDef, RARITY_LABELS, SLOT_LABELS } from '../slimeware/Implants';
+import { grade } from '../rpg/Grade';
+import { IMPLANT_CATALOG, ImplantDef, SLOT_LABELS } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
 
 /**
@@ -182,7 +183,7 @@ export function useImplant(id: string): Outcome {
     ceremony: {
       category: def.slot === 'weapon' ? tr`Nytt vapen` : tr`Nytt implantat`,
       title: def.name,
-      subtitle: `${RARITY_LABELS[def.rarity]}, ${midway(SLOT_LABELS[def.slot].title)}`,
+      subtitle: `${grade(def.id).label}, ${midway(SLOT_LABELS[def.slot].title)}`,
       art: def.id,
       accentColor: def.color,
       tier: def.rarity === 'iconic' ? 'iconic' : 'epic',

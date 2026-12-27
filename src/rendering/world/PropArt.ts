@@ -1,3 +1,6 @@
+import { anyChest, CHEST_KINDS, isClassic, type ChestAct } from '../../rpg/catalog/ChestKinds';
+import { grades } from '../../rpg/Grade';
+import type { RewardChestTier } from '../../rpg/catalog/Chests';
 import { toothFairy } from '../Fairy';
 import { specimen } from './Specimen';
 import { lastLooks } from '../../rpg/LastLooks';
@@ -29,6 +32,17 @@ type ChestType = keyof typeof CHESTS;
 const CHEST_SIZE = 62;
 /** Props are positioned by their middle; this is how far below it the floor lies. */
 const FOOT = 22;
+
+/** Small life in the containers, so that one wonders what is in there. */
+function idle(ctx: CanvasRenderingContext2D, act: ChestAct, t: number): void {
+  const beat = Math.max(0, Math.sin(t * 4.6)) ** 10;
+  if (act === 'breathe' || act === 'grab') ctx.scale(1 + beat * 0.05, 1 + beat * 0.07);
+  else if (act === 'chomp') ctx.scale(1, 1 + Math.max(0, Math.sin(t * 1.7) - 0.8) * 0.9 * Math.abs(Math.sin(t * 22)));
+  else if (act === 'panic') ctx.translate(Math.sin(t * 40) * Math.max(0, Math.sin(t * 1.3) - 0.6) * 2.4, 0);
+  else if (act === 'tick') ctx.rotate(Math.sign(Math.sin(t * 6)) * 0.025);
+  else if (act === 'float') ctx.translate(0, -2 - Math.sin(t * 2) * 1.6);
+  else if (act === 'swing') ctx.rotate(Math.sin(t * 2.2) * 0.07);
+}
 
 /** Things standing, hanging and floating in the shaft. */
 export class PropArt {
@@ -210,26 +224,34 @@ export class PropArt {
 
   private chest(ctx: CanvasRenderingContext2D, pr: WorldProp, type: ChestType, time: number, keys: number): void {
     const def = CHESTS[type];
+    const kind = (pr.kind ??= anyChest(type.slice(6) as RewardChestTier));
+    const { act, light, grade } = CHEST_KINDS[kind];
+    const glow = grades[grade].color;
     // 0..15 while the lid opens.
     const t = pr.opened ? Math.min(1, (pr.openAnim ?? 15) / 15) : 0;
     const burst = pr.opened ? Math.sin(Math.min(1, t * 1.15) * Math.PI) : 0;
-    drawGlow(ctx, def.glow, 0, 0, 58 + burst * 60, pr.opened ? 0.35 + burst * 0.65 : def.idle + 0.1 * Math.sin(time * 3 + pr.x));
+    drawGlow(ctx, glow, 0, 0, 58 + burst * 60, pr.opened ? 0.3 + burst * 0.7 : def.idle * 0.8 + 0.1 * Math.sin(time * 3 + pr.x));
+    // The floor under it says how fine it is, also when the light around is another.
+    drawGlow(ctx, glow, 0, FOOT, 44 + grade * 3, 0.45 + grade * 0.09, 7);
 
     ctx.save();
     ctx.translate(0, FOOT);
-    if (pr.opened) ctx.scale(1 + burst * 0.16, 1 - burst * 0.1 + Math.sin(t * 9) * 0.05 * (1 - t));
+    if (pr.opened) ctx.scale(1 + burst * 0.22 - (t < 0.2 ? 0.18 : 0), 1 - burst * 0.1 + (t < 0.2 ? 0.26 : Math.sin(t * 11) * 0.12 * (1 - t)));
     else if (type !== 'chest_wood') {
       // Better chests give a small hop now and then to catch the eye.
       const hop = Math.max(0, Math.sin(time * 2.1 + pr.x) - 0.92) * 12;
       ctx.rotate(Math.sin(time * 42) * 0.05 * hop);
     }
-    drawStanding(ctx, t > 0.3 ? def.open : type, CHEST_SIZE * (t > 0.3 ? 1.1 : 1), 0, 3);
+    if (!pr.opened && !isClassic(kind)) idle(ctx, act, time + pr.x);
+    const open = t > 0.12;
+    if (isClassic(kind)) drawStanding(ctx, open ? def.open : type, CHEST_SIZE * (open ? 1.1 : 1), 0, 3);
+    else drawStanding(ctx, `chest_${kind}${open ? '_open' : ''}` as WorldPicture, 52 * (open ? 1.1 : 1), 0, 1);
     ctx.restore();
     if (pr.opened) {
       if (burst > 0) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = burst;
-        ctx.drawImage(glowSprite(def.glow), -20, -110, 40, 130);
+        ctx.drawImage(glowSprite(light), -24, -126, 48, 150);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
       }

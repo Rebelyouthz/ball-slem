@@ -113,6 +113,8 @@ export interface WorldProp {
   broken: boolean;
   opened?: boolean;
   openAnim?: number;
+  /** Which container it is, when it is one. Only its looks. */
+  kind?: import('../rpg/catalog/ChestKinds').ChestKind;
   fuse: number;
   lit: boolean;
   used?: boolean;

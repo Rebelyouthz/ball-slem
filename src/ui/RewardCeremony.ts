@@ -1,3 +1,5 @@
+import { grades } from '../rpg/Grade';
+import { anyChest, CHEST_KINDS } from '../rpg/catalog/ChestKinds';
 import { sfx } from '../audio/AudioEngine';
 import type { RewardShowcasePayload } from '../core/EventBus';
 import { tr } from '../i18n';
@@ -83,6 +85,8 @@ export class RewardCeremony {
     this.gathering = false;
     this.sparks.fill(0);
     this.treasure.clear();
+    const kind = p.chest && (p.kind ?? anyChest(p.chest));
+    const box = kind ? CHEST_KINDS[kind] : null;
     const find = !isMoney(p.art) || !p.chest;
     if (find) picture(p.art);
     this.el.style.setProperty('--accent', p.accentColor);
@@ -91,6 +95,7 @@ export class RewardCeremony {
       <div class="reward__rays"></div>
       <div class="reward__stage">
         <p class="reward__category">${p.category}</p>
+        ${box ? `<p class="reward__kind">${p.category === box.name ? '' : `${box.name} `}<span class="grade-label" style="color:${grades[box.grade].color}">${grades[box.grade].label}</span></p>` : ''}
         <div class="reward__art"></div>
         <h2 class="reward__title">${p.title}</h2>
         ${p.subtitle ? `<p class="reward__sub">${p.subtitle}</p>` : ''}
@@ -104,9 +109,9 @@ export class RewardCeremony {
     this.resize();
     const rows = [...this.el.querySelectorAll<HTMLElement>('.lootrow li')];
     this.lines = rows.map((li, i) => ({ amount: p.loot![i].amount, of: 0, in: 0, el: li.querySelector('b')!, icon: li.querySelector('.art')! }));
-    if (p.chest && !this.calm.matches) this.chest.start(p.chest);
+    if (p.chest && !this.calm.matches) this.chest.start(p.chest, kind);
     else {
-      if (p.chest) this.chest.start(p.chest);
+      if (p.chest) this.chest.start(p.chest, kind);
       this.open();
     }
   }

@@ -1091,6 +1091,21 @@
   line-height: 1.25;
   color: var(--text-2);
 }
+.toast .loot {
+  gap: 0.55rem;
+  font-size: 0.95rem;
+}
+.toast .loot .art {
+  width: 1.35em;
+  height: 1.35em;
+}
+/* What is worth more shines more. */
+.toast.is-fine {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 1.6rem color-mix(in oklab, var(--accent) 45%, transparent), 0 0.8rem 2rem rgb(0 0 0 / 0.55);
+}
+.toast.is-fine .toast__icon {
+  filter: drop-shadow(0 0 0.5rem var(--accent));
+}
 @media (prefers-reduced-motion: no-preference) {
   .toast {
     translate: 2rem 0;

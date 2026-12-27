@@ -1,3 +1,6 @@
+import { anyChest, CHEST_KINDS, chestExtra, isClassic, type ChestKind } from '../../rpg/catalog/ChestKinds';
+import { grades } from '../../rpg/Grade';
+import type { RewardChestTier } from '../../rpg/catalog/Chests';
 import { post } from './Letters';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
@@ -125,7 +128,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       continue;
     }
     if (pr.opened) {
-      pr.openAnim = Math.min(15, (pr.openAnim || 0) + dt * 24);
+      pr.openAnim = Math.min(15, (pr.openAnim || 0) + dt * 40);
       continue;
     }
     if (pr.type === 'tnt' && pr.lit) {
@@ -346,7 +349,21 @@ function chestGold(sim: GameSimulation, pr: WorldProp, base: number): number {
     fx.spawnText(pr.x, pr.y - 52, tr`Tur! Dubbelt guld`, '#ffe28a', 18);
     fx.spawnShockwave(pr.x, pr.y, '#ffd257', 120, 0.34);
   }
-  return awardGold(sim, base * (lucky ? 2 : 1));
+  return awardGold(sim, Math.round(base * (lucky ? 2 : 1) * (pr.kind ? chestExtra(pr.kind) : 1)));
+}
+
+/** Open in a third of a second, with the sound of what it is. Nothing stops for it down here. */
+function popOpen(pr: WorldProp, tier: RewardChestTier): ChestKind {
+  const kind = (pr.kind ??= anyChest(tier));
+  const { light, grade } = CHEST_KINDS[kind];
+  const fine = grade * 0.7;
+  sfx.sound('chest-quick', pr.x, 0.8, 1, 0.05, 'impact');
+  if (!isClassic(kind)) sfx.sound(`chest-${kind}`, pr.x, 0.6, 1.12, 0.05, 'impact', 0.04);
+  fx.spawnShockwave(pr.x, pr.y - 6, grades[grade].color, 80 + fine * 34, 0.26);
+  fx.spawnParticles(pr.x, pr.y - 14, Math.round(12 + fine * 9), light, 330 + fine * 70, 3.6, 520, false, -Math.PI / 2, 1.1, true);
+  cam.kickZoom(1.02 + fine * 0.015);
+  input.rumble(0.25 + fine * 0.15, 0.4, 70 + fine * 30);
+  return kind;
 }
 
 export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
@@ -383,8 +400,8 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     slimeware.coolOverheat(16);
     fx.spawnText(pr.x, pr.y - 16, `+${g}`, '#38e8ff', 14);
   } else if (pr.type === 'chest_wood') {
-    // Every chest gets its own reward screen, the wooden ones too.
     pr.opened = true;
+    const kind = popOpen(pr, 'wood');
     feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
@@ -406,7 +423,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     saveStore.save();
     spawnGoldCoins(sim, pr.x, pr.y - 14, 2);
     gainXP(sim, 16);
-    announceWoodChest({ gold: bonusGold, gems: bonusGems, hp: lunch, key: gotKey });
+    announceWoodChest({ kind, gold: bonusGold, gems: bonusGems, hp: lunch, key: gotKey });
   } else if (pr.type === 'chest_gold' || pr.type === 'chest_cyber' || pr.type === 'chest_mythic') {
     const reqKeys = pr.free ? 0 : pr.type === 'chest_mythic' ? 2 : 1;
     if (rpg.keys < reqKeys) {
@@ -419,6 +436,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
     }
     rpg.keys -= reqKeys;
     pr.opened = true;
+    const kind = popOpen(pr, pr.type.slice(6) as RewardChestTier);
     feel(sim, 'rich', 1.4);
     pr.openAnim = 0;
     rpg.runChestsOpened++;
@@ -439,7 +457,8 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       const bonusGold = chestGold(sim, pr, GOLD.goldChest(sim.depth));
       rpg.heal(HP.chest);
       const rel = rpg.grantRandomRelic();
-      announceGoldChest({ gold: bonusGold, hp: HP.chest, relic: rel });
+      if (rel) fx.spawnText(pr.x, pr.y - 62, rel.name, rel.color, 20);
+      announceGoldChest({ kind, gold: bonusGold, hp: HP.chest, relic: rel });
     } else if (pr.type === 'chest_mythic') {
       const bp = slimeware.discoverRandomBlueprint();
       const shards = Math.max(SHARDS.mythicChest, Math.round(SHARDS.mythicChest * stats.sw.shardRewardMult * diff.shardMult));
@@ -450,7 +469,8 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       rpg.heal(rpg.maxHp);
       saveStore.save();
       if (bp) rpg.runBlueprintsFound.push(bp.name);
-      announceMythicChest({ gold: bonusGold, shards, blueprint: bp, relic: rel });
+      fx.spawnText(pr.x, pr.y - 62, bp?.name ?? rel?.name ?? tr`Avgrundens skatt`, '#e6b8ff', 23);
+      announceMythicChest({ kind, gold: bonusGold, shards, blueprint: bp, relic: rel });
     } else {
       // Cyber-Vault Blueprint Chest
       const bp = slimeware.discoverRandomBlueprint();
@@ -461,10 +481,11 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
       saveStore.save();
       if (bp) {
         rpg.runBlueprintsFound.push(bp.name);
-        announceCyberChest({ gold: bonusGold, shards, blueprint: bp, relic: null });
+        fx.spawnText(pr.x, pr.y - 62, bp.name, bp.color, 21);
+        announceCyberChest({ kind, gold: bonusGold, shards, blueprint: bp, relic: null });
       } else {
         const rel = rpg.grantRandomRelic();
-        announceCyberChest({ gold: bonusGold, shards: shards + SHARDS.noBlueprint, blueprint: null, relic: rel });
+        announceCyberChest({ kind, gold: bonusGold, shards: shards + SHARDS.noBlueprint, blueprint: null, relic: rel });
         sim.runShardsEarned += SHARDS.noBlueprint;
         saveStore.addCoreShards(SHARDS.noBlueprint);
       }

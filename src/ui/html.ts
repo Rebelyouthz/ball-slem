@@ -55,6 +55,10 @@ const LOOT: Record<LootKind, { art: string; name: string }> = {
   blueprint: { art: 'blueprint', name: tr`ritning` },
 };
 
+/** The same in one short line, for a sign that is only up for a moment. */
+export const lootBits = (lines: readonly LootLine[]): string =>
+  `<span class="loot num">${lines.slice(0, 3).map((l) => `<span>${art(LOOT[l.kind].art)}${num(l.amount)}</span>`).join('')}</span>`;
+
 export function lootRow(lines: readonly LootLine[]): string {
   return `<ul class="lootrow">${lines
     .map((l, i) => `<li style="--i:${i}">${art(LOOT[l.kind].art)}<b class="num">+${num(l.amount)}</b><span>${LOOT[l.kind].name}</span></li>`)

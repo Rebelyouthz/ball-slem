@@ -64,7 +64,7 @@ export class Toasts {
 
   private show(t: ToastOptions): void {
     const el = document.createElement('div');
-    el.className = 'toast';
+    el.className = `toast${(t.rank ?? 0) > 1 ? ' is-fine' : ''}`;
     if (t.color) el.style.setProperty('--accent', t.color);
     el.innerHTML = `
       <span class="toast__icon">${t.mood ? `<img class="art" alt="" src="${profilePortrait(t.mood, false)}">` : art(t.art)}</span>
