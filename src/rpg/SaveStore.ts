@@ -124,6 +124,8 @@ export interface PersistentSaveData {
   tutorialsSeen: string[];
   settings: {
     soundOn: boolean;
+    /** Which of the lights in rendering/light/Looks.ts. */
+    light?: number;
     /** 0 to 1. */
     musicVolume: number;
     effectsVolume: number;

@@ -1,3 +1,4 @@
+import { flares } from '../../core/Flares';
 import { launchShark } from './PairEffects';
 import { pressurePct } from '../../rpg/Variants';
 import { cardStunt, catchHit, catchVolley } from './Stunts';
@@ -92,6 +93,9 @@ function aimHelp(sim: GameSimulation, aim: number): number {
   return off * HELP_PULL * (1 - near * near);
 }
 
+/** What burns in front of each barrel. */
+const FLAME: Partial<Record<Stats['sw']['weaponKind'], string>> = { pistol: '#ffc46b', shotgun: '#ff9a3d', smart: '#5fe4ff', railgun: '#fff08a', monowire: '#ff5a78', graviton: '#c98bff', saw: '#7dffb8' };
+
 export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?: RingShot): void {
   const p = sim.player;
   const sw = stats.sw;
@@ -163,6 +167,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   if(!ring)sim.chains.shot={angle:ang,power:dmg};
   if (p.mitosisTimer > 0 && sim.time>=sim.chains.muteUntil) origins.push([p.cloneX, p.cloneY]);
 
+  if (!ring || ring.loud) flares.fire(FLAME[sw.weaponKind] ?? '#ffd9a0', sw.weaponKind === 'pistol' ? 0.85 : 1.2);
   if (!ring || ring.loud) sfx.playCyberWeapon(sw.weaponKind, p.x);
   if (!ring) cam.kickDir(-Math.cos(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5), -Math.sin(ang) * (sw.weaponKind === 'pistol' ? 1.8 : 3.5));
   input.rumble(sw.weaponKind === 'pistol' ? 0.1 : 0.18, sw.weaponKind === 'pistol' ? 0.2 : 0.32, 48);

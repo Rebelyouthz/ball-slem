@@ -1,3 +1,6 @@
+import { drawMuzzle } from './light/MuzzleFlame';
+import { lookNow, placed } from './light/Looks';
+import { LAMP_COLORS } from './light/MineLamps';
 import { SchoolArt } from './world/SchoolArt';
 import { coronation } from './Coronation';
 import { paintQuilt } from './world/EchoArt';
@@ -110,7 +113,7 @@ export class WorldRenderer {
     worldArt.load(ZONE_PICTURES);
     this.tunnel.guest = this.home.person.bind(this.home);
     const gl = typeof WebGL2RenderingContext !== 'undefined';
-    if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas, this.goo.canvas)) this.fallback = display.getContext('2d');
+    if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas, this.goo.canvas, this.rig.map.data)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
     this.fit();
   }
@@ -161,7 +164,8 @@ export class WorldRenderer {
     if (this.resolution > 1) {
       this.ceiling = RESOLUTIONS[RESOLUTIONS.indexOf(this.resolution as 1) - 1] ?? 1;
       this.fit();
-    } else this.postFx.bloom = 0;
+    } else if (this.postFx.look && !this.rig.plain) this.rig.plain = true;
+    else this.postFx.bloom = 0;
   }
 
   // ---------------------------------------------------------------- Frame
@@ -171,6 +175,10 @@ export class WorldRenderer {
     const p = sim.player;
     const playing = sim.mode === 'playing';
     if (playing) this.watchSpeed(frame);
+    const look = this.postFx.enabled ? lookNow() : null;
+    this.postFx.look = look && placed(look, sim);
+    if (look) this.postFx.dusk(ZONES[sim.zoneIdx].accent, sim.home || sim.school || sim.side || sim.cart ? 0 : 0.5);
+    this.rig.step(sim);
     this.postFx.resize(this.resolution);
 
     // The screen refreshes between two steps of the simulation, so everything is drawn part of a
@@ -238,6 +246,12 @@ export class WorldRenderer {
       if (goo && pl.sheet) goo.sheet(pl.sheet, pl.x + dx, pl.y, pl.h, pl.angle);
       if (dx) ctx.translate(-dx, 0);
     }
+    if (look) for (const { pl, lamp } of this.rig.lamps.seen) {
+      const dx = this.behindX(pl);
+      if (dx) ctx.translate(dx, 0);
+      this.rig.lamps.draw(ctx, pl, lamp, t, LAMP_COLORS[sim.zoneIdx] ?? LAMP_COLORS[0]);
+      if (dx) ctx.translate(-dx, 0);
+    }
     this.tunnel.prepare(sim);
     this.tunnel.doors(ctx, sim.rooms.doors, doorHere(sim), t);
     this.rooms.draw(ctx, sim, t);
@@ -277,7 +291,7 @@ export class WorldRenderer {
     if (sim.arena) this.arena.front(ctx, sim);
     comboArt(ctx, sim);
     this.shots.beams(ctx, sim.beams);
-    this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget, sim.bankReady);
+    this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget, sim.bankReady, !!look);
     this.trails(wx, wy, frame);
     if (sim.burst && sim.burst !== this.carved) {
       this.carved = sim.burst;
@@ -294,7 +308,10 @@ export class WorldRenderer {
     // From the front Vex is seen from behind, and that is another picture.
     const turned = cart?.leg.view === 'front';
     if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
-    else if (!turned) this.vex(wx, wy);
+    else if (!turned) {
+      if (look) drawMuzzle(ctx, wx + softSlime.muzzleX, wy + softSlime.muzzleY, p.aimAngle);
+      this.vex(wx, wy);
+    }
     if (!sim.burst && !home && sim.time-sim.tricks.crownAt<1.55)
       coronation(ctx,wx,wy,p.r,sim.time-sim.tricks.crownAt,p.vx);
     if (!sim.burst && !home && !cart && !school && (sim.gear.urn || sim.gear.priest)) drawUrn(ctx,sim,wx,wy);
@@ -343,7 +360,7 @@ export class WorldRenderer {
     this.screenEffects();
     this.tunnel.blink(ctx, sim, rx, ry, this.gel);
 
-    this.rig.update(sim, wx, wy, lag);
+    this.rig.update(sim, wx, wy, lag, look);
     this.postFx.inked = this.goo.inked;
     if (this.postFx.enabled) {
       this.postFx.air = sim.home || sim.school ? HOME_AIR : 1;

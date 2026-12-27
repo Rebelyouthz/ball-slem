@@ -1,3 +1,4 @@
+import { flares } from './Flares';
 import { SHAFT_L, SHAFT_R } from './Constants';
 import { glowSprite } from '../rendering/GlowSprites';
 import type { Platform } from '../world/Entities';
@@ -169,6 +170,8 @@ export class ParticlePool {
     this.rlife[idx] = dur;
     this.rmax[idx] = dur;
     this.rcolor[idx] = color;
+    // Whatever goes off lights up what is around it.
+    flares.add(x, y, color, 60 + maxR * 1.5, Math.min(1.5, 0.35 + maxR / 190), dur * 1.15);
   }
 
   spawnSlash(x: number, y: number, color = '#fde047', len = 140, ang?: number): void {

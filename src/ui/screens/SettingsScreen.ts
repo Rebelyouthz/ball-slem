@@ -34,6 +34,13 @@ const LANGS: readonly { v: Lang; label: string }[] = [
   { v: 'sv', label: 'Svenska' },
 ];
 
+/** In the order of `LOOKS`. */
+const LIGHTS: readonly { v: number; label: string }[] = [
+  { v: 0, label: tr`Som förr` },
+  { v: 1, label: tr`Mjukt` },
+  { v: 2, label: tr`Gruvljus` },
+  { v: 3, label: tr`Kolmörkt` },
+];
 const SHAKE: readonly { v: number; label: string }[] = [
   { v: 1, label: 'Full' },
   { v: 0.4, label: tr`Låg` },
@@ -153,6 +160,7 @@ export class SettingsScreen extends Screen {
             ${heading(art('set_screen'), tr`Bild`, '', 2)}
             ${fullscreen.available ? toggle('fullscreen', tr`Helskärm`, fullscreen.on) : ''}
             ${toggle('flash', tr`Blixtar`, s.flashEnabled, tr`Stäng av om du är känslig för blinkande ljus`)}
+            ${choice('light', tr`Ljus`, LIGHTS, s.light ?? 0, tr`Nya ljuset har lampor som gungar och skuggor som rör sig. Går att byta mitt i ett dyk.`)}
             ${choice('shake', tr`Skärmskakning`, SHAKE, s.shakeScale)}
             ${pictures('front', tr`Framsida`, FRONTS, s.cover ?? '', tr`Tavlan som möter dig när spelet startar.`, `<button type="button" class="btn" data-act="show" data-nav="show">${tr`Visa`}</button>`)}
             ${pictures('icon', tr`Ikon på hemskärmen`, ICONS, homeIcon(), tr`Välj bild, ta bort den gamla ikonen från hemskärmen och lägg till spelet igen.`)}
@@ -268,6 +276,9 @@ export class SettingsScreen extends Screen {
         return;
       case 'icon':
         chooseHomeIcon(arg as HomeIcon);
+        break;
+      case 'light':
+        s.light = Number(arg);
         break;
       case 'shake':
         s.shakeScale = Number(arg);
