@@ -326,6 +326,7 @@ export class AudioEngine {
       if (!core.every(g => this.bank.has(g))) queue.push(...effects.flatMap(n => n === 'dash' || n === 'shotgun' ? [n + '0'] : [n + '0', n + '1']));
       await this.bank.want('guns');
       await this.bank.want('prize');
+      await this.bank.want('death');
     };
     const worker = async () => {
       while (queue.length) await this.fetchClip(queue.shift()!);
