@@ -23,7 +23,8 @@ import { artUrl } from '../assets/artFiles';
 import type { DeedButton } from './DeedButton';
 import { buildingOffer } from './LabEconomy';
 import { num, weaponMk, weaponName } from './html';
-import { bossPortrait, vexPortrait } from './Portraits';
+import { bossPortrait, profilePortrait } from './Portraits';
+import { vexLine } from './VexLines';
 import { FILM, hasFilm, HP } from '../rpg/Vitality';
 import { SHARDS } from '../rpg/Economy';
 
@@ -447,7 +448,7 @@ export class Hud {
     const img = this.ref.commsImg as HTMLImageElement;
     const actor = p.who && PEOPLE[p.who];
     const face = actor?.face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen');
-    img.src = p.avatar === 'VX' || p.who === 'vex' ? vexPortrait() : artUrl(face);
+    img.src = p.avatar === 'VX' || p.who === 'vex' ? profilePortrait(vexLine(voice).pose, false) : artUrl(face);
     this.transmission = voice;
     this.ref.comms.style.setProperty('--radio', actor?.color ?? 'var(--slime)');
     this.ref.comms.style.removeProperty('--elapsed');

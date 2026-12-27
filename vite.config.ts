@@ -7,10 +7,12 @@ const fetchGameEarly: Plugin = {
   name: 'fetch-game-early',
   transformIndexHtml: {
     order: 'post',
-    handler: (_html, ctx) =>
+    handler: (html, ctx) =>
       ctx.path !== '/index.html' ? [] : Object.values(ctx.bundle ?? {})
         .filter((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith('/src/boot.ts'))
         .flatMap((c) => [c.fileName, ...(c.type === 'chunk' ? c.imports : [])])
+        // Shared imports may already have a preload from the entry chunk.
+        .filter((file) => !html.includes(`href="./${file}"`))
         .map((file) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${file}` }, injectTo: 'head' as const })),
   },
 };

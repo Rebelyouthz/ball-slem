@@ -594,3 +594,9 @@ Landing edges catch the colour of the mine. Acid and lava spill over the lip, po
 ## The ore line
 
 One tunnel image sets the vanishing point. In portrait the sleepers and rails now extend below the cart to the bottom of the screen. The cart lamp catches the rails, wheels roll with distance and the track follows each gap to its edge. Timber is cached and the same sampled line supplies the steel and its highlights. Checked nine scenes, including ice, gaps and an airborne cart. Physics and controls are unchanged.
+
+## Acting and conversation scenes
+
+Integrated the masterplan story paintings and moving portraits through fb7becb. Vex has 47 directed lines, including 28 changes of expression cued to English and Swedish word marks. Radio portraits reuse the current outfit. Replays rewind the acting cue, and muted or reduced-motion playback can show the final expression. A full-screen conversation pauses the obscured scene, with the original background retained for ordinary dialogues. The still yields to the live painting after its fade. Removed duplicate preload hints for shared startup modules.
+
+Archive replays follow the original locations as each chapter unfolds. Letters appear at the sender's house when built and at the Rim otherwise. Both share the same scene and face renderer. Bilingual vocabulary for detecting the tone of unrecorded lines lives with the other language resources.

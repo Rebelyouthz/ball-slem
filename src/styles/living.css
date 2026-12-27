@@ -1,11 +1,11 @@
 /* Let the still stand in until the first live frame. Restore it immediately on context loss. */
 .film__frame:has(> .living.is-on) > .film__still,
-.living-room:has(> .living.is-on) > img {
+:is(.talk__stage, .living-room):has(> .living.is-on) > img {
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
   .film__frame:has(> .living.is-on) > .film__still,
-  .living-room:has(> .living.is-on) > img {
+  :is(.talk__stage, .living-room):has(> .living.is-on) > img {
     transition: visibility 0s .3s;
   }
 }

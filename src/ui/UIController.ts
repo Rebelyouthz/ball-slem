@@ -1,3 +1,4 @@
+import { letterStage } from './StoryStage';
 import { memoryLines } from '../rpg/Memories';
 import { TALES } from '../rpg/catalog/Quests';
 import { replayLines, sideRecording } from '../audio/StoryVoices';
@@ -48,6 +49,7 @@ import { warmCoins } from '../rendering/Coin';
 import { fx } from '../core/ParticlePool';
 import { enterSchool, leaveSchool } from '../game/school/School';
 import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
+import { STAGES } from '../rendering/living/story';
 import { enterCart } from '../game/cart/Cart';
 import { dropCart, plugged } from '../game/cart/Plug';
 import { awardGold } from '../game/dive/Rewards';
@@ -300,7 +302,11 @@ export class UIController implements UiHost {
 
   /** The game is completely hidden, so neither simulating nor drawing it does any good. */
   get coversGame(): boolean {
-    return !!this.current?.opaque || this.bossCard.covers;
+    return !!this.current?.opaque || this.bossCard.covers || this.talkCoversWorld;
+  }
+
+  private get talkCoversWorld(): boolean {
+    return this.current === this.talk && this.talk.hasStage;
   }
 
   private open(screen: Screen): void {
@@ -836,6 +842,7 @@ export class UIController implements UiHost {
     sfx.init();
     this.openTalk({
       lines, continuous: lines.length > 1,
+      scene: letterStage(lines[0][0], id => saveStore.getBuildingLevel(id)),
       done: () => {
         this.openLab('story');
         this.nav.enter(this.lab.el, 'play-' + id);
@@ -850,7 +857,7 @@ export class UIController implements UiHost {
     if (!lines.length) return;
     sfx.init();
     this.openTalk({
-      lines, continuous,
+      lines, continuous, replay: true,
       done: () => {
         this.openCodex('memories');
         this.nav.enter(this.codex.el, continuous ? 'listen-chapter' : 'listen-' + index);
@@ -888,6 +895,7 @@ export class UIController implements UiHost {
     if (letter && quest) {
       this.openTalk({
         lines: letterLines(quest, true),
+        scene: letterStage(letter.who, id => saveStore.getBuildingLevel(id)),
         done,
         answers: letter.options.map((option,i)=>({label:option.label, pick:()=>{
           if (!answer(talk.id,i)) return;
@@ -900,6 +908,7 @@ export class UIController implements UiHost {
     // Somebody who played before there was a story chooses: the whole of it, or everything they own.
     if (talk.id === 'intro' && d.runsPlayed > 0 && d.bestDepth > OLD_HAND) {
       this.openTalk({
+        scene: STAGES.intro,
         lines: [...talk.lines, ['kaelen', tr`En sak till. Du bär på mycket från förr. Ska vi börja om från noll, som det är tänkt, eller behåller du allt? Det gamla sparas, så du kan ångra dig i Inställningar.`]],
         answers: [
           { label: tr`Börja om från noll`, pick: () => this.startOver() },
@@ -907,7 +916,7 @@ export class UIController implements UiHost {
         ],
         done,
       });
-    } else this.openTalk({ lines: talk.lines, done });
+    } else this.openTalk({ lines: talk.lines, scene: STAGES[talk.id] ?? (talk.from?.house ? { house: talk.from.house } : undefined), done });
   }
 
   private startOver(): void {
@@ -938,7 +947,7 @@ export class UIController implements UiHost {
     while (!this.isScreenOpen()) {
       const next = this.runScreens.next();
       if (!next) break;
-      if (next.kind === 'talk') this.openTalk({ lines: foundLines(next.id), done: () => this.stepDone(next.id) });
+      if (next.kind === 'talk') this.openTalk({ lines: foundLines(next.id), scene: STAGES[`${next.id}!`], done: () => this.stepDone(next.id) });
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {
@@ -1110,7 +1119,7 @@ export class UIController implements UiHost {
       }
     }
 
-    if (this.surfaceOn && !(this.ceremony.isOpen && !this.diving)) {
+    if (this.surfaceOn && !this.talkCoversWorld && !(this.ceremony.isOpen && !this.diving)) {
       this.scene.update(rawDt);
       this.scene.render();
     }

@@ -1,11 +1,18 @@
 import { recording } from '../../audio/StoryVoices';
 import { sfx } from '../../audio/AudioEngine';
-import { tr } from '../../i18n';
+import { lang, tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { Line, PEOPLE, Speaker } from '../../rpg/catalog/Story';
 import { artUrl } from '../../assets/artFiles';
 import { escapeHtml, icon } from '../Icons';
-import { vexPortrait } from '../Portraits';
+import { LivingPicture } from '../../rendering/living/LivingPicture';
+import { STORY_PICTURES } from '../../rendering/living/story';
+import { saveStore } from '../../rpg/SaveStore';
+import { replayStage, type StoryStage } from '../StoryStage';
+import { LivingRoom } from '../LivingRoom';
+import { toneOf } from '../Mood';
+import { vexLine } from '../VexLines';
+import { TalkingFace } from '../TalkingFace';
 import type { UiHost } from '../Screen';
 import { DialogScreen } from './DialogScreen';
 
@@ -13,6 +20,9 @@ export interface TalkPlan {
   /** Only the Archive and read-only quest replays opt in. A replay has no rewards or active choices. */
   continuous?: boolean;
   lines: readonly Line[];
+  /** The painting behind them: a moment out of the story, or the inside of a house. */
+  scene?: StoryStage;
+  replay?: boolean;
   /** Asked together with the last line. Without them the talk just ends. */
   answers?: readonly { label: string; pick(): void }[];
   done(): void;
@@ -55,11 +65,20 @@ export class TalkScreen extends DialogScreen {
     </button>`;
   }
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
+  private face = new TalkingFace();
+  private acting?: ReturnType<typeof vexLine>;
+  private room = new LivingRoom();
+  /** The painting stays while the lines change. */
+  private stage = document.createElement('div');
+  private scene?: StoryStage;
+  private staged = '';
+  private life = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : LivingPicture.get();
   private said: HTMLElement | null = null;
   private rest: HTMLElement | null = null;
 
   constructor(host: UiHost) {
     super(host, 'talk-dialog');
+    this.stage.className = 'talk__stage';
     // The whole panel is the button: nobody has to aim at a small arrow.
     this.el.addEventListener('click', (e) => {
       if (!(e.target as Element).closest('[data-act]')) this.next();
@@ -71,6 +90,34 @@ export class TalkScreen extends DialogScreen {
     this.auto = !!plan.continuous && !plan.answers;
     this.at = 0;
     this.shown = this.read = 0;
+  }
+
+  /** Keep the last game frame for the crossfade. Plain conversations still show the world. */
+  get hasStage(): boolean {
+    return !!this.scene;
+  }
+
+  private setStage(line: Line): void {
+    const scene = this.plan?.replay ? replayStage(line) : this.plan?.scene;
+    this.scene = scene;
+    this.el.classList.toggle('has-stage', !!scene);
+    if (!scene) {
+      if (this.staged) this.clearStage();
+      return;
+    }
+    // Under the dialog, which has a layer of its own, and over everything else.
+    if (!this.stage.isConnected) document.body.append(this.stage);
+    const key = typeof scene === 'string' ? scene : scene.house;
+    if (key === this.staged) return;
+    this.staged = key;
+    if (typeof scene !== 'string') {
+      this.stage.replaceChildren(this.room.el);
+      this.room.enter(scene.house, saveStore.getBuildingLevel(scene.house));
+      return;
+    }
+    const picture = STORY_PICTURES[scene];
+    this.stage.innerHTML = `<img src="${artUrl(picture.id)}" alt="">`;
+    void this.life?.show(picture, this.stage);
   }
 
   private get text(): string {
@@ -100,7 +147,6 @@ export class TalkScreen extends DialogScreen {
     this.el.style.setProperty('--accent', who.color);
     this.el.dataset.side = line[0] === 'vex' ? 'right' : 'left';
     this.el.innerHTML = `
-      <img class="talk__face" src="${line[0] === 'vex' ? vexPortrait() : artUrl(who.face)}" alt="">
       <div class="talk__box">
         <div class="talk__head"><h1 class="talk__who" id="talk-who">${who.name}${who.role ? `<small>${who.role}</small>` : ''}</h1>
           ${this.plan?.continuous ? this.autoButton() : ''}
@@ -117,6 +163,12 @@ export class TalkScreen extends DialogScreen {
           }
         </footer>
       </div>`;
+    this.el.prepend(this.face.canvas);
+    this.acting = line[0] === 'vex' && this.voice ? vexLine(this.voice.name) : undefined;
+    const lead = voiced && !this.calm.matches ? this.acting?.lead : undefined;
+    this.face.set(line[0], toneOf(line[1]), lead ?? this.acting?.pose);
+    this.face.update(0, false);
+    this.setStage(line);
     this.said = this.el.querySelector('[data-ref="said"]');
     this.rest = this.el.querySelector('[data-ref="rest"]');
     this.words=[];
@@ -142,7 +194,16 @@ export class TalkScreen extends DialogScreen {
     this.rest!.textContent = this.text.slice(n);
   }
 
+  private clearStage(): void {
+    this.scene = undefined;
+    this.staged = '';
+    this.stage.remove();
+    this.life?.hide(this.stage);
+    this.room.leave();
+  }
+
   leave(): void {
+    this.clearStage();
     this.playToken++;
     this.voice=null;
     this.words=[];
@@ -150,8 +211,20 @@ export class TalkScreen extends DialogScreen {
   }
 
   update(dt: number): void {
+    const t = this.voice ? sfx.lineProgress(this.voice.name) : null;
+    // Drive the existing expression springs from the same clock as the subtitles.
+    // Replaying the line rewinds the cue. A missing take holds the final pose.
+    if (this.acting?.lead && this.voice) {
+      const mark = this.voice.marks[this.acting[lang]!];
+      const before = t === null ? this.audioState === 'loading' : t * 1000 < mark;
+      this.face.react(before && !this.calm.matches ? this.acting.lead : this.acting.pose);
+    }
+    this.face.update(dt, t !== null || this.shown < this.text.length);
+    if (this.scene) {
+      if (typeof this.scene === 'string') this.life?.draw(dt);
+      else this.room.step(dt);
+    }
     if(this.voice) {
-      const t=sfx.lineProgress(this.voice.name);
       if (this.auto && !document.hidden && this.audioState !== 'loading') {
         // Use the actual audio clock. A muted or missing take gets a reading interval.
         this.silence = t === null ? this.silence + dt : 0;
