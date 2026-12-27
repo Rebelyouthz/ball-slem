@@ -1,3 +1,4 @@
+import { ceilingSaw, tunnelSaw } from './VisibleSaws';
 import { SchoolArt } from './world/SchoolArt';
 import { coronation } from './Coronation';
 import { paintQuilt } from './world/EchoArt';
@@ -313,7 +314,7 @@ export class WorldRenderer {
     }
     if (side?.scene?.echo && side.scene.pick) paintQuilt(ctx, side.scene, side.gone, side.floor);
     if (side?.slide) this.tunnel.slide.jar(ctx, side.slide, wx, wy);
-    if (side && (!side.slide || side.slide.chase)) this.tunnel.saws(ctx, side, p.x, t);
+    if (side && tunnelSaw(side)) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
     if (school) this.school.front(ctx, school, t, wx, wy);
     if (cart) this.cart.front(ctx, cart, t);
@@ -329,7 +330,7 @@ export class WorldRenderer {
     this.shaft.renderSecrets(ctx, sim.secrets, t);
     this.shaft.renderDecals(ctx, sim.wallDecals, goo ? this.gel.hi : '');
     ctx.restore();
-    if (sim.checkpointPhase !== 'lab_intro' && !side && !home && !school && !cart) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
+    if (ceilingSaw(sim)) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
     fx.renderTexts(ctx);
@@ -341,9 +342,10 @@ export class WorldRenderer {
     this.screenEffects();
     this.tunnel.blink(ctx, sim, rx, ry, this.gel);
 
-    this.rig.update(sim, wx, wy, lag);
-    this.postFx.inked = this.goo.inked;
     if (this.postFx.enabled) {
+      // Only the GPU renderer reads the shadow mask and light list.
+      this.rig.update(sim, wx, wy, lag);
+      this.postFx.inked = this.goo.inked;
       this.postFx.air = sim.home || sim.school ? HOME_AIR : 1;
       this.postFx.present(
         this.rig.lights,

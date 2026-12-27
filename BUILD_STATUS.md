@@ -582,3 +582,7 @@ A delivered parcel gets a physical landing at its destination. The clinic tucks 
 ## Story sound
 
 Four playable letters now have separate sound cues for each reply. A button run builds to an electrical snap. A stamp sheds a bead, a microphone gets eaten and two little landings lead into one huge one. The parcel only sounds on the delivery visit. Props use the game's own recordings, follow the animation clock, pan with the action and play more quietly during dialogue. Tested crossings at 30, 60 and 120 Hz, dropped frames, replay and off-screen delivery.
+
+## Film and lighting budget
+
+Integrated the masterplan branch through 2bcfb8d, including the school, ore line, opening film and living rooms. The title scene now sleeps behind the film and resumes on exit. In a 24-frame browser sample, hidden title draws went from 24 to zero. With post-processing disabled the light rig also skipped all 24 unused updates. One visibility rule now controls both saw art and saw warning lights.
