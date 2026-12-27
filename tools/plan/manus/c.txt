@@ -1,0 +1,159 @@
+# K18|Sista natten|The Last Night
+~ Randen. Lyktor, ett långbord, en tom stol. Spelaren trummar polskan på en tunna.
+R:think|Du slår i otakt.|You're off the beat.
+V:calm|Hjärtat slår så.|That's how my heart goes.
+L:think|Tre, och sen två. Konstigt. Den passar i låten.|Three, then two. Strange. It fits the tune.
+S:laugh|Skål för alla som är hela. Och för er andra, jag har öppet i morgon.|A toast to everyone in one piece. And for the rest of you, I'm open tomorrow.
+P:scared|Får jag säga något? Jag säger det ändå. Jag är jätterädd.|May I say something? I'll say it anyway. I'm terrified.
+R:warm|Det är alla. Ät.|Everyone is. Eat.
+~ Skolans trappa. Kaelen sitter ensam med en lampa som inte är tänd.
+V:talk|Du sitter på fel ställe. Festen är där borta.|You're sitting in the wrong place. The party's over there.
+K:sad|Jag hade en dotter, Vex. Elva.|I had a daughter, Vex. Elva.
+V:crosseyed|Elva vad?|Elva what?
+K:hurt|Elva. Hon hette så. Hon var åtta.|Just Elva. It's the old word for eleven. She was eight.
+K:weary|Vi var tio som gick ner och tio som kom upp. Jag räknade två gånger. Det stämde.|Ten of us went down and ten came up. I counted twice. The sum was right.
+K:cry|Sen kom jag hem till en tom säng.|Then I came home to an empty bed.
+K:hurt|Hon hade smugit efter med en egen lampa. Jag räknade aldrig till elva.|She had sneaked after us with a lamp of her own. I never counted to eleven.
+V:sad|Letade du?|Did you look?
+K:sad|I nio år. Jag byggde en drönare som skulle hitta henne. Sen lärde jag dig att dyka.|For nine years. I built a drone to find her. Then I taught you to dive.
+~ Nova står i dörren.
+N:sad|Det är därför du blir tyst när jag pratar.|That's why you go quiet when I talk.
+K:warm|Du låter som hon.|You sound like her.
+N:hurt|Ska jag prata mindre?|Should I talk less?
+K:warm|Nej. Aldrig.|No. Never.
+~ Morgon. Här ligger de fyra replikerna som redan finns: ”Han har slutat räkna ner. Han väntar på dig.”
+E:sad|Du, tvåan. Jag har varit där nere en gång. Man vinner inte genom att vara modig.|Hey, Two. I've been down there once. You don't win by being brave.
+V:nervous|Hur vinner man då?|So how do you win?
+E:laugh|Ingen aning. Jag dog ju.|No idea. I died, remember.
+
+# K19|Maskinens hjärta|Heart of the Machine
+~ 3 000 meter. Overseer-9 läser innantill.
+O:smug|Objekt Vex-02. Antal dödsfall: {dödar}. Rekommendation: ge upp.|Object Vex-02. Number of deaths: {deaths}. Recommendation: give up.
+V:hero|Du räknar bara halva vägen. Jag kom tillbaka lika många gånger.|You only count half of it. I came back just as many times.
+O:astonished|Uppgiften saknas i systemet.|That information is missing from the system.
+~ Andra fasen. Hela byn talar i radion på en gång.
+S:shout|Kom ihåg stygnen! Dra inte i stygnen!|Mind the stitches! Don't pull the stitches!
+P:cry|Han laddar till höger! Din höger! Nej, hans!|He's charging on the right! Your right! No, his!
+~ Tredje fasen och slutet ligger kvar som i dag: ”Du kan släppa nu.” Eftertexter. Sen knackningen.
+H|Ert ärende är avslutat. En kopia har sparats.|Your case is closed. A copy has been kept.
+P:think|Vex? Hör du också det där?|Vex? Do you hear that too?
+
+# K20|Under kartan|Under the Map
+~ 3 350 meter. Inga lyktor. Vex lyser själv.
+E:scared|Jag har aldrig varit så här långt ner. Från och med nu hittar jag på.|I've never been this deep. From here on I'm making it up.
+~ Två armar hänger i varsin rot. Den ena är Ettans. Den andra är lila.
+E:talk|Vänster arm. Och så någon annans. Ta båda, här finns inget golv.|Left arm. And somebody else's. Take both, there's no floor here.
+E:warm|Bred ut dig. Tänk på ett lakan som vill hem.|Spread out. Think of a bedsheet that wants to go home.
+V:crosseyed|Vems är den lila armen?|Whose is the purple arm?
+N:smug|Min. Jag la den där åt dig. Eller, Gripen gjorde det.|Mine. I left it there for you. Well, Gripper did.
+~ Gripen och fröet ligger kvar som i dag.
+
+# K21|Någon nynnar|Someone Is Humming
+~ 3 850 meter. En brunn av toner. Ett hjärta ligger på en sten och slår.
+E:astonished|Det där är inte mitt.|That one isn't mine.
+E:think|Jag tror att det är ditt. Tre och två. Hoppa när det slår.|I think it's yours. Three and two. Jump when it beats.
+V:sad|Lär du inte ut den här?|Aren't you teaching this one?
+E:warm|Den här kunde du redan.|You already knew this one.
+~ Sången med Mor ligger kvar som i dag.
+
+# K22|Underskrifterna|The Signatures
+~ Radiomasten, natt. Gripen sitter på laddning. En gul lampa tänds.
+N:wide|Gripen är vaken! Den är sur!|Gripper's awake! It's grumpy!
+G|BATTERI: FULLT. HUMÖR: LÅGT. VAR ÄR DROPPEN?|BATTERY: FULL. MOOD: LOW. WHERE IS THE DROP?
+P:hurt|Får jag spela upp en sak för dig? Det är signalen från djupet. Jag har bara … jag har alltid kallat det för brus.|Can I play you something? It's the signal from the deep. I've just … I've always called it static.
+~ Tre slag, paus, två slag.
+G|HISSKOD. TRE SLAG: MÄNNISKA. TVÅ SLAG: HISSA UPP.|HOIST CODE. THREE KNOCKS: A PERSON. TWO KNOCKS: HAUL UP.
+~ Ingen säger något. Länge.
+L:astonished|Det är inte berget som knackar.|That isn't the mountain knocking.
+V:sad|Det var elva lampor, Kaelen. Inte tio.|There were eleven lamps, Kaelen. Not ten.
+P:cry|Varje natt i nio år. Jag hörde det varje natt.|Every night for nine years. I heard it every night.
+L:hurt|Vi hällde syra på det.|We poured acid on it.
+R:sad|Jag byggde sågar mot det.|I built saws against it.
+S:hurt|Jag visste att vi inte har några rör. Jag frågade aldrig en gång till.|I knew we had no pipes. I never asked again.
+~ Ordern ligger på bordet. Kaelen tar pennan och stryker sitt namn. En efter en gör de andra likadant.
+K:hurt|Jag gav Gripen en enda order. Hämta det som gruvan har tappat.|I gave Gripper one single order. Fetch what the mine has lost.
+G|GRUVAN TAPPADE EN DROPPE. BYN TAPPADE ETT BARN. ORDERN VAR OTYDLIG.|THE MINE LOST A DROP. THE VILLAGE LOST A CHILD. THE ORDER WAS UNCLEAR.
+K:cry|Hon är åtta år. Hon har ingen mössa.|She's eight. She hasn't got her hat.
+V:hero|Jag hämtar henne.|I'll go and get her.
+K:sad|Lova inget.|Don't promise anything.
+V:hero|Jag har dött {dödar} gånger. Jag har aldrig låtit bli att komma hem.|I've died {deaths} times. I've never once failed to come home.
+~ Alla sju husen lämnar en sak. Jackan lämnar kroken.
+K:hurt|Den är för liten nu. Hon har säkert vuxit.|It'll be too small by now. She must have grown.
+
+# K23|Den elfte droppen|The Eleventh Drop
+~ Hjärtat. De tre första replikerna med Mor ligger kvar, till och med ”Jag är berget. Och ja.”
+M:calm|Jag har något som inte är mitt.|I have something that isn't mine.
+~ En lampa tänds. En flicka sover i Mors hand.
+M:talk|Hon stod här med en lampa när du försvann. Det stod elva på henne. Jag behövde en elva.|She stood here with a lamp when you disappeared. It said eleven on her. I needed an eleven.
+V:sad|Det är hennes namn.|That's her name.
+M:astonished|… Åh.|… Oh.
+M:hurt|Hon knackade tills hon somnade. Sen har jag knackat åt henne. Någon borde ju ha kommit.|She knocked until she fell asleep. I've been knocking for her since. Surely someone should have come.
+V:heartbroken|De klagade på ljudet.|They complained about the noise.
+M:sad|Ja. Det brände.|Yes. It burned.
+V:nervous|Om jag lyfter ut henne, vem håller då?|If I lift her out, who will hold on?
+M:warm|Titta bakom dig.|Look behind you.
+~ Där står alla. Sågade, platta, kokta, frusna. Alla med samma min som när de dog.
+M:laugh|Varje gång du sprack rann du ner till mig. Jag har sparat alla. De bråkar om platsen.|Every time you burst you ran down to me. I kept every one. They're fighting over the spot.
+V:stalks|Hur många är det?|How many are there?
+M:smug|{dödar}. Jag behövde bara en.|{deaths}. I only needed one.
+E:smug|Jag var först. Bara så att alla vet det.|I was first. Just so everybody knows.
+V:sad|Du sa att du aldrig kom tillbaka.|You said you never came back.
+E:warm|Jag är väl här nu.|I'm here now, aren't I.
+~ De tar varandra i hand. Berget andas ut. Nu kommer Mors sista gamla replik: ”Elva droppar. Nu kan jag sova utan att tappa taget.”
+M:wide|Ta den här vägen upp. Ni har fyra minuter innan jag har fått ordning på fingrarna.|Take this way up. You have four minutes before I've sorted out my fingers.
+
+# K24|Uppåt|Upward
+~ Elva sover inuti Vex. Hennes lampa lyser genom honom. Allt rasar uppåt.
+A:weary|Är vi framme?|Are we there yet?
+V:exhausted|Snart.|Soon.
+A:smug|Det sa pappa också.|That's what Dad said.
+~ Varje gång Vex dör tar närmaste kropp över lampan.
+D|Jag är platt. Kliv på mig.|I'm flat already. Step on me.
+D|Jag tar sågen. Du tar resten.|I'll take the saw. You take the rest.
+D|Syra? Jag är mest syra. Hoppa på.|Acid? I'm mostly acid. Hop on.
+D|Jag dog av en spik. En enda. Prata inte om det.|I died of a spike. One spike. Don't mention it.
+D|Jag glömde rulla. Rulla nu.|I forgot to roll. Roll now.
+D|Du kommer att klara det. Jag vet, för jag gjorde det inte.|You'll make it. I know, because I didn't.
+~ Kristallerna slocknar. En brant som ingen kan komma uppför.
+E:sly|Kliv åt sidan, tvåan. Så här gör en hjälte.|Step aside, Two. This is how a hero does it.
+~ Full kraft i tjugo sekunder. Han kastar Vex över kanten och hinner inte själv.
+E:warm|Två gånger, då. Säg inget till någon.|Twice, then. Don't tell anyone.
+~ Rasbranten. Kromet är slocknat, repet är slut. Bara rulla och hoppa.
+A:sly|Du kan inte så mycket, va?|You can't do very much, can you?
+V:smug|Jag kan två saker.|I can do two things.
+A:scared|Räcker det?|Is that enough?
+V:hero|Det gjorde det förra gången.|It was last time.
+~ Sista kanten. Samma hopp som det första. Där uppe räknar någon lampor.
+K:hurt|… sju … åtta … nio … tio …|… seven … eight … nine … ten …
+A:warm|Elva.|Elva.
+~ Svart.
+
+# EP|Frukost|Breakfast
+~ Morgon på Randen. Pannkakor. En ny burk: LINGON 2.
+S:astonished|Hon är hel. Helt hel. Jag vet inte vad jag ska göra av mig.|She's in one piece. Completely in one piece. I don't know what to do with myself.
+A:think|Är du jag?|Are you me?
+N:warm|Nej. Jag är Nova. Men du kan få låna.|No. I'm Nova. But you can borrow me.
+~ Jackan passar fortfarande.
+K:warm|Den passar.|It fits.
+A:laugh|Det är klart. Jag har ju bara sovit.|Of course it does. I've only been asleep.
+R:think|Pannkakan sitter i taket.|The pancake is on the ceiling.
+V:sly|Det är en volt. Den har inte landat än.|It's a flip. It hasn't landed yet.
+~ Ett rör i väggen. Sista brevet.
+H|Er anställning har upphört. Orsak: ni lever.|Your employment has ended. Reason: you are alive.
+V:bawl|Jag har fått sparken.|I got fired.
+K:laugh|Grattis.|Congratulations.
+~ Gympasalen. Tom. På tavlan står det med krita:
+T|Klassen är din nu. Rör inte min visselpipa.|The class is yours now. Don't touch my whistle.
+~ De fem gamla slutreplikerna ligger sist.
+
+# BO|Bottenlös|Bottomless
+~ Elva ligger med örat mot golvet.
+A:think|Tre, och sen två.|Three, then two.
+V:suspicious|Jag trodde att det var du.|I thought that was you.
+A:sad|Det är fler.|There are more.
+M:warm|Jag håller i tjugotvå till. De är tunga, men de är snälla.|I'm holding on to twenty-two more. They're heavy, but they're kind.
+H|Originalet är makulerat. Kopian gäller. Välkommen tillbaka till jobbet.|The original has been shredded. The copy is valid. Welcome back to work.
+A:wide|Får jag följa med?|Can I come?
+K:angry|Nej.|No.
+A:sly|Får jag hålla lampan då?|Then can I hold the lamp?
+K:weary|… Från kanten.|… From the edge.

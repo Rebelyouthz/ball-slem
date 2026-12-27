@@ -1,2282 +1,380 @@
-[
-{
-"id": "P1-01",
-"who": "kaelen",
-"sv": "Vi var tio som gick ner. Jag räknade lamporna själv.",
-"en": "Ten of us went down. I counted the lamps myself."
-},
-{
-"id": "P1-02",
-"who": "kaelen",
-"sv": "Längst ner låg något som nynnade. Jag tog med mig en droppe hem. Vem gör inte det?",
-"en": "At the very bottom something was humming. I took a drop of it home. Who wouldn't?"
-},
-{
-"id": "P1-03",
-"who": "kaelen",
-"sv": "Tio lampor kom upp. Så det stämde.",
-"en": "Ten lamps came up. So the sum was right."
-},
-{
-"id": "P1-04",
-"who": "text",
-"sv": "NIO ÅR SENARE",
-"en": "NINE YEARS LATER"
-},
-{
-"id": "P1-05",
-"who": "smith",
-"sv": "Nio år utan fest. Kan någon ens dansa?",
-"en": "Nine years without a party. Does anyone remember how to dance?"
-},
-{
-"id": "P1-06",
-"who": "ripper",
-"sv": "Jag har lagat alla knän i byn. Använd dem.",
-"en": "I've fixed every knee in this village. Use them."
-},
-{
-"id": "P1-07",
-"who": "one",
-"sv": "En sista ton. Vad kan hända?",
-"en": "One last note. What could possibly happen?"
-},
-{
-"id": "P1-08",
-"who": "overseer",
-"sv": "Ljudnivå överskriden. Källa: Randen. Åtgärd: ta bort Randen.",
-"en": "Noise limit exceeded. Source: the Rim. Action: remove the Rim."
-},
-{
-"id": "P1-09",
-"who": "one",
-"sv": "Jag har det här.",
-"en": "I've got this."
-},
-{
-"id": "P1-10",
-"who": "one",
-"sv": "Aj. Aj. Min arm. Aj.",
-"en": "Ow. Ow. My arm. Ow."
-},
-{
-"id": "P1-11",
-"who": "kaelen",
-"sv": "Vex!",
-"en": "Vex!"
-},
-{
-"id": "P1-12",
-"who": "text",
-"sv": "NIO DAGAR SENARE",
-"en": "NINE DAYS LATER"
-},
-{
-"id": "P2-01",
-"who": "kaelen",
-"sv": "Hallå? Är det någon där? Säg något om du är en burk.",
-"en": "Hello? Anybody there? Say something if you're a jar."
-},
-{
-"id": "P2-02",
-"who": "vex",
-"sv": "… Blubb.",
-"en": "… Blub."
-},
-{
-"id": "P2-03",
-"who": "kaelen",
-"sv": "Nio dagar har jag letat! Rör på dig, så hör jag var du är.",
-"en": "Nine days I've been looking! Move, so I can hear where you are."
-},
-{
-"id": "P2-04",
-"who": "kaelen",
-"sv": "Var det burken som sprack, eller du?",
-"en": "Was that the jar breaking, or you?"
-},
-{
-"id": "P2-05",
-"who": "vex",
-"sv": "Ja.",
-"en": "Yes."
-},
-{
-"id": "P2-06",
-"who": "kaelen",
-"sv": "Du har inga armar, inga ben och inget minne. Vi börjar med att rulla.",
-"en": "You have no arms, no legs and no memory. Let's start with rolling."
-},
-{
-"id": "P2-07",
-"who": "vex",
-"sv": "Rullar jag?",
-"en": "Am I rolling?"
-},
-{
-"id": "P2-08",
-"who": "kaelen",
-"sv": "Du rullar. Jag är så stolt att jag inte säger det högt.",
-"en": "You're rolling. I'm so proud I won't say it out loud."
-},
-{
-"id": "P2-09",
-"who": "vex",
-"sv": "Här ligger en fot.",
-"en": "There's a foot here."
-},
-{
-"id": "P2-10",
-"who": "kaelen",
-"sv": "Det är din. Från förra gången.",
-"en": "It's yours. From last time."
-},
-{
-"id": "P2-11",
-"who": "vex",
-"sv": "Förra gången?",
-"en": "Last time?"
-},
-{
-"id": "P2-12",
-"who": "kaelen",
-"sv": "Rör vid den. Den minns mer än du.",
-"en": "Touch it. It remembers more than you do."
-},
-{
-"id": "P2-13",
-"who": "one",
-"sv": "Nämen. Tvåan. Du är kortare än jag trodde.",
-"en": "Well, well. Number Two. You're shorter than I expected."
-},
-{
-"id": "P2-14",
-"who": "vex",
-"sv": "Vem är du?",
-"en": "Who are you?"
-},
-{
-"id": "P2-15",
-"who": "one",
-"sv": "Jag är du, fast lyckad.",
-"en": "I'm you, but a success."
-},
-{
-"id": "P2-16",
-"who": "one",
-"sv": "Jag räddade hela byn. Halva. Nästan halva byn.",
-"en": "I saved the whole village. Half. Almost half the village."
-},
-{
-"id": "P2-17",
-"who": "one",
-"sv": "Så. Hoppa. Det är som att ramla, fast åt andra hållet.",
-"en": "Now. Jump. It's like falling, only the other way."
-},
-{
-"id": "P2-18",
-"who": "one",
-"sv": "En gång till, i vanlig fart. Livet går inte i slowmotion. Bara döden.",
-"en": "Once more, at normal speed. Life doesn't come in slow motion. Only death does."
-},
-{
-"id": "P2-19",
-"who": "one",
-"sv": "Nu på riktigt. Där borta kan man göra illa sig. Det är det som är roligt.",
-"en": "Now for real. Out there you can get hurt. That's the fun part."
-},
-{
-"id": "P2-20",
-"who": "kaelen",
-"sv": "Du hoppade! Och ingen dog!",
-"en": "You jumped! And nobody died!"
-},
-{
-"id": "P2-21",
-"who": "vex",
-"sv": "Brukar någon dö?",
-"en": "Does somebody usually die?"
-},
-{
-"id": "P2-22",
-"who": "kaelen",
-"sv": "Fortsätt åt höger.",
-"en": "Keep going right."
-},
-{
-"id": "P2-23",
-"who": "hr",
-"sv": "VÄLKOMMEN! Du har fallit ner på en arbetsplats. Enligt paragraf 4 är du därmed anställd. Provanställningen varar tills du dör. Hälsningar, Personalavdelningen.",
-"en": "WELCOME! You have fallen into a workplace. Under section 4 you are now employed. Your trial period lasts until you die. Regards, Human Resources."
-},
-{
-"id": "P2-24",
-"who": "vex",
-"sv": "Jag har fått jobb.",
-"en": "I got a job."
-},
-{
-"id": "P2-25",
-"who": "kaelen",
-"sv": "Grattis. Läs inte det finstilta.",
-"en": "Congratulations. Don't read the small print."
-},
-{
-"id": "P2-26",
-"who": "one",
-"sv": "Där är min hand! Den håller fortfarande i pistolen. Så bra är jag.",
-"en": "There's my hand! Still holding the gun. That's how good I am."
-},
-{
-"id": "P2-27",
-"who": "one",
-"sv": "Sikta dit du vill. Skjut neråt, så lyfter rekylen dig. Fysiken är på din sida, för en gångs skull.",
-"en": "Aim where you like. Shoot down and the recoil lifts you. Physics is on your side, for once."
-},
-{
-"id": "P2-28",
-"who": "vex",
-"sv": "Där är … en panna.",
-"en": "There's … a forehead."
-},
-{
-"id": "P2-29",
-"who": "one",
-"sv": "Min bästa sida! Fiender är mjuka upptill. Tänk på dem som studsmattor som hatar dig.",
-"en": "My best side! Enemies are soft on top. Think of them as trampolines that hate you."
-},
-{
-"id": "P2-30",
-"who": "vex",
-"sv": "Någons lunch.",
-"en": "Somebody's lunch."
-},
-{
-"id": "P2-31",
-"who": "kaelen",
-"sv": "Någon som inte behöver den längre. Ta den.",
-"en": "Somebody who no longer needs it. Take it."
-},
-{
-"id": "P2-32",
-"who": "kaelen",
-"sv": "Vex? Vad är det som låter?",
-"en": "Vex? What's that noise?"
-},
-{
-"id": "P2-33",
-"who": "vex",
-"sv": "Allt.",
-"en": "Everything."
-},
-{
-"id": "P2-34",
-"who": "kaelen",
-"sv": "Hissen! Hoppa in! Den stannar inte, den har aldrig stannat!",
-"en": "The lift! Jump in! It won't stop, it never has!"
-},
-{
-"id": "P2-35",
-"who": "vex",
-"sv": "Vad är det som knackar?",
-"en": "What's that knocking?"
-},
-{
-"id": "P2-36",
-"who": "kaelen",
-"sv": "Rören.",
-"en": "The pipes."
-},
-{
-"id": "P3-01",
-"who": "kaelen",
-"sv": "Vänta! Kanten är hög och marken är hård. Någon har lämnat sina knän där nere.",
-"en": "Wait! It's a long way down and the ground is hard. Somebody left their knees down there."
-},
-{
-"id": "P3-02",
-"who": "one",
-"sv": "Landning. Den enda övningen jag aldrig klarade. Jag lär ut den ändå.",
-"en": "Landing. The one exercise I never passed. I teach it anyway."
-},
-{
-"id": "P3-03",
-"who": "one",
-"sv": "Spaken upp i luften. Ner precis när du tar i mark. Som att sätta sig i en soffa från fjärde våningen.",
-"en": "Stick up in the air. Down just as you touch the ground. Like sitting down on a sofa from the fourth floor."
-},
-{
-"id": "P3-04",
-"who": "kaelen",
-"sv": "Genlabbet ligger i bitar. Det gör vi med. Vi börjar med labbet.",
-"en": "The gene lab is in pieces. So are we. Let's start with the lab."
-},
-{
-"id": "P3-05",
-"who": "kaelen",
-"sv": "De tre små är spill från dig. Jag gav dem hjälmar, så nu tror de att de är byggare.",
-"en": "The three little ones are spillage from you. I gave them helmets, so now they think they're builders."
-},
-{
-"id": "P3-06",
-"who": "crew",
-"sv": "Klick bär. Kladd bär. Klet är väggen.",
-"en": "Blob lifts. Smudge lifts. Goo is the wall."
-},
-{
-"id": "P3-07",
-"who": "crew",
-"sv": "Klet vill inte vara väggen.",
-"en": "Goo doesn't want to be the wall."
-},
-{
-"id": "P3-08",
-"who": "crew",
-"sv": "Klet var väggen.",
-"en": "Goo was the wall."
-},
-{
-"id": "P3-09",
-"who": "vex",
-"sv": "Vad är det där för hus?",
-"en": "What's that house?"
-},
-{
-"id": "P3-10",
-"who": "kaelen",
-"sv": "Skolan. Stängd i nio år. Vi … fick slut på elever.",
-"en": "The school. Closed for nine years. We … ran out of pupils."
-},
-{
-"id": "P3-11",
-"who": "ripper",
-"sv": "Gå in, du. Någon borde. Och hänger det en jacka där så låt den hänga.",
-"en": "Go on in. Somebody should. And if there's a jacket on the hook, leave it."
-},
-{
-"id": "P3-12",
-"who": "one",
-"sv": "Välkommen till Gympasalen! Allt jag kan finns här. Det tar en stund. Jag kan mycket.",
-"en": "Welcome to the gym! Everything I know is in here. It'll take a while. I know a lot."
-},
-{
-"id": "K1-01",
-"who": "vex",
-"sv": "Vad är det där?",
-"en": "Whose leg is that?"
-},
-{
-"id": "K1-02",
-"who": "kaelen",
-"sv": "Ja. Din vad.",
-"en": "Yours. The running-away part."
-},
-{
-"id": "K1-03",
-"who": "one",
-"sv": "Dash! Så lämnar man en fest.",
-"en": "Dash! That's how you leave a party."
-},
-{
-"id": "K1-04",
-"who": "one",
-"sv": "Du är ett streck. Ingen kan slå ett streck. Och sen är du dig själv igen, tyvärr.",
-"en": "You're a streak. Nobody can hit a streak. Then you're yourself again, sadly."
-},
-{
-"id": "K1-05",
-"who": "kaelen",
-"sv": "Du dog. Grattis, det är så det börjar.",
-"en": "You died. Congratulations, that's how it starts."
-},
-{
-"id": "K1-06",
-"who": "vex",
-"sv": "Kan man dö mer än en gång?",
-"en": "Can you die more than once?"
-},
-{
-"id": "K1-07",
-"who": "kaelen",
-"sv": "Du kan. Det är din bästa egenskap.",
-"en": "You can. It's your finest quality."
-},
-{
-"id": "K1-08",
-"who": "hr",
-"sv": "Arbetsskadeanmälan nr 1. Skada: total. Kan den anställde återgå i arbete? Ja, omgående.",
-"en": "Injury report no. 1. Injury: total. Can the employee return to work? Yes, immediately."
-},
-{
-"id": "K1-09",
-"who": "one",
-"sv": "Själv dog jag bara en gång.",
-"en": "Personally, I only died once."
-},
-{
-"id": "K1-10",
-"who": "vex",
-"sv": "För att du aldrig kom tillbaka?",
-"en": "Because you never came back?"
-},
-{
-"id": "K1-11",
-"who": "one",
-"sv": "… Nästa övning.",
-"en": "… Next exercise."
-},
-{
-"id": "K1-12",
-"who": "vex",
-"sv": "Den tog mitt mynt.",
-"en": "It took my coin."
-},
-{
-"id": "K1-13",
-"who": "kaelen",
-"sv": "Vad för något? Jag ser ingenting. Vilken drönare?",
-"en": "What did? I can't see anything. What drone?"
-},
-{
-"id": "K1-14",
-"who": "vex",
-"sv": "Jag sa inte att det var en drönare.",
-"en": "I never said it was a drone."
-},
-{
-"id": "K2-01",
-"who": "one",
-"sv": "Min högerarm! Den var alltid den långa.",
-"en": "My right arm! It was always the long one."
-},
-{
-"id": "K2-02",
-"who": "one",
-"sv": "Kasta. Häng. Släpp när linan blir gul.",
-"en": "Throw. Hang. Let go when the rope turns yellow."
-},
-{
-"id": "K2-03",
-"who": "one",
-"sv": "Släpp i tid. Det är det svåra i allt, egentligen.",
-"en": "Let go in time. That's the hard part of everything, really."
-},
-{
-"id": "K2-04",
-"who": "vex",
-"sv": "Sa du något klokt?",
-"en": "Did you just say something wise?"
-},
-{
-"id": "K2-05",
-"who": "one",
-"sv": "Säg det inte till någon.",
-"en": "Don't tell anyone."
-},
-{
-"id": "K3-01",
-"who": "ripper",
-"sv": "Lägg dig. Vill du vara vaken eller modig?",
-"en": "Lie down. Awake or brave?"
-},
-{
-"id": "K3-02",
-"who": "vex",
-"sv": "Vad är skillnaden?",
-"en": "What's the difference?"
-},
-{
-"id": "K3-03",
-"who": "ripper",
-"sv": "Ljudet.",
-"en": "The noise."
-},
-{
-"id": "K3-04",
-"who": "ripper",
-"sv": "Håll handen stadigt. Det är din hand, och det är din mage.",
-"en": "Keep a steady hand. It's your hand, and it's your belly."
-},
-{
-"id": "K3-05",
-"who": "ripper",
-"sv": "Rör inte kanten. Det var kanten. Rör inte den heller.",
-"en": "Don't touch the edge. That was the edge. Don't touch that one either."
-},
-{
-"id": "K3-06",
-"who": "ripper",
-"sv": "Ögat! Fånga ögat! Det är alltid ögat.",
-"en": "The eye! Catch the eye! It's always the eye."
-},
-{
-"id": "K3-07",
-"who": "vex",
-"sv": "Det kittlas.",
-"en": "It tickles."
-},
-{
-"id": "K3-08",
-"who": "ripper",
-"sv": "Det är strömmen. Du vänjer dig, eller så gör du inte det.",
-"en": "That's the current. You'll get used to it, or you won't."
-},
-{
-"id": "K3-09",
-"who": "ripper",
-"sv": "Får jag säga en sak? Jag hörde knackningar genom väggen den natten. Tre, och sen två. Kaelen säger att det är rören.",
-"en": "Can I tell you something? I heard knocking through the wall that night. Three, then two. Kaelen says it's the pipes."
-},
-{
-"id": "K3-10",
-"who": "vex",
-"sv": "Har vi rör?",
-"en": "Do we have pipes?"
-},
-{
-"id": "K3-11",
-"who": "ripper",
-"sv": "Nej.",
-"en": "No."
-},
-{
-"id": "K3-12",
-"who": "one",
-"sv": "Mitt inneröra! Utan det vet man inte vad som är upp. Perfekt för en volt.",
-"en": "My inner ear! Without it you can't tell which way is up. Perfect for a flip."
-},
-{
-"id": "K3-13",
-"who": "one",
-"sv": "Snurra. Titta efter marken. När du ser den är det för sent, så titta tidigare.",
-"en": "Spin. Look for the ground. When you see it, it's too late, so look sooner."
-},
-{
-"id": "K4-01",
-"who": "one",
-"sv": "Min rumpa. Vi tar en tyst minut.",
-"en": "My backside. Let's have a moment of silence."
-},
-{
-"id": "K4-02",
-"who": "one",
-"sv": "Så. Upp, vänd, sätt dig. Hårt. Allt under dig går sönder. Så känns det att ha rätt.",
-"en": "There. Up, turn, sit. Hard. Everything beneath you breaks. That's what being right feels like."
-},
-{
-"id": "K4-03",
-"who": "smith",
-"sv": "Lägg pistolen på städet. Nej, bredvid din hand. Bredvid.",
-"en": "Put the gun on the anvil. No, next to your hand. Next to it."
-},
-{
-"id": "K4-04",
-"who": "smith",
-"sv": "Varje del du byter ska kännas. Känns den inte är den bara tung.",
-"en": "Every part you change should be felt. If you can't feel it, it's just heavy."
-},
-{
-"id": "K4-05",
-"who": "vex",
-"sv": "Kan man byta delar på mig också?",
-"en": "Can you change parts on me too?"
-},
-{
-"id": "K4-06",
-"who": "smith",
-"sv": "Det är Skarvs avdelning. Jag jobbar bara med saker som är hårda på riktigt.",
-"en": "That's Splice's department. I only work with things that are actually hard."
-},
-{
-"id": "K5-01",
-"who": "overseer",
-"sv": "Objekt Vex-01 är avskrivet. Objekt Vex-02 saknar tillstånd.",
-"en": "Object Vex-01 has been written off. Object Vex-02 has no permit."
-},
-{
-"id": "K5-02",
-"who": "vex",
-"sv": "Tillstånd till vad?",
-"en": "A permit for what?"
-},
-{
-"id": "K5-03",
-"who": "overseer",
-"sv": "Att finnas.",
-"en": "Existing."
-},
-{
-"id": "K5-04",
-"who": "smith",
-"sv": "Borrväktaren! Jag smorde den i tolv år. Slå mot vänster knä, det knäar när det regnar.",
-"en": "The Drill Warden! I oiled it for twelve years. Go for the left knee, it buckles when it rains."
-},
-{
-"id": "K5-05",
-"who": "vex",
-"sv": "Regnar det?",
-"en": "Is it raining?"
-},
-{
-"id": "K5-06",
-"who": "smith",
-"sv": "Det droppar från dig.",
-"en": "You're dripping."
-},
-{
-"id": "K5-07",
-"who": "boss",
-"sv": "JAG FÅR INTE BORRA. INGEN FÅR BORRA. NIO ÅR.",
-"en": "I MAY NOT DRILL. NOBODY MAY DRILL. NINE YEARS."
-},
-{
-"id": "K5-08",
-"who": "boss",
-"sv": "FÅR JAG BORRA NU?",
-"en": "MAY I DRILL NOW?"
-},
-{
-"id": "K5-09",
-"who": "vex",
-"sv": "Ja.",
-"en": "Yes."
-},
-{
-"id": "K5-10",
-"who": "boss",
-"sv": "TACK.",
-"en": "THANK YOU."
-},
-{
-"id": "K5-11",
-"who": "smith",
-"sv": "Den fastnade, va?",
-"en": "It got stuck, didn't it?"
-},
-{
-"id": "K5-12",
-"who": "vex",
-"sv": "Den ser glad ut.",
-"en": "It looks happy."
-},
-{
-"id": "K6-01",
-"who": "smith",
-"sv": "Schaktet är korkat. Som resten av gruvan. Men Malmbanan går runt.",
-"en": "The shaft is plugged. This mine was always a bit thick. But the Ore Line goes round."
-},
-{
-"id": "K6-02",
-"who": "smith",
-"sv": "Den byggdes för malm. Malm skriker inte, så ingen vet hur den känns.",
-"en": "It was built for ore. Ore doesn't scream, so nobody knows what it feels like."
-},
-{
-"id": "K6-03",
-"who": "text",
-"sv": "VAGNEN FÅR EJ ANVÄNDAS. SENASTE PASSAGERARE: SE VÄGGEN. OCH TAKET.",
-"en": "DO NOT USE THE CART. LATEST PASSENGER: SEE WALL. ALSO CEILING."
-},
-{
-"id": "K6-04",
-"who": "one",
-"sv": "Mina hälar. De tog i väggen och ville inte släppa. Spark, spark, spark, så är du uppe.",
-"en": "My heels. They hit the wall and wouldn't let go. Kick, kick, kick, and you're up."
-},
-{
-"id": "K6-05",
-"who": "kaelen",
-"sv": "Bromsen sitter till vänster!",
-"en": "The brake is on the left!"
-},
-{
-"id": "K6-06",
-"who": "vex",
-"sv": "Den sitter i min hand!",
-"en": "The brake is in my hand!"
-},
-{
-"id": "K6-07",
-"who": "kaelen",
-"sv": "Bra! Sätt tillbaka den!",
-"en": "Good! Put it back!"
-},
-{
-"id": "K6-08",
-"who": "vex",
-"sv": "Var det där en räls som saknades?",
-"en": "Was that a piece of missing track?"
-},
-{
-"id": "K6-09",
-"who": "smith",
-"sv": "Beror på. Är du fortfarande i luften?",
-"en": "Depends. Are you still in the air?"
-},
-{
-"id": "K6-10",
-"who": "vex",
-"sv": "Det står ”fara” på dörren!",
-"en": "There's \"danger\" on the door!"
-},
-{
-"id": "K6-11",
-"who": "smith",
-"sv": "Vilken av dem?",
-"en": "Which one?"
-},
-{
-"id": "K6-12",
-"who": "vex",
-"sv": "Alla!",
-"en": "All of them!"
-},
-{
-"id": "K6-13",
-"who": "vex",
-"sv": "Hör du? Någon knackar på rälsen.",
-"en": "Do you hear that? Somebody's knocking on the rail."
-},
-{
-"id": "K6-14",
-"who": "kaelen",
-"sv": "… Håll i dig, Vex. Det kommer en kurva.",
-"en": "… Hold on, Vex. There's a bend coming."
-},
-{
-"id": "K6-15",
-"who": "vex",
-"sv": "Det kom ingen kurva.",
-"en": "There was no bend."
-},
-{
-"id": "K6-16",
-"who": "kaelen",
-"sv": "Nej.",
-"en": "No."
-},
-{
-"id": "K6-17",
-"who": "vex",
-"sv": "Jag vill åka igen.",
-"en": "I want to go again."
-},
-{
-"id": "K7-01",
-"who": "hr",
-"sv": "Du är nummer {dödar} i kön. Din död är viktig för oss.",
-"en": "You are number {deaths} in the queue. Your death is important to us."
-},
-{
-"id": "K7-02",
-"who": "vex",
-"sv": "Hur lång är kön?",
-"en": "How long is the queue?"
-},
-{
-"id": "K7-03",
-"who": "hr",
-"sv": "Du är kön.",
-"en": "You are the queue."
-},
-{
-"id": "K7-04",
-"who": "vex",
-"sv": "Kaelen? Någon sjunger.",
-"en": "Kaelen? Somebody's singing."
-},
-{
-"id": "K7-05",
-"who": "kaelen",
-"sv": "Vrid vidare.",
-"en": "Keep turning."
-},
-{
-"id": "K7-06",
-"who": "one",
-"sv": "Mitt öga! Det såg kulan komma. Det var resten av mig som var långsam.",
-"en": "My eye! It saw the bullet coming. It was the rest of me that was slow."
-},
-{
-"id": "K7-07",
-"who": "one",
-"sv": "Vänta. Vänta. Nu! För tidigt är fegt och för sent är hål.",
-"en": "Wait. Wait. Now! Too early is cowardly and too late is holes."
-},
-{
-"id": "K8-01",
-"who": "boss",
-"sv": "TYST. HON SOVER.",
-"en": "QUIET. SHE IS ASLEEP."
-},
-{
-"id": "K8-02",
-"who": "vex",
-"sv": "Vem?",
-"en": "Who?"
-},
-{
-"id": "K8-03",
-"who": "boss",
-"sv": "MIN LILLA. DE TOG HENNE. JAG HÅLLER KYLAN KLAR.",
-"en": "MY LITTLE ONE. THEY TOOK HER. I KEEP THE COLD READY."
-},
-{
-"id": "K8-04",
-"who": "radio",
-"sv": "Vex, hon läcker sorg på alla frekvenser. Det är jättejobbigt att lyssna på.",
-"en": "Vex, she's leaking grief on every frequency. It's really hard to listen to."
-},
-{
-"id": "K8-05",
-"who": "boss",
-"sv": "HÅLL HENNE KALL.",
-"en": "KEEP HER COLD."
-},
-{
-"id": "K8-06",
-"who": "vex",
-"sv": "Vem är det hon menar?",
-"en": "Who does she mean?"
-},
-{
-"id": "K8-07",
-"who": "kaelen",
-"sv": "… Kom hem, Vex.",
-"en": "… Come home, Vex."
-},
-{
-"id": "K9-01",
-"who": "one",
-"sv": "Där är min ryggrad! Skojar. Jag hade ingen.",
-"en": "There's my spine! Just kidding. I never had one."
-},
-{
-"id": "K9-02",
-"who": "one",
-"sv": "Släpp allt. Tänk på en måndag. Så, nu är du en pöl.",
-"en": "Let go of everything. Think of a Monday. There, you're a puddle."
-},
-{
-"id": "K9-03",
-"who": "engineer",
-"sv": "Det läcker i tre skarvar. Bli packning.",
-"en": "It's leaking at three joints. Be the gasket."
-},
-{
-"id": "K9-04",
-"who": "vex",
-"sv": "Hur länge?",
-"en": "For how long?"
-},
-{
-"id": "K9-05",
-"who": "engineer",
-"sv": "Tills det slutar göra ont. Då har du gjort fel.",
-"en": "Until it stops hurting. That means you did it wrong."
-},
-{
-"id": "K9-06",
-"who": "engineer",
-"sv": "Åt vänster! Syran ska åt vänster! Ditt andra vänster!",
-"en": "Left! The acid goes left! Your other left!"
-},
-{
-"id": "K10-01",
-"who": "overseer",
-"sv": "Jag hör er. Jag hör allt över fyrtio decibel.",
-"en": "I hear you. I hear everything above forty decibels."
-},
-{
-"id": "K10-02",
-"who": "radio",
-"sv": "Viska, Vex. Jag viskar också. Hör du hur jag viskar?",
-"en": "Whisper, Vex. I'm whispering too. Can you hear me whispering?"
-},
-{
-"id": "K10-03",
-"who": "overseer",
-"sv": "Ja.",
-"en": "Yes."
-},
-{
-"id": "K10-04",
-"who": "one",
-"sv": "Mina hemmafötter. Jag kunde gå hem klockan tre på natten utan att väcka någon.",
-"en": "My indoor feet. I could come home at three in the morning without waking a soul."
-},
-{
-"id": "K10-05",
-"who": "one",
-"sv": "Landa perfekt så hörs du inte. Landa nästan perfekt, så hörs du väldigt mycket.",
-"en": "Land perfectly and nobody hears you. Land almost perfectly, and everybody does."
-},
-{
-"id": "K10-06",
-"who": "hr",
-"sv": "Ljudböter. Belopp: 40 guld. Orsak: andning.",
-"en": "Noise fine. Amount: 40 gold. Reason: breathing."
-},
-{
-"id": "K10-07",
-"who": "engineer",
-"sv": "Vi bodde där. Nummer sju. Gatan sjönk på en tisdag, och ingen dog. Jag har aldrig fått ihop det.",
-"en": "We lived there. Number seven. The street sank on a Tuesday and nobody died. I've never made sense of it."
-},
-{
-"id": "K10-08",
-"who": "vex",
-"sv": "Det står på dörrkarmen: ”Elva fyra år. Elva fem år. Elva sex år.”",
-"en": "There's writing on the doorpost: \"Elva four. Elva five. Elva six.\""
-},
-{
-"id": "K10-09",
-"who": "vex",
-"sv": "Den som skrev det här kunde inte räkna.",
-"en": "Whoever wrote this couldn't count."
-},
-{
-"id": "K10-10",
-"who": "kaelen",
-"sv": "Nej.",
-"en": "No."
-},
-{
-"id": "K10-11",
-"who": "kaelen",
-"sv": "Det kunde han inte.",
-"en": "He couldn't."
-},
-{
-"id": "K11-01",
-"who": "boss",
-"sv": "SMAKA.",
-"en": "TASTE IT."
-},
-{
-"id": "K11-02",
-"who": "vex",
-"sv": "Nej tack.",
-"en": "No, thank you."
-},
-{
-"id": "K11-03",
-"who": "boss",
-"sv": "DEN BEHÖVER NÅGOT GRÖNT.",
-"en": "IT NEEDS SOMETHING GREEN."
-},
-{
-"id": "K11-04",
-"who": "engineer",
-"sv": "Jag byggde den. Jag sa åt den att röra om tills ljudet tystnade. Den har rört i nio år.",
-"en": "I built it. I told it to stir until the sound stopped. It's been stirring for nine years."
-},
-{
-"id": "K11-05",
-"who": "vex",
-"sv": "Vilket ljud?",
-"en": "What sound?"
-},
-{
-"id": "K11-06",
-"who": "engineer",
-"sv": "Slå den i skopan, Vex.",
-"en": "Hit the ladle, Vex."
-},
-{
-"id": "K11-07",
-"who": "one",
-"sv": "Min mage! Snurra, skjut, må illa. I den ordningen.",
-"en": "My stomach! Spin, shoot, feel sick. In that order."
-},
-{
-"id": "K11-08",
-"who": "boss",
-"sv": "FÖR MYCKET SALT.",
-"en": "TOO MUCH SALT."
-},
-{
-"id": "K12-01",
-"who": "kaelen",
-"sv": "… Säg något till.",
-"en": "… Say something else."
-},
-{
-"id": "K12-02",
-"who": "nova",
-"sv": "Vad då?",
-"en": "Like what?"
-},
-{
-"id": "K12-03",
-"who": "kaelen",
-"sv": "Vad som helst. Bara prata.",
-"en": "Anything. Just talk."
-},
-{
-"id": "K12-04",
-"who": "nova",
-"sv": "Det här är en vägg. Det här är en annan vägg. Du är grön.",
-"en": "This is a wall. This is another wall. You're green."
-},
-{
-"id": "K12-05",
-"who": "vex",
-"sv": "Kaelen? Gråter du?",
-"en": "Kaelen? Are you crying?"
-},
-{
-"id": "K12-06",
-"who": "kaelen",
-"sv": "Det är dammet. Fortsätt.",
-"en": "It's the dust. Go on."
-},
-{
-"id": "K12-07",
-"who": "one",
-"sv": "Min mun! Den kan inte hålla tyst, men den kan äta.",
-"en": "My mouth! It can't keep quiet, but it can eat."
-},
-{
-"id": "K12-08",
-"who": "one",
-"sv": "Slå dem yra. Svälj. Spotta. Det är inte artigt, men det är effektivt.",
-"en": "Knock them dizzy. Swallow. Spit. It isn't polite, but it works."
-},
-{
-"id": "K12-09",
-"who": "nova",
-"sv": "Åt du upp honom?",
-"en": "Did you eat him?"
-},
-{
-"id": "K12-10",
-"who": "vex",
-"sv": "Lånade.",
-"en": "Borrowed."
-},
-{
-"id": "K13-01",
-"who": "nova",
-"sv": "Rulla. Jag rullar! Vad gör jag nu?",
-"en": "Roll. I'm rolling! What do I do now?"
-},
-{
-"id": "K13-02",
-"who": "vex",
-"sv": "Sluta rulla.",
-"en": "Stop rolling."
-},
-{
-"id": "K13-03",
-"who": "nova",
-"sv": "Hur slutar man?",
-"en": "How do you stop?"
-},
-{
-"id": "K13-04",
-"who": "nova",
-"sv": "Vad händer om man ramlar?",
-"en": "What happens if you fall?"
-},
-{
-"id": "K13-05",
-"who": "vex",
-"sv": "Då gör man det en gång till.",
-"en": "You do it again."
-},
-{
-"id": "K13-06",
-"who": "nova",
-"sv": "Ramlar?",
-"en": "Fall?"
-},
-{
-"id": "K13-07",
-"who": "vex",
-"sv": "Nej. Reser sig.",
-"en": "No. Get up."
-},
-{
-"id": "K13-08",
-"who": "nova",
-"sv": "Två droppar, två hopp!",
-"en": "Two drops, two jumps!"
-},
-{
-"id": "K13-09",
-"who": "vex",
-"sv": "Hur gjorde du det där?",
-"en": "How did you do that?"
-},
-{
-"id": "K13-10",
-"who": "nova",
-"sv": "Jag visste inte att man inte kunde.",
-"en": "I didn't know you couldn't."
-},
-{
-"id": "K13-11",
-"who": "one",
-"sv": "Dubbelhopp. Det är fusk. Jag är stolt. Men det är fusk.",
-"en": "A double jump. That's cheating. I'm proud. But it's cheating."
-},
-{
-"id": "K14-01",
-"who": "smith",
-"sv": "Min gamla lärling. Jag sa åt den att fortsätta tills jag sa stopp. Sen glömde jag säga stopp.",
-"en": "My old apprentice. I told it to keep going until I said stop. Then I forgot to say stop."
-},
-{
-"id": "K14-02",
-"who": "vex",
-"sv": "Hur många sågar har den gjort?",
-"en": "How many saws has it made?"
-},
-{
-"id": "K14-03",
-"who": "smith",
-"sv": "Titta uppåt.",
-"en": "Look up."
-},
-{
-"id": "K14-04",
-"who": "boss",
-"sv": "ANTAL: FYRAHUNDRATOLVTUSEN. MÅL: SAKNAS.",
-"en": "COUNT: FOUR HUNDRED AND TWELVE THOUSAND. TARGET: MISSING."
-},
-{
-"id": "K14-05",
-"who": "one",
-"sv": "Mina handflator! De fastnar i allt. Särskilt i andras fickor.",
-"en": "My palms! They stick to everything. Especially other people's pockets."
-},
-{
-"id": "K14-06",
-"who": "vex",
-"sv": "Rost. Den slutar inte.",
-"en": "Rust. It won't stop."
-},
-{
-"id": "K14-07",
-"who": "smith",
-"sv": "… Stopp.",
-"en": "… Stop."
-},
-{
-"id": "K14-08",
-"who": "boss",
-"sv": "ÄNTLIGEN.",
-"en": "FINALLY."
-},
-{
-"id": "K14-09",
-"who": "smith",
-"sv": "Jag borde ha sagt det för länge sen.",
-"en": "I should have said it a long time ago."
-},
-{
-"id": "K15-01",
-"who": "one",
-"sv": "Mitt skelett! Nej, vänta. Det är någon annans.",
-"en": "My skeleton! No, wait. That's somebody else's."
-},
-{
-"id": "K15-02",
-"who": "one",
-"sv": "Galler är bara väggar med dåligt självförtroende. Dasha igenom dem.",
-"en": "Bars are just walls with low self-esteem. Dash through them."
-},
-{
-"id": "K16-01",
-"who": "boss",
-"sv": "HÄR FÖRVARAS ALLT NI HAR SKRIVIT UNDER.",
-"en": "HERE WE KEEP EVERYTHING YOU HAVE SIGNED."
-},
-{
-"id": "K16-02",
-"who": "boss",
-"sv": "ORDER ETT. HÅLL TAKET UPPE. HÅLL LJUDET NERE. VAD DET ÄN KOSTAR.",
-"en": "ORDER ONE. HOLD UP THE CEILING. KEEP DOWN THE SOUND. WHATEVER IT COSTS."
-},
-{
-"id": "K16-03",
-"who": "boss",
-"sv": "KAELEN.",
-"en": "KAELEN."
-},
-{
-"id": "K16-04",
-"who": "boss",
-"sv": "SKARV.",
-"en": "SPLICE."
-},
-{
-"id": "K16-05",
-"who": "boss",
-"sv": "ROST.",
-"en": "RUST."
-},
-{
-"id": "K16-06",
-"who": "boss",
-"sv": "SPRAK.",
-"en": "STATIC."
-},
-{
-"id": "K16-07",
-"who": "boss",
-"sv": "LUT.",
-"en": "LYE."
-},
-{
-"id": "K16-08",
-"who": "vex",
-"sv": "Ni skrev under. Allihop.",
-"en": "You signed it. All of you."
-},
-{
-"id": "K16-09",
-"who": "radio",
-"sv": "Vi var rädda, Vex.",
-"en": "We were scared, Vex."
-},
-{
-"id": "K16-10",
-"who": "vex",
-"sv": "För vad?",
-"en": "Of what?"
-},
-{
-"id": "K16-11",
-"who": "engineer",
-"sv": "För ett ljud.",
-"en": "Of a sound."
-},
-{
-"id": "K16-12",
-"who": "boss",
-"sv": "FELARKIVERAD.",
-"en": "MISFILED."
-},
-{
-"id": "K17-01",
-"who": "hr",
-"sv": "Arkivet är endast öppet för avlidna. Har du intyg?",
-"en": "The archive is open to the deceased only. Do you have a certificate?"
-},
-{
-"id": "K17-02",
-"who": "vex",
-"sv": "Jag har {dödar}.",
-"en": "I have {deaths}."
-},
-{
-"id": "K17-03",
-"who": "hr",
-"sv": "Var god stämpla.",
-"en": "Please stamp them."
-},
-{
-"id": "K17-04",
-"who": "hr",
-"sv": "Fel stämpel. Det där är en lunchkupong.",
-"en": "Wrong stamp. That is a lunch voucher."
-},
-{
-"id": "K17-05",
-"who": "hr",
-"sv": "Dödsorsak: ”såg”. Var god precisera. Såg vad?",
-"en": "Cause of death: \"saw\". Please specify. Saw what?"
-},
-{
-"id": "K17-06",
-"who": "vex",
-"sv": "Såg den för sent.",
-"en": "Saw it too late."
-},
-{
-"id": "K17-07",
-"who": "hr",
-"sv": "Godkänt. I två exemplar, tack.",
-"en": "Approved. In duplicate, please."
-},
-{
-"id": "K17-08",
-"who": "one",
-"sv": "Mitt bröstben. Det sprack på mitten. Nu vet du hur man gör.",
-"en": "My breastbone. It split down the middle. Now you know how it's done."
-},
-{
-"id": "K17-09",
-"who": "hr",
-"sv": "Tack. Hälften av er kan gå in.",
-"en": "Thank you. Half of you may enter."
-},
-{
-"id": "K18-01",
-"who": "smith",
-"sv": "Du slår i otakt.",
-"en": "You're off the beat."
-},
-{
-"id": "K18-02",
-"who": "vex",
-"sv": "Hjärtat slår så.",
-"en": "That's how my heart goes."
-},
-{
-"id": "K18-03",
-"who": "engineer",
-"sv": "Tre, och sen två. Konstigt. Den passar i låten.",
-"en": "Three, then two. Strange. It fits the tune."
-},
-{
-"id": "K18-04",
-"who": "ripper",
-"sv": "Skål för alla som är hela. Och för er andra, jag har öppet i morgon.",
-"en": "A toast to everyone in one piece. And for the rest of you, I'm open tomorrow."
-},
-{
-"id": "K18-05",
-"who": "radio",
-"sv": "Får jag säga något? Jag säger det ändå. Jag är jätterädd.",
-"en": "May I say something? I'll say it anyway. I'm terrified."
-},
-{
-"id": "K18-06",
-"who": "smith",
-"sv": "Det är alla. Ät.",
-"en": "Everyone is. Eat."
-},
-{
-"id": "K18-07",
-"who": "vex",
-"sv": "Du sitter på fel ställe. Festen är där borta.",
-"en": "You're sitting in the wrong place. The party's over there."
-},
-{
-"id": "K18-08",
-"who": "kaelen",
-"sv": "Jag hade en dotter, Vex. Elva.",
-"en": "I had a daughter, Vex. Elva."
-},
-{
-"id": "K18-09",
-"who": "vex",
-"sv": "Elva vad?",
-"en": "Elva what?"
-},
-{
-"id": "K18-10",
-"who": "kaelen",
-"sv": "Elva. Hon hette så. Hon var åtta.",
-"en": "Just Elva. It's the old word for eleven. She was eight."
-},
-{
-"id": "K18-11",
-"who": "kaelen",
-"sv": "Vi var tio som gick ner och tio som kom upp. Jag räknade två gånger. Det stämde.",
-"en": "Ten of us went down and ten came up. I counted twice. The sum was right."
-},
-{
-"id": "K18-12",
-"who": "kaelen",
-"sv": "Sen kom jag hem till en tom säng.",
-"en": "Then I came home to an empty bed."
-},
-{
-"id": "K18-13",
-"who": "kaelen",
-"sv": "Hon hade smugit efter med en egen lampa. Jag räknade aldrig till elva.",
-"en": "She had sneaked after us with a lamp of her own. I never counted to eleven."
-},
-{
-"id": "K18-14",
-"who": "vex",
-"sv": "Letade du?",
-"en": "Did you look?"
-},
-{
-"id": "K18-15",
-"who": "kaelen",
-"sv": "I nio år. Jag byggde en drönare som skulle hitta henne. Sen lärde jag dig att dyka.",
-"en": "For nine years. I built a drone to find her. Then I taught you to dive."
-},
-{
-"id": "K18-16",
-"who": "nova",
-"sv": "Det är därför du blir tyst när jag pratar.",
-"en": "That's why you go quiet when I talk."
-},
-{
-"id": "K18-17",
-"who": "kaelen",
-"sv": "Du låter som hon.",
-"en": "You sound like her."
-},
-{
-"id": "K18-18",
-"who": "nova",
-"sv": "Ska jag prata mindre?",
-"en": "Should I talk less?"
-},
-{
-"id": "K18-19",
-"who": "kaelen",
-"sv": "Nej. Aldrig.",
-"en": "No. Never."
-},
-{
-"id": "K18-20",
-"who": "one",
-"sv": "Du, tvåan. Jag har varit där nere en gång. Man vinner inte genom att vara modig.",
-"en": "Hey, Two. I've been down there once. You don't win by being brave."
-},
-{
-"id": "K18-21",
-"who": "vex",
-"sv": "Hur vinner man då?",
-"en": "So how do you win?"
-},
-{
-"id": "K18-22",
-"who": "one",
-"sv": "Ingen aning. Jag dog ju.",
-"en": "No idea. I died, remember."
-},
-{
-"id": "K19-01",
-"who": "overseer",
-"sv": "Objekt Vex-02. Antal dödsfall: {dödar}. Rekommendation: ge upp.",
-"en": "Object Vex-02. Number of deaths: {deaths}. Recommendation: give up."
-},
-{
-"id": "K19-02",
-"who": "vex",
-"sv": "Du räknar bara halva vägen. Jag kom tillbaka lika många gånger.",
-"en": "You only count half of it. I came back just as many times."
-},
-{
-"id": "K19-03",
-"who": "overseer",
-"sv": "Uppgiften saknas i systemet.",
-"en": "That information is missing from the system."
-},
-{
-"id": "K19-04",
-"who": "ripper",
-"sv": "Kom ihåg stygnen! Dra inte i stygnen!",
-"en": "Mind the stitches! Don't pull the stitches!"
-},
-{
-"id": "K19-05",
-"who": "radio",
-"sv": "Han laddar till höger! Din höger! Nej, hans!",
-"en": "He's charging on the right! Your right! No, his!"
-},
-{
-"id": "K19-06",
-"who": "hr",
-"sv": "Ert ärende är avslutat. En kopia har sparats.",
-"en": "Your case is closed. A copy has been kept."
-},
-{
-"id": "K19-07",
-"who": "radio",
-"sv": "Vex? Hör du också det där?",
-"en": "Vex? Do you hear that too?"
-},
-{
-"id": "K20-01",
-"who": "one",
-"sv": "Jag har aldrig varit så här långt ner. Från och med nu hittar jag på.",
-"en": "I've never been this deep. From here on I'm making it up."
-},
-{
-"id": "K20-02",
-"who": "one",
-"sv": "Vänster arm. Och så någon annans. Ta båda, här finns inget golv.",
-"en": "Left arm. And somebody else's. Take both, there's no floor here."
-},
-{
-"id": "K20-03",
-"who": "one",
-"sv": "Bred ut dig. Tänk på ett lakan som vill hem.",
-"en": "Spread out. Think of a bedsheet that wants to go home."
-},
-{
-"id": "K20-04",
-"who": "vex",
-"sv": "Vems är den lila armen?",
-"en": "Whose is the purple arm?"
-},
-{
-"id": "K20-05",
-"who": "nova",
-"sv": "Min. Jag la den där åt dig. Eller, Gripen gjorde det.",
-"en": "Mine. I left it there for you. Well, Gripper did."
-},
-{
-"id": "K21-01",
-"who": "one",
-"sv": "Det där är inte mitt.",
-"en": "That one isn't mine."
-},
-{
-"id": "K21-02",
-"who": "one",
-"sv": "Jag tror att det är ditt. Tre och två. Hoppa när det slår.",
-"en": "I think it's yours. Three and two. Jump when it beats."
-},
-{
-"id": "K21-03",
-"who": "vex",
-"sv": "Lär du inte ut den här?",
-"en": "Aren't you teaching this one?"
-},
-{
-"id": "K21-04",
-"who": "one",
-"sv": "Den här kunde du redan.",
-"en": "You already knew this one."
-},
-{
-"id": "K22-01",
-"who": "nova",
-"sv": "Gripen är vaken! Den är sur!",
-"en": "Gripper's awake! It's grumpy!"
-},
-{
-"id": "K22-02",
-"who": "gripen",
-"sv": "BATTERI: FULLT. HUMÖR: LÅGT. VAR ÄR DROPPEN?",
-"en": "BATTERY: FULL. MOOD: LOW. WHERE IS THE DROP?"
-},
-{
-"id": "K22-03",
-"who": "radio",
-"sv": "Får jag spela upp en sak för dig? Det är signalen från djupet. Jag har bara … jag har alltid kallat det för brus.",
-"en": "Can I play you something? It's the signal from the deep. I've just … I've always called it static."
-},
-{
-"id": "K22-04",
-"who": "gripen",
-"sv": "HISSKOD. TRE SLAG: MÄNNISKA. TVÅ SLAG: HISSA UPP.",
-"en": "HOIST CODE. THREE KNOCKS: A PERSON. TWO KNOCKS: HAUL UP."
-},
-{
-"id": "K22-05",
-"who": "engineer",
-"sv": "Det är inte berget som knackar.",
-"en": "That isn't the mountain knocking."
-},
-{
-"id": "K22-06",
-"who": "vex",
-"sv": "Det var elva lampor, Kaelen. Inte tio.",
-"en": "There were eleven lamps, Kaelen. Not ten."
-},
-{
-"id": "K22-07",
-"who": "radio",
-"sv": "Varje natt i nio år. Jag hörde det varje natt.",
-"en": "Every night for nine years. I heard it every night."
-},
-{
-"id": "K22-08",
-"who": "engineer",
-"sv": "Vi hällde syra på det.",
-"en": "We poured acid on it."
-},
-{
-"id": "K22-09",
-"who": "smith",
-"sv": "Jag byggde sågar mot det.",
-"en": "I built saws against it."
-},
-{
-"id": "K22-10",
-"who": "ripper",
-"sv": "Jag visste att vi inte har några rör. Jag frågade aldrig en gång till.",
-"en": "I knew we had no pipes. I never asked again."
-},
-{
-"id": "K22-11",
-"who": "kaelen",
-"sv": "Jag gav Gripen en enda order. Hämta det som gruvan har tappat.",
-"en": "I gave Gripper one single order. Fetch what the mine has lost."
-},
-{
-"id": "K22-12",
-"who": "gripen",
-"sv": "GRUVAN TAPPADE EN DROPPE. BYN TAPPADE ETT BARN. ORDERN VAR OTYDLIG.",
-"en": "THE MINE LOST A DROP. THE VILLAGE LOST A CHILD. THE ORDER WAS UNCLEAR."
-},
-{
-"id": "K22-13",
-"who": "kaelen",
-"sv": "Hon är åtta år. Hon har ingen mössa.",
-"en": "She's eight. She hasn't got her hat."
-},
-{
-"id": "K22-14",
-"who": "vex",
-"sv": "Jag hämtar henne.",
-"en": "I'll go and get her."
-},
-{
-"id": "K22-15",
-"who": "kaelen",
-"sv": "Lova inget.",
-"en": "Don't promise anything."
-},
-{
-"id": "K22-16",
-"who": "vex",
-"sv": "Jag har dött {dödar} gånger. Jag har aldrig låtit bli att komma hem.",
-"en": "I've died {deaths} times. I've never once failed to come home."
-},
-{
-"id": "K22-17",
-"who": "kaelen",
-"sv": "Den är för liten nu. Hon har säkert vuxit.",
-"en": "It'll be too small by now. She must have grown."
-},
-{
-"id": "K23-01",
-"who": "mother",
-"sv": "Jag har något som inte är mitt.",
-"en": "I have something that isn't mine."
-},
-{
-"id": "K23-02",
-"who": "mother",
-"sv": "Hon stod här med en lampa när du försvann. Det stod elva på henne. Jag behövde en elva.",
-"en": "She stood here with a lamp when you disappeared. It said eleven on her. I needed an eleven."
-},
-{
-"id": "K23-03",
-"who": "vex",
-"sv": "Det är hennes namn.",
-"en": "That's her name."
-},
-{
-"id": "K23-04",
-"who": "mother",
-"sv": "… Åh.",
-"en": "… Oh."
-},
-{
-"id": "K23-05",
-"who": "mother",
-"sv": "Hon knackade tills hon somnade. Sen har jag knackat åt henne. Någon borde ju ha kommit.",
-"en": "She knocked until she fell asleep. I've been knocking for her since. Surely someone should have come."
-},
-{
-"id": "K23-06",
-"who": "vex",
-"sv": "De klagade på ljudet.",
-"en": "They complained about the noise."
-},
-{
-"id": "K23-07",
-"who": "mother",
-"sv": "Ja. Det brände.",
-"en": "Yes. It burned."
-},
-{
-"id": "K23-08",
-"who": "vex",
-"sv": "Om jag lyfter ut henne, vem håller då?",
-"en": "If I lift her out, who will hold on?"
-},
-{
-"id": "K23-09",
-"who": "mother",
-"sv": "Titta bakom dig.",
-"en": "Look behind you."
-},
-{
-"id": "K23-10",
-"who": "mother",
-"sv": "Varje gång du sprack rann du ner till mig. Jag har sparat alla. De bråkar om platsen.",
-"en": "Every time you burst you ran down to me. I kept every one. They're fighting over the spot."
-},
-{
-"id": "K23-11",
-"who": "vex",
-"sv": "Hur många är det?",
-"en": "How many are there?"
-},
-{
-"id": "K23-12",
-"who": "mother",
-"sv": "{dödar}. Jag behövde bara en.",
-"en": "{deaths}. I only needed one."
-},
-{
-"id": "K23-13",
-"who": "one",
-"sv": "Jag var först. Bara så att alla vet det.",
-"en": "I was first. Just so everybody knows."
-},
-{
-"id": "K23-14",
-"who": "vex",
-"sv": "Du sa att du aldrig kom tillbaka.",
-"en": "You said you never came back."
-},
-{
-"id": "K23-15",
-"who": "one",
-"sv": "Jag är väl här nu.",
-"en": "I'm here now, aren't I."
-},
-{
-"id": "K23-16",
-"who": "mother",
-"sv": "Ta den här vägen upp. Ni har fyra minuter innan jag har fått ordning på fingrarna.",
-"en": "Take this way up. You have four minutes before I've sorted out my fingers."
-},
-{
-"id": "K24-01",
-"who": "elva",
-"sv": "Är vi framme?",
-"en": "Are we there yet?"
-},
-{
-"id": "K24-02",
-"who": "vex",
-"sv": "Snart.",
-"en": "Soon."
-},
-{
-"id": "K24-03",
-"who": "elva",
-"sv": "Det sa pappa också.",
-"en": "That's what Dad said."
-},
-{
-"id": "K24-04",
-"who": "body",
-"sv": "Jag är platt. Kliv på mig.",
-"en": "I'm flat already. Step on me."
-},
-{
-"id": "K24-05",
-"who": "body",
-"sv": "Jag tar sågen. Du tar resten.",
-"en": "I'll take the saw. You take the rest."
-},
-{
-"id": "K24-06",
-"who": "body",
-"sv": "Syra? Jag är mest syra. Hoppa på.",
-"en": "Acid? I'm mostly acid. Hop on."
-},
-{
-"id": "K24-07",
-"who": "body",
-"sv": "Jag dog av en spik. En enda. Prata inte om det.",
-"en": "I died of a spike. One spike. Don't mention it."
-},
-{
-"id": "K24-08",
-"who": "body",
-"sv": "Jag glömde rulla. Rulla nu.",
-"en": "I forgot to roll. Roll now."
-},
-{
-"id": "K24-09",
-"who": "body",
-"sv": "Du kommer att klara det. Jag vet, för jag gjorde det inte.",
-"en": "You'll make it. I know, because I didn't."
-},
-{
-"id": "K24-10",
-"who": "one",
-"sv": "Kliv åt sidan, tvåan. Så här gör en hjälte.",
-"en": "Step aside, Two. This is how a hero does it."
-},
-{
-"id": "K24-11",
-"who": "one",
-"sv": "Två gånger, då. Säg inget till någon.",
-"en": "Twice, then. Don't tell anyone."
-},
-{
-"id": "K24-12",
-"who": "elva",
-"sv": "Du kan inte så mycket, va?",
-"en": "You can't do very much, can you?"
-},
-{
-"id": "K24-13",
-"who": "vex",
-"sv": "Jag kan två saker.",
-"en": "I can do two things."
-},
-{
-"id": "K24-14",
-"who": "elva",
-"sv": "Räcker det?",
-"en": "Is that enough?"
-},
-{
-"id": "K24-15",
-"who": "vex",
-"sv": "Det gjorde det förra gången.",
-"en": "It was last time."
-},
-{
-"id": "K24-16",
-"who": "kaelen",
-"sv": "… sju … åtta … nio … tio …",
-"en": "… seven … eight … nine … ten …"
-},
-{
-"id": "K24-17",
-"who": "elva",
-"sv": "Elva.",
-"en": "Elva."
-},
-{
-"id": "EP-01",
-"who": "ripper",
-"sv": "Hon är hel. Helt hel. Jag vet inte vad jag ska göra av mig.",
-"en": "She's in one piece. Completely in one piece. I don't know what to do with myself."
-},
-{
-"id": "EP-02",
-"who": "elva",
-"sv": "Är du jag?",
-"en": "Are you me?"
-},
-{
-"id": "EP-03",
-"who": "nova",
-"sv": "Nej. Jag är Nova. Men du kan få låna.",
-"en": "No. I'm Nova. But you can borrow me."
-},
-{
-"id": "EP-04",
-"who": "kaelen",
-"sv": "Den passar.",
-"en": "It fits."
-},
-{
-"id": "EP-05",
-"who": "elva",
-"sv": "Det är klart. Jag har ju bara sovit.",
-"en": "Of course it does. I've only been asleep."
-},
-{
-"id": "EP-06",
-"who": "smith",
-"sv": "Pannkakan sitter i taket.",
-"en": "The pancake is on the ceiling."
-},
-{
-"id": "EP-07",
-"who": "vex",
-"sv": "Det är en volt. Den har inte landat än.",
-"en": "It's a flip. It hasn't landed yet."
-},
-{
-"id": "EP-08",
-"who": "hr",
-"sv": "Er anställning har upphört. Orsak: ni lever.",
-"en": "Your employment has ended. Reason: you are alive."
-},
-{
-"id": "EP-09",
-"who": "vex",
-"sv": "Jag har fått sparken.",
-"en": "I got fired."
-},
-{
-"id": "EP-10",
-"who": "kaelen",
-"sv": "Grattis.",
-"en": "Congratulations."
-},
-{
-"id": "EP-11",
-"who": "text",
-"sv": "Klassen är din nu. Rör inte min visselpipa.",
-"en": "The class is yours now. Don't touch my whistle."
-},
-{
-"id": "BO-01",
-"who": "elva",
-"sv": "Tre, och sen två.",
-"en": "Three, then two."
-},
-{
-"id": "BO-02",
-"who": "vex",
-"sv": "Jag trodde att det var du.",
-"en": "I thought that was you."
-},
-{
-"id": "BO-03",
-"who": "elva",
-"sv": "Det är fler.",
-"en": "There are more."
-},
-{
-"id": "BO-04",
-"who": "mother",
-"sv": "Jag håller i tjugotvå till. De är tunga, men de är snälla.",
-"en": "I'm holding on to twenty-two more. They're heavy, but they're kind."
-},
-{
-"id": "BO-05",
-"who": "hr",
-"sv": "Originalet är makulerat. Kopian gäller. Välkommen tillbaka till jobbet.",
-"en": "The original has been shredded. The copy is valid. Welcome back to work."
-},
-{
-"id": "BO-06",
-"who": "elva",
-"sv": "Får jag följa med?",
-"en": "Can I come?"
-},
-{
-"id": "BO-07",
-"who": "kaelen",
-"sv": "Nej.",
-"en": "No."
-},
-{
-"id": "BO-08",
-"who": "elva",
-"sv": "Får jag hålla lampan då?",
-"en": "Then can I hold the lamp?"
-},
-{
-"id": "BO-09",
-"who": "kaelen",
-"sv": "… Från kanten.",
-"en": "… From the edge."
-},
-{
-"id": "X1-01",
-"who": "hr",
-"sv": "Arbetsskadeanmälan nr {dödar}. Skada: total. Kan den anställde återgå i arbete? Ja, omgående.",
-"en": "Injury report no. {deaths}. Injury: total. Can the employee return to work? Yes, immediately."
-},
-{
-"id": "X1-02",
-"who": "hr",
-"sv": "Du har använt 11 av dina 0 semesterdagar.",
-"en": "You have used 11 of your 0 days of holiday."
-},
-{
-"id": "X1-03",
-"who": "hr",
-"sv": "Påminnelse: hjälm ska bäras på huvudet. Om huvud saknas, bär hjälmen i handen.",
-"en": "Reminder: helmets must be worn on the head. If you have no head, carry the helmet."
-},
-{
-"id": "X1-04",
-"who": "hr",
-"sv": "Din städdag har flyttats. Du är det som ska städas.",
-"en": "Your cleaning day has been moved. You are what needs cleaning."
-},
-{
-"id": "X1-05",
-"who": "hr",
-"sv": "Friskvårdsbidrag beviljat: ett (1) äpple. Äpplet har dött.",
-"en": "Wellness allowance granted: one (1) apple. The apple has died."
-},
-{
-"id": "X1-06",
-"who": "hr",
-"sv": "Månadens medarbetare: ingen. Motivering: se schaktet.",
-"en": "Employee of the month: nobody. Reason: see shaft."
-},
-{
-"id": "X1-07",
-"who": "hr",
-"sv": "Du har fått ett klagomål. Från en spindel. Spindeln avled innan ärendet hann behandlas.",
-"en": "A complaint has been filed against you. By a spider. The spider passed away before the case could be heard."
-},
-{
-"id": "X1-08",
-"who": "hr",
-"sv": "Vi har noterat att du tog trapporna. Det finns inga trappor. Vänligen förklara dig.",
-"en": "We note that you took the stairs. There are no stairs. Please explain."
-},
-{
-"id": "X1-09",
-"who": "hr",
-"sv": "Medarbetarsamtal i dag klockan tio. Närvaro krävs från midjan och uppåt.",
-"en": "Performance review today at ten. Attendance is required from the waist up."
-},
-{
-"id": "X1-10",
-"who": "hr",
-"sv": "Grattis på födelsedagen! Du är {dygn} dagar gammal. Pension: aldrig.",
-"en": "Happy birthday! You are {days} days old. Pension: never."
-},
-{
-"id": "X1-11",
-"who": "hr",
-"sv": "Hittegods: en arm, två ögon, en tand. Hämtas av ägaren. Om ägaren har händer.",
-"en": "Lost property: one arm, two eyes, one tooth. To be collected by the owner. If the owner has hands."
-},
-{
-"id": "X1-12",
-"who": "hr",
-"sv": "Brandövning genomförd. Alla överlevde utom du. Du deltog inte.",
-"en": "Fire drill completed. Everyone survived except you. You were not taking part."
-},
-{
-"id": "X1-13",
-"who": "hr",
-"sv": "Din lön är insatt. Den ligger på 2 000 meter.",
-"en": "Your wages have been paid. They are at 2,000 metres."
-},
-{
-"id": "X1-14",
-"who": "hr",
-"sv": "Du har slagit rekord. Vi har inget formulär för det. Vänligen sluta.",
-"en": "You have set a record. We have no form for that. Please stop."
-},
-{
-"id": "X2-01",
-"who": "one",
-"sv": "Nästan. Nästan är också ett ord.",
-"en": "Almost. Almost is a word too."
-},
-{
-"id": "X2-02",
-"who": "one",
-"sv": "Bra! Gör om det, så jag vet att det inte var en olycka.",
-"en": "Good! Do it again, so I know it wasn't an accident."
-},
-{
-"id": "X2-03",
-"who": "one",
-"sv": "Nu vek du dig som en brevlåda.",
-"en": "You folded like a mailbox."
-},
-{
-"id": "X2-04",
-"who": "one",
-"sv": "Det där var så snyggt att jag tar åt mig äran.",
-"en": "That was so pretty I'm taking the credit."
-},
-{
-"id": "X2-05",
-"who": "one",
-"sv": "Vänta på siffran. Ett. Två. Tre. Inte före. Inte efter. På.",
-"en": "Wait for the number. One. Two. Three. Not before. Not after. On it."
-},
-{
-"id": "X2-06",
-"who": "one",
-"sv": "Tre missar. Då tar vi det långsamt, som när man förklarar för en vuxen.",
-"en": "Three misses. Let's take it slowly, like explaining something to a grown-up."
-},
-{
-"id": "X2-07",
-"who": "one",
-"sv": "Jag stannar tiden. Dra spaken neråt när du är redo. Jag är död, jag har inte bråttom.",
-"en": "I'll stop time. Pull the stick down when you're ready. I'm dead, I'm not in a hurry."
-},
-{
-"id": "X2-08",
-"who": "one",
-"sv": "Där satt den. Känn efter. Så ska det kännas.",
-"en": "That's it. Feel that. That's how it should feel."
-},
-{
-"id": "X2-09",
-"who": "one",
-"sv": "Du behöver inte mig för det här längre. Märkte du det?",
-"en": "You don't need me for this any more. Did you notice?"
-},
-{
-"id": "X3-01",
-"who": "kaelen",
-"sv": "Pressen. Du är exakt två millimeter tjock. Jag mätte.",
-"en": "The press. You're exactly two millimetres thick. I measured."
-},
-{
-"id": "X3-02",
-"who": "kaelen",
-"sv": "Du smälte. Jag fick dig hem i en termos. Den läcker.",
-"en": "You melted. I brought you home in a flask. It leaks."
-},
-{
-"id": "X3-03",
-"who": "kaelen",
-"sv": "Du frös till is och gick i bitar. Jag tog med en bit till saften.",
-"en": "You froze solid and broke. I kept a piece for the lemonade."
-},
-{
-"id": "X3-04",
-"who": "kaelen",
-"sv": "Egen granat. Jag säger inget. Jag bara tittar.",
-"en": "Your own grenade. I'm not saying anything. I'm just looking at you."
-},
-{
-"id": "X3-05",
-"who": "kaelen",
-"sv": "Du blev uppäten. Och sen … ja. Vi har tvättat dig två gånger.",
-"en": "You were eaten. And then … well. We've washed you twice."
-},
-{
-"id": "X3-06",
-"who": "kaelen",
-"sv": "Ögat levde i fyra minuter till. Det såg förvånat ut.",
-"en": "The eye lived for four more minutes. It looked surprised."
-},
-{
-"id": "X3-07",
-"who": "kaelen",
-"sv": "Ny personlig bästa. Och nytt personligt sämsta, på samma sekund.",
-"en": "A new personal best. And a new personal worst, in the same second."
-},
-{
-"id": "X3-08",
-"who": "kaelen",
-"sv": "Du dog av en matlåda. Jag skriver ”hjältedåd” i rapporten.",
-"en": "You died from a lunch box. I'll put \"heroics\" in the report."
-},
-{
-"id": "X4-01",
-"who": "ripper",
-"sv": "Jag är inte rädd för blod. Jag tycker bara att det ska stanna kvar i folk.",
-"en": "I'm not afraid of blood. I just think it should stay inside people."
-},
-{
-"id": "X4-02",
-"who": "ripper",
-"sv": "Du har mina finaste stygn. Säg till om du dör, så får jag klippa ur dem.",
-"en": "You've got my finest stitches. Tell me if you die, so I can snip them out."
-},
-{
-"id": "X4-03",
-"who": "smith",
-"sv": "Jag slog mig på tummen i morse. Tummen har bett om ursäkt.",
-"en": "I hit my thumb this morning. The thumb has apologised."
-},
-{
-"id": "X4-04",
-"who": "smith",
-"sv": "Det går att laga allt utom gårdagen. Ge hit den ändå.",
-"en": "You can fix anything except yesterday. Hand it over anyway."
-},
-{
-"id": "X4-05",
-"who": "radio",
-"sv": "Nattradion i kväll: tolv minuter brus och sen en intervju med bruset.",
-"en": "Night radio tonight: twelve minutes of static, then an interview with the static."
-},
-{
-"id": "X4-06",
-"who": "radio",
-"sv": "Jag drömde att någon svarade. Sen väcktes jag av att någon svarade. Det var du.",
-"en": "I dreamed that somebody answered. Then I was woken up by somebody answering. It was you."
-},
-{
-"id": "X4-07",
-"who": "engineer",
-"sv": "Sitt ner. Nej, det är inget. Man ska bara sitta ner ibland.",
-"en": "Sit down. No, it's nothing. People should just sit down sometimes."
-},
-{
-"id": "X4-08",
-"who": "engineer",
-"sv": "Syran är tyst i dag. Det gillar jag inte.",
-"en": "The acid is quiet today. I don't like it."
-},
-{
-"id": "X4-09",
-"who": "nova",
-"sv": "Skarv säger att jag har ett hjärta av guld. Jag kollade. Det är lila.",
-"en": "Splice says I have a heart of gold. I checked. It's purple."
-},
-{
-"id": "X4-10",
-"who": "nova",
-"sv": "Varför säger alla ”gå och lägg dig”? Jag ligger alltid.",
-"en": "Why does everybody say \"go and lie down\"? I'm always lying down."
-},
-{
-"id": "X4-11",
-"who": "crew",
-"sv": "Klick har byggt en dörr. Bakom dörren är det en vägg. Kladd är nöjd.",
-"en": "Blob built a door. Behind the door is a wall. Smudge is happy."
-},
-{
-"id": "X4-12",
-"who": "crew",
-"sv": "Klet har fått hjälm. Klet är chef nu.",
-"en": "Goo got a helmet. Goo is the boss now."
-},
-{
-"id": "X4-13",
-"who": "gripen",
-"sv": "GRIPEN HAR RÄKNAT DINA MYNT. DU HAR FÄRRE NU.",
-"en": "GRIPPER HAS COUNTED YOUR COINS. YOU HAVE FEWER NOW."
-},
-{
-"id": "X4-14",
-"who": "mother",
-"sv": "Jag kände när du landade i går. Mjukt. Tack.",
-"en": "I felt you land yesterday. Softly. Thank you."
-},
-{
-"id": "X5-01",
-"who": "text",
-"sv": "Lampa 12: Orvar. Gick för att hämta en hammare. Han har den fortfarande.",
-"en": "Lamp 12: Orvar. Went to fetch a hammer. He still has it."
-},
-{
-"id": "X5-02",
-"who": "text",
-"sv": "Lampa 15: Signe. Sprang åt fel håll för att varna de andra. Alla andra hann ut.",
-"en": "Lamp 15: Signe. Ran the wrong way to warn the others. All the others made it out."
-},
-{
-"id": "X5-03",
-"who": "text",
-"sv": "Lampa 17: Bror. Bror till Lampa 18.",
-"en": "Lamp 17: Brother. Brother of lamp 18."
-},
-{
-"id": "X5-04",
-"who": "text",
-"sv": "Lampa 18: Syster. Föräldrarna hade ont om tid.",
-"en": "Lamp 18: Sister. Their parents were in a hurry."
-},
-{
-"id": "X5-05",
-"who": "text",
-"sv": "Lampa 22: Alfons. Sa att det var säkert. Det var säkert i trettio år.",
-"en": "Lamp 22: Alfons. Said it was safe. It was safe for thirty years."
-},
-{
-"id": "X5-06",
-"who": "text",
-"sv": "Lampa 26: okänd. Hade en smörgås i fickan med lappen ”till den som hittar mig”.",
-"en": "Lamp 26: unknown. Had a sandwich in the pocket with a note: \"for whoever finds me\"."
-},
-{
-"id": "X5-07",
-"who": "text",
-"sv": "Lampa 29: Hanna. Sjöng för de andra när lamporna slocknade. Mor lärde sig vaggvisan av henne.",
-"en": "Lamp 29: Hanna. Sang to the others when the lamps went out. Mother learned the lullaby from her."
-},
-{
-"id": "X5-08",
-"who": "text",
-"sv": "Lampa 33: den sista. Lappen är tom. ”Skriv ditt eget”, står det på baksidan.",
-"en": "Lamp 33: the last one. The tag is blank. \"Write your own\", it says on the back."
-}
-]
+[{"id":"P1-01","who":"kaelen","mood":"calm","sv":"Vi var tio som gick ner. Jag räknade lamporna själv.","en":"Ten of us went down. I counted the lamps myself."},
+{"id":"P1-02","who":"kaelen","mood":"warm","sv":"Längst ner låg något som nynnade. Jag tog med mig en droppe hem. Vem gör inte det?","en":"At the very bottom something was humming. I took a drop of it home. Who wouldn't?"},
+{"id":"P1-03","who":"kaelen","mood":"weary","sv":"Tio lampor kom upp. Så det stämde.","en":"Ten lamps came up. So the sum was right."},
+{"id":"P1-04","who":"text","sv":"NIO ÅR SENARE","en":"NINE YEARS LATER"},
+{"id":"P1-05","who":"smith","mood":"laugh","sv":"Nio år utan fest. Kan någon ens dansa?","en":"Nine years without a party. Does anyone remember how to dance?"},
+{"id":"P1-06","who":"ripper","mood":"smug","sv":"Jag har lagat alla knän i byn. Använd dem.","en":"I've fixed every knee in this village. Use them."},
+{"id":"P1-07","who":"one","mood":"smug","sv":"En sista ton. Vad kan hända?","en":"One last note. What could possibly happen?"},
+{"id":"P1-08","who":"overseer","mood":"calm","sv":"Ljudnivå överskriden. Källa: Randen. Åtgärd: ta bort Randen.","en":"Noise limit exceeded. Source: the Rim. Action: remove the Rim."},
+{"id":"P1-09","who":"one","mood":"sly","sv":"Jag har det här.","en":"I've got this."},
+{"id":"P1-10","who":"one","mood":"cry","sv":"Aj. Aj. Min arm. Aj.","en":"Ow. Ow. My arm. Ow."},
+{"id":"P1-11","who":"kaelen","mood":"cry","sv":"Vex!","en":"Vex!"},
+{"id":"P1-12","who":"text","sv":"NIO DAGAR SENARE","en":"NINE DAYS LATER"},
+{"id":"P2-01","who":"kaelen","mood":"think","sv":"Hallå? Är det någon där? Säg något om du är en burk.","en":"Hello? Anybody there? Say something if you're a jar."},
+{"id":"P2-02","who":"vex","mood":"crosseyed","sv":"… Blubb.","en":"… Blub."},
+{"id":"P2-03","who":"kaelen","mood":"wide","sv":"Nio dagar har jag letat! Rör på dig, så hör jag var du är.","en":"Nine days I've been looking! Move, so I can hear where you are."},
+{"id":"P2-04","who":"kaelen","mood":"think","sv":"Var det burken som sprack, eller du?","en":"Was that the jar breaking, or you?"},
+{"id":"P2-05","who":"vex","mood":"silly","sv":"Ja.","en":"Yes."},
+{"id":"P2-06","who":"kaelen","mood":"talk","sv":"Du har inga armar, inga ben och inget minne. Vi börjar med att rulla.","en":"You have no arms, no legs and no memory. Let's start with rolling."},
+{"id":"P2-07","who":"vex","mood":"nervous","sv":"Rullar jag?","en":"Am I rolling?"},
+{"id":"P2-08","who":"kaelen","mood":"warm","sv":"Du rullar. Jag är så stolt att jag inte säger det högt.","en":"You're rolling. I'm so proud I won't say it out loud."},
+{"id":"P2-09","who":"vex","mood":"suspicious","sv":"Här ligger en fot.","en":"There's a foot here."},
+{"id":"P2-10","who":"kaelen","mood":"talk","sv":"Det är din. Från förra gången.","en":"It's yours. From last time."},
+{"id":"P2-11","who":"vex","mood":"scared","sv":"Förra gången?","en":"Last time?"},
+{"id":"P2-12","who":"kaelen","mood":"calm","sv":"Rör vid den. Den minns mer än du.","en":"Touch it. It remembers more than you do."},
+{"id":"P2-13","who":"one","mood":"sly","sv":"Nämen. Tvåan. Du är kortare än jag trodde.","en":"Well, well. Number Two. You're shorter than I expected."},
+{"id":"P2-14","who":"vex","mood":"suspicious","sv":"Vem är du?","en":"Who are you?"},
+{"id":"P2-15","who":"one","mood":"smug","sv":"Jag är du, fast lyckad.","en":"I'm you, but a success."},
+{"id":"P2-16","who":"one","mood":"talk","sv":"Jag räddade hela byn. Halva. Nästan halva byn.","en":"I saved the whole village. Half. Almost half the village."},
+{"id":"P2-17","who":"one","mood":"talk","sv":"Så. Hoppa. Det är som att ramla, fast åt andra hållet.","en":"Now. Jump. It's like falling, only the other way."},
+{"id":"P2-18","who":"one","mood":"wide","sv":"En gång till, i vanlig fart. Livet går inte i slowmotion. Bara döden.","en":"Once more, at normal speed. Life doesn't come in slow motion. Only death does."},
+{"id":"P2-19","who":"one","mood":"sly","sv":"Nu på riktigt. Där borta kan man göra illa sig. Det är det som är roligt.","en":"Now for real. Out there you can get hurt. That's the fun part."},
+{"id":"P2-20","who":"kaelen","mood":"laugh","sv":"Du hoppade! Och ingen dog!","en":"You jumped! And nobody died!"},
+{"id":"P2-21","who":"vex","mood":"nervous","sv":"Brukar någon dö?","en":"Does somebody usually die?"},
+{"id":"P2-22","who":"kaelen","mood":"calm","sv":"Fortsätt åt höger.","en":"Keep going right."},
+{"id":"P2-23","who":"hr","sv":"VÄLKOMMEN! Du har fallit ner på en arbetsplats. Enligt paragraf 4 är du därmed anställd. Provanställningen varar tills du dör. Hälsningar, Personalavdelningen.","en":"WELCOME! You have fallen into a workplace. Under section 4 you are now employed. Your trial period lasts until you die. Regards, Human Resources."},
+{"id":"P2-24","who":"vex","mood":"stars","sv":"Jag har fått jobb.","en":"I got a job."},
+{"id":"P2-25","who":"kaelen","mood":"sly","sv":"Grattis. Läs inte det finstilta.","en":"Congratulations. Don't read the small print."},
+{"id":"P2-26","who":"one","mood":"laugh","sv":"Där är min hand! Den håller fortfarande i pistolen. Så bra är jag.","en":"There's my hand! Still holding the gun. That's how good I am."},
+{"id":"P2-27","who":"one","mood":"talk","sv":"Sikta dit du vill. Skjut neråt, så lyfter rekylen dig. Fysiken är på din sida, för en gångs skull.","en":"Aim where you like. Shoot down and the recoil lifts you. Physics is on your side, for once."},
+{"id":"P2-28","who":"vex","mood":"disgust","sv":"Där är … en panna.","en":"There's … a forehead."},
+{"id":"P2-29","who":"one","mood":"smug","sv":"Min bästa sida! Fiender är mjuka upptill. Tänk på dem som studsmattor som hatar dig.","en":"My best side! Enemies are soft on top. Think of them as trampolines that hate you."},
+{"id":"P2-30","who":"vex","mood":"think","sv":"Någons lunch.","en":"Somebody's lunch."},
+{"id":"P2-31","who":"kaelen","mood":"calm","sv":"Någon som inte behöver den längre. Ta den.","en":"Somebody who no longer needs it. Take it."},
+{"id":"P2-32","who":"kaelen","mood":"scared","sv":"Vex? Vad är det som låter?","en":"Vex? What's that noise?"},
+{"id":"P2-33","who":"vex","mood":"scream","sv":"Allt.","en":"Everything."},
+{"id":"P2-34","who":"kaelen","mood":"shout","sv":"Hissen! Hoppa in! Den stannar inte, den har aldrig stannat!","en":"The lift! Jump in! It won't stop, it never has!"},
+{"id":"P2-35","who":"vex","mood":"suspicious","sv":"Vad är det som knackar?","en":"What's that knocking?"},
+{"id":"P2-36","who":"kaelen","mood":"weary","sv":"Rören.","en":"The pipes."},
+{"id":"P3-01","who":"kaelen","mood":"wide","sv":"Vänta! Kanten är hög och marken är hård. Någon har lämnat sina knän där nere.","en":"Wait! It's a long way down and the ground is hard. Somebody left their knees down there."},
+{"id":"P3-02","who":"one","mood":"sad","sv":"Landning. Den enda övningen jag aldrig klarade. Jag lär ut den ändå.","en":"Landing. The one exercise I never passed. I teach it anyway."},
+{"id":"P3-03","who":"one","mood":"talk","sv":"Spaken upp i luften. Ner precis när du tar i mark. Som att sätta sig i en soffa från fjärde våningen.","en":"Stick up in the air. Down just as you touch the ground. Like sitting down on a sofa from the fourth floor."},
+{"id":"P3-04","who":"kaelen","mood":"warm","sv":"Genlabbet ligger i bitar. Det gör vi med. Vi börjar med labbet.","en":"The gene lab is in pieces. So are we. Let's start with the lab."},
+{"id":"P3-05","who":"kaelen","mood":"talk","sv":"De tre små är spill från dig. Jag gav dem hjälmar, så nu tror de att de är byggare.","en":"The three little ones are spillage from you. I gave them helmets, so now they think they're builders."},
+{"id":"P3-06","who":"crew","sv":"Klick bär. Kladd bär. Klet är väggen.","en":"Blob lifts. Smudge lifts. Goo is the wall."},
+{"id":"P3-07","who":"crew","sv":"Klet vill inte vara väggen.","en":"Goo doesn't want to be the wall."},
+{"id":"P3-08","who":"crew","sv":"Klet var väggen.","en":"Goo was the wall."},
+{"id":"P3-09","who":"vex","mood":"talk","sv":"Vad är det där för hus?","en":"What's that house?"},
+{"id":"P3-10","who":"kaelen","mood":"hurt","sv":"Skolan. Stängd i nio år. Vi … fick slut på elever.","en":"The school. Closed for nine years. We … ran out of pupils."},
+{"id":"P3-11","who":"ripper","mood":"sad","sv":"Gå in, du. Någon borde. Och hänger det en jacka där så låt den hänga.","en":"Go on in. Somebody should. And if there's a jacket on the hook, leave it."},
+{"id":"P3-12","who":"one","mood":"wide","sv":"Välkommen till Gympasalen! Allt jag kan finns här. Det tar en stund. Jag kan mycket.","en":"Welcome to the gym! Everything I know is in here. It'll take a while. I know a lot."},
+{"id":"K1-01","who":"vex","mood":"talk","sv":"Vad är det där?","en":"Whose leg is that?"},
+{"id":"K1-02","who":"kaelen","mood":"calm","sv":"Ja. Din vad.","en":"Yours. The running-away part."},
+{"id":"K1-03","who":"one","mood":"laugh","sv":"Dash! Så lämnar man en fest.","en":"Dash! That's how you leave a party."},
+{"id":"K1-04","who":"one","mood":"sly","sv":"Du är ett streck. Ingen kan slå ett streck. Och sen är du dig själv igen, tyvärr.","en":"You're a streak. Nobody can hit a streak. Then you're yourself again, sadly."},
+{"id":"K1-05","who":"kaelen","mood":"smug","sv":"Du dog. Grattis, det är så det börjar.","en":"You died. Congratulations, that's how it starts."},
+{"id":"K1-06","who":"vex","mood":"nervous","sv":"Kan man dö mer än en gång?","en":"Can you die more than once?"},
+{"id":"K1-07","who":"kaelen","mood":"warm","sv":"Du kan. Det är din bästa egenskap.","en":"You can. It's your finest quality."},
+{"id":"K1-08","who":"hr","sv":"Arbetsskadeanmälan nr 1. Skada: total. Kan den anställde återgå i arbete? Ja, omgående.","en":"Injury report no. 1. Injury: total. Can the employee return to work? Yes, immediately."},
+{"id":"K1-09","who":"one","mood":"smug","sv":"Själv dog jag bara en gång.","en":"Personally, I only died once."},
+{"id":"K1-10","who":"vex","mood":"think","sv":"För att du aldrig kom tillbaka?","en":"Because you never came back?"},
+{"id":"K1-11","who":"one","mood":"hurt","sv":"… Nästa övning.","en":"… Next exercise."},
+{"id":"K1-12","who":"vex","mood":"angry","sv":"Den tog mitt mynt.","en":"It took my coin."},
+{"id":"K1-13","who":"kaelen","mood":"scared","sv":"Vad för något? Jag ser ingenting. Vilken drönare?","en":"What did? I can't see anything. What drone?"},
+{"id":"K1-14","who":"vex","mood":"suspicious","sv":"Jag sa inte att det var en drönare.","en":"I never said it was a drone."},
+{"id":"K2-01","who":"one","mood":"laugh","sv":"Min högerarm! Den var alltid den långa.","en":"My right arm! It was always the long one."},
+{"id":"K2-02","who":"one","mood":"talk","sv":"Kasta. Häng. Släpp när linan blir gul.","en":"Throw. Hang. Let go when the rope turns yellow."},
+{"id":"K2-03","who":"one","mood":"sad","sv":"Släpp i tid. Det är det svåra i allt, egentligen.","en":"Let go in time. That's the hard part of everything, really."},
+{"id":"K2-04","who":"vex","mood":"crosseyed","sv":"Sa du något klokt?","en":"Did you just say something wise?"},
+{"id":"K2-05","who":"one","mood":"sly","sv":"Säg det inte till någon.","en":"Don't tell anyone."},
+{"id":"K3-01","who":"ripper","mood":"sly","sv":"Lägg dig. Vill du vara vaken eller modig?","en":"Lie down. Awake or brave?"},
+{"id":"K3-02","who":"vex","mood":"nervous","sv":"Vad är skillnaden?","en":"What's the difference?"},
+{"id":"K3-03","who":"ripper","mood":"calm","sv":"Ljudet.","en":"The noise."},
+{"id":"K3-04","who":"ripper","mood":"talk","sv":"Håll handen stadigt. Det är din hand, och det är din mage.","en":"Keep a steady hand. It's your hand, and it's your belly."},
+{"id":"K3-05","who":"ripper","mood":"weary","sv":"Rör inte kanten. Det var kanten. Rör inte den heller.","en":"Don't touch the edge. That was the edge. Don't touch that one either."},
+{"id":"K3-06","who":"ripper","mood":"shout","sv":"Ögat! Fånga ögat! Det är alltid ögat.","en":"The eye! Catch the eye! It's always the eye."},
+{"id":"K3-07","who":"vex","mood":"laugh","sv":"Det kittlas.","en":"It tickles."},
+{"id":"K3-08","who":"ripper","mood":"smug","sv":"Det är strömmen. Du vänjer dig, eller så gör du inte det.","en":"That's the current. You'll get used to it, or you won't."},
+{"id":"K3-09","who":"ripper","mood":"think","sv":"Får jag säga en sak? Jag hörde knackningar genom väggen den natten. Tre, och sen två. Kaelen säger att det är rören.","en":"Can I tell you something? I heard knocking through the wall that night. Three, then two. Kaelen says it's the pipes."},
+{"id":"K3-10","who":"vex","mood":"suspicious","sv":"Har vi rör?","en":"Do we have pipes?"},
+{"id":"K3-11","who":"ripper","mood":"sad","sv":"Nej.","en":"No."},
+{"id":"K3-12","who":"one","mood":"wide","sv":"Mitt inneröra! Utan det vet man inte vad som är upp. Perfekt för en volt.","en":"My inner ear! Without it you can't tell which way is up. Perfect for a flip."},
+{"id":"K3-13","who":"one","mood":"talk","sv":"Snurra. Titta efter marken. När du ser den är det för sent, så titta tidigare.","en":"Spin. Look for the ground. When you see it, it's too late, so look sooner."},
+{"id":"K4-01","who":"one","mood":"weary","sv":"Min rumpa. Vi tar en tyst minut.","en":"My backside. Let's have a moment of silence."},
+{"id":"K4-02","who":"one","mood":"talk","sv":"Så. Upp, vänd, sätt dig. Hårt. Allt under dig går sönder. Så känns det att ha rätt.","en":"There. Up, turn, sit. Hard. Everything beneath you breaks. That's what being right feels like."},
+{"id":"K4-03","who":"smith","mood":"wide","sv":"Lägg pistolen på städet. Nej, bredvid din hand. Bredvid.","en":"Put the gun on the anvil. No, next to your hand. Next to it."},
+{"id":"K4-04","who":"smith","mood":"talk","sv":"Varje del du byter ska kännas. Känns den inte är den bara tung.","en":"Every part you change should be felt. If you can't feel it, it's just heavy."},
+{"id":"K4-05","who":"vex","mood":"stars","sv":"Kan man byta delar på mig också?","en":"Can you change parts on me too?"},
+{"id":"K4-06","who":"smith","mood":"smug","sv":"Det är Skarvs avdelning. Jag jobbar bara med saker som är hårda på riktigt.","en":"That's Splice's department. I only work with things that are actually hard."},
+{"id":"K5-01","who":"overseer","mood":"calm","sv":"Objekt Vex-01 är avskrivet. Objekt Vex-02 saknar tillstånd.","en":"Object Vex-01 has been written off. Object Vex-02 has no permit."},
+{"id":"K5-02","who":"vex","mood":"grumpy","sv":"Tillstånd till vad?","en":"A permit for what?"},
+{"id":"K5-03","who":"overseer","mood":"smug","sv":"Att finnas.","en":"Existing."},
+{"id":"K5-04","who":"smith","mood":"shout","sv":"Borrväktaren! Jag smorde den i tolv år. Slå mot vänster knä, det knäar när det regnar.","en":"The Drill Warden! I oiled it for twelve years. Go for the left knee, it buckles when it rains."},
+{"id":"K5-05","who":"vex","mood":"think","sv":"Regnar det?","en":"Is it raining?"},
+{"id":"K5-06","who":"smith","mood":"sly","sv":"Det droppar från dig.","en":"You're dripping."},
+{"id":"K5-07","who":"boss","sv":"JAG FÅR INTE BORRA. INGEN FÅR BORRA. NIO ÅR.","en":"I MAY NOT DRILL. NOBODY MAY DRILL. NINE YEARS."},
+{"id":"K5-08","who":"boss","sv":"FÅR JAG BORRA NU?","en":"MAY I DRILL NOW?"},
+{"id":"K5-09","who":"vex","mood":"happy","sv":"Ja.","en":"Yes."},
+{"id":"K5-10","who":"boss","sv":"TACK.","en":"THANK YOU."},
+{"id":"K5-11","who":"smith","mood":"warm","sv":"Den fastnade, va?","en":"It got stuck, didn't it?"},
+{"id":"K5-12","who":"vex","mood":"love","sv":"Den ser glad ut.","en":"It looks happy."},
+{"id":"K6-01","who":"smith","mood":"talk","sv":"Schaktet är korkat. Som resten av gruvan. Men Malmbanan går runt.","en":"The shaft is plugged. This mine was always a bit thick. But the Ore Line goes round."},
+{"id":"K6-02","who":"smith","mood":"sly","sv":"Den byggdes för malm. Malm skriker inte, så ingen vet hur den känns.","en":"It was built for ore. Ore doesn't scream, so nobody knows what it feels like."},
+{"id":"K6-03","who":"text","sv":"VAGNEN FÅR EJ ANVÄNDAS. SENASTE PASSAGERARE: SE VÄGGEN. OCH TAKET.","en":"DO NOT USE THE CART. LATEST PASSENGER: SEE WALL. ALSO CEILING."},
+{"id":"K6-04","who":"one","mood":"laugh","sv":"Mina hälar. De tog i väggen och ville inte släppa. Spark, spark, spark, så är du uppe.","en":"My heels. They hit the wall and wouldn't let go. Kick, kick, kick, and you're up."},
+{"id":"K6-05","who":"kaelen","mood":"shout","sv":"Bromsen sitter till vänster!","en":"The brake is on the left!"},
+{"id":"K6-06","who":"vex","mood":"scream","sv":"Den sitter i min hand!","en":"The brake is in my hand!"},
+{"id":"K6-07","who":"kaelen","mood":"cry","sv":"Bra! Sätt tillbaka den!","en":"Good! Put it back!"},
+{"id":"K6-08","who":"vex","mood":"stalks","sv":"Var det där en räls som saknades?","en":"Was that a piece of missing track?"},
+{"id":"K6-09","who":"smith","mood":"smug","sv":"Beror på. Är du fortfarande i luften?","en":"Depends. Are you still in the air?"},
+{"id":"K6-10","who":"vex","mood":"scared","sv":"Det står ”fara” på dörren!","en":"There's \"danger\" on the door!"},
+{"id":"K6-11","who":"smith","mood":"think","sv":"Vilken av dem?","en":"Which one?"},
+{"id":"K6-12","who":"vex","mood":"scream","sv":"Alla!","en":"All of them!"},
+{"id":"K6-13","who":"vex","mood":"suspicious","sv":"Hör du? Någon knackar på rälsen.","en":"Do you hear that? Somebody's knocking on the rail."},
+{"id":"K6-14","who":"kaelen","mood":"weary","sv":"… Håll i dig, Vex. Det kommer en kurva.","en":"… Hold on, Vex. There's a bend coming."},
+{"id":"K6-15","who":"vex","mood":"think","sv":"Det kom ingen kurva.","en":"There was no bend."},
+{"id":"K6-16","who":"kaelen","mood":"sad","sv":"Nej.","en":"No."},
+{"id":"K6-17","who":"vex","mood":"stars","sv":"Jag vill åka igen.","en":"I want to go again."},
+{"id":"K7-01","who":"hr","sv":"Du är nummer {dödar} i kön. Din död är viktig för oss.","en":"You are number {deaths} in the queue. Your death is important to us."},
+{"id":"K7-02","who":"vex","mood":"exhausted","sv":"Hur lång är kön?","en":"How long is the queue?"},
+{"id":"K7-03","who":"hr","sv":"Du är kön.","en":"You are the queue."},
+{"id":"K7-04","who":"vex","mood":"think","sv":"Kaelen? Någon sjunger.","en":"Kaelen? Somebody's singing."},
+{"id":"K7-05","who":"kaelen","mood":"weary","sv":"Vrid vidare.","en":"Keep turning."},
+{"id":"K7-06","who":"one","mood":"wide","sv":"Mitt öga! Det såg kulan komma. Det var resten av mig som var långsam.","en":"My eye! It saw the bullet coming. It was the rest of me that was slow."},
+{"id":"K7-07","who":"one","mood":"shout","sv":"Vänta. Vänta. Nu! För tidigt är fegt och för sent är hål.","en":"Wait. Wait. Now! Too early is cowardly and too late is holes."},
+{"id":"K8-01","who":"boss","sv":"TYST. HON SOVER.","en":"QUIET. SHE IS ASLEEP."},
+{"id":"K8-02","who":"vex","mood":"talk","sv":"Vem?","en":"Who?"},
+{"id":"K8-03","who":"boss","sv":"MIN LILLA. DE TOG HENNE. JAG HÅLLER KYLAN KLAR.","en":"MY LITTLE ONE. THEY TOOK HER. I KEEP THE COLD READY."},
+{"id":"K8-04","who":"radio","mood":"hurt","sv":"Vex, hon läcker sorg på alla frekvenser. Det är jättejobbigt att lyssna på.","en":"Vex, she's leaking grief on every frequency. It's really hard to listen to."},
+{"id":"K8-05","who":"boss","sv":"HÅLL HENNE KALL.","en":"KEEP HER COLD."},
+{"id":"K8-06","who":"vex","mood":"suspicious","sv":"Vem är det hon menar?","en":"Who does she mean?"},
+{"id":"K8-07","who":"kaelen","mood":"sad","sv":"… Kom hem, Vex.","en":"… Come home, Vex."},
+{"id":"K9-01","who":"one","mood":"laugh","sv":"Där är min ryggrad! Skojar. Jag hade ingen.","en":"There's my spine! Just kidding. I never had one."},
+{"id":"K9-02","who":"one","mood":"weary","sv":"Släpp allt. Tänk på en måndag. Så, nu är du en pöl.","en":"Let go of everything. Think of a Monday. There, you're a puddle."},
+{"id":"K9-03","who":"engineer","mood":"talk","sv":"Det läcker i tre skarvar. Bli packning.","en":"It's leaking at three joints. Be the gasket."},
+{"id":"K9-04","who":"vex","mood":"nervous","sv":"Hur länge?","en":"For how long?"},
+{"id":"K9-05","who":"engineer","mood":"smug","sv":"Tills det slutar göra ont. Då har du gjort fel.","en":"Until it stops hurting. That means you did it wrong."},
+{"id":"K9-06","who":"engineer","mood":"shout","sv":"Åt vänster! Syran ska åt vänster! Ditt andra vänster!","en":"Left! The acid goes left! Your other left!"},
+{"id":"K10-01","who":"overseer","mood":"angry","sv":"Jag hör er. Jag hör allt över fyrtio decibel.","en":"I hear you. I hear everything above forty decibels."},
+{"id":"K10-02","who":"radio","mood":"sly","sv":"Viska, Vex. Jag viskar också. Hör du hur jag viskar?","en":"Whisper, Vex. I'm whispering too. Can you hear me whispering?"},
+{"id":"K10-03","who":"overseer","mood":"calm","sv":"Ja.","en":"Yes."},
+{"id":"K10-04","who":"one","mood":"smug","sv":"Mina hemmafötter. Jag kunde gå hem klockan tre på natten utan att väcka någon.","en":"My indoor feet. I could come home at three in the morning without waking a soul."},
+{"id":"K10-05","who":"one","mood":"think","sv":"Landa perfekt så hörs du inte. Landa nästan perfekt, så hörs du väldigt mycket.","en":"Land perfectly and nobody hears you. Land almost perfectly, and everybody does."},
+{"id":"K10-06","who":"hr","sv":"Ljudböter. Belopp: 40 guld. Orsak: andning.","en":"Noise fine. Amount: 40 gold. Reason: breathing."},
+{"id":"K10-07","who":"engineer","mood":"sad","sv":"Vi bodde där. Nummer sju. Gatan sjönk på en tisdag, och ingen dog. Jag har aldrig fått ihop det.","en":"We lived there. Number seven. The street sank on a Tuesday and nobody died. I've never made sense of it."},
+{"id":"K10-08","who":"vex","mood":"think","sv":"Det står på dörrkarmen: ”Elva fyra år. Elva fem år. Elva sex år.”","en":"There's writing on the doorpost: \"Elva four. Elva five. Elva six.\""},
+{"id":"K10-09","who":"vex","mood":"crosseyed","sv":"Den som skrev det här kunde inte räkna.","en":"Whoever wrote this couldn't count."},
+{"id":"K10-10","who":"kaelen","mood":"hurt","sv":"Nej.","en":"No."},
+{"id":"K10-11","who":"kaelen","mood":"sad","sv":"Det kunde han inte.","en":"He couldn't."},
+{"id":"K11-01","who":"boss","sv":"SMAKA.","en":"TASTE IT."},
+{"id":"K11-02","who":"vex","mood":"disgust","sv":"Nej tack.","en":"No, thank you."},
+{"id":"K11-03","who":"boss","sv":"DEN BEHÖVER NÅGOT GRÖNT.","en":"IT NEEDS SOMETHING GREEN."},
+{"id":"K11-04","who":"engineer","mood":"weary","sv":"Jag byggde den. Jag sa åt den att röra om tills ljudet tystnade. Den har rört i nio år.","en":"I built it. I told it to stir until the sound stopped. It's been stirring for nine years."},
+{"id":"K11-05","who":"vex","mood":"think","sv":"Vilket ljud?","en":"What sound?"},
+{"id":"K11-06","who":"engineer","mood":"angry","sv":"Slå den i skopan, Vex.","en":"Hit the ladle, Vex."},
+{"id":"K11-07","who":"one","mood":"scared","sv":"Min mage! Snurra, skjut, må illa. I den ordningen.","en":"My stomach! Spin, shoot, feel sick. In that order."},
+{"id":"K11-08","who":"boss","sv":"FÖR MYCKET SALT.","en":"TOO MUCH SALT."},
+{"id":"K12-01","who":"kaelen","mood":"astonished","sv":"… Säg något till.","en":"… Say something else."},
+{"id":"K12-02","who":"nova","mood":"think","sv":"Vad då?","en":"Like what?"},
+{"id":"K12-03","who":"kaelen","mood":"hurt","sv":"Vad som helst. Bara prata.","en":"Anything. Just talk."},
+{"id":"K12-04","who":"nova","mood":"talk","sv":"Det här är en vägg. Det här är en annan vägg. Du är grön.","en":"This is a wall. This is another wall. You're green."},
+{"id":"K12-05","who":"vex","mood":"sad","sv":"Kaelen? Gråter du?","en":"Kaelen? Are you crying?"},
+{"id":"K12-06","who":"kaelen","mood":"weary","sv":"Det är dammet. Fortsätt.","en":"It's the dust. Go on."},
+{"id":"K12-07","who":"one","mood":"laugh","sv":"Min mun! Den kan inte hålla tyst, men den kan äta.","en":"My mouth! It can't keep quiet, but it can eat."},
+{"id":"K12-08","who":"one","mood":"talk","sv":"Slå dem yra. Svälj. Spotta. Det är inte artigt, men det är effektivt.","en":"Knock them dizzy. Swallow. Spit. It isn't polite, but it works."},
+{"id":"K12-09","who":"nova","mood":"astonished","sv":"Åt du upp honom?","en":"Did you eat him?"},
+{"id":"K12-10","who":"vex","mood":"wink","sv":"Lånade.","en":"Borrowed."},
+{"id":"K13-01","who":"nova","mood":"wide","sv":"Rulla. Jag rullar! Vad gör jag nu?","en":"Roll. I'm rolling! What do I do now?"},
+{"id":"K13-02","who":"vex","mood":"calm","sv":"Sluta rulla.","en":"Stop rolling."},
+{"id":"K13-03","who":"nova","mood":"scared","sv":"Hur slutar man?","en":"How do you stop?"},
+{"id":"K13-04","who":"nova","mood":"think","sv":"Vad händer om man ramlar?","en":"What happens if you fall?"},
+{"id":"K13-05","who":"vex","mood":"happy","sv":"Då gör man det en gång till.","en":"You do it again."},
+{"id":"K13-06","who":"nova","mood":"astonished","sv":"Ramlar?","en":"Fall?"},
+{"id":"K13-07","who":"vex","mood":"hero","sv":"Nej. Reser sig.","en":"No. Get up."},
+{"id":"K13-08","who":"nova","mood":"laugh","sv":"Två droppar, två hopp!","en":"Two drops, two jumps!"},
+{"id":"K13-09","who":"vex","mood":"stars","sv":"Hur gjorde du det där?","en":"How did you do that?"},
+{"id":"K13-10","who":"nova","mood":"smug","sv":"Jag visste inte att man inte kunde.","en":"I didn't know you couldn't."},
+{"id":"K13-11","who":"one","mood":"warm","sv":"Dubbelhopp. Det är fusk. Jag är stolt. Men det är fusk.","en":"A double jump. That's cheating. I'm proud. But it's cheating."},
+{"id":"K14-01","who":"smith","mood":"sad","sv":"Min gamla lärling. Jag sa åt den att fortsätta tills jag sa stopp. Sen glömde jag säga stopp.","en":"My old apprentice. I told it to keep going until I said stop. Then I forgot to say stop."},
+{"id":"K14-02","who":"vex","mood":"nervous","sv":"Hur många sågar har den gjort?","en":"How many saws has it made?"},
+{"id":"K14-03","who":"smith","mood":"weary","sv":"Titta uppåt.","en":"Look up."},
+{"id":"K14-04","who":"boss","sv":"ANTAL: FYRAHUNDRATOLVTUSEN. MÅL: SAKNAS.","en":"COUNT: FOUR HUNDRED AND TWELVE THOUSAND. TARGET: MISSING."},
+{"id":"K14-05","who":"one","mood":"sly","sv":"Mina handflator! De fastnar i allt. Särskilt i andras fickor.","en":"My palms! They stick to everything. Especially other people's pockets."},
+{"id":"K14-06","who":"vex","mood":"scared","sv":"Rost. Den slutar inte.","en":"Rust. It won't stop."},
+{"id":"K14-07","who":"smith","mood":"hurt","sv":"… Stopp.","en":"… Stop."},
+{"id":"K14-08","who":"boss","sv":"ÄNTLIGEN.","en":"FINALLY."},
+{"id":"K14-09","who":"smith","mood":"sad","sv":"Jag borde ha sagt det för länge sen.","en":"I should have said it a long time ago."},
+{"id":"K15-01","who":"one","mood":"astonished","sv":"Mitt skelett! Nej, vänta. Det är någon annans.","en":"My skeleton! No, wait. That's somebody else's."},
+{"id":"K15-02","who":"one","mood":"smug","sv":"Galler är bara väggar med dåligt självförtroende. Dasha igenom dem.","en":"Bars are just walls with low self-esteem. Dash through them."},
+{"id":"K16-01","who":"boss","sv":"HÄR FÖRVARAS ALLT NI HAR SKRIVIT UNDER.","en":"HERE WE KEEP EVERYTHING YOU HAVE SIGNED."},
+{"id":"K16-02","who":"boss","sv":"ORDER ETT. HÅLL TAKET UPPE. HÅLL LJUDET NERE. VAD DET ÄN KOSTAR.","en":"ORDER ONE. HOLD UP THE CEILING. KEEP DOWN THE SOUND. WHATEVER IT COSTS."},
+{"id":"K16-03","who":"boss","sv":"KAELEN.","en":"KAELEN."},
+{"id":"K16-04","who":"boss","sv":"SKARV.","en":"SPLICE."},
+{"id":"K16-05","who":"boss","sv":"ROST.","en":"RUST."},
+{"id":"K16-06","who":"boss","sv":"SPRAK.","en":"STATIC."},
+{"id":"K16-07","who":"boss","sv":"LUT.","en":"LYE."},
+{"id":"K16-08","who":"vex","mood":"angry","sv":"Ni skrev under. Allihop.","en":"You signed it. All of you."},
+{"id":"K16-09","who":"radio","mood":"hurt","sv":"Vi var rädda, Vex.","en":"We were scared, Vex."},
+{"id":"K16-10","who":"vex","mood":"grumpy","sv":"För vad?","en":"Of what?"},
+{"id":"K16-11","who":"engineer","mood":"sad","sv":"För ett ljud.","en":"Of a sound."},
+{"id":"K16-12","who":"boss","sv":"FELARKIVERAD.","en":"MISFILED."},
+{"id":"K17-01","who":"hr","sv":"Arkivet är endast öppet för avlidna. Har du intyg?","en":"The archive is open to the deceased only. Do you have a certificate?"},
+{"id":"K17-02","who":"vex","mood":"smug","sv":"Jag har {dödar}.","en":"I have {deaths}."},
+{"id":"K17-03","who":"hr","sv":"Var god stämpla.","en":"Please stamp them."},
+{"id":"K17-04","who":"hr","sv":"Fel stämpel. Det där är en lunchkupong.","en":"Wrong stamp. That is a lunch voucher."},
+{"id":"K17-05","who":"hr","sv":"Dödsorsak: ”såg”. Var god precisera. Såg vad?","en":"Cause of death: \"saw\". Please specify. Saw what?"},
+{"id":"K17-06","who":"vex","mood":"silly","sv":"Såg den för sent.","en":"Saw it too late."},
+{"id":"K17-07","who":"hr","sv":"Godkänt. I två exemplar, tack.","en":"Approved. In duplicate, please."},
+{"id":"K17-08","who":"one","mood":"sad","sv":"Mitt bröstben. Det sprack på mitten. Nu vet du hur man gör.","en":"My breastbone. It split down the middle. Now you know how it's done."},
+{"id":"K17-09","who":"hr","sv":"Tack. Hälften av er kan gå in.","en":"Thank you. Half of you may enter."},
+{"id":"K18-01","who":"smith","mood":"think","sv":"Du slår i otakt.","en":"You're off the beat."},
+{"id":"K18-02","who":"vex","mood":"calm","sv":"Hjärtat slår så.","en":"That's how my heart goes."},
+{"id":"K18-03","who":"engineer","mood":"think","sv":"Tre, och sen två. Konstigt. Den passar i låten.","en":"Three, then two. Strange. It fits the tune."},
+{"id":"K18-04","who":"ripper","mood":"laugh","sv":"Skål för alla som är hela. Och för er andra, jag har öppet i morgon.","en":"A toast to everyone in one piece. And for the rest of you, I'm open tomorrow."},
+{"id":"K18-05","who":"radio","mood":"scared","sv":"Får jag säga något? Jag säger det ändå. Jag är jätterädd.","en":"May I say something? I'll say it anyway. I'm terrified."},
+{"id":"K18-06","who":"smith","mood":"warm","sv":"Det är alla. Ät.","en":"Everyone is. Eat."},
+{"id":"K18-07","who":"vex","mood":"talk","sv":"Du sitter på fel ställe. Festen är där borta.","en":"You're sitting in the wrong place. The party's over there."},
+{"id":"K18-08","who":"kaelen","mood":"sad","sv":"Jag hade en dotter, Vex. Elva.","en":"I had a daughter, Vex. Elva."},
+{"id":"K18-09","who":"vex","mood":"crosseyed","sv":"Elva vad?","en":"Elva what?"},
+{"id":"K18-10","who":"kaelen","mood":"hurt","sv":"Elva. Hon hette så. Hon var åtta.","en":"Just Elva. It's the old word for eleven. She was eight."},
+{"id":"K18-11","who":"kaelen","mood":"weary","sv":"Vi var tio som gick ner och tio som kom upp. Jag räknade två gånger. Det stämde.","en":"Ten of us went down and ten came up. I counted twice. The sum was right."},
+{"id":"K18-12","who":"kaelen","mood":"cry","sv":"Sen kom jag hem till en tom säng.","en":"Then I came home to an empty bed."},
+{"id":"K18-13","who":"kaelen","mood":"hurt","sv":"Hon hade smugit efter med en egen lampa. Jag räknade aldrig till elva.","en":"She had sneaked after us with a lamp of her own. I never counted to eleven."},
+{"id":"K18-14","who":"vex","mood":"sad","sv":"Letade du?","en":"Did you look?"},
+{"id":"K18-15","who":"kaelen","mood":"sad","sv":"I nio år. Jag byggde en drönare som skulle hitta henne. Sen lärde jag dig att dyka.","en":"For nine years. I built a drone to find her. Then I taught you to dive."},
+{"id":"K18-16","who":"nova","mood":"sad","sv":"Det är därför du blir tyst när jag pratar.","en":"That's why you go quiet when I talk."},
+{"id":"K18-17","who":"kaelen","mood":"warm","sv":"Du låter som hon.","en":"You sound like her."},
+{"id":"K18-18","who":"nova","mood":"hurt","sv":"Ska jag prata mindre?","en":"Should I talk less?"},
+{"id":"K18-19","who":"kaelen","mood":"warm","sv":"Nej. Aldrig.","en":"No. Never."},
+{"id":"K18-20","who":"one","mood":"sad","sv":"Du, tvåan. Jag har varit där nere en gång. Man vinner inte genom att vara modig.","en":"Hey, Two. I've been down there once. You don't win by being brave."},
+{"id":"K18-21","who":"vex","mood":"nervous","sv":"Hur vinner man då?","en":"So how do you win?"},
+{"id":"K18-22","who":"one","mood":"laugh","sv":"Ingen aning. Jag dog ju.","en":"No idea. I died, remember."},
+{"id":"K19-01","who":"overseer","mood":"smug","sv":"Objekt Vex-02. Antal dödsfall: {dödar}. Rekommendation: ge upp.","en":"Object Vex-02. Number of deaths: {deaths}. Recommendation: give up."},
+{"id":"K19-02","who":"vex","mood":"hero","sv":"Du räknar bara halva vägen. Jag kom tillbaka lika många gånger.","en":"You only count half of it. I came back just as many times."},
+{"id":"K19-03","who":"overseer","mood":"astonished","sv":"Uppgiften saknas i systemet.","en":"That information is missing from the system."},
+{"id":"K19-04","who":"ripper","mood":"shout","sv":"Kom ihåg stygnen! Dra inte i stygnen!","en":"Mind the stitches! Don't pull the stitches!"},
+{"id":"K19-05","who":"radio","mood":"cry","sv":"Han laddar till höger! Din höger! Nej, hans!","en":"He's charging on the right! Your right! No, his!"},
+{"id":"K19-06","who":"hr","sv":"Ert ärende är avslutat. En kopia har sparats.","en":"Your case is closed. A copy has been kept."},
+{"id":"K19-07","who":"radio","mood":"think","sv":"Vex? Hör du också det där?","en":"Vex? Do you hear that too?"},
+{"id":"K20-01","who":"one","mood":"scared","sv":"Jag har aldrig varit så här långt ner. Från och med nu hittar jag på.","en":"I've never been this deep. From here on I'm making it up."},
+{"id":"K20-02","who":"one","mood":"talk","sv":"Vänster arm. Och så någon annans. Ta båda, här finns inget golv.","en":"Left arm. And somebody else's. Take both, there's no floor here."},
+{"id":"K20-03","who":"one","mood":"warm","sv":"Bred ut dig. Tänk på ett lakan som vill hem.","en":"Spread out. Think of a bedsheet that wants to go home."},
+{"id":"K20-04","who":"vex","mood":"crosseyed","sv":"Vems är den lila armen?","en":"Whose is the purple arm?"},
+{"id":"K20-05","who":"nova","mood":"smug","sv":"Min. Jag la den där åt dig. Eller, Gripen gjorde det.","en":"Mine. I left it there for you. Well, Gripper did."},
+{"id":"K21-01","who":"one","mood":"astonished","sv":"Det där är inte mitt.","en":"That one isn't mine."},
+{"id":"K21-02","who":"one","mood":"think","sv":"Jag tror att det är ditt. Tre och två. Hoppa när det slår.","en":"I think it's yours. Three and two. Jump when it beats."},
+{"id":"K21-03","who":"vex","mood":"sad","sv":"Lär du inte ut den här?","en":"Aren't you teaching this one?"},
+{"id":"K21-04","who":"one","mood":"warm","sv":"Den här kunde du redan.","en":"You already knew this one."},
+{"id":"K22-01","who":"nova","mood":"wide","sv":"Gripen är vaken! Den är sur!","en":"Gripper's awake! It's grumpy!"},
+{"id":"K22-02","who":"gripen","sv":"BATTERI: FULLT. HUMÖR: LÅGT. VAR ÄR DROPPEN?","en":"BATTERY: FULL. MOOD: LOW. WHERE IS THE DROP?"},
+{"id":"K22-03","who":"radio","mood":"hurt","sv":"Får jag spela upp en sak för dig? Det är signalen från djupet. Jag har bara … jag har alltid kallat det för brus.","en":"Can I play you something? It's the signal from the deep. I've just … I've always called it static."},
+{"id":"K22-04","who":"gripen","sv":"HISSKOD. TRE SLAG: MÄNNISKA. TVÅ SLAG: HISSA UPP.","en":"HOIST CODE. THREE KNOCKS: A PERSON. TWO KNOCKS: HAUL UP."},
+{"id":"K22-05","who":"engineer","mood":"astonished","sv":"Det är inte berget som knackar.","en":"That isn't the mountain knocking."},
+{"id":"K22-06","who":"vex","mood":"sad","sv":"Det var elva lampor, Kaelen. Inte tio.","en":"There were eleven lamps, Kaelen. Not ten."},
+{"id":"K22-07","who":"radio","mood":"cry","sv":"Varje natt i nio år. Jag hörde det varje natt.","en":"Every night for nine years. I heard it every night."},
+{"id":"K22-08","who":"engineer","mood":"hurt","sv":"Vi hällde syra på det.","en":"We poured acid on it."},
+{"id":"K22-09","who":"smith","mood":"sad","sv":"Jag byggde sågar mot det.","en":"I built saws against it."},
+{"id":"K22-10","who":"ripper","mood":"hurt","sv":"Jag visste att vi inte har några rör. Jag frågade aldrig en gång till.","en":"I knew we had no pipes. I never asked again."},
+{"id":"K22-11","who":"kaelen","mood":"hurt","sv":"Jag gav Gripen en enda order. Hämta det som gruvan har tappat.","en":"I gave Gripper one single order. Fetch what the mine has lost."},
+{"id":"K22-12","who":"gripen","sv":"GRUVAN TAPPADE EN DROPPE. BYN TAPPADE ETT BARN. ORDERN VAR OTYDLIG.","en":"THE MINE LOST A DROP. THE VILLAGE LOST A CHILD. THE ORDER WAS UNCLEAR."},
+{"id":"K22-13","who":"kaelen","mood":"cry","sv":"Hon är åtta år. Hon har ingen mössa.","en":"She's eight. She hasn't got her hat."},
+{"id":"K22-14","who":"vex","mood":"hero","sv":"Jag hämtar henne.","en":"I'll go and get her."},
+{"id":"K22-15","who":"kaelen","mood":"sad","sv":"Lova inget.","en":"Don't promise anything."},
+{"id":"K22-16","who":"vex","mood":"hero","sv":"Jag har dött {dödar} gånger. Jag har aldrig låtit bli att komma hem.","en":"I've died {deaths} times. I've never once failed to come home."},
+{"id":"K22-17","who":"kaelen","mood":"hurt","sv":"Den är för liten nu. Hon har säkert vuxit.","en":"It'll be too small by now. She must have grown."},
+{"id":"K23-01","who":"mother","mood":"calm","sv":"Jag har något som inte är mitt.","en":"I have something that isn't mine."},
+{"id":"K23-02","who":"mother","mood":"talk","sv":"Hon stod här med en lampa när du försvann. Det stod elva på henne. Jag behövde en elva.","en":"She stood here with a lamp when you disappeared. It said eleven on her. I needed an eleven."},
+{"id":"K23-03","who":"vex","mood":"sad","sv":"Det är hennes namn.","en":"That's her name."},
+{"id":"K23-04","who":"mother","mood":"astonished","sv":"… Åh.","en":"… Oh."},
+{"id":"K23-05","who":"mother","mood":"hurt","sv":"Hon knackade tills hon somnade. Sen har jag knackat åt henne. Någon borde ju ha kommit.","en":"She knocked until she fell asleep. I've been knocking for her since. Surely someone should have come."},
+{"id":"K23-06","who":"vex","mood":"heartbroken","sv":"De klagade på ljudet.","en":"They complained about the noise."},
+{"id":"K23-07","who":"mother","mood":"sad","sv":"Ja. Det brände.","en":"Yes. It burned."},
+{"id":"K23-08","who":"vex","mood":"nervous","sv":"Om jag lyfter ut henne, vem håller då?","en":"If I lift her out, who will hold on?"},
+{"id":"K23-09","who":"mother","mood":"warm","sv":"Titta bakom dig.","en":"Look behind you."},
+{"id":"K23-10","who":"mother","mood":"laugh","sv":"Varje gång du sprack rann du ner till mig. Jag har sparat alla. De bråkar om platsen.","en":"Every time you burst you ran down to me. I kept every one. They're fighting over the spot."},
+{"id":"K23-11","who":"vex","mood":"stalks","sv":"Hur många är det?","en":"How many are there?"},
+{"id":"K23-12","who":"mother","mood":"smug","sv":"{dödar}. Jag behövde bara en.","en":"{deaths}. I only needed one."},
+{"id":"K23-13","who":"one","mood":"smug","sv":"Jag var först. Bara så att alla vet det.","en":"I was first. Just so everybody knows."},
+{"id":"K23-14","who":"vex","mood":"sad","sv":"Du sa att du aldrig kom tillbaka.","en":"You said you never came back."},
+{"id":"K23-15","who":"one","mood":"warm","sv":"Jag är väl här nu.","en":"I'm here now, aren't I."},
+{"id":"K23-16","who":"mother","mood":"wide","sv":"Ta den här vägen upp. Ni har fyra minuter innan jag har fått ordning på fingrarna.","en":"Take this way up. You have four minutes before I've sorted out my fingers."},
+{"id":"K24-01","who":"elva","mood":"weary","sv":"Är vi framme?","en":"Are we there yet?"},
+{"id":"K24-02","who":"vex","mood":"exhausted","sv":"Snart.","en":"Soon."},
+{"id":"K24-03","who":"elva","mood":"smug","sv":"Det sa pappa också.","en":"That's what Dad said."},
+{"id":"K24-04","who":"body","sv":"Jag är platt. Kliv på mig.","en":"I'm flat already. Step on me."},
+{"id":"K24-05","who":"body","sv":"Jag tar sågen. Du tar resten.","en":"I'll take the saw. You take the rest."},
+{"id":"K24-06","who":"body","sv":"Syra? Jag är mest syra. Hoppa på.","en":"Acid? I'm mostly acid. Hop on."},
+{"id":"K24-07","who":"body","sv":"Jag dog av en spik. En enda. Prata inte om det.","en":"I died of a spike. One spike. Don't mention it."},
+{"id":"K24-08","who":"body","sv":"Jag glömde rulla. Rulla nu.","en":"I forgot to roll. Roll now."},
+{"id":"K24-09","who":"body","sv":"Du kommer att klara det. Jag vet, för jag gjorde det inte.","en":"You'll make it. I know, because I didn't."},
+{"id":"K24-10","who":"one","mood":"sly","sv":"Kliv åt sidan, tvåan. Så här gör en hjälte.","en":"Step aside, Two. This is how a hero does it."},
+{"id":"K24-11","who":"one","mood":"warm","sv":"Två gånger, då. Säg inget till någon.","en":"Twice, then. Don't tell anyone."},
+{"id":"K24-12","who":"elva","mood":"sly","sv":"Du kan inte så mycket, va?","en":"You can't do very much, can you?"},
+{"id":"K24-13","who":"vex","mood":"smug","sv":"Jag kan två saker.","en":"I can do two things."},
+{"id":"K24-14","who":"elva","mood":"scared","sv":"Räcker det?","en":"Is that enough?"},
+{"id":"K24-15","who":"vex","mood":"hero","sv":"Det gjorde det förra gången.","en":"It was last time."},
+{"id":"K24-16","who":"kaelen","mood":"hurt","sv":"… sju … åtta … nio … tio …","en":"… seven … eight … nine … ten …"},
+{"id":"K24-17","who":"elva","mood":"warm","sv":"Elva.","en":"Elva."},
+{"id":"EP-01","who":"ripper","mood":"astonished","sv":"Hon är hel. Helt hel. Jag vet inte vad jag ska göra av mig.","en":"She's in one piece. Completely in one piece. I don't know what to do with myself."},
+{"id":"EP-02","who":"elva","mood":"think","sv":"Är du jag?","en":"Are you me?"},
+{"id":"EP-03","who":"nova","mood":"warm","sv":"Nej. Jag är Nova. Men du kan få låna.","en":"No. I'm Nova. But you can borrow me."},
+{"id":"EP-04","who":"kaelen","mood":"warm","sv":"Den passar.","en":"It fits."},
+{"id":"EP-05","who":"elva","mood":"laugh","sv":"Det är klart. Jag har ju bara sovit.","en":"Of course it does. I've only been asleep."},
+{"id":"EP-06","who":"smith","mood":"think","sv":"Pannkakan sitter i taket.","en":"The pancake is on the ceiling."},
+{"id":"EP-07","who":"vex","mood":"sly","sv":"Det är en volt. Den har inte landat än.","en":"It's a flip. It hasn't landed yet."},
+{"id":"EP-08","who":"hr","sv":"Er anställning har upphört. Orsak: ni lever.","en":"Your employment has ended. Reason: you are alive."},
+{"id":"EP-09","who":"vex","mood":"bawl","sv":"Jag har fått sparken.","en":"I got fired."},
+{"id":"EP-10","who":"kaelen","mood":"laugh","sv":"Grattis.","en":"Congratulations."},
+{"id":"EP-11","who":"text","sv":"Klassen är din nu. Rör inte min visselpipa.","en":"The class is yours now. Don't touch my whistle."},
+{"id":"BO-01","who":"elva","mood":"think","sv":"Tre, och sen två.","en":"Three, then two."},
+{"id":"BO-02","who":"vex","mood":"suspicious","sv":"Jag trodde att det var du.","en":"I thought that was you."},
+{"id":"BO-03","who":"elva","mood":"sad","sv":"Det är fler.","en":"There are more."},
+{"id":"BO-04","who":"mother","mood":"warm","sv":"Jag håller i tjugotvå till. De är tunga, men de är snälla.","en":"I'm holding on to twenty-two more. They're heavy, but they're kind."},
+{"id":"BO-05","who":"hr","sv":"Originalet är makulerat. Kopian gäller. Välkommen tillbaka till jobbet.","en":"The original has been shredded. The copy is valid. Welcome back to work."},
+{"id":"BO-06","who":"elva","mood":"wide","sv":"Får jag följa med?","en":"Can I come?"},
+{"id":"BO-07","who":"kaelen","mood":"angry","sv":"Nej.","en":"No."},
+{"id":"BO-08","who":"elva","mood":"sly","sv":"Får jag hålla lampan då?","en":"Then can I hold the lamp?"},
+{"id":"BO-09","who":"kaelen","mood":"weary","sv":"… Från kanten.","en":"… From the edge."},
+{"id":"X1-01","who":"hr","sv":"Arbetsskadeanmälan nr {dödar}. Skada: total. Kan den anställde återgå i arbete? Ja, omgående.","en":"Injury report no. {deaths}. Injury: total. Can the employee return to work? Yes, immediately."},
+{"id":"X1-02","who":"hr","sv":"Du har använt 11 av dina 0 semesterdagar.","en":"You have used 11 of your 0 days of holiday."},
+{"id":"X1-03","who":"hr","sv":"Påminnelse: hjälm ska bäras på huvudet. Om huvud saknas, bär hjälmen i handen.","en":"Reminder: helmets must be worn on the head. If you have no head, carry the helmet."},
+{"id":"X1-04","who":"hr","sv":"Din städdag har flyttats. Du är det som ska städas.","en":"Your cleaning day has been moved. You are what needs cleaning."},
+{"id":"X1-05","who":"hr","sv":"Friskvårdsbidrag beviljat: ett (1) äpple. Äpplet har dött.","en":"Wellness allowance granted: one (1) apple. The apple has died."},
+{"id":"X1-06","who":"hr","sv":"Månadens medarbetare: ingen. Motivering: se schaktet.","en":"Employee of the month: nobody. Reason: see shaft."},
+{"id":"X1-07","who":"hr","sv":"Du har fått ett klagomål. Från en spindel. Spindeln avled innan ärendet hann behandlas.","en":"A complaint has been filed against you. By a spider. The spider passed away before the case could be heard."},
+{"id":"X1-08","who":"hr","sv":"Vi har noterat att du tog trapporna. Det finns inga trappor. Vänligen förklara dig.","en":"We note that you took the stairs. There are no stairs. Please explain."},
+{"id":"X1-09","who":"hr","sv":"Medarbetarsamtal i dag klockan tio. Närvaro krävs från midjan och uppåt.","en":"Performance review today at ten. Attendance is required from the waist up."},
+{"id":"X1-10","who":"hr","sv":"Grattis på födelsedagen! Du är {dygn} dagar gammal. Pension: aldrig.","en":"Happy birthday! You are {days} days old. Pension: never."},
+{"id":"X1-11","who":"hr","sv":"Hittegods: en arm, två ögon, en tand. Hämtas av ägaren. Om ägaren har händer.","en":"Lost property: one arm, two eyes, one tooth. To be collected by the owner. If the owner has hands."},
+{"id":"X1-12","who":"hr","sv":"Brandövning genomförd. Alla överlevde utom du. Du deltog inte.","en":"Fire drill completed. Everyone survived except you. You were not taking part."},
+{"id":"X1-13","who":"hr","sv":"Din lön är insatt. Den ligger på 2 000 meter.","en":"Your wages have been paid. They are at 2,000 metres."},
+{"id":"X1-14","who":"hr","sv":"Du har slagit rekord. Vi har inget formulär för det. Vänligen sluta.","en":"You have set a record. We have no form for that. Please stop."},
+{"id":"X2-01","who":"one","mood":"talk","sv":"Nästan. Nästan är också ett ord.","en":"Almost. Almost is a word too."},
+{"id":"X2-02","who":"one","mood":"laugh","sv":"Bra! Gör om det, så jag vet att det inte var en olycka.","en":"Good! Do it again, so I know it wasn't an accident."},
+{"id":"X2-03","who":"one","mood":"sly","sv":"Nu vek du dig som en brevlåda.","en":"You folded like a mailbox."},
+{"id":"X2-04","who":"one","mood":"smug","sv":"Det där var så snyggt att jag tar åt mig äran.","en":"That was so pretty I'm taking the credit."},
+{"id":"X2-05","who":"one","mood":"talk","sv":"Vänta på siffran. Ett. Två. Tre. Inte före. Inte efter. På.","en":"Wait for the number. One. Two. Three. Not before. Not after. On it."},
+{"id":"X2-06","who":"one","mood":"weary","sv":"Tre missar. Då tar vi det långsamt, som när man förklarar för en vuxen.","en":"Three misses. Let's take it slowly, like explaining something to a grown-up."},
+{"id":"X2-07","who":"one","mood":"calm","sv":"Jag stannar tiden. Dra spaken neråt när du är redo. Jag är död, jag har inte bråttom.","en":"I'll stop time. Pull the stick down when you're ready. I'm dead, I'm not in a hurry."},
+{"id":"X2-08","who":"one","mood":"warm","sv":"Där satt den. Känn efter. Så ska det kännas.","en":"That's it. Feel that. That's how it should feel."},
+{"id":"X2-09","who":"one","mood":"sad","sv":"Du behöver inte mig för det här längre. Märkte du det?","en":"You don't need me for this any more. Did you notice?"},
+{"id":"X3-01","who":"kaelen","mood":"think","sv":"Pressen. Du är exakt två millimeter tjock. Jag mätte.","en":"The press. You're exactly two millimetres thick. I measured."},
+{"id":"X3-02","who":"kaelen","mood":"weary","sv":"Du smälte. Jag fick dig hem i en termos. Den läcker.","en":"You melted. I brought you home in a flask. It leaks."},
+{"id":"X3-03","who":"kaelen","mood":"sly","sv":"Du frös till is och gick i bitar. Jag tog med en bit till saften.","en":"You froze solid and broke. I kept a piece for the lemonade."},
+{"id":"X3-04","who":"kaelen","mood":"smug","sv":"Egen granat. Jag säger inget. Jag bara tittar.","en":"Your own grenade. I'm not saying anything. I'm just looking at you."},
+{"id":"X3-05","who":"kaelen","mood":"scared","sv":"Du blev uppäten. Och sen … ja. Vi har tvättat dig två gånger.","en":"You were eaten. And then … well. We've washed you twice."},
+{"id":"X3-06","who":"kaelen","mood":"astonished","sv":"Ögat levde i fyra minuter till. Det såg förvånat ut.","en":"The eye lived for four more minutes. It looked surprised."},
+{"id":"X3-07","who":"kaelen","mood":"laugh","sv":"Ny personlig bästa. Och nytt personligt sämsta, på samma sekund.","en":"A new personal best. And a new personal worst, in the same second."},
+{"id":"X3-08","who":"kaelen","mood":"warm","sv":"Du dog av en matlåda. Jag skriver ”hjältedåd” i rapporten.","en":"You died from a lunch box. I'll put \"heroics\" in the report."},
+{"id":"X4-01","who":"ripper","mood":"smug","sv":"Jag är inte rädd för blod. Jag tycker bara att det ska stanna kvar i folk.","en":"I'm not afraid of blood. I just think it should stay inside people."},
+{"id":"X4-02","who":"ripper","mood":"sly","sv":"Du har mina finaste stygn. Säg till om du dör, så får jag klippa ur dem.","en":"You've got my finest stitches. Tell me if you die, so I can snip them out."},
+{"id":"X4-03","who":"smith","mood":"laugh","sv":"Jag slog mig på tummen i morse. Tummen har bett om ursäkt.","en":"I hit my thumb this morning. The thumb has apologised."},
+{"id":"X4-04","who":"smith","mood":"warm","sv":"Det går att laga allt utom gårdagen. Ge hit den ändå.","en":"You can fix anything except yesterday. Hand it over anyway."},
+{"id":"X4-05","who":"radio","mood":"sly","sv":"Nattradion i kväll: tolv minuter brus och sen en intervju med bruset.","en":"Night radio tonight: twelve minutes of static, then an interview with the static."},
+{"id":"X4-06","who":"radio","mood":"think","sv":"Jag drömde att någon svarade. Sen väcktes jag av att någon svarade. Det var du.","en":"I dreamed that somebody answered. Then I was woken up by somebody answering. It was you."},
+{"id":"X4-07","who":"engineer","mood":"warm","sv":"Sitt ner. Nej, det är inget. Man ska bara sitta ner ibland.","en":"Sit down. No, it's nothing. People should just sit down sometimes."},
+{"id":"X4-08","who":"engineer","mood":"scared","sv":"Syran är tyst i dag. Det gillar jag inte.","en":"The acid is quiet today. I don't like it."},
+{"id":"X4-09","who":"nova","mood":"laugh","sv":"Skarv säger att jag har ett hjärta av guld. Jag kollade. Det är lila.","en":"Splice says I have a heart of gold. I checked. It's purple."},
+{"id":"X4-10","who":"nova","mood":"think","sv":"Varför säger alla ”gå och lägg dig”? Jag ligger alltid.","en":"Why does everybody say \"go and lie down\"? I'm always lying down."},
+{"id":"X4-11","who":"crew","sv":"Klick har byggt en dörr. Bakom dörren är det en vägg. Kladd är nöjd.","en":"Blob built a door. Behind the door is a wall. Smudge is happy."},
+{"id":"X4-12","who":"crew","sv":"Klet har fått hjälm. Klet är chef nu.","en":"Goo got a helmet. Goo is the boss now."},
+{"id":"X4-13","who":"gripen","sv":"GRIPEN HAR RÄKNAT DINA MYNT. DU HAR FÄRRE NU.","en":"GRIPPER HAS COUNTED YOUR COINS. YOU HAVE FEWER NOW."},
+{"id":"X4-14","who":"mother","mood":"warm","sv":"Jag kände när du landade i går. Mjukt. Tack.","en":"I felt you land yesterday. Softly. Thank you."},
+{"id":"X5-01","who":"text","sv":"Lampa 12: Signe, budlöpare. Sprang åt fel håll för att varna de andra. Alla andra hann ut.","en":"Lamp 12: Signe, messenger. Ran the wrong way to warn the others. All the others made it out."},
+{"id":"X5-02","who":"text","sv":"Lampa 13: Hanna. Sjöng för de andra när lamporna slocknade. Mor lärde sig vaggvisan av henne.","en":"Lamp 13: Hanna. Sang to the others when the lamps went out. Mother learned the lullaby from her."},
+{"id":"X5-03","who":"text","sv":"Lampa 17: Berta, kokerska. Bakade tjugotre bullar. Tjugotvå är redovisade.","en":"Lamp 17: Berta, cook. Baked twenty-three buns. Twenty-two are accounted for."},
+{"id":"X5-04","who":"text","sv":"Lampa 20: Gustav. Hade en smörgås i fickan med lappen ”till den som hittar mig”. Han hittade den själv.","en":"Lamp 20: Gustav. Had a sandwich in his pocket with a note: \"for whoever finds me\". He found it himself."},
+{"id":"X5-05","who":"text","sv":"Lampa 24: Nils och Nisse. Delar på en lampa. Delar inte på något annat.","en":"Lamp 24: Nils and Nisse. They share a lamp. They share nothing else."},
+{"id":"X5-06","who":"text","sv":"Lampa 25: Karin, sprängare. Sa att det var säkert. Det var säkert i trettio år.","en":"Lamp 25: Karin, blaster. Said it was safe. It was safe for thirty years."},
+{"id":"X5-07","who":"text","sv":"Lampa 28: Algot. Lyft inte på hatten.","en":"Lamp 28: Algot. Do not lift the hat."},
+{"id":"X5-08","who":"text","sv":"Lampa 33: den sista. Lappen är tom. ”Skriv ditt eget”, står det på baksidan.","en":"Lamp 33: the last one. The tag is blank. \"Write your own\", it says on the back."}]

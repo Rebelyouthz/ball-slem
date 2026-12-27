@@ -1,0 +1,185 @@
+# P1|Natten då Schakt 9 brast|The Night Shaft 9 Broke
+~ Introfilmen. Mörker. Tre slag, paus, två slag. En lampa tänds och elva ljus går ner i hålet.
+K:calm|Vi var tio som gick ner. Jag räknade lamporna själv.|Ten of us went down. I counted the lamps myself.
+K:warm|Längst ner låg något som nynnade. Jag tog med mig en droppe hem. Vem gör inte det?|At the very bottom something was humming. I took a drop of it home. Who wouldn't?
+K:weary|Tio lampor kom upp. Så det stämde.|Ten lamps came up. So the sum was right.
+T|NIO ÅR SENARE|NINE YEARS LATER
+~ Fest på Randen. Ettan står på ett bord.
+R:laugh|Nio år utan fest. Kan någon ens dansa?|Nine years without a party. Does anyone remember how to dance?
+S:smug|Jag har lagat alla knän i byn. Använd dem.|I've fixed every knee in this village. Use them.
+E:smug|En sista ton. Vad kan hända?|One last note. What could possibly happen?
+O:calm|Ljudnivå överskriden. Källa: Randen. Åtgärd: ta bort Randen.|Noise limit exceeded. Source: the Rim. Action: remove the Rim.
+~ Sågarna vaknar. Halva byn faller. Ettan i full kraft i tio sekunder.
+E:sly|Jag har det här.|I've got this.
+~ Det har han inte. En studs, en kroppsdel. En studs till, en till.
+E:cry|Aj. Aj. Min arm. Aj.|Ow. Ow. My arm. Ow.
+K:cry|Vex!|Vex!
+~ En klick slem landar i en syltburk. Tyst.
+T|NIO DAGAR SENARE|NINE DAYS LATER
+
+# P2|Rasbranten|The Slide
+~ En burk i raset. Två ögon öppnas. En nödradio sprakar.
+K:think|Hallå? Är det någon där? Säg något om du är en burk.|Hello? Anybody there? Say something if you're a jar.
+V:crosseyed|… Blubb.|… Blub.
+K:wide|Nio dagar har jag letat! Rör på dig, så hör jag var du är.|Nine days I've been looking! Move, so I can hear where you are.
+~ Spelaren lutar burken. Den rullar av hyllan och går i kras.
+K:think|Var det burken som sprack, eller du?|Was that the jar breaking, or you?
+V:silly|Ja.|Yes.
+K:talk|Du har inga armar, inga ben och inget minne. Vi börjar med att rulla.|You have no arms, no legs and no memory. Let's start with rolling.
+V:nervous|Rullar jag?|Am I rolling?
+K:warm|Du rullar. Jag är så stolt att jag inte säger det högt.|You're rolling. I'm so proud I won't say it out loud.
+~ Första kanten. Den är för hög. Bredvid ligger en fot.
+V:suspicious|Här ligger en fot.|There's a foot here.
+K:talk|Det är din. Från förra gången.|It's yours. From last time.
+V:scared|Förra gången?|Last time?
+K:calm|Rör vid den. Den minns mer än du.|Touch it. It remembers more than you do.
+~ Vitt ljus. Gympasalen i Ettans minne.
+E:sly|Nämen. Tvåan. Du är kortare än jag trodde.|Well, well. Number Two. You're shorter than I expected.
+V:suspicious|Vem är du?|Who are you?
+E:smug|Jag är du, fast lyckad.|I'm you, but a success.
+E:talk|Jag räddade hela byn. Halva. Nästan halva byn.|I saved the whole village. Half. Almost half the village.
+E:talk|Så. Hoppa. Det är som att ramla, fast åt andra hållet.|Now. Jump. It's like falling, only the other way.
+~ Långsamt, två gånger. Sen full fart.
+E:wide|En gång till, i vanlig fart. Livet går inte i slowmotion. Bara döden.|Once more, at normal speed. Life doesn't come in slow motion. Only death does.
+E:sly|Nu på riktigt. Där borta kan man göra illa sig. Det är det som är roligt.|Now for real. Out there you can get hurt. That's the fun part.
+~ Tillbaka vid kanten. Vex hoppar.
+K:laugh|Du hoppade! Och ingen dog!|You jumped! And nobody died!
+V:nervous|Brukar någon dö?|Does somebody usually die?
+K:calm|Fortsätt åt höger.|Keep going right.
+~ Ett rör i väggen spottar ut ett brev.
+H|VÄLKOMMEN! Du har fallit ner på en arbetsplats. Enligt paragraf 4 är du därmed anställd. Provanställningen varar tills du dör. Hälsningar, Personalavdelningen.|WELCOME! You have fallen into a workplace. Under section 4 you are now employed. Your trial period lasts until you die. Regards, Human Resources.
+V:stars|Jag har fått jobb.|I got a job.
+K:sly|Grattis. Läs inte det finstilta.|Congratulations. Don't read the small print.
+~ En hand sticker upp ur gruset. Den håller i en pistol.
+E:laugh|Där är min hand! Den håller fortfarande i pistolen. Så bra är jag.|There's my hand! Still holding the gun. That's how good I am.
+E:talk|Sikta dit du vill. Skjut neråt, så lyfter rekylen dig. Fysiken är på din sida, för en gångs skull.|Aim where you like. Shoot down and the recoil lifts you. Physics is on your side, for once.
+~ Två trasiga vaktkrypare. En panna ligger emellan dem.
+V:disgust|Där är … en panna.|There's … a forehead.
+E:smug|Min bästa sida! Fiender är mjuka upptill. Tänk på dem som studsmattor som hatar dig.|My best side! Enemies are soft on top. Think of them as trampolines that hate you.
+~ En matlåda med lås. Den första kistan.
+V:think|Någons lunch.|Somebody's lunch.
+K:calm|Någon som inte behöver den längre. Ta den.|Somebody who no longer needs it. Take it.
+~ Golvet ger vika. Sågen kommer från vänster. 25 sekunder.
+K:scared|Vex? Vad är det som låter?|Vex? What's that noise?
+V:scream|Allt.|Everything.
+K:shout|Hissen! Hoppa in! Den stannar inte, den har aldrig stannat!|The lift! Jump in! It won't stop, it never has!
+~ På väg upp. Långt under hissen: tre slag, paus, två slag.
+V:suspicious|Vad är det som knackar?|What's that knocking?
+K:weary|Rören.|The pipes.
+
+# P3|Randen|The Rim
+~ Hissen stannar vid torgets överkant. Det är högt ner. Ett par knän ligger nere på stenen.
+K:wide|Vänta! Kanten är hög och marken är hård. Någon har lämnat sina knän där nere.|Wait! It's a long way down and the ground is hard. Somebody left their knees down there.
+E:sad|Landning. Den enda övningen jag aldrig klarade. Jag lär ut den ändå.|Landing. The one exercise I never passed. I teach it anyway.
+E:talk|Spaken upp i luften. Ner precis när du tar i mark. Som att sätta sig i en soffa från fjärde våningen.|Stick up in the air. Down just as you touch the ground. Like sitting down on a sofa from the fourth floor.
+~ Vex landar mjukt framför Kaelen. Här kommer de sex första replikerna som redan finns: ”Där är du ju. Hel också, nästan.”
+K:warm|Genlabbet ligger i bitar. Det gör vi med. Vi börjar med labbet.|The gene lab is in pieces. So are we. Let's start with the lab.
+K:talk|De tre små är spill från dig. Jag gav dem hjälmar, så nu tror de att de är byggare.|The three little ones are spillage from you. I gave them helmets, so now they think they're builders.
+C|Klick bär. Kladd bär. Klet är väggen.|Blob lifts. Smudge lifts. Goo is the wall.
+C|Klet vill inte vara väggen.|Goo doesn't want to be the wall.
+~ Huset reser sig del för del. En vägg landar på Klet. Klet är platt. Klet ställer sig upp igen.
+C|Klet var väggen.|Goo was the wall.
+~ Skolan mitt i byn. Spikad dörr.
+V:talk|Vad är det där för hus?|What's that house?
+K:hurt|Skolan. Stängd i nio år. Vi … fick slut på elever.|The school. Closed for nine years. We … ran out of pupils.
+S:sad|Gå in, du. Någon borde. Och hänger det en jacka där så låt den hänga.|Go on in. Somebody should. And if there's a jacket on the hook, leave it.
+E:wide|Välkommen till Gympasalen! Allt jag kan finns här. Det tar en stund. Jag kan mycket.|Welcome to the gym! Everything I know is in here. It'll take a while. I know a lot.
+
+# K1|Klämman|The Squeeze
+~ Schaktet, 70 meter. En grind slår igen precis för fort. På andra sidan ligger en vad.
+V:talk|Vad är det där?|Whose leg is that?
+K:calm|Ja. Din vad.|Yours. The running-away part.
+E:laugh|Dash! Så lämnar man en fest.|Dash! That's how you leave a party.
+E:sly|Du är ett streck. Ingen kan slå ett streck. Och sen är du dig själv igen, tyvärr.|You're a streak. Nobody can hit a streak. Then you're yourself again, sadly.
+~ Första döden. Vex vaknar i tanken.
+K:smug|Du dog. Grattis, det är så det börjar.|You died. Congratulations, that's how it starts.
+V:nervous|Kan man dö mer än en gång?|Can you die more than once?
+K:warm|Du kan. Det är din bästa egenskap.|You can. It's your finest quality.
+H|Arbetsskadeanmälan nr 1. Skada: total. Kan den anställde återgå i arbete? Ja, omgående.|Injury report no. 1. Injury: total. Can the employee return to work? Yes, immediately.
+E:smug|Själv dog jag bara en gång.|Personally, I only died once.
+V:think|För att du aldrig kom tillbaka?|Because you never came back?
+E:hurt|… Nästa övning.|… Next exercise.
+~ En gul klodrönare tar ett mynt mitt framför ögonen på Vex.
+V:angry|Den tog mitt mynt.|It took my coin.
+K:scared|Vad för något? Jag ser ingenting. Vilken drönare?|What did? I can't see anything. What drone?
+V:suspicious|Jag sa inte att det var en drönare.|I never said it was a drone.
+
+# K2|Nyckeln till kliniken|The Key to the Clinic
+~ 130 meter. Ett hål som är för brett. En arm hänger i en krok ovanför.
+E:laugh|Min högerarm! Den var alltid den långa.|My right arm! It was always the long one.
+E:talk|Kasta. Häng. Släpp när linan blir gul.|Throw. Hang. Let go when the rope turns yellow.
+E:sad|Släpp i tid. Det är det svåra i allt, egentligen.|Let go in time. That's the hard part of everything, really.
+V:crosseyed|Sa du något klokt?|Did you just say something wise?
+E:sly|Säg det inte till någon.|Don't tell anyone.
+~ Dörren, nyckeln och hemkomsten ligger kvar som i dag.
+
+# K3|Stygnen håller|The Stitches Hold
+~ Kliniken. Skarv ger Vex skalpellen.
+S:sly|Lägg dig. Vill du vara vaken eller modig?|Lie down. Awake or brave?
+V:nervous|Vad är skillnaden?|What's the difference?
+S:calm|Ljudet.|The noise.
+S:talk|Håll handen stadigt. Det är din hand, och det är din mage.|Keep a steady hand. It's your hand, and it's your belly.
+S:weary|Rör inte kanten. Det var kanten. Rör inte den heller.|Don't touch the edge. That was the edge. Don't touch that one either.
+S:shout|Ögat! Fånga ögat! Det är alltid ögat.|The eye! Catch the eye! It's always the eye.
+~ Vex sitter upp. Det nya kromet lyser genom magen.
+V:laugh|Det kittlas.|It tickles.
+S:smug|Det är strömmen. Du vänjer dig, eller så gör du inte det.|That's the current. You'll get used to it, or you won't.
+S:think|Får jag säga en sak? Jag hörde knackningar genom väggen den natten. Tre, och sen två. Kaelen säger att det är rören.|Can I tell you something? I heard knocking through the wall that night. Three, then two. Kaelen says it's the pipes.
+V:suspicious|Har vi rör?|Do we have pipes?
+S:sad|Nej.|No.
+~ I hörnet ligger ett inneröra i en burk.
+E:wide|Mitt inneröra! Utan det vet man inte vad som är upp. Perfekt för en volt.|My inner ear! Without it you can't tell which way is up. Perfect for a flip.
+E:talk|Snurra. Titta efter marken. När du ser den är det för sent, så titta tidigare.|Spin. Look for the ground. When you see it, it's too late, so look sooner.
+
+# K4|Hammaren som slår|The Hammer That Strikes
+~ 300 meter. Golvet är för tjockt för allt. En bakdel ligger på det.
+E:weary|Min rumpa. Vi tar en tyst minut.|My backside. Let's have a moment of silence.
+E:talk|Så. Upp, vänd, sätt dig. Hårt. Allt under dig går sönder. Så känns det att ha rätt.|There. Up, turn, sit. Hard. Everything beneath you breaks. That's what being right feels like.
+~ Mötet med Rost ligger kvar som i dag. I den byggda smedjan:
+R:wide|Lägg pistolen på städet. Nej, bredvid din hand. Bredvid.|Put the gun on the anvil. No, next to your hand. Next to it.
+R:talk|Varje del du byter ska kännas. Känns den inte är den bara tung.|Every part you change should be felt. If you can't feel it, it's just heavy.
+V:stars|Kan man byta delar på mig också?|Can you change parts on me too?
+R:smug|Det är Skarvs avdelning. Jag jobbar bara med saker som är hårda på riktigt.|That's Splice's department. I only work with things that are actually hard.
+
+# K5|Borrväktaren|The Drill Warden
+~ 350 meter. En röd lampa tänds i mörkret.
+O:calm|Objekt Vex-01 är avskrivet. Objekt Vex-02 saknar tillstånd.|Object Vex-01 has been written off. Object Vex-02 has no permit.
+V:grumpy|Tillstånd till vad?|A permit for what?
+O:smug|Att finnas.|Existing.
+R:shout|Borrväktaren! Jag smorde den i tolv år. Slå mot vänster knä, det knäar när det regnar.|The Drill Warden! I oiled it for twelve years. Go for the left knee, it buckles when it rains.
+V:think|Regnar det?|Is it raining?
+R:sly|Det droppar från dig.|You're dripping.
+B|JAG FÅR INTE BORRA. INGEN FÅR BORRA. NIO ÅR.|I MAY NOT DRILL. NOBODY MAY DRILL. NINE YEARS.
+~ Den ligger på knä. Borren snurrar sakta.
+B|FÅR JAG BORRA NU?|MAY I DRILL NOW?
+V:happy|Ja.|Yes.
+B|TACK.|THANK YOU.
+~ Den borrar sig rakt ner. En lång stund. Sen ett kluck.
+R:warm|Den fastnade, va?|It got stuck, didn't it?
+V:love|Den ser glad ut.|It looks happy.
+
+# K6|Malmbanan|The Ore Line
+~ Schaktet är proppfullt av borrmaskin. En sidogång med räls.
+R:talk|Schaktet är korkat. Som resten av gruvan. Men Malmbanan går runt.|The shaft is plugged. This mine was always a bit thick. But the Ore Line goes round.
+R:sly|Den byggdes för malm. Malm skriker inte, så ingen vet hur den känns.|It was built for ore. Ore doesn't scream, so nobody knows what it feels like.
+T|VAGNEN FÅR EJ ANVÄNDAS. SENASTE PASSAGERARE: SE VÄGGEN. OCH TAKET.|DO NOT USE THE CART. LATEST PASSENGER: SEE WALL. ALSO CEILING.
+~ Två hälar sitter fast i väggen, en bit upp.
+E:laugh|Mina hälar. De tog i väggen och ville inte släppa. Spark, spark, spark, så är du uppe.|My heels. They hit the wall and wouldn't let go. Kick, kick, kick, and you're up.
+~ Vagnen rullar.
+K:shout|Bromsen sitter till vänster!|The brake is on the left!
+V:scream|Den sitter i min hand!|The brake is in my hand!
+K:cry|Bra! Sätt tillbaka den!|Good! Put it back!
+V:stalks|Var det där en räls som saknades?|Was that a piece of missing track?
+R:smug|Beror på. Är du fortfarande i luften?|Depends. Are you still in the air?
+~ Dörrar slås upp. Mörkret. Sen framifrån, i full fart.
+V:scared|Det står ”fara” på dörren!|There's "danger" on the door!
+R:think|Vilken av dem?|Which one?
+V:scream|Alla!|All of them!
+~ Lugnt. En bro högt över det gröna ljuset. Rälsen sjunger. Tre slag, paus, två slag.
+V:suspicious|Hör du? Någon knackar på rälsen.|Do you hear that? Somebody's knocking on the rail.
+K:weary|… Håll i dig, Vex. Det kommer en kurva.|… Hold on, Vex. There's a bend coming.
+~ Det gör det inte. Rakt fram, länge, sen ett stup.
+V:think|Det kom ingen kurva.|There was no bend.
+K:sad|Nej.|No.
+~ Vagnen genom isväggen. Tystnad. Ett hjul rullar vidare för sig självt.
+V:stars|Jag vill åka igen.|I want to go again.

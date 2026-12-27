@@ -99,6 +99,7 @@ Allt du har bett om, och var det finns i planen.
 | Egen musik till allt, som följer det som händer | 7 |
 | Ljud som aldrig är exakt lika | 7 |
 | Samma röster som i dag, svenska och engelska | 2 och 7 |
+| En introfilm | 1, och bildpaketet |
 | Hur allt ska byggas, så att spelet är klart när planen är klar | 9 |
 
 ## Frågor till dig
@@ -107,7 +108,7 @@ Svara på dem du vill. På resten gör jag som det står.
 
 1. **Har du ändrat något i spelet på datorn som inte är uppladdat?** Din md nämner mappen `ball-slem-local`. *Jag utgår från det som ligger på GitHub.*
 2. **Är handlingen rätt?** Läs del 1. Ändra vad du vill, ingen replik är inläst än. *Jag läser in en akt i taget, när den är byggd och du har sagt ja.*
-3. **Får filmen ritas av spelet?** Då kostar den inga krediter, blir skarp på alla skärmar och Vex ser ut som din Vex. *Ja.*
+3. **Vem gör introfilmen?** Bildpaketet du har fått beskriver alla fjorton klippen, sekund för sekund. Du kan köra det själv i Antigravity och Flow, eller låta mig göra det. *Tills klippen finns visar spelet samma scener som levande bilder.*
 4. **Hur blodigt från början?** *Allt, med ett val i Inställningar för Lite och Konfetti.*
 5. **Ska den som redan har spelat börja om?** *Man får välja, och det gamla sparas för sig.*
 6. **Vad ska jag bygga först?** *Etapp 1, med kistorna i farten som första sak du märker. Sen början.*

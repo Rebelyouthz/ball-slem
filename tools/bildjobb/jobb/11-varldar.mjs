@@ -174,8 +174,8 @@ export default batch(11, 'varldar', 'Världarna och småspelen', 'Nya bakgrunder
     Elin: a woman with a bandaged hand
     Frans: a man with an accordion strap
     Sigrid: an old woman with a pipe, nobody dares to wake her
-    Nils: one of two twins
-    Nisse: the other twin, who is not at all like him
+    Nils: one of two twins, holding on to a spade
+    Nisse: the other twin, who is not at all like him, holding on to the same spade
     Karin: a blaster with half an eyebrow
     Edvard: a foreman with a gold watch and a bad conscience
     Lova: a girl with a canary in her pocket

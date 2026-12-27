@@ -57,16 +57,19 @@ Ungefär 20 minuter. Här lär man sig att spelet är roligt innan man lär sig 
 
 ![Raset](../../src/assets/art/world/zone-surface.webp)
 
-**Introfilmen, 75 sekunder, ritas av spelmotorn.** Ingen köpt film. Målade lager som rör sig på djupet, en levande Vex i mitten, tal och text på båda språken. Går att hoppa över och att se igen i Arkivet.
+**Introfilmen, 84 sekunder, fjorton klipp.** En riktig film, gjord med dina egna verktyg. Varje klipp är beskrivet i bildpaketet, bild för bild. Klippen är utan tal: rösterna, texten och musiken lägger spelet på, så samma film fungerar på båda språken. Filmen går att hoppa över och att se igen i Arkivet. Tills den är klar visar spelet samma scener som levande bilder.
 
-1. **0–9 s.** Mörker. Tre slag, paus, två slag. En lampa tänds. Kaelen berättar: *”Vi var tio som gick ner. Jag räknade lamporna själv.”* Bilden visar lamporna i mörkret. **Det är elva.** Den sista är liten och svänger. Ingen säger något om det.
-2. **9–18 s.** Längst ner ligger droppar i en ring och nynnar. Kaelen lyfter en av dem ner i en syltburk. På etiketten står LINGON med ett barns bokstäver. *”Jag tog med mig en droppe hem. Vem gör inte det?”* Berget drar efter andan.
-3. **18–26 s.** Tio lampbrickor hängs upp på tio krokar. Kameran åker förbi en röd jacka. *”Tio lampor kom upp. Så det stämde.”* I två bildrutor delar sig ljuset i burken: grönt och lila.
-4. **NIO ÅR SENARE.** Fest på Randen. Polska, lyktor, pannkakor. Ettan är stor, blank och omtyckt, och det vet han. Han tar sista tonen. *”Vad kan hända?”*
-5. **40–46 s.** Långt ner öppnas ett rött öga. *”Ljudnivå överskriden. Källa: Randen. Åtgärd: ta bort Randen.”*
-6. **46–62 s.** Sågarna vaknar. Halva byn faller. **Ettan i full kraft i tio sekunder:** dubbelhopp, rep, dash, två fiender i samma sväng. Spelaren får se allt som spelet kommer att handla om. *”Jag har det här.”* Det har han inte. Han räddar tanken, sågen tar honom, och han studsar neråt och tappar en kroppsdel för varje studs.
-7. **62–75 s.** En sista klick slem landar med ett plopp i en syltburk. Någon skriver ”02” på locket med snickarpenna. Tyst. Tre slag, paus, två slag.
-8. **NIO DAGAR SENARE.** Två ögon öppnas i burken. Ingen klippning. Nu är det du som styr.
+1. **0–9 s. Elva lampor.** Mörker. Tre slag, paus, två slag. En lampa tänds. Kaelen berättar: *”Vi var tio som gick ner. Jag räknade lamporna själv.”* Bilden visar lamporna i mörkret. **Det är elva.** Den sista är liten och svänger. Ingen säger något om det.
+2. **9–17 s. Droppen.** Längst ner ligger droppar i en ring och nynnar. En handske lyfter en av dem ner i en syltburk. På etiketten står LINGON med ett barns bokstäver. *”Jag tog med mig en droppe hem. Vem gör inte det?”* Berget drar efter andan.
+3. **17–24 s. Tio krokar.** Tio lampbrickor hängs upp på tio krokar. Kameran åker förbi en röd jacka. *”Tio lampor kom upp. Så det stämde.”* Droppen i burken delar sig: grönt och lila.
+4. **24–31 s. NIO ÅR SENARE.** Fest på Randen. Polska, lyktor, pannkakor. *”Nio år utan fest. Kan någon ens dansa?”*
+5. **31–36 s. Sista tonen.** Ettan är stor, blank och omtyckt, och det vet han. *”En sista ton. Vad kan hända?”*
+6. **36–42 s. Ögat.** Långt ner öppnas ett rött öga. *”Ljudnivå överskriden. Källa: Randen. Åtgärd: ta bort Randen.”*
+7. **42–48 s. Sågarna** vaknar. Halva byn faller.
+8. **48–59 s. Ettan i full kraft.** Dubbelhopp, rep, dash, två fiender i samma sväng. Spelaren får se allt som spelet kommer att handla om. *”Jag har det här.”* Han räddar tanken, hänger i en hand och gör tummen upp.
+9. **59–69 s. Det hade han inte.** Sågen tar honom. Han studsar neråt och tappar en kroppsdel för varje studs. *”Aj. Aj. Min arm. Aj.”*
+10. **69–79 s. Nummer två.** En sista klick slem landar med ett plopp i en syltburk. Någon skriver ”02” på locket med snickarpenna. Tyst. Tre slag, paus, två slag. **NIO DAGAR SENARE.**
+11. **79–84 s. Två ögon** öppnas i burken. Ingen klippning. Nu är det du som styr.
 
 ### P2. Rasbranten
 
@@ -348,7 +351,7 @@ De fem gamla slutreplikerna ligger kvar allra sist. *”Schaktet är öppet, Vex
 
 Elva lägger örat mot golvet. Tre slag, paus, två slag. *”Det är fler”*, säger hon.
 
-Mor har hållit i folk i hundra år. **Lampa nummer 12 till 33** är kvar där nere, en gruvarbetare i varje, och varje lampa är ett eget uppdrag med en egen liten historia. Under Hjärtat finns inget slut på djupet, sågarna går igen (*”Originalet är makulerat. Kopian gäller.”*) och det är här man jagar de elva sakerna som kan bli **mytisk+**. Den som får alla elva får se vad Mor drömmer om.
+Mor har hållit i folk i hundra år. **Lampa nummer 12 till 33** är kvar där nere, en gruvarbetare i varje, och varje lampa är ett eget uppdrag med en egen liten historia. [Alla tjugotvå](10-listorna.md#lamporna) har ett namn. Under Hjärtat finns inget slut på djupet, sågarna går igen (*”Originalet är makulerat. Kopian gäller.”*) och det är här man jagar de elva sakerna som kan bli **mytisk+**. Den som får alla elva får se vad Mor drömmer om.
 
 ## Ledtrådarna
 

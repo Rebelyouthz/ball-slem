@@ -16,6 +16,8 @@ Allt nytt, sak för sak, så att ingen behöver hitta på något när det väl s
 | Medaljer | 39 | 72 | 111 |
 | Mästarprov | 0 | 29 | 29 |
 | Hinderbanor | 0 | 7 | 7 |
+| Drömmar | 0 | 12 | 12 |
+| Lampor | 0 | 22 | 22 |
 
 ## Skillträdet
 
@@ -251,6 +253,56 @@ En för varje akt, i skolan. Spöket är din egen bästa tid.
 | 4 | **Lampan släckt** | du ser bara det du har spillt på |
 | 5 | **Baklänges** | från botten och upp |
 | Efteråt | **Veckans bana** | ny varje vecka, samma för alla |
+
+## Drömmarna
+
+En i veckan, samma för alla. Efter den tolfte börjar det om, fast djupare.
+
+| Dröm | Regeln | Det konstiga |
+|---|---|---|
+| **Upp och ner** | Du faller uppåt. Taket är golv. | Randen hänger under dig, och tvätten hänger rakt upp. |
+| **Allt är mjukt** | Allt studsar. Även sågarna. | Att dö tar tid när ingenting är hårt. |
+| **Jättarna** | Du är liten som en smula. | Skalbaggarna har fötter. Det visste du inte. |
+| **Bara rep** | Inga golv, inga väggar. | Någon har knutit dem fint. Hon lärde sig knopar av en rymling. |
+| **Tysta veckan** | Inget ljud alls. Rutorna blinkar i stället. | Den enda färgen i världen är du. |
+| **Alla är Göran** | Alla fiender är larver i gul hjälm. Bossarna också. | En av dem är den riktiga. Skada inte honom. |
+| **Kvällen före** | Randen, kvällen före raset. Alla är hela. | Du har fem minuter. Sen vet du vad som kommer, och de vet det inte. |
+| **Under vatten** | Halva farten, dubbla hopp, luft i bubblor. | Fiskarna är av ljus och simmar i takt. |
+| **Baklänges** | Du börjar på 1 000 meter och ska upp. Trasigt blir helt. | Du dör i början och mår sen bara bättre. |
+| **Allt är gratis** | Butikerna tar inte betalt. Det gör allt annat. | Butiksägaren gråter. Bjud på något. |
+| **Bland stjärnorna** | Nästan ingen tyngd. Du styr med skotten. | Längst ner finns ingen botten, bara mer himmel. |
+| **Stora frukosten** | Du åker skridskor på smör. | Någon har dukat för tolv. |
+
+## Lamporna
+
+Mor har hållit i dem i hundra år. Under varje lampa sover en gruvarbetare som vill en enda sak. När någon har kommit hem tänds deras lampa i trädet på torget, och Randen får ett hus till. Ingen av dem är sur över att ha sovit för länge. Nästan ingen.
+
+| Nr | Vem | Vad lampan vill |
+|---|---|---|
+| **12** | **Signe**, budlöpare | leverera brevet. Hon sprang åt fel håll, så banan går baklänges. Hon tycker att det är gott om tid. |
+| **13** | **Hanna**, som sjunger i sömnen | höra sista versen. Hon sjöng i mörkret, så här finns inget ljus. Följ rösten. |
+| **14** | **Tore**, två meter och tio | ha tillbaka sina glasögon. Han sitter på dem. |
+| **15** | **Alfhild**, lantmätare | mäta hålet. *”Hur djupt är det?” ”Ja.”* |
+| **16** | **Isak**, som ljög om sin ålder | fylla femton. Hela byn sjunger för honom, och han skäms ihjäl. |
+| **17** | **Berta**, kokerska | veta vem som åt den sista bullen. Alla spår leder till Gustav. |
+| **18** | **Olof**, med skägget | få hem fågelungarna. De bor i skägget. Han får inte skrämmas. |
+| **19** | **Marja**, som vet saker | berätta tre saker om ditt nästa dyk. Två är sanna. |
+| **20** | **Gustav**, mycket smal | äta upp smörgåsen i lugn och ro. Håll fienderna borta i en minut. |
+| **21** | **Elin**, med bandaget | att någon bär henne, för en gångs skull. Hon bar ut fyra. |
+| **22** | **Frans**, som spelar | hitta sitt dragspel. Prismaserafen har det. Han kan bara ett stycke. |
+| **23** | **Sigrid**, med pipan | sova vidare. Gå förbi utan att det hörs. Det är hela uppdraget. |
+| **24** | **Nils och Nisse**, tvillingar | få rätt. De har bråkat om en spade i hundra år. Du har spaden. |
+| **25** | **Karin**, sprängare | få spränga en sak till. *”En liten.”* Det är ingen liten. |
+| **26** | **Edvard**, förman | be om ursäkt. Det var han som skickade ner dem. Det är tjugoen dörrar. |
+| **27** | **Lova**, med kanariefågeln | släppa den fri. Den vill inte. Den har det bra i fickan. |
+| **28** | **Algot**, under hatten | att ingen lyfter på hatten. Lyft inte på hatten. |
+| **29** | **Ingrid**, timmerman | rätta till ditt hus. Det har lutat i hela spelet, och hon har sett det. |
+| **30** | **Petter**, som minns | veta om han stängde av spisen. |
+| **31** | **Aina**, sjuksköterska | se Skarvs klinik. Hon säger ingenting på hela besöket. Sen städar hon. |
+| **32** | **Viktor**, med brevet | få svar. Svaret ligger i Signes väska. Det har legat där i hundra år. |
+| **33** | Ingen. Den blev över när tvillingarna delade. | att du skriver den själv. |
+
+När alla brinner spelar rören på Randen hela sången, och Mor har ingenting kvar att hålla i. *”Tomma händer”*, säger hon. *”Så känns det.”*
 
 ## Säsong 1: Provanställning
 

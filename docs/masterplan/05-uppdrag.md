@@ -139,7 +139,7 @@ De kommer med rörposten. De är alltid dumma, alltid korta och ger alltid någo
 
 ## Tjugotvå lampor
 
-Efter slutet lyser det 22 ljus till i djupet. Under varje sover en gruvarbetare i Mors hand. Lampan har ett nummer, en mening och ett litet uppdrag som passar den personen: Signe sprang åt fel håll, så hennes går baklänges. Hanna sjöng i mörkret, så hennes har inget ljus. Lampa 33 är tom, och den får man skriva själv.
+Efter slutet lyser det 22 ljus till i djupet. Under varje sover en gruvarbetare i Mors hand. Lampan har ett nummer, en mening och ett litet uppdrag som passar den personen: Signe sprang åt fel håll, så hennes går baklänges. Hanna sjöng i mörkret, så hennes har inget ljus. Lampa 33 är tom, och den får man skriva själv. [Här är alla](10-listorna.md#lamporna).
 
 När någon kommer hem flyttar de in. Byn blir större, och det är den som till slut kan bli mytisk+.
 
@@ -197,7 +197,7 @@ Alla fjorton på en gång heter **Tillsvidareanställning**.
 
 ## Mors drömmar
 
-Varje vecka drömmer Mor något nytt, och alla dyker i samma dröm. Tolv drömmar, som *Upp och ner*, *Allt är mjukt*, *Jättarna*, *Bara rep*, *Tysta veckan*, *Alla är Göran* och *Kvällen före*. Den som kommer djupt får ett minnesgel. Missar man en vecka kommer drömmen tillbaka.
+Varje vecka drömmer Mor något nytt, och alla dyker i samma dröm. Det finns tolv, som *Allt är mjukt*, *Alla är Göran* och *Allt är gratis*, där butiksägaren gråter. Den som kommer djupt får ett minnesgel. Missar man en vecka kommer drömmen tillbaka. [Alla tolv står i listorna](10-listorna.md#drömmarna).
 
 ## Kontrakt, medaljer och samling
 
@@ -213,7 +213,7 @@ Varje vecka drömmer Mor något nytt, och alla dyker i samma dröm. Tolv drömma
 | Trick och stunts i boken | 25 | 40 |
 | Mästarprov i skolan | 0 | 18, och 11 för mytisk+ |
 
-Alla nya kontrakt, medaljer, stunts och prov står i [listorna](10-listorna.md). Några av medaljerna: **Gravitationen vann** (dö 11 gånger av fall), **Tvådimensionell** (dö av pressen, tåget och golvet samma dag), **Ingen såg det** (en perfekt landning från 60 meter, i mörker), **Pappersskada** (dö av en blankett), **Ansvarig utgivare** (döp en egen volt), **Göran lever** (Göran lever), **Tyst som en mus** (Kvarnens gata på noll decibel), **Hel** (kom hem utan en skråma från 1 000 meter).
+Alla nya kontrakt, medaljer, stunts, prov, drömmar och lampor står i [listorna](10-listorna.md). Några av medaljerna: **Gravitationen vann** (dö 11 gånger av fall), **Tvådimensionell** (dö av pressen, tåget och golvet samma dag), **Ingen såg det** (en perfekt landning från 60 meter, i mörker), **Pappersskada** (dö av en blankett), **Ansvarig utgivare** (döp en egen volt), **Göran lever** (Göran lever), **Tyst som en mus** (Kvarnens gata på noll decibel), **Hel** (kom hem utan en skråma från 1 000 meter).
 
 Allt samlas i **Vexikon**: fiender, delar, dödar, miner, brev, lampor och ord. Den är skriven av Vex själv, och stavningen är därefter.
 

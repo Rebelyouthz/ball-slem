@@ -1,0 +1,67 @@
+# X1|Personalavdelningens brev|Letters from Human Resources
+~ Bara text. Kommer med rörposten hemma, högst ett efter varje dyk, aldrig samma två gånger i rad.
+H|Arbetsskadeanmälan nr {dödar}. Skada: total. Kan den anställde återgå i arbete? Ja, omgående.|Injury report no. {deaths}. Injury: total. Can the employee return to work? Yes, immediately.
+H|Du har använt 11 av dina 0 semesterdagar.|You have used 11 of your 0 days of holiday.
+H|Påminnelse: hjälm ska bäras på huvudet. Om huvud saknas, bär hjälmen i handen.|Reminder: helmets must be worn on the head. If you have no head, carry the helmet.
+H|Din städdag har flyttats. Du är det som ska städas.|Your cleaning day has been moved. You are what needs cleaning.
+H|Friskvårdsbidrag beviljat: ett (1) äpple. Äpplet har dött.|Wellness allowance granted: one (1) apple. The apple has died.
+H|Månadens medarbetare: ingen. Motivering: se schaktet.|Employee of the month: nobody. Reason: see shaft.
+H|Du har fått ett klagomål. Från en spindel. Spindeln avled innan ärendet hann behandlas.|A complaint has been filed against you. By a spider. The spider passed away before the case could be heard.
+H|Vi har noterat att du tog trapporna. Det finns inga trappor. Vänligen förklara dig.|We note that you took the stairs. There are no stairs. Please explain.
+H|Medarbetarsamtal i dag klockan tio. Närvaro krävs från midjan och uppåt.|Performance review today at ten. Attendance is required from the waist up.
+H|Grattis på födelsedagen! Du är {dygn} dagar gammal. Pension: aldrig.|Happy birthday! You are {days} days old. Pension: never.
+H|Hittegods: en arm, två ögon, en tand. Hämtas av ägaren. Om ägaren har händer.|Lost property: one arm, two eyes, one tooth. To be collected by the owner. If the owner has hands.
+H|Brandövning genomförd. Alla överlevde utom du. Du deltog inte.|Fire drill completed. Everyone survived except you. You were not taking part.
+H|Din lön är insatt. Den ligger på 2 000 meter.|Your wages have been paid. They are at 2,000 metres.
+H|Du har slagit rekord. Vi har inget formulär för det. Vänligen sluta.|You have set a record. We have no form for that. Please stop.
+
+# X2|Ettan i Gympasalen|One in the Gym
+~ Kommentarer medan man övar. Kort, retsamt, aldrig samma två gånger i rad.
+E:talk|Nästan. Nästan är också ett ord.|Almost. Almost is a word too.
+E:laugh|Bra! Gör om det, så jag vet att det inte var en olycka.|Good! Do it again, so I know it wasn't an accident.
+E:sly|Nu vek du dig som en brevlåda.|You folded like a mailbox.
+E:smug|Det där var så snyggt att jag tar åt mig äran.|That was so pretty I'm taking the credit.
+E:talk|Vänta på siffran. Ett. Två. Tre. Inte före. Inte efter. På.|Wait for the number. One. Two. Three. Not before. Not after. On it.
+E:weary|Tre missar. Då tar vi det långsamt, som när man förklarar för en vuxen.|Three misses. Let's take it slowly, like explaining something to a grown-up.
+E:calm|Jag stannar tiden. Dra spaken neråt när du är redo. Jag är död, jag har inte bråttom.|I'll stop time. Pull the stick down when you're ready. I'm dead, I'm not in a hurry.
+E:warm|Där satt den. Känn efter. Så ska det kännas.|That's it. Feel that. That's how it should feel.
+E:sad|Du behöver inte mig för det här längre. Märkte du det?|You don't need me for this any more. Did you notice?
+
+# X3|Kaelen vid tanken|Kaelen at the Tank
+~ Läggs till de gamla väckningsreplikerna, efter vad som tog dig.
+K:think|Pressen. Du är exakt två millimeter tjock. Jag mätte.|The press. You're exactly two millimetres thick. I measured.
+K:weary|Du smälte. Jag fick dig hem i en termos. Den läcker.|You melted. I brought you home in a flask. It leaks.
+K:sly|Du frös till is och gick i bitar. Jag tog med en bit till saften.|You froze solid and broke. I kept a piece for the lemonade.
+K:smug|Egen granat. Jag säger inget. Jag bara tittar.|Your own grenade. I'm not saying anything. I'm just looking at you.
+K:scared|Du blev uppäten. Och sen … ja. Vi har tvättat dig två gånger.|You were eaten. And then … well. We've washed you twice.
+K:astonished|Ögat levde i fyra minuter till. Det såg förvånat ut.|The eye lived for four more minutes. It looked surprised.
+K:laugh|Ny personlig bästa. Och nytt personligt sämsta, på samma sekund.|A new personal best. And a new personal worst, in the same second.
+K:warm|Du dog av en matlåda. Jag skriver ”hjältedåd” i rapporten.|You died from a lunch box. I'll put "heroics" in the report.
+
+# X4|Byn småpratar|Village Chatter
+~ Läggs till dagens småprat. Fler finns i sidouppdragen.
+S:smug|Jag är inte rädd för blod. Jag tycker bara att det ska stanna kvar i folk.|I'm not afraid of blood. I just think it should stay inside people.
+S:sly|Du har mina finaste stygn. Säg till om du dör, så får jag klippa ur dem.|You've got my finest stitches. Tell me if you die, so I can snip them out.
+R:laugh|Jag slog mig på tummen i morse. Tummen har bett om ursäkt.|I hit my thumb this morning. The thumb has apologised.
+R:warm|Det går att laga allt utom gårdagen. Ge hit den ändå.|You can fix anything except yesterday. Hand it over anyway.
+P:sly|Nattradion i kväll: tolv minuter brus och sen en intervju med bruset.|Night radio tonight: twelve minutes of static, then an interview with the static.
+P:think|Jag drömde att någon svarade. Sen väcktes jag av att någon svarade. Det var du.|I dreamed that somebody answered. Then I was woken up by somebody answering. It was you.
+L:warm|Sitt ner. Nej, det är inget. Man ska bara sitta ner ibland.|Sit down. No, it's nothing. People should just sit down sometimes.
+L:scared|Syran är tyst i dag. Det gillar jag inte.|The acid is quiet today. I don't like it.
+N:laugh|Skarv säger att jag har ett hjärta av guld. Jag kollade. Det är lila.|Splice says I have a heart of gold. I checked. It's purple.
+N:think|Varför säger alla ”gå och lägg dig”? Jag ligger alltid.|Why does everybody say "go and lie down"? I'm always lying down.
+C|Klick har byggt en dörr. Bakom dörren är det en vägg. Kladd är nöjd.|Blob built a door. Behind the door is a wall. Smudge is happy.
+C|Klet har fått hjälm. Klet är chef nu.|Goo got a helmet. Goo is the boss now.
+G|GRIPEN HAR RÄKNAT DINA MYNT. DU HAR FÄRRE NU.|GRIPPER HAS COUNTED YOUR COINS. YOU HAVE FEWER NOW.
+M:warm|Jag kände när du landade i går. Mjukt. Tack.|I felt you land yesterday. Softly. Thank you.
+
+# X5|Lampa 12 till 33|Lamps 12 to 33
+~ Tjugotvå gruvarbetare. En lampa, en mening om vem det var, ett litet uppdrag. Några av dem:
+T|Lampa 12: Signe, budlöpare. Sprang åt fel håll för att varna de andra. Alla andra hann ut.|Lamp 12: Signe, messenger. Ran the wrong way to warn the others. All the others made it out.
+T|Lampa 13: Hanna. Sjöng för de andra när lamporna slocknade. Mor lärde sig vaggvisan av henne.|Lamp 13: Hanna. Sang to the others when the lamps went out. Mother learned the lullaby from her.
+T|Lampa 17: Berta, kokerska. Bakade tjugotre bullar. Tjugotvå är redovisade.|Lamp 17: Berta, cook. Baked twenty-three buns. Twenty-two are accounted for.
+T|Lampa 20: Gustav. Hade en smörgås i fickan med lappen ”till den som hittar mig”. Han hittade den själv.|Lamp 20: Gustav. Had a sandwich in his pocket with a note: "for whoever finds me". He found it himself.
+T|Lampa 24: Nils och Nisse. Delar på en lampa. Delar inte på något annat.|Lamp 24: Nils and Nisse. They share a lamp. They share nothing else.
+T|Lampa 25: Karin, sprängare. Sa att det var säkert. Det var säkert i trettio år.|Lamp 25: Karin, blaster. Said it was safe. It was safe for thirty years.
+T|Lampa 28: Algot. Lyft inte på hatten.|Lamp 28: Algot. Do not lift the hat.
+T|Lampa 33: den sista. Lappen är tom. ”Skriv ditt eget”, står det på baksidan.|Lamp 33: the last one. The tag is blank. "Write your own", it says on the back.

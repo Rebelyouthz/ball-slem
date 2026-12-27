@@ -1,0 +1,144 @@
+# K7|Rösten i isen|The Voice in the Ice
+~ 620 meter. En radio i isen. Båda spakarna vrider på varsin ratt.
+H|Du är nummer {dödar} i kön. Din död är viktig för oss.|You are number {deaths} in the queue. Your death is important to us.
+V:exhausted|Hur lång är kön?|How long is the queue?
+H|Du är kön.|You are the queue.
+~ Nästa station. Någon nynnar. Tre slag, paus, två slag, långt borta.
+V:think|Kaelen? Någon sjunger.|Kaelen? Somebody's singing.
+K:weary|Vrid vidare.|Keep turning.
+~ Tredje stationen är Sprak. Mötet ligger kvar som i dag. Ett öga är fastfruset i väggen:
+E:wide|Mitt öga! Det såg kulan komma. Det var resten av mig som var långsam.|My eye! It saw the bullet coming. It was the rest of me that was slow.
+E:shout|Vänta. Vänta. Nu! För tidigt är fegt och för sent är hål.|Wait. Wait. Now! Too early is cowardly and too late is holes.
+
+# K8|Kryomatriarken|The Cryo Matriarch
+~ 800 meter. En stor varelse av is vaggar något som inte finns.
+B|TYST. HON SOVER.|QUIET. SHE IS ASLEEP.
+V:talk|Vem?|Who?
+B|MIN LILLA. DE TOG HENNE. JAG HÅLLER KYLAN KLAR.|MY LITTLE ONE. THEY TOOK HER. I KEEP THE COLD READY.
+P:hurt|Vex, hon läcker sorg på alla frekvenser. Det är jättejobbigt att lyssna på.|Vex, she's leaking grief on every frequency. It's really hard to listen to.
+~ Isen spricker. Hon tittar ner i sina tomma armar.
+B|HÅLL HENNE KALL.|KEEP HER COLD.
+V:suspicious|Vem är det hon menar?|Who does she mean?
+K:sad|… Kom hem, Vex.|… Come home, Vex.
+
+# K9|Ventilen|The Valve
+~ 1 000 meter. Mötet med Lut ligger kvar. Rören läcker. En ryggrad ligger i en pöl.
+E:laugh|Där är min ryggrad! Skojar. Jag hade ingen.|There's my spine! Just kidding. I never had one.
+E:weary|Släpp allt. Tänk på en måndag. Så, nu är du en pöl.|Let go of everything. Think of a Monday. There, you're a puddle.
+L:talk|Det läcker i tre skarvar. Bli packning.|It's leaking at three joints. Be the gasket.
+V:nervous|Hur länge?|For how long?
+L:smug|Tills det slutar göra ont. Då har du gjort fel.|Until it stops hurting. That means you did it wrong.
+L:shout|Åt vänster! Syran ska åt vänster! Ditt andra vänster!|Left! The acid goes left! Your other left!
+
+# K10|Kvarnens gata|Mill Street
+~ 1 080 meter. En sjunken stad. Lyktor under vattnet. En mätare tänds i hörnet: 0 dB.
+O:angry|Jag hör er. Jag hör allt över fyrtio decibel.|I hear you. I hear everything above forty decibels.
+P:sly|Viska, Vex. Jag viskar också. Hör du hur jag viskar?|Whisper, Vex. I'm whispering too. Can you hear me whispering?
+O:calm|Ja.|Yes.
+~ Ett par fötter står prydligt på en trappa.
+E:smug|Mina hemmafötter. Jag kunde gå hem klockan tre på natten utan att väcka någon.|My indoor feet. I could come home at three in the morning without waking a soul.
+E:think|Landa perfekt så hörs du inte. Landa nästan perfekt, så hörs du väldigt mycket.|Land perfectly and nobody hears you. Land almost perfectly, and everybody does.
+H|Ljudböter. Belopp: 40 guld. Orsak: andning.|Noise fine. Amount: 40 gold. Reason: breathing.
+~ Klockan i tornet ringer. Ingen drar i repet.
+L:sad|Vi bodde där. Nummer sju. Gatan sjönk på en tisdag, och ingen dog. Jag har aldrig fått ihop det.|We lived there. Number seven. The street sank on a Tuesday and nobody died. I've never made sense of it.
+~ Ett hus med öppen dörr. Streck på karmen.
+V:think|Det står på dörrkarmen: ”Elva fyra år. Elva fem år. Elva sex år.”|There's writing on the doorpost: "Elva four. Elva five. Elva six."
+V:crosseyed|Den som skrev det här kunde inte räkna.|Whoever wrote this couldn't count.
+K:hurt|Nej.|No.
+K:sad|Det kunde han inte.|He couldn't.
+
+# K11|Alkemistkolossen|The Alchemist Colossus
+~ 1 350 meter. En gryta stor som ett hus. Någon rör om.
+B|SMAKA.|TASTE IT.
+V:disgust|Nej tack.|No, thank you.
+B|DEN BEHÖVER NÅGOT GRÖNT.|IT NEEDS SOMETHING GREEN.
+L:weary|Jag byggde den. Jag sa åt den att röra om tills ljudet tystnade. Den har rört i nio år.|I built it. I told it to stir until the sound stopped. It's been stirring for nine years.
+V:think|Vilket ljud?|What sound?
+L:angry|Slå den i skopan, Vex.|Hit the ladle, Vex.
+~ En mage snurrar runt i grytan.
+E:scared|Min mage! Snurra, skjut, må illa. I den ordningen.|My stomach! Spin, shoot, feel sick. In that order.
+~ Den välter. Soppan rinner ut. Den doppar ett finger och smakar en sista gång.
+B|FÖR MYCKET SALT.|TOO MUCH SALT.
+
+# K12|Den andra kapseln|The Other Pod
+~ 1 500 meter. Mötet med Nova ligger kvar. Efter hennes första replik är radion tyst.
+K:astonished|… Säg något till.|… Say something else.
+N:think|Vad då?|Like what?
+K:hurt|Vad som helst. Bara prata.|Anything. Just talk.
+N:talk|Det här är en vägg. Det här är en annan vägg. Du är grön.|This is a wall. This is another wall. You're green.
+V:sad|Kaelen? Gråter du?|Kaelen? Are you crying?
+K:weary|Det är dammet. Fortsätt.|It's the dust. Go on.
+~ En snurrig spindel ligger på rygg. Bredvid ligger en mun.
+E:laugh|Min mun! Den kan inte hålla tyst, men den kan äta.|My mouth! It can't keep quiet, but it can eat.
+E:talk|Slå dem yra. Svälj. Spotta. Det är inte artigt, men det är effektivt.|Knock them dizzy. Swallow. Spit. It isn't polite, but it works.
+N:astonished|Åt du upp honom?|Did you eat him?
+V:wink|Lånade.|Borrowed.
+
+# K13|Nova lär sig gå|Nova Learns to Walk
+~ Hemma vid kanten. Nova gör allt Vex gör, en sekund för sent.
+N:wide|Rulla. Jag rullar! Vad gör jag nu?|Roll. I'm rolling! What do I do now?
+V:calm|Sluta rulla.|Stop rolling.
+N:scared|Hur slutar man?|How do you stop?
+~ En vägg svarar på frågan.
+N:think|Vad händer om man ramlar?|What happens if you fall?
+V:happy|Då gör man det en gång till.|You do it again.
+N:astonished|Ramlar?|Fall?
+V:hero|Nej. Reser sig.|No. Get up.
+~ Hon hoppar för kort. Hon hoppar en gång till, i luften.
+N:laugh|Två droppar, två hopp!|Two drops, two jumps!
+V:stars|Hur gjorde du det där?|How did you do that?
+N:smug|Jag visste inte att man inte kunde.|I didn't know you couldn't.
+E:warm|Dubbelhopp. Det är fusk. Jag är stolt. Men det är fusk.|A double jump. That's cheating. I'm proud. But it's cheating.
+
+# K14|Vulkansmeden|The Volcano Smith
+~ 1 950 meter. Sågblad på löpande band.
+R:sad|Min gamla lärling. Jag sa åt den att fortsätta tills jag sa stopp. Sen glömde jag säga stopp.|My old apprentice. I told it to keep going until I said stop. Then I forgot to say stop.
+V:nervous|Hur många sågar har den gjort?|How many saws has it made?
+R:weary|Titta uppåt.|Look up.
+B|ANTAL: FYRAHUNDRATOLVTUSEN. MÅL: SAKNAS.|COUNT: FOUR HUNDRED AND TWELVE THOUSAND. TARGET: MISSING.
+~ Två handflator sitter i taket.
+E:sly|Mina handflator! De fastnar i allt. Särskilt i andras fickor.|My palms! They stick to everything. Especially other people's pockets.
+~ Den ligger på knä men armen fortsätter slå. Den går inte att ha ihjäl.
+V:scared|Rost. Den slutar inte.|Rust. It won't stop.
+R:hurt|… Stopp.|… Stop.
+B|ÄNTLIGEN.|FINALLY.
+~ Armen sjunker. Det blir alldeles tyst i smedjan.
+R:sad|Jag borde ha sagt det för länge sen.|I should have said it a long time ago.
+
+# K15|Det han är rädd för|What He Is Afraid Of
+~ 2 050 meter. Ett galler med ett skelett på andra sidan.
+E:astonished|Mitt skelett! Nej, vänta. Det är någon annans.|My skeleton! No, wait. That's somebody else's.
+E:smug|Galler är bara väggar med dåligt självförtroende. Dasha igenom dem.|Bars are just walls with low self-esteem. Dash through them.
+~ Sigillet och Overseers repliker ligger kvar som i dag.
+
+# K16|Prismaserafen|The Prism Seraph
+~ 2 550 meter. Hyllor av kristall så långt man ser.
+B|HÄR FÖRVARAS ALLT NI HAR SKRIVIT UNDER.|HERE WE KEEP EVERYTHING YOU HAVE SIGNED.
+B|ORDER ETT. HÅLL TAKET UPPE. HÅLL LJUDET NERE. VAD DET ÄN KOSTAR.|ORDER ONE. HOLD UP THE CEILING. KEEP DOWN THE SOUND. WHATEVER IT COSTS.
+~ Varje namn är en attack.
+B|KAELEN.|KAELEN.
+B|SKARV.|SPLICE.
+B|ROST.|RUST.
+B|SPRAK.|STATIC.
+B|LUT.|LYE.
+V:angry|Ni skrev under. Allihop.|You signed it. All of you.
+~ Tyst i radion. Länge.
+P:hurt|Vi var rädda, Vex.|We were scared, Vex.
+V:grumpy|För vad?|Of what?
+L:sad|För ett ljud.|Of a sound.
+~ Den går sönder i tusen skärvor. Ett papper singlar ner.
+B|FELARKIVERAD.|MISFILED.
+
+# K17|Kärnkoden|The Core Code
+~ 2 650 meter. En lucka i en vägg av arkivskåp. En klocka att plinga i.
+H|Arkivet är endast öppet för avlidna. Har du intyg?|The archive is open to the deceased only. Do you have a certificate?
+V:smug|Jag har {dödar}.|I have {deaths}.
+H|Var god stämpla.|Please stamp them.
+H|Fel stämpel. Det där är en lunchkupong.|Wrong stamp. That is a lunch voucher.
+H|Dödsorsak: ”såg”. Var god precisera. Såg vad?|Cause of death: "saw". Please specify. Saw what?
+V:silly|Såg den för sent.|Saw it too late.
+H|Godkänt. I två exemplar, tack.|Approved. In duplicate, please.
+~ Vex tittar på sig själv. Ett bröstben ligger i brevkorgen.
+E:sad|Mitt bröstben. Det sprack på mitten. Nu vet du hur man gör.|My breastbone. It split down the middle. Now you know how it's done.
+H|Tack. Hälften av er kan gå in.|Thank you. Half of you may enter.
+~ Kärnkoden och Overseers repliker ligger kvar som i dag.

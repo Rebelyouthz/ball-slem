@@ -1212,19 +1212,19 @@ Lamps 12 to 33
 
 *Tjugotvå gruvarbetare. En lampa, en mening om vem det var, ett litet uppdrag. Några av dem:*
 
-- **Text i bild:** Lampa 12: Orvar. Gick för att hämta en hammare. Han har den fortfarande.
-  > Lamp 12: Orvar. Went to fetch a hammer. He still has it.
-- **Text i bild:** Lampa 15: Signe. Sprang åt fel håll för att varna de andra. Alla andra hann ut.
-  > Lamp 15: Signe. Ran the wrong way to warn the others. All the others made it out.
-- **Text i bild:** Lampa 17: Bror. Bror till Lampa 18.
-  > Lamp 17: Brother. Brother of lamp 18.
-- **Text i bild:** Lampa 18: Syster. Föräldrarna hade ont om tid.
-  > Lamp 18: Sister. Their parents were in a hurry.
-- **Text i bild:** Lampa 22: Alfons. Sa att det var säkert. Det var säkert i trettio år.
-  > Lamp 22: Alfons. Said it was safe. It was safe for thirty years.
-- **Text i bild:** Lampa 26: okänd. Hade en smörgås i fickan med lappen ”till den som hittar mig”.
-  > Lamp 26: unknown. Had a sandwich in the pocket with a note: "for whoever finds me".
-- **Text i bild:** Lampa 29: Hanna. Sjöng för de andra när lamporna slocknade. Mor lärde sig vaggvisan av henne.
-  > Lamp 29: Hanna. Sang to the others when the lamps went out. Mother learned the lullaby from her.
+- **Text i bild:** Lampa 12: Signe, budlöpare. Sprang åt fel håll för att varna de andra. Alla andra hann ut.
+  > Lamp 12: Signe, messenger. Ran the wrong way to warn the others. All the others made it out.
+- **Text i bild:** Lampa 13: Hanna. Sjöng för de andra när lamporna slocknade. Mor lärde sig vaggvisan av henne.
+  > Lamp 13: Hanna. Sang to the others when the lamps went out. Mother learned the lullaby from her.
+- **Text i bild:** Lampa 17: Berta, kokerska. Bakade tjugotre bullar. Tjugotvå är redovisade.
+  > Lamp 17: Berta, cook. Baked twenty-three buns. Twenty-two are accounted for.
+- **Text i bild:** Lampa 20: Gustav. Hade en smörgås i fickan med lappen ”till den som hittar mig”. Han hittade den själv.
+  > Lamp 20: Gustav. Had a sandwich in his pocket with a note: "for whoever finds me". He found it himself.
+- **Text i bild:** Lampa 24: Nils och Nisse. Delar på en lampa. Delar inte på något annat.
+  > Lamp 24: Nils and Nisse. They share a lamp. They share nothing else.
+- **Text i bild:** Lampa 25: Karin, sprängare. Sa att det var säkert. Det var säkert i trettio år.
+  > Lamp 25: Karin, blaster. Said it was safe. It was safe for thirty years.
+- **Text i bild:** Lampa 28: Algot. Lyft inte på hatten.
+  > Lamp 28: Algot. Do not lift the hat.
 - **Text i bild:** Lampa 33: den sista. Lappen är tom. ”Skriv ditt eget”, står det på baksidan.
   > Lamp 33: the last one. The tag is blank. "Write your own", it says on the back.

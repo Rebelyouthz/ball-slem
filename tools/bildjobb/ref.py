@@ -108,7 +108,7 @@ guns = 'pistol shotgun smartswarm railgun monowire graviton orbitalsaw coffin'.s
 mods = 'long flare cool hic fire acid shard wrap kick steady feed teeth'.split()
 board('vapen', [item('wpn_' + n) for n in guns] + [item('mod_' + n) for n in mods], 4, 5, 480, 300)
 board('saker', [item(n) for n in 'st_key st_hammer st_seal st_valve pr_lantern pr_crate rel_goldtooth rel_hourglass rel_bioheart cur_gold tab_archive record gw_lunch pr_tnt st_code tab_quests'.split()], 4, 4, 460, 420)
-board('medaljer', [item('medal_' + n) for n in 'boiler second twins group haul gold'.split()], 3, 2, 640, 640)
+board('medaljer', [item('medal_' + n) for n in 'boiler second twins haul'.split()], 2, 2, 760, 760)
 board('kort', [item(n) for n in 'k9 k11 e10 e11 b10 b12 v9 v12'.split()], 4, 2, 480, 604, 12, fill=True)
 board('dodar', [item('die_' + n) for n in 'saw gear floor press shot spikes lava acid laser frost volt bomb'.split()], 4, 3, 480, 480)
 board('kistor', [item('chest_' + n) for n in 'wood gold cyber mythic lunch tools organ mail clam safe pig hive fridge clock bell ribs hand teeth'.split()] + [item('stamp_clock'), item('season_card')], 5, 4, 390, 390)

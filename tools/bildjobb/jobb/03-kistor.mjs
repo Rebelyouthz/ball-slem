@@ -17,14 +17,14 @@ export default batch(3, 'kistor', 'Kistorna, färgerna och stämpelklockan', 'Al
     guld-lock: only the lid of the golden chest, seen from the same angle
     guld-nyckel: the big golden key turning by itself in a loose lock, the lock with a tired little face that sighs`),
   pair('K02', 'Cyberkistan och den mytiska', `
-    cyber-stangd: the steel cyber chest, closed, four round lock lamps, all red
-    cyber-kropp: the same steel chest without its lid, cold blue light inside
-    cyber-lock: only the lid of the steel chest, four round lock lamps, three green and one red
-    cyber-skamt: the fourth lock out on a spring with a party blower in its mouth`, `
-    mytisk-stangd: the mythic chest, closed, its eye shut
-    mytisk-ogat: the same mythic chest, still closed, but the eye is wide open and looks straight at us
-    mytisk-kropp: the same mythic chest without its lid, dark red light and a heartbeat inside
-    mytisk-lock: only the lid of the mythic chest with the eye rolled upward`),
+    cyber-stangd: the cyber chest, a dark steel cube with heavy grey corner armour, glowing teal seams and a round dial in the middle of its front. Closed, with four small lock lamps around the dial, all red
+    cyber-kropp: the same steel cube with its lid taken off, cold teal light inside
+    cyber-lock: only the lid of the steel cube with its armoured corners, seen from the same angle, lifted straight up
+    cyber-skamt: the same steel cube, closed, three lock lamps teal and one red, and the round dial hanging out on a spring with a party blower in its mouth`, `
+    mytisk-stangd: the mythic chest, black stone with glowing violet cracks and golden corners, the lock is a violet gem in a golden setting. Closed, a black eyelid of stone shut over the gem
+    mytisk-ogat: the same mythic chest, still closed, but the gem is a wide open violet eye that looks straight at us
+    mytisk-kropp: the same mythic chest without its lid, violet light and a heartbeat inside
+    mytisk-lock: only the curved lid of the mythic chest, seen from the same angle, with golden corners and violet cracks`, { key: 'gron' }),
   pair('K03', 'Matlådan och verktygslådan', `
     lunch-stangd: the tin lunch box, closed
     lunch-kropp: the same lunch box without its lid, a small treasure under a paper napkin
