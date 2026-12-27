@@ -5,9 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { EN } from '../src/i18n/en';
 
 const ROOT = join(__dirname, '..', 'src');
+/** The page with the plan is not part of the game. It is written for the one who ordered it, in Swedish only. */
+const PLAN = join(ROOT, 'plan');
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((f) =>
-    f.isDirectory() ? files(join(dir, f.name)) : f.name.endsWith('.ts') && !f.name.endsWith('.d.ts') && !['en.ts', 'LanguageGate.ts'].includes(f.name) ? [join(dir, f.name)] : [],
+    f.isDirectory() ? (join(dir, f.name) === PLAN ? [] : files(join(dir, f.name))) : f.name.endsWith('.ts') && !f.name.endsWith('.d.ts') && !['en.ts', 'LanguageGate.ts'].includes(f.name) ? [join(dir, f.name)] : [],
   );
 
 /** Words that name something in the code, and are turned into the other language with word() where they are shown. */
