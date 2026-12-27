@@ -2,7 +2,7 @@ import { finishArt } from './FinisherArt';
 import type { Enemy } from '../../world/Entities';
 import { flicker } from '../GlowSprites';
 import { drawBossPortrait } from './BossArt';
-import { Ctx, HURT, asPortrait, glow, isPortrait, part } from './Parts';
+import { Ctx, HURT, flashing, asPortrait, glow, isPortrait, part } from './Parts';
 import { WorldPicture, worldArt } from './WorldArt';
 
 /**
@@ -47,8 +47,7 @@ export class CreatureArt {
   enemy(ctx: Ctx, e: Enemy, time: number, vexX: number): void {
     const rest = REST[e.type];
     if (!rest || (e.dead && e.shattered)) return;
-    const fresh = e.hurtTimer > 0.17;
-    const tint = !e.dead && fresh ? HURT : undefined;
+    const tint = !e.dead && flashing(e, time) ? HURT : undefined;
 
     if (!e.dead) this.aura(ctx, e, time);
 

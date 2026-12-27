@@ -1,7 +1,7 @@
 import type { BossEntity } from '../../world/Entities';
 import type { Ladle } from '../../game/boss/Ladle';
 import { flicker } from '../GlowSprites';
-import { Ctx, HURT, asPortrait, glow, part } from './Parts';
+import { Ctx, HURT_BIG, flashing, asPortrait, glow, part } from './Parts';
 import { WorldPicture, worldArt } from './WorldArt';
 
 /**
@@ -34,7 +34,7 @@ export class BossArt {
     if (b.sunk >= 1) return;
     const s: Shot = {
       b, t: time,
-      tint: b.hurtTimer > 0.17 ? HURT : undefined,
+      tint: flashing(b, time) ? HURT_BIG : undefined,
       stunned: b.actionState === 'stunned',
       loads: b.actionState === 'telegraph',
       rage: b.phase >= 3 ? 1 : 0,
