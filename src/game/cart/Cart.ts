@@ -466,7 +466,11 @@ function steer(sim: GameSimulation, c: Cart, dt: number): void {
 /** Now and then, when nothing is coming, it is hard not to look at who is watching. */
 function lookBack(sim: GameSimulation, c: Cart, dt: number): void {
   const p = sim.player;
-  const near = c.leg.things.some((o) => !o.gone && o.s > c.s - 60 && o.s < c.s + c.v * (c.turn > 0 ? 0.75 : 1.9) && needOf(o, 'front'));
+  const near = c.leg.things.some((o) => {
+    const need = o.gone ? null : needOf(o, 'front');
+    // A sign can wait a little longer than a barrel.
+    return need && o.s > c.s - 60 && o.s < c.s + c.v * (c.turn > 0 ? 0.75 : need === 'shoot' ? 1.2 : 1.9);
+  });
   if (c.turn > 0) {
     c.turn = near ? Math.min(c.turn, 0.16) : c.turn;
     c.turn = Math.max(0, c.turn - dt);
