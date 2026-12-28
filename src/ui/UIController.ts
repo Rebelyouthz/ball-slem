@@ -302,7 +302,7 @@ export class UIController implements UiHost {
     bus.on('cart:called', () => this.rideCart());
     bus.on('cart:over', () => this.enqueueRunScreen({ kind: 'derailed' }));
     bus.on('ceiling:raised', ({ from, to }) => this.enqueueRunScreen({ kind: 'ceiling', from, to }));
-    bus.on('piece:grown', ({ name, what, color }) => this.toasts.push({ title: name, body: what, art: 'btn_rope', color, seconds: 5, rank: 4 }));
+    bus.on('piece:grown', ({ name, what, color, art }) => this.toasts.push({ title: name, body: what, art, color, seconds: 6, rank: 4 }));
     bus.on('street:done', ({ caught, gold }) => {
       if (!this.replaying && !caught) feat('ml-tyst');
       if (this.replaying) return this.openTitle();

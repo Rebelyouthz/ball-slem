@@ -37,6 +37,8 @@ export interface Moves {
 }
 
 export interface Platform extends Moves {
+  /** A roof with handholds, over nothing at all. */
+  rail?: boolean;
   x: number;
   y: number;
   w: number;

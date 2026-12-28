@@ -12,6 +12,7 @@ import { GRADES, SPOT_ON, timeToHit } from '../../game/Timing';
 import { dropDanger, leadTime, tightness } from '../../game/Landing';
 import type { BossEntity } from '../../world/Entities';
 import { drawGlow } from '../GlowSprites';
+import { type Act, actWidth, drawAct } from './KeySign';
 import { drawSign, WORLD_FONT, rrect } from './WorldArt';
 
 const TWO_PI = Math.PI * 2;
@@ -297,6 +298,49 @@ export class HintArt {
     }
     ctx.stroke();
     ctx.lineCap = 'butt';
+  }
+
+  /** Handholds along the underside, and what to do with them for whoever stands under the first one. */
+  rails(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    if (!sim.side) return;
+    const p = sim.player;
+    for (const pl of sim.platforms) {
+      if (!pl.rail || pl.x > W + 60 || pl.x + pl.w < -60) continue;
+      const y = pl.y + pl.h;
+      for (let x = pl.x + 26; x < pl.x + pl.w - 14; x += 46) {
+        // Old climbing irons, worn bright in the middle.
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0c1116';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(x - 11, y - 3);
+        ctx.quadraticCurveTo(x - 11, y + 10, x, y + 10);
+        ctx.quadraticCurveTo(x + 11, y + 10, x + 11, y - 3);
+        ctx.stroke();
+        ctx.strokeStyle = Math.abs(x - p.x) < 30 && p.cling > 0 ? '#c9dcff' : '#7f93a8';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      const away = p.x - pl.x;
+      if (sim.mode !== 'playing' || p.cling > 0 || away < -190 || away > 90) continue;
+      const act: Act = { key: 'jump', how: 'hold', way: null };
+      const size = 44, text = tr`Håll i dig`;
+      ctx.font = `900 24px ${WORLD_FONT}`;
+      const wide = actWidth(ctx, act, size) + 12 + ctx.measureText(text).width, x0 = pl.x + 44 - wide / 2, y0 = pl.y - 40;
+      ctx.fillStyle = 'rgba(6,14,18,.86)';
+      ctx.beginPath();
+      ctx.roundRect(x0 - 14, y0 - 30, wide + 28, 60, 14);
+      ctx.fill();
+      drawAct(ctx, act, x0, y0, size, sim.time, true, '#8fb4ff');
+      ctx.fillStyle = '#eaf2ff';
+      ctx.font = `900 24px ${WORLD_FONT}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x0 + actWidth(ctx, act, size) + 12, y0 + 1);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+    }
   }
 
   /** Marks the head of a boss that is worn out: now is the time to land on it. */

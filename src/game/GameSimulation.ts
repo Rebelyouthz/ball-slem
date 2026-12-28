@@ -248,6 +248,8 @@ export class GameSimulation {
     hop: false,
     /** Seconds left hanging by the hands under a ledge, and which one. */
     cling: 0,
+    /** Seconds left in which nobody has heard him let go of the ceiling. */
+    ambush: 0,
     clingTo: null as Platform | null,
     aimAngle: Math.PI / 2,
     /** A stick, a mouse or a target points the weapon, so the eyes follow it. */

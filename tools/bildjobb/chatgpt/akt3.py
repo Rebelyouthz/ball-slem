@@ -64,9 +64,11 @@ with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
 
 You are making {len(ORDERS)} pictures for act 3 of the painted 2D game ABYSSAL SLIME. Everything you need is in this zip. Your last 26 pictures were excellent and are already in the game. Do these in exactly the same way.
 
+**This is a NEW job. It is not the 26 pictures (V01, BOSS1-6, E01, SLUT1-6, P01 and so on). Those are delivered and finished: do not make them or pack them again.** The only names that count now are the ones in the list below: NOVA1, NOVA2, ARK1, SMED1, SERAF1, KRYPT1, NATT1, NATT2 and OVER1. None of them has ever been made.
+
 ## Make them
 
-1. Take them one at a time, from the top. One picture for each prompt file.
+1. Take them one at a time. Begin with NATT1 and NATT2, and then from the top. One picture for each prompt file.
 2. Read the whole prompt file in `prompts/`, and look at the reference pictures that it names in `references/`.
 3. Follow the size, the number of cells and the order of the cells exactly. No text in the pictures.
 4. Save the picture as PNG with exactly the name in the list, in full size, and with a transparent background where the prompt asks for one.

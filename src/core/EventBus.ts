@@ -46,7 +46,7 @@ export interface GameEvents {
   'cart:over': { why: string };
   /** Vex has touched a piece of One. */
   'limb:found': { id: import('../rpg/Mastery').MoveId };
-  'piece:grown': { name: string; what: string; color: string };
+  'piece:grown': { name: string; what: string; color: string; art: string };
   'ceiling:raised': { from: number; to: number };
   'comms:show': { take?: import('../story/Act').ActLine; who?: import('../rpg/catalog/Story').Speaker; tip?: import('../audio/Lines').Tip; speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };
   'screen:changed': { top: string | null };

@@ -1,3 +1,4 @@
+import { saveStore } from '../../rpg/SaveStore';
 import { buildStreet } from './Street';
 import { startScene } from './Scene';
 import { ledges } from './Nova';
@@ -13,11 +14,11 @@ import type { GameSimulation } from '../GameSimulation';
 import type { PitKind, Tunnel } from './Tunnel';
 
 /** One idea in a tunnel, a screen or so long. Each asks for something else. */
-export type Beat = 'saws' | 'spikes' | 'pendulums' | 'swing' | 'chasm' | 'stones' | 'seesaw' | 'balloons' | 'pool' | 'lift' | 'pillars' | 'nest';
+export type Beat = 'saws' | 'spikes' | 'pendulums' | 'swing' | 'chasm' | 'stones' | 'seesaw' | 'balloons' | 'pool' | 'lift' | 'pillars' | 'nest' | 'rails';
 
 /** Metres where each one can turn up for the first time. */
 const FROM: Record<Beat, number> = {
-  saws: 0, stones: 0, swing: 0, nest: 0, pool: 0, spikes: 60, pillars: 120, balloons: 200, pendulums: 260, seesaw: 330, lift: 380, chasm: 500,
+  saws: 0, stones: 0, swing: 0, nest: 0, pool: 0, spikes: 60, pillars: 120, balloons: 200, pendulums: 260, seesaw: 330, lift: 380, chasm: 500, rails: 1900,
 };
 
 /** A tunnel starts with something easy, and never does the same thing twice in a row. */
@@ -176,6 +177,19 @@ const BUILD: Record<Beat, (m: Mason) => void> = {
     m.coins(x + w * 0.1, w * 0.8, 96, 9, 30);
     m.gift(x + w * 0.5, 60, 'shard');
     m.ground(140);
+  },
+  /** A ceiling with handholds and nothing at all underneath. Without the palms there are lines to swing in instead. */
+  rails(m) {
+    if (!saveStore.data.limbs?.includes('palms')) return BUILD.chasm(m);
+    const w = 640;
+    const x = m.pit(w);
+    // As high as an ordinary jump reaches with the hands up, and he hops up into it from the edge.
+    const rib = m.block(x - 70, m.t.floor - 128, w + 4, 'normal');
+    rib.h = 30;
+    rib.rail = true;
+    m.coins(x + 40, w - 200, 46, 7, 0);
+    m.gift(x + w - 150, 48, 'shard');
+    m.ground(150);
   },
   /** Loose stones. Whoever stops falls. */
   stones(m) {

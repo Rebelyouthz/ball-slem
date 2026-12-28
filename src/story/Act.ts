@@ -156,6 +156,7 @@ export const ACT = {
   'k14-02': ['vex', tr`Hur många sågar har den gjort?`],
   'k14-03': ['smith', tr`Titta uppåt.`],
   'k14-04': ['forge', tr`ANTAL: FYRAHUNDRATOLVTUSEN. MÅL: SAKNAS.`],
+  'k14-05': ['one', tr`Mina handflator! De fastnar i allt. Särskilt i andras fickor.`],
   'k14-06': ['vex', tr`Rost. Den slutar inte.`],
   'k14-07': ['smith', tr`… Stopp.`],
   'k14-08': ['forge', tr`ÄNTLIGEN.`],

@@ -19,7 +19,7 @@ const BY_MOOD: Readonly<Record<string, string>> = {
   scream: 'p2-33 k6-06 k6-12',
   shout: 'p2-34 k3-06 k5-04 k6-05 k9-06',
   silly: 'k17-06',
-  sly: 'p2-13 p2-25 k1-04 k2-05 k3-01 k5-06 k6-02 k10-02',
+  sly: 'p2-13 p2-25 k1-04 k2-05 k3-01 k5-06 k6-02 k10-02 k14-05',
   smug: 'p2-15 k1-05 k1-09 k3-08 k4-06 k5-03 k6-09 k9-05 k9-08 k10-04 k10-12 k11-10 k13-10 k17-02',
   stalks: 'k6-08',
   stars: 'p2-24 k4-05 k6-17 k13-09',

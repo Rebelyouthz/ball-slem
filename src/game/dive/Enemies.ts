@@ -10,6 +10,7 @@ import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
+import { PALM } from '../CeilingRules';
 import { ENDS_BY } from '../../rpg/Ends';
 import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
@@ -290,7 +291,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
         if (slam) e.hp-=sim.gear.spill(sim,e.x,e.y-e.r,false,!e.isHoloDummy);
-        e.hp -= softness(e) * stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
+        e.hp -= softness(e) * stats.stompDmg * (sim.player.ambush > 0 ? PALM.drop : 1) * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
         if (droneParry) fx.spawnText(e.x, e.y - 62, tr`Parerat`, '#fde047', 20);
 

@@ -351,6 +351,7 @@ export class WorldRenderer {
     if (cart) this.cart.front(ctx, cart, t, this.gel);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
+    this.hints.rails(ctx, sim);
 
     fx.renderWorld(ctx, sim.stepTime * back);
     if(!home && !sim.race && !sim.burst && (sim.mutations.snaps.length || sim.mutations.snapUntil>sim.time))drawSnap(ctx,sim);
