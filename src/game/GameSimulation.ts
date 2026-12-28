@@ -1,3 +1,5 @@
+import { MINER_AT } from '../story/Miners';
+import { hangLamps } from './dive/Lamps';
 import { allOut } from '../rpg/Body';
 import { updateDemo } from './Demo';
 import { callStreet } from './side/Street';
@@ -419,6 +421,9 @@ export class GameSimulation {
   /** The endless fall, when that is what this is. It is like a daily dive, but never the same twice. */
   fall: FreeFall | null = null;
 
+  /** How deep the next question about a lamp is asked. */
+  nextLampAt: number = MINER_AT.first;
+
   startRun(seed?: string, daily = false, fall = false): void {
     this.fall = fall ? new FreeFall() : null;
     this.meritStart = daily ? undefined : meritSources();
@@ -426,6 +431,7 @@ export class GameSimulation {
     this.rng = new SeededRNG(daily && !fall ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
     chunkDirector.guests = !this.race;
+    this.nextLampAt = MINER_AT.first;
     rpg.reset(daily);
     this.tank = stuntGrowth(!daily && !this.race);
     fx.clearAll();
@@ -741,6 +747,7 @@ export class GameSimulation {
     updateMoments(this, dt);
     updatePlug(this);
     updateDemo(this);
+    hangLamps(this);
     callStreet(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);

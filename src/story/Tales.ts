@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import type { Speaker } from '../rpg/catalog/Story';
 
-/** Scenes that are a painting and a conversation. They have no voices yet, so whoever reads sets the pace. */
+/** Scenes that are a painting and a conversation. The recordings are called `tale-<scene>-<line>`; what nobody says out loud is only written. */
 export type TaleWho = Speaker | 'elva' | '';
 export interface TaleLine {
   who: TaleWho;
@@ -73,5 +73,10 @@ export const TALES_OF = (deaths: number): Record<TaleId, readonly TaleLine[]> =>
     l('elva', tr`Vex? Lägg örat mot golvet.`, { face: 0 }),
     l('', tr`Tre slag. Paus. Två slag.`, { sound: 'knock' }),
     l('elva', tr`Det är fler.`, { face: 11 }),
+    l('mother', tr`Jag håller i tolv till. De är tunga, men de är snälla.`, { sound: 'beat' }),
+    l('elva', tr`Får jag följa med?`, { face: 5 }),
+    l('kaelen', tr`Nej.`),
+    l('elva', tr`Får jag hålla lampan då?`, { face: 6 }),
+    l('kaelen', tr`… Från kanten.`),
   ],
 });

@@ -1,3 +1,4 @@
+import { MINERS, minerDepth, minerKey, minersHome } from '../../story/Miners';
 import { EmblemsView, emblemsToTap } from './EmblemsView';
 import { heard } from '../../game/Moments';
 import { Film } from '../../story/film/Film';
@@ -152,6 +153,11 @@ export class CodexScreen extends Screen {
       ${heard('elva') ? `<button type="button" class="btn recordings__film" data-act="homecoming" data-nav="homecoming">
         <img alt="" src="${artUrl('dt-breakfast')}"><span><b>${tr`Uppåt`}</b><small>${tr`Vägen hem med Elva`}</small></span>${icon('play')}
       </button>` : ''}
+      ${heard('elva') ? `<section class="miners"><header><b>${tr`Lamporna under Hjärtat`}</b><small>${tr`${minersHome()} av ${MINERS.length} är hemma`}</small></header>
+        ${MINERS.map((who, i) => heard(minerKey(i))
+          ? `<figure><img alt="" src="${artUrl(who.art)}" loading="lazy"><figcaption><b>${who.name}</b><small>${who.line}</small></figcaption></figure>`
+          : `<figure class="is-dark"><img alt="" src="${artUrl(who.art)}" loading="lazy"><figcaption><b>${tr`Någon knackar`}</b><small>${tr`${minerDepth(i)} m ner`}</small></figcaption></figure>`).join('')}
+      </section>` : ''}
       ${stepsDone() > STORY.findIndex((s) => s.id === 'overseer') ? `<button type="button" class="btn recordings__film" data-act="credits" data-nav="credits">
         <img alt="" src="${artUrl('win-5')}"><span><b>${tr`Eftertexterna`}</b><small>${tr`Nästan slut`}</small></span>${icon('play')}
       </button>` : ''}

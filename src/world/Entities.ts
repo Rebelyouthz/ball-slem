@@ -180,13 +180,15 @@ export interface Lantern {
   hook?: boolean;
 }
 
-export type PickupKind = 'gem' | 'heal' | 'plasma' | 'chrono' | 'shield' | 'shard' | 'gold' | 'key';
+export type PickupKind = 'gem' | 'heal' | 'plasma' | 'chrono' | 'shield' | 'shard' | 'gold' | 'key' | 'lamp';
 
 export interface Pickup extends Moves {
   x: number;
   y: number;
   kind: PickupKind;
   anim: number;
+  /** Whose lamp it is. */
+  lamp?: number;
   vx?: number;
   vy?: number;
   /** Grows while the magnet has hold of it. */

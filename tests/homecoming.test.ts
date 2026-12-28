@@ -2,6 +2,7 @@ import '../tools/balance/browser';
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BODIES, UP, Upward } from '../src/game/detours/Upward';
+import { ACT_SECONDS } from '../src/story/ActSeconds';
 import { TALES_OF } from '../src/story/Tales';
 
 const run = (u: Upward, each: () => void = () => {}): void => {
@@ -10,6 +11,18 @@ const run = (u: Upward, each: () => void = () => {}): void => {
     u.update(1 / 60);
   }
 };
+
+describe('the last four scenes', () => {
+  it('have a recording in both languages of everything somebody says', () => {
+    for (const [id, lines] of Object.entries(TALES_OF(5))) lines.forEach((l, i) => {
+      if (!l.who) return;
+      for (const lang of ['sv', 'en'] as const) {
+        expect(existsSync(`public/audio/lines/${lang}/tale-${id}-${i}.mp3`), `${lang} ${id} ${i}`).toBe(true);
+        expect(ACT_SECONDS[lang][`tale-${id}-${i}`], `${lang} ${id} ${i}`).toBeGreaterThan(0.2);
+      }
+    });
+  });
+});
 
 describe('the way up with Elva', () => {
   it('always gets there, also for somebody who does nothing at all', () => {

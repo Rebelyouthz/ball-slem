@@ -19,6 +19,7 @@ const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: strin
   shard: { art: 'cur_shards', size: 42, glow: '#2ef79f' },
   gold: { art: 'cur_gold', size: 27, glow: '#ffcb52' },
   key: { art: 'cur_key', size: 46, glow: '#ffcb52' },
+  lamp: { art: 'pr_lantern', size: 62, glow: '#ffb347' },
 };
 
 export const CHESTS = {
@@ -130,6 +131,12 @@ export class PropArt {
         ctx.restore();
       }
       drawGlow(ctx, def.glow, x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
+      if (pk.kind === 'lamp') {
+        // The only warm light down there, and it blinks three and two.
+        const beat = time % 3.2, knock = [0, 0.3, 0.6, 1.3, 1.6].some((k) => beat >= k && beat < k + 0.12) ? 1 : 0;
+        drawGlow(ctx, '#ff9a2e', x, y, 150, 0.4 + knock * 0.25);
+        drawGlow(ctx, '#ffe9a8', x, y + 4, 44, 0.8 + knock * 0.2);
+      }
       if (pk.kind === 'gold') {
         // Thrown out of something it tumbles, and hanging in the air it turns slowly.
         const fast = Math.min(1, Math.hypot(pk.vx ?? 0, pk.vy ?? 0) / 260);

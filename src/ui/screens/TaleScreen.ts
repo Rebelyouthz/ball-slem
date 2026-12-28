@@ -1,8 +1,10 @@
 import { artUrl } from '../../assets/artFiles';
 import { sfx } from '../../audio/AudioEngine';
-import { tr } from '../../i18n';
+import { lang, tr } from '../../i18n';
 import { PEOPLE, type Speaker } from '../../rpg/catalog/Story';
-import type { TaleLine } from '../../story/Tales';
+import { saveStore } from '../../rpg/SaveStore';
+import { ACT_SECONDS } from '../../story/ActSeconds';
+import { TALES_OF, type TaleId, type TaleLine } from '../../story/Tales';
 import { icon } from '../Icons';
 import { Screen } from '../Screen';
 
@@ -12,13 +14,16 @@ const SOUND = { knock: 'knock', beat: 'beat', hush: 'gust', cheer: 'crowd-yay', 
 export class TaleScreen extends Screen {
   readonly opaque = true;
   private lines: readonly TaleLine[] = [];
+  private id: TaleId = 'signed';
+  private pace = 46;
   private at = 0;
   private done: (() => void) | null = null;
   private typed = 0;
   private knocks: number[] = [];
 
-  prepare(lines: readonly TaleLine[], done: () => void): void {
-    this.lines = lines;
+  prepare(id: TaleId, done: () => void): void {
+    this.id = id;
+    this.lines = TALES_OF(saveStore.data.runsPlayed)[id];
     this.done = done;
     this.at = 0;
   }
@@ -52,7 +57,12 @@ export class TaleScreen extends Screen {
     say.style.setProperty('--accent', line.who === 'elva' ? '#ff8a7a' : person?.color ?? '#c9d8dc');
     say.innerHTML = `${face ? `<img alt="" src="${face}">` : ''}<p>${name ? `<b>${name}</b>` : ''}<span></span></p>`;
     this.typed = 0;
-    sfx.playUiMove();
+    // The words come out as fast as they are said.
+    const voice = `tale-${this.id}-${this.at}`, seconds = ACT_SECONDS[lang][voice];
+    this.pace = seconds ? Math.max(14, (line.text.length / seconds) * 1.12) : 46;
+    sfx.stopLine();
+    if (seconds) void sfx.recorded(voice, { near: this.id === 'cradle' });
+    else sfx.playUiMove();
     if (!line.sound) return;
     if (line.sound !== 'knock') return void sfx.sound(SOUND[line.sound], undefined, 0.6);
     // Three, and then two.
@@ -63,7 +73,7 @@ export class TaleScreen extends Screen {
   update(dt: number): void {
     const line = this.lines[this.at], span = this.el.querySelector<HTMLElement>('.tale__say span');
     if (!line || !span || this.typed >= line.text.length) return;
-    this.typed = Math.min(line.text.length, this.typed + dt * 46);
+    this.typed = Math.min(line.text.length, this.typed + dt * this.pace);
     span.textContent = line.text.slice(0, Math.ceil(this.typed));
   }
 
@@ -84,6 +94,7 @@ export class TaleScreen extends Screen {
   }
 
   leave(): void {
+    sfx.stopLine();
     this.knocks.forEach(clearTimeout);
   }
 

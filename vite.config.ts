@@ -35,7 +35,7 @@ const forItch = edition !== 'web';
 /** itch.io takes a thousand files. The voices go in packs, and the pictures that are small are written into the code. */
 const VOICES = 'public/audio/lines';
 /** What is said further down than the demo goes stays out of it: it is smaller, and nothing is given away. */
-const LATER = /^(k(7|8|9|1\d|2\d)|a[2-9])-/;
+const LATER = /^(k(7|8|9|1\d|2\d)|a[2-9]|tale)-/;
 const voices = edition === 'demo' ? (['sv', 'en'] as const).flatMap((l) => readdirSync(`${VOICES}/${l}`).filter((f) => f.endsWith('.mp3') && !LATER.test(f)).sort().map((f) => `lines/${l}/${f.slice(0, -4)}`)) : [];
 const FAR_BELOW = /^(elva_|miner_|dt-(behind|edge|breakfast|signed|mother)-|zone-(up|nothing|well|vault)-)/;
 const PACK = 26;

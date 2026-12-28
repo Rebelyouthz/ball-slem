@@ -1,3 +1,4 @@
+import { takeLamp } from './Lamps';
 import { didMove } from '../../rpg/Mastery';
 import { reelBait, bankCoin, payToll, carryLoot, fairyDelivery } from './PairEffects';
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
@@ -358,6 +359,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         sfx.playGem(pk.x);
         fx.spawnParticles(pk.x, pk.y, 6, '#facc15', 135, 3.4, 220);
         fx.spawnText(pk.x, pk.y - 16, `+${earned}`, '#fde047', 13);
+      } else if (pk.kind === 'lamp') {
+        takeLamp(sim, pk);
       } else if (pk.kind === 'key') {
         rpg.keys += 1;
         coach.completeIfActive('tut_key_pickup');

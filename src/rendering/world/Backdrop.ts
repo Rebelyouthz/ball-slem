@@ -31,15 +31,17 @@ const MOTES = 90;
 const FADE_TIME = 1.8;
 
 export const zonePicture = (idx: number): WorldPicture => `zone-${ZONE_FILE[idx] ?? 'mine'}`;
-const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart', 'vault', 'well'] as const;
+const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart', 'vault', 'well', 'nothing'] as const;
 /** Some depths have more than one painting: where the second begins, and which it is. */
 const DEEPER: Readonly<Partial<Record<number, readonly [from: number, to: number, picture: number]>>> = { 8: [3350, Infinity, 10], 9: [0, 4150, 11] };
 const paintingAt = (zone: number, depth: number): number => {
   const d = DEEPER[zone];
+  // Below the last lamp there is no picture of anything, only this.
+  if (zone === 9 && depth >= 4500 && worldArt.image(zonePicture(12))) return 12;
   return d && depth >= d[0] && depth < d[1] && worldArt.image(zonePicture(d[2])) ? d[2] : zone;
 };
 /** Whose colours it borrows. */
-const toneOf = (picture: number): number => (picture === 10 ? 8 : picture === 11 ? 9 : picture);
+const toneOf = (picture: number): number => (picture === 10 ? 8 : picture === 11 || picture === 12 ? 9 : picture);
 export const ZONE_PICTURES = ZONE_FILE.map((z) => `zone-${z}`);
 
 /** How far the steelwork along a wall reaches into the shaft. */

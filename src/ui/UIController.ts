@@ -76,7 +76,7 @@ import { FallHud } from './FallHud';
 import { FallScreen } from './screens/FallScreen';
 import { TaleScreen } from './screens/TaleScreen';
 import { UpwardScreen } from './screens/UpwardScreen';
-import { type TaleId, TALES_OF } from '../story/Tales';
+import type { TaleId } from '../story/Tales';
 import { CreditsScreen } from './screens/CreditsScreen';
 import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
@@ -325,6 +325,7 @@ export class UIController implements UiHost {
     bus.on('cart:called', () => this.rideCart());
     bus.on('cart:over', () => this.enqueueRunScreen({ kind: 'derailed' }));
     bus.on('ceiling:raised', ({ from, to }) => this.enqueueRunScreen({ kind: 'ceiling', from, to }));
+    bus.on('lamp:home', ({ name, line, art, home, all }) => this.toasts.push({ title: name, body: home < all ? tr`${line} Hemma: ${home} av ${all}.` : tr`${line} Alla är hemma. Tomma händer, säger Mor. Så känns det.`, art, color: '#ffcf5e', seconds: 7, rank: 4 }));
     bus.on('piece:grown', ({ name, what, color, art }) => this.toasts.push({ title: name, body: what, art, color, seconds: 6, rank: 4 }));
     bus.on('street:done', ({ caught, gold }) => {
       if (!this.replaying && !caught) feat('ml-tyst');
@@ -792,7 +793,7 @@ export class UIController implements UiHost {
   }
 
   private tell(id: TaleId, then: () => void): void {
-    this.tale.prepare(TALES_OF(saveStore.data.runsPlayed)[id], then);
+    this.tale.prepare(id, then);
     this.open(this.tale);
     this.syncRunMode();
   }
