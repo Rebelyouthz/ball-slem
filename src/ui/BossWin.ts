@@ -22,11 +22,17 @@ export interface BossVictory {
   first: boolean;
 }
 
-/** Seconds: the name falls, the numbers run, the part comes flying, and then it is over. */
+/**
+ * Seconds: the name falls, the heart of the wreck goes on beating with longer and longer waits, the numbers run,
+ * the heart bursts with the part in it, and then it is over.
+ */
 const NAME = 0.12;
-const FACTS = 0.75;
-const PART = 1.5;
-const END = 5.4;
+const HEART = 0.6;
+const FACTS = 0.85;
+const BEATS = [1.2, 1.95] as const;
+const PART = 2.7;
+const END = 6.6;
+const TORN = 6;
 
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -70,7 +76,7 @@ export class BossWin {
         <div><dt>${tr`Bästa trick`}</dt><dd>×${Math.max(1, v.mult)}</dd></div>
         <div><dt>${tr`Skärvor`}</dt><dd>+${v.shards}</dd></div>
       </dl>
-      ${p ? `<div class="boss-win__part"><div class="boss-win__rays"></div>${goo}<span class="boss-win__art">${art(p.id)}</span>
+      ${p ? `<div class="boss-win__part"><div class="boss-win__heart"><span>${art(`bh_${p.tier}`)}</span><span>${art(`bh_${p.tier}`)}</span></div><div class="boss-win__rays"></div>${goo}<span class="boss-win__art">${art(p.id)}</span>
         <h3>${escapeHtml(p.name)}${v.got > 1 ? ` ×${v.got}` : ''}</h3>
         ${pips ? `<div class="boss-win__pips">${pips}</div>` : ''}
         <p>${v.level >= GRAFT_MAX ? tr`Skarv har redan allt han behöver` : v.have >= v.need ? tr`Ta den till Skarv: ${p.says((v.level + 1) * p.per)}` : tr`${v.need - v.have} till, sedan kan Skarv bygga vidare`}</p></div>` : ''}`;
@@ -102,7 +108,7 @@ export class BossWin {
   }
 
   private skip(): void {
-    if (this.t > 0.6 && this.t < END - 0.35) this.t = this.stage < 3 ? Math.max(this.t, PART) : END - 0.35;
+    if (this.t > 0.6 && this.t < END - 0.35) this.t = this.stage < TORN ? Math.max(this.t, PART) : END - 0.35;
   }
 
   update(dt: number): void {
@@ -118,8 +124,16 @@ export class BossWin {
       sfx.sound('boss-name', undefined, 1, 1, 1, 'impact');
       input.rumble(0.8, 0.6, 240);
     });
-    step(2, FACTS, 'is-counted', () => sfx.sound('streak', undefined, 0.7));
-    step(3, PART, 'is-torn', () => {
+    // Each beat is weaker and lower than the one before.
+    const thump = (n: number) => {
+      if (!this.now?.part) return;
+      sfx.sound('squelch', undefined, 0.9 - n * 0.2, 0.62 - n * 0.06, 0.05, 'impact');
+      input.rumble(0.5 - n * 0.12, 0.2, 90);
+    };
+    step(2, HEART, 'is-beating', () => thump(0));
+    step(3, FACTS, 'is-counted', () => sfx.sound('streak', undefined, 0.7));
+    BEATS.forEach((at, i) => step(4 + i, at, 'is-beating', () => thump(i + 1)));
+    step(TORN, PART, 'is-torn', () => {
       if (!this.now?.part) return;
       sfx.sound('squelch', undefined, 1);
       sfx.prize(this.now.first ? 6 : 4, 0.2);

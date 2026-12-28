@@ -19,9 +19,9 @@ beforeEach(() => {
 });
 
 describe('what is left of a boss', () => {
-  it('is one part for each of them, with a picture', () => {
+  it('is one part for each of them, with a picture, and a heart for it to burst out of', () => {
     expect(GRAFTS.map((g) => g.tier)).toEqual(BOSS_ROSTER.map((_, i) => i));
-    for (const g of GRAFTS) expect(existsSync(`src/assets/art/items/${g.id}.webp`), g.id).toBe(true);
+    for (const g of GRAFTS) for (const id of [g.id, `bh_${g.tier}`]) expect(existsSync(`src/assets/art/items/${id}.webp`), id).toBe(true);
   });
 
   it('takes one, two and three of them to build all of it, and costs nothing else', () => {

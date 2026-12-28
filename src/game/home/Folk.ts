@@ -23,23 +23,29 @@ export interface Villager {
   /** How far the legs have come. Only moves when they do. */
   step: number;
   greeted: boolean;
+  /** How many things in a row they have done on the same spot. */
+  still: number;
 }
 
 /** As far as anybody goes from their own door. */
 const ROAM = 44;
 const PACE = 34;
+/** Nobody stands on one spot longer than this many things. */
+const RESTLESS = 5;
 /** What each of them would rather be doing. */
 const TASTE: Partial<Record<Speaker, readonly Act[]>> = {
   smith: ['work', 'work', 'walk', 'laugh', 'look'], kaelen: ['look', 'work', 'walk', 'stand', 'look'], ripper: ['look', 'stand', 'walk', 'work'], radio: ['work', 'laugh', 'work', 'walk', 'stretch'], engineer: ['work', 'stretch', 'walk', 'look', 'stand'],
 };
 const LAST: Record<Act, readonly [number, number]> = { stand: [1.5, 3], walk: [1, 4], work: [3.2, 6], laugh: [1.4, 2.2], look: [2, 3.6], stretch: [2.4, 3], greet: [1.5, 1.5] };
 
-export const gather = (): Villager[] => PEOPLE_AT.map(({ who }, i) => ({ who, off: 0, to: 0, dir: 1, act: 'stand', t: 0, dur: 0.6 + i * 0.7, step: 0, greeted: false }));
+export const gather = (): Villager[] => PEOPLE_AT.map(({ who }, i) => ({ who, off: 0, to: 0, dir: 1, act: 'stand', t: 0, dur: 0.6 + i * 0.7, step: 0, greeted: false, still: 0 }));
 
 function next(v: Villager): void {
   const list = TASTE[v.who] ?? ['stand', 'walk', 'look'];
   let act = list[Math.floor(Math.random() * list.length)];
   if (act === v.act && act !== 'work') act = 'stand';
+  if (v.still >= RESTLESS) act = 'walk';
+  v.still = act === 'walk' ? 0 : v.still + 1;
   v.act = act;
   v.t = 0;
   const [a, b] = LAST[act];
