@@ -1,3 +1,5 @@
+import { voiceOf } from '../src/audio/AudioEngine';
+import type { EnemyType } from '../src/world/Entities';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BANK, LOOPS } from '../src/audio/Bank.generated';
@@ -15,7 +17,7 @@ describe('the sound banks', () => {
   });
 
   it('gives every monster and boss a voice for each thing that happens to it', () => {
-    for (const type of Object.keys(MATTER)) for (const what of ['call', 'hurt', 'die']) expect(names, `${type}-${what}`).toContain(`${type}-${what}`);
+    for (const type of Object.keys(MATTER) as EnemyType[]) for (const what of ['call', 'hurt', 'die'] as const) expect(names, `${type}-${what}`).toContain(voiceOf(type, what));
     for (const boss of ['borr', 'kryo', 'kolos', 'smed', 'seraf', 'eye']) for (const what of ['roar', 'attack', 'hurt', 'die']) expect(names).toContain(`${boss}-${what}`);
   });
 

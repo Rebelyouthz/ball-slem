@@ -53,6 +53,7 @@ export const BOSS_ENDS = ['boss_drill', 'boss_ice', 'boss_soup', 'boss_smith', '
 export const ENDS_BY: Record<EnemyType, EndId | readonly EndId[]> = {
   spider: 'snip', bat: 'snip', beetle: ['spikes', 'bomb'], crawler: 'acid', drone: ['saw', 'snip'], turret: ['frost', 'shot'], spore: 'bomb', mech: 'bomb',
   leech: 'void', prism: 'laser', mimic: 'eaten', puff: 'acid', jelly: 'volt', thorn: 'spikes', gripen: 'snip',
+  stamp: 'press', scissor: 'snip', floor: 'eaten', frog: 'acid', clerk: 'form', worm: 'gear', fake: 'shot', hush: 'void',
 };
 /** From this many on somebody has to fill in the papers. */
 const PAPERWORK = 10;

@@ -19,6 +19,7 @@ interface Rest {
   feet?: boolean;
 }
 
+const NEW = new Set<Enemy['type']>(['stamp', 'floor', 'frog', 'clerk', 'fake', 'scissor', 'worm', 'hush']);
 export const REST: Partial<Record<Enemy['type'], Rest>> = {
   spore: { size: 58 },
   drone: { size: 46 },
@@ -35,6 +36,14 @@ export const REST: Partial<Record<Enemy['type'], Rest>> = {
   thorn: { size: 72, feet: true },
   jelly: { size: 66 },
   gripen: { size: 84 },
+  stamp: { size: 66, feet: true },
+  floor: { size: 78, feet: true },
+  frog: { size: 68, feet: true },
+  clerk: { size: 66, feet: true },
+  fake: { size: 62, feet: true },
+  scissor: { size: 66 },
+  worm: { size: 96 },
+  hush: { size: 82 },
 };
 
 /** Enemies stand with their middle this far above the floor. */
@@ -91,7 +100,7 @@ export class CreatureArt {
       ctx.rotate(Math.sin(time * 1.6) * 0.07);
       return part(ctx, e.prop, 74, 0.5, 1, tint);
     }
-    const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret' || e.type === 'puff' || e.type === 'thorn';
+    const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret' || e.type === 'puff' || e.type === 'thorn' || NEW.has(e.type);
     const looks = e.type === 'mimic' || e.type === 'leech';
     const dir = looks ? (vexX < e.x ? -1 : 1) : walks ? (e.vx < 0 ? -1 : 1) : 1;
     const flipped = e.flippedTimer > 0 && !e.dead && e.type !== 'bat' && e.type !== 'spore' && e.type !== 'prism' && e.type !== 'drone';
@@ -188,6 +197,79 @@ export class CreatureArt {
         ctx.rotate(Math.sin(step) * 0.05);
         part(ctx, 'en_thorn', rest.size, 0.5, 1, tint);
         glow(ctx, '#ffb02e', 0, -rest.size * 0.32, coil ? 34 : 18, coil ? 0.95 : 0.4);
+        break;
+      }
+      case 'stamp': {
+        // Down in the knees before it goes, long on the way up, flat as it lands.
+        const coil = e.telegraphTimer > 0 ? 1 - e.telegraphTimer / 0.36 : 0, fly = e.stateTimer > 0 ? Math.sin((1 - e.stateTimer / 0.62) * Math.PI) : 0, flat = !fly && e.attackTimer > 0.62 ? Math.max(0, 1 - Math.abs(e.attackTimer - 0.72) * 10) : 0;
+        ctx.scale(1 + coil * 0.2 - fly * 0.14 + flat * 0.3, 1 - coil * 0.3 + fly * 0.22 - flat * 0.34);
+        part(ctx, 'en_stamp', rest.size, 0.5, 1, tint);
+        break;
+      }
+      case 'floor': {
+        const up = e.stateTimer > 0 || e.dead || e.hurtTimer > 0;
+        if (up) {
+          ctx.rotate(Math.sin(time * 22) * 0.07);
+          part(ctx, 'en_floor', rest.size, 0.5, 1, tint);
+        } else {
+          // Eyes shut and legs drawn in: a slab like any other, apart from the breathing.
+          ctx.beginPath();
+          ctx.rect(-60, -60, 120, 60);
+          ctx.clip();
+          ctx.globalAlpha *= 0.96;
+          part(ctx, 'en_floor', rest.size, 0.5, 0.5 + Math.sin(time * 1.4) * 0.012, tint);
+        }
+        break;
+      }
+      case 'frog': {
+        const full = e.meal ?? 0, breath = Math.sin(time * 3.2) * 0.03 + full * 0.07;
+        ctx.scale(1 + breath, 1 + full * 0.04 - Math.sin(time * 3.2) * 0.03);
+        if (full) glow(ctx, '#8dff5a', rest.size * 0.2, -rest.size * 0.42, 20 + full * 12, 0.75);
+        part(ctx, 'en_frog', rest.size, 0.5, 1, tint);
+        break;
+      }
+      case 'clerk':
+      case 'fake': {
+        const step = e.x * (e.type === 'clerk' ? 0.17 : 0.12), aim = e.telegraphTimer > 0 ? 1 : 0;
+        ctx.translate(-aim * 4, -Math.abs(Math.sin(step)) * 5);
+        ctx.rotate(Math.sin(step) * 0.09 - aim * 0.06);
+        part(ctx, `en_${e.type}`, rest.size, 0.5, 1, tint);
+        if (aim) glow(ctx, '#c6ff3d', rest.size * 0.46, -rest.size * 0.5, 22, 0.8);
+        break;
+      }
+      case 'scissor': {
+        const flap = Math.sin(time * 19 + e.baseY);
+        ctx.translate(0, flap * 3);
+        ctx.scale(1 - flap * 0.05, 1 + flap * 0.07);
+        ctx.rotate(Math.sin(time * 5) * 0.09);
+        part(ctx, 'en_scissor', rest.size, 0.5, 0.5, tint);
+        break;
+      }
+      case 'worm': {
+        // The rest of it comes after, one joint at a time.
+        const run = e.stateTimer > 0 ? 1 : 0, shake = e.telegraphTimer > 0 ? Math.sin(time * 70) * 3 : 0;
+        ctx.translate(shake, 0);
+        if (run) for (let i = 6; i > 0; i--) {
+          ctx.save();
+          ctx.translate(-34 - i * 27, Math.sin(time * 14 - i * 0.8) * 8);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 21 - i * 1.6, 24 - i * 2.1, 0, 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 ? '#b8788a' : '#4f4a47';
+          ctx.fill();
+          ctx.strokeStyle = '#15110f';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+        part(ctx, 'en_worm', rest.size, 0.5, 0.5, tint);
+        break;
+      }
+      case 'hush': {
+        const seen = e.dead || e.hurtTimer > 0 ? 1 : 0.1 + Math.min(1, e.stateTimer) * 0.85;
+        ctx.globalAlpha *= seen;
+        ctx.rotate(Math.sin(time * 1.7) * 0.06);
+        glow(ctx, '#e8e2d0', 0, 0, 52, 0.35);
+        part(ctx, 'en_hush', rest.size, 0.5, 0.5, tint);
         break;
       }
       case 'mech':

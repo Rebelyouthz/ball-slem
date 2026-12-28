@@ -16,6 +16,7 @@ import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
+import { isNewFoe, moveNewFoe, refund, taxed } from './NewFoes';
 import { ENEMY_INFO, type Enemy } from '../../world/Entities';
 import { CASE_CLOSE, MATTER } from '../../world/Foes';
 import { softness } from './Ammo';
@@ -111,7 +112,8 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       continue;
     }
 
-    if (e.type === 'bat' || e.type === 'spore') {
+    if (isNewFoe(e.type)) moveNewFoe(sim, e, dx, dy, wDt);
+    else if (e.type === 'bat' || e.type === 'spore') {
       e.x += e.vx * wDt;
       e.y = e.baseY + Math.sin(sim.time * (e.type === 'spore' ? 2.4 : 4.8) + e.x * 0.02) * 20;
       if (e.x < SHAFT_L + 28 || e.x > SHAFT_R - 28) e.vx *= -1;
@@ -335,6 +337,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
           else killEnemy(sim,e,timedFlip);
         }
       } else {
+        if (taxed(sim, e)) continue;
         if (e.elite === 'vampiric') e.hp = Math.min(e.maxHp, e.hp + 25);
         const diff = storyRewards.getDifficulty();
         const heavy = e.type === 'drone' || e.type === 'mech' || e.type === 'beetle' || e.type === 'mimic';
@@ -432,6 +435,13 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
     saveStore.addCoreShards(SHARDS.elite);
   }
   saveStore.recordKill(e.type);
+  const back = refund(e);
+  if (back) {
+    rpg.runGoldEarned += back;
+    saveStore.addGold(back);
+    sfx.playGem();
+    fx.spawnText(e.x, e.y - 48, tr`+${back} guld, med ränta`, '#ffd76a', 18);
+  }
   slimeware.coolOverheat(20);
 
   const stats = rpg.getStats();

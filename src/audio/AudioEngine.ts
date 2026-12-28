@@ -60,7 +60,7 @@ const STUFF: Record<'wet' | 'metal' | 'glass' | 'bone', { splash: SoundName; rai
   glass: { splash: 'burst-crystal', rain: 'glassbits' }, bone: { splash: 'bones', rain: 'bits' },
 };
 const INSIDE: Partial<Record<EnemyType, keyof typeof STUFF>> = {
-  spider: 'metal', drone: 'metal', turret: 'metal', mech: 'metal', gripen: 'metal', prism: 'glass', mimic: 'glass', thorn: 'bone',
+  spider: 'metal', drone: 'metal', turret: 'metal', mech: 'metal', gripen: 'metal', prism: 'glass', mimic: 'glass', thorn: 'bone', scissor: 'metal', worm: 'metal', frog: 'glass', floor: 'bone', stamp: 'bone',
 };
 const BOSSES = ['borr', 'kryo', 'kolos', 'smed', 'seraf', 'eye'] as const;
 /** These three were here before the others and are one loop from end to end. */
@@ -72,6 +72,10 @@ const SONGS_KEPT = 3;
 export type BossSound = 'roar' | 'attack' | 'hurt' | 'die';
 export type Ground = 'stone' | 'wood' | 'ice' | 'metal' | 'water' | 'soft';
 export type DeathSound = 'saw' | 'pancake' | 'spikes' | 'pop';
+
+/** The late arrivals have two sounds each. When it hurts they say the same thing, only higher. */
+const MUTE = new Set<EnemyType>(['stamp', 'scissor', 'floor', 'frog', 'clerk', 'worm', 'fake', 'hush']);
+export const voiceOf = (type: EnemyType, what: 'call' | 'hurt' | 'die'): SoundName => `${type}-${what === 'hurt' && MUTE.has(type) ? 'call' : what}` as SoundName;
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -705,7 +709,7 @@ export class AudioEngine {
   /** Something that lives down there opens its mouth, is hit or comes apart. */
   foe(type: EnemyType, what: 'call' | 'hurt' | 'die', x: number, level = 1): void {
     const bus: Bus = what === 'call' ? 'sfx' : 'impact';
-    this.sound(`${type}-${what}` as SoundName, x, (what === 'call' ? .3 : what === 'hurt' ? .5 : .74) * level, 1, what === 'call' ? .6 : .07, bus);
+    this.sound(voiceOf(type, what), x, (what === 'call' ? .3 : what === 'hurt' ? .5 : .74) * level, what === 'hurt' && MUTE.has(type) ? 1.45 : 1, what === 'call' ? .6 : .07, bus);
     const { splash, rain } = STUFF[INSIDE[type] ?? 'wet'];
     if (what === 'die') {
       this.sound(splash, x, .62, 1, .06, 'impact');

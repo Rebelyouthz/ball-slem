@@ -61,7 +61,7 @@ export const PLACES = {
     ...SHARED,
     'saw_blade', 'spike', 'gear', 'pl_crusher', 'pl_moving', 'pl_crumble', 'pl_ice', 'pl_tipping', 'pl_bounce', 'pl_rail', 'pl_lava', 'pl_poison', 'pl_bridge', 'pl_moss',
     'pr_tnt', 'pr_crate', 'pr_crystal', 'pr_vent', 'pr_autodoc', 'pr_altar', 'pr_lantern', 'pk_shield', 'pk_chrono',
-    'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler', 'en_gripen', 'gr_calm', 'gr_scared', 'gr_empty', 'gr_pod', 'en_puff', 'en_jelly', 'en_thorn', 'hz_icicle',
+    'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler', 'en_gripen', 'gr_calm', 'gr_scared', 'gr_empty', 'gr_pod', 'en_puff', 'en_jelly', 'en_thorn', 'en_stamp', 'en_floor', 'en_frog', 'en_clerk', 'en_fake', 'en_scissor', 'en_worm', 'en_hush', 'hz_icicle',
     'sl_eye', 'sl_eye_string', 'sl_eye_red', 'sl_eye_wink', 'sl_eye_crack', 'sl_eye_hang', 'sl_hand', 'sl_fist', 'sl_thumb', 'sl_point', 'sl_crawl', 'sl_wave', 'sl_teeth', 'sl_teeth_open', 'sl_tongue', 'sl_brows', 'sl_blob', 'sl_blob_tail', 'sl_drop', 'sl_heart', 'sl_spl_1', 'sl_spl_2', 'sl_spl_hole', 'sl_spl_fan', 'sl_spl_hand', 'sl_spl_body', 'sl_spl_pool', 'sl_spl_run',
     'sr_door', 'sr_rune', 'sh_keeper', 'sh_stand', 'sd_door', 'sd_hook', 'sd_tube', 'zone-tunnel',
     'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code', 'st_remains', 'st_memory', 'st_seed', 'st_song', 'st_heart',

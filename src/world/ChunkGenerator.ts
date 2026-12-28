@@ -1,3 +1,4 @@
+import { guest } from '../game/dive/Guests';
 import { SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W, zoneAt, ZONES } from '../core/Constants';
 import { SeededRNG } from '../core/SeededRNG';
 import { DIFFICULTY_MODES, DifficultyId } from '../rpg/catalog/Difficulty';
@@ -81,6 +82,9 @@ export class ChunkDirector {
   private row: number | null = null;
   /** The row above had nothing to stand on, so this one must. */
   private bare = false;
+
+  /** The late arrivals only come to ordinary dives: a race stays as it always was. */
+  guests = true;
 
   reset(): void {
     this.chunkCounter = 0;
@@ -366,6 +370,7 @@ export class ChunkDirector {
       else if (depth > 1850 && r < 0.45) aType = 'prism';
       else if (depth > 1200 && r < 0.55) aType = 'drone';
       else if (depth > 750 && depth < 1400 && r < 0.45) aType = 'spore';
+      if (this.guests && aType !== 'spore') aType = guest(aType, depth, r, true);
       enemies.push(
         this.makeEnemy(
           aType,
@@ -398,6 +403,7 @@ export class ChunkDirector {
     else if (depth > 340 && depth < 950 && r < 0.28) type = 'turret';
     else if (depth > 360 && r < 0.52) type = 'crawler';
     else if (depth > 150 && r < 0.76) type = 'beetle';
+    if (this.guests) type = guest(type, depth, r, false);
 
     enemies.push(this.makeEnemy(type, plat.x + plat.w * 0.5, plat.y - 21, depth, diffId, plat, rng));
   }
@@ -435,6 +441,14 @@ export class ChunkDirector {
       puff: 40,
       jelly: 52,
       thorn: 84,
+      stamp: 62,
+      scissor: 40,
+      floor: 90,
+      frog: 76,
+      clerk: 44,
+      worm: 120,
+      fake: 70,
+      hush: 54,
       gripen: 1,
     };
     const hp = Math.round(baseHp[type] * scale);
@@ -455,6 +469,14 @@ export class ChunkDirector {
       puff: 54,
       jelly: 46,
       thorn: 70,
+      stamp: 60,
+      scissor: 96,
+      floor: 1,
+      frog: 1,
+      clerk: 64,
+      worm: 1,
+      fake: 46,
+      hush: 30,
       gripen: 0,
     };
     return {

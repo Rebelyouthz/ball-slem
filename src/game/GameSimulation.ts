@@ -425,6 +425,7 @@ export class GameSimulation {
     this.isDailyRun = daily;
     this.rng = new SeededRNG(daily && !fall ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
+    chunkDirector.guests = !this.race;
     rpg.reset(daily);
     this.tank = stuntGrowth(!daily && !this.race);
     fx.clearAll();

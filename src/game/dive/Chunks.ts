@@ -183,10 +183,10 @@ export class Chunks {
 
 export const chunks = new Chunks();
 
-const METAL = new Set<EnemyType>(['spider', 'drone', 'turret', 'mech', 'gripen']);
+const METAL = new Set<EnemyType>(['spider', 'drone', 'turret', 'mech', 'gripen', 'scissor', 'worm']);
 const GLASS = new Set<EnemyType>(['prism', 'mimic']);
 /** Those that have eyes to lose. */
-const EYES: Partial<Record<EnemyType, number>> = { bat: 2, beetle: 2, crawler: 2, spore: 1, leech: 1, puff: 2, jelly: 2, thorn: 3, mimic: 2 };
+const EYES: Partial<Record<EnemyType, number>> = { bat: 2, beetle: 2, crawler: 2, spore: 1, leech: 1, puff: 2, jelly: 2, thorn: 3, mimic: 2, stamp: 2, frog: 2, floor: 2, fake: 2, worm: 1 };
 
 /** `dir` is the way it was hit, `force` 1 is an ordinary death. */
 export function shatter(e: Enemy, dir: number, force: number, cut: Cut = 'burst'): void {
