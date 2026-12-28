@@ -1097,17 +1097,19 @@ export class UIController implements UiHost {
       const gift = talkHeld(talk.id);
       this.closeRunScreen();
       refreshHome(this.sim);
-      if (talk.id === 'nova+' && !heard('echoed')) {
-        this.teachNova(false, () => {
-          this.closeRunScreen();
-          refreshHome(this.sim);
-        });
-      }
       if (talk.from?.house) {
         const pack = PACKS[talk.from.house];
-        sfx.playDopamineReward('standard');
-        this.toasts.push({ title: tr`Nytt i packlådan: ${pack.name}`, body: tr`${pack.text} i varje dyk du tar med det.`, art: pack.art, color: '#7dffc6', aside: loot(0, gift), seconds: 5.4 });
-        return;
+        const told = (): void => {
+          sfx.playDopamineReward('standard');
+          this.toasts.push({ title: tr`Nytt i packlådan: ${pack.name}`, body: tr`${pack.text} i varje dyk du tar med det.`, art: pack.art, color: '#7dffc6', aside: loot(0, gift), seconds: 5.4 });
+        };
+        if (talk.id !== 'nova+' || heard('echoed')) return told();
+        // She wants to learn to walk at once. What is in the box can wait.
+        return this.teachNova(false, () => {
+          this.closeRunScreen();
+          refreshHome(this.sim);
+          told();
+        });
       }
       if (talk.id === 'intro') {
         coach.tryTrigger('tut_lab_move_jump');
