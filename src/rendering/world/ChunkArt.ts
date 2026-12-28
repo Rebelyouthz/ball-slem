@@ -39,7 +39,7 @@ function flesh(c: Ctx, path: Path2D, ink: string, metal: boolean, k: number): vo
 }
 
 /** Cuts a drawing into pieces. `paint` draws all of it around the origin, `half` is its half size. */
-function carve(cut: Cut, half: number, ink: string, metal: boolean, paint: (c: Ctx) => void): Piece[] {
+function carve(cut: Cut, half: number, ink: string, metal: boolean, paint: (c: Ctx) => void, sharp = 1): Piece[] {
   const n = PIECES[cut];
   const size = half * 2.3;
   const out: Piece[] = [];
@@ -48,7 +48,14 @@ function carve(cut: Cut, half: number, ink: string, metal: boolean, paint: (c: C
   for (let i = 0; i < n; i++) {
     const shape = new Path2D();
     const edge = new Path2D();
-    if (cut === 'burst') {
+    if (cut === 'whole') shape.rect(-size, -size, size * 2, size * 2);
+    else if (cut === 'belt') {
+      // Across the middle: the one on top, and the one below.
+      const y = i ? size : -size;
+      shape.lineTo(-size, y), shape.lineTo(size, y);
+      for (let k = 6; k >= 0; k--) shape.lineTo((k / 6 - 0.5) * size * 1.1, jag[k] * 0.5);
+      for (let k = 0; k <= 6; k++) edge.lineTo((k / 6 - 0.5) * size * 1.1, jag[k] * 0.5);
+    } else if (cut === 'burst') {
       const at = (k: number) => ((k % n) / n) * TAU + 0.3 + (jag[k % n] / half) * 1.4;
       for (const p of [shape, edge]) {
         const a = at(i);
@@ -79,14 +86,18 @@ function carve(cut: Cut, half: number, ink: string, metal: boolean, paint: (c: C
       else wall(shape, r, false, false), wall(edge, r, true, true);
     }
     shape.closePath();
-    const [c, g] = makeCanvas(size * BAKE, size * BAKE);
-    g.scale(BAKE, BAKE);
+    const [c, g] = makeCanvas(size * BAKE * sharp, size * BAKE * sharp);
+    g.scale(BAKE * sharp, BAKE * sharp);
     g.translate(size / 2, size / 2);
     g.save();
     g.clip(shape);
     paint(g);
     g.restore();
     flesh(g, edge, ink, metal, Math.min(1.25, half / 30));
+    if (cut === 'whole') {
+      out.push({ picture: c, x: 0, y: 0 });
+      continue;
+    }
     // Where its weight is, so it turns the way it should.
     const data = g.getImageData(0, 0, c.width, c.height).data;
     let sx = 0;
@@ -134,7 +145,7 @@ function pieces(of: EnemyType | 'vex', cut: Cut): Piece[] | undefined {
 export const prepareChunks = (of: EnemyType): void => void pieces(of, 'burst');
 
 /** Vex is cut as he looks right now, with the face he makes when he understands. */
-export function carveVex(cut: Cut, gel: string): void {
+export function carveVex(cut: Cut, gel: string, tint?: string, whole = false, frozen = false, sharp = 2): void {
   if (typeof document === 'undefined') return;
   fresh();
   const actor = new SlimeActor();
@@ -142,7 +153,37 @@ export function carveVex(cut: Cut, gel: string): void {
   actor.state.portrait = true;
   actor.feel('shock');
   for (let i = 0; i < 12; i++) actor.update(1 / 60);
-  baked.set('vex' + cut, carve(cut, 27, gel, false, (c) => actor.draw(c, 0, 21, 1)));
+  const paint = (c: Ctx) => actor.draw(c, 0, 21, 1);
+  /** The same, soaked in the colour of what got him. */
+  const soaked = (c: Ctx) => {
+    paint(c);
+    c.globalCompositeOperation = 'source-atop';
+    c.globalAlpha = 0.68;
+    c.fillStyle = tint!;
+    c.fillRect(-80, -80, 160, 160);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  };
+  baked.set('vex' + cut, carve(cut, 27, frozen ? '#dff8ff' : gel, false, frozen ? soaked : paint));
+  if (!whole) return;
+  baked.set('vexwhole', [...carve('whole', 27, gel, false, paint, sharp), ...(tint ? carve('whole', 27, gel, false, soaked, sharp) : [])]);
+}
+
+/** How large the picture of him is, in the units of the world. */
+export const VEX_BOX = 27 * 2.3;
+/** A piece of Vex as he was cut the last time. For `whole`, 1 is the soaked one. */
+export const vexPiece = (cut: Cut, i: number): HTMLCanvasElement | undefined => baked.get('vex' + cut)?.[i]?.picture;
+
+/** One of the small things, drawn by itself. */
+const BIT = { r: 5, squash: 0, ink: 0 } as Chunk;
+export function looseBit(c: Ctx, what: NonNullable<Chunk['small']>, x: number, y: number, r: number, turn: number): void {
+  BIT.small = what;
+  BIT.r = r;
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  small(c, BIT, 0, 0);
+  c.restore();
 }
 
 function eyeball(c: Ctx, r: number, chunk: Chunk, vexX: number, vexY: number): void {

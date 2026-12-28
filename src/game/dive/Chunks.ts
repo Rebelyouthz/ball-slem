@@ -11,9 +11,9 @@ import { spill } from './Slime';
  * What is left of somebody: pieces cut out of their own picture, an eye or two, and now and then a part that has not
  * understood that it is over. Only for show. Nothing here can hit, block or be picked up.
  */
-export type Cut = 'burst' | 'halves' | 'slices';
+export type Cut = 'burst' | 'halves' | 'slices' | 'belt' | 'whole';
 /** How many pieces each way of coming apart gives. The picture is cut in as many. */
-export const PIECES: Record<Cut, number> = { burst: 5, halves: 2, slices: 3 };
+export const PIECES: Record<Cut, number> = { burst: 5, halves: 2, slices: 3, belt: 2, whole: 1 };
 /** Painted parts, from `sl_*` in the art folder. */
 export type LoosePart = 'eye' | 'eye_red' | 'eye_string' | 'eye_crack' | 'hand' | 'fist' | 'thumb' | 'wave' | 'crawl' | 'point' | 'teeth' | 'tongue' | 'brows' | 'drop' | 'heart' | 'blob';
 type Small = 'eyeball' | 'bolt' | 'spring' | 'gear' | 'shard' | 'tooth' | 'bone';
@@ -224,9 +224,34 @@ export function shatter(e: Enemy, dir: number, force: number, cut: Cut = 'burst'
   }
 }
 
+/** One painted part of him, on its own from now on. */
+function loose(x: number, y: number, name: LoosePart, act: Chunk['act'], dx: number, vy: number, size: number): void {
+  const c = chunks.add(x + dx * 0.05, y - 5, dx, vy, size, 3.4);
+  c.part = name;
+  c.act = act;
+  c.wet = 0.6;
+  c.dir = sign(dx) || 1;
+  if (act === 'run' || act === 'crawl' || act === 'sink') c.spin *= act === 'sink' ? 0 : 0.4;
+}
+
 /** Vex himself. The parts he likes best get away. */
-export function shatterVex(x: number, y: number, r: number, vx: number, cause: 'saw' | 'pancake' | 'pop'): void {
-  if (cause !== 'pancake') {
+export function shatterVex(x: number, y: number, r: number, vx: number, cause: 'saw' | 'pancake' | 'pop', how?: { cut: Cut; force: number; mess: number; tint?: string }): void {
+  if (how) {
+    // After an act of its own: only what is left of him, and not harder than it deserves.
+    if (how.force > 0) for (let i = 0; i < PIECES[how.cut]; i++) {
+      const n = PIECES[how.cut], a = how.cut === 'belt' ? (i ? PI / 2 : -PI / 2) : how.cut === 'halves' ? (i ? 0 : PI) : ((i + 0.5) / n) * PI * 2 + 0.3;
+      const c = chunks.add(x + cos(a) * r * 0.5, y + sin(a) * r * 0.4, cos(a) * 330 * how.force + vx * 0.1, sin(a) * 200 * how.force - 250 * how.force, r * (n === 2 ? 0.8 : 0.5), 1.9 + random() * 0.5);
+      c.of = 'vex';
+      c.cut = how.cut;
+      c.piece = i;
+      c.wet = how.mess ? 1.4 : 0;
+      c.spin *= how.force;
+    }
+    if (how.force === 0 && how.cut !== 'whole') return;
+    // In what is left of him a thumb goes down last, and it is up.
+    if (how.cut === 'whole') return loose(x, y, 'thumb', 'sink', 6, -60, 12);
+    if (!how.mess) return;
+  } else if (cause !== 'pancake') {
     const cut: Cut = cause === 'saw' ? 'slices' : 'burst';
     const n = PIECES[cut];
     for (let i = 0; i < n; i++) {
@@ -240,15 +265,7 @@ export function shatterVex(x: number, y: number, r: number, vx: number, cause: '
       if (cut === 'slices') c.spin = side * 1.6 + spread(0.5);
     }
   }
-  const part = (name: LoosePart, act: Chunk['act'], dx: number, vy: number, size: number, life = 3.4) => {
-    const c = chunks.add(x + dx * 0.05, y - 5, dx, vy, size, life);
-    c.part = name;
-    c.act = act;
-    c.wet = 0.6;
-    c.dir = sign(dx) || 1;
-    if (act === 'run' || act === 'crawl') c.spin *= 0.4;
-    return c;
-  };
+  const part = (name: LoosePart, act: Chunk['act'], dx: number, vy: number, size: number) => loose(x, y, name, act, dx, vy, size);
   const away = random() < 0.5 ? -1 : 1;
   part('teeth', 'run', away * (110 + random() * 80), -300 - random() * 90, 11);
   part(cause === 'pancake' ? 'thumb' : random() < 0.5 ? 'crawl' : 'wave', cause === 'pancake' ? 'sink' : 'crawl', -away * (120 + random() * 70), -330 - random() * 80, 11);

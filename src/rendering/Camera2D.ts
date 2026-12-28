@@ -31,6 +31,17 @@ export class Camera2D {
   public shakeScale = 1.0;
   public flashEnabled = true;
 
+  private focusX = 0;
+  private focusY = 0;
+  private focus = 0;
+
+  /** Goes in on something for as long as it is called, and back out again by itself. */
+  lookAt(x: number, y: number, zoom: number): void {
+    this.focusX = x;
+    this.focusY = y;
+    this.focus = zoom;
+  }
+
   kickZoom(z: number): void {
     this.zoom = Math.max(this.zoom, z);
   }
@@ -73,14 +84,23 @@ export class Camera2D {
     // An upright stage already shows a long way down, and there the saws have to stay in sight.
     const fallZoom = playerVy > 510 ? (UPRIGHT ? 0.975 : 0.945) : 1.0;
     const desired = onBridge ? 1.04 : fallZoom;
-    this.targetZoom += (desired - this.targetZoom) * Math.min(1, dt * 4.5);
+    this.targetZoom += ((this.focus || desired) - this.targetZoom) * Math.min(1, dt * (this.focus ? 11 : 4.5));
     this.zoom += (this.targetZoom - this.zoom) * Math.min(1, dt * 7.5);
 
     // Dynamic Horizontal Framing + Downward Velocity Look-Ahead so hazards below are always readable.
     const tx = -(playerX - W / 2) * 0.052;
     const lookAheadDown = playerVy > 180 && !UPRIGHT ? -Math.min(72, (playerVy - 180) * 0.095) : 0;
-    this.offX += (tx - this.offX) * Math.min(1, dt * 6);
-    this.offY += (lookAheadDown - this.offY) * Math.min(1, dt * 5.5);
+    if (this.focus) {
+      // Never past the edge of the picture.
+      const seen = 1 - 1 / Math.max(1, this.zoom), roomX = (W / 2) * seen, roomY = (H / 2) * seen;
+      const fx = Math.max(-roomX, Math.min(roomX, W / 2 - this.focusX)), fy = Math.max(-roomY, Math.min(roomY, H / 2 - this.focusY));
+      this.offX += (fx - this.offX) * Math.min(1, dt * 12);
+      this.offY += (fy - this.offY) * Math.min(1, dt * 12);
+      this.focus = 0;
+    } else {
+      this.offX += (tx - this.offX) * Math.min(1, dt * 6);
+      this.offY += (lookAheadDown - this.offY) * Math.min(1, dt * 5.5);
+    }
 
     this.kickX *= Math.pow(0.8, dt * 60);
     this.kickY *= Math.pow(0.8, dt * 60);

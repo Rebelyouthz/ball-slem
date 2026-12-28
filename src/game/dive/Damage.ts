@@ -183,7 +183,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       endDive(sim, true);
       saveStore.save();
       // The report comes when there is nothing left to see.
-      burstApart(sim, kind.saw ? 'saw' : kind.fall ? 'pancake' : 'pop');
+      burstApart(sim, kind.saw ? 'saw' : kind.fall ? 'pancake' : 'pop', end);
     }
   }
   bus.emit('hud:dirty', undefined);

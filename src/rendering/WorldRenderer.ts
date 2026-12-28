@@ -1,3 +1,5 @@
+import { ACTS } from '../game/dive/Demise';
+import { drawAct } from './world/DemiseArt';
 import { drawMedal } from './world/Medals';
 import { Spare } from './Spare';
 import { quality } from '../platform/Quality';
@@ -319,7 +321,8 @@ export class WorldRenderer {
     this.trails(wx, wy, frame);
     if (sim.burst && sim.burst !== this.carved) {
       this.carved = sim.burst;
-      carveVex(sim.burst.cause === 'saw' ? 'slices' : 'burst', this.gel.mid);
+      const { fate, cause, hot } = sim.burst, act = fate && ACTS[fate];
+      carveVex(act ? act.cut : cause === 'saw' ? 'slices' : 'burst', this.gel.mid, fate === 'melt' ? (hot ? '#ff7a2c' : '#b8ff3a') : act?.tint, !!act, fate === 'ice', fate === 'glass' ? 5 : 2);
     }
     drawChunks(ctx, sim.stepTime * back, wx, wy);
     if (goo) {
@@ -331,7 +334,10 @@ export class WorldRenderer {
     if (sim.looseEye && !sim.burst && !home && !side) drawLooseEye(ctx,sim.looseEye,wx,wy,this.gel);
     // From the front Vex is seen from behind, and that is another picture.
     const turned = cart?.leg.view === 'front';
-    if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
+    if (sim.burst) {
+      if (sim.burst.t < 0) drawAct(ctx, sim.burst);
+      else drawEyes(ctx, sim.burst, this.gel);
+    }
     else if (!turned) {
       if (look) drawMuzzle(ctx, wx + softSlime.muzzleX, wy + softSlime.muzzleY, p.aimAngle);
       this.vex(wx, wy);

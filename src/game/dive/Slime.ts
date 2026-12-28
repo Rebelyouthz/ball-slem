@@ -241,8 +241,19 @@ function hitBack(sim: GameSimulation, x: number, y: number, r: number): void {
 }
 
 /** All of Vex at once: everywhere, on everything. */
-export function splashAll(sim: GameSimulation, cause: 'saw' | 'pancake' | 'pop' = 'pop'): void {
+export function splashAll(sim: GameSimulation, cause: 'saw' | 'pancake' | 'pop' = 'pop', much = 1, pool = much): void {
   const p = sim.player;
+  if (pool > 0) for (const pl of sim.platforms) {
+    if (much === 1 || pl.broken || pl.y < p.y || pl.y > p.y + 170 || p.x < pl.x - 30 || p.x > pl.x + pl.w + 30) continue;
+    pour(pl, p.x, 420 * pool, 62);
+    break;
+  }
+  if (much < 1) {
+    const n = (of: number) => Math.round(of * much);
+    if (n(44)) burst(p.x, p.y, -PI / 2, PI * 2, n(44), 380, 4.8, p.vx * 0.2, -50);
+    if (much >= 0.5) hitBack(sim, p.x, p.y, 34);
+    return;
+  }
   burst(p.x, p.y, -PI / 2, PI * 2, 44, 420, 5.4, p.vx * 0.25, -70);
   if (cause === 'pancake') {
     for (const side of [-1, 1]) burst(p.x, p.y + p.r - 3, side < 0 ? PI + 0.28 : -0.28, 0.46, 16, 710, 4.6);
