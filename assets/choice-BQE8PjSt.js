@@ -1,1 +1,0 @@
-const t="abyssal_lang",e=n=>n==="en"||n==="sv";function s(){try{const n=localStorage.getItem(t);return e(n)?n:null}catch{return null}}function r(n=typeof navigator>"u"?[]:navigator.languages??[navigator.language]){for(const o of n){const a=o.toLowerCase().split("-")[0];if(e(a))return a}return"en"}function c(n){try{localStorage.setItem(t,n)}catch{}}export{s as a,c,r as g};

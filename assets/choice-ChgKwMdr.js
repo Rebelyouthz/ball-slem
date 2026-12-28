@@ -1,0 +1,1 @@
+const t="abyssal_lang",a=n=>n==="en"||n==="sv";function c(){try{const n=localStorage.getItem(t);return a(n)?n:null}catch{return null}}const o="en";function s(n){try{localStorage.setItem(t,n)}catch{}}export{o as D,c as a,s as c};
