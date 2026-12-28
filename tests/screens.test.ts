@@ -37,4 +37,10 @@ describe('a screen that is not shown', () => {
   it('cannot be pressed even so', () => {
     expect(css.find(([f]) => f === 'base.css')![1]).toMatch(/\.screen:not\(\.show\)\s*\{\s*pointer-events:\s*none\s*!important/);
   });
+
+  it('and the pictures of the film never lie over the button that skips it', () => {
+    const frame = css.find(([f]) => f === 'film.css')![1].match(/\.film__frame\s*\{([^}]*)\}/)![1];
+    expect(frame).toMatch(/isolation:\s*isolate/);
+    expect(frame).toMatch(/pointer-events:\s*none/);
+  });
 });
