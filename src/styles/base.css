@@ -98,6 +98,10 @@ button {
   display: none;
   opacity: 0;
 }
+/* What cannot be seen cannot be pressed, whatever else is said about it further down. */
+.screen:not(.show) {
+  pointer-events: none !important;
+}
 .screen.show {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

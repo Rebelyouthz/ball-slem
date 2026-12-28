@@ -311,7 +311,6 @@ html:not(.is-touch) .detour__table {
 
 /* The end of the line: the heap keeps its half of the screen, the words get the other. */
 .derail-screen {
-  display: grid;
   place-items: center;
   padding: max(0.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   background: none;
