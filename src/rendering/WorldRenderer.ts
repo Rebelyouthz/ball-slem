@@ -1,3 +1,4 @@
+import { Spare } from './Spare';
 import { quality } from '../platform/Quality';
 import { drawMuzzle } from './light/MuzzleFlame';
 import { lookNow, placed } from './light/Looks';
@@ -85,6 +86,11 @@ export class WorldRenderer {
   private goo = new GooField();
   private carved: unknown = null;
   private fallback: CanvasRenderingContext2D | null = null;
+  private spare: Spare;
+  /** The graphics card works, and has not let go of the picture. */
+  private get lit(): boolean {
+    return this.postFx.enabled && !this.spare.lost;
+  }
   private backdrop = new Backdrop();
   private platforms = new PlatformArt();
   private shaft = new ShaftArt();
@@ -106,6 +112,7 @@ export class WorldRenderer {
   private ceiling = 0;
   private looked = 0;
   private rested = true;
+  private spareLight = false;
   private surround = document.getElementById('backfill');
   private surroundZone = -1;
   private hurtEdge: HTMLCanvasElement | null = null;
@@ -114,6 +121,7 @@ export class WorldRenderer {
 
   constructor(private sim: GameSimulation, private display: HTMLCanvasElement) {
     this.tunnel.guest = this.home.person.bind(this.home);
+    this.spare = new Spare(display, () => (this.spareLight = true));
     const gl = typeof WebGL2RenderingContext !== 'undefined';
     if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas, this.goo.canvas, this.rig.map.data)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
@@ -186,9 +194,11 @@ export class WorldRenderer {
     }
     if ((this.looked -= frame) < 0) {
       this.looked = 0.5;
+      this.spare.place();
       followArt(sim);
     }
-    const look = this.postFx.enabled ? lookNow() : null;
+    // A card that has given up once gets the simpler light from then on.
+    const look = this.lit && !this.spareLight ? lookNow() : null;
     this.postFx.look = look && placed(look, sim);
     if (look) this.postFx.dusk(ZONES[sim.zoneIdx].accent, sim.home || sim.school || sim.side || sim.cart ? 0 : 0.5);
     this.rig.step(sim);
@@ -227,7 +237,7 @@ export class WorldRenderer {
     ctx.translate(-W / 2 + cam.offX, -H / 2 + cam.offY);
 
     /** With a graphics card the slime is a layer of its own, otherwise it is painted with the rest. */
-    const goo = this.postFx.enabled ? this.goo : null;
+    const goo = this.lit ? this.goo : null;
     goo?.begin(ctx.getTransform(), this.resolution);
     this.postFx.tint(this.gel);
 
@@ -377,7 +387,8 @@ export class WorldRenderer {
 
     this.rig.update(sim, wx, wy, lag, look);
     this.postFx.inked = this.goo.inked;
-    if (this.postFx.enabled) {
+    if (this.spare.lost) this.spare.show(this.canvas);
+    else if (this.postFx.enabled) {
       this.postFx.air = sim.home || sim.school ? HOME_AIR : 1;
       this.postFx.present(
         this.rig.lights,
@@ -461,7 +472,7 @@ export class WorldRenderer {
     ctx.restore();
 
     if (sim.checkpointPhase === 'retracting') return;
-    if (BRIDGE_DECK.sheet && this.postFx.enabled) this.goo.sheet(BRIDGE_DECK.sheet, SHAFT_L, y);
+    if (BRIDGE_DECK.sheet && this.lit) this.goo.sheet(BRIDGE_DECK.sheet, SHAFT_L, y);
     else if (BRIDGE_DECK.sheet) {
       ctx.translate(SHAFT_L, y);
       drawSheet(ctx, BRIDGE_DECK.sheet, this.gel);

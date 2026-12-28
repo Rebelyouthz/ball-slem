@@ -222,7 +222,7 @@ export class LightRig {
   }
 
   private ask(x: number, y: number, z: number, radius: number, c: Rgb, intensity: number, player = false, dx = 0, dy = 0, focus = 0): void {
-    if (this.asked >= ASKING || intensity < 0.015 || y < -radius || y > H + radius || x < -radius || x > W + radius) return;
+    if (this.asked >= ASKING || !(intensity >= 0.015) || !Number.isFinite(x + y + dx + dy) || y < -radius || y > H + radius || x < -radius || x > W + radius) return;
     set(this.asking[this.asked++], x + cam.offX + cam.shakeX, y + this.lag + cam.offY + cam.shakeY, z, radius, c, intensity, player, dx, dy, focus);
   }
 
