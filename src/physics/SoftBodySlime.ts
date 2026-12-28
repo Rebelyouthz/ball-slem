@@ -1,3 +1,4 @@
+import { Whims } from '../rendering/vex/Whims';
 import type { CeilingContact } from './CeilingContact';
 import { LineBeads } from './LineBeads';
 import { sfx } from '../audio/AudioEngine';
@@ -167,6 +168,7 @@ export class SoftBodySlimeRenderer {
   private aimIdle = 9;
   readonly face = new VexFace();
   readonly wounds = new Wounds();
+  private whims = new Whims();
   private readonly sitterFace = new VexFace();
   readonly pose = new VexPose();
   readonly free = new FreeHand();
@@ -430,8 +432,11 @@ export class SoftBodySlimeRenderer {
       gx=(eye.x-s.x)/45;
       gy=(eye.y-s.y)/50;
     }
-    const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, idle.mood);
-    if (face.current !== mood && this === softSlime && sfx.isPlaying && !idle.act) sfx.react(mood, s.x);
+    const sore = this === softSlime && (this.wounds.smart > 0 || s.hp < 0.28);
+    this.whims.update(dt, sore ? 'sore' : !s.onGround ? (s.vy < 0 ? 'up' : 'down') : Math.abs(s.vx) > 40 ? 'run' : 'still');
+    const whim = idle.act && !sore ? null : this.whims.mood;
+    const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, sore ? whim : (idle.mood ?? whim));
+    if (face.current !== mood && this === softSlime && sfx.isPlaying && !idle.act && mood !== whim) sfx.react(mood, s.x);
     if (s.cloneGrudge !== undefined) {
       const age = s.cloneGrudge;
       this.sitterFace.update(dt, age < .17 ? 'wince' : age < .67 ? 'grit' : 'weary', 0, -.85, 2);
@@ -599,7 +604,7 @@ export class SoftBodySlimeRenderer {
     const face = grudge !== undefined ? this.sitterFace : this.face;
     ctx.save();
     if (isClone) ctx.globalAlpha = 0.78;
-    else if (s.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0 && s.hurtAnim <= 0) ctx.globalAlpha = 0.58;
+    // The body never flickers. That it hurt is seen in the eyes and in the face.
 
     ctx.translate(s.x, s.y);
     if (isClone) {

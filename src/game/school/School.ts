@@ -205,7 +205,7 @@ function lay(sim: GameSimulation): void {
   sim.platforms.push(ground);
   Object.assign(p, {
     vx: 0, vy: 0, slipX: 0, slipY: 0, drop: 0, onGround: true, groundPlat: ground, grappleActive: false, hooked: null, meteorSlamActive: false, dashTimer: 0, dashCdTimer: 0, stun: 0, judge: 0, stance: null, hurtAnim: 0,
-    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, puddle: 0, puddleCd: 0, throws: 0, snaps: 0, lineRest: 0, whirlCd: 0, ring: 0, hijackTimer: 0, facing: 1, led: 0, edge: 0, lean: 0, slide: 0, bounce: 0, press: 0, jerk: 0,
+    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, puddle: 0, puddleCd: 0, throws: 0, snaps: 0, lineRest: 0, whirlCd: 0, ring: 0, hijackTimer: 0, facing: 1, led: 0, edge: 0, lean: 0, bounce: 0, press: 0,
   });
   fx.tlife.fill(0);
   sim.tricks.reset();
@@ -300,7 +300,7 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
   if (s.waiting) {
     s.waiting = false;
     s.serial++;
-    // The stick has been held down all the while. That was long enough.
+    // The stick went down while time stood still. That was the push.
     if (cue?.key === 'slam') p.press = 1;
     sfx.sound('right', p.x, 0.5);
     fx.spawnShockwave(p.x, p.y, moveById(s.lesson.id).color, 90, 0.3);

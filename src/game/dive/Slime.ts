@@ -1,3 +1,4 @@
+import { rpg } from '../../rpg/Progression';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { backSplats } from '../../core/BackSplats';
@@ -417,7 +418,24 @@ const world: SlimeWorld<Platform> & { sim: GameSimulation | null } = {
 };
 
 /** One step for all the slime that is no longer part of Vex. */
+/** What comes out of him when it hurts. The gel is his skin. */
+export const BLOOD = INKS[1];
+let oozed = 0;
+/** He drips where he has been, on the ground and in the air, for as long as it hurts. */
+function ooze(sim: GameSimulation, dt: number): void {
+  if (sim.mode !== 'playing' || sim.burst) return;
+  const much = softSlime.wounds.bleeding(rpg.hp / Math.max(1, rpg.maxHp));
+  if (much <= 0) return;
+  oozed += dt * (1.5 + 15 * much * much);
+  if (oozed < 1) return;
+  oozed %= 1;
+  const p = sim.player;
+  const side = random() * 2 - 1;
+  slime.spawn(p.x + side * p.r * 0.8, p.y + p.r * (random() * 0.7), p.vx * 0.25 + side * 45, -20 - random() * 60, 1.7 + random() * 1.9, -1, 1.6, 1);
+}
+
 export function updateSlime(sim: GameSimulation, dt: number): void {
+  ooze(sim, dt);
   const p = sim.player;
   world.sim = sim;
   world.platforms = sim.platforms;

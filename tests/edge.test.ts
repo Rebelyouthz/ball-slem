@@ -64,6 +64,19 @@ describe('the eyes', () => {
     const w = new Wounds();
     for (let i = 0; i < 600; i++) w.update(DT, whole);
     expect(w.sore).toBe(0);
+    // A hit smarts for a moment, and then it is over.
+    w.hit(0.1, false);
+    for (let i = 0; i < 60; i++) w.update(DT, 0.9);
+    expect(w.sore).toBeGreaterThan(0.6);
+    expect(w.smart).toBeGreaterThan(0);
+    for (let i = 0; i < 480; i++) w.update(DT, 0.9);
+    expect(w.sore).toBeLessThan(0.06);
+    expect(w.smart).toBeLessThanOrEqual(0);
+    // He bleeds after a hit, not when he is well, and always a little when he is nearly dead.
+    expect(w.bleeding(0.9)).toBe(0);
+    expect(w.bleeding(0.1)).toBeGreaterThan(0);
+    w.ache();
+    expect(w.bleeding(0.9)).toBe(1);
     for (let i = 0; i < 600; i++) w.update(DT, 0.1);
     expect(w.sore).toBeGreaterThan(0.8);
   });
@@ -83,31 +96,76 @@ describe('the left stick at an edge', () => {
     const { rose, out, left } = flight();
     expect(left).toBe(true);
     expect(rose).toBeGreaterThan(2);
-    expect(rose).toBeLessThan(26);
+    expect(rose).toBeLessThan(34);
     expect(out).toBeGreaterThan(sim.player.r);
   });
 
-  it('down and out lets him run down over it: at once, and more down than out', () => {
+  it('down and out takes the short way: not so far, and the same fall', () => {
     stand(20);
     push(0.6, 1);
-    const glide = flight();
-    expect(glide.left).toBe(true);
-    expect(glide.rose).toBeLessThan(1);
+    const short = flight();
+    expect(short.left).toBe(true);
     stand(20);
     push(0.6, -1);
-    expect(flight().out).toBeGreaterThan(glide.out + 20);
+    expect(flight().out).toBeGreaterThan(short.out + 20);
   });
 
-  it('is only walking with the stick held flat, and nothing at all straight up, straight down or with a light touch', () => {
+  it('turns only with the stick up, a new way each time, and gets round before the ground comes', () => {
+    for (const limbs of [['hop', 'land'], undefined])
+      for (const drop of [115, 180, 300]) {
+        const ways = new Set<string>();
+        for (const [x, y] of [[0.6, -1], [0.6, -1], [0.6, -1], [0.6, 1], [1, 0]]) {
+          saveStore.data.limbs = limbs as never;
+          const tips = y < 0 ? ways.size : 0;
+          stand(20);
+          sim.player.tips = tips;
+          sim.platforms[1].y = 260 + drop;
+          push(x, y);
+          let flip = '';
+          let fell = false;
+          for (let i = 0; i < 260; i++) {
+            const was = sim.player.onGround;
+            sim.fixedUpdate(DT);
+            if (was && !sim.player.onGround && !flip) flip = sim.tricks.current?.id ?? '-';
+            fell ||= sim.player.stance === 'faceplant';
+            if (flip && sim.player.onGround) break;
+          }
+          saveStore.data.limbs = undefined;
+          expect([drop, x, y, flip !== '-', fell]).toEqual([drop, x, y, y < 0, false]);
+          if (y < 0) ways.add(flip);
+        }
+        expect([...ways].sort()).toEqual(['back', 'front', 'shifty']);
+      }
+  });
+
+  it('lets him hang there with a light hand, and takes him over with a firm one', () => {
+    stand(3);
+    push(0.3, 0);
+    for (let i = 0; i < 480; i++) sim.fixedUpdate(DT);
+    expect(sim.player.onGround).toBe(true);
+    expect(sim.player.lean).toBeGreaterThan(0.4);
+    expect(sim.player.slipX).toBeGreaterThan(8);
+    push(0.8, 0);
+    for (let i = 0; i < 25; i++) sim.fixedUpdate(DT);
+    expect(sim.player.onGround).toBe(false);
+  });
+
+  it('is nothing at all straight up, straight down or with a light touch', () => {
     stand(20);
-    for (const [x, y] of [[1, 0], [1, 0.4], [1, -0.4], [0, -1], [0, 1], [0.1, 1], [0.2, 0.2]]) {
+    for (const [x, y] of [[0, -1], [0, 1], [0.1, 1], [0.03, 0.02]]) {
       push(x, y);
       expect(edgeAsked(sim), `${x} ${y}`).toBeNull();
     }
     push(0.6, -1);
     expect(edgeAsked(sim)?.move).toBe('tip');
     push(0.6, 1);
-    expect(edgeAsked(sim)?.move).toBe('glide');
+    expect(edgeAsked(sim)?.move).toBe('drop');
+    push(1, 0);
+    expect(edgeAsked(sim)?.move).toBe('drop');
+    // In a side shaft a gap is run over.
+    sim.side = {} as never;
+    expect(edgeAsked(sim)).toBeNull();
+    sim.side = null;
   });
 
   it('needs an edge: not in the middle of a ledge, not inwards, not where the next one is as good as joined', () => {
@@ -122,19 +180,7 @@ describe('the left stick at an edge', () => {
     expect(edgeAsked(sim)).toBeNull();
   });
 
-  it('goes as far as the stick does: a light push leans out slowly and comes back, a hard one is over at once', () => {
-    const time = (k: number): number => {
-      stand(3);
-      push(0.6 * k, 0.8 * k);
-      let n = 0;
-      while (sim.player.onGround && n < 400) {
-        sim.fixedUpdate(DT);
-        n++;
-      }
-      return n * DT;
-    };
-    expect(time(0.45)).toBeGreaterThan(time(1) * 1.8);
-    expect(time(1)).toBeLessThan(0.25);
+  it('comes back when the stick is let go before he is over', () => {
     stand(3);
     push(0.27, 0.36);
     for (let i = 0; i < 20; i++) sim.fixedUpdate(DT);
@@ -144,11 +190,11 @@ describe('the left stick at an edge', () => {
     expect([sim.player.onGround, sim.player.lean]).toEqual([true, 0]);
   });
 
-  it('never makes Vex fall faster than the stick says, or dive before he has learnt it', () => {
-    const fastest = (k: number): number => {
+  it('falls no faster with the stick down until he has learnt to slam', () => {
+    const fastest = (y: number): number => {
       saveStore.data.limbs = ['hop'];
       stand(3);
-      push(0.6 * k, 0.8 * k);
+      push(0.6, y);
       let most = 0;
       for (let i = 0; i < 200 && (sim.player.onGround ? i < 100 : sim.player.drop < 200); i++) {
         sim.fixedUpdate(DT);
@@ -157,29 +203,31 @@ describe('the left stick at an edge', () => {
       saveStore.data.limbs = undefined;
       return most;
     };
-    expect(fastest(1)).toBeLessThan(470);
-    expect(fastest(0.5)).toBeLessThan(fastest(1) - 60);
+    expect(fastest(1)).toBeLessThanOrEqual(fastest(-1) + 30);
+    expect(fastest(1)).toBeLessThan(FALL_SPEED * 0.7);
   });
 
-  it('slams with one stick only when it is known, and only held straight down or jerked', () => {
-    const drop = (known: boolean, x: number, seconds: number): boolean => {
+  it('slams on a new push down in the air, not on the one that took him over the edge, and only when it is known', () => {
+    const drop = (known: boolean, again: boolean, x = 0): boolean => {
       saveStore.data.limbs = known ? ['hop', 'pound'] : ['hop'];
-      stand(-60);
-      sim.platforms = [];
-      Object.assign(sim.player, { y: 120, onGround: false, groundPlat: null });
-      push(x, 1);
+      stand(3);
+      sim.platforms.pop();
+      push(0.6, 1);
       let slams = false;
-      for (let i = 0; i < seconds / DT; i++) {
+      let air = 0;
+      for (let i = 0; i < 150; i++) {
         sim.fixedUpdate(DT);
+        if (!sim.player.onGround) air++;
+        if (again && air > 6) air < 14 ? push(0, 0) : push(x, 1);
         slams ||= sim.player.meteorSlamActive;
       }
       saveStore.data.limbs = undefined;
       return slams;
     };
-    expect(drop(true, 0, 0.6)).toBe(true);
-    expect(drop(true, 0, 0.25)).toBe(false);
-    expect(drop(true, 0.7, 0.6)).toBe(false);
-    expect(drop(false, 0, 0.6)).toBe(false);
+    expect(drop(true, true)).toBe(true);
+    expect(drop(true, false)).toBe(false);
+    expect(drop(true, true, 1)).toBe(false);
+    expect(drop(false, true)).toBe(false);
   });
 
   it('starts out soft and slow, and is as quick as ever once everything is known', () => {
@@ -209,7 +257,7 @@ describe('the left stick at an edge', () => {
     push(0.6, -1);
     input.flicked = true;
     input.puppet = { press: new Set(['jump']), hold: new Set() };
-    expect(flight().rose).toBeLessThan(26);
+    expect(flight().rose).toBeLessThan(34);
   });
 });
 

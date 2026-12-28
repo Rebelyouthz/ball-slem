@@ -1,5 +1,5 @@
 import { allOut, bodyShare } from '../../rpg/Body';
-import { boing, feelPound, leaveEdge, SLIDE, slideSpeed } from './Edge';
+import { boing, feelPound, leaveEdge } from './Edge';
 import { LINE_KEEP, thrown } from '../Tricks';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
@@ -92,7 +92,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   else if (p.onGround && moveY > 0.5 && p.puddleCd <= 0 && p.stun <= 0 && can(sim, 'puddle') && input.consumePress('dash')) pour(sim, stats, moveX);
   if (p.puddle <= 0 && input.consumePress('dash') && can(sim, 'dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
   if (can(sim, 'pound')) {
-    stompDown(sim, stats, feelPound(sim, dt));
+    stompDown(sim, stats, feelPound(sim));
   }
   if (input.consumePress('whirl') && can(sim, 'whirl')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
@@ -210,8 +210,8 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   // Gravity: heavier on the way down, and a jump is cut short when the button is let go.
   const jumpHeld = input.isHeld('jump');
   const holdingDown = input.moveY > 0.45;
-  // Down is only down for whoever has learnt to throw himself at the ground.
-  const dives = holdingDown && (!!sim.race || (can(sim, 'pound') && Math.abs(input.moveX) < input.moveY * 0.5));
+  // Down is no way to fall faster. Throwing himself at the ground is a move, and has to be learnt.
+  const dives = holdingDown && !!sim.race;
   p.gliding = false;
   let gravMul = atApex ? TOP_PULL : p.vy > 35 ? weight.pull : 1;
 
@@ -229,13 +229,8 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
     gravMul = 0.1;
     p.vy += (Math.min(p.vy, GLIDE.speed) - p.vy) * Math.min(1, dt * 11);
     if (Math.random() < 26 * dt) fx.spawnParticles(p.x + (Math.random() - 0.5) * p.r * 2, p.y - p.r * 0.6, 1, '#bff6ff', 46, 2.4, -120, false, -Math.PI / 2, 0.6, true);
-  } else if (p.slide && p.vy > -75) {
-    // Run down over an edge: how far the stick is down is how fast it goes, for as long as the ledge is near.
-    if (p.drop > SLIDE.far || input.moveY < 0.15) p.slide = 0;
-    gravMul *= SLIDE.pull;
-    p.vy = Math.min(p.vy, slideSpeed());
   } else if (dives && p.vy > -75) {
-    gravMul *= sim.race ? DIVE_PULL : 1 + 0.3 * input.moveY;
+    gravMul *= DIVE_PULL;
   } else if (p.flung > 0) gravMul *= 0.7;
 
   const grav = (p.meteorSlamActive ? SLAM_GRAVITY : GRAVITY) * gravMul;

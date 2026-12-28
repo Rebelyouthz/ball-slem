@@ -49,8 +49,8 @@ export function pickMood(s: SlimeRenderState, idle: Mood | null): Mood {
   }
   if (s.wallStick !== 0) return 'focus';
   if (!s.onGround && s.vy > 560) return 'falling';
-  if (s.hp < 0.12) return 'sob';
-  if (s.hp < 0.28) return 'weary';
+  if (s.hp < 0.12) return idle ?? 'sob';
+  if (s.hp < 0.28) return idle ?? 'weary';
   if (s.cold && Math.abs(s.vx) < 90) return 'shiver';
   if (s.flow >= 0.56) return 'cool';
   if (s.combo >= 3) return 'cocky';

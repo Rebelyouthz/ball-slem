@@ -79,7 +79,7 @@ const CONTROLS: readonly [string, string][] = [
   ['aim', tr`Sikta, vapen och blick följer med`],
   ['fire', tr`Skjut, rekylen lyfter dig`],
   ['jump', tr`Hoppa, håll för högre`],
-  ['move', tr`Vid en kant: snett upp tippar ut, snett ner glider ner`],
+  ['move', tr`Vid en kant: snett upp ger volt, snett ner glider över`],
   ['dash', tr`Dasha åt valfritt håll`],
   ['land', tr`Precis när du landar: hopp rakt upp, rullning snett`],
   ['slam', tr`Markslag`],

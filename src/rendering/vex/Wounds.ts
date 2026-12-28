@@ -17,21 +17,35 @@ interface Mark {
 }
 
 const MOST = 14;
+const SMART = 2.6;
 const { min, max, sin, cos, random } = Math;
 
 export class Wounds {
   private readonly marks: Mark[] = Array.from({ length: MOST }, () => ({ kind: 'stain', x: 0, y: 0, size: 0, ink: 1, turn: 0, age: 1, life: 0 }));
   private cursor = 0;
-  /** 0 is healthy, 1 is a sliver of life. Follows slowly, so the eyes redden and clear up. */
+  /** 0 is healthy, 1 is a sliver of life or something that has just hurt. Follows slowly, so the eyes redden and clear up. */
   sore = 0;
+  /** Seconds that the last hit still smarts. The eyes stay red for as long. */
+  smart = 0;
 
   private add(kind: Mark['kind'], x: number, y: number, size: number, life: number, ink = 0): void {
     Object.assign(this.marks[this.cursor], { kind, x, y, size, life, ink, age: 0, turn: random() * TAU });
     this.cursor = (this.cursor + 1) % MOST;
   }
 
+  /** It hurts, whatever it was: red eyes, a sorry face and some blood for a while. */
+  ache(): void {
+    this.smart = SMART;
+  }
+
+  /** How much he bleeds, 0..1: most right after a hit, and a little all the time when there is hardly anything left of him. */
+  bleeding(left: number): number {
+    return left <= 0 ? 0 : max(this.smart > 0 ? this.smart / SMART : 0, left < 0.28 ? 0.22 : 0);
+  }
+
   /** `share` is how much of all his life it cost. */
   hit(share: number, cut: boolean): void {
+    this.ache();
     const a = random() * TAU;
     const d = 0.3 + random() * 0.35;
     const size = 0.13 + min(0.22, share * 0.5);
@@ -45,12 +59,13 @@ export class Wounds {
 
   clear(): void {
     for (const m of this.marks) m.life = 0;
-    this.sore = 0;
+    this.sore = this.smart = 0;
   }
 
   update(dt: number, left: number): void {
-    const want = left <= 0 ? 0 : max(0, min(1, (0.55 - left) / 0.42));
-    this.sore += (want - this.sore) * min(1, dt * 1.6);
+    if (this.smart > 0) this.smart -= dt;
+    const want = left <= 0 ? 0 : max(this.smart > 0 ? 0.75 : 0, min(1, (0.45 - left) / 0.35));
+    this.sore += (want - this.sore) * min(1, dt * (want > this.sore ? 9 : 2.4));
     for (const m of this.marks) {
       if (m.age >= m.life) continue;
       m.age += dt;

@@ -123,7 +123,7 @@ export function lessonPace(sim: GameSimulation, dt: number): number {
 export function countDrop(sim: GameSimulation, dt: number): void {
   const p = sim.player;
   const caught =
-    p.onGround || p.grappleActive || p.wallStick !== 0 || (p.vy < DROP.calm && !p.over) || (p.dashTimer > 0 && Math.sin(p.dashAngle) < 0.6);
+    p.onGround || p.grappleActive || p.wallStick !== 0 || p.vy < DROP.calm || (p.dashTimer > 0 && Math.sin(p.dashAngle) < 0.6);
   // Whoever is on the way to a boss falls for as long as it takes, and lands on their feet.
   if (caught || sim.arena || sim.side || sim.checkpointPhase === 'active_bridge') {
     if(p.judge<=0) sim.fallCue='ready';

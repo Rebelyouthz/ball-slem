@@ -17,7 +17,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
 import { burstApart } from './Burst';
-import { sprayAround } from './Slime';
+import { bleed, BLOOD, sprayAround } from './Slime';
 import { endDive } from './Lump';
 import { bite, FILM, hasFilm, hpAfter } from '../../rpg/Vitality';
 
@@ -106,7 +106,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   }
   p.sinceHurt = 0;
   if (sim.arena) sim.arena.hits++;
-  if (!kind.fall) softSlime.wounds.hit(Math.max(0, before - rpg.hp) / rpg.maxHp, !!kind.saw);
+  if (kind.fall) softSlime.wounds.ache();
+  else softSlime.wounds.hit(Math.max(0, before - rpg.hp) / rpg.maxHp, !!kind.saw);
   sim.mutations.shed(sim, before);
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
@@ -129,6 +130,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   sfx.playHurt(p.x, amount / rpg.maxHp);
   impulseSquish(sim, 1.5, 0.56);
   sprayAround(sim, 18, 300, 3.4);
+  bleed(p.x, p.y, -Math.PI / 2, 2.4, BLOOD, 0.7 + Math.min(1, amount / 40), p.vx * 0.3, 0);
   fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);
   fx.spawnText(p.x, p.y - (kind.fall ? 72 : 26), `−${Math.round(Math.min(amount, before))}`, '#ff3358', 17);
   if (knockY !== 0) p.vy = knockY;

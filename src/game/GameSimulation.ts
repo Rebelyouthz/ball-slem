@@ -231,11 +231,8 @@ export class GameSimulation {
     edge: 0,
     lean: 0,
     leanRun: 0,
-    slide: 0,
-    over: 0,
     bounce: 0,
     press: 0,
-    jerk: 0,
     tips: 0,
     /** Seconds left of flying after a throw, and how many moves are left in it. */
     flung: 0,

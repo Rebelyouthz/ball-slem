@@ -1,4 +1,3 @@
-import { straightDown } from '../dive/Edge';
 import { H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { tr } from '../../i18n';
 import { input, type ActionName } from '../../input/InputManager';
@@ -64,8 +63,8 @@ export interface Lesson {
 
 /** Off a ledge. Rolling works, but there is more flow in the other two. */
 const OVER = [
-  { text: tr`Snett upp: tippa ut`, way: -Math.PI / 3 },
-  { text: tr`Snett ner: glid ut`, way: Math.PI / 3 },
+  { text: tr`Snett upp: volt`, way: -Math.PI / 3 },
+  { text: tr`Snett ner: glid över`, way: Math.PI / 3 },
 ];
 
 const pressed = (a: ActionName) => (): boolean => input.peekPress(a) || input.isHeld(a);
@@ -314,7 +313,7 @@ const pound: Lesson = {
   },
   cues: [
     { text: tr`Hoppa ut över lådan`, key: 'jump', due: (r) => r.sim.player.x > r.mid - 92, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
-    { text: tr`Håll rakt ner!`, key: 'slam', how: 'hold', due: (r) => airborne(r) && r.sim.player.vy > -30 && r.sim.player.x > r.mid - 34, ask: () => pressed('slam')() || straightDown(), done: (r) => r.sim.player.meteorSlamActive },
+    { text: tr`Spaken ner i luften!`, key: 'slam', due: (r) => airborne(r) && r.sim.player.vy > -30 && r.sim.player.x > r.mid - 34, ask: () => pressed('slam')() || input.moveY > 0.75, done: (r) => r.sim.player.meteorSlamActive },
     { text: tr`Sitt.`, key: 'slam', how: 'rest', done: (r) => r.sim.player.onGround && r.sim.player.y > r.floor - 60 },
   ],
   lost: (r) => r.s.step > 0 && r.s.step < 2 && r.sim.player.onGround,

@@ -62,7 +62,7 @@ Vex börjar med **70 % av farten och 80 % av hopphöjden**, faller mjukt och stu
 
 Siffrorna syns före och efter varje köp. Tävlingar, dagens schakt, gympasalen och sidoschakten är uppmätta för hela kroppen och ger alla samma.
 
-**Markslag med en spak** kommer först när det är lärt: håll spaken rakt ner en stund, eller rycka upp och ner i fallet. Innan dess gör spaken neråt ingenting i luften, utom att styra hur fort man glider ner över en kant.
+**Markslag med en spak** kommer först när det är lärt: ett nytt tryck neråt i luften. Innan dess gör spaken neråt ingenting i luften.
 
 ## Styrningen
 
@@ -71,8 +71,8 @@ Inga nya knappar. Allt nytt byggs av det tummarna redan kan.
 | Rörelse | Mobil | Handkontroll, iPega och ROG Ally | Tangentbord |
 |---|---|---|---|
 | Rulla, farten följer spaken från 0 till 100 % | gröna spaken | vänster spak | A D |
-| Tippa ut över en kant, ibland med volt | gröna spaken snett upp | vänster spak snett upp | W + D |
-| Glida ner över en kant | gröna spaken snett ner | vänster spak snett ner | S + D |
+| Volt ut över en kant: fram, bak eller 180 | gröna spaken snett upp | vänster spak snett upp | W + D |
+| Glida över en kant och falla, lätt tryck: hänga kvar | gröna spaken snett ner | vänster spak snett ner | S + D |
 | Hopp, volt, väggspark | hoppknappen, litet hopp med svep uppåt | R1 | Space |
 | Skott | orange spaken | R2, sikta med höger spak | mus |
 | Rep | linknappen | L1 | Q |

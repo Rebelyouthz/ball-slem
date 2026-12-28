@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { letGo, stepSwing, Swinger, throwLine } from '../src/game/Swing';
 import { TRICKS } from '../src/game/Tricks';
 import { MOODS, Mood, VexFace } from '../src/rendering/vex/Face';
@@ -32,6 +32,9 @@ describe('faces for moves', () => {
 
 describe('idle life', () => {
   it('shows different things, falls asleep, and wakes up startled', () => {
+    // The same luck every time, or it would sometimes doze off before it has done much.
+    let seed = 11;
+    const luck = vi.spyOn(Math, 'random').mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
     const idle = new IdleLife();
     const seen = new Set<string>();
     let before: string | null = null;
@@ -43,6 +46,7 @@ describe('idle life', () => {
       before = idle.act;
       if (idle.act === 'doze' && idle.t > 0.5) break;
     }
+    luck.mockRestore();
     expect(seen.size).toBeGreaterThan(3);
     expect(idle.act).toBe('doze');
     idle.update(DT, false);
