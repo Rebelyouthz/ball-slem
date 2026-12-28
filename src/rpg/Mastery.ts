@@ -76,6 +76,15 @@ export const schooled = (id: MoveId): boolean => stageOf(id) >= 2;
 export const nextMove = (): MoveDef | undefined => MOVES.find((m) => knows(m.id) && stageOf(m.id) < 2) ?? MOVES.find((m) => knows(m.id) && stageOf(m.id) < 3);
 export const starsInAll = (): number => MOVES.reduce((n, m) => n + stageOf(m.id), 0);
 
+/** 0 fresh out of the jar, 1 when nearly everything has been learnt and practised. It decides how quick Vex is. */
+export function skill(): number {
+  const { limbs } = saveStore.data;
+  if (!limbs) return 1;
+  let n = starsInAll();
+  for (const m of MOVES) if (limbs.includes(m.id)) n++;
+  return Math.min(1, n / (MOVES.length * 4 * 0.8));
+}
+
 export function reach(id: MoveId, stage: number): boolean {
   if (stageOf(id) >= stage) return false;
   (saveStore.data.school ??= {})[id] = stage;

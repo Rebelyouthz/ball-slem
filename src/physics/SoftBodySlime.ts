@@ -28,7 +28,6 @@ import { idleFoley } from '../audio/IdleFoley';
 import { IdleLife } from '../rendering/vex/Idle';
 import { FreeHand } from '../rendering/vex/Hands';
 import { Wounds } from '../rendering/vex/Wounds';
-import { rpg } from '../rpg/Progression';
 import { VexPose } from '../rendering/vex/Pose';
 import { FEAR_LINE, pickMood } from '../rendering/vex/pickMood';
 import { TAU } from '../rendering/vex/shared';
@@ -437,7 +436,7 @@ export class SoftBodySlimeRenderer {
       const age = s.cloneGrudge;
       this.sitterFace.update(dt, age < .17 ? 'wince' : age < .67 ? 'grit' : 'weary', 0, -.85, 2);
     }
-    this.wounds.update(dt, this === softSlime ? s.hp / Math.max(1, rpg.maxHp) : 1);
+    this.wounds.update(dt, this === softSlime ? s.hp : 1);
     face.sore = this.wounds.sore;
     face.speech = s.speech ?? null;
     face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : s.wallSlap ? 1.8 : 1);

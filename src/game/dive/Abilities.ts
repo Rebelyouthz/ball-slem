@@ -231,9 +231,9 @@ export function dash(sim: GameSimulation, stats: Stats, moveX: number, moveY: nu
 }
 
 /** Straight down with force enough to break cracked floors. */
-export function stompDown(sim: GameSimulation, stats: Stats): void {
+export function stompDown(sim: GameSimulation, stats: Stats, asked = false): void {
   const p = sim.player;
-  if (!p.onGround && !p.meteorSlamActive && input.consumePress('slam')) {
+  if (!p.onGround && !p.meteorSlamActive && (input.consumePress('slam') || asked)) {
     // Down with the stick to catch the ground, while the other one happened to be down as well.
     if (mustLand(sim) && sim.hands.up < 1) return;
     if (rpg.usePlasma(stats.stompDashTier >= 3 ? 10 : 15)) {

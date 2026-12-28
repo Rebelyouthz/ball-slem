@@ -1,10 +1,18 @@
+import { readFileSync } from 'node:fs';
 import '../tools/balance/browser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LYING, setStage } from '../src/core/Constants';
+import { Wounds } from '../src/rendering/vex/Wounds';
 import { SeededRNG } from '../src/core/SeededRNG';
 import { edgeAsked } from '../src/game/dive/Edge';
+import { FALL_PULL, FALL_SPEED, weigh, weight } from '../src/game/Gravity';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { input } from '../src/input/InputManager';
+import { allOut, bodyShare, LOWEST, SLOWEST } from '../src/rpg/Body';
+import { MOVES } from '../src/rpg/Mastery';
+import { readSheet } from '../src/rpg/VexSheet';
+import { slimeware } from '../src/slimeware/SlimewareSystem';
+import { saveStore } from '../src/rpg/SaveStore';
 import { makePlatform } from '../src/world/ChunkGenerator';
 
 const DT = 1 / 120;
@@ -48,6 +56,19 @@ function flight(steps = 240): { rose: number; out: number; left: boolean } {
   return { rose: from - top, out: p.x - EDGE, left };
 }
 
+describe('the eyes', () => {
+  it('are white with all health left, and only redden when it runs out', () => {
+    const state = readFileSync('src/physics/SoftBodySlime.ts', 'utf8');
+    expect(state).toMatch(/wounds\.update\(dt, this === softSlime \? s\.hp : 1\)/);
+    const whole = new GameSimulation().slimeStateAt(0, 0).hp;
+    const w = new Wounds();
+    for (let i = 0; i < 600; i++) w.update(DT, whole);
+    expect(w.sore).toBe(0);
+    for (let i = 0; i < 600; i++) w.update(DT, 0.1);
+    expect(w.sore).toBeGreaterThan(0.8);
+  });
+});
+
 describe('the left stick at an edge', () => {
   beforeEach(() => setStage(LYING));
   afterEach(() => {
@@ -79,7 +100,7 @@ describe('the left stick at an edge', () => {
 
   it('is only walking with the stick held flat, and nothing at all straight up, straight down or with a light touch', () => {
     stand(20);
-    for (const [x, y] of [[1, 0], [1, 0.4], [1, -0.4], [0, -1], [0, 1], [0.1, 1], [0.2, 0.25]]) {
+    for (const [x, y] of [[1, 0], [1, 0.4], [1, -0.4], [0, -1], [0, 1], [0.1, 1], [0.2, 0.2]]) {
       push(x, y);
       expect(edgeAsked(sim), `${x} ${y}`).toBeNull();
     }
@@ -101,6 +122,75 @@ describe('the left stick at an edge', () => {
     expect(edgeAsked(sim)).toBeNull();
   });
 
+  it('goes as far as the stick does: a light push leans out slowly and comes back, a hard one is over at once', () => {
+    const time = (k: number): number => {
+      stand(3);
+      push(0.6 * k, 0.8 * k);
+      let n = 0;
+      while (sim.player.onGround && n < 400) {
+        sim.fixedUpdate(DT);
+        n++;
+      }
+      return n * DT;
+    };
+    expect(time(0.45)).toBeGreaterThan(time(1) * 1.8);
+    expect(time(1)).toBeLessThan(0.25);
+    stand(3);
+    push(0.27, 0.36);
+    for (let i = 0; i < 20; i++) sim.fixedUpdate(DT);
+    expect(sim.player.lean).toBeGreaterThan(0.1);
+    push(0, 0);
+    for (let i = 0; i < 60; i++) sim.fixedUpdate(DT);
+    expect([sim.player.onGround, sim.player.lean]).toEqual([true, 0]);
+  });
+
+  it('never makes Vex fall faster than the stick says, or dive before he has learnt it', () => {
+    const fastest = (k: number): number => {
+      saveStore.data.limbs = ['hop'];
+      stand(3);
+      push(0.6 * k, 0.8 * k);
+      let most = 0;
+      for (let i = 0; i < 200 && (sim.player.onGround ? i < 100 : sim.player.drop < 200); i++) {
+        sim.fixedUpdate(DT);
+        most = Math.max(most, sim.player.vy);
+      }
+      saveStore.data.limbs = undefined;
+      return most;
+    };
+    expect(fastest(1)).toBeLessThan(470);
+    expect(fastest(0.5)).toBeLessThan(fastest(1) - 60);
+  });
+
+  it('slams with one stick only when it is known, and only held straight down or jerked', () => {
+    const drop = (known: boolean, x: number, seconds: number): boolean => {
+      saveStore.data.limbs = known ? ['hop', 'pound'] : ['hop'];
+      stand(-60);
+      sim.platforms = [];
+      Object.assign(sim.player, { y: 120, onGround: false, groundPlat: null });
+      push(x, 1);
+      let slams = false;
+      for (let i = 0; i < seconds / DT; i++) {
+        sim.fixedUpdate(DT);
+        slams ||= sim.player.meteorSlamActive;
+      }
+      saveStore.data.limbs = undefined;
+      return slams;
+    };
+    expect(drop(true, 0, 0.6)).toBe(true);
+    expect(drop(true, 0, 0.25)).toBe(false);
+    expect(drop(true, 0.7, 0.6)).toBe(false);
+    expect(drop(false, 0, 0.6)).toBe(false);
+  });
+
+  it('starts out soft and slow, and is as quick as ever once everything is known', () => {
+    weigh(0);
+    const soft = { ...weight };
+    weigh(1);
+    expect(soft.pull).toBeLessThan(weight.pull * 0.75);
+    expect(soft.speed).toBeLessThan(weight.speed * 0.75);
+    expect([weight.pull, weight.speed, weight.boing]).toEqual([FALL_PULL, FALL_SPEED, 0]);
+  });
+
   it('is never in the way of the button, which is a whole jump', () => {
     stand(20);
     push(0.6, -1);
@@ -120,5 +210,55 @@ describe('the left stick at an edge', () => {
     input.flicked = true;
     input.puppet = { press: new Set(['jump']), hold: new Set() };
     expect(flight().rose).toBeLessThan(26);
+  });
+});
+
+describe('a body that has to be learnt', () => {
+  afterEach(() => {
+    saveStore.data.limbs = undefined;
+    saveStore.data.school = {};
+    saveStore.data.metaLevels = {};
+    slimeware.equipped.thrusters = 'thr_naked';
+  });
+  const body = () => {
+    const { speed, jump, stats } = readSheet();
+    return { speed, jump, accel: stats.accel };
+  };
+
+  it('starts at seven tenths of the speed and four fifths of the height, and answers the stick just as fast', () => {
+    const whole = body();
+    saveStore.data.limbs = [];
+    const fresh = body();
+    expect(fresh.speed / whole.speed).toBeCloseTo(SLOWEST, 3);
+    expect(fresh.jump / whole.jump).toBeCloseTo(LOWEST, 3);
+    expect(fresh.accel).toBe(whole.accel);
+  });
+
+  it('gets better by moves, by the trees and by hydraulic legs, each by itself, up to all of it', () => {
+    saveStore.data.limbs = [];
+    const none = bodyShare();
+    saveStore.data.limbs = MOVES.map((m) => m.id);
+    for (const m of MOVES) (saveStore.data.school ??= {})[m.id] = 3;
+    const moves = bodyShare();
+    saveStore.data.limbs = [];
+    saveStore.data.school = {};
+    saveStore.data.metaLevels = { meta_jump: 5 };
+    const tree = bodyShare();
+    saveStore.data.metaLevels = {};
+    slimeware.equipped.thrusters = 'thr_piston';
+    const legs = bodyShare();
+    expect(none).toBe(0);
+    for (const share of [moves, tree, legs]) expect(share).toBeGreaterThan(0.05);
+    saveStore.data.limbs = MOVES.map((m) => m.id);
+    for (const m of MOVES) (saveStore.data.school ??= {})[m.id] = 3;
+    saveStore.data.metaLevels = { meta_jump: 8, meta_air: 8, meta_weapon: 8 };
+    expect(bodyShare()).toBeCloseTo(1, 5);
+  });
+
+  it('has the use of all of it where the way is measured out for it', () => {
+    const at = { race: null, isDailyRun: false, school: null, side: null };
+    expect(allOut(at)).toBe(false);
+    expect([allOut({ ...at, school: {} }), allOut({ ...at, side: {} }), allOut({ ...at, isDailyRun: true })]).toEqual([true, true, true]);
+    expect(allOut({ ...at, side: { slide: {} } })).toBe(false);
   });
 });

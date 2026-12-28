@@ -85,6 +85,7 @@ describe('somebody with ordinary thumbs', () => {
     setStage(LYING);
     input.moveX = input.moveY = 0;
     input.puppet = null;
+    saveStore.data.limbs = undefined;
   });
   // Sees late, presses late, holds the stick all the way or hardly at all, and sometimes jumps where rolling would do.
   it.each(MOVES.map((m) => m.id))('gets through %s: slowly without a miss, and with one miss at most after that', (id) => {
@@ -92,6 +93,8 @@ describe('somebody with ordinary thumbs', () => {
       setStage(shape);
       for (let n = 0; n < 4; n++) {
         saveStore.data.school = {};
+        // Every other one is new here, and falls and runs like it.
+        saveStore.data.limbs = n > 1 ? [] : undefined;
         const sim = new GameSimulation();
         enterSchool(sim, id);
         const who = new Human(id + n, 0.12, 0.09, push, n % 2 === 1);

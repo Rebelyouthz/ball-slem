@@ -151,6 +151,33 @@ describe('the door of the chapter', () => {
 });
 
 describe('Randen', () => {
+  it('has a hole that a beginner without a rope can jump, slow legs and all', () => {
+    for (const lead of [10, 34, 50]) {
+      saveStore.data.limbs = ['hop', 'shoot', 'stomp', 'land'];
+      const sim = new GameSimulation();
+      sim.goHome();
+      run(sim, 1.5);
+      const p = sim.player;
+      const at = () => p.x - sim.home!.left;
+      p.x = sim.home!.left + PIT.x + PIT.w + 420;
+      input.moveX = -1;
+      let jumped = false;
+      let fast = 0;
+      run(sim, 4, () => {
+        fast = Math.max(fast, -p.vx);
+        hands.held.jump = jumped && at() > PIT.x;
+        if (jumped || at() > PIT.x + PIT.w + lead) return;
+        jumped = true;
+        hands.justPressedFrame.jump = true;
+      });
+      input.moveX = 0;
+      hands.held.jump = false;
+      saveStore.data.limbs = undefined;
+      expect(fast).toBeLessThan(400);
+      expect([lead, at() < PIT.x]).toEqual([lead, true]);
+    }
+  });
+
   it('is where Vex wakes up, whole, and nothing there hurts', () => {
     for (const shape of SHAPES) {
       setStage(shape);

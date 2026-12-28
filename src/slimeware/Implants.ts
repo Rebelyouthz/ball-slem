@@ -179,7 +179,7 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
   {
     id: 'thr_piston',
     slot: 'thrusters',
-    name: tr`Hydraulisk katapult`,
+    name: tr`Hydrauliska ben`,
     rarity: 'milspec',
     chromeLoad: 22,
     costGems: 26,

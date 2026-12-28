@@ -1,3 +1,5 @@
+import { knows } from '../../rpg/Mastery';
+import { HOP_SPEED } from '../Gravity';
 import { leaveSchool } from '../school/School';
 import { chunks } from '../dive/Chunks';
 import { followWorker } from './NightShift';
@@ -221,7 +223,10 @@ export function updateHome(sim: GameSimulation, dt: number, h: Home): void {
     return;
   }
   sim.stepTime = dt;
+  rpg.allOut = false;
   const stats = (sim.stats = rpg.getStats());
+  // The hole in the middle of the street is for the rope. Until there is one, the jump has to carry over it.
+  if (!knows('rope')) stats.jumpVel = Math.max(stats.jumpVel, HOP_SPEED * 1.3);
   // Nothing runs out up here.
   rpg.plasma = rpg.maxPlasma;
   rpg.fever = 0;

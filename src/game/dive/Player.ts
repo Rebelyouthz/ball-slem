@@ -1,4 +1,5 @@
-import { leaveEdge } from './Edge';
+import { allOut, bodyShare } from '../../rpg/Body';
+import { boing, feelPound, leaveEdge, SLIDE, slideSpeed } from './Edge';
 import { LINE_KEEP, thrown } from '../Tricks';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
@@ -15,7 +16,7 @@ import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
-import { wallImpulse, CUT_PULL, DIVE_PULL, DIVE_SPEED, FALL_PULL, FALL_SPEED, GRAVITY, SLAM_GRAVITY, SLAM_SPEED, TOP_PULL, TOP_SPEED } from '../Gravity';
+import { wallImpulse, CUT_PULL, DIVE_PULL, DIVE_SPEED, GRAVITY, SLAM_GRAVITY, SLAM_SPEED, TOP_PULL, TOP_SPEED, weigh, weight } from '../Gravity';
 import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
@@ -60,7 +61,10 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (p.hijackTimer > 0) return rideHijacked(sim, dt, stats);
 
-  leaveEdge(sim, stats);
+  // The same for everybody in a race, and the gym is measured out for a body that works.
+  rpg.allOut = allOut(sim);
+  weigh(rpg.allOut ? 1 : bodyShare());
+  const leans = leaveEdge(sim, stats, dt);
   const wants = input.consumePress('jump');
   input.flicked = false;
   const pressed = wants && can(sim, 'hop');
@@ -71,7 +75,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // The stick went up for the ground: that is no jump in the air and no trick.
   if (pressed && input.moveY < -0.5 && mustLand(sim) && !headBelow(sim)) p.jumpBuffer = 0;
   // Flat on the ground after a crash there is nothing to steer with.
-  const moveX = p.stun > 0 || p.judge > 0 ? 0 : p.led || input.moveX;
+  const moveX = p.stun > 0 || p.judge > 0 || leans ? 0 : p.led || input.moveX;
   const { moveY } = input;
   if (Math.abs(moveX) > 0.04) p.facing = moveX > 0 ? 1 : -1;
   updateAimAngle(sim);
@@ -87,7 +91,9 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   if (p.puddle > 0) flow(sim, dt);
   else if (p.onGround && moveY > 0.5 && p.puddleCd <= 0 && p.stun <= 0 && can(sim, 'puddle') && input.consumePress('dash')) pour(sim, stats, moveX);
   if (p.puddle <= 0 && input.consumePress('dash') && can(sim, 'dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
-  if (can(sim, 'pound')) stompDown(sim, stats);
+  if (can(sim, 'pound')) {
+    stompDown(sim, stats, feelPound(sim, dt));
+  }
   if (input.consumePress('whirl') && can(sim, 'whirl')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
   if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
@@ -105,6 +111,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   awaitLanding(sim, dt, stats);
   springUp(sim, stats);
   rebound(sim, stats);
+  boing(sim);
   hitCeiling(sim);
   moveClone(sim, dt);
   actStance(sim, dt);
@@ -203,8 +210,10 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   // Gravity: heavier on the way down, and a jump is cut short when the button is let go.
   const jumpHeld = input.isHeld('jump');
   const holdingDown = input.moveY > 0.45;
+  // Down is only down for whoever has learnt to throw himself at the ground.
+  const dives = holdingDown && (!!sim.race || (can(sim, 'pound') && Math.abs(input.moveX) < input.moveY * 0.5));
   p.gliding = false;
-  let gravMul = atApex ? TOP_PULL : p.vy > 35 ? FALL_PULL : 1;
+  let gravMul = atApex ? TOP_PULL : p.vy > 35 ? weight.pull : 1;
 
   // Crisp Variable Jump Height when releasing Jump early.
   if (!jumpHeld && p.vy < -85 && p.flipTimer <= 0 && p.flung <= 0) {
@@ -220,8 +229,13 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
     gravMul = 0.1;
     p.vy += (Math.min(p.vy, GLIDE.speed) - p.vy) * Math.min(1, dt * 11);
     if (Math.random() < 26 * dt) fx.spawnParticles(p.x + (Math.random() - 0.5) * p.r * 2, p.y - p.r * 0.6, 1, '#bff6ff', 46, 2.4, -120, false, -Math.PI / 2, 0.6, true);
-  } else if (holdingDown && p.vy > -75) {
-    gravMul *= DIVE_PULL;
+  } else if (p.slide && p.vy > -75) {
+    // Run down over an edge: how far the stick is down is how fast it goes, for as long as the ledge is near.
+    if (p.drop > SLIDE.far || input.moveY < 0.15) p.slide = 0;
+    gravMul *= SLIDE.pull;
+    p.vy = Math.min(p.vy, slideSpeed());
+  } else if (dives && p.vy > -75) {
+    gravMul *= sim.race ? DIVE_PULL : 1 + 0.3 * input.moveY;
   } else if (p.flung > 0) gravMul *= 0.7;
 
   const grav = (p.meteorSlamActive ? SLAM_GRAVITY : GRAVITY) * gravMul;
@@ -232,7 +246,7 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
     }
   } else if (p.dashTimer <= 0 && !p.grappleActive && p.cling <= 0) {
     p.vy += grav * dt;
-    p.vy = Math.min(p.vy, p.meteorSlamActive ? SLAM_SPEED : holdingDown ? DIVE_SPEED : FALL_SPEED);
+    p.vy = Math.min(p.vy, p.meteorSlamActive ? SLAM_SPEED : dives ? DIVE_SPEED : weight.speed);
   }
 }
 

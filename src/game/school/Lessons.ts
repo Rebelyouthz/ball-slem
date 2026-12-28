@@ -1,3 +1,4 @@
+import { straightDown } from '../dive/Edge';
 import { H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { tr } from '../../i18n';
 import { input, type ActionName } from '../../input/InputManager';
@@ -195,9 +196,9 @@ const quiet: Lesson = {
   cues: [
     { text: tr`Ut över den spruckna hyllan`, key: 'move', ways: OVER, done: airborne },
     { text: tr`UPP, i sista stund`, key: 'land', due: land.cues[1].due, ask: land.cues[1].ask, done: land.cues[1].done },
-    { text: tr`NER, exakt när du tar i!`, key: 'catch', due: land.cues[2].due, ask: land.cues[2].ask, done: (r) => !!r.s.ledges[1].hushed && r.s.landed > 0 },
+    { text: tr`NER, exakt när du tar i!`, key: 'catch', due: land.cues[2].due, ask: land.cues[2].ask, done: (r) => (!!r.s.ledges[1].hushed || r.s.help) && r.s.landed > 0 },
   ],
-  lost: (r) => r.s.landed < 0 || (r.s.landed > 0 && !r.s.ledges[1].hushed) || r.s.ledges[1].broken,
+  lost: (r) => r.s.landed < 0 || (r.s.landed > 0 && !r.s.ledges[1].hushed && !r.s.help) || r.s.ledges[1].broken,
   show: land.show,
 };
 
@@ -313,7 +314,7 @@ const pound: Lesson = {
   },
   cues: [
     { text: tr`Hoppa ut över lådan`, key: 'jump', due: (r) => r.sim.player.x > r.mid - 92, ask: pressed('jump'), done: (r) => airborne(r) && r.sim.player.vy < 0 },
-    { text: tr`Slå rakt ner!`, key: 'slam', due: (r) => airborne(r) && r.sim.player.vy > -30 && r.sim.player.x > r.mid - 34, ask: pressed('slam'), done: (r) => r.sim.player.meteorSlamActive },
+    { text: tr`Håll rakt ner!`, key: 'slam', how: 'hold', due: (r) => airborne(r) && r.sim.player.vy > -30 && r.sim.player.x > r.mid - 34, ask: () => pressed('slam')() || straightDown(), done: (r) => r.sim.player.meteorSlamActive },
     { text: tr`Sitt.`, key: 'slam', how: 'rest', done: (r) => r.sim.player.onGround && r.sim.player.y > r.floor - 60 },
   ],
   lost: (r) => r.s.step > 0 && r.s.step < 2 && r.sim.player.onGround,

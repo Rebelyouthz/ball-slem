@@ -50,6 +50,20 @@ Spelet räknar i tysthet hur det går, för varje rörelse för sig.
 
 Går att stänga av i Inställningar: **Hjälp: alltid, när det behövs, aldrig.** Fönstren är också generösare än de ser ut. Trycker du lite för tidigt sparas trycket, och du kan hoppa en tiondel efter att du har rullat av kanten.
 
+## Kroppen växer
+
+Vex börjar med **70 % av farten och 80 % av hopphöjden**, faller mjukt och studsar lite när han landar. Reaktionen på spaken är full från första sekunden. Vägen till 100 %:
+
+| Del | Ger |
+|---|---|
+| Rörelser som är lärda och övade | 45 % av vägen |
+| Skillträden i Genlabbet | 30 % |
+| Benen hos Skarv, där Hydrauliska ben ger mest | 25 % |
+
+Siffrorna syns före och efter varje köp. Tävlingar, dagens schakt, gympasalen och sidoschakten är uppmätta för hela kroppen och ger alla samma.
+
+**Markslag med en spak** kommer först när det är lärt: håll spaken rakt ner en stund, eller rycka upp och ner i fallet. Innan dess gör spaken neråt ingenting i luften, utom att styra hur fort man glider ner över en kant.
+
 ## Styrningen
 
 Inga nya knappar. Allt nytt byggs av det tummarna redan kan.

@@ -49,9 +49,9 @@ function landsSoon(sim: GameSimulation): boolean {
 }
 
 /** Nothing else to do with the button in the air: a move of the player's own. It pays when it is landed. */
-export function airTrick(sim: GameSimulation, stats: Stats, line: TrickLine = lineFor(input.moveX, input.moveY, sim.player.vx)): void {
+export function airTrick(sim: GameSimulation, stats: Stats, line: TrickLine = lineFor(input.moveX, input.moveY, sim.player.vx), free = false): void {
   const p = sim.player;
-  if (!can(sim, 'flip') || p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
+  if (!(free || can(sim, 'flip')) || p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
   const first = sim.tricks.air.count === 0;
   sim.tricks.room = airTime(sim);
   const res = sim.tricks.ask(line, Math.abs(p.vx) > 40 ? p.vx : p.facing);

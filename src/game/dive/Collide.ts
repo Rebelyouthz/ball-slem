@@ -316,12 +316,14 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             if (!p.onGround && footCurr - surfY > 3) shiftTo(p, p.x, surfY - p.r);
             else p.y = surfY - p.r;
             if (!p.onGround && p.vy > 130) {
+              const hit = p.vy;
               landTricks(sim);
               const impact = impactOf(p.vy);
               const far = touchDown(sim, pl, surfY, stats);
               // Coming in fast and sideways, Vex rolls and keeps the speed.
               const rolls = !far && p.vy > 300 && Math.abs(p.vx) > 200 && trick(sim, 'roll') !== null;
               if (rolls) p.vx *= 1.12;
+              if (!far && !p.stance && pl.type !== 'crumble') p.bounce = hit;
               if (far) landSplash(sim, pl, surfY, 1.3);
               else splat(sim, pl, surfY, impact);
               if (!far && !rolls && !p.stance && impact > .5 && Math.abs(p.vx) < 130) {

@@ -1,19 +1,19 @@
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { sfx } from '../../audio/AudioEngine';
 import { input } from '../../input/InputManager';
-import { can } from '../../rpg/Mastery';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
+import { weight } from '../Gravity';
 import { airTrick } from './AirTricks';
 import { airTime, feel, impulseSquish } from './Moves';
-import { shiftTo } from './Motion';
+import { mustLand } from './Falls';
 import { sprayDown } from './Slime';
 import type { Stats } from './Types';
 
 /** How near the edge the middle of Vex has to be, px. */
 export const NEAR = 46;
 /** Less push than this is only standing there and leaning. */
-const PUSH = 0.55;
+const PUSH = 0.3;
 /** How steep the stick has to be: more than this much up or down for every bit out. Flatter than that is walking. */
 const STEEP = 0.6;
 /** So steep that it is straight up or down, which means other things. */
@@ -23,7 +23,7 @@ const DROP = 64;
 /** Seconds before the next one. Held all the way, the stick takes Vex from ledge to ledge. */
 const REST = 0.2;
 /** Seconds of fall it takes to go all the way round. */
-const ROOM = 0.6;
+const ROOM = 0.42;
 
 export interface Edge {
   move: 'tip' | 'glide';
@@ -53,42 +53,117 @@ export function edgeAsked(sim: GameSimulation): Edge | null {
   return Object.assign(found, { move: y < 0 ? 'tip' : 'glide', way, x: edge, pl });
 }
 
-/** Everything that is done at an edge with nothing but the left stick. True when Vex has left it. */
-export function leaveEdge(sim: GameSimulation, stats: Stats): boolean {
+/** Running down over an edge: a lighter fall, for this many px. */
+export const SLIDE = { pull: 0.6, far: 230 };
+export const slideSpeed = (): number => 215 + 245 * Math.max(0, Math.min(1, input.moveY));
+
+/** How hard the stick is pushed, 0 at the least that counts. */
+const strength = (): number => Math.max(0, Math.min(1, (Math.hypot(input.moveX, input.moveY) - PUSH) / (1 - PUSH)));
+
+/**
+ * Everything that is done at an edge with nothing but the left stick. Vex leans out as fast as the stick says, and comes
+ * back if it is let go before he is over. True while he leans: then he goes nowhere else.
+ */
+export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolean {
   const p = sim.player;
-  if (p.edge > 0) p.edge -= sim.stepTime;
+  if (p.edge > 0) p.edge -= dt;
+  if (p.onGround) p.slide = p.over = 0;
   // The button is a jump, wherever Vex stands. A flick of the stick is not, at an edge.
-  if (input.isHeld('jump') || (input.peekPress('jump') && !input.flicked)) return false;
-  const e = edgeAsked(sim);
-  if (!e) return false;
+  const jumps = input.isHeld('jump') || (input.peekPress('jump') && !input.flicked);
+  const e = jumps ? null : edgeAsked(sim);
+  if (!e) {
+    p.lean = 0;
+    return false;
+  }
   if (input.flicked) input.consumePress('jump');
   input.flicked = false;
-  const run = Math.abs(p.vx);
-  const gap = Math.max(0, (e.x - p.x) * e.way);
-  p.onGround = false;
+  const { way } = e;
+  const run = Math.max(0, p.vx * way);
+  const gap = (e.x - p.x) * way;
+  // Up to the edge he walks as always.
+  if (gap > 3 + run * dt * 1.5 && p.lean <= 0) return false;
+  const k = strength();
+  if (p.lean <= 0) {
+    // Speed goes with him over the edge.
+    p.leanRun = run;
+    p.lean = 0.02 + Math.min(0.6, (run / 475) * 0.6 * k);
+    sfx.playSquish(1.1, 0.12, p.x);
+  }
+  p.lean += (1.5 + 4.5 * k) * dt;
+  p.x = e.x - way;
+  p.vx = 0;
+  p.facing = way;
+  const lean = Math.min(1, p.lean);
+  const down = e.move === 'glide';
+  // Far enough out that the edge does not catch him again.
+  const out = p.r * 0.72 + 10;
+  p.slipX = way * lean * out;
+  p.slipY = p.r * (down ? 0.5 * lean * lean : -0.3 * Math.sin(lean * Math.PI));
+  if (lean < 1) return true;
+
+  p.x = e.x + way * out;
+  p.y += down ? p.r * 0.5 : 0;
+  p.slipX = p.slipY = 0;
+  p.onGround = p.hop = false;
   p.groundPlat = null;
-  p.hop = false;
-  p.coyoteTimer = p.jumpBuffer = 0;
+  p.lean = p.coyoteTimer = p.jumpBuffer = 0;
   p.edge = REST;
-  p.facing = e.way;
-  if (e.move === 'tip') {
-    // Just high enough to roll over the edge, and as fast outwards as it takes to clear it.
-    p.vy = -215;
-    p.vx = e.way * Math.max(150, Math.min(420, Math.max(run * 0.9, (gap + p.r * 0.7) / 0.18)));
-    impulseSquish(sim, 1.2, 0.84);
-    feel(sim, 'joy', 0.5);
-    sfx.playSquish(1.3, 0.24, p.x);
-    // Every other time, if there is room for it, he goes all the way round.
-    if (can(sim, 'flip') && airTime(sim) > ROOM && (p.tips = (p.tips ?? 0) + 1) % 2) airTrick(sim, stats, 'front');
-  } else {
-    shiftTo(p, e.x + e.way * p.r * 0.6, p.y + p.r * 0.3);
-    p.vy = 240 + run * 0.3;
-    p.vx = e.way * Math.max(70, Math.min(190, run * 0.42));
-    impulseSquish(sim, 0.76, 1.38);
+  if (down) {
+    p.slide = p.over = 1;
+    p.vy = 50 + 170 * k;
+    p.vx = way * Math.min(130, 25 + 60 * k + p.leanRun * 0.12);
+    impulseSquish(sim, 0.8, 1.3);
     feel(sim, 'smug', 0.5);
-    sfx.playSquish(0.8, 0.26, p.x);
-    sprayDown(sim, 4, 120);
+    sfx.playSquish(0.8, 0.22, p.x);
+    sprayDown(sim, 3, 90);
+  } else {
+    p.vy = -(140 + 90 * k);
+    p.vx = way * Math.min(330, 70 + 110 * k + p.leanRun * 0.35);
+    impulseSquish(sim, 1.16, 0.86);
+    feel(sim, 'joy', 0.5);
+    sfx.playSquish(1.3, 0.22, p.x);
+    // Two times out of three he goes all the way round, if there is room for it. Nobody has to learn how to fall over.
+    if (airTime(sim) > ROOM && (p.tips = (p.tips ?? 0) + 1) % 3) airTrick(sim, stats, 'front', true);
   }
   input.rumble(0.08, 0.2, 40);
+  return false;
+}
+
+/** Whoever has not learnt to land yet is jelly: a small bounce, less of it for every move he knows. */
+export function boing(sim: GameSimulation): void {
+  const p = sim.player;
+  const hit = p.bounce;
+  p.bounce = 0;
+  if (hit < 280 || weight.boing <= 0.05 || !p.onGround || p.vy < 0 || p.jumpBuffer > 0 || p.judge > 0 || p.stun > 0 || p.stance === 'faceplant') return;
+  p.vy = -Math.min(270, hit * 0.42) * weight.boing;
+  p.onGround = false;
+  // It is his own spring, so the jump is still there all through it.
+  p.coyoteTimer = 0.24;
+  impulseSquish(sim, 0.82, 1.22);
+}
+
+/** The left stick right down, and nothing else. */
+export const straightDown = (): boolean => input.moveY > 0.88 && Math.abs(input.moveX) < 0.32;
+/** Seconds it has to be held, so that nobody does it by steering. */
+const HOLD = 0.4;
+/** Seconds from up to down when the stick is jerked. */
+const JERK = 0.3;
+
+/** The slam with one stick: held straight down for a while, or jerked up and down. Not where a landing is due. */
+export function feelPound(sim: GameSimulation, dt: number): boolean {
+  const p = sim.player;
+  if (p.jerk > 0) p.jerk -= dt;
+  if (sim.race || (sim.school && sim.school.lesson.id !== 'pound') || p.onGround || p.meteorSlamActive || p.grappleActive || mustLand(sim)) {
+    p.press = p.onGround ? 0 : p.press;
+    p.jerk = 0;
+    return false;
+  }
+  if (input.moveY < -0.6) p.jerk = JERK;
+  p.press = straightDown() ? p.press + dt : 0;
+  const { floor } = sim.ahead;
+  if (floor && floor.y - p.y < p.r + 60) return false;
+  if (p.press < HOLD && !(p.jerk > 0 && input.moveY > 0.7)) return false;
+  p.press = -1;
+  p.jerk = 0;
   return true;
 }

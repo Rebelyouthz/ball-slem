@@ -1,3 +1,5 @@
+import { bodyShare } from '../src/rpg/Body';
+import { MOVES } from '../src/rpg/Mastery';
 import '../tools/balance/browser';
 import { bus } from "../src/core/EventBus";
 import { sfx } from "../src/audio/AudioEngine";
@@ -135,13 +137,13 @@ function above(gap: number): GameSimulation {
 }
 
 /** Drops Vex and plays the landing. `off` is how long before the ground the stick comes down. */
-function fall(gap: number, how: 'nothing' | 'catch' | 'both' | 'button', off = 0.01, moveX = 0) {
+function fall(gap: number, how: 'nothing' | 'catch' | 'both' | 'button', off = 0.01, moveX = 0, seconds = 2.6) {
   const sim = above(gap);
   const p = sim.player;
   let up = 0;
   let rolled = false;
   const stances = new Set<string>();
-  for (let t = 0; t < 2.6 && sim.mode === 'playing'; t += STEP) {
+  for (let t = 0; t < seconds && sim.mode === 'playing'; t += STEP) {
     const { left, height } = sim.ahead;
     if (height > 1) {
       if (how === 'catch') input.moveY = left < off ? 1 : left < off + 0.25 ? -1 : 0;
@@ -179,6 +181,23 @@ describe('coming down in the shaft', () => {
       expect([gap, hp]).toEqual([gap, 100]);
       expect(sim.landings).toBe(1);
       expect(stances.has('star') || stances.has('hero')).toBe(true);
+    }
+  });
+
+  it('is the same fall for a beginner, who only takes longer to come down', () => {
+    // Every piece found, so none lies in the way, and nothing practised.
+    saveStore.data.limbs = [...MOVES.map((m) => m.id), 'rope2'];
+    saveStore.data.school = {};
+    try {
+      expect(bodyShare()).toBeLessThan(0.2);
+      expect(fall(1600, 'nothing', 0, 0, 6).sim.mode).toBe('gameover');
+      expect(fall(460, 'nothing', 0, 0, 6).hp).toBeLessThan(75);
+      for (const gap of [460, 900, 1600]) expect([gap, fall(gap, 'catch', 0.01, 0, 6).hp]).toEqual([gap, 100]);
+      const half = fall(1600, 'button', 0.05, 0, 6).hp;
+      expect(half).toBeGreaterThan(44);
+      expect(half).toBeLessThan(52);
+    } finally {
+      saveStore.data.limbs = undefined;
     }
   });
 

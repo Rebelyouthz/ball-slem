@@ -21,7 +21,7 @@ import { onPatch } from '../../world/Ground';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { throwUp } from './HeadBounce';
-import { FALL_SPEED, fallTime } from '../Gravity';
+import { fallTime, weight } from '../Gravity';
 import { crashShare, DROP, dropDanger, heightOf, judgeLanding, LATE, rankOf, type Verdict } from '../Landing';
 import { STANCE_OF, STANCES, type StanceId } from '../../rendering/vex/Stances';
 import { saveStore } from '../../rpg/SaveStore';
@@ -62,7 +62,7 @@ function lookDown(sim: GameSimulation): void {
   if (!floor) return;
   const gap = Math.max(0, floor.y - p.y - p.r);
   ahead.floor = floor;
-  ahead.left = fallTime(gap, p.vy, Math.max(p.vy, FALL_SPEED));
+  ahead.left = fallTime(gap, p.vy, Math.max(p.vy, weight.speed));
   // These take any fall by themselves.
   if (floor.type === 'arena' || floor.type === 'bounce' || floor.type === 'moss' || (floor.patch?.kind === 'water' && onPatch(floor, p.x, 0))) return;
   ahead.height = heightOf((p.drop + gap) / stompReach(sim), sim.stats.perks.fallReach);
@@ -123,7 +123,7 @@ export function lessonPace(sim: GameSimulation, dt: number): number {
 export function countDrop(sim: GameSimulation, dt: number): void {
   const p = sim.player;
   const caught =
-    p.onGround || p.grappleActive || p.wallStick !== 0 || p.vy < DROP.calm || (p.dashTimer > 0 && Math.sin(p.dashAngle) < 0.6);
+    p.onGround || p.grappleActive || p.wallStick !== 0 || (p.vy < DROP.calm && !p.over) || (p.dashTimer > 0 && Math.sin(p.dashAngle) < 0.6);
   // Whoever is on the way to a boss falls for as long as it takes, and lands on their feet.
   if (caught || sim.arena || sim.side || sim.checkpointPhase === 'active_bridge') {
     if(p.judge<=0) sim.fallCue='ready';

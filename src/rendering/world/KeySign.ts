@@ -46,7 +46,7 @@ function word(a: Act): string {
 
 /** How wide it gets, so that the text can go beside it. */
 export function actWidth(ctx: Ctx, a: Act, size: number): number {
-  if (isStick(a)) return a.key === 'slam' ? size * 2.1 : size * 1.32;
+  if (isStick(a)) return size * 1.32;
   if (isMouse(a)) return size * 0.72;
   if (input.device === 'touch') return size;
   ctx.font = `800 ${size * 0.46}px ${WORLD_FONT}`;
@@ -67,12 +67,7 @@ export function drawAct(ctx: Ctx, a: Act, x: number, y: number, size: number, t:
   }
   if (isStick(a)) {
     const way = a.how === 'spin' ? t * 7 : (a.way ?? 0);
-    if (a.key === 'slam') {
-      ctx.translate(-size * 0.54, 0);
-      stick(ctx, 'move', Math.PI / 2, push, size);
-      ctx.translate(size * 1.08, 0);
-      stick(ctx, 'aim', Math.PI / 2, push, size);
-    } else stick(ctx, a.key === 'fire' ? 'aim' : a.key, way, a.how === 'spin' ? 1 : push, size);
+    stick(ctx, a.key === 'fire' ? 'aim' : a.key, way, a.how === 'spin' ? 1 : push, size);
   } else if (isMouse(a)) mouse(ctx, a.key === 'fire' ? push : 0, size, color);
   else if (input.device === 'touch') {
     const img = picture(a.key);

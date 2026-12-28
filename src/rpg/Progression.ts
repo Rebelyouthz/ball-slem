@@ -1,3 +1,4 @@
+import { bodyShare, LOWEST, SLOWEST } from './Body';
 import { graft, graftShare } from './BossParts';
 import { another } from './Emblems';
 import { ceiling, under } from './Ceiling';
@@ -306,6 +307,9 @@ export class RPGState {
     return true;
   }
 
+  /** A race, the dive of the day and the gym: the same body for everybody. */
+  allOut = false;
+
   getStats(): FullPlayerStats {
     const metaWpn = saveStore.getMetaLevel('meta_weapon');
     const metaAir = saveStore.getMetaLevel('meta_air');
@@ -362,6 +366,12 @@ export class RPGState {
     let accel = (2250 + metaAir * 210) * sw.airControlMult;
     let airControl = Math.min(1.85, 0.64 * sw.airControlMult * (1 + metaAir * 0.12));
     let jumpVel = HOP_SPEED * Math.pow(sw.jumpHeightMult * (1 + rJump) * (1 + metaJump * 0.07 + metaAir * 0.025), 0.56) * (1 + grownShare('spring'));
+    // How much of the body he has the use of. What answers the stick, `accel`, is never touched.
+    if (!this.allOut) {
+      const body = bodyShare();
+      moveSpeed *= SLOWEST + (1 - SLOWEST) * body;
+      jumpVel *= Math.sqrt(LOWEST + (1 - LOWEST) * body);
+    }
     let dashSpeed = (isNakedThruster ? 645 : 755) * Math.pow(sw.dashLengthMult * (1 + rDash + metaAir * 0.04), 0.58);
     let dashDuration = (isNakedThruster ? 0.13 : 0.155) * Math.pow(sw.dashLengthMult * (1 + rDash), 0.45);
     let dashCd = Math.max(0.55, (isNakedThruster ? 1.55 : 1.32) - metaAir * 0.055);

@@ -29,6 +29,18 @@ export const FALL_SPEED = 1050;
 export const DIVE_SPEED = 1230;
 export const SLAM_SPEED = 1500;
 
+/** The same for somebody who has just climbed out of a jar: floaty, slow, and with a bounce in him. */
+const SOFT = { pull: 0.84, speed: 600 };
+/** How Vex falls and runs right now. Everything that works out a landing beforehand asks here. */
+export const weight = { pull: FALL_PULL, speed: FALL_SPEED, boing: 0 };
+/** `skill` 0: knows nothing. 1: everything, and then he is as quick as he ever gets. */
+export function weigh(skill: number): void {
+  const k = Math.max(0, Math.min(1, skill));
+  weight.pull = SOFT.pull + (FALL_PULL - SOFT.pull) * k;
+  weight.speed = SOFT.speed + (FALL_SPEED - SOFT.speed) * k;
+  weight.boing = 1 - k;
+}
+
 /** How the picture moves while Vex is in the air: the scroll, and the camera that catches up below `line`. */
 export interface Ride {
   scroll: number;
@@ -47,7 +59,7 @@ export function topOf(speed: number, y: number, ride: Ride): number {
   for (let i = 0; i < 180; i++) {
     const pull = Math.max(0, y - ride.line) * CATCH_UP + ride.scroll;
     if (v >= pull) break;
-    const dv = GRAVITY * (Math.abs(v) < TOP_SPEED * 1.5 ? TOP_PULL : v > 0 ? FALL_PULL : 1) * dt;
+    const dv = GRAVITY * (Math.abs(v) < TOP_SPEED * 1.5 ? TOP_PULL : v > 0 ? weight.pull : 1) * dt;
     y += (v + dv / 2 - pull) * dt;
     v += dv;
   }
@@ -68,7 +80,7 @@ export function throwSpeed(speed: number, y: number, ceiling: number, ride: Ride
 }
 
 /** Seconds until something moving down at `vy` (up is negative) has come `gap` further down. */
-export function fallTime(gap: number, vy: number, top = FALL_SPEED): number {
+export function fallTime(gap: number, vy: number, top = weight.speed, heavy = weight.pull): number {
   let t = 0;
   if (vy < 0) {
     t = -vy / GRAVITY;
@@ -76,7 +88,7 @@ export function fallTime(gap: number, vy: number, top = FALL_SPEED): number {
     vy = 0;
   }
   if (gap <= 0) return t;
-  const pull = GRAVITY * FALL_PULL;
+  const pull = GRAVITY * heavy;
   const speeding = Math.max(0, top - vy) / pull;
   const way = vy * speeding + (pull * speeding * speeding) / 2;
   if (way >= gap) return t + (Math.sqrt(vy * vy + 2 * pull * gap) - vy) / pull;

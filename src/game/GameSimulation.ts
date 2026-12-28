@@ -1,3 +1,4 @@
+import { allOut } from '../rpg/Body';
 import { updateDemo } from './Demo';
 import { callStreet } from './side/Street';
 import { updateMoments } from './Moments';
@@ -228,6 +229,13 @@ export class GameSimulation {
     /** Seconds left before the same place can be thrown at again. */
     lineRest: 0,
     edge: 0,
+    lean: 0,
+    leanRun: 0,
+    slide: 0,
+    over: 0,
+    bounce: 0,
+    press: 0,
+    jerk: 0,
     tips: 0,
     /** Seconds left of flying after a throw, and how many moves are left in it. */
     flung: 0,
@@ -624,6 +632,7 @@ export class GameSimulation {
     if (this.displayedScore < this.score) {
       this.displayedScore += Math.ceil((this.score - this.displayedScore) * Math.min(1, dt * 14));
     }
+    rpg.allOut = allOut(this);
     const stats = (this.stats = rpg.getStats());
     const { sw } = stats;
     const resting = this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro';
