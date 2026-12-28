@@ -2178,7 +2178,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Jag står först. Jag var först. Fråga vem som helst.': 'I am first in line. I was first. Ask anybody.',
   'Elva droppar. Nu kan jag sova utan att tappa taget. Spring, min lilla.': 'Eleven drops. Now I can sleep without losing my grip. Run, my little one.',
   'Är vi framme?': 'Are we there yet?',
-  'Snart.': 'Soon.',
   'Det sa pappa också.': 'That is what Dad said too.',
   'Vid kanten sitter Kaelen och räknar lampor, som varje kväll.': 'By the edge sits Kaelen, counting lamps, as every evening.',
   '… åtta … nio … tio …': '… eight … nine … ten …',
