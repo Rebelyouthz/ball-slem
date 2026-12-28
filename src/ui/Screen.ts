@@ -20,6 +20,9 @@ export interface UiHost {
   startSprint(s: Sprint): void;
   startRun(daily: boolean): void;
   openFall(): void;
+  /** The two last chapters: what was signed, and the way home with Elva. */
+  playSigned(again?: boolean, then?: () => void): void;
+  playHomecoming(again?: boolean, then?: () => void): void;
   startFall(): void;
   resumeRun(): void;
   openTitle(): void;

@@ -74,6 +74,9 @@ import { NightScreen } from './screens/NightScreen';
 import { ACT } from '../story/Act';
 import { FallHud } from './FallHud';
 import { FallScreen } from './screens/FallScreen';
+import { TaleScreen } from './screens/TaleScreen';
+import { UpwardScreen } from './screens/UpwardScreen';
+import { type TaleId, TALES_OF } from '../story/Tales';
 import { CreditsScreen } from './screens/CreditsScreen';
 import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
@@ -145,6 +148,8 @@ export class UIController implements UiHost {
   private credits: CreditsScreen;
   private night: NightScreen;
   private freefall: FallScreen;
+  private tale: TaleScreen;
+  private upward: UpwardScreen;
   private readonly fallHud = new FallHud();
   private novaRoom: EchoScreen;
   private roof: CeilingScreen;
@@ -186,6 +191,8 @@ export class UIController implements UiHost {
     this.credits = new CreditsScreen(this, 'credits-screen');
     this.night = new NightScreen(this, 'night-screen');
     this.freefall = new FallScreen(this, 'fall-screen');
+    this.tale = new TaleScreen(this, 'tale-screen');
+    this.upward = new UpwardScreen(this, 'upward-screen');
     this.novaRoom = new EchoScreen(this, 'echo-screen');
     this.roof = new CeilingScreen(this);
     this.wreck = new DerailScreen(this);
@@ -784,6 +791,43 @@ export class UIController implements UiHost {
     this.syncRunMode();
   }
 
+  private tell(id: TaleId, then: () => void): void {
+    this.tale.prepare(TALES_OF(saveStore.data.runsPlayed)[id], then);
+    this.open(this.tale);
+    this.syncRunMode();
+  }
+
+  playSigned(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.tell('signed', () => {
+      hear('signed');
+      if (again) this.openCodex('memories');
+      else then?.();
+    });
+  }
+
+  /** Down there with Mother, all the way up through everything, the edge, and breakfast. */
+  playHomecoming(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.tell('cradle', () => {
+      this.upward.prepare({
+        again,
+        done: (used, lamps) => {
+          this.toasts.push({ title: tr`Alla är uppe`, body: used ? tr`${used} av dig själv hjälpte till. ${lamps} lampor.` : tr`Utan att väcka henne. ${lamps} lampor.`, art: 'body_patched', color: '#ffd76a', seconds: 6, rank: 4 });
+          this.tell('edge', () => this.tell('breakfast', () => {
+            hear('elva');
+            if (again) this.openCodex('memories');
+            else then?.();
+          }));
+        },
+      });
+      this.open(this.upward);
+      this.syncRunMode();
+    });
+  }
+
   /** Who did what, until somebody knocks. */
   rollCredits(again = false): void {
     sfx.init();
@@ -1160,6 +1204,9 @@ export class UIController implements UiHost {
   private holdTalk(talk: Talk): void {
     // Before the machine there is one night left.
     if (talk.id === 'code' && !heard('night')) return this.lastNight(false, () => this.holdTalk(talk));
+    // What nobody has wanted to say, and then the way home.
+    if (talk.id === 'song+' && !heard('signed')) return this.playSigned(false, () => this.holdTalk(talk));
+    if (talk.id === 'mother+' && !heard('elva')) return this.playHomecoming(false, () => this.holdTalk(talk));
     const d = saveStore.data;
     const done = () => {
       const gift = talkHeld(talk.id);

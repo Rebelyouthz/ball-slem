@@ -24,6 +24,7 @@ import './styles/bosswin.css';
 import './styles/ends.css';
 import './styles/credits.css';
 import './styles/fall.css';
+import './styles/tale.css';
 import './styles/bosscard.css';
 import './styles/film.css';
 import './styles/school.css';
