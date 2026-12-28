@@ -29,6 +29,7 @@ export interface UiHost {
   walkStreet(): void;
   bePipe(again?: boolean): void;
   stampPapers(again?: boolean): void;
+  teachNova(again?: boolean): void;
   startPrologue(again?: boolean): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;

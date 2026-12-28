@@ -456,7 +456,8 @@ export class RPGState {
       recoilBoost,
       stompDashTier,
       pistolMk,
-      airJumps: (strongJump ? 1 : 0) + (weakJump ? 1 : 0),
+      // Nova showed him one. What is learned is never forgotten, and comes on top of what is bought.
+      airJumps: (strongJump ? 1 : 0) + (weakJump ? 1 : 0) + (saveStore.data.heard?.includes('echoed') ? 1 : 0),
       airJump: strongJump ? 0.95 : 0.78,
       hasShockwave: this.hasSkill('e4') || saveStore.data.selectedClass === 'obsidian',
       hasSupernova: this.hasSkill('e5'),

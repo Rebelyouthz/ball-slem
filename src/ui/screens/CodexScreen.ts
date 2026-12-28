@@ -136,6 +136,9 @@ export class CodexScreen extends Screen {
       ${heard('piped') ? `<button type="button" class="btn recordings__film" data-act="pipes" data-nav="pipes">
         <img alt="" src="${artUrl('dt-pipes')}"><span><b>${tr`Bli röret`}</b><small>${tr`Tre rum, sex hål och en packning`}</small></span>${icon('play')}
       </button>` : ''}
+      ${heard('echoed') || saveStore.data.story.told.includes('nova+') ? `<button type="button" class="btn recordings__film" data-act="echo" data-nav="echo">
+        <img alt="" src="${artUrl('scene-lesson-small')}"><span><b>${tr`Nova härmar`}</b><small>${tr`Hon gör som du, en sekund senare`}</small></span>${icon('play')}
+      </button>` : ''}
       ${heard('filed') ? `<button type="button" class="btn recordings__film" data-act="papers" data-nav="papers">
         <img alt="" src="${artUrl('win-4')}"><span><b>${tr`Personalakten`}</b><small>${tr`Stämpla dina egna dödsfall`}</small></span>${icon('play')}
       </button>` : ''}
@@ -445,6 +448,7 @@ export class CodexScreen extends Screen {
     if (act === 'radio') return this.host.tuneRadio(true);
     if (act === 'street') return this.host.walkStreet();
     if (act === 'pipes') return this.host.bePipe(true);
+    if (act === 'echo') return this.host.teachNova(true);
     if (act === 'papers') return this.host.stampPapers(true);
     if (act === 'slide') return this.host.startPrologue(true);
     if (act === 'film') {

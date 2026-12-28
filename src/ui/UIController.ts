@@ -68,6 +68,7 @@ import { visitSchool } from '../game/school/Visit';
 import { closeTunnel, startSlide, startStreet } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
+import { EchoScreen } from './screens/EchoScreen';
 import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
 import { RadioScreen } from './screens/RadioScreen';
@@ -133,6 +134,7 @@ export class UIController implements UiHost {
   private radioSet: RadioScreen;
   private pipeRoom: PipesScreen;
   private office: PapersScreen;
+  private novaRoom: EchoScreen;
   private roof: CeilingScreen;
   private wreck: DerailScreen;
   private schoolHud: SchoolHud;
@@ -169,6 +171,7 @@ export class UIController implements UiHost {
     this.radioSet = new RadioScreen(this, 'radio-screen');
     this.pipeRoom = new PipesScreen(this, 'pipes-screen');
     this.office = new PapersScreen(this, 'papers-screen');
+    this.novaRoom = new EchoScreen(this, 'echo-screen');
     this.roof = new CeilingScreen(this);
     this.wreck = new DerailScreen(this);
     this.schoolHud = new SchoolHud(sim);
@@ -692,6 +695,24 @@ export class UIController implements UiHost {
     this.syncRunMode();
   }
 
+  /** Nova learns to walk by doing what he does. He learns something too. */
+  teachNova(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.novaRoom.prepare({
+      again,
+      done: () => {
+        const first = !heard('echoed') && this.novaRoom.learned;
+        if (first) hear('echoed');
+        if (again) this.openCodex('memories');
+        else then?.();
+        if (first) this.toasts.push({ title: tr`Dubbelhoppet`, body: tr`Hoppa en gång till i luften. För alltid.`, art: 'jm_double', color: '#b77bff', seconds: 6 });
+      },
+    });
+    this.open(this.novaRoom);
+    this.syncRunMode();
+  }
+
   /** The archive is only open to the dead, and that has to be proved. */
   stampPapers(again = false, then?: () => void): void {
     sfx.init();
@@ -1076,6 +1097,12 @@ export class UIController implements UiHost {
       const gift = talkHeld(talk.id);
       this.closeRunScreen();
       refreshHome(this.sim);
+      if (talk.id === 'nova+' && !heard('echoed')) {
+        this.teachNova(false, () => {
+          this.closeRunScreen();
+          refreshHome(this.sim);
+        });
+      }
       if (talk.from?.house) {
         const pack = PACKS[talk.from.house];
         sfx.playDopamineReward('standard');
