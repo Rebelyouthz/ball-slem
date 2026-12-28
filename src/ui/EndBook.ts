@@ -1,16 +1,19 @@
 import { tr } from '../i18n';
 import { endCount, endDef, type EndResult, ENDS, endsFound } from '../rpg/Ends';
+import { AFTER, type Fate } from '../game/dive/Demise';
 import { SHARDS_PER_END } from '../rpg/Economy';
 import { art } from './Art';
 import { num } from './html';
 import { icon } from './Icons';
 
 /** The painting of the last moment, big, with what there is to say about it. */
-export function endReport(end: EndResult, by: string): string {
-  const def = endDef(end.id);
+export function endReport(end: EndResult, by: string, fate: { id: Fate; line: number } | null = null): string {
   const fresh = end.count === 1;
+  // The page of the book the first time. Later on what he looks like now, which is not the same twice in a row.
+  const now = fresh || !fate ? null : AFTER[fate.id], own = endDef(end.id);
+  const def = now ? { title: now.title, line: now.lines[fate!.line] } : own;
   return `<article class="end-card${fresh ? ' is-new' : ''}">
-    <span class="end-card__art">${art(`die_${end.id}`)}</span>
+    <span class="end-card__art">${art(now ? now.art : `die_${end.id}`)}</span>
     <div class="end-card__say">
       ${by ? `<small>${tr`Dödsorsak: ${by}`}</small>` : ''}
       <h3>${def.title}</h3>

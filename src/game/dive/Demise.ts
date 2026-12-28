@@ -17,6 +17,49 @@ export const FATE_OF: Record<EndId, Fate> = {
   boss_drill: 'drain', boss_ice: 'ice', boss_soup: 'melt', boss_smith: 'stamp', boss_seraph: 'cut', boss_overseer: 'fry',
 };
 
+/** Other ways that go just as well with what got him, so that the saw does not make the same picture every time. */
+const ALSO: Partial<Record<EndId, readonly Fate[]>> = {
+  saw: ['headless', 'cut', 'snip', 'strip', 'glass', 'hole', 'hang'], headless: ['slices', 'cut', 'glass', 'snip', 'strip'],
+  floor: ['stamp', 'glass', 'pop', 'shrink'], pressure: ['stamp', 'flat'], gear: ['snip', 'slices'], spikes: ['hole', 'pop'], acid: ['shrink'], lava: ['fry'], laser: ['snip', 'fry'],
+  shot: ['pop', 'glass'], snip: ['cut', 'eaten'], bomb: ['fry', 'pop'], volt: ['pop'], short: ['shrink'], drip: ['hole'], rocks: ['flat'], press: ['strip'], form: ['snip', 'shrink'],
+};
+let last: Fate | undefined;
+const bags = new Map<EndId, Fate[]>();
+
+/** Its own the first time. After that all of them in turn, and never what happened the last time he died. */
+export function pickFate(end: EndId, times = 2): Fate {
+  const all = [FATE_OF[end], ...(ALSO[end] ?? [])];
+  let pick = FATE_OF[end];
+  if (times > 1 && all.length > 1) {
+    let bag = bags.get(end) ?? [];
+    if (!bag.some((f) => f !== last)) bag = [...bag, ...all.filter((f) => !bag.includes(f)).sort(() => Math.random() - 0.5)];
+    pick = bag.find((f) => f !== last) ?? pick;
+    bags.set(end, bag.filter((f) => f !== pick));
+  }
+  return (last = pick);
+}
+
+/** What he looks like afterwards, and what there is to say about it. */
+export const AFTER: Record<Fate, { art: string; title: string; lines: readonly string[] }> = {
+  slices: { art: 'body_slices', title: tr`Lagom tunna skivor`, lines: [tr`De håller fortfarande varandra i handen.`, tr`Räcker till hela familjen.`, tr`Den mittersta vill ha skilsmässa.`] },
+  flat: { art: 'body_flat', title: tr`Tumme upp`, lines: [tr`Ligger bra till.`, tr`Golvet säger att det var ömsesidigt.`, tr`Går lätt att skicka på posten.`] },
+  hole: { art: 'body_hole', title: tr`Genomskådad`, lines: [tr`Nu med utsikt.`, tr`Han letar efter det som satt där.`, tr`Bättre luftflöde än någonsin.`] },
+  ice: { art: 'body_ice', title: tr`Håll dig sval`, lines: [tr`Hälsar till nästa istid.`, tr`Tinas i rumstemperatur. Ät inte.`, tr`Han blev lite kall i mötet.`] },
+  melt: { art: 'body_melt', title: tr`Flytande tillgångar`, lines: [tr`Han tar det med ro. Och med en trasa.`, tr`Resten rann ner på nästa våning.`, tr`Rinner av skam. Mest av värme.`] },
+  fry: { art: 'body_fry', title: tr`Väl genomstekt`, lines: [tr`Krispig utanpå, förvånad inuti.`, tr`Blinkar du? Det är kortslutningen.`, tr`Luktar som en glömd brödrost.`] },
+  headless: { art: 'body_headless', title: tr`Huvudet under armen`, lines: [tr`Praktiskt i låga gångar.`, tr`Kroppen sprang vidare. Den hade tid att passa.`, tr`Han har tappat det. Och plockat upp det.`] },
+  stamp: { art: 'body_stamp', title: tr`Fyrkantigt tänkt`, lines: [tr`Går äntligen att stapla.`, tr`Passar i en standardlåda.`, tr`Han har fått hörn. Han är stolt över dem.`] },
+  hang: { art: 'body_hang', title: tr`Välspikad`, lines: [tr`Nio hål och lika många ursäkter.`, tr`Ser ut som ett nålkudde-kap.`, tr`Rör honom inte. Eller jo, försiktigt.`] },
+  eaten: { art: 'body_eaten', title: tr`Provsmakad`, lines: [tr`Betyg: för mycket gelé.`, tr`Någon tog en tugga och ångrade sig.`, tr`Resten kan värmas i mikro.`] },
+  shrink: { art: 'body_shrink', title: tr`Reseförpackning`, lines: [tr`Oj, sa han. Ganska ljust.`, tr`Krymper i tvätten. Och överallt annars.`, tr`Nu ryms han i en ficka.`] },
+  pop: { art: 'body_patched', title: tr`Hopsydd igen`, lines: [tr`Skarv hittade nästan alla bitar.`, tr`Två stygn blev över. Ingen vågar fråga.`, tr`Som ny. Om man blundar.`] },
+  cut: { art: 'die_laser', title: tr`Ett rent snitt`, lines: [tr`Han märkte det först när han skrattade.`, tr`Överdelen har bett om förflyttning.`, tr`Skär sig med omgivningen.`] },
+  snip: { art: 'die_snip', title: tr`Två meningar om saken`, lines: [tr`Halvorna talar inte med varandra.`, tr`Vänster säger att det var högers fel.`, tr`Dubbelt så mycket Vex. Hälften så bra.`] },
+  strip: { art: 'die_gear', title: tr`Mangel ingår`, lines: [tr`Fyra meter lång och helt slät.`, tr`Går att rulla ihop och ställa i ett hörn.`, tr`Vinkade hela vägen igenom.`] },
+  glass: { art: 'die_bomb', title: tr`För nära kameran`, lines: [tr`Kan någon torka av skärmen?`, tr`Han ville bara titta till dig.`, tr`Fläcken går bort. Skammen sitter kvar.`] },
+  drain: { art: 'die_void', title: tr`Uppsugen`, lines: [tr`Han var väldigt uppslukad av jobbet.`, tr`Kom ut någon annanstans, baklänges.`, tr`Tomrummet säger tack för maten.`] },
+};
+
 type Beat = readonly [at: number, sound: SoundName, level?: number, rate?: number];
 interface Act {
   /** Seconds it takes before he comes apart. */

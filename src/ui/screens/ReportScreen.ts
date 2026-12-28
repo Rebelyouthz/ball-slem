@@ -135,7 +135,7 @@ export class ReportScreen extends Screen {
         </header>
         ${demo ? this.waitsBelow() : ''}
         ${kind === 'victory' ? `<figure class="report__win"><img alt="" src="${artUrl('win-5')}"><figcaption>${tr`God natt, chefen.`}</figcaption></figure>` : ''}
-        ${kind === 'gameover' && !demo ? (sim.finalEnd ? endReport(sim.finalEnd, sim.lastHurt) : sim.finalLook ? lookReport(sim.finalLook, sim.lastHurt) : '') : ''}
+        ${kind === 'gameover' && !demo ? (sim.finalEnd ? endReport(sim.finalEnd, sim.lastHurt, sim.fate) : sim.finalLook ? lookReport(sim.finalLook, sim.lastHurt) : '') : ''}
         <dl class="report__stats num">
           ${this.stat(art('cur_gold'), tr`Guld`, rpg.runGoldEarned, '+')}
           ${this.stat(art('cur_shards'), tr`Kärnskärvor`, sim.runShardsEarned, '+')}

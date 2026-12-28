@@ -11,7 +11,7 @@ import type { GameSimulation } from '../GameSimulation';
 import type { EndId } from '../../rpg/Ends';
 import { type Aftermath, beginAftermath, stepAftermath } from './Aftermath';
 import { shatterVex } from './Chunks';
-import { ACTS, FATE_OF, type Fate, leave, playAct } from './Demise';
+import { ACTS, type Fate, pickFate, leave, playAct } from './Demise';
 import { splashAll, spill, updateSlime } from './Slime';
 
 /** The end of a dive: Vex bursts, the slime runs down, and two eyes are left looking around. */
@@ -52,9 +52,10 @@ const CLOSE = 1.75;
 export const EYE_R = 9;
 
 export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop', end?: EndId): void {
-  const p = sim.player, fate = end && FATE_OF[end], act = fate && ACTS[fate];
+  const p = sim.player, fate = end && pickFate(end, sim.finalEnd?.count ?? 2), act = fate && ACTS[fate];
+  if (fate) sim.fate = { id: fate, line: Math.floor(Math.random() * 3) };
   p.grappleActive = false;
-  sim.burst = { t: act ? -act.hold : 0, eyes: [], cause: act ? act.as : cause, end, fate, hot: end === 'lava', way: Math.sign(p.vx) || p.facing || 1, x: p.x, y: p.y };
+  sim.burst = { t: act ? -act.hold : 0, eyes: [], cause: act ? act.as : fate === 'flat' ? 'pancake' : fate === 'slices' ? 'saw' : fate === 'pop' ? 'pop' : cause, end, fate, hot: end === 'lava', way: Math.sign(p.vx) || p.facing || 1, x: p.x, y: p.y };
   if (!act) return comeApart(sim, sim.burst);
   // Everybody sees what went wrong, and he understands it a little before his body does.
   cam.addTrauma(0.35);

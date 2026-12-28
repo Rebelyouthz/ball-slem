@@ -392,6 +392,8 @@ export class GameSimulation {
   eyeResult?: ReturnType<typeof recordPhoto> & { until: number };
   /** Vex has just burst for the last time in this dive. */
   burst: Burst | null = null;
+  /** How he came apart the last time, for the picture afterwards. */
+  fate: { id: import('./dive/Demise').Fate; line: number } | null = null;
   /** The tunnel Vex is in, while the shaft waits. */
   side: Tunnel | null = null;
   /** Metres where the door the story waits for turns up next. */
