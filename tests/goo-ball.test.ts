@@ -38,12 +38,13 @@ describe('the slime ball', () => {
     for (let i = 0; i < 200 && sim.goo; i++) sim.fixedUpdate(DT);
     expect(sim.goo).toBeNull();
     expect(e.blind).toBeGreaterThan(GOO.blind - 0.5);
-    // Time can run slowly meanwhile, so it is given three times as long.
-    for (let i = 0; i < (GOO.blind * 3) / DT && e.blind! > 0; i++) {
+    // Or walks straight over the edge, which happens to people who cannot see.
+    for (let i = 0; i < (GOO.blind * 3) / DT && e.blind! > 0 && sim.enemies.includes(e); i++) {
       sim.player.invulnTimer = 1;
       sim.fixedUpdate(DT);
     }
-    expect(e.blind).toBeLessThanOrEqual(0);
+    expect(e.blind! <= 0 || !sim.enemies.includes(e)).toBe(true);
+    expect(e.blind).toBeLessThan(GOO.blind - 1);
   });
 
   it('comes with the stick down, and an ordinary shot without it', () => {
