@@ -198,7 +198,10 @@ ${lamps ? LAMP_EACH : ''}
       atten *= mix(${lamps ? '0.34' : '0.22'}, 1.0, playerBodyProtect);
     }
 
-    vec3 lightVec = normalize(vec3(delta, lp.z));
+    // Nothing that is not a number gets any further than this.
+    if (isnan(atten) || !(atten > 0.0)) continue;
+    atten = min(atten, 4.0);
+    vec3 lightVec = normalize(vec3(delta, max(lp.z, 0.001)));
     float ndotl = max(dot(normal, lightVec), 0.0);
 
     diffuseAccum += lc.rgb * (ndotl * intensity * atten);
@@ -242,7 +245,9 @@ ${lamps ? '  // Dust in the air catches what the lamps let past.\n  litScene += 
   }
 
   // One lamp that went wrong must never take the picture with it.
-  if (!(dot(col, col) < 1.0e8)) col = texture(uTexture, uv).rgb;
+  // Asked for by name: a comparison alone is something a compiler on Windows is allowed to take away.
+  float sound = dot(col, col);
+  if (isnan(sound) || isinf(sound) || !(sound < 1.0e8)) col = texture(uTexture, uv).rgb;
 
   // 9. Cinema Depth Vignette & ACES Contrast Polish
   float vig = smoothstep(0.92, 0.36, distCenter);
@@ -479,6 +484,11 @@ export class WebGLPostFX {
     set('uGelMid', gel.mid);
     set('uGelDeep', gel.deep);
     set('uGelLine', gel.outline);
+  }
+
+  /** The card itself, for whoever has to look at what it made. */
+  get gl(): WebGL2RenderingContext | undefined {
+    return this.renderer?.gl as WebGL2RenderingContext | undefined;
   }
 
   present(

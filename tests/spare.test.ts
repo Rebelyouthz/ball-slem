@@ -9,6 +9,6 @@ describe('a graphics card that lets go of the picture', () => {
     expect(spare).toContain('webglcontextlost');
     expect(spare).toContain('e.preventDefault()');
     expect(spare).toContain('webglcontextrestored');
-    expect(code).toContain('if (this.spare.lost) this.spare.show(this.canvas);');
+    expect(code).toContain('this.spare.show(this.canvas);');
   });
 });

@@ -9,6 +9,7 @@ import { rpg } from '../../rpg/Progression';
 import { ControllerProfileOverride, input } from '../../input/InputManager';
 import { chooseHomeIcon, homeIcon, type HomeIcon } from '../../platform/HomeIcon';
 import { nameOf, type Quality, quality } from '../../platform/Quality';
+import { savedLevel } from '../../rendering/Watchman';
 import { applySettings, fullscreen } from '../../platform/Settings';
 import { bus } from '../../core/EventBus';
 import { DEFAULT_LIGHT } from '../../rendering/light/Looks';
@@ -185,7 +186,7 @@ export class SettingsScreen extends Screen {
             ${heading(art('set_screen'), tr`Bild`, '', 2)}
             ${fullscreen.available ? toggle('fullscreen', tr`Helskärm`, fullscreen.on) : ''}
             ${toggle('flash', tr`Blixtar`, s.flashEnabled, tr`Stäng av om du är känslig för blinkande ljus`)}
-            ${choice('quality', tr`Grafik`, QUALITIES, s.quality ?? 'auto', (s.quality ?? 'auto') === 'auto' ? tr`Spelet känner av din maskin. Just nu: ${QUALITY_NAMES[nameOf(quality.index)]}.` : tr`Högre är skarpare med fler skuggor. Välj lägre om det hackar.`)}
+            ${choice('quality', tr`Grafik`, QUALITIES, s.quality ?? 'auto', (s.quality ?? 'auto') === 'auto' ? tr`Spelet känner av din maskin. Just nu: ${QUALITY_NAMES[nameOf(quality.index)]}.` + (savedLevel() ? ` ${tr`Säkrare ljus ${savedLevel()} är på.`}` : '') : tr`Högre är skarpare med fler skuggor. Välj lägre om det hackar.`)}
             ${choice('light', tr`Ljus`, LIGHTS, s.light ?? DEFAULT_LIGHT, tr`Nya ljuset har lampor som gungar och skuggor som rör sig. Går att byta mitt i ett dyk.`)}
             ${choice('shake', tr`Skärmskakning`, SHAKE, s.shakeScale)}
             ${toggle('fps', tr`Visa bilder per sekund`, !!s.showFps)}

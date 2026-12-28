@@ -3,6 +3,8 @@ import { drawAftermath, fetchAftermath } from './world/AftermathArt';
 import { drawAct } from './world/DemiseArt';
 import { drawSail } from './vex/SailArt';
 import { drawMedal } from './world/Medals';
+import { flares } from '../core/Flares';
+import { SAFER, Watchman } from './Watchman';
 import { Spare } from './Spare';
 import { quality } from '../platform/Quality';
 import { drawMuzzle } from './light/MuzzleFlame';
@@ -85,7 +87,9 @@ const HOME_AIR = 0.26;
  */
 export class WorldRenderer {
   private canvas = document.createElement('canvas');
-  private ctx = this.canvas.getContext('2d')!;
+  private watch = new Watchman();
+  /** On a machine where not even this can be trusted to the graphics card, it is painted without it. */
+  private ctx = this.canvas.getContext('2d', { willReadFrequently: this.watch.level >= SAFER.slow })!;
   private rig = new LightRig();
   private postFx = new WebGLPostFX();
   private goo = new GooField();
@@ -94,7 +98,7 @@ export class WorldRenderer {
   private spare: Spare;
   /** The graphics card works, and has not let go of the picture. */
   private get lit(): boolean {
-    return this.postFx.enabled && !this.spare.lost;
+    return this.postFx.enabled && !this.spare.lost && this.watch.level < SAFER.plain;
   }
   private backdrop = new Backdrop();
   private platforms = new PlatformArt();
@@ -147,6 +151,15 @@ export class WorldRenderer {
     }
     this.setResolution(pick);
   };
+
+  /** From here on the processor paints the picture, not the graphics card. */
+  private byHand(): void {
+    const { width, height } = this.canvas;
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = width;
+    this.canvas.height = height;
+    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
+  }
 
   /** The stage has a new shape: every canvas and everything baked to its width follows. */
   reshape(): void {
@@ -203,7 +216,7 @@ export class WorldRenderer {
       followArt(sim);
     }
     // A card that has given up once gets the simpler light from then on.
-    const look = this.lit && !this.spareLight ? lookNow() : null;
+    const look = this.lit && !this.spareLight && this.watch.level < SAFER.simple ? lookNow() : null;
     this.postFx.look = look && placed(look, sim);
     if (look) this.postFx.dusk(ZONES[sim.zoneIdx].accent, sim.home || sim.school || sim.side || sim.cart ? 0 : 0.5);
     this.rig.step(sim);
@@ -404,7 +417,10 @@ export class WorldRenderer {
 
     this.rig.update(sim, wx, wy, lag, look);
     this.postFx.inked = this.goo.inked;
-    if (this.spare.lost) this.spare.show(this.canvas);
+    if (this.spare.lost || this.watch.level >= SAFER.plain) {
+      this.spare.show(this.canvas);
+      if (this.watch.lookPlain(this.canvas, flares.muzzle.level > 0.05 && playing && !sim.passage && !sim.burst)) this.byHand();
+    }
     else if (this.postFx.enabled) {
       this.postFx.air = sim.home || sim.school ? HOME_AIR : 1;
       this.postFx.present(
@@ -423,6 +439,7 @@ export class WorldRenderer {
         cam.waveUvY,
         cam.waveProg
       );
+      this.watch.look(this.postFx.gl, rx + cam.offX + cam.shakeX, ry + cam.offY + cam.shakeY, this.resolution, flares.muzzle.level > 0.05, playing && !sim.passage && !sim.burst && cam.flashAlpha < 0.05);
     } else if (!this.postFx.initializing) {
       this.fallback ??= this.display.getContext('2d');
       this.fallback?.drawImage(this.canvas, 0, 0, this.display.width, this.display.height);

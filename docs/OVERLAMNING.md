@@ -5,7 +5,7 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 ## Where things stand
 
 - Branch with everything: `claude/tricks-179839008111523` (draft pull request 13). `main` is older. Merge only when the owner asks.
-- Version 2.0.25 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
+- Version 2.0.26 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
 - Acts one and two are playable from beginning to end. So is act three, with the last night before the machine. Acts four and five run on the older story: their chapters exist (`roots`, `song`, `mother` in `src/rpg/catalog/Story.ts`), but not the new scenes.
 - 1 029 tests are green. Nobody has played the last exam, the ceiling grip, the bars or the splitting by hand yet: the difficulty is a guess.
 
@@ -36,7 +36,8 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 6. A landed trick is stamped in bronze, silver or gold (`src/rendering/world/Medals.ts`), and the school fetches whoever is deep down without having practised a move (`src/game/school/Truant.ts`).
 7. Act four has begun. Done: the skin sail (`src/game/dive/Sail.ts`), and the paintings of the Root vault (from 3 350 m) and the Singing well (3 900 to 4 150 m) in `Backdrop.ts`. All eight originals are in `material/bilder/akt4/`. **Not used yet:** SIGN1 (K22, the signatures), MOR1 (K23, Mother with Elva) and ELVA1 (twelve poses). Their scenes have new lines, which cannot be recorded before 26 January.
 8. Ten pictures for act five, eight new enemies and two new weapons are ordered from ChatGPT: `tools/bildjobb/chatgpt/akt5.py`.
-9. The rest of act four, act five and the epilogue: K20 to K24 in `docs/masterplan/01-handlingen.md`.
+9. **The black picture on the owner's ROG Ally** (AMD, Windows): the world went black only while shooting, and came back by itself, so it is not a lost context. It has never happened here. `src/rendering/Watchman.ts` looks at eight points while Vex shoots and goes over to a safer way of drawing if they are black, and remembers it. `?ljus=0` to `3` in the address chooses one by hand. The true cause is not proven.
+10. The rest of act four, act five and the epilogue: K20 to K24 in `docs/masterplan/01-handlingen.md`.
 
 ## Everything the build order still has open
 

@@ -2081,6 +2081,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Dö 25 gånger i Fritt fall': 'Die 25 times in Free fall',
   'Rakt igenom': 'Straight through',
   'Fall 2 000 m': 'Fall 2,000 m',
+  'Säkrare ljus {0} är på.': 'Safer light {0} is on.',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',
