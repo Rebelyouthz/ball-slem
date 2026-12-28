@@ -145,6 +145,11 @@ export function payTricks(sim: GameSimulation): void {
   feel(sim, top >= 2 || count > 2 ? 'proud' : 'cheeky', 0.7);
   fx.spawnText(p.x, p.y - 46, mult > 1 ? tr`Satt! ${points} ×${mult}` : tr`Satt! +${points}`, mult > 4 ? '#ffd76a' : color, 15 + Math.min(11, count + top + mult));
   if (mult > 1) sfx.sound('streak', p.x, Math.min(1, 0.4 + mult * 0.08), 0.9 + mult * 0.06);
+  if (!sim.school && (top >= 1 || count >= 2)) {
+    const grade = top >= 3 || mult >= 5 || count >= 5 ? 2 : top >= 2 || count >= 3 ? 1 : 0;
+    sim.medal = { grade, at: sim.time };
+    sfx.sound('stamp', p.x, 0.42 + grade * 0.14, 1.25 - grade * 0.14);
+  }
   if (top < 2 && count < 3 && mult < 4) return;
   fx.spawnShockwave(p.x, p.y + p.r * 0.6, color, 84 + top * 14, 0.3);
   fx.spawnParticles(p.x, p.y + p.r * 0.6, 8 + top * 5, color, 240, 3.2, 260, false, -Math.PI / 2, 2, true);

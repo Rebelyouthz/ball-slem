@@ -2009,6 +2009,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Fyll mätaren, så får du en till.': 'Fill the meter and you get another one.',
   'Ingen har fallit än. Någon måste vara först.': 'Nobody has fallen yet. Somebody has to be first.',
   'Släpp taget': 'Let go',
+  'Skolan har letat efter dig': 'The school has been looking for you',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',

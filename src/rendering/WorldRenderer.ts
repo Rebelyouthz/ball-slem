@@ -1,3 +1,4 @@
+import { drawMedal } from './world/Medals';
 import { Spare } from './Spare';
 import { quality } from '../platform/Quality';
 import { drawMuzzle } from './light/MuzzleFlame';
@@ -376,6 +377,7 @@ export class WorldRenderer {
     if (sim.checkpointPhase !== 'lab_intro' && !side && !home && !school && !cart) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
+    drawMedal(ctx, sim, rx, ry);
     fx.renderTexts(ctx);
     this.hints.coachMarks(ctx, sim);
     ctx.restore();

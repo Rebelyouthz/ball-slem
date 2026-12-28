@@ -573,7 +573,11 @@ export class UIController implements UiHost {
     this.whiten(() => {
       const { sim } = this;
       if (sim.school || sim.mode !== 'playing') {
-        if (sim.limb) sim.limb.t = -0.5;
+        // The school came by itself, and something got in the way: it comes back when it is quiet again.
+        if (sim.limb && !sim.limb.plat && !sim.home && !sim.side) {
+          sim.limb = null;
+          sim.fetched = false;
+        } else if (sim.limb) sim.limb.t = -0.5;
         return;
       }
       coach.completeCurrent(false);

@@ -65,6 +65,7 @@ import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
 import type { Belly, Spat } from './dive/Swallow';
+import { fetchTruant } from './school/Truant';
 import { FreeFall } from './FreeFall';
 import type { GooBall } from './dive/GooBall';
 import type { Half } from './dive/Split';
@@ -138,6 +139,10 @@ export class GameSimulation {
   /** Somebody he has swallowed, and somebody on the way out again. */
   belly: Belly | null = null;
   goo: GooBall | null = null;
+  /** What the last trick was worth in metal: bronze, silver, gold. */
+  medal: { grade: 0 | 1 | 2; at: number } | null = null;
+  /** The school has been here in this dive. */
+  fetched = false;
   spat: Spat | null = null;
   splits = 0;
   limb: Limb | null = null;
@@ -515,6 +520,8 @@ export class GameSimulation {
     this.half = null;
     this.belly = this.spat = null;
     this.goo = null;
+    this.medal = null;
+    this.fetched = false;
     this.splits = 0;
     p.grappleActive = false;
     p.anchorTo = null;
@@ -700,6 +707,7 @@ export class GameSimulation {
     passRecord(this);
     evaluateActiveContracts(this);
     showTips(this);
+    fetchTruant(this);
 
     scrollWorld(this, dt, worldScale);
     updateWorldObjects(this, dt, wDt);
