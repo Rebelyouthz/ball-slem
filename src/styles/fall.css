@@ -86,6 +86,63 @@
   grid-template-columns: auto 1fr;
   gap: 0.7rem;
 }
+.fall__medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+  gap: 0.5rem 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fall__medals li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  color: #9fb2b8;
+  font: 600 0.8rem/1.15 var(--font-body);
+  text-align: center;
+}
+.fall__medals .art {
+  width: 3.4rem;
+  height: 3.4rem;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.5);
+}
+.fall__medals .is-won {
+  color: #ffe6a8;
+}
+.fall__medals .is-won .art {
+  filter: none;
+}
+.fall__medals .is-fresh .art,
+.fall__won .art {
+  animation: medal-in 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+  filter: drop-shadow(0 0 0.7rem rgb(255 215 106 / 0.8));
+}
+.fall__won {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0;
+  color: #c9d8dc;
+  font: 600 1.05rem/1.2 var(--font-body);
+}
+.fall__won .art {
+  width: 4.6rem;
+  height: 4.6rem;
+}
+.fall__won b {
+  display: block;
+  color: #ffd76a;
+  font: 900 1.6rem/1 var(--font-display);
+}
+@keyframes medal-in {
+  from { opacity: 0; scale: 2.6; rotate: -40deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fall__medals .art, .fall__won .art { animation: none !important; }
+}
 #fall-hud {
   position: absolute;
   top: 45%;

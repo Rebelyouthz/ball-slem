@@ -303,6 +303,11 @@ export class GameSimulation {
     rebound: 0,
     /** Floating down like a feather. */
     gliding: false,
+    /** How far the skin is out, 0 to 1, how long it has waited, how it leans, and whether there is speed to turn into height. */
+    sail: 0,
+    sailWait: 0,
+    sailTilt: 0,
+    sailing: false,
     /** Airbags left. */
     bags: 0,
     /** The enemy the line is pulling Vex to, and for how much longer it tries. */

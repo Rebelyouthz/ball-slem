@@ -9,6 +9,7 @@ import { cam } from '../../rendering/Camera2D';
 import { softSlime } from '../../physics/SoftBodySlime';
 import type { GameSimulation } from '../GameSimulation';
 import type { EndId } from '../../rpg/Ends';
+import { type Aftermath, beginAftermath, stepAftermath } from './Aftermath';
 import { shatterVex } from './Chunks';
 import { ACTS, FATE_OF, type Fate, leave, playAct } from './Demise';
 import { splashAll, spill, updateSlime } from './Slime';
@@ -25,6 +26,7 @@ export interface Burst {
   fate?: Fate;
   hot?: boolean;
   way: number;
+  after?: Aftermath;
   x: number;
   y: number;
 }
@@ -36,6 +38,8 @@ export interface Eye {
   roll: number;
   still: boolean;
   squash?: number;
+  /** Somebody else decides where it is. */
+  held?: boolean;
   rest?: Platform;
 }
 
@@ -81,6 +85,7 @@ function comeApart(sim: GameSimulation, b: Burst): void {
     }
   }
   b.eyes = eyes;
+  if (b.end) b.after = beginAftermath(b, sim.platforms);
   if (act) {
     const soft = Math.max(0.3, Math.min(1, act.force * 1.6));
     for (const e of eyes) {
@@ -133,11 +138,12 @@ export function updateBurst(sim: GameSimulation, dt: number): void {
   // Slow at first, so there is time to see it happen.
   const step = dt * (b.t < 0.32 ? 0.4 : 1);
   stepEyes(b,sim.platforms,step);
+  if (b.after && b.t < LAST_LOOK) stepAftermath(b, b.after);
   if (before < 0.62 && b.t >= 0.62) sfx.playSquish(1.9, 0.07, b.eyes[0].x);
   fx.update(step, sim.platforms, spill);
   updateSlime(sim, step);
   softSlime.updateMembrane(step, sim.slimeStateAt(sim.player.x, sim.player.y));
-  if (b.fate && ACTS[b.fate] && b.fate !== 'glass' && b.t < LAST_LOOK - 0.3) cam.lookAt(b.x, b.y, CLOSE);
+  if (b.after && b.t < LAST_LOOK - 0.15) cam.lookAt(b.x, b.y, CLOSE);
   cam.update(dt, sim.player.x, 0, true, 0);
   if (before < LAST_LOOK && b.t >= LAST_LOOK) bus.emit('screen:changed', { top: 'gameover' });
 }
@@ -164,7 +170,7 @@ export function stepEyes(b:Burst, platforms:readonly Platform[], dt:number) {
     }
   }
   // Exchange the closing velocity on a bump. Resting eyes can nudge apart on a ledge.
-  if (length>=EYE_R*2 || length<.001) return;
+  if (length>=EYE_R*2 || length<.001 || a.held || z.held) return;
   const nx=dx/length,ny=dy/length;
   const close=(a.vx-z.vx)*nx+(a.vy-z.vy)*ny;
   if (close>0) {
@@ -190,6 +196,7 @@ function thickness(pl:Platform,rx:number) {
 
 function roll(e:Eye, platforms:readonly Platform[], dt:number) {
   e.squash=Math.max(0,(e.squash??0)-dt*6);
+  if (e.held) return;
   if (e.still && e.rest) {
     const pl=e.rest;
     const rx=sheetOffset(pl,e.x);

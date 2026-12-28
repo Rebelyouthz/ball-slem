@@ -50,6 +50,7 @@ const HUNT: readonly { id: PieceId; from: number; step: number; best: number; af
   { id: 'mouth', from: 70, step: 5, best: 1800, after: 'echoed' },
   { id: 'palms', from: 70, step: 5, best: 2100, after: 'stopped' },
   { id: 'bones', from: 90, step: 5, best: 2100, after: 'stopped', say: ['k15-01'] },
+  { id: 'sail', from: 120, step: 6, best: 3000, after: 'released' },
 ];
 
 export function limbAt(sim: GameSimulation, l: Limb): [number, number] {
@@ -108,12 +109,12 @@ function touch(sim: GameSimulation, l: Limb, x: number, y: number): void {
   feel(sim, 'wow', 2);
   fx.spawnShockwave(x, y, color, 190);
   fx.spawnParticles(x, y, 34, color, 300, 4.4, 160, false, null, Math.PI * 2, true);
-  if (l.id === 'rope2' || l.id === 'palms' || l.id === 'bones' || l.id === 'mouth') return grow(sim, l.id, x, y);
+  if (l.id === 'rope2' || l.id === 'palms' || l.id === 'bones' || l.id === 'mouth' || l.id === 'sail') return grow(sim, l.id, x, y);
   bus.emit('limb:found', { id: l.id as MoveId });
 }
 
 /** What One has to say about each of them. */
-const SAID: Partial<Record<PieceId, readonly ActLine[]>> = { palms: ['k14-05'], bones: ['k15-02'], mouth: ['k12-21', 'k12-22'] };
+const SAID: Partial<Record<PieceId, readonly ActLine[]>> = { rope2: ['k9-07'], palms: ['k14-05'], bones: ['k15-02'], mouth: ['k12-21', 'k12-22'] };
 
 /** Stronger, not new: it grows on at once, and there is nothing to practise. */
 function grow(sim: GameSimulation, id: PieceId, x: number, y: number): void {
@@ -128,7 +129,8 @@ function grow(sim: GameSimulation, id: PieceId, x: number, y: number): void {
   sfx.sound('stretch', x, 1);
   fx.spawnShockwave(x, y, '#ffffff', 120, 0.24);
   fx.spawnText(x, y - 70, name, color, 28);
-  sim.script.say(...(SAID[id] ?? (['k9-07'] as const)));
+  const said = SAID[id];
+  if (said) sim.script.say(...said);
   bus.emit('piece:grown', { name, what, color, art: moveById(id).art });
 }
 

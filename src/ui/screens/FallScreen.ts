@@ -1,5 +1,5 @@
 import { artUrl } from '../../assets/artFiles';
-import { FALL, falls, type FallRecord } from '../../game/FreeFall';
+import { FALL, FALL_MEDALS, fallMedals, falls, MEDAL_PAY, type FallMedal, type FallRecord } from '../../game/FreeFall';
 import { tr } from '../../i18n';
 import { art } from '../Art';
 import { num } from '../html';
@@ -13,8 +13,10 @@ export class FallScreen extends Screen {
   readonly opaque = true;
   private just: FallRecord | null = null;
   private place = 0;
+  private won: readonly FallMedal[] = [];
 
-  prepare(just: FallRecord | null, place = 0): void {
+  prepare(just: FallRecord | null, place = 0, won: readonly FallMedal[] = []): void {
+    this.won = won;
     this.just = just;
     this.place = place;
   }
@@ -38,6 +40,8 @@ export class FallScreen extends Screen {
           <li>${art('btn_parry')}<span><b>${tr`En hårsmån`}</b>${tr`Låt skotten gå precis förbi, så böjer sig tiden.`}</span></li>
           <li>${art('wpn_pistol')}<span><b>${tr`Dubbla pistoler`}</b>${tr`Fyll mätaren, så får du en till.`}</span></li>
         </ul>`}
+        ${this.won.map((m) => `<p class="fall__won">${art(m.id)}<span><b>${m.name}</b>${tr`+${MEDAL_PAY} skärvor`}</span></p>`).join('')}
+        <ul class="fall__medals">${FALL_MEDALS.map((m) => `<li class="${fallMedals().includes(m.id) ? 'is-won' : ''}${this.won.includes(m) ? ' is-fresh' : ''}" title="${m.name}: ${m.how}">${art(m.id)}<span>${m.how}</span></li>`).join('')}</ul>
         ${list.length ? `<ol class="fall__list">${list.map(row).join('')}</ol>` : `<p class="fall__none">${tr`Ingen har fallit än. Någon måste vara först.`}</p>`}
         <footer>
           <button type="button" class="btn" data-act="home" data-nav="fall-home">${tr`Tillbaka`}</button>

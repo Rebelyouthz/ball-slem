@@ -1228,7 +1228,7 @@ export class UIController implements UiHost {
   private openReport(kind: ReportKind): void {
     const { fall } = this.sim;
     if (fall && kind === 'gameover') {
-      this.freefall.prepare(fall.finish(this.sim), fall.place);
+      this.freefall.prepare(fall.finish(this.sim), fall.place, fall.won);
       return this.open(this.freefall);
     }
     if(this.sim.race)input.clearPresses();

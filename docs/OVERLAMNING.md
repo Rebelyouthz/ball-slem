@@ -5,7 +5,7 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 ## Where things stand
 
 - Branch with everything: `claude/tricks-179839008111523` (draft pull request 13). `main` is older. Merge only when the owner asks.
-- Version 2.0.24 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
+- Version 2.0.25 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
 - Acts one and two are playable from beginning to end. So is act three, with the last night before the machine. Acts four and five run on the older story: their chapters exist (`roots`, `song`, `mother` in `src/rpg/catalog/Story.ts`), but not the new scenes.
 - 1 029 tests are green. Nobody has played the last exam, the ceiling grip, the bars or the splitting by hand yet: the difficulty is a guess.
 
@@ -31,10 +31,12 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 1. Act three is finished, the fusion of weapons too (`src/rpg/Fusion.ts` has the rules and names, `src/game/dive/Fused.ts` what each hit does, `src/ui/screens/lab/FusionView.ts` the shelf in the smithy). It opens when the Volcano Smith is beaten. A new weapon needs one line in `WEAPONS` and one in `HEARTS`.
 2. From the pictures of act three two are not used to the full: `material/bilder/akt3/NOVA1.webp` has twelve poses of Nova for when she follows along, and `SERAF1.webp` has a torn page and a feather.
 3. The voices: about 100 credits more than planned have been used. **Record nothing more** before the account is filled up on 26 January.
-4. Every page of the Book of the Dead has its own way to come apart: `src/game/dive/Demise.ts` (which end gets which act, how long, sounds) and `src/rendering/world/DemiseArt.ts` (how it looks). Still open from the plan: four variants of each, the 24 small things that happen afterwards, and the choice All, A little or Confetti.
+4. Every page of the Book of the Dead has its own way to come apart: `src/game/dive/Demise.ts` (which end gets which act, how long, sounds) and `src/rendering/world/DemiseArt.ts` (how it looks). Sixteen small things can happen afterwards: `src/game/dive/Aftermath.ts` and `src/rendering/world/AftermathArt.ts`. Still open from the plan: four variants of each death, and the choice All, A little or Confetti.
 5. The endless fall is built (`src/game/FreeFall.ts`, `src/ui/screens/FallScreen.ts`), with a list of one's own. A list for everybody would need a server.
 6. A landed trick is stamped in bronze, silver or gold (`src/rendering/world/Medals.ts`), and the school fetches whoever is deep down without having practised a move (`src/game/school/Truant.ts`).
-7. Act four, act five and the epilogue: K20 to K24 in `docs/masterplan/01-handlingen.md`.
+7. Act four has begun. Done: the skin sail (`src/game/dive/Sail.ts`), and the paintings of the Root vault (from 3 350 m) and the Singing well (3 900 to 4 150 m) in `Backdrop.ts`. All eight originals are in `material/bilder/akt4/`. **Not used yet:** SIGN1 (K22, the signatures), MOR1 (K23, Mother with Elva) and ELVA1 (twelve poses). Their scenes have new lines, which cannot be recorded before 26 January.
+8. Ten pictures for act five, eight new enemies and two new weapons are ordered from ChatGPT: `tools/bildjobb/chatgpt/akt5.py`.
+9. The rest of act four, act five and the epilogue: K20 to K24 in `docs/masterplan/01-handlingen.md`.
 
 ## Everything the build order still has open
 

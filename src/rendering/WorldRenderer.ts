@@ -1,5 +1,7 @@
 import { ACTS } from '../game/dive/Demise';
+import { drawAftermath, fetchAftermath } from './world/AftermathArt';
 import { drawAct } from './world/DemiseArt';
+import { drawSail } from './vex/SailArt';
 import { drawMedal } from './world/Medals';
 import { Spare } from './Spare';
 import { quality } from '../platform/Quality';
@@ -321,6 +323,7 @@ export class WorldRenderer {
     this.trails(wx, wy, frame);
     if (sim.burst && sim.burst !== this.carved) {
       this.carved = sim.burst;
+      fetchAftermath();
       const { fate, cause, hot } = sim.burst, act = fate && ACTS[fate];
       carveVex(act ? act.cut : cause === 'saw' ? 'slices' : 'burst', this.gel.mid, fate === 'melt' ? (hot ? '#ff7a2c' : '#b8ff3a') : act?.tint, !!act, fate === 'ice', fate === 'glass' ? 5 : 2);
     }
@@ -336,7 +339,13 @@ export class WorldRenderer {
     const turned = cart?.leg.view === 'front';
     if (sim.burst) {
       if (sim.burst.t < 0) drawAct(ctx, sim.burst);
-      else drawEyes(ctx, sim.burst, this.gel);
+      else {
+        const { after } = sim.burst;
+        // Whoever walks past him walks behind the eyes, but the brows lie on top.
+        if (after && after.id !== 'brows') drawAftermath(ctx, sim.burst, after);
+        drawEyes(ctx, sim.burst, this.gel);
+        if (after?.id === 'brows') drawAftermath(ctx, sim.burst, after);
+      }
     }
     else if (!turned) {
       if (look) drawMuzzle(ctx, wx + softSlime.muzzleX, wy + softSlime.muzzleY, p.aimAngle);
@@ -654,7 +663,10 @@ export class WorldRenderer {
         ctx.arc(rx, ry, 36 + Math.sin(t * 25) * 4, 0, TWO_PI);
         ctx.stroke();
       }
-    } else softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, false);
+    } else {
+      if (p.sail > 0) drawSail(ctx, sim, rx, ry, this.gel);
+      softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, false);
+    }
     if (sim.belly) {
       // Still in there, and not happy about it.
       const e = sim.belly.who, [ex, ey] = [e.x, e.y], kick = Math.sin(t * 13) * 2.5;

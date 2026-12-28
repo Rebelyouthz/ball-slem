@@ -1,6 +1,7 @@
 import { allOut, bodyShare } from '../../rpg/Body';
 import { boing, feelPound, leaveEdge } from './Edge';
 import { LINE_KEEP, thrown } from '../Tricks';
+import { sail } from './Sail';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { kickMs } from '../../rpg/Variants';
@@ -225,6 +226,7 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   // Down is no way to fall faster. Throwing himself at the ground is a move, and has to be learnt.
   const dives = holdingDown && !!sim.race;
   p.gliding = false;
+  if (sail(sim, dt, jumpHeld)) return;
   let gravMul = atApex ? TOP_PULL : p.vy > 35 ? weight.pull : 1;
 
   // Crisp Variable Jump Height when releasing Jump early.

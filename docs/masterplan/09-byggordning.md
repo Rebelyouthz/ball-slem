@@ -99,7 +99,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
-| **8.1** | **Rötterna**: Hinnsegel, två rep, mörkret | man hittar i mörker med sitt eget sken | `story/`, `dive/Rope.ts` | M | Väntar |
+| **8.1** | **Rötterna**: Hinnsegel, två rep, mörkret | man hittar i mörker med sitt eget sken | `story/`, `dive/Rope.ts` | M | Pågår |
 | **8.2** | **Sången**: Pulshopp och att sjunga tillbaka | takten känns i handen på mobil, med ljudfördröjningen uppmätt | `game/detours/`, `audio/Score.ts` | M | Väntar |
 | **8.3** | **Underskrifterna** | den bästa scenen i spelet, utan ett enda skott | `story/` | M | Väntar |
 | **8.4** | **Hjärtat**: Mor och Elva | alla rörelser och alla sju husens gåvor används en gång var | `game/boss/`, `story/` | L | Väntar |

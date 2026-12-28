@@ -4,7 +4,7 @@ import { saveStore } from './SaveStore';
 
 export type MoveId = 'hop' | 'shoot' | 'stomp' | 'land' | 'dash' | 'rope' | 'flip' | 'pound' | 'wall' | 'parry' | 'puddle' | 'quiet' | 'whirl' | 'rope3';
 /** What makes a move stronger without anything new to learn. */
-export type PieceId = MoveId | 'rope2' | 'palms' | 'bones' | 'mouth';
+export type PieceId = MoveId | 'rope2' | 'palms' | 'bones' | 'mouth' | 'sail';
 
 export interface MoveDef<Id = MoveId> {
   id: Id;
@@ -37,7 +37,8 @@ export const LONG_ARM: MoveDef<PieceId> = { id: 'rope2', name: tr`Längre arm`, 
 export const PALMS: MoveDef<PieceId> = { id: 'palms', name: tr`Takgrepp`, limb: tr`Handflatorna`, art: 'opt_naked', color: '#8fb4ff', what: tr`Håll in hopp under en hylla: häng tre gånger så länge och klättra fort. Släpp tyst på ett huvud, så gör det tre gånger så ont.` };
 export const BONES: MoveDef<PieceId> = { id: 'bones', name: tr`Genom galler`, limb: tr`Någon annans skelett`, art: 'btn_dash', color: '#f3e6c4', what: tr`Dasha rakt igenom galler. Skelettet får följa med så gott det kan.` };
 export const MOUTH: MoveDef<PieceId> = { id: 'mouth', name: tr`Sluka`, limb: tr`Munnen`, art: 'sl_teeth_open', color: '#ff8fb0', what: tr`Slå någon yr, svälj den och skjut iväg den på nästa.` };
-const PIECES: Partial<Record<PieceId, MoveDef<PieceId>>> = { palms: PALMS, bones: BONES, mouth: MOUTH };
+export const SKIN: MoveDef<PieceId> = { id: 'sail', name: tr`Hinnsegel`, limb: tr`Hinnan`, art: 'mv_sail', color: '#5dffa6', what: tr`Håll in hopp när du faller och segla. Spaken ner ger fart, spaken upp gör farten till höjd.` };
+const PIECES: Partial<Record<PieceId, MoveDef<PieceId>>> = { palms: PALMS, bones: BONES, mouth: MOUTH, sail: SKIN };
 export const moveById = (id: PieceId): MoveDef<PieceId> => MOVES.find((m) => m.id === id) ?? PIECES[id] ?? LONG_ARM;
 
 /** The pieces that have been found. A game from before there was anything to find knows everything. */

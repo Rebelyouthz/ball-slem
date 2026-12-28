@@ -31,7 +31,15 @@ const MOTES = 90;
 const FADE_TIME = 1.8;
 
 export const zonePicture = (idx: number): WorldPicture => `zone-${ZONE_FILE[idx] ?? 'mine'}`;
-const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart'] as const;
+const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart', 'vault', 'well'] as const;
+/** Some depths have more than one painting: where the second begins, and which it is. */
+const DEEPER: Readonly<Partial<Record<number, readonly [from: number, to: number, picture: number]>>> = { 8: [3350, Infinity, 10], 9: [0, 4150, 11] };
+const paintingAt = (zone: number, depth: number): number => {
+  const d = DEEPER[zone];
+  return d && depth >= d[0] && depth < d[1] && worldArt.image(zonePicture(d[2])) ? d[2] : zone;
+};
+/** Whose colours it borrows. */
+const toneOf = (picture: number): number => (picture === 10 ? 8 : picture === 11 ? 9 : picture);
 export const ZONE_PICTURES = ZONE_FILE.map((z) => `zone-${z}`);
 
 /** How far the steelwork along a wall reaches into the shaft. */
@@ -81,7 +89,8 @@ export class Backdrop {
     this.fade = 1;
   }
 
-  render(ctx: CanvasRenderingContext2D, zone: number, depth: number, time: number, scroll: number, hot: boolean): void {
+  render(ctx: CanvasRenderingContext2D, place: number, depth: number, time: number, scroll: number, hot: boolean): void {
+    const zone = paintingAt(place, depth);
     const dt = Math.min(0.05, Math.max(0, time - this.lastTime));
     this.lastTime = time;
     if (zone !== this.zone) {
@@ -96,7 +105,7 @@ export class Backdrop {
     this.drawZone(ctx, this.zone, depth, time);
     ctx.globalAlpha = 1;
 
-    this.drawMotes(ctx, dt, scroll, hot ? '#fde047' : ZONES[zone].accent);
+    this.drawMotes(ctx, dt, scroll, hot ? '#fde047' : ZONES[place].accent);
   }
 
   private drawZone(ctx: CanvasRenderingContext2D, zone: number, depth: number, time: number): void {
@@ -114,7 +123,7 @@ export class Backdrop {
       const h = far.height;
       for (let y = -((depth * FAR_SPEED) % h); y < H + BLEED * 2; y += h) ctx.drawImage(far, -BLEED, y - BLEED);
     } else {
-      ctx.fillStyle = ZONES[zone].bgBot;
+      ctx.fillStyle = ZONES[toneOf(zone)].bgBot;
       ctx.fillRect(-BLEED, -BLEED, FULL_W, H + BLEED * 2);
     }
 
@@ -123,7 +132,7 @@ export class Backdrop {
       this.steel.clear();
       this.gear = null;
     }
-    const steel = this.steelTile(zone);
+    const steel = this.steelTile(toneOf(zone));
     const off = (depth * MID_SPEED) % STEEL_H;
     const gear = this.gearSprite();
     const alpha = ctx.globalAlpha;
@@ -144,7 +153,7 @@ export class Backdrop {
     }
 
     // Slow light from below in the zone's own colour.
-    const col = ZONES[zone].accent;
+    const col = ZONES[toneOf(zone)].accent;
     drawGlow(ctx, col, W * 0.5 + Math.sin(time * 0.21) * 90, H * 0.98, W * 0.53, 0.16, 190);
   }
 
@@ -169,7 +178,8 @@ export class Backdrop {
     const img = worldArt.image(zonePicture(zone));
     if (!img) return undefined;
     const FULL_W = W + BLEED * 2;
-    const iw = Math.max(FULL_W, PAINTING_W);
+    // The newer ones have everything worth seeing along the edges, so more of them has to fit.
+    const iw = Math.max(FULL_W, zone > 9 ? PAINTING_W * 0.74 : PAINTING_W);
     const ix = (FULL_W - iw) / 2;
     const ih = Math.round((img.height * iw) / img.width);
     const step = ih - BLEND;
@@ -204,7 +214,7 @@ export class Backdrop {
     g.drawImage(soft, 0, 0, FULL_W, BLEND, 0, 0, FULL_W, BLEND);
 
     // Push the painting back: platforms, enemies and Vex have to win over it everywhere.
-    g.fillStyle = rgba(ZONES[zone].bgTop, 0.5);
+    g.fillStyle = rgba(ZONES[toneOf(zone)].bgTop, 0.5);
     g.fillRect(0, 0, tile.width, tile.height);
     const side = g.createLinearGradient(0, 0, FULL_W, 0);
     side.addColorStop(0, 'rgba(0,0,0,0.72)');

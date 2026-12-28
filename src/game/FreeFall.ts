@@ -17,6 +17,27 @@ export interface FallRecord {
   at: number;
 }
 
+/** Eight things to be proud of. `won` looks at a fall that is over. */
+export interface FallMedal {
+  id: string;
+  name: string;
+  how: string;
+  won: (f: FreeFall, r: FallRecord, falls: number, by: string | undefined) => boolean;
+}
+export const FALL_MEDALS: readonly FallMedal[] = [
+  { id: 'fd_1', name: tr`Kometen`, how: tr`Fall 300 m`, won: (_, r) => r.metres >= 300 },
+  { id: 'fd_2', name: tr`Två är bättre än en`, how: tr`Få dubbla pistoler tre gånger i samma fall`, won: (f) => f.armed >= 3 },
+  { id: 'fd_3', name: tr`Missade med en hårsmån`, how: tr`Smit undan tio gånger i samma fall`, won: (_, r) => r.dodges >= 10 },
+  { id: 'fd_4', name: tr`Bråttom hem`, how: tr`500 m på under 90 sekunder`, won: (f) => f.fast },
+  { id: 'fd_5', name: tr`Den tog en tugga`, how: tr`Dö av sågen djupare än 600 m`, won: (_, r, _n, by) => r.metres >= 600 && (by === 'saw' || by === 'headless') },
+  { id: 'fd_6', name: tr`Upp och ner och bäst`, how: tr`Stå på x5 i 15 sekunder`, won: (f) => f.hot >= 15 },
+  { id: 'fd_7', name: tr`Festdöd`, how: tr`Dö 25 gånger i Fritt fall`, won: (_, _r, n) => n >= 25 },
+  { id: 'fd_8', name: tr`Rakt igenom`, how: tr`Fall 2 000 m`, won: (_, r) => r.metres >= 2000 },
+];
+/** Shards for each of them, once. */
+export const MEDAL_PAY = 15;
+export const fallMedals = (): readonly string[] => saveStore.data.fallMedals ?? [];
+
 export const FALL = { top: 5, cool: 0.075, dual: 8, near: 17, wait: 1.1, keep: 10 } as const;
 
 /**
@@ -33,6 +54,12 @@ export class FreeFall {
   /** The best multiplier so far. */
   best = 1;
   record: FallRecord | null = null;
+  /** For the medals: how often there were two guns, seconds at the very top, and 500 m in no time. */
+  armed = 0;
+  hot = 0;
+  fast = false;
+  /** Won in this very fall. */
+  won: FallMedal[] = [];
   place = 0;
   private deep = 0;
   private score = 0;
@@ -54,6 +81,8 @@ export class FreeFall {
   update(sim: GameSimulation, dt: number): void {
     if (sim.mode !== 'playing' || sim.side) return;
     this.t += dt;
+    if (this.mult >= FALL.top) this.hot += dt;
+    if (!this.fast && sim.depth >= 500 && this.t < 90) this.fast = true;
     this.heat = Math.max(0, this.heat - FALL.cool * dt);
     if (this.dual > 0) this.dual -= dt;
     if (this.calm > 0) this.calm -= dt;
@@ -78,6 +107,7 @@ export class FreeFall {
   private arm(sim: GameSimulation): void {
     const p = sim.player;
     this.dual = FALL.dual;
+    this.armed++;
     sfx.sound('reload', p.x, 0.9);
     sfx.sound('reload', p.x, 0.7, 1.2);
     feel(sim, 'fierce', 1.4);
@@ -127,6 +157,10 @@ export class FreeFall {
     const list = [...falls(), r].sort((a, b) => b.points - a.points).slice(0, FALL.keep);
     this.place = list.indexOf(r) + 1;
     saveStore.data.falls = list;
+    const n = (saveStore.data.fallCount = (saveStore.data.fallCount ?? 0) + 1), has = (saveStore.data.fallMedals ??= []);
+    this.won = FALL_MEDALS.filter((m) => !has.includes(m.id) && m.won(this, r, n, sim.lastEnd));
+    has.push(...this.won.map((m) => m.id));
+    saveStore.data.coreShards += this.won.length * MEDAL_PAY;
     saveStore.save();
     return (this.record = r);
   }
