@@ -48,7 +48,7 @@ export const TALES_OF = (deaths: number): Record<TaleId, readonly TaleLine[]> =>
     l('one', tr`Jag står först. Jag var först. Fråga vem som helst.`),
     l('mother', tr`Elva droppar. Nu kan jag sova utan att tappa taget. Spring, min lilla.`),
     l('elva', tr`Är vi framme?`, { face: 4 }),
-    l('vex', tr`Snart.`),
+    l('vex', tr`Ja, snart.`),
     l('elva', tr`Det sa pappa också.`, { face: 8 }),
   ],
   edge: [

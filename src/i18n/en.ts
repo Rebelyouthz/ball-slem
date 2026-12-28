@@ -2308,6 +2308,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Får jag följa med?': 'Can I come along?',
   'Får jag hålla lampan då?': 'Then can I hold the lamp?',
   '… Från kanten.': '… From the edge.',
+  'Ja, snart.': 'Soon.',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',
