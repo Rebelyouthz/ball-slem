@@ -69,6 +69,9 @@ export function learn(id: PieceId): boolean {
 /** 0 never tried, 1 slowly, 2 at full speed, 3 out there. */
 export const stageOf = (id: MoveId): number => Math.max(0, Math.min(3, saveStore.data.school?.[id] ?? 0));
 
+/** Learnt all the way in the gym: the shaft has no signs about it any more. */
+export const schooled = (id: MoveId): boolean => stageOf(id) >= 2;
+
 /** The next one to learn, if there is one left. */
 export const nextMove = (): MoveDef | undefined => MOVES.find((m) => knows(m.id) && stageOf(m.id) < 2) ?? MOVES.find((m) => knows(m.id) && stageOf(m.id) < 3);
 export const starsInAll = (): number => MOVES.reduce((n, m) => n + stageOf(m.id), 0);

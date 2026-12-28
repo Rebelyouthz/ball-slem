@@ -1,3 +1,4 @@
+import { leaveEdge } from './Edge';
 import { LINE_KEEP, thrown } from '../Tricks';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
@@ -59,7 +60,9 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (p.hijackTimer > 0) return rideHijacked(sim, dt, stats);
 
+  leaveEdge(sim, stats);
   const wants = input.consumePress('jump');
+  input.flicked = false;
   const pressed = wants && can(sim, 'hop');
   if (wants && !pressed && p.onGround) tryToHop(sim);
   if (pressed) p.jumpBuffer = stats.timedWindow;
@@ -70,7 +73,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // Flat on the ground after a crash there is nothing to steer with.
   const moveX = p.stun > 0 || p.judge > 0 ? 0 : p.led || input.moveX;
   const { moveY } = input;
-  if (Math.abs(moveX) > 0.1) p.facing = moveX > 0 ? 1 : -1;
+  if (Math.abs(moveX) > 0.04) p.facing = moveX > 0 ? 1 : -1;
   updateAimAngle(sim);
 
   if (input.consumePress('grapple') && can(sim, 'rope')) throwRope(sim, stats);
@@ -164,7 +167,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
     }
   } else if (!p.grappleActive) {
     const aMul = p.onGround ? (onIce ? 0.3 : 1.05) : stats.airControl * (atApex ? 1.24 : 1);
-    if (Math.abs(moveX) > 0.08) {
+    if (Math.abs(moveX) > 0.015) {
       // In flight the speed of the throw is kept for as long as the stick does not fight it.
       p.vx = accelerate(p.vx, moveX, flies ? Math.max(top, p.vx * Math.sign(moveX) * 0.998) : top, stats.accel * aMul, dt, p.onGround);
     } else {

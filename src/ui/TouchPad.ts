@@ -7,7 +7,7 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { buttonArt, keyNames } from './GelKey';
 import { KeyFeedback } from './KeyFeedback';
 import { input } from '../input/InputManager';
-import { VirtualStick } from '../input/VirtualStick';
+import { DEAD, DEAD_AIM, VirtualStick } from '../input/VirtualStick';
 import { JellyBody, JellyDrive, RING } from '../physics/JellyBody';
 import { rgba } from '../rendering/GlowSprites';
 import type { GelPalette } from '../rendering/vex/gel';
@@ -66,7 +66,7 @@ function threadSag(slack: number, horizontal: number): number {
 
 /** A stick, its lump of gel and the threads that tie it to the ring. */
 class GelStick {
-  readonly stick = new VirtualStick();
+  readonly stick: VirtualStick;
   readonly zone: HTMLElement;
   private box: HTMLElement;
   private canvas: HTMLCanvasElement;
@@ -97,6 +97,7 @@ class GelStick {
   private time = 0;
 
   constructor(root: HTMLElement, readonly kind: 'move' | 'aim', picture: string) {
+    this.stick = new VirtualStick(50, kind === 'aim' ? DEAD_AIM : DEAD);
     this.zone = document.createElement('div');
     this.zone.className = `touch-zone touch-zone--${kind}`;
     this.box = document.createElement('div');
@@ -115,7 +116,9 @@ class GelStick {
     this.homeX = x;
     this.homeY = y;
     // A thumb is no longer on a tablet than on a phone.
-    this.stick.travel = Math.min(MOST_TRAVEL, TRAVEL_EM * em) * input.touchTravel;
+    // Only what steers gets the long way. The aim is a direction, and has to be there at once.
+    this.stick.reach = this.kind === 'move' ? input.touchTravel : 1;
+    this.stick.travel = Math.min(MOST_TRAVEL, TRAVEL_EM * em) * this.stick.reach;
     this.stick.tie(x, y, SLACK_X * em, SLACK_Y * em);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const size = Math.round(CANVAS_EM * em * dpr);
@@ -404,7 +407,6 @@ export class TouchPad {
   private box = new DOMRect();
   /** A quick tap on the right stick still fires one shot. */
   private tapFire = 0;
-  private flickHold = false;
 
   constructor(private sim: GameSimulation) {
     this.root.innerHTML = '';
@@ -492,7 +494,6 @@ export class TouchPad {
     this.move.stick.release();
     this.aim.stick.release();
     this.tapFire = 0;
-    this.flickHold = false;
     this.down.clear();
     for (const effect of this.feedback.values()) effect.reset();
     input.releaseTouch();
@@ -526,16 +527,15 @@ export class TouchPad {
     const left = this.move.stick;
     const right = this.aim.stick;
     const p = this.sim.player;
-    // Flicking the left stick up is a jump as well, so the right thumb can stay on the aim.
+    // Flicking the left stick up is a small hop, so the right thumb can stay on the aim. The big one has a button.
     if (left.update(dt) && input.flickJump && !p.grappleActive) {
       input.queue('jump');
-      this.flickHold = true;
+      input.flicked = true;
       this.tick();
     }
-    if (left.pushY > -0.6) this.flickHold = false;
     touch.moveX = left.x;
     touch.moveY = left.y;
-    touch.jump = this.flickHold || this.down.has('jump');
+    touch.jump = this.down.has('jump');
 
     right.update(dt);
     this.tapFire -= dt;

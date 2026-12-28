@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
 import { deal, SeededRNG } from '../src/core/SeededRNG';
-import { guessLang } from '../src/i18n/choice';
+import { DEFAULT_LANG } from '../src/i18n/choice';
 import { guess, Keeper, STEPS } from '../src/platform/Quality';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
 
@@ -100,12 +100,8 @@ describe('the picture and the machine', () => {
 });
 
 describe('the first language', () => {
-  it('is the one the phone speaks, and English for everybody else', () => {
-    expect(guessLang(['sv-SE', 'en-US'])).toBe('sv');
-    expect(guessLang(['en-GB', 'sv'])).toBe('en');
-    expect(guessLang(['de-DE', 'sv-SE', 'en'])).toBe('sv');
-    expect(guessLang(['ja'])).toBe('en');
-    expect(guessLang([])).toBe('en');
+  it('is English, whatever the phone speaks, until somebody picks Swedish', () => {
+    expect(DEFAULT_LANG).toBe('en');
   });
 });
 

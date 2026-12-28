@@ -1,5 +1,5 @@
 import { feat } from '../../rpg/Emblems';
-import { can, didMove } from '../../rpg/Mastery';
+import { can, didMove, schooled } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { freeSeconds } from '../../rpg/Variants';
 import { bus } from '../../core/EventBus';
@@ -90,7 +90,7 @@ export function feelHands(sim: GameSimulation, dt: number, pressed: boolean): vo
 
 export function guidedFall(sim:GameSimulation):boolean {
   const d=saveStore.data;
-  return !sim.isDailyRun && !sim.race && !sim.side && !sim.home && !sim.arena &&
+  return !schooled('land') && !sim.isDailyRun && !sim.race && !sim.side && !sim.home && !sim.arena &&
     d.settings.tutorialEnabled && (d.guidedFalls ?? Math.min(3,d.landed))<3;
 }
 
@@ -113,7 +113,7 @@ function callLanding(sim:GameSimulation):void {
 /** The first long falls go slower near the ground, for Vex too, so there is time to see what to do. */
 export function lessonPace(sim: GameSimulation, dt: number): number {
   const guided=guidedFall(sim);
-  const wants = sim.ahead.height > 1 && sim.ahead.left < SLOW_AT && (guided || (saveStore.data.landed < 3 && saveStore.data.settings.tutorialEnabled));
+  const wants = sim.ahead.height > 1 && sim.ahead.left < SLOW_AT && (guided || (saveStore.data.landed < 3 && !schooled('land') && saveStore.data.settings.tutorialEnabled));
   const slow=guided ? GUIDED_SPEED : .5;
   sim.lesson += ((wants || (sim.player.judge > 0 && sim.lesson < 0.8) ? slow : 1) - sim.lesson) * Math.min(1, dt * 14);
   return sim.lesson > 0.99 ? 1 : sim.lesson;

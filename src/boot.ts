@@ -1,4 +1,4 @@
-import { ANDROID } from './edition';
+import { ANDROID, DEMO } from './edition';
 import { bus } from './core/EventBus';
 import { FixedLoop } from './core/FixedLoop';
 import { watchStage } from './core/StageFit';
@@ -20,6 +20,8 @@ import { UIController } from './ui/UIController';
 /** Starts the game. Loaded by main.ts, once it is known which language to load it in. */
 export function bootstrap(): void {
   dressPage();
+  // The page around the demo has a button of its own in the lower right corner.
+  if (DEMO && window.parent !== window) document.documentElement.classList.add('is-framed');
   saveStore.load();
 
   // Before the input is there, so a press that skips the logo never reaches the game.

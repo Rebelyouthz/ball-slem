@@ -1,6 +1,7 @@
 import { sfx } from '../audio/AudioEngine';
 import { tr } from '../i18n';
 import { input } from '../input/InputManager';
+import { type MoveId, schooled } from '../rpg/Mastery';
 import { saveStore } from '../rpg/SaveStore';
 import { art } from './Art';
 import { key } from './html';
@@ -170,6 +171,10 @@ const STEPS: Record<TutorialStepId, Step> = {
 
 const GAP = 14;
 /** Said together before the first dive, one after the other. Every other tip about the shaft waits for the next time it fits. */
+/** Tips about a move, and the lesson that makes them needless. */
+const TAUGHT: Partial<Record<TutorialStepId, MoveId>> = {
+  tut_lab_move_jump: 'hop', tut_lab_fire_recoil: 'shoot', tut_lab_dash: 'dash', tut_shaft_grapple_slam: 'rope', tut_shaft_landing: 'land', tut_air_trick: 'flip', tut_whirl: 'whirl',
+};
 const IN_ORDER: readonly TutorialStepId[] = ['tut_lab_move_jump', 'tut_home_pit'];
 
 /** How much it matters that a tip leaves this part of a page free. A locked room can wait. */
@@ -202,6 +207,8 @@ export class TutorialCoachManager {
 
   tryTrigger(id: TutorialStepId): boolean {
     if (saveStore.data.settings.tutorialEnabled === false) return false;
+    const move = TAUGHT[id];
+    if (move && schooled(move)) return false;
     if (this.hasSeen(id) || this.activeStep === id || this.queue.includes(id)) return false;
     // A tip about the menu in front of the player goes before one about the shaft. In the shaft
     // there is one voice at a time, and a tip that had to wait would come when the thing is gone.

@@ -46,7 +46,7 @@ export function trick(sim: GameSimulation, trigger: TrickTrigger, perfect = fals
   const { trick } = res;
   p.flipTimer = trick.time;
   post(sim, 'trick');
-  if (saveStore.recordTrick(trick.id) && !ON_HAND.includes(trigger)) firstTime(sim, trick);
+  if (!sim.school && saveStore.recordTrick(trick.id) && !ON_HAND.includes(trigger)) firstTime(sim, trick);
   sim.mutations.addTrick(sim, trick.id);
   sim.score += res.points * (rpg.feverTimer > 0 ? 2 : 1);
   sfx.playTrick(trick.tier, perfect, p.x);

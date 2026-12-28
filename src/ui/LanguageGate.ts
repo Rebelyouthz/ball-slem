@@ -1,12 +1,12 @@
 import hello from '../assets/brand/vex-hello.webp';
-import { chooseLang, chosenLang, guessLang, type Lang } from '../i18n/choice';
+import { chooseLang, chosenLang, DEFAULT_LANG, type Lang } from '../i18n/choice';
 
 const CHOICES: readonly { lang: Lang; hi: string; name: string }[] = [
   { lang: 'en', hi: 'Hi!', name: 'English' },
   { lang: 'sv', hi: 'Hej!', name: 'Svenska' },
 ];
 
-/** Optional explicit language picker. */
+/** The first question of all: English, unless somebody wants it in Swedish. */
 export function askLanguage(): Promise<void> {
   return new Promise((done) => {
     const box = document.createElement('dialog');
@@ -14,7 +14,7 @@ export function askLanguage(): Promise<void> {
     box.setAttribute('aria-label', 'Language / Språk');
     box.innerHTML = `
       <img src="${hello}" alt="" width="640" height="640" fetchpriority="high">
-      <div class="language__choices">${CHOICES.map((c) => `<button type="button" lang="${c.lang}" data-lang="${c.lang}"${c.lang === (chosenLang() ?? guessLang()) ? ' autofocus' : ''}><small aria-hidden="true">${c.hi}</small><b>${c.name}</b></button>`).join('')}</div>`;
+      <div class="language__choices">${CHOICES.map((c) => `<button type="button" lang="${c.lang}" data-lang="${c.lang}"${c.lang === (chosenLang() ?? DEFAULT_LANG) ? ' autofocus' : ''}><small aria-hidden="true">${c.hi}</small><b>${c.name}</b></button>`).join('')}</div>`;
     document.body.append(box);
     const buttons = [...box.querySelectorAll('button')];
     let gone = false;

@@ -227,6 +227,8 @@ export class GameSimulation {
     swept: 0,
     /** Seconds left before the same place can be thrown at again. */
     lineRest: 0,
+    edge: 0,
+    tips: 0,
     /** Seconds left of flying after a throw, and how many moves are left in it. */
     flung: 0,
     flungMoves: 0,

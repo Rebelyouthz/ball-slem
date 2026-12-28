@@ -53,7 +53,7 @@ import { loot, lootBits, num } from './html';
 import { Paperdoll } from './Paperdoll';
 import { warmCoins } from '../rendering/Coin';
 import { fx } from '../core/ParticlePool';
-import { enterSchool, leaveSchool } from '../game/school/School';
+import { enterSchool, leaveSchool, skipStep, understood } from '../game/school/School';
 import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
 import { STAGES } from '../rendering/living/story';
 import { enterCart, rideOn } from '../game/cart/Cart';
@@ -763,7 +763,8 @@ export class UIController implements UiHost {
     const s = this.sim.school!;
     this.schoolHud.update(dt);
     if (input.consumePress('pause') || input.consumePress('menuBack')) return this.outOfSchool();
-    if (s.phase === 'done' && s.since > 0.6 && (input.consumePress('menuConfirm') || input.consumePress('jump'))) this.schoolHud.confirm();
+    if ((s.phase === 'show' || s.phase === 'try') && s.since > 0.4 && input.consumePress('interact')) return skipStep(this.sim);
+    if ((s.phase === 'done' || s.phase === 'why') && s.since > 0.6 && (input.consumePress('menuConfirm') || input.consumePress('jump'))) this.schoolHud.confirm();
   }
 
   openFallSchool(): void {
@@ -1248,6 +1249,8 @@ export class UIController implements UiHost {
     }
     if (this.sim.school && !this.current) {
       if (el.dataset.act === 'school-leave') this.outOfSchool();
+      else if (el.dataset.act === 'school-start') understood(this.sim);
+      else if (el.dataset.act === 'school-skip') skipStep(this.sim);
       else if (el.dataset.act === 'school-lesson') this.startLesson(el.dataset.arg as MoveId);
       else if (el.dataset.act === 'school-dive') {
         this.leaveLesson();

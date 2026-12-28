@@ -79,6 +79,7 @@ const CONTROLS: readonly [string, string][] = [
   ['aim', tr`Sikta, vapen och blick följer med`],
   ['fire', tr`Skjut, rekylen lyfter dig`],
   ['jump', tr`Hoppa, håll för högre`],
+  ['move', tr`Vid en kant: snett upp tippar ut, snett ner glider ner`],
   ['dash', tr`Dasha åt valfritt håll`],
   ['land', tr`Precis när du landar: hopp rakt upp, rullning snett`],
   ['slam', tr`Markslag`],
@@ -203,9 +204,9 @@ export class SettingsScreen extends Screen {
           ${this.diving ? '' : `<div class="set-row"><div><b>${tr`Skolan`}</b><span>${tr`Alla rörelser ligger på startskärmen nu.`}</span></div><button type="button" class="btn btn--go" data-act="to-school" data-nav="to-school">${tr`Till skolan`}</button></div>`}
           ${choice('profile', tr`Kontroll`, PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, tr`Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
           <div class="set-row"><div><b>${tr`Pekknappar`}</b><span>${tr`Egna lägen för stående och liggande spel. Djupjakten har fasta knappar.`}</span></div><button class="btn" data-act="layout" data-nav="layout">${tr`Flytta`}</button></div>
-          ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,120].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Kortare rörelse når full fart tidigare.`)}
-          ${toggle('flick',tr`Hoppa med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
-          ${choice('deadzone',tr`Dödzon för handkontroll`,[10,17,24].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
+          ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,130,160].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Lång rörelse gör det lätt att gå sakta. Full spak är alltid full fart.`)}
+          ${toggle('flick',tr`Litet hopp med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
+          ${choice('deadzone',tr`Dödzon för handkontroll`,[5,7,12,17].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
           ${toggle('rivals',tr`Rivaler i Djupjakten`,s.showRivals!==false,tr`Visa nästa spelares djup under tävlingen. Ditt rekord syns när rivalerna är avstängda.`)}
           ${'vibrate' in navigator || pad ? toggle('haptics', 'Vibration', s.hapticsEnabled) : ''}
           <ul class="controls">${CONTROLS.map(([k, label]) => `<li>${key(k)}<span>${label}</span></li>`).join('')}</ul>

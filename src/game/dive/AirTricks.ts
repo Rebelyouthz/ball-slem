@@ -49,10 +49,9 @@ function landsSoon(sim: GameSimulation): boolean {
 }
 
 /** Nothing else to do with the button in the air: a move of the player's own. It pays when it is landed. */
-export function airTrick(sim: GameSimulation, stats: Stats): void {
+export function airTrick(sim: GameSimulation, stats: Stats, line: TrickLine = lineFor(input.moveX, input.moveY, sim.player.vx)): void {
   const p = sim.player;
   if (!can(sim, 'flip') || p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
-  const line = lineFor(input.moveX, input.moveY, p.vx);
   const first = sim.tricks.air.count === 0;
   sim.tricks.room = airTime(sim);
   const res = sim.tricks.ask(line, Math.abs(p.vx) > 40 ? p.vx : p.facing);
@@ -73,7 +72,7 @@ function show(sim: GameSimulation, res: TrickResult): void {
   const { trick: move } = res;
   const n = sim.tricks.air.count;
   post(sim,'trick');
-  if (saveStore.recordTrick(move.id)) firstTime(sim, move);
+  if (!sim.school && saveStore.recordTrick(move.id)) firstTime(sim, move);
   sim.mutations.addTrick(sim, move.id);
   sfx.playTrick(Math.min(3, move.tier + (n > 2 ? 1 : 0)) as 0 | 1 | 2 | 3, false, p.x);
   fx.spawnText(p.x, p.y + 52, sim.tricks.multiplier() > 1 ? `${move.name} ×${sim.tricks.multiplier()}` : move.name, TIER_COLORS[move.tier], 14 + move.tier * 2);

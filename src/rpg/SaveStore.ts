@@ -45,6 +45,8 @@ export interface PersistentSaveData {
   cart?: { coins: number; crashes: number; trips: number };
   /** 1: on the way up from the jar. 2: home. */
   prologue?: number;
+  /** One has said what the gym is for. */
+  gymTold?: boolean;
   /** How far each move has been learnt. */
   school?: Partial<Record<import('./Mastery').MoveId, number>>;
   wildGoal?: import('./WildBuilds').WildId;
@@ -148,6 +150,8 @@ export interface PersistentSaveData {
     cover?: string;
     padDeadzone: number;
     touchTravel: number;
+    /** The sticks have had their small dead zone and long way: a save from before that gets them once. */
+    fine?: boolean;
     touchLayouts?: import('../input/TouchLayout').Layouts;
     flickJump: boolean;
     controllerProfile: ControllerProfileOverride;
@@ -225,8 +229,9 @@ export const newSave = (): PersistentSaveData => ({
       flashEnabled: true,
       hapticsEnabled: true,
       tutorialEnabled: true,
-      padDeadzone: 17,
-      touchTravel: 100,
+      padDeadzone: 7,
+      touchTravel: 130,
+      fine: true,
       flickJump: true,
       controllerProfile: 'auto',
       lang: 'sv',
@@ -275,6 +280,7 @@ export class SaveManager {
           growth: { ...newGrowth(), ...(parsed.growth || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
+        this.fineSticks(parsed.settings);
         // Spinning the aim came with the somersault once. Whoever has done it still can.
         const has = this.data.limbs;
         if (has?.includes('flip') && !has.includes('whirl') && this.data.tutorialsSeen.includes('tut_whirl')) has.push('whirl');
@@ -289,11 +295,18 @@ export class SaveManager {
           const legacy = JSON.parse(legacyRaw);
           if (legacy?.settings) {
             this.data.settings = { ...this.data.settings, ...legacy.settings };
+            this.fineSticks(legacy.settings);
           }
         }
       }
     } catch {}
     slimeware.loadPersistentState(this.data);
+  }
+
+  /** The old sticks were all or nothing. Nobody chose that, so everybody gets the new ones, once. */
+  private fineSticks(old?: { fine?: boolean }): void {
+    if (old?.fine) return;
+    Object.assign(this.data.settings, { padDeadzone: 7, touchTravel: 130, fine: true });
   }
 
   /** Everything from the beginning, with settings kept. The old save is put aside, see `bringBack`. `all` forgets the tips too. */

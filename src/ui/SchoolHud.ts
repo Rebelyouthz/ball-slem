@@ -1,7 +1,6 @@
 import { sfx } from '../audio/AudioEngine';
 import { ONE } from '../audio/One';
 import type { GameSimulation } from '../game/GameSimulation';
-import { CLEAN } from '../game/school/School';
 import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import { moveById, nextMove, stageOf } from '../rpg/Mastery';
@@ -46,7 +45,7 @@ export class SchoolHud {
       this.serial = -1;
     }
     // Whoever has stood there for a while is told that it is all right.
-    if (s.waiting && s.waited > 4 && !this.asked) {
+    if (s.waiting && s.waited > 4 && !this.asked && s.said.n !== 907) {
       this.asked = true;
       s.said = { n: 907, at: this.sim.time };
     }
@@ -59,19 +58,40 @@ export class SchoolHud {
     this.root.dataset.phase = s.phase;
     if (s.phase === 'done') return before === 'done' ? undefined : this.done();
     if (s.phase === 'talk') return this.talk();
+    if (s.phase === 'why') return this.why();
     const move = moveById(s.lesson.id);
-    const pace = s.phase === 'show' ? tr`Så här` : s.help ? tr`Med hjälp` : s.pace ? tr`Full fart` : tr`Slowmotion`;
+    const steps = [s.phase === 'show' ? tr`Titta först` : tr`Slowmotion`, s.help ? tr`Tiden väntar på dig` : tr`Full fart`, tr`På riktigt`];
     this.root.style.setProperty('--move', move.color);
     this.root.innerHTML = `
       <header class="school__head">
         <button type="button" class="btn btn--icon" data-act="school-leave" aria-label="${tr`Tillbaka till skolan`}">${icon('back')}</button>
-        <p><b>${move.name}</b><span>${pace}</span></p>
-        <span class="school__pips" role="img" aria-label="${tr`${s.clean} av ${CLEAN} rena`}">${Array.from({ length: CLEAN }, (_, i) => `<i class="${i < s.clean ? 'is-on' : ''}"></i>`).join('')}</span>
+        <p><b>${move.name}</b></p>
+        <ol class="school__rail">${steps.map((t, i) => `<li class="${i < s.pace || (i === s.pace && s.phase === 'good') ? 'is-done' : i === s.pace ? 'is-now' : ''}"${i === s.pace ? ' aria-current="step"' : ''}><b>${i + 1}</b><span>${t}</span></li>`).join('')}</ol>
       </header>
+      <button type="button" class="btn school__skip" data-act="school-skip">${input.device === 'touch' ? '' : key('interact')}<span>${tr`Hoppa över steget`}<small>${tr`Rekommenderas inte`}</small></span></button>
       <ol class="school__steps">${s.lesson.cues
         .map((c, i) => `<li class="${i < s.step ? 'is-done' : i === s.step ? 'is-now' : ''}"><b>${i + 1}</b><span>${c.text}</span>${c.key === 'move' ? '' : key(c.key)}</li>`)
         .join('')}</ol>
+      <p class="school__only">${tr`Bara övning. Här inne kan du inte dö. Där nere kan du.`}</p>
       ${this.says()}`;
+  }
+
+  /** What the gym is for, before the very first lesson. Nobody should have to guess why there is a school. */
+  private why(): void {
+    const rows = [
+      [tr`Slowmotion`, tr`En gång. Tiden stannar och väntar på dig.`],
+      [tr`Full fart`, tr`En gång till, i vanlig fart.`],
+      [tr`På riktigt`, tr`Nere i schaktet. Där gör det ont att missa.`],
+    ];
+    this.root.innerHTML = `
+      <section class="school__done school__plan plate">
+        <h2>${tr`Öva här. Överlev där nere.`}</h2>
+        <p>${tr`Det här är bara övning. Men rörelserna är svåra på riktigt. Förstå dem och lär dig hoppa, fånga och landa här inne, annars dör du längre ner.`}</p>
+        <ol>${rows.map(([name, what], i) => `<li><b>${i + 1}</b><span><strong>${name}</strong>${what}</span></li>`).join('')}</ol>
+        <div><button type="button" class="btn btn--go" data-act="school-start">${icon('play')}<span>${tr`Jag fattar`}</span></button></div>
+        <small>${tr`Du kan hoppa över ett steg i taget. Det rekommenderas inte.`}</small>
+      </section>`;
+    this.root.querySelector<HTMLElement>('.btn--go')?.focus({ preventScroll: true });
   }
 
   /** One and Vex, before the first lesson. */
@@ -96,8 +116,8 @@ export class SchoolHud {
     if (s.back) {
       this.root.innerHTML = `
         <section class="school__done plate">
-          <h2>${tr`Nu minns du`}</h2>
-          <p>${tr`Du kan: ${move.name}. Nu på riktigt.`}</p>
+          <h2>${s.skipped ? tr`Överhoppat` : tr`Nu minns du`}</h2>
+          <p>${s.skipped ? tr`${move.name} ligger kvar i skolan om du ångrar dig.` : tr`Du kan: ${move.name}. Nu på riktigt.`}</p>
           <div><button type="button" class="btn btn--go" data-act="school-leave">${icon('play')}<span>${tr`Tillbaka och gör det`}</span></button></div>
         </section>
         ${this.says()}`;
@@ -106,8 +126,8 @@ export class SchoolHud {
     }
     this.root.innerHTML = `
       <section class="school__done plate">
-        <h2>${real ? tr`${move.name} sitter` : tr`${move.name}, klart i skolan`}</h2>
-        <p>${real ? tr`Du kan den redan på riktigt. Det här var bara för att det är skönt.` : tr`Gör den en gång på riktigt i schaktet, så är den din.`}</p>
+        <h2>${s.skipped ? tr`Överhoppat` : real ? tr`${move.name} sitter` : tr`${move.name}, klart i skolan`}</h2>
+        <p>${s.skipped ? tr`${move.name} ligger kvar i skolan om du ångrar dig.` : real ? tr`Du kan den redan på riktigt. Det här var bara för att det är skönt.` : tr`Gör den en gång på riktigt i schaktet, så är den din.`}</p>
         <div>
           ${real ? '' : `<button type="button" class="btn btn--go" data-act="school-dive">${icon('play')}<span>${tr`Dyk och gör den`}</span></button>`}
           ${next && next.id !== move.id ? `<button type="button" class="btn ${real ? 'btn--go' : ''}" data-act="school-lesson" data-arg="${next.id}"><span>${tr`Nästa: ${next.name}`}</span></button>` : ''}

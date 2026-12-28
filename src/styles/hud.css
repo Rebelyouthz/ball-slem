@@ -990,6 +990,12 @@
   height: 34em;
   background: linear-gradient(180deg, transparent, rgb(3 7 9 / 0.62) 55%, rgb(3 7 9 / 0.78));
 }
+.is-framed #touch-controls {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+}
+.is-framed.is-upright #touch-controls::before {
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px) - 28px);
+}
 .is-upright .touch-zone {
   width: 22em;
   height: 18.5em;

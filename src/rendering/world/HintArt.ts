@@ -1,3 +1,4 @@
+import { schooled } from '../../rpg/Mastery';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { guidedFall, LEARNED } from '../../game/dive/Falls';
 import { saveStore } from '../../rpg/SaveStore';
@@ -85,7 +86,7 @@ export class HintArt {
     if (sim.mode !== 'playing' || p.vy <= 0) return;
     if (danger<=0) {
       const {height,left}=sim.ahead;
-      if(guidedFall(sim) && height>1 && left<1.15 && !p.meteorSlamActive)
+      if(!sim.school && guidedFall(sim) && height>1 && left<1.15 && !p.meteorSlamActive)
         this.landingBubble(ctx,sim,rx,ry,left,leadTime(height),sim.stats.landWindow*tightness(height));
       return;
     }
@@ -112,7 +113,7 @@ export class HintArt {
     if (!floor || height <= 1) return;
     const window = sim.stats.landWindow * tightness(height);
     const lead = leadTime(height);
-    const learns = saveStore.data.settings.tutorialEnabled && (guidedFall(sim) || saveStore.data.landed < LEARNED || sim.botched > 1);
+    const learns = !sim.school && saveStore.data.settings.tutorialEnabled && (guidedFall(sim) || (saveStore.data.landed < LEARNED && !schooled('land')) || sim.botched > 1);
     if (learns && left < 1.15) this.landingBubble(ctx, sim, rx, ry, left, lead, window);
     if (left > 0.8) return;
 
