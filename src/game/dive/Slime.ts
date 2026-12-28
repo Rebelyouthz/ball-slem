@@ -62,8 +62,8 @@ export function bleed(x: number, y: number, angle: number, fan: number, color: s
  */
 let loose = 1;
 /** Drops thrown that would empty it, and what comes back in a second. */
-const PLENTY = 70;
-const REFILL = 0.5;
+const PLENTY = 96;
+const REFILL = 0.62;
 
 /** How many of `count` drops are thrown right now. */
 function ration(count: number): number {
@@ -232,6 +232,27 @@ export function dropLine(sim: GameSimulation, perfect: boolean): void {
   }
   const back = Math.atan2(-p.vy, -p.vx);
   burst(p.x + Math.cos(back) * p.r, p.y + Math.sin(back) * p.r, back, 1.5, perfect ? 12 : 7, 150, 3, p.vx * 0.35, p.vy * 0.35);
+}
+
+/** Thrown off the rope at full swing: two long threads come after him, and they are in no hurry. `pumps` is how hard he swung. */
+export function ribbons(sim: GameSimulation, pumps: number): void {
+  const p = sim.player, back = Math.atan2(-p.vy, -p.vx), parts = 5 + pumps * 2;
+  for (const side of [-1, 1]) {
+    const a = back + side * 0.42;
+    let last = -1;
+    for (let i = 0; i < parts; i++) {
+      const keep = 0.86 - i * 0.055;
+      last = slime.spawn(p.x + Math.cos(a) * (p.r + i * 4), p.y + Math.sin(a) * (p.r + i * 4), p.vx * keep + spread(22), p.vy * keep + side * 18 + spread(22), 3.4 - i * 0.16 + random() * 0.8, last);
+    }
+  }
+}
+
+/** Down after a long way through the air: flat out to both sides, and up over the edge of everything. `m` is how many metres. */
+export function bigLanding(sim: GameSimulation, m: number): void {
+  const p = sim.player, much = Math.min(1, m / 60);
+  burstRing(p.x, p.y + p.r * 0.7, 12 + much * 22, 230 + much * 210);
+  burst(p.x, p.y + p.r * 0.4, -PI / 2, 1.5, 6 + much * 12, 240 + much * 190, 3.6, p.vx * 0.2, -40);
+  hitBack(sim, p.x + spread(40), p.y - 26, 13 + much * 16);
 }
 
 /** What is thrown so hard that it reaches the rock behind. Indoors and at home there is nothing there to hit. */

@@ -27,7 +27,7 @@ import { passBottom, throwing, touchDown } from './Pump';
 import { hijack } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { checkComboMilestones } from './Rewards';
-import { dropLine, wallStrands } from './Slime';
+import { dropLine, ribbons, wallStrands } from './Slime';
 import type { Stats } from './Types';
 
 /** Seconds of flying after a throw: light, fast, and turning. */
@@ -367,6 +367,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   if (perfect && rpg.hasSkill('k6')) p.dashCdTimer = 0;
   if (perfect && stats.perks.reel) rpg.addPlasma(stats.perks.reel);
   dropLine(sim, perfect);
+  if (p.pumps > 0 && !sim.race) ribbons(sim, p.pumps);
   p.onGround = false;
   p.coyoteTimer = 0;
   impulseSquish(sim, 0.68, 1.42);

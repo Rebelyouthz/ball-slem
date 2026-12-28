@@ -6,6 +6,8 @@ import { cam } from '../../rendering/Camera2D';
 import type { GameSimulation } from '../GameSimulation';
 import { letGo, type Swinger } from '../Swing';
 import { feel, impulseSquish } from './Moves';
+import { bigLanding, gelColor } from './Slime';
+import { lens } from '../../rendering/LensGoo';
 
 /**
  * Like on a swing in a playground: lean along as he passes the bottom, and every pass is faster than the one before.
@@ -52,6 +54,13 @@ export function touchDown(sim: GameSimulation): void {
   p.flown = 0;
   p.pumps = 0;
   if (m < WORTH || sim.home || sim.school || sim.race) return;
+  if (p.onGround) {
+    bigLanding(sim, m);
+    impulseSquish(sim, 1.3 + Math.min(0.4, m / 120), 0.66);
+    sfx.sound(m > 40 ? 'splat-huge' : 'splat-big', p.x, 0.55);
+    cam.addTrauma(Math.min(0.3, m / 180));
+    if (m > 34) lens.splat(gelColor(), Math.min(0.7, m / 90));
+  }
   const record = m > sim.farthest && sim.farthest > 0;
   sim.farthest = Math.max(sim.farthest, m);
   sim.score += m * (record ? 12 : 6);
