@@ -96,7 +96,7 @@ function aimHelp(sim: GameSimulation, aim: number): number {
 }
 
 /** What burns in front of each barrel. */
-const FLAME: Partial<Record<Stats['sw']['weaponKind'], string>> = { pistol: '#ffc46b', shotgun: '#ff9a3d', smart: '#5fe4ff', railgun: '#fff08a', monowire: '#ff5a78', graviton: '#c98bff', saw: '#7dffb8' };
+const FLAME: Partial<Record<Stats['sw']['weaponKind'], string>> = { pistol: '#ffc46b', shotgun: '#ff9a3d', smart: '#5fe4ff', railgun: '#fff08a', monowire: '#ff5a78', graviton: '#c98bff', saw: '#7dffb8', harpoon: '#ffc46b', snot: '#c6e83a' };
 
 export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?: RingShot): void {
   const p = sim.player;
@@ -267,6 +267,13 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
       achievements.unlock('ach_graviton');
       fireProjectile(sim, mx, my, ang, dmg, 'graviton', '#c074ff', 440);
       flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'pellet', '#c074ff', 620));
+    } else if (sw.weaponKind === 'harpoon') {
+      fireProjectile(sim, mx, my, ang, dmg, 'hook', '#ffb04a', 930);
+      flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'hook', '#ffb04a', 860));
+    } else if (sw.weaponKind === 'snot') {
+      fx.spawnParticles(mx, my, 5, '#c6e83a', 170, 3.4, 420, false, ang, 0.5);
+      for (const side of [-1, 1]) fireProjectile(sim, mx, my, ang + side * 0.055, dmg, 'snot', '#c6e83a', 560 + side * 40);
+      flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'snot', '#c6e83a', 520));
     } else if (sw.weaponKind === 'saw') {
       fireProjectile(sim, mx, my, ang, dmg, 'saw', '#2ef79f', 620, 2);
       flank((a, share) => fireProjectile(sim, mx, my, a, dmg * share, 'saw', '#2ef79f', 560, 1));
@@ -304,7 +311,7 @@ export function fireProjectile(
     y,
     vx: Math.cos(ang) * speed * reach,
     vy: Math.sin(ang) * speed * reach,
-    r: (kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5) * (mode === 'sm_heavy' ? 1.5 : mode === 'sm_fast' ? 0.85 : 1),
+    r: (kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : kind === 'snot' ? 8 : kind === 'hook' ? 7 : 5.5) * (mode === 'sm_heavy' ? 1.5 : mode === 'sm_fast' ? 0.85 : 1),
     dmg,
     color: (kind !== 'graviton' && ((loaded && modById(loaded)?.color) || (heart && heartOf(heart)?.color))) || color,
     signature,

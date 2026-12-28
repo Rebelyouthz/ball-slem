@@ -332,7 +332,7 @@ export class WorldRenderer {
     if (sim.arena) this.arena.front(ctx, sim);
     comboArt(ctx, sim);
     this.shots.beams(ctx, sim.beams);
-    this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget, sim.bankReady, !!look);
+    this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget, sim.bankReady, !!look, wx, wy);
     this.trails(wx, wy, frame);
     if (sim.burst && sim.burst !== this.carved) {
       this.carved = sim.burst;

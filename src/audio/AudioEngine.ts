@@ -827,10 +827,10 @@ export class AudioEngine {
   }
   playGearBite(x=W/2):void { this.hit('saw',x,.91,1,.2,this.impactBus); this.sound('slice',x,.7,1,.2,'impact'); this.sound('spurt',x,.6,1,.2,'sfx',.08); this.duckMusic(); }
   playWarning(x=W/2):void { this.hit('danger',x,1.03,1,.36,this.impactBus); }
-  playCyberWeapon(kind:'pistol'|'shotgun'|'smart'|'railgun'|'monowire'|'graviton'|'saw',x=W/2):void {
+  playCyberWeapon(kind:'pistol'|'shotgun'|'smart'|'railgun'|'monowire'|'graviton'|'saw'|'harpoon'|'snot',x=W/2):void {
     const [name,rate] = ({pistol:['pistol',1],shotgun:['shotgun',1],smart:['pistol',1.45],
-      railgun:['rail',1.1],monowire:['tear',1.35],graviton:['rail',.57],saw:['saw',1.36]} as const)[kind];
-    const own=({smart:'swarm',monowire:'wire',graviton:'graviton',saw:'disc'} as const)[kind as 'smart'];
+      railgun:['rail',1.1],monowire:['tear',1.35],graviton:['rail',.57],saw:['saw',1.36],harpoon:['shotgun',1.3],snot:['splash',1.2]} as const)[kind];
+    const own=({smart:'swarm',monowire:'wire',graviton:'graviton',saw:'disc',harpoon:'harpoon',snot:'snot'} as const)[kind as 'smart'];
     if(!own || !this.sound(own,x,.5,1,.055))this.hit(name,x,.53,rate,.055);
   }
   playRipperSurgery():void { this.hit('metal'); this.hit('splash',W/2,.83,.75); }

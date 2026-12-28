@@ -9,6 +9,7 @@ import { killEnemy } from './Enemies';
 
 /** How much of the hit each of them passes on, and how far it reaches. */
 export const HIT = {
+  hook: 0.27, glob: 0.27,
   again: 0.24,
   pellet: 0.12, fan: 0.5,
   needle: 0.34,
@@ -42,6 +43,24 @@ function bite(sim: GameSimulation, e: Enemy, dmg: number, color: string, sliced 
   e.hp -= dmg * softness(e);
   e.hurtTimer = 0.18;
   if (e.hp <= 0) killEnemy(sim, e, sliced);
+}
+
+/** The hook is in: home it comes, and it does not know which way is up. */
+export function reel(sim: GameSimulation, e: Enemy, dmg: number): void {
+  const p = sim.player, dx = p.x - e.x, far = Math.abs(dx), step = Math.sign(dx) * Math.max(0, Math.min(150, far - p.r - e.r - 26));
+  const from = e.x;
+  e.x += step;
+  if (e.plat) e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x));
+  if (e.type !== 'spore') e.flippedTimer = Math.max(e.flippedTimer, 1.1);
+  sfx.sound('harpoon-hit', e.x, 0.6);
+  // Whoever stood in between gets the whole package.
+  for (const o of sim.enemies) if (o !== e && !o.dead && Math.abs(o.y - e.y) < 46 && o.x > Math.min(from, e.x) - o.r && o.x < Math.max(from, e.x) + o.r) bite(sim, o, dmg * 0.4, '#ffb04a');
+}
+
+/** Right in the eyes, and everything that comes afterwards goes in deeper. */
+export function smear(e: Enemy): void {
+  e.blind = Math.max(e.blind ?? 0, 1.5);
+  e.soft = Math.max(e.soft ?? 0, 1.5);
 }
 
 /**
@@ -95,6 +114,19 @@ export function fuse(sim: GameSimulation, target: Enemy | NonNullable<GameSimula
     sim.projectiles.push({ x, y, vx: Math.cos(ang + 1.9) * 520, vy: Math.sin(ang + 1.9) * 520, r: 5, dmg: dmg * HIT.needle, color, life: 0.8, fromPlayer: true, kind: 'smart', bounces: 0, last: target, shard: true });
   } else if (id === 'saw') {
     sim.projectiles.push({ x, y, vx: Math.cos(to) * 560, vy: Math.sin(to) * 560, r: 7, dmg: dmg * HIT.blade, color, life: 0.7, fromPlayer: true, kind: 'saw', bounces: 1, last: target, shard: true });
+  } else if (id === 'harpoon') {
+    sim.beams.push({ x1: x, y1: y, x2: next.x, y2: next.y, color, life: 0.14, maxLife: 0.14 });
+    next.x += (x - next.x) * 0.34;
+    if (next.plat) next.x = Math.max(next.plat.x + 18, Math.min(next.plat.x + next.plat.w - 18, next.x));
+    bite(sim, next, dmg * HIT.hook, color);
+    self(HIT.hook * 0.3);
+  } else if (id === 'snot') {
+    // Only the eyes: what softens as well is the gun itself.
+    if (!boss) (target as Enemy).blind = Math.max((target as Enemy).blind ?? 0, 1.5);
+    next.blind = Math.max(next.blind ?? 0, 1.5);
+    fx.spawnParticles(x, y, 6, color, 190, 4, 520);
+    bite(sim, next, dmg * HIT.glob, color);
+    self(HIT.glob * 0.5);
   } else if (id === 'railgun') {
     const dx = Math.cos(to), dy = Math.sin(to);
     sim.beams.push({ x1: x, y1: y, x2: x + dx * HIT.rayLength, y2: y + dy * HIT.rayLength, color, life: 0.16, maxLife: 0.16 });

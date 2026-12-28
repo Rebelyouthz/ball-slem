@@ -73,7 +73,7 @@ describe('two weapons in one', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('fires every mix there is, and none is far better or worse than the others on the same weapon', () => {
-    expect(MIXES).toHaveLength(57);
+    expect(MIXES).toHaveLength(91);
     const off: string[] = [];
     for (const body of GUNS) {
       const plain = harvest(body, {});
@@ -84,6 +84,29 @@ describe('two weapons in one', () => {
     }
     expect(off).toEqual([]);
   }, 30000);
+
+  it('the harpoon brings somebody home, and the snot gun leaves them blind', () => {
+    hold('wpn_harpoon', {});
+    let sim = range();
+    const far = put(sim, 230, 0, 5e5, 1e6), was = far.x;
+    far.plat = sim.platforms[0];
+    sim.player.aimAngle = 0;
+    fireEquippedCyberWeapon(sim, rpg.getStats());
+    for (let t = 0; t < 40; t++) sim.fixedUpdate(STEP);
+    expect(was - far.x).toBeGreaterThan(90);
+    expect(far.x).toBeGreaterThan(sim.player.x);
+    expect(far.flippedTimer).toBeGreaterThan(0);
+
+    hold('wpn_snot', {});
+    sim = range();
+    const face = put(sim, 130, 0, 5e5, 1e6);
+    face.plat = sim.platforms[0];
+    sim.player.aimAngle = -0.06;
+    fireEquippedCyberWeapon(sim, rpg.getStats());
+    for (let t = 0; t < 40; t++) sim.fixedUpdate(STEP);
+    expect(face.blind).toBeGreaterThan(0);
+    expect(face.soft).toBeGreaterThan(0);
+  });
 
   it('has to be earned: the apprentice first, then stars, and a part from a boss that is used up', () => {
     hold('wpn_shotgun', {});

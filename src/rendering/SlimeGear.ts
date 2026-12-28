@@ -1,3 +1,4 @@
+import { worldArt } from './world/WorldArt';
 import { heartOf } from '../rpg/Fusion';
 import { dentures } from './Chatterbox';
 import type { CyberWeaponKind, ImplantDef } from '../slimeware/Implants';
@@ -94,7 +95,7 @@ export function drawWeapon(
   ctx.save();
   ctx.translate(-recoil * (4.2 + evo * 0.8), 0);
   const [end, axis, bore] = muzzleOf(kind, pistolMk, evo);
-  const open = kind !== 'monowire' && kind !== 'graviton' && kind !== 'saw';
+  const open = kind !== 'harpoon' && kind !== 'snot' && kind !== 'monowire' && kind !== 'graviton' && kind !== 'saw';
   drawBehind(ctx, fit, steel, dark, end, axis, bore, time, open);
   switch (kind) {
     case 'pistol': {
@@ -257,6 +258,14 @@ export function drawWeapon(
       lamp(ctx, color, 9.4, 0, 1.1);
       break;
     }
+    case 'harpoon':
+    case 'snot': {
+      // These two are paintings, held like any other gun.
+      const img = worldArt.image(kind === 'harpoon' ? 'wpn_harpoon' : 'wpn_snot'), w = 34;
+      if (img) ctx.drawImage(img, -1, -(w * img.height) / img.width / 2 - 1, w, (w * img.height) / img.width);
+      else block(ctx, steel, 6, -3.4, 20, 6.8, 1.4);
+      break;
+    }
   }
   drawFitted(ctx, fit, steel, dark, end, axis, bore, time, open);
   ctx.restore();
@@ -273,6 +282,8 @@ function muzzleOf(kind: CyberWeaponKind, mk: number, evo: number): readonly [end
     case 'monowire': return [14.6, 0, 6];
     case 'graviton': return [13.8, 0, 9.4];
     case 'saw': return [15.6, 0, 7];
+    case 'harpoon': return [30, -1, 5];
+    case 'snot': return [27, -1, 9];
   }
 }
 

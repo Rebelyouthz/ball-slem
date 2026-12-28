@@ -43,6 +43,8 @@ const IMPLANT_NOTES: Record<string, string> = {
   wpn_railgun: tr`Går igenom sex fiender, dynamit och hemliga väggar`,
   wpn_monowire: tr`Klyver grupper och raderar skott i en båge`,
   wpn_graviton: tr`Drar ihop fiender och dynamit till en punkt`,
+  wpn_harpoon: tr`Den som fastnar dras hem till dig och blir yr`,
+  wpn_snot: tr`Två klumpar i taget. Målet ser inget och tar mer skada`,
   wpn_orbitalsaw: tr`Tre klingor kretsar runt dig och studsar mot väggar`,
   mem_naked: tr`Inget skydd`,
   mem_gel: tr`Lätt skydd med lite extra spänst`,

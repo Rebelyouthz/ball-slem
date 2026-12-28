@@ -19,7 +19,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { shootDevice } from '../boss/Devices';
 import { damageBoss } from '../boss/Fight';
 import { infect, softness, tickAmmo } from './Ammo';
-import { fuse } from './Fused';
+import { fuse, reel, smear } from './Fused';
 import { damagePlayer } from './Damage';
 import { finishEnemy, killEnemy } from './Enemies';
 import { throwUp } from './HeadBounce';
@@ -118,6 +118,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
     }
 
+    // Thick stuff falls while it flies.
+    if (pj.kind === 'snot') pj.vy += 210 * dt;
     const stepDt = pj.fromPlayer ? dt : wDt;
     pj.fromX = pj.x;
     pj.fromY = pj.y;
@@ -183,6 +185,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             );
           }
           infect(sim, e, pj.ammo, pj.dmg, pj.x, pj.y, hitAng);
+          if (pj.kind === 'hook') reel(sim, e, pj.dmg);
+          else if (pj.kind === 'snot') smear(e);
           // The small black hole eats all the time: its other half only takes a bite now and then.
           if (pj.heart && (pj.kind !== 'graviton' || sim.time - (pj.heartAt ?? -1) > 0.2)) {
             pj.heartAt = sim.time;

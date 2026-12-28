@@ -17,7 +17,7 @@ export interface Projectile extends Moves {
   reflected?: boolean;
   /** This particular round was returned during Bank Shot. */
   banked?: boolean;
-  kind: 'pellet' | 'smart' | 'graviton' | 'saw' | 'cryo' | 'laser_orb';
+  kind: 'pellet' | 'smart' | 'graviton' | 'saw' | 'cryo' | 'laser_orb' | 'hook' | 'snot';
   bounces: number;
   /** What it bounced off last, so it does not hit the same one again. */
   last?: unknown;

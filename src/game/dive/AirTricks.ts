@@ -28,7 +28,7 @@ const TAU = Math.PI * 2;
 const TOO_LATE = 0.26;
 
 /** Shots around in one turn. The heavy weapons fill the circle with fewer. */
-const RING: Record<WeaponKind, number> = { pistol: 14, shotgun: 8, smart: 7, railgun: 8, graviton: 4, monowire: 3, saw: 8 };
+const RING: Record<WeaponKind, number> = { pistol: 14, shotgun: 8, smart: 7, railgun: 8, graviton: 4, monowire: 3, saw: 8, harpoon: 6, snot: 9 };
 export const WHIRL = { cost: 16, wait: 2.4 } as const;
 
 /** Which family of moves the left stick asks for. */

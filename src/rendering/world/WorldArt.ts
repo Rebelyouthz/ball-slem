@@ -38,7 +38,7 @@ export function drawSign(ctx: CanvasRenderingContext2D, text: string, color: str
 
 /** Pictures the menus have too. */
 const SHARED = [
-  'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics', 'film_foot', 'film_foot2', 'film_arm', 'wpn_pistol',
+  'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics', 'film_foot', 'film_foot2', 'film_arm', 'wpn_pistol', 'wpn_harpoon', 'wpn_snot', 'sp_hook', 'sp_snot',
   'pk_clinic', 'pk_forge', 'pk_genelab', 'pk_mast', 'pk_refinery', 'pk_pods', 'pk_vault',
 ] as const;
 

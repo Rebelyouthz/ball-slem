@@ -664,7 +664,7 @@ export class Paperdoll {
     this.shotColor = loaded && kind !== 'graviton' ? loaded.color : heart && kind !== 'graviton' ? heart.color : kind === 'pistol' ? (this.vex.state.pistolMk! >= 5 ? '#ffcb52' : '#d9f4ff') : def.color;
     this.fireIn -= dt;
     if (this.fireIn <= 0) {
-      this.fireIn = { pistol: 0.62, shotgun: 1.05, smart: 0.42, railgun: 1.5, monowire: 0.85, graviton: 1.5, saw: 0.8 }[kind] * modNumbers(fit).interval;
+      this.fireIn = { pistol: 0.62, shotgun: 1.05, smart: 0.42, railgun: 1.5, monowire: 0.85, graviton: 1.5, saw: 0.8, harpoon: 1.1, snot: 0.4 }[kind] * modNumbers(fit).interval;
       this.fire(kind);
     }
 

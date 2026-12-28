@@ -423,6 +423,8 @@ export class RPGState {
     else if (sw.weaponKind === 'monowire') { fireInterval *= 1.15; weaponDmg *= 1.65; }
     else if (sw.weaponKind === 'graviton') { fireInterval *= 2.35; weaponDmg *= 1.9; }
     else if (sw.weaponKind === 'saw') { fireInterval *= 1.25; weaponDmg *= 1.15; }
+    else if (sw.weaponKind === 'harpoon') { fireInterval *= 1.7; weaponDmg *= 2.3; }
+    else if (sw.weaponKind === 'snot') { fireInterval *= 0.82; weaponDmg *= 0.62; }
 
     if (fever) {
       moveSpeed *= 1.18;

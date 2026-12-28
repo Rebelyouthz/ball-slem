@@ -37,6 +37,7 @@ const VOICES = 'public/audio/lines';
 /** What is said further down than the demo goes stays out of it: it is smaller, and nothing is given away. */
 const LATER = /^(k(7|8|9|1\d|2\d)|a[2-9])-/;
 const voices = edition === 'demo' ? (['sv', 'en'] as const).flatMap((l) => readdirSync(`${VOICES}/${l}`).filter((f) => f.endsWith('.mp3') && !LATER.test(f)).sort().map((f) => `lines/${l}/${f.slice(0, -4)}`)) : [];
+const FAR_BELOW = /^(elva_|miner_|dt-(behind|edge|breakfast|signed|mother)-|zone-(up|nothing|well|vault)-)/;
 const PACK = 26;
 const packs: Record<string, readonly [number, number, number]> = {};
 const bytes: Buffer[][] = [];
@@ -58,6 +59,8 @@ const trimForItch: Plugin = {
     rmSync(`${out}/plan`, { recursive: true, force: true });
     if (edition !== 'demo') return;
     rmSync(`${out}/audio/lines`, { recursive: true, force: true });
+    // The end of the story lies three thousand metres below the end of the demo.
+    for (const f of readdirSync(`${out}/assets`)) if (FAR_BELOW.test(f)) rmSync(`${out}/assets/${f}`);
     bytes.forEach((pack, n) => writeFileSync(`${out}/audio/pack-${n}.bin`, Buffer.concat(pack)));
   },
 };
@@ -77,7 +80,7 @@ export default defineConfig({
     assetsDir: 'assets',
     sourcemap: false,
     // The same small picture stands in many places on the page of the plan. Written into the HTML it would come every time.
-    assetsInlineLimit: (file, content) => (file.includes('/src/plan/art/') ? false : edition === 'demo' && file.endsWith('.webp') ? content.length < 10240 : undefined),
+    assetsInlineLimit: (file, content) => (file.includes('/src/plan/art/') ? false : edition === 'demo' && file.endsWith('.webp') ? content.length < 11500 : undefined),
     rollupOptions: {
       input: forItch ? { index: 'index.html' } : { index: 'index.html', plan: 'plan/index.html' },
       output: {

@@ -29,11 +29,13 @@ export const HEARTS: Readonly<Record<Heart, HeartDef>> = {
   monowire: { id: 'monowire', color: '#ff5a78', adds: tr`rakblad`, does: tr`En tråd klyver allt runt träffen, även skott` },
   graviton: { id: 'graviton', color: '#c98bff', adds: tr`tyngd`, does: tr`Alla i närheten dras in mot den som blev träffad` },
   saw: { id: 'saw', color: '#7dffb8', adds: tr`klinga`, does: tr`En såg hoppar loss och studsar mellan två till` },
+  harpoon: { id: 'harpoon', color: '#ffb04a', adds: tr`krok`, does: tr`Drar in den närmaste så att de slår ihop` },
+  snot: { id: 'snot', color: '#c6e83a', adds: tr`förkylning`, does: tr`Klibb i ansiktet på målet och grannen: de ser inget` },
   coffin: { id: 'coffin', color: '#ffb34e', adds: tr`sista vila`, does: tr`Slår hårdare ju närmare döden målet är, och liket flyger vidare` },
 };
 
 const WEAPONS: Readonly<Record<string, Heart>> = {
-  wpn_pistol: 'pistol', wpn_shotgun: 'shotgun', wpn_smartswarm: 'smart', wpn_railgun: 'railgun', wpn_monowire: 'monowire', wpn_graviton: 'graviton', wpn_orbitalsaw: 'saw', wpn_coffin: 'coffin',
+  wpn_pistol: 'pistol', wpn_shotgun: 'shotgun', wpn_smartswarm: 'smart', wpn_railgun: 'railgun', wpn_monowire: 'monowire', wpn_graviton: 'graviton', wpn_orbitalsaw: 'saw', wpn_coffin: 'coffin', wpn_harpoon: 'harpoon', wpn_snot: 'snot',
 };
 
 /** The ones somebody has bothered to name. */
@@ -43,6 +45,12 @@ const NAMED: Readonly<Record<string, readonly [name: string, joke: string]>> = {
   'wpn_graviton+wpn_orbitalsaw': [tr`Blodpuddingen`, tr`Samla ihop, mal fint, servera varmt.`],
   'wpn_pistol+wpn_coffin': [tr`Testamentet`, tr`Du får ingenting. De får allt.`],
   'wpn_smartswarm+wpn_monowire': [tr`Brännässlan`, tr`Rör den inte. Den rör dig.`],
+  'wpn_shotgun+wpn_snot': [tr`Nysningen`, tr`Håll för näsan. Håll för allt.`],
+  'wpn_harpoon+wpn_shotgun': [tr`Släktträffen`, tr`Alla dras in. Ingen ville komma.`],
+  'wpn_monowire+wpn_snot': [tr`Tandtråden`, tr`Används inte tillräckligt ofta.`],
+  'wpn_railgun+wpn_harpoon': [tr`Fjärrkontrollen`, tr`Du behöver aldrig resa dig igen.`],
+  'wpn_snot+wpn_railgun': [tr`Halsbrännan`, tr`Kommer upp när man minst vill.`],
+  'wpn_harpoon+wpn_coffin': [tr`Ankdammen`, tr`Alla får ett pris. Priset är döden.`],
   'wpn_pistol+wpn_pistol': [tr`Envisheten`, tr`Samma pistol, två gånger. Den har rätt och det vet den.`],
 };
 

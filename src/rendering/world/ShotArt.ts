@@ -33,7 +33,7 @@ export class ShotArt {
   }
 
   /** `back` is how much of the last step the shots are drawn behind where they are. */
-  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number, target?:Projectile, bank = false, lamps = false): void {
+  projectiles(ctx: CanvasRenderingContext2D, list: readonly Projectile[], time: number, back: number, target?:Projectile, bank = false, lamps = false, vexX = 0, vexY = 0): void {
     for (const pj of list) {
       const x = pj.fromX === undefined ? pj.x : pj.x + (pj.fromX - pj.x) * back;
       const y = pj.fromY === undefined ? pj.y : pj.y + (pj.fromY - pj.y) * back;
@@ -65,6 +65,25 @@ export class ShotArt {
         ctx.translate(x, y);
         ctx.rotate(time * 26 + pj.x * 0.01);
         drawStamp(ctx, 'saw_blade', 30, 0, 0);
+        ctx.restore();
+      } else if (pj.kind === 'hook' || pj.kind === 'snot') {
+        const hook = pj.kind === 'hook';
+        if (hook) {
+          // The line it is on, all the way back.
+          ctx.strokeStyle = 'rgba(20,14,10,.85)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(vexX, vexY);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.strokeStyle = pj.color;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else drawGlow(ctx, pj.color, x, y, 22, 0.35);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.atan2(pj.vy, pj.vx));
+        drawStamp(ctx, hook ? 'sp_hook' : 'sp_snot', hook ? 34 : 36, 0, 0);
         ctx.restore();
       } else if (pj.kind === 'graviton') {
         drawGlow(ctx, VIOLET, x, y, pj.r * 3, 0.8);
