@@ -1,3 +1,4 @@
+import { graft, graftShare } from './BossParts';
 import { another } from './Emblems';
 import { ceiling, under } from './Ceiling';
 import { recordCard } from './CardAlbum';
@@ -124,7 +125,7 @@ export class RPGState {
     this.lives = saveStore.getMetaLevel('meta_lives') > 0 ? MAX_LIVES : 1;
     this.maxHp = startingHp() + (this.brings('clinic') ? PACK.hp : 0);
     this.hp = this.maxHp;
-    this.maxPlasma = 100 + grown('core');
+    this.maxPlasma = 100 + grown('core') + graft(1);
     this.plasma = this.maxPlasma;
     this.fever = 0;
     this.feverTimer = 0;
@@ -350,7 +351,8 @@ export class RPGState {
     if (cKinetik >= 2) { rJump += 0.14; rSpd += 0.14; rDash += 0.14; }
     if (cKristall >= 2) { rGem += 0.30; }
 
-    sw.critChance = Math.min(0.92, sw.critChance + grownShare('tooth') + mods.crit + perks.crit + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
+    sw.critChance = Math.min(0.92, sw.critChance + grownShare('tooth') + mods.crit + graftShare(5) + perks.crit + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
+    sw.damageTakenMult *= 1 - graftShare(2);
     sw.plasmaRegenMult *= (1 + grownShare('cell')) * (1 + rPlasma) * (1 + metaWpn * 0.10) * (this.hasSkill('k4') ? 1.25 : 1);
 
     // Vex starts slow and low, with the hop that Gravity.ts sets.
@@ -367,8 +369,8 @@ export class RPGState {
     const stompDashTier = Math.min(3, metaStomp + (this.hasSkill('b3') ? 1 : 0));
     const pistolMk = slimeware.equipped.weapon==='wpn_coffin' ? 1 : Math.min(5, Math.max(1, slimeware.getLevel('wpn_pistol') + Math.floor(metaWpn / 2)));
 
-    let stompDmg = (26 + stompDashTier * 5) * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + grownShare('heavy'));
-    let weaponDmg = 15 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + saveStore.getBuildingBonus('forge') / 100 + grownShare('bite') + (this.brings('forge') ? PACK.weapon : 0));
+    let stompDmg = (26 + stompDashTier * 5) * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + grownShare('heavy') + graftShare(0));
+    let weaponDmg = 15 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + saveStore.getBuildingBonus('forge') / 100 + grownShare('bite') + graftShare(3) + (this.brings('forge') ? PACK.weapon : 0));
     let fireInterval = 0.34 / (1 + rFire + metaWpn * 0.08);
     let magnetRange = (fever ? 310 : 78) * (1 + metaMagnet * 0.28 + grownShare('pull')) * (cKristall >= 2 ? 1.4 : 1);
     let comboDur = 3.8 * (cKrono >= 2 ? 1.3 : 1);
@@ -381,12 +383,12 @@ export class RPGState {
     if (this.hasSkill('k4')) { moveSpeed *= 1.18; dashCd *= 0.82; }
     if (this.hasSkill('e1')) { jumpVel *= 1.12; comboDur += .12*this.variant('e1'); }
     if (this.hasSkill('e3')) { comboDur *= 1.65; }
-    if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130 + grown('core') + 4*this.variant('b1'); }
+    if (this.hasSkill('b1')) { fireInterval *= 0.78; this.maxPlasma = 130 + grown('core') + graft(1) + 4*this.variant('b1'); }
     if (this.hasSkill('b2')) { hazardRes = Math.max(hazardRes, hazardPct(this.variant('b2')) / 100); }
     if (this.hasSkill('v2')) { magnetRange = Math.max(magnetRange, 250) + magnetBonus(this.variant('v2')); }
     if (this.hasRelic('rel_greed')) { magnetRange *= 1.75; }
     comboDur += grown('glue') / 1000;
-    dashCd /= 1 + grownShare('brake');
+    dashCd /= 1 + grownShare('brake') + graftShare(4);
     if (this.hasSkill('k8')) comboDur += 1.2;
     if (this.hasSkill('e7')) stompDmg *= 1.35;
     if (this.hasSkill('b6') && this.hp < this.maxHp / 2) weaponDmg *= 1.3;

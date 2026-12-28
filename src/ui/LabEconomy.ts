@@ -1,3 +1,4 @@
+import { fitGraft, GRAFT_MAX, type GraftDef, graftLevel, partsNeeded, partsOf } from '../rpg/BossParts';
 import { best, feat } from '../rpg/Emblems';
 import { art } from './Art';
 import type { Better } from './UpgradeShow';
@@ -114,6 +115,21 @@ export function buyMeta(id: string): Outcome {
     art: art(def.id), title: def.name, level, of: def.maxLevel, color: branchOf(def.branch).color,
     lines: [{ tone: 'up', text: def.shortEffect(level) }], was: level > 1 ? def.shortEffect(level - 1) : undefined,
   });
+}
+
+// ---------------------------------------------------------------- Parts of bosses
+export function graftOffer(g: GraftDef): Offer {
+  if (graftLevel(g.tier) >= GRAFT_MAX) return { action: 'none', label: tr`Mer än så går inte in`, affordable: false };
+  const left = partsNeeded(g.tier) - partsOf(g.tier);
+  return { action: 'upgrade', label: left > 0 ? tr`${left} delar till` : graftLevel(g.tier) ? tr`Bygg ut` : tr`Operera in`, affordable: left <= 0 };
+}
+
+export function useGraft(g: GraftDef): Outcome {
+  const before = graftLevel(g.tier);
+  if (before >= GRAFT_MAX) return fail(tr`Mer än så går inte in`);
+  if (!fitGraft(g.tier)) return fail(tr`Riv loss fler delar från bossen först`);
+  const level = before + 1;
+  return improved({ art: art(g.id), title: g.name, level, of: GRAFT_MAX, color: g.color, lines: [{ tone: 'up', text: g.says(level * g.per) }], was: before ? g.says(before * g.per) : undefined });
 }
 
 // ---------------------------------------------------------------- Implants and weapons

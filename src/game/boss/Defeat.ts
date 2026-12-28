@@ -1,3 +1,4 @@
+import { graftLevel, partsNeeded, partsOf, takePart } from '../../rpg/BossParts';
 import { eligible } from '../dive/Stunts';
 import { feat } from '../../rpg/Emblems';
 import { ceiling } from '../../rpg/Ceiling';
@@ -35,6 +36,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   sim.activeBoss = null;
   sim.wreck = b;
   if (begs(sim, b)) b.plea = { t: 0, asked: false, bore: 0 };
+  const fight = { time: sim.arena?.stage === 'fight' ? sim.arena.timer : 0, hits: sim.arena?.hits ?? 0, mult: sim.arena?.mult ?? 1 };
   endFight(sim);
   b.beams = b.acidLevel = b.sunk = 0;
   b.ladle = undefined;
@@ -75,6 +77,10 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   rpg.gems += 55;
   sim.score += 1800 + b.tier * 600;
   addFever(sim, 65);
+  // Something is always left of them.
+  const got = sim.race || sim.isDailyRun ? 0 : diff.id === 'standard' ? 1 : 2;
+  const first = partsOf(b.tier) === 0 && graftLevel(b.tier) === 0;
+  const part = got ? takePart(b.tier, got) : null;
   const relic = rpg.grantRandomRelic();
   const blueprint = slimeware.discoverRandomBlueprint();
   if (blueprint) rpg.runBlueprintsFound.push(blueprint.name);
@@ -86,6 +92,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   bus.emit('hud:dirty', undefined);
   b.whenGone = () => {
     if (endsTheStory(sim, b)) return;
+    bus.emit('boss:won', { name: b.name, ...fight, part, got, first, shards, have: partsOf(b.tier), need: partsNeeded(b.tier), level: graftLevel(b.tier) });
     rpg.rollRelicDraftChoices(3);
     if (ceiling() > low && !sim.isDailyRun) bus.emit('ceiling:raised', { from: low, to: ceiling() });
     if (relic) announceBossLoot(b.name, relic, shards, blueprint, life);

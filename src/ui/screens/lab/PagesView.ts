@@ -14,6 +14,10 @@ export interface Page {
 /** One room with several shelves. The switch sits on top of the list, the rest is the shelf's own. */
 export abstract class PagesView extends LabView {
   protected abstract pages: readonly Page[];
+  /** The shelves that there is anything on. One alone needs no switch. */
+  protected get open(): readonly Page[] {
+    return this.pages;
+  }
   private at = 0;
 
   private get view(): CatalogView<{ id: string }> {
@@ -21,8 +25,10 @@ export abstract class PagesView extends LabView {
   }
 
   private switcher(): string {
-    return `<div class="shelves" role="tablist" aria-label="${tr`Hyllor`}">${this.pages
-      .map((p, i) => `<button type="button" class="shelf${i === this.at ? ' is-on' : ''}" role="tab" aria-selected="${i === this.at}" data-act="page" data-arg="${p.id}" data-nav="page-${p.id}">${p.label}${i !== this.at && p.buy() ? '<i class="shelf__dot"></i>' : ''}</button>`)
+    if (this.open.length < 2) return '';
+    return `<div class="shelves" role="tablist" aria-label="${tr`Hyllor`}">${this.open
+      .map((p) => ({ p, on: p === this.pages[this.at] }))
+      .map(({ p, on }) => `<button type="button" class="shelf${on ? ' is-on' : ''}" role="tab" aria-selected="${on}" data-act="page" data-arg="${p.id}" data-nav="page-${p.id}">${p.label}${!on && p.buy() ? '<i class="shelf__dot"></i>' : ''}</button>`)
       .join('')}</div>`;
   }
 

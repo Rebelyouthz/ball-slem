@@ -10,6 +10,8 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
   protected selected = '';
   /** The switch between shelves, when the room has more than one. See PagesView. */
   switcher = '';
+  /** The name of the list is needed under the switch as well. */
+  protected readonly titled: boolean = false;
 
   protected abstract items(): readonly T[];
   /** What Vex uses today. Selected first. */
@@ -45,7 +47,7 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
     return `
       <div class="lab-catalog">
         <section class="catalog plate">
-          ${this.switcher || this.listTitle()}
+          ${this.switcher}${!this.switcher || this.titled ? this.listTitle() : ''}
           <div class="catalog__list scroll" data-keep="list"${this.listId ? ` id="${this.listId}"` : ''}>
             ${this.items().map((i, n, all) => (this.groupOf(i) && (!n || all[n - 1] && this.groupOf(all[n - 1]) !== this.groupOf(i)) ? `<h4 class="catalog__group">${this.groupOf(i)}</h4>` : '') + this.rowButton(i)).join('')}
           </div>

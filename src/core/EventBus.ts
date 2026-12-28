@@ -31,6 +31,8 @@ export interface GameEvents {
   'wild:found': {name:string; color:string; art:string};
   'pair:found': {name:string; color:string; art:string};
   'stunt:done': {name:string; color:string; mood:import('../rendering/vex/Face').Mood; first:boolean; rank?:string; medal?:string; target:boolean; blueprint?:boolean};
+  /** The wreck has blown up, and something is left of it. */
+  'boss:won': import('../ui/BossWin').BossVictory;
   /** One of the 72. */
   'emblem:won': { id: string };
   /** The last piece has been found and the lift is up. */

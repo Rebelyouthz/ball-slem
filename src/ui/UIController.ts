@@ -1,3 +1,4 @@
+import { BossWin } from './BossWin';
 import { another, best, feat } from '../rpg/Emblems';
 import { EmblemPlaque } from './EmblemPlaque';
 import { type Better, UpgradeShow } from './UpgradeShow';
@@ -250,6 +251,14 @@ export class UIController implements UiHost {
     });
     bus.on('boss:update', (p) => this.hud.updateBoss(p));
     bus.on('boss:defeated', () => this.hud.hideBoss());
+    bus.on('boss:won', (v) => this.bossWin.push(v));
+    this.bossWin.onDone = () => {
+      input.clearPresses();
+      this.age = 0;
+      for (const payload of this.afterWin.splice(0)) this.ceremony.show(payload);
+      this.advanceRunFlow();
+      this.syncRunMode();
+    };
     bus.on('combat:milestone', (p) => this.hud.milestone(p.color));
     bus.on('levelup:draft', ({ level }) => {
       if (this.sim.mode === 'gameover') return;
@@ -327,10 +336,13 @@ export class UIController implements UiHost {
 
   // ---------------------------------------------------------------- One screen at a time
   private readonly bossCard = new BossCard();
+  private readonly bossWin = new BossWin();
+  /** What was won with it waits until it has been celebrated. */
+  private readonly afterWin: RewardShowcasePayload[] = [];
   private readonly stage: Stage = { title: true, house: null, covered: false, report: false };
 
   isScreenOpen(): boolean {
-    return this.current !== null || this.ceremony.isOpen || this.bossCard.open;
+    return this.current !== null || this.ceremony.isOpen || this.bossCard.open || this.bossWin.open;
   }
 
   /** The start screen, with nothing on top of it. */
@@ -1188,6 +1200,8 @@ export class UIController implements UiHost {
 
   private resetRunFlow(): void {
     this.runScreens.clear();
+    this.bossWin.clear();
+    this.afterWin.length = 0;
     this.ceremony.clear();
   }
 
@@ -1203,6 +1217,7 @@ export class UIController implements UiHost {
   }
 
   showRewardShowcase(payload: RewardShowcasePayload): void {
+    if (this.bossWin.open || this.bossWin.waiting) return void this.afterWin.push(payload);
     this.ceremony.show(payload);
   }
 
@@ -1266,7 +1281,7 @@ export class UIController implements UiHost {
     this.age += rawDt;
     this.strip();
     this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
-    const blocking = this.bossCard.open || this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
+    const blocking = this.bossCard.open || this.bossWin.open || this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
     // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
     const root = document.documentElement;
     const inside = !!this.sim.side;
@@ -1278,14 +1293,17 @@ export class UIController implements UiHost {
     const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.sim.school && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
     this.toasts.update(rawDt, blocking || spoken);
     this.upgrades.update(rawDt);
-    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open);
+    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open || this.bossWin.open);
     // Somebody who can wait that long deserves something.
     if (this.sim.mode === 'paused' && this.current === this.report) best('mu-ko', (this.holding += rawDt));
     else this.holding = 0;
     if (!this.sim.race) coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
 
+    this.bossWin.wake(this.current !== null || this.ceremony.isOpen || this.bossCard.open);
     if (this.bossCard.open) {
       this.bossCard.update(rawDt);
+    } else if (this.bossWin.open) {
+      this.bossWin.update(rawDt);
     } else if (this.ceremony.isOpen) {
       this.ceremony.update(rawDt);
       if (input.consumePress('menuConfirm') || input.consumePress('menuBack') || input.consumePress('pause') || input.consumePress('jump')) {

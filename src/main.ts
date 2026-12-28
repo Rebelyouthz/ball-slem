@@ -20,6 +20,7 @@ import './styles/run.css';
 import './styles/reward.css';
 import './styles/report.css';
 import './styles/emblems.css';
+import './styles/bosswin.css';
 import './styles/bosscard.css';
 import './styles/film.css';
 import './styles/school.css';

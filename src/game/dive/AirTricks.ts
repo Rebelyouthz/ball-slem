@@ -121,6 +121,7 @@ export function payTricks(sim: GameSimulation): void {
   const { count, top, turns } = air;
   const mult = sim.tricks.multiplier();
   const points = air.points * mult;
+  if (sim.arena) sim.arena.mult = Math.max(sim.arena.mult, mult);
   sim.tricks.clearAir();
   sim.tricks.extend();
   sim.score += points * (rpg.feverTimer > 0 ? 2 : 1);

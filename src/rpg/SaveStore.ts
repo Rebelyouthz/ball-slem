@@ -68,6 +68,9 @@ export interface PersistentSaveData {
   metaLevels: Record<string, number>;
   /** Which tip is on in each branch of the tree. */
   modes: Partial<Record<BranchId, string>>;
+  /** What has been torn off the bosses and not been used, and how far each of them has been built, by the number of the boss. */
+  bossParts?: number[];
+  grafts?: number[];
   foundBlueprints: string[];
   unlockedImplants: string[];
   equippedImplants: Record<string, string>;

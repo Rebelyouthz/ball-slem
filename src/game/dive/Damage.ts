@@ -105,6 +105,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     if (before === rpg.hp) { p.invulnTimer = SAFE; return false; }
   }
   p.sinceHurt = 0;
+  if (sim.arena) sim.arena.hits++;
   if (!kind.fall) softSlime.wounds.hit(Math.max(0, before - rpg.hp) / rpg.maxHp, !!kind.saw);
   sim.mutations.shed(sim, before);
   const amount = before - rpg.hp;

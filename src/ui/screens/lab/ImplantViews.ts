@@ -1,3 +1,4 @@
+import { GraftsView, graftWaits, hasGrafts } from './GraftsView';
 import { wildGoal } from '../../../rpg/Build';
 import { trackStunt } from '../../../game/dive/Stunts';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -166,7 +167,8 @@ const LEFT: readonly SlimewareSlot[] = ['membrane', 'thrusters', 'core'];
 const RIGHT: readonly SlimewareSlot[] = ['optics', 'weapon', 'wetware'];
 
 /** The operating table: pick a body part on Vex, then what goes in it. */
-export class RipperView extends ImplantView {
+class BodyView extends ImplantView {
+  protected readonly titled = true;
   protected slot: SlimewareSlot = 'core';
   protected scope: ScanScope = 'body';
   protected listId = 'implant-list';
@@ -235,5 +237,17 @@ export class RipperView extends ImplantView {
     this.slot = arg as SlimewareSlot;
     this.selected = '';
     this.refresh();
+  }
+}
+
+/** The clinic: chrome that is bought, and what has been taken from somebody bigger. */
+export class RipperView extends PagesView {
+  protected pages: readonly Page[] = [
+    { id: 'body', label: tr`Implantat`, view: new BodyView(this.host, this.refresh), buy: () => false },
+    { id: 'grafts', label: tr`Bossdelar`, view: new GraftsView(this.host, this.refresh), buy: graftWaits },
+  ];
+
+  protected get open(): readonly Page[] {
+    return hasGrafts() ? this.pages : this.pages.slice(0, 1);
   }
 }
