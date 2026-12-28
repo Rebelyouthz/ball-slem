@@ -3,7 +3,7 @@ import { reelBait, bankCoin, payToll, carryLoot, fairyDelivery } from './PairEff
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, cardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import { SHAFT_L, SHAFT_R, W, ZONES } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -275,7 +275,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           sim.projectiles.splice(i, 1);
         } else {
           if (sim.mutations.toll===3 && payToll(sim,pj)) continue;
-          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot' });
+          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot', end: ZONES[sim.zoneIdx]?.id === 'frost' ? ['shot', 'frost'] : 'shot' });
           sim.projectiles.splice(i, 1);
         }
       }

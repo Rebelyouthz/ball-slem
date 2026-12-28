@@ -27,7 +27,7 @@ export function planArt(): void {
   if (thrifty()) return;
   const deep = ZONES.filter((z) => z.min <= d.bestDepth + AHEAD).length;
   for (let i = 1; i < Math.max(2, deep); i++) worldArt.queue(zonePictures(i));
-  worldArt.queue([...CHESTS, ...PLACES.bosses, ...PLACES.school]);
+  worldArt.queue([...CHESTS, ...PLACES.bosses, ...PLACES.poses, ...PLACES.school]);
 }
 
 /** Called now and then during a dive: the next zone, the ore line and whatever else is coming up. */

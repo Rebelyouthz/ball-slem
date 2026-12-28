@@ -3,7 +3,7 @@ import { tr } from '../i18n';
 import { input } from '../input/InputManager';
 import type { GraftDef } from '../rpg/BossParts';
 import { GRAFT_MAX } from '../rpg/BossParts';
-import { art } from './Art';
+import { art, artUrl } from './Art';
 import { escapeHtml } from './Icons';
 
 export interface BossVictory {
@@ -33,6 +33,17 @@ const BEATS = [1.2, 1.95] as const;
 const PART = 2.7;
 const END = 6.6;
 const TORN = 6;
+/** The first time there is a painting of how it went for the two of them afterwards. */
+const SCENE = 6.2;
+const SCENE_END = 12;
+const AFTER = [
+  tr`Rasten är obligatorisk.`,
+  tr`Hon tinade upp till slut.`,
+  tr`Soppan är slut. Poolen är öppen.`,
+  tr`Säg inget. Korven är snart klar.`,
+  tr`Arkivet har fått en ny ängel.`,
+  tr`God natt, chefen.`,
+];
 
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -41,6 +52,11 @@ export class BossWin {
   private readonly el = document.createElement('div');
   private t = -1;
   private stage = 0;
+  /** The picture for this one, if there is one to show. */
+  private scene = '';
+  private get end(): number {
+    return this.scene ? SCENE_END : END;
+  }
   private queue: BossVictory | null = null;
   private now: BossVictory | null = null;
   onDone: () => void = () => {};
@@ -61,6 +77,7 @@ export class BossWin {
     this.t = 0;
     this.stage = 0;
     const p = v.part;
+    this.scene = (v.first && p && artUrl(`win-${p.tier}`)) || '';
     this.el.style.setProperty('--accent', p?.color ?? '#ffd24a');
     const pips = p && v.level < GRAFT_MAX ? Array.from({ length: v.need }, (_, i) => `<i class="${i < v.have ? 'on' : ''}${i < v.have && i >= v.have - v.got ? ' new' : ''}"></i>`).join('') : '';
     const goo = Array.from({ length: 22 }, (_, i) => {
@@ -79,7 +96,8 @@ export class BossWin {
       ${p ? `<div class="boss-win__part"><div class="boss-win__heart"><span>${art(`bh_${p.tier}`)}</span><span>${art(`bh_${p.tier}`)}</span></div><div class="boss-win__rays"></div>${goo}<span class="boss-win__art">${art(p.id)}</span>
         <h3>${escapeHtml(p.name)}${v.got > 1 ? ` ×${v.got}` : ''}</h3>
         ${pips ? `<div class="boss-win__pips">${pips}</div>` : ''}
-        <p>${v.level >= GRAFT_MAX ? tr`Skarv har redan allt han behöver` : v.have >= v.need ? tr`Ta den till Skarv: ${p.says((v.level + 1) * p.per)}` : tr`${v.need - v.have} till, sedan kan Skarv bygga vidare`}</p></div>` : ''}`;
+        <p>${v.level >= GRAFT_MAX ? tr`Skarv har redan allt han behöver` : v.have >= v.need ? tr`Ta den till Skarv: ${p.says((v.level + 1) * p.per)}` : tr`${v.need - v.have} till, sedan kan Skarv bygga vidare`}</p></div>` : ''}
+      ${this.scene ? `<figure class="boss-win__scene"><img src="${this.scene}" alt=""><figcaption>${AFTER[p!.tier]}</figcaption></figure>` : ''}`;
     this.el.className = 'show';
     sfx.sound('boss-boom', undefined, 0.8, 1.1, 1, 'impact');
   }
@@ -108,7 +126,8 @@ export class BossWin {
   }
 
   private skip(): void {
-    if (this.t > 0.6 && this.t < END - 0.35) this.t = this.stage < TORN ? Math.max(this.t, PART) : END - 0.35;
+    if (this.t <= 0.6 || this.t >= this.end - 0.35) return;
+    this.t = this.stage < TORN ? Math.max(this.t, PART) : this.scene && this.stage === TORN ? Math.max(this.t, SCENE) : this.end - 0.35;
   }
 
   update(dt: number): void {
@@ -139,8 +158,13 @@ export class BossWin {
       sfx.prize(this.now.first ? 6 : 4, 0.2);
       input.rumble(0.6, 0.9, 260);
     });
-    if (this.t > END - 0.35) this.el.classList.add('is-leaving');
-    if (this.t < END) return;
+    if (this.scene) {
+      step(TORN + 1, SCENE, 'is-scene', () => {
+        sfx.prize(3, 0.15);
+      });
+    }
+    if (this.t > this.end - 0.35) this.el.classList.add('is-leaving');
+    if (this.t < this.end) return;
     this.clear();
     this.onDone();
   }

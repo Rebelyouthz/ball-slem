@@ -60,7 +60,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         p.x < pl.x + pl.w - 12 &&
         Math.abs(p.y - (pl.y - 26)) < 24
       ) {
-        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: tr`En lasergrind`, look:'short' });
+        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: tr`En lasergrind`, look:'short', end: 'laser' });
       }
     }
 
@@ -251,7 +251,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       ic.y += ic.vy * wDt;
       if (Math.hypot(p.x - ic.x, p.y - ic.y) < p.r + 14) {
         ic.broken = true;
-        damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - sim.stats.hazardRes), 120, { by: tr`En istapp` });
+        damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - sim.stats.hazardRes), 120, { by: tr`En istapp`, end: ['drip', 'frost'] });
         sfx.playCrystalBreak(ic.x);
         fx.spawnParticles(ic.x, ic.y, 12, '#a5f3fc', 210, 4, 380);
         continue;

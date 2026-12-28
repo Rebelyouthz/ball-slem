@@ -10,6 +10,7 @@ import { PairStage } from '../PairStage';
 import { nightBook } from '../NightBook';
 import { chooseWorker } from '../../rpg/NightShift';
 import { pinLook } from '../../rpg/LastLooks';
+import { endBook } from '../EndBook';
 import { favoriteLook, lookBook } from '../LookBook';
 import { frameShelf, framedPortrait } from '../ProfileFrame';
 import { equipFrame } from '../../rpg/Profile';
@@ -265,6 +266,7 @@ export class CodexScreen extends Screen {
         </details>
         </section>
         <section class="shelf plate">${heading(art('st_memory'), tr`Miner och foton`)}
+        ${endBook()}
         ${lookBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>

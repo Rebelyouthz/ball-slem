@@ -25,6 +25,7 @@ import type { DeedButton } from './DeedButton';
 import { buildingOffer } from './LabEconomy';
 import { num, weaponMk, weaponName } from './html';
 import { bossPortrait, vexPortrait } from './Portraits';
+import { type Ouch, ouchFor, ouchUrl, warmOuch } from './face/Ouch';
 import { FILM, hasFilm, HP } from '../rpg/Vitality';
 import { SHARDS } from '../rpg/Economy';
 
@@ -51,6 +52,9 @@ interface Cover {
   over: boolean;
 }
 
+/** Gripen has a face for most things, and hides something in all of them. */
+const GRIPEN = ['gr_talk', 'gr_proud', 'gr_angry', 'gr_steal', 'gr_holiday'] as const;
+
 /**
  * Everything on screen during a dive. The markup is built once. After that only values that
  * changed are written, so a quiet frame touches the page zero times.
@@ -73,7 +77,7 @@ export class Hud {
       <div class="hunt-strip"><b data-ref="raceChain"></b><strong data-ref="raceTarget"></strong><small>${tr`Ner genom glas · Dasha genom sågar`}</small></div>
       <div class="race-meter"><b data-ref="raceLife"></b><span data-ref="raceDash"></span></div>
       <section class="hud-vitals">
-        <div class="hud-level" data-ref="level" title="${tr`Nivå`}"><b class="num" data-ref="levelNum">1</b></div>
+        <div class="hud-level" data-ref="level" title="${tr`Nivå`}"><b class="num" data-ref="levelNum">1</b><img class="hud-ouch" data-ref="ouch" alt=""></div>
         <div class="hud-bars">
           <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><u class="hud-hp__film"></u><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b><em class="hud-film" data-ref="film"><span data-ref="filmLabel"></span></em></div>
           <div class="hud-plasma" data-ref="plasma" title="Plasma"><i></i></div>
@@ -171,6 +175,17 @@ export class Hud {
     el.classList.toggle(cls, on);
   }
 
+  /** Vex himself looks out for a moment, with what just happened to him still in his face. */
+  private ouch(face: Ouch): void {
+    const url = ouchUrl(face);
+    const img = this.ref.ouch as HTMLImageElement;
+    if (!url || rpg.hp <= 0) return;
+    img.src = url;
+    img.classList.remove('on');
+    void img.offsetWidth;
+    img.classList.add('on');
+  }
+
   // ---------------------------------------------------------------- Event driven
   sync(): void {
     const hp = Math.max(0, rpg.hp / rpg.maxHp);
@@ -179,7 +194,8 @@ export class Hud {
       this.ref.hp.classList.remove('hit');
       void this.ref.hp.offsetWidth;
       this.ref.hp.classList.add('hit');
-    }
+      this.ouch(ouchFor(this.sim.lastEnd, hp));
+    } else if (typeof this.last.hpNow === 'number' && this.last.hpNow < rpg.maxHp * 0.45 && hp > 0.85) this.ouch('mended');
     this.last.hpNow = hpNow;
     this.ref.hpNow.textContent = String(hpNow);
     this.text('hpMax', `/${Math.round(rpg.maxHp)}`);
@@ -448,7 +464,7 @@ export class Hud {
   comms(p: GameEvents['comms:show'], voice?: VoiceLine): void {
     const img = this.ref.commsImg as HTMLImageElement;
     const actor = p.who && PEOPLE[p.who];
-    const face = actor?.face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen');
+    const face = actor?.face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? GRIPEN[p.text.length % GRIPEN.length] : 'npc_kaelen');
     img.src = p.avatar === 'VX' || p.who === 'vex' ? vexPortrait() : artUrl(face);
     // The face that fits what is said, as soon as it is there.
     const line = ++this.lines;
@@ -482,6 +498,8 @@ export class Hud {
   reset(): void {
     this.hideBoss();
     this.hideComms();
+    warmOuch();
+    this.ref.ouch.classList.remove('on');
     this.last = {};
     this.shell.classList.remove('fever', 'milestone');
     this.ref.boss.classList.remove('on');

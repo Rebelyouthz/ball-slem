@@ -28,6 +28,8 @@ import { achievements } from '../platform/Achievements';
 import { applySettings } from '../platform/Settings';
 import { SurfaceScene } from '../rendering/SurfaceScene';
 import { liftStop, payLift } from '../rpg/Lift';
+import { recordEnd } from '../rpg/Ends';
+import { warmOuch } from './face/Ouch';
 import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
 import { SHARDS } from '../rpg/Economy';
@@ -204,6 +206,7 @@ export class UIController implements UiHost {
     if(new URLSearchParams(location.search).get('hunt')==='1')this.openHunt();
     // Pictures the first dive needs, so no chest or card opens on an empty frame.
     warmCoins();
+    window.setTimeout(warmOuch, 2500);
     window.setTimeout(() => preload(['chest_wood', 'chest_wood_open', 'cur_gold', 'cur_gems', 'cur_key', 'cur_hp', 'k1', 'e1', 'b1', 'v1']), 1500);
   }
 
@@ -622,6 +625,7 @@ export class UIController implements UiHost {
     const c = sim.cart;
     if (!c) return;
     const again = !!this.fromArchive;
+    if (!again) recordEnd('cart');
     this.wreck.prepare({
       cart: c, again,
       retry: () => {

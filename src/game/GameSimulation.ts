@@ -114,6 +114,9 @@ export class GameSimulation {
   /** What hurt Vex last. */
   lastHurt = '';
   finalLook?: import('../rpg/LastLooks').LookResult;
+  /** What the latest hit would have looked like, had it been the last. */
+  lastEnd?: import('../rpg/Ends').EndId;
+  finalEnd?: import('../rpg/Ends').EndResult;
   /** The dive ended because the demo did. */
   demoOver = false;
   /** Long falls this dive that ended in a roll. */
@@ -418,6 +421,8 @@ export class GameSimulation {
     this.landings = 0;
     this.lastHurt = '';
     this.finalLook = undefined;
+    this.finalEnd = undefined;
+    this.lastEnd = undefined;
     this.demoOver = false;
     this.comboMilestoneTier = 0;
     this.hitstop = 0;

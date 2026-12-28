@@ -5,6 +5,7 @@ import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
+import { BOSS_ENDS } from '../../rpg/Ends';
 import { rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -278,7 +279,7 @@ function acid(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): void 
   const p = sim.player;
   if (b.acidLevel < 8 || p.y + p.r < a.floor.y - b.acidLevel) return;
   const likesIt = saveStore.data.selectedClass === 'myco';
-  if (!likesIt && p.invulnTimer <= 0) damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran`, look:'soup' });
+  if (!likesIt && p.invulnTimer <= 0) damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran`, look:'soup', end: ['boss_soup', 'acid'] });
   if (p.vy > -100) throwUp(sim, stats.jumpVel * 1.15);
 }
 
@@ -291,7 +292,7 @@ function beams(sim: GameSimulation, b: BossEntity, stats: Stats): void {
     const x1 = b.x + cos(at) * (b.r + 14);
     const y1 = b.y + sin(at) * (b.r + 14);
     if (toSegment(p.x, p.y, x1, y1, b.x + cos(at) * BEAM_LENGTH, b.y + sin(at) * BEAM_LENGTH) < p.r * 0.7 + 6) {
-      damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - stats.hazardRes), -240, { by: b.name });
+      damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - stats.hazardRes), -240, { by: b.name, end: BOSS_ENDS[b.tier] });
       return;
     }
   }
@@ -346,7 +347,7 @@ function contact(sim: GameSimulation, a: Arena, b: BossEntity, stats: Stats): vo
     return;
   }
   if (p.invulnTimer > 0) return;
-  damagePlayer(sim, hitDamage(b.actionState === 'attack' ? 24 : 20, sim.depth) * storyRewards.getDifficulty().enemyDmgMult, -300, { by: b.name });
+  damagePlayer(sim, hitDamage(b.actionState === 'attack' ? 24 : 20, sim.depth) * storyRewards.getDifficulty().enemyDmgMult, -300, { by: b.name, end: BOSS_ENDS[b.tier] });
   p.vx = side * 380;
   // Never squeezed between the boss and the wall.
   if (abs(p.x - (side < 0 ? SHAFT_L : SHAFT_R)) < 70) {

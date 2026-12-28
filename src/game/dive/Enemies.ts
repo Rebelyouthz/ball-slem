@@ -10,6 +10,7 @@ import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
+import { ENDS_BY } from '../../rpg/Ends';
 import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -329,7 +330,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         const diff = storyRewards.getDifficulty();
         const heavy = e.type === 'drone' || e.type === 'mech' || e.type === 'beetle' || e.type === 'mimic';
         const hitDmg = Math.round(hitDamage((heavy ? 38 : 30) + (e.elite !== 'none' ? 7 : 0), sim.depth) * diff.enemyDmgMult);
-        if (damagePlayer(sim, hitDmg, -245, { by: ENEMY_INFO[e.type].name }) && e.type === 'mimic') feat('mk-intekista');
+        if (damagePlayer(sim, hitDmg, -245, { by: ENEMY_INFO[e.type].name, end: ENDS_BY[e.type] }) && e.type === 'mimic') feat('mk-intekista');
         p.vx = (p.x < e.x ? -1 : 1) * 295;
       }
     }

@@ -22,6 +22,8 @@ export interface PersistentSaveData {
   displayRank?: number;
   profilePose?: number;
   looks?: import('./LastLooks').LookLog;
+  /** Every way it has ended, and how often. */
+  ends?: import('./Ends').EndLog;
   nights?: Partial<Record<import('./NightShift').Worker, boolean>>;
   shadow?: import('./NightShift').Worker;
   favoriteLook?: import('./LastLooks').LookId;

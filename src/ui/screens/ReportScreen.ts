@@ -2,6 +2,7 @@ import { DEMO_END, FULL_GAME } from '../../edition';
 import { stuntGoal } from '../../rpg/StuntMastery';
 import { workerIcon } from '../NightBook';
 import { lastLooks } from '../../rpg/LastLooks';
+import { endReport } from '../EndBook';
 import { lookReport } from '../LookBook';
 import { meritPanel } from '../MeritPanel';
 import { buildTracker, changeBuild } from '../BuildTracker';
@@ -29,6 +30,7 @@ import { storyRewards } from '../../rpg/StoryAndRewards';
 import { art, chestArt } from '../Art';
 import { hints, num, loot, meter } from '../html';
 import { icon } from '../Icons';
+import { ouchUrl, stateOf } from '../face/Ouch';
 import { bossPortrait, enemyPortrait, stuntPortrait, vexPortrait } from '../Portraits';
 import { Screen, UiHost } from '../Screen';
 import { loadoutStrip } from './loadout';
@@ -93,11 +95,12 @@ export class ReportScreen extends Screen {
 
     const info=sim.meritStart && !sim.isDailyRun ? undefined : profile();
     const tankAt = kind==='pause' && !sim.isDailyRun && !tankFull() && !growthOffer() && depth-sim.startDepth < growthNeed() ? Math.ceil(sim.startDepth+growthNeed()) : 0;
+    const sore = stateOf(rpg.hp / Math.max(1, rpg.maxHp));
     const notes: string[] = [];
     if (record) {
       for (const p of depthPrizes) if (before<p.at && saveStore.data.bestDepth>=p.at) notes.push(`${p.at} m · ${p.name}`);
     }
-    if (kind === 'gameover' && sim.burst && !sim.finalLook) {
+    if (kind === 'gameover' && sim.burst && !sim.finalLook && !sim.finalEnd) {
       const def=lastLooks.find(l=>l.id===sim.burst!.cause)!;
       const line=def.lines[saveStore.data.runsPlayed % def.lines.length];
       notes.push(`${art('gw_hide')}<span><b>${sim.lastHurt || title}</b> · ${line}</span>`);
@@ -125,11 +128,12 @@ export class ReportScreen extends Screen {
     this.el.innerHTML = `
       <div class="report plate plate--riveted report--${kind}${record ? ' is-record' : ''}">
         <header class="report__head">
-          <span class="report__medal">${kind === 'pause' ? `<img class="art" src="${vexPortrait()}" alt="">` : art(kind === 'victory' ? 'medal_gold' : record ? 'record' : 'medal_bronze', '', 'trophy')}</span>
+          <span class="report__medal">${kind === 'pause' ? `<img class="art" src="${(sore && ouchUrl(sore)) || vexPortrait()}" alt="">` : art(kind === 'victory' ? 'medal_gold' : record ? 'record' : 'medal_bronze', '', 'trophy')}</span>
           <div><h2>${title}</h2><p>${lead}</p></div>
           <p class="report__depth num"><b data-count="${depth}">${num(depth)}</b> m</p>
         </header>
         ${demo ? this.waitsBelow() : ''}
+        ${kind === 'gameover' && !demo ? (sim.finalEnd ? endReport(sim.finalEnd, sim.lastHurt) : sim.finalLook ? lookReport(sim.finalLook, sim.lastHurt) : '') : ''}
         <dl class="report__stats num">
           ${this.stat(art('cur_gold'), tr`Guld`, rpg.runGoldEarned, '+')}
           ${this.stat(art('cur_shards'), tr`Kärnskärvor`, sim.runShardsEarned, '+')}
@@ -139,8 +143,7 @@ export class ReportScreen extends Screen {
         ${info ? `<div class="dive-rank"><span>${tr`Profil`} ${info.level} · ${info.name} · ${info.merit%4}/4</span>
           <span>${tr`Slem`} ${timesGrown()+1}</span><span>${tr`Dyk`} ${rpg.level}</span>
         </div>` : meritPanel(sim.meritStart!, rpg.level, timesGrown()+1, tankAt)}
-        ${kind==='gameover' && sim.finalLook ? lookReport(sim.finalLook,sim.lastHurt) : ''}
-        ${this.map(depth, record)}
+                ${this.map(depth, record)}
         ${sim.isDailyRun ? '' : this.stuntReport()}
         ${sim.isDailyRun ? '' : this.ahead() + this.today()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}

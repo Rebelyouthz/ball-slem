@@ -102,7 +102,7 @@ export const STIR: Attack = {
         trick(sim, 'stomp');
         l.hits = LADLE.shots;
       } else if (near && p.invulnTimer <= 0) {
-        damagePlayer(sim, hitDamage(22, sim.depth) * storyRewards.getDifficulty().enemyDmgMult, -320, { by: tr`Skopan` });
+        damagePlayer(sim, hitDamage(22, sim.depth) * storyRewards.getDifficulty().enemyDmgMult, -320, { by: tr`Skopan`, end: 'boss_soup' });
         p.vx = -l.way * 520;
       }
       if (l.hits >= LADLE.shots) {

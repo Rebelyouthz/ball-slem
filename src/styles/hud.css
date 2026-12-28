@@ -57,6 +57,34 @@
   font-weight: 900;
 }
 
+/* His own face, for as long as it hurts. */
+.hud-ouch {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 5.4em;
+  max-width: none;
+  translate: -50% -50%;
+  opacity: 0;
+  filter: drop-shadow(0 0.25em 0.3em rgb(0 0 0 / 0.7));
+  pointer-events: none;
+}
+.hud-ouch.on {
+  animation: hud-ouch 1.5s both;
+}
+@keyframes hud-ouch {
+  0% { opacity: 0; scale: 0.4; rotate: -24deg; }
+  7% { opacity: 1; scale: 1.34; rotate: 11deg; }
+  14% { scale: 0.96; rotate: -7deg; }
+  21% { scale: 1.06; rotate: 4deg; }
+  30%, 84% { opacity: 1; scale: 1; rotate: 0deg; }
+  100% { opacity: 0; scale: 0.7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-ouch.on { animation-timing-function: step-end; }
+}
+
 .hud-bars {
   display: grid;
   gap: 0.28em;

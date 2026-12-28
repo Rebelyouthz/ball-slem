@@ -19,6 +19,7 @@ import { feel, impulseSquish } from './Moves';
 import { burstApart } from './Burst';
 import { bleed, BLOOD, sprayAround } from './Slime';
 import { endDive } from './Lump';
+import { type EndId, endOf, recordEnd } from '../../rpg/Ends';
 import { bite, FILM, hasFilm, hpAfter } from '../../rpg/Vitality';
 
 export interface HitKind {
@@ -33,6 +34,8 @@ export interface HitKind {
   /** Whose fault it was, for the report. */
   by?: string;
   look?: 'shot'|'short'|'soup';
+  /** What it looks like in the Book of the Dead when it is the last hit. More than one: the least seen of them. */
+  end?: EndId | readonly EndId[];
 }
 
 /** Seconds nothing hurts after a hit, and after the film broke, when there is only a sliver left. */
@@ -91,6 +94,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
 
   if (rpg.hasSkill('k7')) p.dashCdTimer = 0;
   sim.lastHurt = kind.by ?? sim.lastHurt;
+  sim.lastEnd = endOf(kind, sim.depth, false);
   const before = rpg.hp;
   const wanted = rawAmount * stats.sw.damageTakenMult *
     sim.gear.wallDamage(sim.time,!!kind.fall,p.vy>0 && (p.wallStick!==0 || p.wallTouchTimer>0));
@@ -167,6 +171,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       achievements.clearSuspendedRun();
       saveStore.data.runsPlayed++;
       saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
+      const end = endOf(kind, sim.depth);
+      sim.finalEnd = eligible(sim) ? recordEnd(end) : { id: end, count: 0 };
       if (eligible(sim)) {
         sim.finalLook=recordLook(kind.saw?'saw':kind.fall?'pancake':kind.look??'pop',sim.depth);
         (saveStore.data.story.stage??={}).lastFace=sim.finalLook.id;

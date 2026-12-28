@@ -42,6 +42,13 @@ const FLOOR = 21;
 
 const ELITE = { overclocked: '#fde047', vampiric: '#ff3358', shielded: '#c074ff' } as const;
 
+/** Picture, size against the calm one, and where the middle of the ball is. */
+const GRIPEN = {
+  calm: ['gr_calm', 1, 0.5, 0.42],
+  scared: ['gr_scared', 0.94, 0.5, 0.36],
+  empty: ['gr_empty', 0.87, 0.47, 0.36],
+} as const;
+
 export class CreatureArt {
   /** Draws the creature around (e.x, e.y). `face` is where Vex is, for those that only look. */
   enemy(ctx: Ctx, e: Enemy, time: number, vexX: number): void {
@@ -405,7 +412,9 @@ export class CreatureArt {
       part(ctx, pod ? 'gr_pod' : 'st_memory', pod ? 56 : 48, 0.5, 0.06, tint);
       ctx.restore();
     }
-    part(ctx, 'en_gripen', size, 0.5, 0.42, tint);
+    // Scared while it tumbles, and with the battery gone when it has nothing left to run with.
+    const [id, k, px, py] = dizzy ? GRIPEN.scared : e.stateTimer === 0 && !isPortrait() ? GRIPEN.empty : GRIPEN.calm;
+    if (!worldArt.image(id) || !part(ctx, id, size * k, px, py, tint)) part(ctx, 'en_gripen', size, 0.5, 0.42, tint);
     glow(ctx, dizzy ? '#fff2a8' : '#ff3a3a', 0, -size * 0.1, dizzy ? 24 : 14 + Math.sin(time * 9) * 3, 0.85);
   }
 

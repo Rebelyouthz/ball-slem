@@ -149,7 +149,7 @@ function crush(sim: GameSimulation, g: Press, y: number): void {
   input.rumble(1, 1, 320);
   fx.spawnText(p.x, y - PRESS.high - 40, missed() > 1 ? tr`Dasha på TRE` : tr`Klämd`, '#ffd76a', 24);
   feel(sim, 'dizzy', 1.6);
-  damagePlayer(sim, 40, 0, { saw: true, by: tr`Klämman` });
+  damagePlayer(sim, 40, 0, { saw: true, by: tr`Klämman`, end: 'press' });
   // Out on the side Vex came from, thinner and wiser.
   p.x = g.x - g.side * (PRESS.half + p.r + 6);
   p.vx = -g.side * 240;

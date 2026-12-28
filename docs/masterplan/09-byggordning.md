@@ -58,8 +58,8 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
-| **4.1** | **Tjugotvå dödsorsaker** | varje orsak har fyra varianter, och inget skapas i farten, allt lånas ur en pool | `game/dive/Burst.ts`, ny `rendering/gore/` | L | Väntar |
-| **4.2** | **Efterspelen och dödsalbumet** | 24 efterspel, 88 sidor, och valet Allt, Lite eller Konfetti | `rpg/LastLooks.ts`, `ui/LookBook.ts` | M | Väntar |
+| **4.1** | **Tjugotvå dödsorsaker** | varje orsak har fyra varianter, och inget skapas i farten, allt lånas ur en pool | `game/dive/Burst.ts`, ny `rendering/gore/` | L | Pågår |
+| **4.2** | **Efterspelen och dödsalbumet** | 24 efterspel, 88 sidor, och valet Allt, Lite eller Konfetti | `rpg/LastLooks.ts`, `ui/LookBook.ts` | M | Pågår |
 | **4.3** | **Avsluten** på fienderna | tolv sätt, fem material, och de syns i farten utan att bromsa | `dive/Enemies.ts`, `rendering/gore/` | M | Väntar |
 | **4.4** | **Humöret**: Vex minns hur det har gått | nio trappor, 270 reaktioner, aldrig samma två gånger i rad | ny `rendering/vex/Temper.ts`, `vex/pickMood.ts` | M | Väntar |
 | **4.5** | **Speglingar, genomskinlighet, skuggor** | två och en halv millisekund på mobil, annars skruvar den ner sig själv | `rendering/WebGLPostFX.ts`, `rendering/LightRig.ts`, ny `rendering/Gloss.ts` | L | Väntar |
