@@ -161,7 +161,8 @@ export class SchoolArt {
     const w = keys + words + gap * 2;
     const h = acts.length ? size + 14 * scale : font + 20 * scale;
     // The signs of the page take the top of an upright room.
-    const over = wy - 74 - h > (W < H ? 150 : 96);
+    // On the line everything worth looking at is above him: the line itself, the lamp, and the ring that turns to gold.
+    const over = cue.key !== 'grapple' && wy - 74 - h > (W < H ? 150 : 96);
     const y = over ? wy - 62 - h / 2 : wy + 74 + h / 2;
     const x = Math.max(10, Math.min(W - 10 - w, wx - w / 2));
     ctx.save();

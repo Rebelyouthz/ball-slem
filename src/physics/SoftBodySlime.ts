@@ -2,7 +2,7 @@ import { Whims } from '../rendering/vex/Whims';
 import type { CeilingContact } from './CeilingContact';
 import { LineBeads } from './LineBeads';
 import { sfx } from '../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R } from '../core/Constants';
+import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
 import { type TrickDef, turnsOf } from '../game/Tricks';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rgba } from '../rendering/GlowSprites';
@@ -64,6 +64,10 @@ export interface SlimeRenderState {
   skillGlow?: number;    // 0 (no glow) .. 1 (blazing combo / fever skill aura!)
   wallStick: number;
   onGround: boolean;
+  /** A line that is on its way out or home with nothing at the end of it: what is left of it, 1..0, and where it goes. */
+  cast?: number;
+  castX?: number;
+  castY?: number;
   /** How far he hangs out over an edge, -1..1, and which way. */
   lean?: number;
   hurtAnim: number;
@@ -463,6 +467,7 @@ export class SoftBodySlimeRenderer {
   ): void {
     const gel = gelOf(s.species, s.skin);
     if (!isClone && s.grappleActive) this.drawLine(ctx, s, gel, time);
+    else if (!isClone && s.cast! > 0) this.drawCast(ctx, s, gel);
 
     // 2. Laser sight of the smart optics
     if (!isClone && sw.hasLaserSight && s.hurtAnim <= 0) {
@@ -1078,6 +1083,40 @@ export class SoftBodySlimeRenderer {
   }
 
   /** The gel line: thin where it is stretched, thick where it holds on. */
+  /** Out like a tongue, and then it hangs, thinks better of it and snaps back. */
+  private drawCast(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette): void {
+    const left = s.cast!;
+    const out = left > 0.7 ? 1 - ((left - 0.7) / 0.3) ** 2 : (left / 0.7) ** 1.6;
+    if (out < 0.04) return;
+    const hx = s.x + this.free.x;
+    const hy = s.y + this.free.y;
+    const slack = left > 0.7 ? 0 : (0.7 - left) * 150 * out;
+    const tx = s.x + s.castX! * out;
+    const ty = s.y + s.castY! * out + slack * 0.5;
+    const mx = (hx + tx) / 2;
+    const my = (hy + ty) / 2 + slack;
+    const thick = W < H ? 1.5 : 1.15;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[8.6 * thick, gel.outline], [5 * thick, gel.hi], [1.5 * thick, rgba(gel.rim, 0.95)]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.quadraticCurveTo(mx, my, tx, ty);
+      ctx.stroke();
+    }
+    // The sticky end.
+    ctx.beginPath();
+    ctx.arc(tx, ty, 6.5 * thick, 0, TAU);
+    ctx.fillStyle = gel.hi;
+    ctx.fill();
+    ctx.lineWidth = 1.8 * thick;
+    ctx.strokeStyle = gel.outline;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   private drawLine(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette, time: number): void {
     // From the hand, not from the belly.
     const hx = s.x + this.free.x;
@@ -1093,7 +1132,9 @@ export class SoftBodySlimeRenderer {
     // It shoots out, whips, and then snaps tight.
     const reach = Math.min(1, age / 0.07);
     const whip = Math.exp(-age * 11) * 20;
-    const thin = 1.2 + Math.max(0, 2.2 - len * 0.008);
+    // On an upright phone the whole shaft is drawn small, and the line still has to be the clearest thing in it.
+    const thick = W < H ? 1.5 : 1.15;
+    const thin = (2 + Math.max(0, 2 - len * 0.007)) * thick;
     const steps = 12;
     ctx.save();
     ctx.lineJoin = 'round';
@@ -1112,12 +1153,12 @@ export class SoftBodySlimeRenderer {
     }
     ctx.closePath();
     ctx.strokeStyle = gel.outline;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.6 * thick;
     ctx.stroke();
     ctx.fillStyle = body;
     ctx.fill();
-    ctx.strokeStyle = rgba(rim, 0.9);
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = rgba(rim, 0.95);
+    ctx.lineWidth = 1.5 * thick;
     ctx.beginPath();
     ctx.moveTo(hx + nx * 0.6, hy + ny * 0.6);
     ctx.lineTo(hx + dx * reach + nx * 0.6, hy + dy * reach + ny * 0.6);

@@ -228,6 +228,9 @@ export class GameSimulation {
     swept: 0,
     /** Seconds left before the same place can be thrown at again. */
     lineRest: 0,
+    cast: 0,
+    castX: 0,
+    castY: 0,
     edge: 0,
     lean: 0,
     leanRun: 0,
@@ -849,6 +852,9 @@ export class GameSimulation {
     s.wallStick = p.wallStick;
     s.onGround = p.onGround;
     s.hurtAnim = p.hurtAnim;
+    s.cast = p.grappleActive ? 0 : p.cast;
+    s.castX = p.castX;
+    s.castY = p.castY;
     s.lean = p.onGround ? p.lean * p.facing : 0;
     s.invulnTimer = p.invulnTimer;
     s.aimAngle = p.aimAngle;

@@ -1729,6 +1729,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Vid en kant: snett upp ger volt, snett ner glider över': 'At an edge: up and out flips, down and out slides over',
   'Litet hopp med svep uppåt': 'Small hop with a flick up',
   'Spaken ner i luften!': 'Stick down in the air!',
+  'Inget att fästa i': 'Nothing to grab',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',

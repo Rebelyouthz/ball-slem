@@ -221,10 +221,32 @@ function snap(sim: GameSimulation, stats: Stats): void {
   sfx.sound('perfect', p.x, 0.35, 1 + Math.min(0.6, p.snaps * 0.1));
 }
 
+/** A line that holds nothing, from the hand to `x`, `y` and back. `left` 1 is a whole throw, less is only the way home. */
+export function cast(sim: GameSimulation, x: number, y: number, left: number): void {
+  const p = sim.player;
+  p.cast = left;
+  p.castX = x;
+  p.castY = y;
+}
+
 /** The arm is empty, and it is felt at once why nothing happened. */
 function refuse(sim: GameSimulation): void {
   const p = sim.player;
-  if (!ropesOut(sim) || p.onGround || sim.time < p.sulk) return;
+  const out = ropesOut(sim);
+  if (!out || p.onGround) {
+    // Nothing in reach, but he throws all the same: out it goes, finds nothing, and comes slapping back.
+    const way = Math.abs(input.moveX) > 0.2 ? Math.sign(input.moveX) : p.facing;
+    const a = input.hasManualAim ? Math.atan2(input.aimY, input.aimX) : -Math.PI / 2 + way * 0.62;
+    const far = ropeReach(sim) * 0.72;
+    cast(sim, Math.cos(a) * far, Math.sin(a) * far, 1);
+    impulseSquish(sim, 0.92, 1.1);
+    if (!sfx.sound('rope-bite', p.x, 0.22)) sfx.playSquish(1.7, 0.14, p.x);
+    if (sim.time < p.sulk) return;
+    p.sulk = sim.time + 1.4;
+    fx.spawnText(p.x, p.y - 54, tr`Inget att fästa i`, '#8df3ff', 15);
+    return;
+  }
+  if (sim.time < p.sulk) return;
   p.sulk = sim.time + 1.4;
   impulseSquish(sim, 0.9, 1.12);
   sfx.sound('empty', p.x, 0.5);
@@ -298,6 +320,8 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
 function fling(sim: GameSimulation, stats: Stats, age: number): void {
   const p = sim.player;
   p.grappleActive = false;
+  // The line does not vanish out of the hand: it lets go up there and comes home.
+  cast(sim, p.grappleX - p.x, p.grappleY - p.y, 0.7);
   p.anchorTo = null;
   p.lineRest = 0.6;
   p.jumpBuffer = 0;

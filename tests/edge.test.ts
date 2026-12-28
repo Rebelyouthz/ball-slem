@@ -310,3 +310,42 @@ describe('a body that has to be learnt', () => {
     expect(allOut({ ...at, side: { slide: {} } })).toBe(false);
   });
 });
+
+describe('the line', () => {
+  afterEach(() => {
+    input.puppet = null;
+    input.moveX = 0;
+  });
+  const hold = (on: boolean): void => {
+    input.puppet = { press: new Set(on ? ['grapple'] : []), hold: new Set(on ? ['grapple'] : []) } as never;
+  };
+
+  it('is seen on every throw, also when there is nothing to grab, and comes back', () => {
+    stand(-60);
+    sim.platforms = [];
+    sim.lanterns = [];
+    Object.assign(sim.player, { y: 400, onGround: false, groundPlat: null });
+    hold(true);
+    sim.fixedUpdate(DT);
+    expect(sim.player.grappleActive).toBe(false);
+    expect(sim.player.cast).toBeGreaterThan(0.9);
+    expect(Math.hypot(sim.player.castX, sim.player.castY)).toBeGreaterThan(80);
+    expect(sim.player.castY).toBeLessThan(0);
+    for (let i = 0; i < 80; i++) sim.fixedUpdate(DT);
+    expect(sim.player.cast).toBeLessThanOrEqual(0);
+  });
+
+  it('comes home when it is let go, instead of being gone', () => {
+    stand(-60);
+    sim.platforms = [];
+    Object.assign(sim.player, { x: 560, y: 420, vx: 80, onGround: false, groundPlat: null });
+    sim.lanterns = [{ ax: 620, ay: 240, len: 46, angle: 0, angVel: 0, color: '#ffd9a0' }];
+    hold(true);
+    for (let i = 0; i < 12; i++) sim.fixedUpdate(DT);
+    expect(sim.player.grappleActive).toBe(true);
+    hold(false);
+    sim.fixedUpdate(DT);
+    expect(sim.player.grappleActive).toBe(false);
+    expect(sim.player.cast).toBeGreaterThan(0.5);
+  });
+});

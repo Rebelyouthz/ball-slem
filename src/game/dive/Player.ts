@@ -87,6 +87,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // On the bridge the same button opens the hatch.
   if (input.consumePress('chrono') && can(sim, 'parry') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
   if (p.onGround || p.wallTouchTimer > 0) p.throws = p.snaps = 0;
+  if (p.cast > 0) p.cast -= dt / 0.44;
   if (p.puddleCd > 0) p.puddleCd -= dt;
   if (p.puddle > 0) flow(sim, dt);
   else if (p.onGround && moveY > 0.5 && p.puddleCd <= 0 && p.stun <= 0 && can(sim, 'puddle') && input.consumePress('dash')) pour(sim, stats, moveX);
