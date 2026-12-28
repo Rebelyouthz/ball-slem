@@ -4,6 +4,7 @@ import { fx } from '../../core/ParticlePool';
 import { cam } from '../../rendering/Camera2D';
 import { moveById, type MoveId } from '../../rpg/Mastery';
 import type { Act } from '../../rendering/world/KeySign';
+import { prey } from '../dive/Split';
 import { fireProjectile } from '../dive/Weapons';
 import { hear, heard } from '../Moments';
 import { stunBoss } from './Fight';
@@ -50,7 +51,7 @@ export const EXAM_ATTACK: Attack = {
     const q = EXAM[b.step];
     if (q && b.age >= q.at) {
       b.step++;
-      const p = sim.player;
+      const p = prey(sim);
       const from = p.x > W / 2 ? -1 : 1;
       fx.spawnText(W / 2, b.y - 92, `${b.step}. ${moveById(q.move).name}`, '#ffe1e6', 30);
       fx.spawnShockwave(b.x, b.y, RED, 150);

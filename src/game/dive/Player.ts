@@ -21,6 +21,7 @@ import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { flow, pour, PUDDLE, rise } from './Puddle';
+import { updateSplit } from './Split';
 import { airTrick, shootAround, whirl } from './AirTricks';
 import { moveClone, settleBody } from './Body';
 import { actStance, awaitLanding, countDrop, feelHands, groundBelow, mustLand, rebound, springUp } from './Falls';
@@ -86,6 +87,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   fly(sim, dt);
   // On the bridge the same button opens the hatch.
   if (input.consumePress('chrono') && can(sim, 'parry') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
+  updateSplit(sim, dt);
   if (p.onGround || p.wallTouchTimer > 0) p.throws = p.snaps = 0;
   if (p.cast > 0) p.cast -= dt / 0.44;
   if (p.puddleCd > 0) p.puddleCd -= dt;

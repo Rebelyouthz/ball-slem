@@ -748,6 +748,11 @@ The Core Code
 - **Personalavdelningen:** Tack. Hälften av er kan gå in.
   > Thank you. Half of you may enter.
 
+*I schaktet, första gången den andra halvan ryker.*
+
+- **Ettan:** Halva du dog. Den sämre halvan.
+  > Half of you died. The worse half.
+
 *Kärnkoden och Overseers repliker ligger kvar som i dag.*
 
 ## K18. Sista natten

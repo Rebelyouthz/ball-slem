@@ -48,7 +48,7 @@ export class RoomArt {
     for (const g of rooms.presses ?? []) if (g.floor.y < H + 200) this.press(ctx, g, time);
     for (const s of rooms.stalls) if (s.floor.y < H + 260) this.stall(ctx, s, time);
     for (const v of rooms.vaults) if (v.floor.y < H + 180) this.vault(ctx, v, time);
-    for (const d of rooms.dividers) if (d.low) grate(ctx, d, time);
+    for (const d of rooms.dividers) if (d.low || d.bars) grate(ctx, d, time);
     for (const d of rooms.dividers) if (d.kind === 'rock' && d.y < H + 60) this.rock(ctx, d, sim.zoneIdx);
     for (const f of rooms.forks) if (f.y < H + 60) this.signs(ctx, f, time);
   }

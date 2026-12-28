@@ -13,6 +13,8 @@ export interface Divider {
   kind: 'rock' | 'door';
   /** Ends a hand above the ground: a puddle gets under it. */
   low?: boolean;
+  /** Iron bars from the roof to the ground: a dash goes through, for whoever has the bones for it. */
+  bars?: boolean;
 }
 
 /** Room on one side of a wall in the middle. */

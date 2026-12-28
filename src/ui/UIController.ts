@@ -725,6 +725,7 @@ export class UIController implements UiHost {
       again,
       done: () => {
         if (again) return this.openCodex('memories');
+        if (!heard('filed')) this.toasts.push({ title: tr`Klyvning`, body: tr`Parera och håll kvar, så delar du dig. De jagar den andra halvan.`, art: 'btn_parry', color: '#8dffd6', seconds: 7, rank: 4 });
         hear('filed');
         then?.();
       },

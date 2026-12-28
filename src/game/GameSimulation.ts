@@ -64,6 +64,7 @@ import { updateQuakes, updateEnemiesAndBoss } from './dive/Enemies';
 import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
+import type { Half } from './dive/Split';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
 import { evaluateActiveContracts } from './dive/Rewards';
@@ -129,6 +130,9 @@ export class GameSimulation {
   /** Pixels the world has moved up since the shaft mouth. Unlike depth it also counts boss fights. */
   travel = 0;
   /** The piece of One that lies somewhere near, and how deep Vex has to be for the next. */
+  /** The other half of Vex, while there is one, and how many have died this dive. */
+  half: Half | null = null;
+  splits = 0;
   limb: Limb | null = null;
   limbFrom = 0;
   /** What is being said over the radio. */
@@ -248,6 +252,9 @@ export class GameSimulation {
     hop: false,
     /** Seconds left hanging by the hands under a ledge, and which one. */
     cling: 0,
+    /** Seconds the shield has been held, and until he can be in duplicate again. */
+    splitHold: 0,
+    splitCd: 0,
     /** Seconds left in which nobody has heard him let go of the ceiling. */
     ambush: 0,
     clingTo: null as Platform | null,
@@ -492,6 +499,9 @@ export class GameSimulation {
     p.invulnTimer = 1.2;
     p.meteorSlamActive = false;
     p.chronoFieldTimer = 0;
+    p.splitCd = p.splitHold = 0;
+    this.half = null;
+    this.splits = 0;
     p.grappleActive = false;
     p.anchorTo = null;
     p.lineRest = 0;

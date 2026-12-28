@@ -87,6 +87,7 @@ const CONTROLS: readonly [string, string][] = [
   ['jump', tr`I luften: trick, spaken väljer vilket`],
   ['grapple', tr`Håll för att svinga. Släpp när linan blir gyllene.`],
   ['chrono', tr`Parera skott mellan guldmärken`],
+  ['chrono', tr`Håll kvar: dela dig, och fienderna jagar den andra halvan`],
   ['interact', tr`Öppna och använd`],
   ['pause', tr`Paus`],
 ];

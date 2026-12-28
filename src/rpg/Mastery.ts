@@ -4,7 +4,7 @@ import { saveStore } from './SaveStore';
 
 export type MoveId = 'hop' | 'shoot' | 'stomp' | 'land' | 'dash' | 'rope' | 'flip' | 'pound' | 'wall' | 'parry' | 'puddle' | 'quiet' | 'whirl' | 'rope3';
 /** What makes a move stronger without anything new to learn. */
-export type PieceId = MoveId | 'rope2' | 'palms';
+export type PieceId = MoveId | 'rope2' | 'palms' | 'bones';
 
 export interface MoveDef<Id = MoveId> {
   id: Id;
@@ -35,7 +35,8 @@ export const MOVES: readonly MoveDef[] = [
 ];
 export const LONG_ARM: MoveDef<PieceId> = { id: 'rope2', name: tr`Längre arm`, limb: tr`Armbågen`, art: 'btn_rope', color: '#38e8ff', what: tr`Repet når längre, och du har två i luften.` };
 export const PALMS: MoveDef<PieceId> = { id: 'palms', name: tr`Takgrepp`, limb: tr`Handflatorna`, art: 'opt_naked', color: '#8fb4ff', what: tr`Håll in hopp under en hylla: häng tre gånger så länge och klättra fort. Släpp tyst på ett huvud, så gör det tre gånger så ont.` };
-export const moveById = (id: PieceId): MoveDef<PieceId> => MOVES.find((m) => m.id === id) ?? (id === 'palms' ? PALMS : LONG_ARM);
+export const BONES: MoveDef<PieceId> = { id: 'bones', name: tr`Genom galler`, limb: tr`Någon annans skelett`, art: 'btn_dash', color: '#f3e6c4', what: tr`Dasha rakt igenom galler. Skelettet får följa med så gott det kan.` };
+export const moveById = (id: PieceId): MoveDef<PieceId> => MOVES.find((m) => m.id === id) ?? (id === 'palms' ? PALMS : id === 'bones' ? BONES : LONG_ARM);
 
 /** The pieces that have been found. A game from before there was anything to find knows everything. */
 export const limbs = (): readonly PieceId[] => saveStore.data.limbs ?? ALL;
@@ -44,6 +45,10 @@ export const knows = (id: PieceId): boolean => !saveStore.data.limbs || saveStor
 
 /** Whether Vex can do it here. In the school there is nothing to do but try, and a race is the same for everyone. */
 export const can = (sim: { school: unknown; race: unknown; isDailyRun: boolean }, id: PieceId): boolean => knows(id) || !!sim.school || !!sim.race || sim.isDailyRun;
+
+/** What makes a move stronger. Never where everybody has to be alike, and an old save gets it when the story comes to it. */
+export const grown = (sim: { race: unknown; isDailyRun: boolean } | null, id: PieceId, since: string): boolean =>
+  !(sim?.race || sim?.isDailyRun) && (saveStore.data.limbs ? saveStore.data.limbs.includes(id) : !!saveStore.data.heard?.includes(since));
 
 /** The first time ever: nothing at all. */
 export function startNaked(): void {

@@ -48,6 +48,7 @@ const HUNT: readonly { id: PieceId; from: number; step: number; best: number; af
   { id: 'whirl', from: 80, step: 4, best: 1500 },
   { id: 'rope3', from: 70, step: 4, best: 1500, after: 'salt' },
   { id: 'palms', from: 70, step: 5, best: 2100, after: 'stopped' },
+  { id: 'bones', from: 90, step: 5, best: 2100, after: 'stopped', say: ['k15-01'] },
 ];
 
 export function limbAt(sim: GameSimulation, l: Limb): [number, number] {
@@ -106,7 +107,7 @@ function touch(sim: GameSimulation, l: Limb, x: number, y: number): void {
   feel(sim, 'wow', 2);
   fx.spawnShockwave(x, y, color, 190);
   fx.spawnParticles(x, y, 34, color, 300, 4.4, 160, false, null, Math.PI * 2, true);
-  if (l.id === 'rope2' || l.id === 'palms') return grow(sim, l.id, x, y);
+  if (l.id === 'rope2' || l.id === 'palms' || l.id === 'bones') return grow(sim, l.id, x, y);
   bus.emit('limb:found', { id: l.id as MoveId });
 }
 
@@ -123,7 +124,7 @@ function grow(sim: GameSimulation, id: PieceId, x: number, y: number): void {
   sfx.sound('stretch', x, 1);
   fx.spawnShockwave(x, y, '#ffffff', 120, 0.24);
   fx.spawnText(x, y - 70, name, color, 28);
-  sim.script.say(id === 'palms' ? 'k14-05' : 'k9-07');
+  sim.script.say(id === 'bones' ? 'k15-02' : id === 'palms' ? 'k14-05' : 'k9-07');
   bus.emit('piece:grown', { name, what, color, art: moveById(id).art });
 }
 

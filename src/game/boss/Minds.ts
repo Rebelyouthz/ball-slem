@@ -6,6 +6,7 @@ import { cam } from '../../rendering/Camera2D';
 import { saveStore } from '../../rpg/SaveStore';
 import { chunkDirector } from '../../world/ChunkGenerator';
 import type { BossEntity, BossMove } from '../../world/Entities';
+import { prey } from '../dive/Split';
 import { fireProjectile } from '../dive/Weapons';
 import type { GameSimulation } from '../GameSimulation';
 import { hear, heard } from '../Moments';
@@ -60,12 +61,12 @@ const { sin, abs, sign, min, max, PI } = Math;
 const clamp = (v: number, lo: number, hi: number) => max(lo, min(hi, v));
 const towards = (from: number, to: number, share: number) => from + (to - from) * min(1, share);
 
-const facing = (s: Scene): 1 | -1 => (s.sim.player.x >= s.b.x ? 1 : -1);
+const facing = (s: Scene): 1 | -1 => (prey(s.sim).x >= s.b.x ? 1 : -1);
 
 /** Rolls or walks along the floor after Vex. */
 function chase(s: Scene, speed: number): void {
   const { b, dt } = s;
-  const gap = s.sim.player.x - b.x;
+  const gap = prey(s.sim).x - b.x;
   if (abs(gap) > 30) b.face = facing(s);
   b.vx = towards(b.vx, abs(gap) > 40 ? b.face * speed : 0, dt * 5);
   b.x = clamp(b.x + b.vx * dt, s.left, s.right);
@@ -87,7 +88,7 @@ function dust(s: Scene, x: number, n: number, color = '#94a3b8'): void {
 function rocks(s: Scene, n: number, kind: 'rock' | 'bomb'): void {
   for (let i = 0; i < n; i++) {
     // The first one is meant for Vex, the rest are spread out.
-    const x = i === 0 ? s.sim.player.x : SHAFT_L + 50 + s.a.pattern.next() * (SHAFT_W - 100);
+    const x = i === 0 ? prey(s.sim).x : SHAFT_L + 50 + s.a.pattern.next() * (SHAFT_W - 100);
     strike(s.a.strikes, kind, { x: clamp(x, SHAFT_L + 30, SHAFT_R - 30), y: CEIL_SPIKE_H, life: 3, warn: 0.7 + i * 0.22, w: 44, dmg: 20 });
   }
 }
@@ -159,7 +160,7 @@ const DIG: Attack = {
       b.sunk = min(1, b.age / 0.4);
       if (b.age > 0.4) next(b);
     } else if (b.step === 1) {
-      const gap = sim.player.x - b.x;
+      const gap = prey(sim).x - b.x;
       b.x = clamp(b.x + sign(gap) * min(360 * dt, abs(gap)), s.left, s.right);
       if (Math.random() < 46 * dt) dust(s, b.x + (Math.random() - 0.5) * 60, 1, '#a8a29e');
       if (b.age > 1.15) {
@@ -307,7 +308,7 @@ const SLAM: Attack = {
   warn: 0.7,
   aim(s) {
     s.b.squash = min(1, s.b.age * 2.6);
-    s.b.aimX = s.sim.player.x;
+    s.b.aimX = prey(s.sim).x;
   },
   begin(s) {
     s.b.squash = -0.7;
@@ -339,7 +340,7 @@ const SPIT: Attack = {
     sfx.playSquish(0.7, 0.3, b.x);
     const n = 2 + b.phase;
     for (let i = 0; i < n; i++) {
-      const to = clamp(sim.player.x + (i - (n - 1) / 2) * 130, SHAFT_L + 30, SHAFT_R - 30);
+      const to = clamp(prey(sim).x + (i - (n - 1) / 2) * 130, SHAFT_L + 30, SHAFT_R - 30);
       const time = 0.95 + i * 0.09;
       strike(s.a.strikes, 'glob', { x: b.x, y: b.y - 30, vx: (to - b.x) / time, vy: -(900 * time) / 2 + 60 / time, w: 30, life: 4, dmg: 17 });
     }
@@ -407,7 +408,7 @@ const COLUMNS: Attack = {
     cam.addTrauma(0.3);
     const n = 2 + b.phase;
     for (let i = 0; i < n; i++) {
-      const x = i === 0 ? sim.player.x : SHAFT_L + 40 + ((i - 0.5 + s.a.pattern.next() * 0.4) / (n - 1)) * (SHAFT_W - 80);
+      const x = i === 0 ? prey(sim).x : SHAFT_L + 40 + ((i - 0.5 + s.a.pattern.next() * 0.4) / (n - 1)) * (SHAFT_W - 80);
       strike(s.a.strikes, 'column', { x: clamp(x, SHAFT_L + 30, SHAFT_R - 30), y: s.floor, warn: 0.85 + i * 0.12, life: 0.55, w: 54, h: 300, dmg: 22 });
     }
   },
@@ -422,7 +423,7 @@ const cross = (from: 2 | 3, beams: number, seconds: number): Attack => ({
   begin(s) {
     s.b.beams = beams;
     s.b.laserAngle = PI / 4;
-    s.b.step = s.sim.player.x > s.b.x ? 1 : -1;
+    s.b.step = prey(s.sim).x > s.b.x ? 1 : -1;
   },
   run(s) {
     // Slow to begin with, so there is time to see which way they go.
@@ -455,8 +456,8 @@ const LANCE: Attack = {
     const { b, sim } = s;
     // Follows Vex and then holds still for the last moment.
     if (b.stateTimer > 0.3) {
-      b.aimX = sim.player.x;
-      b.aimY = sim.player.y;
+      b.aimX = prey(sim).x;
+      b.aimY = prey(sim).y;
     }
   },
   run(s) {
@@ -465,8 +466,8 @@ const LANCE: Attack = {
     if (b.age === 0 || b.age > b.step * 0.62) {
       if (b.step >= again) return b.age > again * 0.62 + 0.25;
       if (b.step > 0) {
-        b.aimX = sim.player.x;
-        b.aimY = sim.player.y;
+        b.aimX = prey(sim).x;
+        b.aimY = prey(sim).y;
       }
       b.step++;
       const dx = b.aimX - b.x;
@@ -494,7 +495,7 @@ const FEATHERS: Attack = {
   warn: 0.55,
   begin(s) {
     const { b, sim } = s;
-    const at = Math.atan2(sim.player.y - b.y, sim.player.x - b.x);
+    const at = Math.atan2(prey(sim).y - b.y, prey(sim).x - b.x);
     const n = 5 + b.phase * 2;
     for (let i = 0; i < n; i++) fireProjectile(sim, b.x, b.y, at + (i - (n - 1) / 2) * 0.2, 18, 'laser_orb', '#e879f9', 300 * s.haste, 0, false);
     sfx.playCrystalBreak(b.x);
@@ -525,7 +526,7 @@ const MIRAGE: Attack = {
     b.y = towards(b.y, mine.y, dt * 7);
     if (b.age > 1.2 + b.step * 0.9) {
       const c = b.clonePositions[b.step++ % 3];
-      if (c.alive) fireProjectile(sim, c.x, c.y, Math.atan2(sim.player.y - c.y, sim.player.x - c.x), 16, 'laser_orb', '#e879f9', 250, 0, false);
+      if (c.alive) fireProjectile(sim, c.x, c.y, Math.atan2(prey(sim).y - c.y, prey(sim).x - c.x), 16, 'laser_orb', '#e879f9', 250, 0, false);
     }
     const over = b.age > 6.5 || b.row > 0;
     if (over) for (const c of b.clonePositions) c.alive = false;
@@ -558,7 +559,7 @@ const NAMES: Attack = {
     float(s, W / 2, s.floor - 236 + sin(sim.time * 1.9) * 20, 4);
     if (b.step < SIGNED.length && b.age >= b.step * CALL) {
       const who = SIGNED[b.step];
-      const p = sim.player;
+      const p = prey(sim);
       const at = Math.atan2(p.y - b.y, p.x - b.x);
       if (!heard('names')) sim.script.say(who.line);
       fx.spawnText(b.x, b.y - 96, who.name, who.color, 26);
@@ -623,7 +624,7 @@ const CLAW: Attack = {
     if (b.step < n && b.age >= b.step * 0.62) {
       b.step++;
       // Leads a little, so running straight on is not enough.
-      const x = clamp(sim.player.x + sim.player.vx * 0.12, SHAFT_L + 36, SHAFT_R - 36);
+      const x = clamp(prey(sim).x + prey(sim).vx * 0.12, SHAFT_L + 36, SHAFT_R - 36);
       strike(a.strikes, 'claw', { x, y: s.floor, warn: 0.58, life: 0.5, w: 66, h: 600, dmg: 26 });
     }
     if (b.age < n * 0.62 + 0.8) return false;
@@ -638,7 +639,7 @@ const SWEEP: Attack = {
   warn: 0.85,
   aim(s) {
     // Starts by the wall that is furthest from Vex.
-    if (s.b.age < s.dt * 1.5) s.b.step = s.sim.player.x > W / 2 ? 1 : -1;
+    if (s.b.age < s.dt * 1.5) s.b.step = prey(s.sim).x > W / 2 ? 1 : -1;
     s.b.aimX = s.b.step > 0 ? SHAFT_L + 10 : SHAFT_R - 10;
     s.b.aimY = s.floor;
   },
@@ -711,7 +712,7 @@ export const MINDS: readonly Mind[] = [
         b.step = 1;
         b.squash = -0.45;
         b.face = facing(s);
-        leap(b, clamp(b.x + clamp(s.sim.player.x - b.x, -150, 150), s.left, s.right), 0.52, 1900);
+        leap(b, clamp(b.x + clamp(prey(s.sim).x - b.x, -150, 150), s.left, s.right), 0.52, 1900);
       } else if (drop(s, 1900, 80)) {
         b.step = 0;
         b.age = 0;
@@ -738,7 +739,7 @@ export const MINDS: readonly Mind[] = [
   },
   {
     walks: false, height: 250, low: 94, r: 72, rest: [1.2, 0.95, 0.7],
-    idle: (s) => float(s, towards(s.b.x, s.sim.player.x, 0.6), s.floor - 246 + sin(s.sim.time * 1.5) * 18, 1.5),
+    idle: (s) => float(s, towards(s.b.x, prey(s.sim).x, 0.6), s.floor - 246 + sin(s.sim.time * 1.5) * 18, 1.5),
     attacks: [CLAW, SWEEP, DRONES, EXAM_ATTACK, cross(3, 3, 4.2)],
   },
 ];

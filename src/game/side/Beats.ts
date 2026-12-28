@@ -1,4 +1,4 @@
-import { saveStore } from '../../rpg/SaveStore';
+import { grown } from '../../rpg/Mastery';
 import { buildStreet } from './Street';
 import { startScene } from './Scene';
 import { ledges } from './Nova';
@@ -14,11 +14,11 @@ import type { GameSimulation } from '../GameSimulation';
 import type { PitKind, Tunnel } from './Tunnel';
 
 /** One idea in a tunnel, a screen or so long. Each asks for something else. */
-export type Beat = 'saws' | 'spikes' | 'pendulums' | 'swing' | 'chasm' | 'stones' | 'seesaw' | 'balloons' | 'pool' | 'lift' | 'pillars' | 'nest' | 'rails';
+export type Beat = 'saws' | 'spikes' | 'pendulums' | 'swing' | 'chasm' | 'stones' | 'seesaw' | 'balloons' | 'pool' | 'lift' | 'pillars' | 'nest' | 'rails' | 'bars';
 
 /** Metres where each one can turn up for the first time. */
 const FROM: Record<Beat, number> = {
-  saws: 0, stones: 0, swing: 0, nest: 0, pool: 0, spikes: 60, pillars: 120, balloons: 200, pendulums: 260, seesaw: 330, lift: 380, chasm: 500, rails: 1900,
+  saws: 0, stones: 0, swing: 0, nest: 0, pool: 0, spikes: 60, pillars: 120, balloons: 200, pendulums: 260, seesaw: 330, lift: 380, chasm: 500, rails: 1900, bars: 1950,
 };
 
 /** A tunnel starts with something easy, and never does the same thing twice in a row. */
@@ -180,7 +180,7 @@ const BUILD: Record<Beat, (m: Mason) => void> = {
   },
   /** A ceiling with handholds and nothing at all underneath. Without the palms there are lines to swing in instead. */
   rails(m) {
-    if (!saveStore.data.limbs?.includes('palms')) return BUILD.chasm(m);
+    if (!grown(m.sim, 'palms', 'stopped')) return BUILD.chasm(m);
     const w = 640;
     const x = m.pit(w);
     // As high as an ordinary jump reaches with the hands up, and he hops up into it from the edge.
@@ -190,6 +190,17 @@ const BUILD: Record<Beat, (m: Mason) => void> = {
     m.coins(x + 40, w - 200, 46, 7, 0);
     m.gift(x + w - 150, 48, 'shard');
     m.ground(150);
+  },
+  /** Iron from the roof to the floor, and something shiny behind it. Without the bones for it there are pillars to hop on. */
+  bars(m) {
+    if (!grown(m.sim, 'bones', 'stopped')) return BUILD.pillars(m);
+    for (let i = 0; i < 3; i++) {
+      const pl = m.ground(i ? 430 : 360);
+      m.sim.rooms.dividers.push({ x: pl.x + pl.w - 130, y: m.t.roof - 30, h: m.t.floor - m.t.roof + 30, half: 11, kind: 'door', bars: true });
+      m.coins(pl.x + pl.w - 100, 80, 40, 3);
+      if (i === 1) m.gift(pl.x + pl.w - 34, 46, 'shard');
+    }
+    m.ground(140);
   },
   /** Loose stones. Whoever stops falls. */
   stones(m) {

@@ -205,7 +205,7 @@ export const STORY: readonly StoryStep[] = [
     title: tr`Det han är rädd för`,
     goal: tr`Hämta sigillet i Kristallkryptan`,
     depth: 2050,
-    door: { name: tr`Kristallkryptan`, item: 'st_seal', beats: ['stones', 'rails', 'pendulums', 'seesaw', 'rails', 'spikes', 'balloons'] },
+    door: { name: tr`Kristallkryptan`, item: 'st_seal', beats: ['stones', 'rails', 'bars', 'seesaw', 'rails', 'pendulums', 'balloons'] },
     house: 'vault',
     gold: 160,
     shards: 40,

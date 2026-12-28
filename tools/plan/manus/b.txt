@@ -146,4 +146,6 @@ H|Godkänt. I två exemplar, tack.|Approved. In duplicate, please.
 ~ Vex tittar på sig själv. Ett bröstben ligger i brevkorgen.
 E:sad|Mitt bröstben. Det sprack på mitten. Nu vet du hur man gör.|My breastbone. It split down the middle. Now you know how it's done.
 H|Tack. Hälften av er kan gå in.|Thank you. Half of you may enter.
+~ I schaktet, första gången den andra halvan ryker.
+E:laugh|Halva du dog. Den sämre halvan.|Half of you died. The worse half.
 ~ Kärnkoden och Overseers repliker ligger kvar som i dag.

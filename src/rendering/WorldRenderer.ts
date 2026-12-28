@@ -571,6 +571,23 @@ export class WorldRenderer {
       state.x = rx;
       state.y = ry;
     }
+    const half = sim.half;
+    if (half) {
+      // Smaller, and with a face of its own: it has no idea.
+      const y = half.y - sim.travel, feels = state.mood;
+      state.x = half.x;
+      state.y = y;
+      state.mood = 'goofy';
+      ctx.save();
+      ctx.translate(half.x, y);
+      ctx.scale(0.82, 0.82);
+      ctx.translate(-half.x, -y);
+      softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, true);
+      ctx.restore();
+      state.mood = feels;
+      state.x = rx;
+      state.y = ry;
+    }
     if (sim.chains.bill) drawBill(ctx, sim);
     if (p.hijackTimer > 0) {
       drawGlow(ctx, RED, rx, ry, 64, 0.5);

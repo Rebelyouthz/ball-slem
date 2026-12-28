@@ -82,7 +82,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
     if (!e.isHoloDummy) listen(e, dist, wDt, p.x);
     // Only steer ordinary enemies. Contact damage still uses the real body.
     const skin = sim.mutations.husk;
-    const lure = skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : null;
+    const lure = skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : sim.half && sim.half.home < 0 && !e.latched && e.type !== 'gripen' ? sim.half : null;
     const dx = (lure ? lure.x : p.x) - e.x;
     const dy = (lure ? lure.y - sim.travel : p.y) - e.y;
 

@@ -1,4 +1,4 @@
-import { can } from '../../rpg/Mastery';
+import { grown } from '../../rpg/Mastery';
 import { ARMS, HOLD, KNOCK_RANGE, PALM, TOUCH } from '../CeilingRules';
 export { HOLD } from '../CeilingRules';
 import { awardStunt } from './Stunts';
@@ -11,7 +11,6 @@ import { cam } from '../../rendering/Camera2D';
 import { tilts } from '../../world/Ground';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
-import { saveStore } from '../../rpg/SaveStore';
 import { roofOf } from '../side/Tunnel';
 import { feel, impulseSquish } from './Moves';
 
@@ -20,7 +19,7 @@ const CRAWL = 165;
 const ROOM = 96;
 
 /** Seconds he can hang. Only what has been found counts: nobody is given palms for free. */
-const palms = (sim: GameSimulation): boolean => !!saveStore.data.limbs && can(sim, 'palms');
+const palms = (sim: GameSimulation): boolean => grown(sim, 'palms', 'stopped');
 const strength = (sim: GameSimulation): number => HOLD * (palms(sim) ? PALM.hold : 1);
 
 const underside = (pl: Platform, x: number): number => pl.y + pl.h + (tilts(pl) ? Math.tan(pl.angle) * (x - pl.x - pl.w / 2) : 0);

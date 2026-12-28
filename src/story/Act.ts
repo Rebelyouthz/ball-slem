@@ -161,6 +161,8 @@ export const ACT = {
   'k14-07': ['smith', tr`… Stopp.`],
   'k14-08': ['forge', tr`ÄNTLIGEN.`],
   'k14-09': ['smith', tr`Jag borde ha sagt det för länge sen.`],
+  'k15-01': ['one', tr`Mitt skelett! Nej, vänta. Det är någon annans.`],
+  'k15-02': ['one', tr`Galler är bara väggar med dåligt självförtroende. Dasha igenom dem.`],
   'k16-01': ['seraph', tr`HÄR FÖRVARAS ALLT NI HAR SKRIVIT UNDER.`],
   'k16-02': ['seraph', tr`ORDER ETT. HÅLL TAKET UPPE. HÅLL LJUDET NERE. VAD DET ÄN KOSTAR.`],
   'k16-03': ['seraph', tr`KAELEN.`],
@@ -190,6 +192,7 @@ export const ACT = {
   'k17-06': ['vex', tr`Såg den för sent.`],
   'k17-07': ['hr', tr`Godkänt. I två exemplar, tack.`],
   'k17-08': ['one', tr`Mitt bröstben. Det sprack på mitten. Nu vet du hur man gör.`],
+  'k17-10': ['one', tr`Halva du dog. Den sämre halvan.`],
   'k17-09': ['hr', tr`Tack. Hälften av er kan gå in.`],
 } as const satisfies Record<string, readonly [Speaker, string]>;
 

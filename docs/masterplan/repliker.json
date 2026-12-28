@@ -222,6 +222,7 @@
 {"id":"K17-07","who":"hr","sv":"Godkänt. I två exemplar, tack.","en":"Approved. In duplicate, please."},
 {"id":"K17-08","who":"one","mood":"sad","sv":"Mitt bröstben. Det sprack på mitten. Nu vet du hur man gör.","en":"My breastbone. It split down the middle. Now you know how it's done."},
 {"id":"K17-09","who":"hr","sv":"Tack. Hälften av er kan gå in.","en":"Thank you. Half of you may enter."},
+{"id":"K17-10","who":"one","mood":"laugh","sv":"Halva du dog. Den sämre halvan.","en":"Half of you died. The worse half."},
 {"id":"K18-01","who":"smith","mood":"think","sv":"Du slår i otakt.","en":"You're off the beat."},
 {"id":"K18-02","who":"vex","mood":"calm","sv":"Hjärtat slår så.","en":"That's how my heart goes."},
 {"id":"K18-03","who":"engineer","mood":"think","sv":"Tre, och sen två. Konstigt. Den passar i låten.","en":"Three, then two. Strange. It fits the tune."},
