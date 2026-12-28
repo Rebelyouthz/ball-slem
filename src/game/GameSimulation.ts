@@ -65,6 +65,7 @@ import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
 import type { Belly, Spat } from './dive/Swallow';
+import { FreeFall } from './FreeFall';
 import type { GooBall } from './dive/GooBall';
 import type { Half } from './dive/Split';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
@@ -403,10 +404,14 @@ export class GameSimulation {
     };
   }
 
-  startRun(seed?: string, daily = false): void {
+  /** The endless fall, when that is what this is. It is like a daily dive, but never the same twice. */
+  fall: FreeFall | null = null;
+
+  startRun(seed?: string, daily = false, fall = false): void {
+    this.fall = fall ? new FreeFall() : null;
     this.meritStart = daily ? undefined : meritSources();
     this.isDailyRun = daily;
-    this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
+    this.rng = new SeededRNG(daily && !fall ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
     rpg.reset(daily);
     this.tank = stuntGrowth(!daily && !this.race);
@@ -568,7 +573,7 @@ export class GameSimulation {
       sfx.playJump();
       return;
     }
-    if (daily) achievements.unlock('ach_daily');
+    if (daily && !fall) achievements.unlock('ach_daily');
     this.watch.begin(this);
 
     const diffId = saveStore.data.difficulty || 'standard';
@@ -728,7 +733,8 @@ export class GameSimulation {
     fx.update(dt, this.platforms, spill);
     softSlime.updateMembrane(dt, this.slimeStateAt(p.x + p.slipX, p.y + p.slipY));
     updateSlime(this, dt);
-    saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
+    if (this.fall) this.fall.update(this, dt);
+    else saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
     cam.update(dt, p.x, p.vy, this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro', sw.overclockPct);
   }
 

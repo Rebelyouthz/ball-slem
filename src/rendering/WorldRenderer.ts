@@ -597,6 +597,18 @@ export class WorldRenderer {
       state.x = rx;
       state.y = ry;
     }
+    if (sim.fall && sim.fall.dual > 0) {
+      // The second one, in the other hand.
+      const gun = worldArt.image('wpn_pistol'), a = p.aimAngle, left = Math.cos(a) < 0;
+      if (gun) {
+        ctx.save();
+        ctx.translate(rx + Math.sin(a) * 19 * (left ? -1 : 1) + Math.cos(a) * 20, ry - Math.cos(a) * 19 * (left ? -1 : 1) + Math.sin(a) * 20);
+        ctx.rotate(a);
+        ctx.scale(1, left ? -1 : 1);
+        ctx.drawImage(gun, -19, (-19 * gun.height) / gun.width, 38, (38 * gun.height) / gun.width);
+        ctx.restore();
+      }
+    }
     const half = sim.half;
     if (half) {
       // Smaller, and with a face of its own: it has no idea.

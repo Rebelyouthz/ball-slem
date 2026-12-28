@@ -72,6 +72,8 @@ import { EchoScreen } from './screens/EchoScreen';
 import { dizzyHere, swallow } from '../game/dive/Swallow';
 import { NightScreen } from './screens/NightScreen';
 import { ACT } from '../story/Act';
+import { FallHud } from './FallHud';
+import { FallScreen } from './screens/FallScreen';
 import { CreditsScreen } from './screens/CreditsScreen';
 import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
@@ -142,6 +144,8 @@ export class UIController implements UiHost {
   private office: PapersScreen;
   private credits: CreditsScreen;
   private night: NightScreen;
+  private freefall: FallScreen;
+  private readonly fallHud = new FallHud();
   private novaRoom: EchoScreen;
   private roof: CeilingScreen;
   private wreck: DerailScreen;
@@ -181,6 +185,7 @@ export class UIController implements UiHost {
     this.office = new PapersScreen(this, 'papers-screen');
     this.credits = new CreditsScreen(this, 'credits-screen');
     this.night = new NightScreen(this, 'night-screen');
+    this.freefall = new FallScreen(this, 'fall-screen');
     this.novaRoom = new EchoScreen(this, 'echo-screen');
     this.roof = new CeilingScreen(this);
     this.wreck = new DerailScreen(this);
@@ -403,6 +408,20 @@ export class UIController implements UiHost {
   showSurface(on: boolean): void {
     this.surfaceOn = on;
     this.surface.classList.toggle('on', on);
+  }
+
+  openFall(): void {
+    this.freefall.prepare(null);
+    this.open(this.freefall);
+  }
+
+  /** Straight down. Everybody has the same gear, and nothing of the story is in the way. */
+  startFall(): void {
+    if (this.diving) return;
+    sfx.init();
+    this.beginRun();
+    this.sim.startRun(undefined, true, true);
+    this.hud.sync();
   }
 
   openHunt(): void {
@@ -1203,6 +1222,11 @@ export class UIController implements UiHost {
   }
 
   private openReport(kind: ReportKind): void {
+    const { fall } = this.sim;
+    if (fall && kind === 'gameover') {
+      this.freefall.prepare(fall.finish(this.sim), fall.place);
+      return this.open(this.freefall);
+    }
     if(this.sim.race)input.clearPresses();
     this.report.prepare(kind);
     this.open(this.report);
@@ -1395,6 +1419,7 @@ export class UIController implements UiHost {
     }
     const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.sim.school && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
     // Nothing hangs in front of somebody's last words, or of the credits.
+    this.fallHud.update(this.sim.mode === 'playing' && !this.current ? this.sim.fall : null);
     const solemn = !!this.sim.wreck?.plea || this.current === this.credits;
     this.toasts.update(rawDt, blocking || spoken || solemn);
     this.upgrades.update(rawDt);

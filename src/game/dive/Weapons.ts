@@ -166,6 +166,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const origins: [number, number][] = [[p.x, p.y]];
   if(!ring)sim.chains.shot={angle:ang,power:dmg};
   if (p.mitosisTimer > 0 && sim.time>=sim.chains.muteUntil) origins.push([p.cloneX, p.cloneY]);
+  // One in each hand.
+  if (sim.fall && sim.fall.dual > 0) origins.push([p.x + Math.sin(ang) * 17, p.y - Math.cos(ang) * 17]);
 
   if (!ring || ring.loud) flares.fire(FLAME[sw.weaponKind] ?? '#ffd9a0', sw.weaponKind === 'pistol' ? 0.85 : 1.2);
   if (!ring || ring.loud) sfx.playCyberWeapon(sw.weaponKind, p.x);

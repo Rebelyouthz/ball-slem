@@ -170,7 +170,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       sfx.isPlaying = false;
       achievements.clearSuspendedRun();
       saveStore.data.runsPlayed++;
-      saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
+      if (sim.fall) sim.fall.finish(sim);
+      else saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
       const end = endOf(kind, sim.depth);
       sim.finalEnd = eligible(sim) ? recordEnd(end) : { id: end, count: 0 };
       if (eligible(sim)) {

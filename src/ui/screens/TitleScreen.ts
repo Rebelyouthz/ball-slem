@@ -25,6 +25,7 @@ const DIFFICULTIES: readonly DifficultyId[] = ['standard', 'hard', 'very_hard'];
 const TILES: readonly { act: string; label: string; art: string; icon: IconName }[] = [
   { act: 'school', label: tr`Skolan`, art: 'btn_jump', icon: 'star' },
   { act: 'daily', label: `${tr`Dagens`}<span class="wide"> ${tr`schakt`}</span>`, art: 'tab_daily', icon: 'calendar' },
+  { act: 'fall', label: tr`Fritt fall`, art: 'jm_double', icon: 'next' },
   { act: 'hunt', label: tr`Djupjakten`, art: 'medal_gold', icon: 'trophy' },
   { act: 'codex', label: tr`Arkivet`, art: 'tab_archive', icon: 'eye' },
   { act: 'settings', label: tr`Inställningar`, art: 'set_pad', icon: 'settings' },
@@ -142,6 +143,9 @@ export class TitleScreen extends Screen {
         break;
       case 'hunt':
         host.openHunt();
+        break;
+      case 'fall':
+        host.openFall();
         break;
       case 'daily':
         host.startRun(true);

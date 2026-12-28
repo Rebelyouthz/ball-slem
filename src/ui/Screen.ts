@@ -19,6 +19,8 @@ export interface UiHost {
   openHunt(): void;
   startSprint(s: Sprint): void;
   startRun(daily: boolean): void;
+  openFall(): void;
+  startFall(): void;
   resumeRun(): void;
   openTitle(): void;
   /** Randen, the village where every dive starts. */
