@@ -64,6 +64,8 @@ export interface SlimeRenderState {
   skillGlow?: number;    // 0 (no glow) .. 1 (blazing combo / fever skill aura!)
   wallStick: number;
   onGround: boolean;
+  /** How far he hangs out over an edge, -1..1, and which way. */
+  lean?: number;
   hurtAnim: number;
   invulnTimer: number;
   aimAngle: number;
@@ -433,9 +435,14 @@ export class SoftBodySlimeRenderer {
       gy=(eye.y-s.y)/50;
     }
     const sore = this === softSlime && (this.wounds.smart > 0 || s.hp < 0.28);
-    this.whims.update(dt, sore ? 'sore' : !s.onGround ? (s.vy < 0 ? 'up' : 'down') : Math.abs(s.vx) > 40 ? 'run' : 'still');
-    const whim = idle.act && !sore ? null : this.whims.mood;
-    const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, sore ? whim : (idle.mood ?? whim));
+    this.whims.update(dt, sore ? 'sore' : s.lean ? 'hang' : !s.onGround ? (s.vy < 0 ? 'up' : 'down') : Math.abs(s.vx) > 40 ? 'run' : 'still');
+    // Over the edge there is only one place to look.
+    if (s.lean) {
+      gx = Math.sign(s.lean) * 0.8;
+      gy = 0.35 + Math.abs(s.lean) * 0.65;
+    }
+    const whim = idle.act && !sore && !s.lean ? null : this.whims.mood;
+    const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, sore || s.lean ? whim : (idle.mood ?? whim));
     if (face.current !== mood && this === softSlime && sfx.isPlaying && !idle.act && mood !== whim) sfx.react(mood, s.x);
     if (s.cloneGrudge !== undefined) {
       const age = s.cloneGrudge;

@@ -5,6 +5,7 @@ export const WHIMS = {
   still: ['curious', 'smug', 'goofy', 'happy', 'crosseyed', 'whistle', 'content', 'cheeky'],
   run: ['happy', 'cheeky', 'whistle', 'goofy', 'proud', 'cocky', 'crosseyed', 'curious', 'cool'],
   up: ['whee', 'joy', 'wow', 'goofy', 'starry', 'cheeky'],
+  hang: ['curious', 'scared', 'wow', 'whistle', 'strain', 'shock', 'goofy', 'crosseyed'],
   sore: ['wince', 'sob', 'dazed', 'strain', 'angry', 'dizzy', 'shock', 'phew'],
   down: ['puffed', 'crosseyed', 'goofy', 'wow', 'whee', 'shock'],
 } satisfies Record<string, readonly Mood[]>;
@@ -22,7 +23,7 @@ export class Whims {
   update(dt: number, doing: Doing): void {
     this.left -= dt;
     // Pain does not wait, and off the ground there is no time to wait for the next one.
-    const leapt = doing !== this.doing && (doing === 'up' || doing === 'down' || doing === 'sore');
+    const leapt = doing !== this.doing && (doing === 'up' || doing === 'down' || doing === 'sore' || doing === 'hang');
     this.doing = doing;
     if (this.left > 0 && !(leapt && this.left > 0.3)) return;
     if (this.mood && !leapt && doing !== 'sore') {

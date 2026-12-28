@@ -1,4 +1,5 @@
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { slime } from '../../core/SlimeDrops';
 import { sfx } from '../../audio/AudioEngine';
 import { input } from '../../input/InputManager';
 import type { Platform } from '../../world/Entities';
@@ -103,7 +104,18 @@ export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolea
   const out = p.r * 0.72 + 10;
   p.slipX = way * lean * out;
   p.slipY = p.r * (down ? 0.55 * lean * lean : -0.3 * Math.sin(lean * Math.PI));
-  if (lean < 1) return true;
+  if (lean < 1) {
+    // While he hangs there the belly gives: he creaks, and a thread lets go now and then.
+    if (lean > 0.3) {
+      p.drip = (p.drip ?? 0) - dt;
+      if (p.drip <= 0) {
+        p.drip = 0.55 + Math.random() * 0.7;
+        slime.spawn(p.x + p.slipX + way * p.r * 0.5, p.y + p.slipY + p.r * 0.7, way * 14, 25, 2 + Math.random() * 1.8);
+        if (Math.random() < 0.5) sfx.playSquish(0.62 + Math.random() * 0.16, 0.07, p.x);
+      }
+    }
+    return true;
+  }
 
   p.x = e.x + way * out;
   p.y += down ? p.r * 0.5 : 0;

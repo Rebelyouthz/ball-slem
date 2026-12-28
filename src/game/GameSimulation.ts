@@ -231,6 +231,7 @@ export class GameSimulation {
     edge: 0,
     lean: 0,
     leanRun: 0,
+    drip: 0,
     bounce: 0,
     press: 0,
     tips: 0,
@@ -848,6 +849,7 @@ export class GameSimulation {
     s.wallStick = p.wallStick;
     s.onGround = p.onGround;
     s.hurtAnim = p.hurtAnim;
+    s.lean = p.onGround ? p.lean * p.facing : 0;
     s.invulnTimer = p.invulnTimer;
     s.aimAngle = p.aimAngle;
     s.weaponRecoil = p.weaponRecoil;
