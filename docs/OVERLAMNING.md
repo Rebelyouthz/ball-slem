@@ -5,7 +5,7 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 ## Where things stand
 
 - Branch with everything: `claude/tricks-179839008111523` (draft pull request 13). `main` is older. Merge only when the owner asks.
-- Version 2.0.22 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
+- Version 2.0.23 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
 - Acts one and two are playable from beginning to end. So is act three, with the last night before the machine. Acts four and five run on the older story: their chapters exist (`roots`, `song`, `mother` in `src/rpg/catalog/Story.ts`), but not the new scenes.
 - 1 029 tests are green. Nobody has played the last exam, the ceiling grip, the bars or the splitting by hand yet: the difficulty is a guess.
 
@@ -28,7 +28,7 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 
 ## Next, in this order
 
-1. Act three is finished. What is left of its plan is the fusion of weapons (part of 7.2).
+1. Act three is finished, the fusion of weapons too (`src/rpg/Fusion.ts` has the rules and names, `src/game/dive/Fused.ts` what each hit does, `src/ui/screens/lab/FusionView.ts` the shelf in the smithy). It opens when the Volcano Smith is beaten. A new weapon needs one line in `WEAPONS` and one in `HEARTS`.
 2. From the pictures of act three two are not used to the full: `material/bilder/akt3/NOVA1.webp` has twelve poses of Nova for when she follows along, and `SERAF1.webp` has a torn page and a feather.
 3. The voices: about 100 credits more than planned have been used. **Record nothing more** before the account is filled up on 26 January.
 4. **Asked for by the owner and not done**: an emblem for every trick that is landed; the school steps in by itself when somebody is deep without knowing a move.
@@ -56,10 +56,8 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 - **5.2** **Fyrtioåtta delar** på sex platser. Done when: varje del syns, låter och ändrar något man känner. Files: `rpg/catalog/WeaponMods.ts`, `rpg/Mods.ts`. (not started)
 - **5.3** **Stjärnor, egenskaper och degeln** med tolv recept. Done when: degeln visar exakt vad som kommer ut, och 36 egenskaper fungerar i alla vapen. Files: `rpg/Rarity.ts`, ny `rpg/Traits.ts`, ny `rpg/Crucible.ts`. (not started)
 - **5.4** **Kromet**: vägval, Siamesen, biverkningar. Done when: varje krom har två vägar, och alla par går att sy ihop. Files: `slimeware/`. (not started)
-- **5.5** **Sammanfoga**: nittio blandningar. Done when: ett test skjuter med alla nittio, och ingen är mer än 15 % bättre eller sämre än snittet. Files: ny `rpg/Fusion.ts`. (not started)
 - **5.6** **Kroppen**: tankens stora steg, tre arter, åtta superkrafter. Done when: varje steg fem och tio syns, och superkraften laddas bara av stil. Files: `rpg/Growth.ts`, `rpg/catalog/Species.ts`, ny `game/dive/Powers.ts`. (not started)
 - **5.7** **Skillträdets nya ringar, 36 kort, 15 reliker, 8 utvecklingar**. Done when: varje storgen ändrar hur man spelar, och datorspelarna väljer inte alltid samma kort. Files: `rpg/catalog/MetaUpgrades.ts`, `rpg/catalog/Skills.ts`, `rpg/CardPairs.ts`. (not started)
-- **7.2** **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar. Done when: taket går att spela på, inte bara hänga i. Files: `game/boss/`, `dive/Cling.ts`. (started)
 - **8.1** **Rötterna**: Hinnsegel, två rep, mörkret. Done when: man hittar i mörker med sitt eget sken. Files: `story/`, `dive/Rope.ts`. (not started)
 - **8.2** **Sången**: Pulshopp och att sjunga tillbaka. Done when: takten känns i handen på mobil, med ljudfördröjningen uppmätt. Files: `game/detours/`, `audio/Score.ts`. (not started)
 - **8.3** **Underskrifterna**. Done when: den bästa scenen i spelet, utan ett enda skott. Files: `story/`. (not started)

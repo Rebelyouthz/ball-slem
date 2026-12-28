@@ -1,3 +1,4 @@
+import { heartOf } from '../rpg/Fusion';
 import { dentures } from './Chatterbox';
 import type { CyberWeaponKind, ImplantDef } from '../slimeware/Implants';
 import type { ComputedSlimewareStats } from '../slimeware/SlimewareSystem';
@@ -371,6 +372,30 @@ function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.fillRect(16.9, y + 0.7, 5.4, 0.6);
     lamp(ctx, ammo.color, 19.6, y + 3, 0.7, 0.6 + 0.3 * Math.sin(time * 5));
+  }
+  const heart = heartOf(fit.heart);
+  if (heart) {
+    // Where the two were melted together: a lump of glowing slag that never quite sets, and drips.
+    const y = axis - bore * 0.5, beat = 0.5 + 0.5 * Math.sin(time * 4.2);
+    ctx.fillStyle = '#080b0e';
+    ctx.beginPath();
+    ctx.ellipse(11.6, y + bore * 0.4, 4.9, bore * 0.62 + 2.2, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = heart.color;
+    ctx.beginPath();
+    ctx.ellipse(11.6, y + bore * 0.4, 3.9 + beat * 0.3, bore * 0.52 + 1.4, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    const drop = (time * 0.7) % 1;
+    ctx.globalAlpha *= 1 - drop;
+    ctx.beginPath();
+    ctx.ellipse(12.6, y + bore + 1.5 + drop * drop * 13, 1.1 - drop * 0.4, 1.7 + drop, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha /= Math.max(0.001, 1 - drop);
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    ctx.beginPath();
+    ctx.ellipse(10.4, y + bore * 0.12, 1.5, 0.8, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    lamp(ctx, heart.color, 11.6, y + bore * 0.4, 0.9, 0.7 + beat * 0.5);
   }
   if (fit.grip === 'mod_steady') {
     block(ctx, dark, 9.4, axis - bore * 0.5 - 3.4, 6.4, 2.2, 0.9);

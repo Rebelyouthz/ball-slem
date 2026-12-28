@@ -7,6 +7,8 @@ export interface Fit {
   ammo?: ModId;
   grip?: ModId;
   paint?: string;
+  /** Another weapon, melted into this one: what happens in the hit is its. See Fusion.ts. */
+  heart?: string;
 }
 
 const BARE: Fit = {};
@@ -35,9 +37,9 @@ export const modsOf = (slot: ModSlot) => WEAPON_MODS.filter((m) => m.slot === sl
 
 /** Everything the parts on a weapon change, in numbers. Anything that is 1 or 0 changes nothing. */
 export function modNumbers(fit: Fit) {
-  const { barrel, ammo, grip } = fit;
+  const { barrel, ammo, grip, heart } = fit;
   return {
-    damage: (barrel === 'mod_long' ? 1.15 : barrel === 'mod_flare' ? 0.88 : 1) * (ammo === 'mod_shard' ? 0.9 : ammo === 'mod_wrap' ? .92 : 1),
+    damage: (barrel === 'mod_long' ? 1.15 : barrel === 'mod_flare' ? 0.88 : 1) * (ammo === 'mod_shard' ? 0.9 : ammo === 'mod_wrap' ? .92 : 1) * (heart ? 1.1 : 1),
     interval: barrel === 'mod_cool' ? 1 / 1.18 : barrel === 'mod_long' ? 1.06 : 1,
     recoil: grip === 'mod_kick' ? 1.45 : grip === 'mod_steady' ? 0.75 : 1,
     crit: grip === 'mod_steady' ? 0.1 : 0,

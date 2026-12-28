@@ -26,6 +26,9 @@ export interface Projectile extends Moves {
   /** What it is loaded with, and whether it is a splinter of another shot. */
   ammo?: ModId;
   shard?: boolean;
+  /** The weapon that is melted into the one it came from, and when that last did its part. */
+  heart?: string;
+  heartAt?: number;
   coffin?: boolean;
   cargo?: {body:import('../../world/Entities').Enemy; hit:Set<unknown>};
 }

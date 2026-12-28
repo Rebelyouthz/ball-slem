@@ -19,8 +19,10 @@ import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { art } from '../../Art';
 import { heading, offerButton, pips, price, statList, statRow } from '../../html';
 import { icon } from '../../Icons';
-import { IMPLANT_MAX_MK, implantOffer, modOffer, Outcome, roomOpen, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
+import { canMix } from '../../../rpg/Fusion';
+import { fusionOffer, IMPLANT_MAX_MK, implantOffer, modOffer, Outcome, roomOpen, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
 import { CatalogView } from './CatalogView';
+import { FusionView } from './FusionView';
 import { PaintView, PartsView } from './ModViews';
 import { Page, PagesView } from './PagesView';
 
@@ -158,6 +160,7 @@ export class ArmoryView extends PagesView {
   protected pages: readonly Page[] = [
     { id: 'guns', label: tr`Vapen`, view: new GunsView(this.host, this.refresh), buy: () => false },
     { id: 'parts', label: tr`Delar`, view: new PartsView(this.host, this.refresh), buy: () => WEAPON_MODS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
+    { id: 'fuse', label: tr`Smält`, view: new FusionView(this.host, this.refresh), buy: () => IMPLANT_CATALOG.some((d) => d.slot === 'weapon' && canMix(slimeware.equipped.weapon, d.id) && fusionOffer(d.id).action === 'unlock' && fusionOffer(d.id).affordable) },
     { id: 'paint', label: tr`Lack`, view: new PaintView(this.host, this.refresh), buy: () => false },
   ];
 }

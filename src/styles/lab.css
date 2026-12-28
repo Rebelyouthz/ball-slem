@@ -627,3 +627,44 @@
     min-height: 44px;
   }
 }
+
+/* Two weapons on their way into one. */
+.fuse {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  overflow: visible;
+}
+.fuse .art {
+  width: 135%;
+  height: auto;
+  margin-inline: -8%;
+  animation: fuse-left 2.6s ease-in-out infinite;
+}
+.fuse .art:last-child {
+  margin-inline: -27%;
+  scale: -1 1;
+  animation-name: fuse-right;
+}
+.fuse i {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 8%, var(--accent) 30%, transparent 70%);
+  animation: fuse-hot 2.6s ease-in-out infinite;
+}
+.fuse__joke {
+  margin: 0.3rem 0 0;
+  color: #ffd9a0;
+  font-style: italic;
+}
+.is-upright .fuse__joke {
+  display: none;
+}
+@keyframes fuse-left { 50% { translate: 9% 0; } }
+@keyframes fuse-right { 50% { translate: -9% 0; } }
+@keyframes fuse-hot { 0%, 100% { opacity: 0.35; scale: 0.8; } 50% { opacity: 1; scale: 1.12; } }
+@media (prefers-reduced-motion: reduce) {
+  .fuse .art, .fuse i { animation: none; }
+}

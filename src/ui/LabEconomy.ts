@@ -7,6 +7,7 @@ import { listed, midway, tr } from '../i18n';
 import { achievements } from '../platform/Achievements';
 import { levelPrice } from '../rpg/Economy';
 import { type Fit, fitOf, modSlotOpen, ownsMod } from '../rpg/Mods';
+import { canMix, FUSE, fusionJoke, fusionLacks, fusionName, heartOf, madeFusion, melt } from '../rpg/Fusion';
 import { pack, packedNow, packRoom } from '../rpg/Pack';
 import { saveStore } from '../rpg/SaveStore';
 import { PaintDef, paintById, SkinDef, skinById } from '../rpg/catalog/Looks';
@@ -274,7 +275,7 @@ export function modOffer(def: WeaponModDef): Offer {
 function refit(change: Partial<Fit>): void {
   const id = slimeware.equipped.weapon;
   saveStore.data.fits[id] = { ...saveStore.data.fits[id], ...change };
-  best('mv-livsverk', Object.values(saveStore.data.fits).reduce((n, f) => n + Object.keys(f ?? {}).filter((k) => k !== 'paint' && (f as Record<string, unknown>)[k]).length, 0));
+  best('mv-livsverk', Object.values(saveStore.data.fits).reduce((n, f) => n + Object.keys(f ?? {}).filter((k) => k !== 'paint' && k !== 'heart' && (f as Record<string, unknown>)[k]).length, 0));
   saveStore.save();
 }
 
@@ -290,6 +291,43 @@ export function useMod(id: string): Outcome {
   }
   refit({ [def.slot]: offer.label === tr`Ta av` ? undefined : def.id });
   return { ok: true };
+}
+
+export function fusionOffer(heart: string): Offer {
+  const body = slimeware.equipped.weapon;
+  if (madeFusion(body, heart)) return { action: 'equip', label: fitOf(body).heart === heart ? tr`Ta av` : tr`Sätt på`, affordable: true };
+  if (fusionLacks(body, heart)) return { action: 'blocked', label: tr`Låst`, affordable: false };
+  const price = { shards: FUSE.shards };
+  return { action: 'unlock', label: tr`Smält ihop`, price, affordable: canPay(price) };
+}
+
+/** Another weapon goes into the one that is held, or comes out of it again. */
+export function useFusion(heart: string): Outcome {
+  const body = slimeware.equipped.weapon;
+  if (!canMix(body, heart)) return fail('');
+  const offer = fusionOffer(heart), def = heartOf(heart)!;
+  if (offer.action === 'blocked') return fail(fusionLacks(body, heart));
+  if (offer.price && !offer.affordable) return fail(shortfall(offer.price));
+  const fresh = !!offer.price;
+  if (fresh) {
+    if (!melt(body, heart)) return fail('');
+    pay(offer.price!);
+  }
+  refit({ heart: offer.label === tr`Ta av` ? undefined : heart });
+  if (!fresh) return { ok: true };
+  return {
+    ok: true,
+    ceremony: {
+      category: tr`Två vapen blev ett`,
+      title: fusionName(body, heart),
+      subtitle: fusionJoke(body, heart) || def.does,
+      art: body,
+      melt: heart,
+      accentColor: def.color,
+      tier: 'iconic',
+      stats: [{ tone: 'up', text: def.does }, { tone: 'up', text: tr`+10 % skada i varje träff` }],
+    },
+  };
 }
 
 /** The look a weapon was made with, and the gel a species was born with: first on each shelf, and free. */

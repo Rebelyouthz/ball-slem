@@ -26,7 +26,7 @@ export function rowState(o: Offer, on: string, owned: string): string {
 const gun = () => slimeware.getEquipped('weapon');
 
 /** The five numbers under the firing range, now and with something else on the weapon. */
-function numbers(root: HTMLElement, next: VexSheet): void {
+export function numbers(root: HTMLElement, next: VexSheet): void {
   const now = readSheet();
   root.querySelector('[data-ref="sheet"]')!.innerHTML = [
     statRow('dps', now.dps, next.dps),

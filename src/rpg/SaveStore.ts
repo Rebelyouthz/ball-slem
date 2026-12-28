@@ -121,6 +121,8 @@ export interface PersistentSaveData {
   /** Parts that have been made at the forge, and what sits on each weapon. */
   mods: ModId[];
   fits: Record<string, Fit>;
+  /** Pairs of weapons that have been melted together, as `body+heart`. */
+  fusions?: string[];
   paints: string[];
   /** Colours for Vex that are owned, and the one that is worn. Empty is the gel's own. */
   skins: string[];

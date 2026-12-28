@@ -72,7 +72,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | **5.2** | **Fyrtioåtta delar** på sex platser | varje del syns, låter och ändrar något man känner | `rpg/catalog/WeaponMods.ts`, `rpg/Mods.ts` | L | Väntar |
 | **5.3** | **Stjärnor, egenskaper och degeln** med tolv recept | degeln visar exakt vad som kommer ut, och 36 egenskaper fungerar i alla vapen | `rpg/Rarity.ts`, ny `rpg/Traits.ts`, ny `rpg/Crucible.ts` | M | Väntar |
 | **5.4** | **Kromet**: vägval, Siamesen, biverkningar | varje krom har två vägar, och alla par går att sy ihop | `slimeware/` | M | Väntar |
-| **5.5** | **Sammanfoga**: nittio blandningar | ett test skjuter med alla nittio, och ingen är mer än 15 % bättre eller sämre än snittet | ny `rpg/Fusion.ts` | L | Väntar |
+| **5.5** | **Sammanfoga**: 57 blandningar av de åtta vapen som finns, och fler av sig själva när nya vapen byggs | ett test skjuter med alla, och ingen är mer än 15 % bättre eller sämre än snittet för sitt vapen | `rpg/Fusion.ts`, `dive/Fused.ts`, `lab/FusionView.ts` | L | Klar |
 | **5.6** | **Kroppen**: tankens stora steg, tre arter, åtta superkrafter | varje steg fem och tio syns, och superkraften laddas bara av stil | `rpg/Growth.ts`, `rpg/catalog/Species.ts`, ny `game/dive/Powers.ts` | L | Väntar |
 | **5.7** | **Skillträdets nya ringar, 36 kort, 15 reliker, 8 utvecklingar** | varje storgen ändrar hur man spelar, och datorspelarna väljer inte alltid samma kort | `rpg/catalog/MetaUpgrades.ts`, `rpg/catalog/Skills.ts`, `rpg/CardPairs.ts` | L | Väntar |
 
@@ -90,7 +90,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
 | **7.1** | **Nova**: kapseln, Sluka, Två hopp, när hon härmar | hon går att lita på och är rolig att vänta in | `story/`, `rpg/Nova.ts`, `game/detours/` | L | Klar |
-| **7.2** | **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar | taket går att spela på, inte bara hänga i | `game/boss/`, `dive/Cling.ts` | M | Pågår |
+| **7.2** | **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar | taket går att spela på, inte bara hänga i | `game/boss/`, `dive/Cling.ts` | M | Klar |
 | **7.3** | **Arkivet**: Prismaserafen, Personalakten, Klyvning | blanketterna bygger på dina riktiga dödar | `game/boss/`, `game/detours/` | L | Klar |
 | **7.4** | **Sista natten** | inga strider, och man vill inte gå därifrån | `game/home/`, `game/detours/` | S | Klar |
 | **7.5** | **Overseer-9** | tre faser som kräver allt, och eftertexterna som stannar | `game/boss/` | M | Klar |

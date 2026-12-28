@@ -15,6 +15,8 @@ export interface RewardShowcasePayload {
   subtitle: string;
   /** Id of the picture in `src/assets/art`, or a portrait as a data URL. */
   art: string;
+  /** A second picture that comes flying from the other side and melts into the first. */
+  melt?: string;
   /** Opens this chest before the content is shown. */
   chest?: RewardChestTier;
   /** Which of the containers of that worth. Any of them if it is not said. */

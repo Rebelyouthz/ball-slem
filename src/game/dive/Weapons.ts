@@ -22,6 +22,8 @@ import type { GameSimulation } from '../GameSimulation';
 import { shootDevicesAlong } from '../boss/Devices';
 import { damageBoss } from '../boss/Fight';
 import { infect, softness } from './Ammo';
+import { fuse } from './Fused';
+import { heartOf } from '../../rpg/Fusion';
 import { killEnemy } from './Enemies';
 import { detonateTNT, smashWorldProp, tryCrackSecretWall } from './Props';
 import type { Projectile, Stats } from './Types';
@@ -227,8 +229,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         const far = bounces > 0 && Math.abs(Math.cos(a)) > 0.05 ? Math.min(950, (wall - x1) / Math.cos(a)) : 950;
         const x2 = x1 + Math.cos(a) * far;
         const y2 = y1 + Math.sin(a) * far;
-        sim.beams.push({ x1, y1, x2, y2, color: modById(stats.fit.ammo)?.color ?? '#fde047', life: 0.24, maxLife: 0.24 });
-        damageAlongRay(sim, x1, y1, x2, y2, power, stats.fit.ammo, volley);
+        sim.beams.push({ x1, y1, x2, y2, color: modById(stats.fit.ammo)?.color ?? heartOf(stats.fit.heart)?.color ?? '#fde047', life: 0.24, maxLife: 0.24 });
+        damageAlongRay(sim, x1, y1, x2, y2, power, stats.fit.ammo, volley, stats.fit.heart);
         if (far < 950) beam(x2, y2, Math.PI - a, bounces - 1, power * (stats.fit.ammo==='mod_wrap' && bounces===turns ? .45 : .8));
       };
       cam.addTrauma(0.38);
@@ -247,6 +249,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
           e.hp -= dmg * WIRE_SHARE * softness(e);
           e.hurtTimer = 0.2;
           infect(sim, e, stats.fit.ammo, dmg, e.x, e.y, Math.atan2(e.y - oy, e.x - ox));
+          fuse(sim, e, stats.fit.heart, dmg, e.x, e.y, Math.atan2(e.y - oy, e.x - ox));
           if (e.hp <= 0) killEnemy(sim, e, true);
         }
       }
@@ -254,6 +257,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
         const boss = sim.activeBoss;
         if (damageBoss(sim, dmg)) catchHit(sim, volley, boss);
         if (sim.activeBoss) infect(sim, sim.activeBoss, stats.fit.ammo, dmg, sim.activeBoss.x, sim.activeBoss.y, ang);
+        if (sim.activeBoss) fuse(sim, sim.activeBoss, stats.fit.heart, dmg, sim.activeBoss.x, sim.activeBoss.y, ang);
       }
       sim.projectiles = sim.projectiles.filter((pj) => pj.fromPlayer || Math.hypot(pj.x - ox, pj.y - oy) > reach);
       if (stats.fit.ammo==='mod_wrap') fireProjectile(sim,mx,my,ang+.15,dmg*.45,'pellet','#67d9ff',665);
@@ -294,6 +298,7 @@ export function fireProjectile(
   const { fit, mods } = sim.stats;
   const reach = fromPlayer ? mods.reach : 1;
   const loaded = fromPlayer && !echo ? fit.ammo : undefined;
+  const heart = fromPlayer && !echo ? fit.heart : undefined;
   sim.projectiles.push({
     x,
     y,
@@ -301,9 +306,10 @@ export function fireProjectile(
     vy: Math.sin(ang) * speed * reach,
     r: (kind === 'graviton' ? 13 : kind === 'cryo' ? 14 : 5.5) * (mode === 'sm_heavy' ? 1.5 : mode === 'sm_fast' ? 0.85 : 1),
     dmg,
-    color: (loaded && kind !== 'graviton' && modById(loaded)?.color) || color,
+    color: (kind !== 'graviton' && ((loaded && modById(loaded)?.color) || (heart && heartOf(heart)?.color))) || color,
     signature,
     ammo: loaded,
+    heart,
     life: (kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1) * reach,
     fromPlayer,
     kind,
@@ -312,7 +318,7 @@ export function fireProjectile(
   });
 }
 
-export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number, dmg: number, ammo?: ModId, volley?: object): void {
+export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: number, y2: number, dmg: number, ammo?: ModId, volley?: object, heart?: string): void {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const lenSq = dx * dx + dy * dy || 1;
@@ -328,6 +334,7 @@ export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: 
       e.hp -= dmg * softness(e);
       e.hurtTimer = 0.24;
       infect(sim, e, ammo, dmg, e.x, e.y, Math.atan2(dy, dx));
+      fuse(sim, e, heart, dmg, e.x, e.y, Math.atan2(dy, dx));
       fx.spawnParticles(e.x, e.y, 10, '#fde047', 220, 4, 300);
       if (e.hp <= 0) killEnemy(sim, e, true);
     }
@@ -336,6 +343,7 @@ export function damageAlongRay(sim: GameSimulation, x1: number, y1: number, x2: 
     const boss = sim.activeBoss;
     if (damageBoss(sim, dmg)) catchHit(sim, volley, boss);
     if (sim.activeBoss) infect(sim, sim.activeBoss, ammo, dmg, sim.activeBoss.x, sim.activeBoss.y, Math.atan2(-dy, -dx));
+    if (sim.activeBoss) fuse(sim, sim.activeBoss, heart, dmg, sim.activeBoss.x, sim.activeBoss.y, Math.atan2(-dy, -dx));
   }
   shootDevicesAlong(sim, x1, y1, x2, y2);
   for (const pr of sim.worldProps) {

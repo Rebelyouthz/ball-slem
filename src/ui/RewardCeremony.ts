@@ -89,6 +89,8 @@ export class RewardCeremony {
     const box = kind ? CHEST_KINDS[kind] : null;
     const find = !isMoney(p.art) || !p.chest;
     if (find) picture(p.art);
+    if (p.melt) picture(p.melt);
+    this.met = false;
     this.el.style.setProperty('--accent', p.accentColor);
     this.el.className = `screen screen--over reward reward--${p.tier ?? 'standard'}${p.chest ? ' has-chest' : ''}`;
     this.el.innerHTML = `
@@ -283,8 +285,63 @@ export class RewardCeremony {
     this.treasure.draw(ctx, this.ground, true);
   }
 
+  private met = false;
+
+  /** Two weapons rush at each other, crash, and stay stuck in a lump that glows and drips. */
+  private drawMelt(ctx: CanvasRenderingContext2D, p: RewardShowcasePayload): void {
+    const { box } = this, calm = this.calm.matches;
+    const MEET = 0.62, t = calm ? 9 : this.openT, run = Math.min(1, t / MEET), after = Math.max(0, t - MEET);
+    const size = Math.min(box.w * 0.72, box.h * 0.8), y = box.y + box.h * 0.5 + (calm ? 0 : Math.sin(t * 1.9) * size * 0.02);
+    const gone = 1 - run ** 3, kick = calm ? 0 : Math.exp(-after * 7) * Math.sin(after * 38) * size * 0.05;
+    if (run >= 1 && !this.met) {
+      this.met = true;
+      if (!calm) {
+        sfx.sound('anvil', 400, 1);
+        sfx.sound('weld', 400, 0.8);
+        this.shake(2.4);
+      }
+    }
+    const heat = run < 1 ? 0 : 0.55 + 0.45 * Math.exp(-after * 1.6) + (calm ? 0 : Math.sin(t * 4) * 0.06);
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, p.accentColor, box.x, y, size * (0.5 + heat * 0.6), 0.25 + heat * 0.55);
+    if (after > 0 && after < 0.7 && !calm) {
+      const k = after / 0.7;
+      ctx.strokeStyle = rgba('#ffffff', (1 - k) ** 2);
+      ctx.lineWidth = 12 * (1 - k) + 1;
+      ctx.beginPath();
+      ctx.arc(box.x, y, size * (0.1 + k * 1.5), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingQuality = 'high';
+    for (const side of [1, -1]) {
+      const pic = picture(side < 0 ? p.art : p.melt!);
+      if (!pic) continue;
+      const k = (size * 0.74) / Math.max(pic.width, pic.height);
+      ctx.save();
+      ctx.translate(box.x + side * (size * 0.19 + gone * box.w * 0.9) + kick * side, y - side * size * 0.03);
+      ctx.rotate(side * (0.2 + gone * 1.5));
+      ctx.scale(-side, 1);
+      ctx.drawImage(pic, (-pic.width * k) / 2, (-pic.height * k) / 2, pic.width * k, pic.height * k);
+      ctx.restore();
+    }
+    if (run < 1) return;
+    // The weld between them, white hot at first.
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, p.accentColor, box.x, y, size * 0.3 * (0.8 + heat * 0.4), 0.9);
+    drawGlow(ctx, '#ffffff', box.x, y, size * (0.08 + Math.exp(-after * 3) * 0.5), 0.9);
+    if (!calm) {
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.55 + i * 0.37) % 1;
+        drawGlow(ctx, p.accentColor, box.x + (i - 1) * size * 0.07, y + size * (0.08 + k * k * 0.5), size * 0.055 * (1 - k * 0.5), 1 - k);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   /** The find comes up out of the light, and hangs there. */
   private drawFind(ctx: CanvasRenderingContext2D, p: RewardShowcasePayload): void {
+    if (p.melt) return this.drawMelt(ctx, p);
     const { box, ground } = this;
     const size = Math.min(box.w * 0.8, box.h * (p.chest ? 0.54 : 0.86));
     const t = this.calm.matches ? 1 : Math.min(1, Math.max(0, (this.openT - (p.chest ? 0.08 : 0)) / 0.62));

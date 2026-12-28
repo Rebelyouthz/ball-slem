@@ -19,6 +19,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { shootDevice } from '../boss/Devices';
 import { damageBoss } from '../boss/Fight';
 import { infect, softness, tickAmmo } from './Ammo';
+import { fuse } from './Fused';
 import { damagePlayer } from './Damage';
 import { finishEnemy, killEnemy } from './Enemies';
 import { throwUp } from './HeadBounce';
@@ -182,6 +183,11 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             );
           }
           infect(sim, e, pj.ammo, pj.dmg, pj.x, pj.y, hitAng);
+          // The small black hole eats all the time: its other half only takes a bite now and then.
+          if (pj.heart && (pj.kind !== 'graviton' || sim.time - (pj.heartAt ?? -1) > 0.2)) {
+            pj.heartAt = sim.time;
+            fuse(sim, e, pj.heart, pj.dmg * (pj.kind === 'graviton' ? 5 : 1), pj.x, pj.y, hitAng);
+          }
           if (e.hp <= 0 && pj.reflected) {
             finishEnemy(sim, e, false, 'letter', Math.hypot(pj.vx,pj.vy));
             if (e.finish?.kind === 'letter') {
@@ -239,6 +245,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         const boss = sim.activeBoss;
         if (damageBoss(sim, pj.dmg) && pj.volley) catchHit(sim, pj.volley, boss);
         if (pj.kind !== 'graviton' && sim.activeBoss) infect(sim, sim.activeBoss, pj.ammo, pj.dmg, pj.x, pj.y, Math.atan2(-pj.vy, -pj.vx));
+        if (pj.kind !== 'graviton' && sim.activeBoss) fuse(sim, sim.activeBoss, pj.heart, pj.dmg, pj.x, pj.y, Math.atan2(pj.vy, pj.vx));
         if (pj.kind !== 'graviton') hit = true;
       }
       if (!hit && shootDevice(sim, pj.x, pj.y, pj.r)) hit = true;
