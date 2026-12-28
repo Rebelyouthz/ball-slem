@@ -28,6 +28,9 @@ export interface Half {
 
 export const SPLIT = { hold: 0.32, time: 4, wait: 11, burst: 104 } as const;
 
+/** In a tunnel the saws are right behind, so there it runs on in front. */
+const AHEAD = 230;
+
 /** The office asked for two copies, and that is how he found out. A race is the same for everyone. */
 export const canSplit = (sim: GameSimulation): boolean => heard('filed') && !sim.isDailyRun && !sim.race && !sim.school && !sim.home;
 
@@ -55,7 +58,7 @@ export function updateSplit(sim: GameSimulation, dt: number): void {
 function split(sim: GameSimulation): void {
   const p = sim.player;
   p.splitCd = SPLIT.wait;
-  sim.half = { x: p.x, y: p.y + sim.travel, vx: -p.facing * 150, vy: -330, r: p.r * 0.82, left: SPLIT.time, home: -1, hops: 0 };
+  sim.half = { x: p.x, y: p.y + sim.travel, vx: sim.side ? AHEAD : -p.facing * 150, vy: -330, r: p.r * 0.82, left: SPLIT.time, home: -1, hops: 0 };
   p.vx += p.facing * 170;
   p.invulnTimer = Math.max(p.invulnTimer, 0.35);
   sim.freeze(0.05);
@@ -87,7 +90,7 @@ function live(sim: GameSimulation, h: Half, dt: number): void {
     h.y = pl.y - h.r + sim.travel;
     y = pl.y - h.r;
     h.vy = -230 - (h.hops++ % 3) * 60;
-    h.vx = (h.hops % 2 ? 1 : -1) * 46;
+    h.vx = sim.side ? AHEAD : (h.hops % 2 ? 1 : -1) * 46;
     sfx.playSquish(1.4, 0.07, h.x);
     break;
   }

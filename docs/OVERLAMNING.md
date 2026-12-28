@@ -1,0 +1,101 @@
+# Handover
+
+Written 28 December 2026 for whoever goes on with the game. Rules and commands are in `AGENTS.md`.
+
+## Where things stand
+
+- Branch with everything: `claude/tricks-179839008111523` (draft pull request 13). `main` is older. Merge only when the owner asks.
+- Version 2.0.17 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages. What came after it is only on the branch: dashing through bars and splitting in two.
+- Acts one and two are playable from beginning to end. Act three is playable except for the last night. Acts four and five run on the older story: their chapters exist (`roots`, `song`, `mother` in `src/rpg/catalog/Story.ts`), but not the new scenes.
+- 1 029 tests are green. Nobody has played the last exam, the ceiling grip, the bars or the splitting by hand yet: the difficulty is a guess.
+
+## What was built last
+
+| What | Where |
+| --- | --- |
+| Ceiling grip, crypt roof with irons | `src/game/dive/Cling.ts`, `CeilingRules.ts`, beat `rails` in `src/game/side/Beats.ts` |
+| Dash through bars | `solid()` in `src/game/dive/Collide.ts`, beat `bars`, piece `bones` in `src/rpg/Mastery.ts` |
+| Splitting in two: hold the shield, enemies and bosses hunt the other half | `src/game/dive/Split.ts`, `prey()` |
+| Overseer-9: the exam, and letting go of the roof | `src/game/boss/Exam.ts`, `release()` in `Plea.ts` |
+| End credits that are stopped by a knock | `src/ui/screens/CreditsScreen.ts`, `src/styles/credits.css` |
+| Volcano Smith and Prism Seraph have last words | `src/game/boss/Plea.ts`, `Minds.ts` |
+| The office where he stamps his own deaths, and Nova who copies him | `src/game/detours/Papers.ts`, `Echo.ts` and their screens |
+| The Book of the Dead, 28 ends | `src/rpg/Ends.ts`, `src/ui/EndBook.ts` |
+| Hurt faces, boss victory, falling out of love with the cart | `src/ui/face/Ouch.ts`, `src/ui/BossWin.ts`, `src/game/cart/` |
+
+## Next, in this order
+
+1. **Swallow** (`Sluka`, chapter K12): knock an enemy dizzy, tap to swallow it, tap again to spit it out. The mouth is a piece of One to find after Nova is home. Lines are in `tools/plan/manus/` under K12. This is the last move of act three.
+2. **The last night** (K18): a party without fighting, a dance of three beats and two, and Kaelen alone on the steps telling about Elva. Script in `tools/plan/manus/`, K18. Waits for two pictures, NATT1 and NATT2.
+3. **Nine pictures** are ordered from ChatGPT (`tools/bildjobb/chatgpt/akt3.py` lists them): NOVA1 poses for Nova, NOVA2 background for the lesson (becomes `src/assets/art/scenes/dt-echo.webp`), ARK1 background for the office, SMED1 the smith's end, SERAF1 for the attack with the names, KRYPT1 the crypt, NATT1 and NATT2 the last night, OVER1 the Overseer.
+4. **Asked for by the owner and not done**: a different splash and sound for every kind of jump; a slime ball in the face that blinds an enemy; an endless mode with a high score for depth, speed and style; Matrix moves and two pistols; an emblem for every trick that is landed; the school steps in by itself when somebody is deep without knowing a move.
+5. Act four, act five and the epilogue: K20 to K24 in `docs/masterplan/01-handlingen.md`.
+
+## Everything the build order still has open
+
+- **0.3** Samtalen: personen och Vex får miner som följer orden. Done when: varje replik i spelet har en min, och kläder och krom syns på Vex. Files: `ui/screens/TalkScreen.ts`, `rendering/living/`. (started)
+- **0.8** **Slemmet**: fler sätt att stänka, droppa och rinna över kanten, råare träffar och dödar. Done when: varje sätt att slå i ser olika ut, spelkänslan är exakt som förut, och bilden håller sin fart på mobil. Files: `rendering/goo/`, `rendering/vex/`, `rendering/SlimeActor.ts`, `game/dive/Burst.ts`. (started)
+- **1.3** **Rörelseboken**: vilken nivå du har på varje rörelse. Done when: med allt på nivå III spelar inspelade dyk exakt som i dag, på metern. Files: ny `rpg/Moves.ts`, `dive/Player.ts`, `dive/Motion.ts`, `dive/Rope.ts`, `input/TouchLayout.ts`. (started)
+- **1.4** **Tiden och hjälpen**: slowmotion som väntar in dig med 1 – 2 – 3. Done when: tre missar ger hjälp, två träffar tar bort den, och den går att stänga av. Files: ny `game/Clock.ts`, ny `game/Helper.ts`, `game/PracticeDrop.ts`. (started)
+- **1.6** **Kapitelmotorn**: berättelsen som data. Done when: ett test går igenom hela berättelsen och visar att det alltid finns ett nästa steg som går att klara med det man har lärt sig. Files: ny `story/`, `rpg/Story.ts`. (started)
+- **2.3** **Randen i ruiner**: knäna, Genlabbet, skolan öppnar. Done when: från hemkomst till första dyket finns alltid en tydlig sak att göra. Files: `game/home/`. (started)
+- **2.4** **Välkommen tillbaka** för den som redan har spelat. Done when: gamla sparfiler fungerar, och man väljer: fortsätt, eller börja om med det gamla sparat för sig. Files: `rpg/SaveStore.ts`, `ui/screens/TitleScreen.ts`. (started)
+- **3.3** **Hammaren som slår**: Markslag, smedjan, första delarna. Done when: man kan bygga om sitt vapen och prova det på tio sekunder. Files: `story/`, `ui/screens/lab/`. (started)
+- **3.4** **Borrväktaren** och den nya svårighetskurvan. Done when: datorspelarna möter samma motstånd i varje kapitel, och Djupjakten är orörd. Files: `world/ChunkGenerator.ts`, `game/boss/`, `tools/balance/`. (started)
+- **4.1** **Tjugotvå dödsorsaker**. Done when: varje orsak har fyra varianter, och inget skapas i farten, allt lånas ur en pool. Files: `game/dive/Burst.ts`, ny `rendering/gore/`. (started)
+- **4.2** **Efterspelen och dödsalbumet**. Done when: 24 efterspel, 88 sidor, och valet Allt, Lite eller Konfetti. Files: `rpg/LastLooks.ts`, `ui/LookBook.ts`. (started)
+- **4.3** **Avsluten** på fienderna. Done when: tolv sätt, fem material, och de syns i farten utan att bromsa. Files: `dive/Enemies.ts`, `rendering/gore/`. (not started)
+- **4.4** **Humöret**: Vex minns hur det har gått. Done when: nio trappor, 270 reaktioner, aldrig samma två gånger i rad. Files: ny `rendering/vex/Temper.ts`, `vex/pickMood.ts`. (not started)
+- **4.5** **Speglingar, genomskinlighet, skuggor**. Done when: två och en halv millisekund på mobil, annars skruvar den ner sig själv. Files: `rendering/WebGLPostFX.ts`, `rendering/LightRig.ts`, ny `rendering/Gloss.ts`. (not started)
+- **5.1** **Vapen av två halvor**: mönster och träff. Done when: dagens åtta vapen känns exakt likadana efter bytet, och de två nya finns. Files: `dive/Weapons.ts`, `dive/Projectiles.ts`, `rpg/Salvo.ts`. (not started)
+- **5.2** **Fyrtioåtta delar** på sex platser. Done when: varje del syns, låter och ändrar något man känner. Files: `rpg/catalog/WeaponMods.ts`, `rpg/Mods.ts`. (not started)
+- **5.3** **Stjärnor, egenskaper och degeln** med tolv recept. Done when: degeln visar exakt vad som kommer ut, och 36 egenskaper fungerar i alla vapen. Files: `rpg/Rarity.ts`, ny `rpg/Traits.ts`, ny `rpg/Crucible.ts`. (not started)
+- **5.4** **Kromet**: vägval, Siamesen, biverkningar. Done when: varje krom har två vägar, och alla par går att sy ihop. Files: `slimeware/`. (not started)
+- **5.5** **Sammanfoga**: nittio blandningar. Done when: ett test skjuter med alla nittio, och ingen är mer än 15 % bättre eller sämre än snittet. Files: ny `rpg/Fusion.ts`. (not started)
+- **5.6** **Kroppen**: tankens stora steg, tre arter, åtta superkrafter. Done when: varje steg fem och tio syns, och superkraften laddas bara av stil. Files: `rpg/Growth.ts`, `rpg/catalog/Species.ts`, ny `game/dive/Powers.ts`. (not started)
+- **5.7** **Skillträdets nya ringar, 36 kort, 15 reliker, 8 utvecklingar**. Done when: varje storgen ändrar hur man spelar, och datorspelarna väljer inte alltid samma kort. Files: `rpg/catalog/MetaUpgrades.ts`, `rpg/catalog/Skills.ts`, `rpg/CardPairs.ts`. (not started)
+- **7.1** **Nova**: kapseln, Sluka, Två hopp, när hon härmar. Done when: hon går att lita på och är rolig att vänta in. Files: `story/`, `rpg/Nova.ts`, `game/detours/`. (started)
+- **7.2** **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar. Done when: taket går att spela på, inte bara hänga i. Files: `game/boss/`, `dive/Cling.ts`. (started)
+- **7.3** **Arkivet**: Prismaserafen, Personalakten, Klyvning. Done when: blanketterna bygger på dina riktiga dödar. Files: `game/boss/`, `game/detours/`. (started)
+- **7.4** **Sista natten**. Done when: inga strider, och man vill inte gå därifrån. Files: `game/home/`, `game/detours/`. (not started)
+- **8.1** **Rötterna**: Hinnsegel, två rep, mörkret. Done when: man hittar i mörker med sitt eget sken. Files: `story/`, `dive/Rope.ts`. (not started)
+- **8.2** **Sången**: Pulshopp och att sjunga tillbaka. Done when: takten känns i handen på mobil, med ljudfördröjningen uppmätt. Files: `game/detours/`, `audio/Score.ts`. (not started)
+- **8.3** **Underskrifterna**. Done when: den bästa scenen i spelet, utan ett enda skott. Files: `story/`. (not started)
+- **8.4** **Hjärtat**: Mor och Elva. Done when: alla rörelser och alla sju husens gåvor används en gång var. Files: `game/boss/`, `story/`. (not started)
+- **8.5** **Uppåt, och frukosten**. Done when: alla dina döda kroppar bär dig, minst tolv, och man får le. Files: `game/detours/`, `story/film/`. (not started)
+- **9.1** **Stämpelklockan, milstolparna, dagens och veckans**. Done when: ingen straffas för att ha varit borta. Files: `rpg/StoryAndRewards.ts`, `rpg/catalog/Chests.ts`. (not started)
+- **9.2** **Säsongskortet** med Provanställning. Done when: 50 steg, inget köp, inget som försvinner. Files: ny `rpg/Season.ts`. (not started)
+- **9.3** **Byns ärenden och Personalavdelningen**. Done when: arton ärenden och tolv dumma order, och Randen ändras av dem. Files: `rpg/catalog/Quests.ts`, `story/`. (not started)
+- **9.4** **Överraskningarna och åtta nya fiender**. Done when: två dyk i rad liknar aldrig varandra. Files: `game/rooms/`, `world/Foes.ts`. (not started)
+- **9.6** **Bottenlös**: lamporna, klausulerna, drömmarna. Done when: det finns alltid ett nästa mål efter slutet. Files: `story/`, `game/`. (not started)
+- **9.7** **Mytisk+**: elva saker, elva mästarprov. Done when: varje prov passar bara den saken. Files: `rpg/Rarity.ts`, `game/school/`. (not started)
+- **9.9** **Vexikon och kontrakt**. Done when: allt man har sett finns någonstans att titta på. Files: `ui/screens/CodexScreen.ts`. (not started)
+- **10.1** **Inläsningen** av alla nya repliker, båda språken. Done when: görs en akt i taget, så fort texten är godkänd. Files: `public/audio/lines/`. (not started)
+- **10.2** **Hela spelet på en gång**: datorspelarna går igenom berättelsen. Done when: tiderna i [siffrorna](08-siffror.md) stämmer på 20 % när. Files: `tools/balance/`. (not started)
+- **10.3** **Farten och storleken**. Done when: spelbart på tio sekunder över 4G, och resten hämtas medan man spelar. Files: `vite.config.ts`, `assets/`. (not started)
+- **10.4** **Du spelar igenom allt** och skriver upp varje sak som skaver. Done when: listan är tom. Files: överallt. (not started)
+
+## How the parts hang together
+
+- `src/game/GameSimulation.ts` steps everything. `src/game/dive/` is Vex, `boss/` the bosses, `side/` the sideways tunnels, `home/` the village, `school/` the lessons, `detours/` the small games in the story.
+- `src/rpg/` holds progress and prices. The save is `src/rpg/SaveStore.ts`. `heard` is a list of things that have happened once (`hear`, `heard` in `src/game/Moments.ts`). `limbs` is the moves that have been found; a save from before has none, and then `knows()` says yes to everything.
+- What is said in a dive: lines in `src/story/Act.ts`, when they are said in `Moments.ts`, queued by `sim.script.say(...)`. After new lines run `node tools/plan/manus.mjs` and `node tools/plan/moods.mjs`.
+- What blocks the game (talk, cards, reports) goes through `src/ui/RunFlow.ts`. A new screen needs a `<section class="screen">` in `index.html`.
+- Pictures: `src/assets/artFiles.ts` for menus (`artUrl('name')`), `src/rendering/world/WorldArt.ts` for the world. New files are found by name.
+
+## Voices
+
+Every line has a recording in both languages in `public/audio/lines/`. They were made in ElevenLabs with the model eleven_v4 on the owner's account, where about 1 000 credits may still be used and the rest is kept for another game. Record a whole speaker at once with `[long pause]` between the lines, cut at the pauses, name the files `sv-k12-01.mp3`, and run `python akt.py <folder>` in `tools/sound`. Without a recording the game shows the text for as long as it takes to read.
+
+## Publishing
+
+- **itch.io**: `butler push` to the channels `ny-html5` (demo page), `windows` and `android` (page of the whole game). The demo has to stay under 1 000 files: it has 960. Build with `build:demo`, `build:desktop` and `build:android`, then `tools/android/build.sh` and `cargo build` in `src-tauri`. The owner has the key and the Android signing key. Never ask for them in a chat. Itch often answers 403: wait and send again.
+- **GitHub Pages**: the branch `gh-pages` holds the built game. The owner's son plays there, and the owner has asked for the whole game on it. `tools/publish.sh --preview "text"` does it. Put `<meta name="robots" content="noindex, nofollow">` back in its `index.html` afterwards. Actions on `main` cannot run: the account's billing is locked.
+
+## Traps
+
+- After an edit the dev server can load a module twice. Restart it before you trust what you see.
+- A screen that is hidden but not switched off lies over the menu and swallows every press. That is what was wrong with the page before 28 December. `tests/screens.test.ts` guards it.
+- `move` on a boss stays set while it is stunned. Look at `actionState` too.
+- Things in the shaft move with `sim.travel`, and in a tunnel everything moves sideways in `src/game/side/Run.ts`. A new thing has to be moved in both.
+- Daily dives and races must be alike for everybody: use `grown()` and `can()`.
