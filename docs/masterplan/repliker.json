@@ -214,7 +214,7 @@
 {"id":"K16-11","who":"engineer","mood":"sad","sv":"För ett ljud.","en":"Of a sound."},
 {"id":"K16-12","who":"boss","sv":"FELARKIVERAD.","en":"MISFILED."},
 {"id":"K17-01","who":"hr","sv":"Arkivet är endast öppet för avlidna. Har du intyg?","en":"The archive is open to the deceased only. Do you have a certificate?"},
-{"id":"K17-02","who":"vex","mood":"smug","sv":"Jag har {dödar}.","en":"I have {deaths}."},
+{"id":"K17-02","who":"vex","mood":"smug","sv":"Jag har en hel hög.","en":"I have a whole pile."},
 {"id":"K17-03","who":"hr","sv":"Var god stämpla.","en":"Please stamp them."},
 {"id":"K17-04","who":"hr","sv":"Fel stämpel. Det där är en lunchkupong.","en":"Wrong stamp. That is a lunch voucher."},
 {"id":"K17-05","who":"hr","sv":"Dödsorsak: ”såg”. Var god precisera. Såg vad?","en":"Cause of death: \"saw\". Please specify. Saw what?"},

@@ -44,3 +44,13 @@ describe('a screen that is not shown', () => {
     expect(frame).toMatch(/pointer-events:\s*none/);
   });
 });
+
+describe('every screen', () => {
+  it('has its box on the page, or the game never starts', () => {
+    const page = readFileSync('index.html', 'utf8');
+    const src = ['src/ui/UIController.ts', ...readdirSync('src/ui/screens').filter((f) => f.endsWith('.ts')).map((f) => `src/ui/screens/${f}`)].map((f) => readFileSync(f, 'utf8')).join('\n');
+    const ids = [...src.matchAll(/(?:super\(host|new \w+Screen\(this), '([\w-]+)'/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(8);
+    expect(ids.filter((id) => !page.includes(`id="${id}"`))).toEqual([]);
+  });
+});

@@ -68,6 +68,7 @@ import { visitSchool } from '../game/school/Visit';
 import { closeTunnel, startSlide, startStreet } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
+import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
 import { RadioScreen } from './screens/RadioScreen';
 import { DetourScreen } from './screens/DetourScreen';
@@ -131,6 +132,7 @@ export class UIController implements UiHost {
   private operation: OperationScreen;
   private radioSet: RadioScreen;
   private pipeRoom: PipesScreen;
+  private office: PapersScreen;
   private roof: CeilingScreen;
   private wreck: DerailScreen;
   private schoolHud: SchoolHud;
@@ -166,6 +168,7 @@ export class UIController implements UiHost {
     this.operation = new OperationScreen(this, 'operation-screen');
     this.radioSet = new RadioScreen(this, 'radio-screen');
     this.pipeRoom = new PipesScreen(this, 'pipes-screen');
+    this.office = new PapersScreen(this, 'papers-screen');
     this.roof = new CeilingScreen(this);
     this.wreck = new DerailScreen(this);
     this.schoolHud = new SchoolHud(sim);
@@ -689,6 +692,22 @@ export class UIController implements UiHost {
     this.syncRunMode();
   }
 
+  /** The archive is only open to the dead, and that has to be proved. */
+  stampPapers(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.office.prepare({
+      again,
+      done: () => {
+        if (again) return this.openCodex('memories');
+        hear('filed');
+        then?.();
+      },
+    });
+    this.open(this.office);
+    this.syncRunMode();
+  }
+
   /** Vex on Skarv's table. The first time it ends with a piece of chrome in his body. */
   operate(again = false): void {
     sfx.init();
@@ -1132,6 +1151,7 @@ export class UIController implements UiHost {
         // Some of them have to be reached in another way first.
         if (next.id === 'radio' && !heard('tuned')) this.tuneRadio(false, talk);
         else if (next.id === 'engineer' && !heard('piped')) this.bePipe(false, talk);
+        else if (next.id === 'code' && !heard('filed')) this.stampPapers(false, talk);
         else talk();
       }
       else if (next.kind === 'ceiling') {

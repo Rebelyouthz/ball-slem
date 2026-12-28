@@ -401,3 +401,15 @@ html:not(.is-touch) .detour__table {
   grid-template-columns: 1.3fr 1fr;
   gap: 0.6rem;
 }
+
+/* The stamps are where the words would have been. */
+html:not(.is-upright) #papers-screen .detour__say {
+  top: max(0.7rem, env(safe-area-inset-top));
+  bottom: auto;
+  left: calc(env(safe-area-inset-left) + 6.4rem);
+  max-width: min(17rem, 32vw);
+}
+/* At the talks he sticks out over the edge of the bubble. Here there is no bubble. */
+.screen.detour > .talk__face.is-vex {
+  margin: 0;
+}

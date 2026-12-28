@@ -137,7 +137,7 @@ B|FELARKIVERAD.|MISFILED.
 # K17|Kärnkoden|The Core Code
 ~ 2 650 meter. En lucka i en vägg av arkivskåp. En klocka att plinga i.
 H|Arkivet är endast öppet för avlidna. Har du intyg?|The archive is open to the deceased only. Do you have a certificate?
-V:smug|Jag har {dödar}.|I have {deaths}.
+V:smug|Jag har en hel hög.|I have a whole pile.
 H|Var god stämpla.|Please stamp them.
 H|Fel stämpel. Det där är en lunchkupong.|Wrong stamp. That is a lunch voucher.
 H|Dödsorsak: ”såg”. Var god precisera. Såg vad?|Cause of death: "saw". Please specify. Saw what?

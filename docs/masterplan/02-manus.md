@@ -728,8 +728,8 @@ The Core Code
 
 - **Personalavdelningen:** Arkivet är endast öppet för avlidna. Har du intyg?
   > The archive is open to the deceased only. Do you have a certificate?
-- **Vex:** Jag har {dödar}.
-  > I have {deaths}.
+- **Vex:** Jag har en hel hög.
+  > I have a whole pile.
 - **Personalavdelningen:** Var god stämpla.
   > Please stamp them.
 - **Personalavdelningen:** Fel stämpel. Det där är en lunchkupong.

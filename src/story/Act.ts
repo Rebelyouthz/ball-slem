@@ -141,6 +141,15 @@ export const ACT = {
   'k11-08': ['chef', tr`FÖR MYCKET SALT.`],
   'k11-09': ['kaelen', tr`Lila. Den färgen fanns inte i budgeten.`],
   'k11-10': ['one', tr`Släpp den ena, ta nästa. Så skötte jag alla mina förhållanden.`],
+  'k17-01': ['hr', tr`Arkivet är endast öppet för avlidna. Har du intyg?`],
+  'k17-02': ['vex', tr`Jag har en hel hög.`],
+  'k17-03': ['hr', tr`Var god stämpla.`],
+  'k17-04': ['hr', tr`Fel stämpel. Det där är en lunchkupong.`],
+  'k17-05': ['hr', tr`Dödsorsak: ”såg”. Var god precisera. Såg vad?`],
+  'k17-06': ['vex', tr`Såg den för sent.`],
+  'k17-07': ['hr', tr`Godkänt. I två exemplar, tack.`],
+  'k17-08': ['one', tr`Mitt bröstben. Det sprack på mitten. Nu vet du hur man gör.`],
+  'k17-09': ['hr', tr`Tack. Hälften av er kan gå in.`],
 } as const satisfies Record<string, readonly [Speaker, string]>;
 
 export type ActLine = keyof typeof ACT;

@@ -28,6 +28,7 @@ export interface UiHost {
   tuneRadio(again?: boolean): void;
   walkStreet(): void;
   bePipe(again?: boolean): void;
+  stampPapers(again?: boolean): void;
   startPrologue(again?: boolean): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;
