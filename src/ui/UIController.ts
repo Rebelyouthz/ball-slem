@@ -34,7 +34,7 @@ import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
 import { SHARDS } from '../rpg/Economy';
 import { MEMORIES } from '../rpg/catalog/Memories';
-import { AFTER_KNIFE, ANVIL, BEFORE_KNIFE, stepsDone, chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { AFTER_KNIFE, ANVIL, BEFORE_KNIFE, stepsDone, chatWith, foundLines, radio, Talk, mustHear, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
 import { growthOffer } from '../rpg/Growth';
 import { PACKS } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
@@ -988,9 +988,16 @@ export class UIController implements UiHost {
     if (this.sim.mode === 'paused') this.sim.abandonRun();
     else if (growthOffer()) {
       this.wake = wakeLine(this.sim.lastHurt, saveStore.data.runsPlayed);
-      return this.openGrowth(() => this.startRun(false));
+      return this.openGrowth(() => (mustHear() ? this.hearFirst() : this.startRun(false)));
     }
+    if (mustHear()) return this.hearFirst();
     this.startRun(false);
+  }
+
+  /** Somebody at home has a piece of the story. It comes first, and then the shaft. */
+  private hearFirst(): void {
+    this.openHome();
+    this.toasts.push({ title: tr`Hem först`, body: tr`Någon har sett något. Lyssna, så dyker vi sen.`, art: 'npc_kaelen', color: '#ffd76a', seconds: 4 });
   }
 
   private openGrowth(done: () => void): void {
@@ -1107,6 +1114,8 @@ export class UIController implements UiHost {
       return;
     }
     if (near.kind === 'lift') {
+      const first = mustHear() ? talkWaiting() : null;
+      if (first) return this.holdTalk(first);
       const stop = liftStop();
       if (!stop) return;
       if (!payLift(stop)) return this.refuse(tr`Hissen eldar med guld. ${num(stop.fare - saveStore.data.gold)} till, så går den.`);
@@ -1527,6 +1536,10 @@ export class UIController implements UiHost {
     this.homeHud.update();
     const talk = this.sim.home!.awake > HELLO && !this.sim.passage ? talkWaiting() : null;
     if (talk?.id === 'intro') this.holdTalk(talk);
+    else if (this.sim.home!.called && talk) {
+      this.sim.home!.called = false;
+      this.holdTalk(talk);
+    }
     else if (growthOffer() && this.sim.home!.awake > WAKE && !this.sim.passage) this.openGrowth(() => this.closeRunScreen());
     else if (input.consumePress('interact')) this.useSpot();
     else if (this.sim.home!.arrived) {

@@ -23,7 +23,8 @@ import { rpg } from '../../rpg/Progression';
 import { BuildingId } from '../../rpg/Settlement';
 import type { RewardChestTier } from '../../rpg/catalog/Chests';
 import type { Speaker } from '../../rpg/catalog/Story';
-import { isHome, talkWaiting } from '../../rpg/Story';
+import { isHome, mustHear, talkWaiting } from '../../rpg/Story';
+import { tr } from '../../i18n';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { makePlatform } from '../../world/ChunkGenerator';
@@ -31,7 +32,7 @@ import type { Platform } from '../../world/Entities';
 import { fitDeck } from '../dive/Deck';
 import { KNEES, layKnees, touched, updateLimbs } from '../dive/Limbs';
 import { dropCart } from '../cart/Plug';
-import { feel } from '../dive/Moves';
+import { feel, impulseSquish } from '../dive/Moves';
 import { ACT } from '../../story/Act';
 import { updatePlayer } from '../dive/Player';
 import { updateProjectilesAndPickups } from '../dive/Projectiles';
@@ -65,6 +66,8 @@ export interface Home {
   arrived: Spot | null;
   /** Who has something new to tell. */
   caller: Speaker | null;
+  /** He was on his way down, and somebody shouted. */
+  called?: boolean;
   /** The latest small remark over somebody's head. */
   greeting?: {at:number; index:number; text:string};
   /** Whoever lives here, and what they are up to. */
@@ -285,6 +288,24 @@ function sink(sim: GameSimulation, lift: Platform, ride: { v: number }, dt: numb
   if (lift.y > sim.home!.floor + GONE) startPassage(sim, null, 'dive');
 }
 
+/** Not yet: he is pulled up over the edge by the scruff of his neck, and gets to hear why. */
+function comeBack(sim: GameSimulation, h: Home): void {
+  const p = sim.player;
+  p.x = h.left + PIT.x + PIT.w + p.r * 1.6;
+  p.y = h.floor - p.r - 60;
+  p.vx = 90;
+  p.vy = -260;
+  p.drop = 0;
+  p.meteorSlamActive = false;
+  p.dashTimer = 0;
+  h.called = true;
+  sfx.sound('stretch', p.x, 0.8, 1.2);
+  sfx.sound('vex-hup', p.x, 0.6);
+  feel(sim, 'shock', 1);
+  impulseSquish(sim, 0.7, 1.4);
+  sayAt(sim, h.caller!, tr`Vänta! Du måste höra det här först.`);
+}
+
 /** The ends of the village, and the walls of the hole. */
 function keepIn(sim: GameSimulation, h: Home): void {
   const p = sim.player;
@@ -302,6 +323,7 @@ function keepIn(sim: GameSimulation, h: Home): void {
     p.vx *= -0.3;
   }
   if (p.grappleActive || p.y < h.floor + GONE || sim.passage) return;
+  if (h.caller && mustHear()) return comeBack(sim, h);
   startPassage(sim, null, 'dive');
 }
 
