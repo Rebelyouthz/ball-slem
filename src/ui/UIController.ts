@@ -76,6 +76,7 @@ import { FallHud } from './FallHud';
 import { FallScreen } from './screens/FallScreen';
 import { TaleScreen } from './screens/TaleScreen';
 import { UpwardScreen } from './screens/UpwardScreen';
+import { gooPress } from './GooPress';
 import type { TaleId } from '../story/Tales';
 import { CreditsScreen } from './screens/CreditsScreen';
 import { PapersScreen } from './screens/PapersScreen';
@@ -225,6 +226,7 @@ export class UIController implements UiHost {
     };
     document.addEventListener('click', (e) => this.onClick(e));
     document.addEventListener('pointerdown', () => sfx.init(), { passive: true });
+    gooPress(document.body);
     input.onDeviceChange(() => {
       // Key names on buttons follow the device in use.
       if (this.current && this.current !== this.talk && !this.ceremony.isOpen) this.current.repaint();

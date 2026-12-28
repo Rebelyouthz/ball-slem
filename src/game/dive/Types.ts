@@ -5,6 +5,8 @@ import type { Moves } from '../../world/Entities';
 export interface Projectile extends Moves {
   signature?: 'tooth' | 'mail' | 'slug' | 'interest';
   volley?: object;
+  /** The lamp it has already hit, so that one shot is one hit. */
+  lamp?: object;
   x: number;
   y: number;
   vx: number;

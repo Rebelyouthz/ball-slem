@@ -30,7 +30,7 @@ export interface Ailing {
 
 export const softness = (e: Ailing): number => ((e.soft ?? 0) > 0 ? AMMO.softMul : 1);
 
-function light(e: Ailing, dmg: number): void {
+export function ignite(e: Ailing, dmg: number): void {
   e.burnDps = Math.max((e.burn ?? 0) > 0 ? e.burnDps ?? 0 : 0, (dmg * AMMO.burnShare) / AMMO.burn);
   e.burn = AMMO.burn;
 }
@@ -38,7 +38,7 @@ function light(e: Ailing, dmg: number): void {
 /** A shot with something in it got through. The damage of the hit itself is already done. */
 export function infect(sim: GameSimulation, target: Ailing & { x: number; y: number }, ammo: ModId | undefined, dmg: number, x: number, y: number, ang: number): void {
   if (ammo === 'mod_fire') {
-    light(target, dmg);
+    ignite(target, dmg);
     fx.spawnParticles(x, y, 5, '#ff9a3c', 130, 3.2, -160, false, null, Math.PI * 2, true);
   } else if (ammo === 'mod_acid') {
     if (!((target.soft ?? 0) > 0)) sfx.playSquish(1.4, 0.16, x);

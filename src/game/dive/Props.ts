@@ -1,3 +1,4 @@
+import { shootLamp } from './LampShots';
 import { anyChest, CHEST_KINDS, chestExtra, isClassic, type ChestKind } from '../../rpg/catalog/ChestKinds';
 import { grades } from '../../rpg/Grade';
 import type { RewardChestTier } from '../../rpg/catalog/Chests';
@@ -114,6 +115,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       lt.angVel += p.vx * 0.0085;
       if (Math.abs(p.vx) > 110 && Math.random() < 25 * dt) fx.spawnParticles(lx, ly, 2, lt.color, 75, 2, 200);
     }
+    shootLamp(sim, lt, lx, ly);
     lt.angVel += -Math.sin(lt.angle) * 14 * dt;
     lt.angVel *= Math.pow(0.97, dt * 60);
     lt.angle += lt.angVel * dt;

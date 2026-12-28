@@ -2315,6 +2315,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Fångad': 'Caught',
   'Fångad och avfyrad!': 'Caught and fired!',
   'Vapnet i skallen': 'Hit by his own gun',
+  'Belysningsplan × {0}': 'Lighting plan × {0}',
+  'Belysningsplan': 'Lighting plan',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',

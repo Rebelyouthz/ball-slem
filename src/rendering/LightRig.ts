@@ -392,6 +392,7 @@ export class LightRig {
     for (const f of sim.rooms.falls) for (let y = f.y + 80; y < f.y + f.h; y += 170) this.push(f.x, y, 60, 190, LANTERN_BLUE, 0.6);
 
     for (const lt of sim.lanterns) {
+      if (lt.spent) continue;
       const c = lt.color === '#38e8ff' || lt.color === '#67e8f9' || lt.color === '#8fc2ff' ? LANTERN_BLUE : lt.color === '#2ef79f' || lt.color === '#5eead4' || lt.color === '#34f5a0' ? LANTERN_GREEN : LANTERN_WARM;
       this.push(lt.ax + Math.sin(lt.angle) * lt.len, lt.ay + Math.cos(lt.angle) * lt.len, 68, 235, c, 0.95);
     }

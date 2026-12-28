@@ -272,7 +272,7 @@ export class WorldRenderer {
     else if (school) this.school.back(ctx, school, t);
     else if (cart) this.cart.back(ctx, cart, t);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
-    this.props.lanterns(ctx, sim.lanterns, t);
+    this.props.lanterns(ctx, sim.lanterns, t, wx, wy);
     this.gears.tracks(ctx, sim.gears);
     const wheel = (wall: boolean) => sim.gears.filter((g) => (g.kind === 'wall') === wall && g.y > -90 && g.y < H + 90);
     if (sim.gears.length) this.gears.wheels(ctx, wheel(true), t, back);

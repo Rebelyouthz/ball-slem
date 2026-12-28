@@ -20,6 +20,8 @@ export interface ToastOptions {
 interface LiveToast {
   el: HTMLElement;
   left: number;
+  title: string;
+  body?: string;
 }
 
 const MAX_VISIBLE = 3;
@@ -42,6 +44,14 @@ export class Toasts {
   }
 
   push(t: ToastOptions): void {
+    // The same news twice is one piece of news. It only stays a little longer.
+    const up = this.live.find((o) => o.title === t.title && o.body === t.body);
+    if (up) {
+      up.left = Math.max(up.left, 1.6);
+      up.el.animate?.([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: 180 });
+      return;
+    }
+    if (this.queue.some((o) => o.title === t.title && o.body === t.body)) return;
     this.queue.push(t);
   }
 
@@ -77,6 +87,6 @@ export class Toasts {
     el.classList.add('show');
     sfx.toast();
     if (t.rank !== undefined) sfx.prize(t.rank, .16);
-    this.live.push({ el, left: t.seconds ?? 4.2 });
+    this.live.push({ el, left: t.seconds ?? 4.2, title: t.title, body: t.body });
   }
 }
