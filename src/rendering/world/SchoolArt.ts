@@ -1,6 +1,7 @@
 import { H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import type { Cue } from '../../game/school/Lessons';
 import type { School } from '../../game/school/School';
+import { input } from '../../input/InputManager';
 import { moveById } from '../../rpg/Mastery';
 import { drawGlow } from '../GlowSprites';
 import { type Act, actWidth, drawAct } from './KeySign';
@@ -146,8 +147,10 @@ export class SchoolArt {
     const turn = cue.ways?.[Math.floor(t / 1.7) % cue.ways.length];
     const text = turn?.text ?? cue.text;
     const acts: Act[] = cue.how === 'rest' ? [] : [
+      // A keyboard has no slant: it takes two keys.
+      ...(turn && input.device === 'kb' ? [{ key: turn.way < 0 ? ('land' as const) : ('catch' as const), how: 'hold' as const, way: null }] : []),
       ...(cue.and ? [{ key: cue.and, how: 'tap' as const, way: cue.and === 'catch' ? Math.PI / 2 : null }] : []),
-      { key: cue.key, how: cue.how ?? 'tap', way: turn?.way ?? s.way },
+      { key: cue.key, how: cue.how ?? 'tap', way: turn && input.device !== 'kb' ? turn.way : s.way },
     ];
     const gap = 12 * scale;
     let keys = 0;

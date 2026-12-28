@@ -8,15 +8,21 @@ Du börjar som en klick som bara kan luta sig. På slutet springer du på taket,
 
 **1. Biten.** Du kommer till ett ställe där du inte kan fortsätta. Precis där ligger en bit av Ettan. Du rör vid den.
 
-**2. Långsamt.** Gympasalen i Ettans minne. Han visar en gång, 3 sekunder. Sen är det din tur i **35 % fart**. Tydliga siffror i bild: **1 – 2 – 3**. Vid det avgörande ögonblicket stannar tiden helt och väntar tills du gör rätt. Två rena i rad, så går du vidare.
+**2. Långsamt.** Gympasalen i Ettans minne. Han visar en gång, 3 sekunder. Sen är det din tur i **35 % fart**. Tydliga siffror i bild: **1 – 2 – 3**. Vid det avgörande ögonblicket stannar tiden helt och väntar tills du gör rätt. Ettan håller kursen åt dig, så det enda att lära sig är **när**. En ren, så går du vidare.
 
-**3. Full fart.** Samma sak i vanlig hastighet. Två rena i rad.
+**3. Full fart.** Samma sak i vanlig hastighet, en gång. Missar du en gång väntar tiden på dig igen, och sen är det klart. Ingen ska kunna fastna i skolan.
+
+**Skylten.** Ovanför Vex visas knappen eller spaken och vad man ska göra, både i slowmotion och i full fart. I schaktet finns inget av det kvar.
+
+**Hoppa över steget.** Går alltid, ett steg i taget, och det står att det inte rekommenderas. Rörelsen går att använda, men stjärnan väntar i skolan.
 
 **4. På riktigt.** Du är tillbaka precis där du stod, och nu gör du det i spelet. Klarar du det rullar spelet bara vidare, med en guldkant och ordet **NY RÖRELSE** i en och en halv sekund. Ingen ruta att klicka bort.
 
 Missar du på riktigt spolas du tillbaka till kanten. Ingen skada, inget förlorat, hur många gånger som helst. Efter tre missar går tiden i 70 % och ledtråden kommer tillbaka.
 
-Hela lektionen tar **40–70 sekunder**. Längre än så är det en skola på riktigt, och det vill ingen ha.
+Första gången säger Ettan vad skolan är till för: det här är bara övning, men rörelserna är svåra på riktigt.
+
+Hela lektionen tar **10–25 sekunder**. Längre än så är det en skola på riktigt, och det vill ingen ha.
 
 ## Var skolan ligger
 
@@ -50,8 +56,10 @@ Inga nya knappar. Allt nytt byggs av det tummarna redan kan.
 
 | Rörelse | Mobil | Handkontroll, iPega och ROG Ally | Tangentbord |
 |---|---|---|---|
-| Rulla | gröna spaken | vänster spak | A D |
-| Hopp, volt, väggspark | hoppknappen | R1 | Space |
+| Rulla, farten följer spaken från 0 till 100 % | gröna spaken | vänster spak | A D |
+| Tippa ut över en kant, ibland med volt | gröna spaken snett upp | vänster spak snett upp | W + D |
+| Glida ner över en kant | gröna spaken snett ner | vänster spak snett ner | S + D |
+| Hopp, volt, väggspark | hoppknappen, litet hopp med svep uppåt | R1 | Space |
 | Skott | orange spaken | R2, sikta med höger spak | mus |
 | Rep | linknappen | L1 | Q |
 | Dash | dashknappen | L2 | Shift |

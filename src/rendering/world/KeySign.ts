@@ -46,7 +46,7 @@ function word(a: Act): string {
 
 /** How wide it gets, so that the text can go beside it. */
 export function actWidth(ctx: Ctx, a: Act, size: number): number {
-  if (isStick(a)) return a.key === 'slam' ? size * 2.1 : size;
+  if (isStick(a)) return a.key === 'slam' ? size * 2.1 : size * 1.32;
   if (isMouse(a)) return size * 0.72;
   if (input.device === 'touch') return size;
   ctx.font = `800 ${size * 0.46}px ${WORLD_FONT}`;
