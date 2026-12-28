@@ -465,7 +465,10 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
     slime.life[i] = 1e-6;
     if (slime.r[i] > 2.4) {
       sfx.sound('splat-small', p.x, 0.3, 1.1, 0.1);
-      if (random() < 0.12) sfx.say('vex-eww', p.x, 0.5, 3.5);
+      if (random() < 0.12 && sfx.say('vex-eww', p.x, 0.5, 3.5) && !p.mood) {
+        p.mood = 'yuck';
+        p.moodTimer = 0.9;
+      }
     }
   }
   backSplats.update(dt);

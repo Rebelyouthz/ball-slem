@@ -9,6 +9,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { catchReward } from './Toss';
 import { input } from '../../input/InputManager';
 import { softSlime } from '../../physics/SoftBodySlime';
 import { achievements } from '../../platform/Achievements';
@@ -112,7 +113,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     sim.gear.shots++;
     p.fireCdTimer = stats.fireInterval;
   }
-  const volley = ring ? undefined : catchVolley(sim);
+  const fresh = sim.tricks.flight.catchTime, volley = ring ? undefined : catchVolley(sim);
+  const slap = volley ? catchReward(sim, fresh) : 1;
   const firstRound = sim.projectiles.length;
   p.weaponRecoil = 1.0;
   coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
@@ -136,7 +138,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     p.moodTimer = .42;
     if (p.grappleActive && !p.onGround) cardStunt(sim, 'boiler', p.x, p.y);
   }
-  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * (ring?.damage ?? 1);
+  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;

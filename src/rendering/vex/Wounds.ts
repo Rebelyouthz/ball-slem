@@ -16,6 +16,9 @@ interface Mark {
   life: number;
 }
 
+/** Where the patches sit, from how much wear, and how they lie. The second is the eye on the right. */
+const SPOTS: readonly (readonly [x: number, y: number, from: number, turn: number])[] = [[-0.5, 0.38, 0.24, 0.5], [0.47, -0.2, 0.4, 0], [0.52, 0.42, 0.52, -0.7], [-0.36, -0.62, 0.64, -0.35], [0.1, 0.66, 0.74, 0.15], [0.4, -0.66, 0.84, 0.6]];
+const PATCHES = ['plaster', 'stitch', 'shard', 'stitch', 'plaster'] as const;
 const MOST = 14;
 const SMART = 2.6;
 const { min, max, sin, cos, random } = Math;
@@ -25,6 +28,10 @@ export class Wounds {
   private cursor = 0;
   /** 0 is healthy, 1 is a sliver of life or something that has just hurt. Follows slowly, so the eyes redden and clear up. */
   sore = 0;
+  /** What the dive has cost so far, 0..1. It is patched up as well as can be, and heals with him. */
+  private wear = 0;
+  /** Which patch goes where is new in every dive. */
+  private shift = 0;
   /** Seconds that the last hit still smarts. The eyes stay red for as long. */
   smart = 0;
 
@@ -59,12 +66,14 @@ export class Wounds {
 
   clear(): void {
     for (const m of this.marks) m.life = 0;
-    this.sore = this.smart = 0;
+    this.sore = this.smart = this.wear = 0;
+    this.shift = (random() * PATCHES.length) | 0;
   }
 
   update(dt: number, left: number): void {
     if (this.smart > 0) this.smart -= dt;
     const want = left <= 0 ? 0 : max(this.smart > 0 ? 0.75 : 0, min(1, (0.45 - left) / 0.35));
+    this.wear += ((left <= 0 ? 0 : 1 - left) - this.wear) * min(1, dt * 5);
     this.sore += (want - this.sore) * min(1, dt * (want > this.sore ? 9 : 2.4));
     for (const m of this.marks) {
       if (m.age >= m.life) continue;
@@ -73,8 +82,76 @@ export class Wounds {
     }
   }
 
+  /** Stitches, plasters, a black eye and something that is still stuck in him: the less life, the more of it. */
+  private patches(c: CanvasRenderingContext2D, r: number, dark: string): void {
+    for (let i = 0; i < SPOTS.length; i++) {
+      const on = min(1, (this.wear - SPOTS[i][2]) * 9);
+      if (on <= 0) continue;
+      const kind = i === 1 ? 'eye' : PATCHES[(i + this.shift) % PATCHES.length], s = r * 0.2 * (0.6 + on * 0.4);
+      c.save();
+      c.globalAlpha = on;
+      c.translate(SPOTS[i][0] * r, SPOTS[i][1] * r);
+      c.rotate(SPOTS[i][3]);
+      c.lineCap = 'round';
+      if (kind === 'eye') {
+        c.fillStyle = 'rgba(74,26,120,.62)';
+        c.beginPath();
+        c.ellipse(0, 0, r * 0.41, r * 0.38, 0, 0, TAU);
+        c.fill();
+        c.fillStyle = 'rgba(190,40,110,.4)';
+        c.beginPath();
+        c.ellipse(0, r * 0.12, r * 0.27, r * 0.17, 0, 0, TAU);
+        c.fill();
+      } else if (kind === 'stitch') {
+        c.strokeStyle = dark;
+        c.lineWidth = r * 0.055;
+        c.beginPath();
+        c.moveTo(-s * 1.3, 0);
+        c.quadraticCurveTo(0, -s * 0.35, s * 1.3, 0);
+        for (let k = -2; k <= 2; k++) {
+          c.moveTo(k * s * 0.5, -s * 0.5);
+          c.lineTo(k * s * 0.5 + s * 0.12, s * 0.36);
+        }
+        c.stroke();
+      } else if (kind === 'plaster') {
+        c.fillStyle = '#e9b98a';
+        c.strokeStyle = '#7a4a2a';
+        c.lineWidth = r * 0.03;
+        c.beginPath();
+        c.roundRect(-s * 1.35, -s * 0.42, s * 2.7, s * 0.84, s * 0.4);
+        c.fill();
+        c.stroke();
+        c.fillStyle = '#f7dcc0';
+        c.fillRect(-s * 0.45, -s * 0.36, s * 0.9, s * 0.72);
+        c.fillStyle = 'rgba(190,20,40,.75)';
+        c.beginPath();
+        c.arc(0, 0, s * 0.2, 0, TAU);
+        c.fill();
+      } else {
+        // A splinter of saw blade, and what comes out around it.
+        c.fillStyle = '#9a0f22';
+        c.beginPath();
+        c.ellipse(0, 0, s * 0.75, s * 0.42, 0, 0, TAU);
+        c.rect(-s * 0.16, 0, s * 0.32, s * (1 + 0.5 * sin(this.smart * 5)));
+        c.fill();
+        c.fillStyle = '#cfd8de';
+        c.strokeStyle = '#2a3238';
+        c.lineWidth = r * 0.035;
+        c.beginPath();
+        c.moveTo(-s * 0.4, 0);
+        c.lineTo(-s * 0.1, -s * 1.3);
+        c.lineTo(s * 0.42, 0);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
+    }
+  }
+
   /** Inside the clipped body, with its middle at the origin and `r` as its radius. */
   draw(c: CanvasRenderingContext2D, r: number, dark: string, light: string): void {
+    if (this.wear > SPOTS[0][2]) this.patches(c, r, dark);
     for (const m of this.marks) {
       if (m.age >= m.life) continue;
       const t = m.age / m.life;

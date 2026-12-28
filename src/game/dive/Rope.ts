@@ -23,6 +23,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
 import { anchorCost, letGo, LINE_REACH, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
 import { payTricks } from './AirTricks';
+import { passBottom, throwing, touchDown } from './Pump';
 import { hijack } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { checkComboMilestones } from './Rewards';
@@ -175,6 +176,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   }
   if (p.lineRest > 0 && 0.6 - p.lineRest < SNAP && !p.onGround) snap(sim, stats);
   p.throws++;
+  p.pumps = 0;
   sim.gear.wind=0;
   sim.tricks.flight.yoyo.clear(p.x);
   sim.tricks.flight.bankUntil = -1;
@@ -296,6 +298,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
   }
   // Fastest at the bottom of the arc, and that is where it is heard and felt.
   const at = Math.atan2(p.x + p.vx * dt - p.grappleX, p.y + p.vy * dt - p.grappleY);
+  if (below && way && Math.sign(from) !== Math.sign(at) && Math.abs(from) < 0.5 && speed > 120) passBottom(sim, push, way, ropeLevel(sim));
   if (below && Math.sign(from) !== Math.sign(at) && Math.abs(from) < 0.5 && speed > 330) {
     sfx.playSwoosh(speed / 1000, p.x);
     cam.kickZoom(1 + speed * 0.00003);
@@ -327,7 +330,8 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   p.jumpBuffer = 0;
   p.kicks = 0;
   p.airLeft = stats.airJumps;
-  const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, stats.perks.mode.rope === 'rm_sling' ? 1.14 : 1);
+  const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, throwing(sim));
+  p.flown = 1;
   tellSchool(sim, perfect ? 'golden' : 'release');
   if (perfect) {
     didMove(sim, 'rope');
@@ -387,6 +391,10 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
 export function fly(sim: GameSimulation, dt: number): void {
   const p = sim.player;
   if (p.lineRest > 0) p.lineRest -= dt;
+  if (p.flown > 0) {
+    if (p.onGround || p.grappleActive || p.cling > 0) touchDown(sim);
+    else p.flown += Math.hypot(p.vx, p.vy) * dt;
+  }
   if (p.flung <= 0) return;
   if (p.onGround || p.meteorSlamActive || p.dashTimer > 0) {
     p.flung = 0;

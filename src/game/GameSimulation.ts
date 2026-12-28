@@ -262,6 +262,9 @@ export class GameSimulation {
     /** Seconds left of flying after a throw, and how many moves are left in it. */
     flung: 0,
     flungMoves: 0,
+    /** Pushes in time with the swing since the line was thrown, and how far the last throw has carried him. */
+    pumps: 0,
+    flown: 0,
     /** On the way up from an ordinary hop, which a ledge above stops. */
     hop: false,
     /** Seconds left hanging by the hands under a ledge, and which one. */
@@ -421,6 +424,8 @@ export class GameSimulation {
   /** The endless fall, when that is what this is. It is like a daily dive, but never the same twice. */
   fall: FreeFall | null = null;
 
+  /** The longest flight off the rope in this dive, in metres. */
+  farthest = 0;
   /** How deep the next question about a lamp is asked. */
   nextLampAt: number = MINER_AT.first;
 
@@ -541,6 +546,9 @@ export class GameSimulation {
     p.anchorTo = null;
     p.lineRest = 0;
     p.flung = 0;
+    p.pumps = 0;
+    p.flown = 0;
+    this.farthest = 0;
     p.hop = false;
     p.cling = 0;
     p.clingTo = null;

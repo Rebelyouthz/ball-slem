@@ -1,3 +1,4 @@
+import { lens } from '../../rendering/LensGoo';
 import { feat } from '../../rpg/Emblems';
 import { rain } from './PairEffects';
 import { cardStunt, eligible } from './Stunts';
@@ -427,6 +428,9 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
     e.finish = { kind: 'eviction', dir: e.knock.dir, speed: 0 };
   }
   sim.kills++;
+  // Close to the glass, and with some speed on it: then some of it ends up there.
+  const spilt = MATTER[e.type].spill;
+  if (spilt && !e.isHoloDummy && (sim.combo >= 3 || sim.player.meteorSlamActive || e.elite !== 'none')) lens.splat(spilt, Math.min(0.6, 0.08 + sim.combo * 0.04));
   sfx.foe(e.type, 'die', e.x);
   if (e.type === 'beetle') achievements.unlock('ach_beetleflip');
   if (e.elite !== 'none') {

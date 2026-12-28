@@ -9,6 +9,8 @@ import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import { aimPoint, findAnchor } from '../../game/dive/Rope';
+import { arcX, arcY, DOTS, foresee } from '../../game/dive/Pump';
+import { GRAVITY } from '../../game/Gravity';
 import { GRADES, SPOT_ON, timeToHit } from '../../game/Timing';
 import { dropDanger, leadTime, tightness } from '../../game/Landing';
 import type { BossEntity } from '../../world/Entities';
@@ -279,6 +281,37 @@ export class HintArt {
     ctx.font = `900 ${state === 1 ? 24 : 21}px ${WORLD_FONT}`;
     ctx.fillText(label, 0, 35);
     ctx.restore();
+  }
+
+  /** On the line: the way he would fly if he let go now. It turns to gold when now is the time. */
+  flight(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const p = sim.player;
+    if (sim.mode !== 'playing' || !p.grappleActive || p.hooked || sim.race || Math.hypot(p.vx, p.vy) < 190) return;
+    const good = foresee(sim, GRAVITY * 0.7), n = p.pumps;
+    for (let i = 0; i < DOTS; i++) {
+      const y = arcY[i], x = arcX[i];
+      if (x < SHAFT_L + 8 || x > SHAFT_R - 8) break;
+      // They run along it, so that it is a direction and not a fence.
+      const run = (i + sim.time * 7) % 3 < 1 ? 1.35 : 1;
+      const r = (good ? 6 : 4) * run * (1 - i * 0.035);
+      ctx.globalAlpha = (good ? 1 : 0.55) * (1 - i / (DOTS + 1));
+      if (good && run > 1) drawGlow(ctx, '#ffb52e', x, y, r * 4, 0.8);
+      ctx.fillStyle = 'rgba(4,12,14,.8)';
+      ctx.beginPath();
+      ctx.arc(x, y, r + 1.8, 0, TWO_PI);
+      ctx.fill();
+      ctx.fillStyle = good ? '#ffe28a' : '#c9ffe6';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TWO_PI);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (!n) return;
+    // The pushes so far, as beads at the hook.
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5;
+      drawGlow(ctx, good ? '#ffd76a' : GREEN, p.grappleX + Math.cos(a) * 24, p.grappleY + Math.sin(a) * 24, 11, 0.9);
+    }
   }
 
   /** Where the line would hold if it was thrown now. */

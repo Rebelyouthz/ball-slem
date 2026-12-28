@@ -23,7 +23,7 @@ export const MOVES: readonly MoveDef[] = [
   { id: 'stomp', name: tr`Skallestuds`, limb: tr`Pannan`, art: 'btn_stomp', color: '#ff8a5a', what: tr`Tryck hopp precis när du träffar huvudet.` },
   { id: 'land', name: tr`Landning`, limb: tr`Knäna`, art: 'film_foot2', color: '#5fd9f5', what: tr`Spaken upp i luften, ner i marken.` },
   { id: 'dash', name: tr`Dash`, limb: tr`Vaden`, art: 'btn_dash', color: '#ff9f43', what: tr`Bli ett streck över hålet.` },
-  { id: 'rope', name: tr`Rep`, limb: tr`Armen`, art: 'btn_rope', color: '#38e8ff', what: tr`Kasta, häng och släpp när ringen blir guld.` },
+  { id: 'rope', name: tr`Rep`, limb: tr`Armen`, art: 'btn_rope', color: '#38e8ff', what: tr`Kasta, gunga i takt och släpp när bågen blir guld.` },
   { id: 'flip', name: tr`Volt`, limb: tr`Innerörat`, art: 'tab_tricks', color: '#e879f9', what: tr`Hoppa, snurra, och hinn landa.` },
   { id: 'pound', name: tr`Markslag`, limb: tr`Rumpan`, art: 'fm_anchor', color: '#818cf8', what: tr`Rakt ner. Allt under dig går sönder.` },
   { id: 'wall', name: tr`Väggspark`, limb: tr`Hälarna`, art: 'jump_wall', color: '#7fdcff', what: tr`Mot väggen, och ifrån den.` },

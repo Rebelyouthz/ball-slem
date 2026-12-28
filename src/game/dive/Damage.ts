@@ -1,3 +1,5 @@
+import { lens } from '../../rendering/LensGoo';
+import type { Mood } from '../../rendering/vex/Face';
 import { recordLook } from '../../rpg/LastLooks';
 import { eligible } from './Stunts';
 import { rindHP } from '../../rpg/Variants';
@@ -123,7 +125,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   p.hurtAnim = kind.fall ? 0.22 : 0.48;
   sim.tricks.hurt();
   // First it hurts, then Vex either sees stars or wants to get even.
-  if (!kind.fall) feel(sim, kind.saw || amount > 30 ? 'dizzy' : 'angry', 1.35);
+  if (!kind.fall) feel(sim, afterPain(sim, !!kind.saw, amount / rpg.maxHp), 1.35);
+  lens.splat(BLOOD, Math.min(1, 0.15 + (amount / rpg.maxHp) * 1.6));
   cam.addTrauma(0.68);
   cam.flash('#ff2a55', 0.28);
   cam.chroma = 1.0;
@@ -223,4 +226,16 @@ export function abandonRun(sim: GameSimulation): void {
   saveStore.save();
   sfx.isPlaying = false;
   sim.mode = 'title';
+}
+
+/** How it feels a moment later. Never the same face twice in a row, and three blows close together make him furious. */
+const SMALL = ['angry', 'wince', 'grit', 'shock', 'crosseyed'] as const, BIG = ['dizzy', 'shock', 'sob', 'dazed'] as const;
+let blows = 0, lastBlow = -9, nth = 0;
+function afterPain(sim: GameSimulation, saw: boolean, share: number): Mood {
+  blows = sim.time >= lastBlow && sim.time - lastBlow < 6 ? blows + 1 : 1;
+  lastBlow = sim.time;
+  nth++;
+  if (blows >= 3) return 'rage';
+  if (rpg.hp > 0 && rpg.hp < rpg.maxHp * 0.3) return nth % 2 ? 'brave' : 'panic';
+  return saw || share > 0.3 ? BIG[nth % BIG.length] : SMALL[nth % SMALL.length];
 }

@@ -1,3 +1,4 @@
+import { lens } from './LensGoo';
 import { ACTS } from '../game/dive/Demise';
 import { drawAftermath, fetchAftermath } from './world/AftermathArt';
 import { drawAct } from './world/DemiseArt';
@@ -390,6 +391,7 @@ export class WorldRenderer {
     if (cart) this.cart.front(ctx, cart, t, this.gel);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
+    this.hints.flight(ctx, sim);
     this.hints.rails(ctx, sim);
     this.hints.exam(ctx, sim);
 
@@ -413,6 +415,8 @@ export class WorldRenderer {
 
     this.hints.reticle(ctx, sim, rx, ry);
     this.screenEffects();
+    if (sim.home || sim.school) lens.clear();
+    else lens.draw(ctx, playing || sim.mode === 'gameover' ? Math.min(0.05, frame) : 0);
     this.tunnel.blink(ctx, sim, rx, ry, this.gel);
 
     this.rig.update(sim, wx, wy, lag, look);

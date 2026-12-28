@@ -50,7 +50,8 @@ const reactions: Record<Mood, readonly SoundName[]> = {
   rush: ['whoop', 'vex-hup'], puffed: ['vex-effort', 'vex-phew'], shiver: ['vex-chatter'], angry: ['grumble', 'vex-raspberry'],
   shock: ['gasp', 'yelp'], sob: ['sob', 'vex-sorry'], dazed: ['vex-dizzy', 'vex-hic'], wince: ['vex-oof', 'yelp'],
   phew: ['vex-phew'], smug: ['vex-evil', 'vex-ha'], starry: ['gasp', 'vex-tada'], goofy: ['vex-raspberry', 'laugh', 'vex-hic'],
-  bliss: ['vex-hum', 'vex-lick'], yum: ['vex-smack', 'vex-chew', 'vex-lick'],
+  bliss: ['vex-hum', 'vex-lick'], rage: ['grumble', 'vex-effort', 'vex-evil'], brave: ['sob', 'vex-ha', 'vex-phew'], panic: ['vex-ohno', 'yelp', 'vex-chatter'], yuck: ['vex-eww', 'vex-raspberry'], sly: ['vex-evil', 'laugh', 'vex-smack'],
+  yum: ['vex-smack', 'vex-chew', 'vex-lick'],
 };
 const pickOf = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 

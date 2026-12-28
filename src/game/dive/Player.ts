@@ -37,6 +37,7 @@ import { RUN_TOP, accelerate } from './Motion';
 import { feel, airTime, impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
 import { fly, reelIn, swing, throwRope } from './Rope';
+import { caught, looseGun } from './Toss';
 import { jumpStrands, loseSlime, wallStrands } from './Slime';
 import type { Stats } from './Types';
 import { fireChainLightning, fireEquippedCyberWeapon, updateAimAngle } from './Weapons';
@@ -141,10 +142,8 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // On a wall, on the line and under the ceiling the line goes on.
   if (sim.tricks.line && (p.wallStick !== 0 || p.grappleActive || !p.onGround)) sim.tricks.lineLeft = LINE_KEEP;
   sim.tricks.update(dt, p.onGround, sim.tricks.current && !p.onGround && !p.grappleActive ? airTime(sim) : Infinity);
-  if (tossing && !sim.tricks.current && sim.tricks.flight.catchTime && eligible(sim)) {
-    fx.spawnShockwave(p.x, p.y, '#70ebff', 35, .18);
-    input.rumble(.09, .16, 40);
-  }
+  if (tossing) looseGun(sim);
+  if (tossing && !sim.tricks.current && sim.tricks.flight.catchTime && eligible(sim)) caught(sim);
 }
 
 /** Speed sideways, on the ground, in the air and during a dash. */

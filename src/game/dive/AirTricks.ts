@@ -92,7 +92,7 @@ export function firstTime(sim: GameSimulation, move: TrickDef): void {
 /** Vex touches down. Moves that were finished are paid out, one that was not costs the whole lot. */
 export function landTricks(sim: GameSimulation): void {
   const { tricks } = sim;
-  const clean = tricks.land();
+  const loose = thrown(tricks.current?.gun), clean = tricks.land();
   if (tricks.air.count === 0) return;
   if (clean) {
     didMove(sim, 'flip');
@@ -109,7 +109,13 @@ export function landTricks(sim: GameSimulation): void {
   sfx.playSquish(0.7, 0.5, p.x);
   cam.addTrauma(0.2);
   input.rumble(0.4, 0.2, 90);
-  fx.spawnText(p.x, p.y - 42, tr`Slarvig landning`, '#ff8a5a', 15);
+  if (loose) {
+    // What goes up comes down, on somebody.
+    sfx.sound('anvil', p.x, 0.6, 1.3);
+    fx.spawnParticles(p.x, p.y - p.r, 7, '#ffd76a', 190, 3, 320, false, -Math.PI / 2, 1.6);
+    sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.12);
+  }
+  fx.spawnText(p.x, p.y - 42, loose ? tr`Vapnet i skallen` : tr`Slarvig landning`, '#ff8a5a', loose ? 18 : 15);
 }
 
 /** Safe again: on a floor, on a head or on the line. */
