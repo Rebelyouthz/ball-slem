@@ -30,6 +30,7 @@ export interface UiHost {
   bePipe(again?: boolean): void;
   stampPapers(again?: boolean): void;
   rollCredits(again?: boolean): void;
+  lastNight(again?: boolean): void;
   teachNova(again?: boolean): void;
   startPrologue(again?: boolean): void;
   openLab(tab: LabTab): void;

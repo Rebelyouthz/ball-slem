@@ -143,6 +143,9 @@ export class CodexScreen extends Screen {
       ${heard('filed') ? `<button type="button" class="btn recordings__film" data-act="papers" data-nav="papers">
         <img alt="" src="${artUrl('win-4')}"><span><b>${tr`Personalakten`}</b><small>${tr`Stämpla dina egna dödsfall`}</small></span>${icon('play')}
       </button>` : ''}
+      ${heard('night') ? `<button type="button" class="btn recordings__film" data-act="night" data-nav="night">
+        <img alt="" src="${artUrl('dt-night')}"><span><b>${tr`Sista natten`}</b><small>${tr`Dansa med hela byn`}</small></span>${icon('play')}
+      </button>` : ''}
       ${stepsDone() > STORY.findIndex((s) => s.id === 'overseer') ? `<button type="button" class="btn recordings__film" data-act="credits" data-nav="credits">
         <img alt="" src="${artUrl('win-5')}"><span><b>${tr`Eftertexterna`}</b><small>${tr`Nästan slut`}</small></span>${icon('play')}
       </button>` : ''}
@@ -454,6 +457,7 @@ export class CodexScreen extends Screen {
     if (act === 'pipes') return this.host.bePipe(true);
     if (act === 'echo') return this.host.teachNova(true);
     if (act === 'papers') return this.host.stampPapers(true);
+    if (act === 'night') return this.host.lastNight(true);
     if (act === 'credits') return this.host.rollCredits(true);
     if (act === 'slide') return this.host.startPrologue(true);
     if (act === 'film') {

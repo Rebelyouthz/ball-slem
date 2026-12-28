@@ -7,7 +7,7 @@ import type { BossEntity } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { BOSS_LIGHT } from './BossArt';
 import { Ctx, part } from './Parts';
-import { BAKE, makeCanvas } from './WorldArt';
+import { BAKE, makeCanvas, worldArt } from './WorldArt';
 
 const { sin, cos, abs, min, PI, hypot } = Math;
 const RED = '#ff3358';
@@ -69,6 +69,7 @@ export class ArenaArt {
   back(ctx: Ctx, sim: GameSimulation): void {
     const a = sim.arena!;
     const t = sim.time;
+    if (a.tier === 5) this.hall(ctx, a);
     this.ground(ctx, a, t);
     for (const d of a.devices) this.device(ctx, sim, d, a.floor.y, t);
     for (const s of a.strikes) if (s.alive && (s.kind === 'pool' || s.kind === 'column' || s.kind === 'spike')) this.strike(ctx, sim, s, t);
@@ -78,8 +79,44 @@ export class ArenaArt {
   front(ctx: Ctx, sim: GameSimulation): void {
     const a = sim.arena!;
     const t = sim.time;
-    if (sim.activeBoss) this.intent(ctx, a, sim.activeBoss, t);
+    if (sim.activeBoss) {
+      this.intent(ctx, a, sim.activeBoss, t);
+      this.named(ctx, sim.activeBoss, t);
+    }
     for (const s of a.strikes) if (s.alive && s.kind !== 'pool' && s.kind !== 'column' && s.kind !== 'spike') this.strike(ctx, sim, s, t);
+  }
+
+  /** Inside the machine. */
+  private hall(ctx: Ctx, a: Arena): void {
+    const img = worldArt.image('zone-over');
+    if (!img) return;
+    const w = Math.max(SHAFT_W, 760), h = (w * img.height) / img.width, x = (SHAFT_L + SHAFT_R) / 2 - w / 2, y = a.floor.y - h * 0.86;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(SHAFT_L, y, SHAFT_W, h * 0.86 + 6);
+    ctx.clip();
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(img, x, y, w, h);
+    const top = ctx.createLinearGradient(0, y, 0, y + h * 0.3);
+    top.addColorStop(0, '#05080b');
+    top.addColorStop(1, 'rgba(5,8,11,0)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = top;
+    ctx.fillRect(SHAFT_L, y - 2, SHAFT_W, h * 0.3);
+    ctx.restore();
+  }
+
+  /** What is left in crystal of whoever is called, over her head. */
+  private named(ctx: Ctx, b: BossEntity, t: number): void {
+    const img = worldArt.image('zone-names');
+    if (!img || b.move !== 'names' || b.actionState !== 'attack' || !b.step) return;
+    const cell = Math.min(4, b.step - 1), s = 92, w = img.width / 4, h = img.height / 2;
+    ctx.save();
+    ctx.translate(b.x, b.y - 176 + sin(t * 3) * 5);
+    ctx.rotate(sin(t * 2.3) * 0.08);
+    drawGlow(ctx, '#f0abfc', 0, 0, 70, 0.55);
+    ctx.drawImage(img, (cell % 4) * w, Math.floor(cell / 4) * h, w, h, -s / 2, -s / 2, s, s);
+    ctx.restore();
   }
 
   /** Light along the floor in the colour of whoever owns it, and dark below it. */

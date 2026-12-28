@@ -612,6 +612,19 @@ export class WorldRenderer {
         ctx.stroke();
       }
     } else softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, false);
+    if (sim.belly) {
+      // Still in there, and not happy about it.
+      const e = sim.belly.who, [ex, ey] = [e.x, e.y], kick = Math.sin(t * 13) * 2.5;
+      ctx.save();
+      ctx.translate(rx + kick, ry + 3);
+      ctx.scale(0.5, 0.5);
+      ctx.globalAlpha = 0.62;
+      e.x = e.y = 0;
+      this.creatures.enemy(ctx, e, t, 0);
+      e.x = ex;
+      e.y = ey;
+      ctx.restore();
+    }
   }
 
   // ---------------------------------------------------------------- Screen effects

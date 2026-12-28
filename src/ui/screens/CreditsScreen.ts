@@ -108,7 +108,7 @@ export class CreditsScreen extends Screen {
         </dl>
         ${own.length ? `<h2>${tr`Bortklippta scener`}</h2>
         <ul class="credits__cuts">${own.slice(0, 6).map(({ e, n }) => `<li><img alt="" loading="lazy" src="${artUrl(`die_${e.id}`)}"><b>${e.title}</b>${n > 1 ? `<span>${tr`${n} tagningar`}</span>` : ''}</li>`).join('')}</ul>` : ''}
-        ${win(3)}
+        <img class="credits__still" alt="" loading="lazy" src="${artUrl('dt-smith')}">
         <p class="credits__small">${tr`Samtliga slemklumpar kom till skada under inspelningen. De hade skrivit på.`}</p>
         ${win(5)}
         <h2>${tr`Tack till`}</h2>

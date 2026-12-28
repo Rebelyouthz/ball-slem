@@ -64,6 +64,7 @@ import { updateQuakes, updateEnemiesAndBoss } from './dive/Enemies';
 import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
+import type { Belly, Spat } from './dive/Swallow';
 import type { Half } from './dive/Split';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
@@ -132,6 +133,9 @@ export class GameSimulation {
   /** The piece of One that lies somewhere near, and how deep Vex has to be for the next. */
   /** The other half of Vex, while there is one, and how many have died this dive. */
   half: Half | null = null;
+  /** Somebody he has swallowed, and somebody on the way out again. */
+  belly: Belly | null = null;
+  spat: Spat | null = null;
   splits = 0;
   limb: Limb | null = null;
   limbFrom = 0;
@@ -501,6 +505,7 @@ export class GameSimulation {
     p.chronoFieldTimer = 0;
     p.splitCd = p.splitHold = 0;
     this.half = null;
+    this.belly = this.spat = null;
     this.splits = 0;
     p.grappleActive = false;
     p.anchorTo = null;

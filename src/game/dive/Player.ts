@@ -21,6 +21,7 @@ import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { flow, pour, PUDDLE, rise } from './Puddle';
+import { GULP, spit, updateSwallow } from './Swallow';
 import { updateSplit } from './Split';
 import { airTrick, shootAround, whirl } from './AirTricks';
 import { moveClone, settleBody } from './Body';
@@ -88,6 +89,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // On the bridge the same button opens the hatch.
   if (input.consumePress('chrono') && can(sim, 'parry') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
   updateSplit(sim, dt);
+  updateSwallow(sim, dt);
   if (p.onGround || p.wallTouchTimer > 0) p.throws = p.snaps = 0;
   if (p.cast > 0) p.cast -= dt / 0.44;
   if (p.puddleCd > 0) p.puddleCd -= dt;
@@ -99,7 +101,10 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   }
   if (input.consumePress('whirl') && can(sim, 'whirl')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
-  if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
+  // With his mouth full there is only one thing to shoot with.
+  if (sim.belly) {
+    if (input.consumePress('fire') || (input.isHeld('fire') && sim.belly.left < GULP.keep - 0.6)) spit(sim);
+  } else if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
 
   const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
   run(sim, dt, stats, moveX, moveY, atApex);

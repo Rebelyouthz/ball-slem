@@ -69,6 +69,9 @@ import { closeTunnel, startSlide, startStreet } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
 import { EchoScreen } from './screens/EchoScreen';
+import { dizzyHere, swallow } from '../game/dive/Swallow';
+import { NightScreen } from './screens/NightScreen';
+import { ACT } from '../story/Act';
 import { CreditsScreen } from './screens/CreditsScreen';
 import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
@@ -108,6 +111,8 @@ const OLD_HAND = 250;
  * Runs the interface: one screen at a time, the reward ceremony on top of it, and the HUD when
  * nothing is open. The simulation is paused exactly when something blocks the view of it.
  */
+const NIGHT_TALK = ['k18-07', 'k18-08', 'k18-09', 'k18-10', 'k18-11', 'k18-12', 'k18-13', 'k18-14', 'k18-15', 'k18-16', 'k18-17', 'k18-18', 'k18-19'] as const;
+
 export class UIController implements UiHost {
   readonly nav = new FocusNav();
   readonly toasts = new Toasts();
@@ -136,6 +141,7 @@ export class UIController implements UiHost {
   private pipeRoom: PipesScreen;
   private office: PapersScreen;
   private credits: CreditsScreen;
+  private night: NightScreen;
   private novaRoom: EchoScreen;
   private roof: CeilingScreen;
   private wreck: DerailScreen;
@@ -174,6 +180,7 @@ export class UIController implements UiHost {
     this.pipeRoom = new PipesScreen(this, 'pipes-screen');
     this.office = new PapersScreen(this, 'papers-screen');
     this.credits = new CreditsScreen(this, 'credits-screen');
+    this.night = new NightScreen(this, 'night-screen');
     this.novaRoom = new EchoScreen(this, 'echo-screen');
     this.roof = new CeilingScreen(this);
     this.wreck = new DerailScreen(this);
@@ -734,6 +741,26 @@ export class UIController implements UiHost {
     this.syncRunMode();
   }
 
+  /** The night before the last dive: a dance, and then the steps where Kaelen sits alone. */
+  lastNight(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.night.prepare({
+      again,
+      done: () => this.openTalk({
+        lines: NIGHT_TALK.map((id) => ACT[id]),
+        scene: 'h21',
+        done: () => {
+          hear('night');
+          if (again) this.openCodex('memories');
+          else then?.();
+        },
+      }),
+    });
+    this.open(this.night);
+    this.syncRunMode();
+  }
+
   /** Who did what, until somebody knocks. */
   rollCredits(again = false): void {
     sfx.init();
@@ -1048,8 +1075,10 @@ export class UIController implements UiHost {
   private useDoor(): void {
     const { sim } = this;
     if (sim.mode !== 'playing') return;
+    const food = dizzyHere(sim);
     const door = doorHere(sim);
-    if (door) callDoor(sim, door);
+    if (food && !door) swallow(sim, food);
+    else if (door) callDoor(sim, door);
     else if (wayOut(sim)) callOut(sim);
   }
 
@@ -1106,6 +1135,8 @@ export class UIController implements UiHost {
   }
 
   private holdTalk(talk: Talk): void {
+    // Before the machine there is one night left.
+    if (talk.id === 'code' && !heard('night')) return this.lastNight(false, () => this.holdTalk(talk));
     const d = saveStore.data;
     const done = () => {
       const gift = talkHeld(talk.id);
@@ -1346,7 +1377,7 @@ export class UIController implements UiHost {
     stage.title = this.sim.mode === 'title';
     stage.house = this.current === this.house ? this.house.showing : this.current === this.lab && this.sim.home ? 'clinic' : null;
     stage.covered = this.isScreenOpen();
-    stage.silent = this.current === this.credits && this.credits.silent;
+    stage.silent = this.current === this.credits && this.credits.silent || (this.current === this.night && this.night.playing);
     stage.report = this.current === this.report;
     direct(this.sim, stage, rawDt);
     if (this.isScreenOpen() || this.sim.mode !== 'playing') this.deed.hide();

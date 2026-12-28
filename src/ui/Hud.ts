@@ -1,3 +1,4 @@
+import { dizzyHere } from '../game/dive/Swallow';
 import { stillOf } from './face/Stills';
 import { photos } from '../rpg/EyeAlbum';
 import { sfx } from '../audio/AudioEngine';
@@ -432,7 +433,9 @@ export class Hud {
     const { sim, deed } = this;
     const d = doorHere(sim);
     const up = input.device === 'kb' ? tr`Eller rulla rakt in` : tr`Eller ${input.device === 'touch' ? tr`gröna` : tr`vänster`} spaken rakt upp`;
-    if (d) deed.show('door', { verb: tr`Gå in`, tap: tr`gå in`, name: d.name, icon: 'next', color: d.item ? '#ffcb52' : '#ffb35c', also: up }, doorX(d) + cam.offX, d.floor.y - DOOR_UP + cam.offY);
+    const food = d ? null : dizzyHere(sim);
+    if (food) deed.show('eat', { verb: tr`Svälj`, tap: tr`svälja`, name: tr`Yr och god`, icon: 'heart', color: '#ff8fb0' }, food.x + cam.offX, food.y + cam.offY - food.r - 18);
+    else if (d) deed.show('door', { verb: tr`Gå in`, tap: tr`gå in`, name: d.name, icon: 'next', color: d.item ? '#ffcb52' : '#ffb35c', also: up }, doorX(d) + cam.offX, d.floor.y - DOOR_UP + cam.offY);
     else if (wayOut(sim)) deed.show('out', { verb: tr`Gå ut`, tap: tr`gå ut`, name: tr`Ut i schaktet`, icon: 'next', color: '#7dffc6', also: up }, sim.side!.exitX + cam.offX, sim.side!.floor - DOOR_UP - 24 + cam.offY);
     else deed.hide();
   }

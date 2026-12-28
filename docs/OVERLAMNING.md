@@ -5,14 +5,17 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 ## Where things stand
 
 - Branch with everything: `claude/tricks-179839008111523` (draft pull request 13). `main` is older. Merge only when the owner asks.
-- Version 2.0.17 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages. What came after it is only on the branch: dashing through bars and splitting in two.
-- Acts one and two are playable from beginning to end. Act three is playable except for the last night. Acts four and five run on the older story: their chapters exist (`roots`, `song`, `mother` in `src/rpg/catalog/Story.ts`), but not the new scenes.
+- Version 2.0.19 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
+- Acts one and two are playable from beginning to end. So is act three, with the last night before the machine. Acts four and five run on the older story: their chapters exist (`roots`, `song`, `mother` in `src/rpg/catalog/Story.ts`), but not the new scenes.
 - 1 029 tests are green. Nobody has played the last exam, the ceiling grip, the bars or the splitting by hand yet: the difficulty is a guess.
 
 ## What was built last
 
 | What | Where |
 | --- | --- |
+| Swallowing dizzy enemies and spitting them out | `src/game/dive/Swallow.ts` |
+| The last night: a dance in three and two, then Kaelen on the steps | `src/game/detours/Polska.ts`, `src/ui/screens/NightScreen.ts` |
+| A spare picture when the graphics card gives up (the world used to go black) | `src/rendering/Spare.ts` |
 | Ceiling grip, crypt roof with irons | `src/game/dive/Cling.ts`, `CeilingRules.ts`, beat `rails` in `src/game/side/Beats.ts` |
 | Dash through bars | `solid()` in `src/game/dive/Collide.ts`, beat `bars`, piece `bones` in `src/rpg/Mastery.ts` |
 | Splitting in two: hold the shield, enemies and bosses hunt the other half | `src/game/dive/Split.ts`, `prey()` |
@@ -25,9 +28,9 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 
 ## Next, in this order
 
-1. **Swallow** (`Sluka`, chapter K12): knock an enemy dizzy, tap to swallow it, tap again to spit it out. The mouth is a piece of One to find after Nova is home. Lines are in `tools/plan/manus/` under K12. This is the last move of act three.
-2. **The last night** (K18): a party without fighting, a dance of three beats and two, and Kaelen alone on the steps telling about Elva. Script in `tools/plan/manus/`, K18. Waits for two pictures, NATT1 and NATT2.
-3. **Nine pictures** are ordered from ChatGPT (`tools/bildjobb/chatgpt/akt3.py` lists them): NOVA1 poses for Nova, NOVA2 background for the lesson (becomes `src/assets/art/scenes/dt-echo.webp`), ARK1 background for the office, SMED1 the smith's end, SERAF1 for the attack with the names, KRYPT1 the crypt, NATT1 and NATT2 the last night, OVER1 the Overseer.
+1. Act three is finished. What is left of its plan is the fusion of weapons (part of 7.2).
+2. From the pictures of act three two are not used to the full: `material/bilder/akt3/NOVA1.webp` has twelve poses of Nova for when she follows along, and `SERAF1.webp` has a torn page and a feather.
+3. The voices: about 100 credits more than planned have been used. **Record nothing more** before the account is filled up on 26 January.
 4. **Asked for by the owner and not done**: a different splash and sound for every kind of jump; a slime ball in the face that blinds an enemy; an endless mode with a high score for depth, speed and style; Matrix moves and two pistols; an emblem for every trick that is landed; the school steps in by itself when somebody is deep without knowing a move.
 5. Act four, act five and the epilogue: K20 to K24 in `docs/masterplan/01-handlingen.md`.
 
@@ -54,10 +57,7 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 - **5.5** **Sammanfoga**: nittio blandningar. Done when: ett test skjuter med alla nittio, och ingen är mer än 15 % bättre eller sämre än snittet. Files: ny `rpg/Fusion.ts`. (not started)
 - **5.6** **Kroppen**: tankens stora steg, tre arter, åtta superkrafter. Done when: varje steg fem och tio syns, och superkraften laddas bara av stil. Files: `rpg/Growth.ts`, `rpg/catalog/Species.ts`, ny `game/dive/Powers.ts`. (not started)
 - **5.7** **Skillträdets nya ringar, 36 kort, 15 reliker, 8 utvecklingar**. Done when: varje storgen ändrar hur man spelar, och datorspelarna väljer inte alltid samma kort. Files: `rpg/catalog/MetaUpgrades.ts`, `rpg/catalog/Skills.ts`, `rpg/CardPairs.ts`. (not started)
-- **7.1** **Nova**: kapseln, Sluka, Två hopp, när hon härmar. Done when: hon går att lita på och är rolig att vänta in. Files: `story/`, `rpg/Nova.ts`, `game/detours/`. (started)
 - **7.2** **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar. Done when: taket går att spela på, inte bara hänga i. Files: `game/boss/`, `dive/Cling.ts`. (started)
-- **7.3** **Arkivet**: Prismaserafen, Personalakten, Klyvning. Done when: blanketterna bygger på dina riktiga dödar. Files: `game/boss/`, `game/detours/`. (started)
-- **7.4** **Sista natten**. Done when: inga strider, och man vill inte gå därifrån. Files: `game/home/`, `game/detours/`. (not started)
 - **8.1** **Rötterna**: Hinnsegel, två rep, mörkret. Done when: man hittar i mörker med sitt eget sken. Files: `story/`, `dive/Rope.ts`. (not started)
 - **8.2** **Sången**: Pulshopp och att sjunga tillbaka. Done when: takten känns i handen på mobil, med ljudfördröjningen uppmätt. Files: `game/detours/`, `audio/Score.ts`. (not started)
 - **8.3** **Underskrifterna**. Done when: den bästa scenen i spelet, utan ett enda skott. Files: `story/`. (not started)
@@ -85,7 +85,7 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 
 ## Voices
 
-Every line has a recording in both languages in `public/audio/lines/`. They were made in ElevenLabs with the model eleven_v4 on the owner's account, where about 1 000 credits may still be used and the rest is kept for another game. Record a whole speaker at once with `[long pause]` between the lines, cut at the pauses, name the files `sv-k12-01.mp3`, and run `python akt.py <folder>` in `tools/sound`. Without a recording the game shows the text for as long as it takes to read.
+Every line has a recording in both languages in `public/audio/lines/`. They were made in ElevenLabs with the model eleven_v4 on the owner's account, where what is left is kept for another game until 26 January. Record a whole speaker at once with `[long pause]` between the lines, cut at the pauses, name the files `sv-k12-01.mp3`, and run `python akt.py <folder>` in `tools/sound`. Without a recording the game shows the text for as long as it takes to read.
 
 ## Publishing
 

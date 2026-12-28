@@ -27,6 +27,7 @@ export class PapersScreen extends DetourScreen {
   private papers = new Papers(1);
   private plan: PapersPlan | null = null;
   private readonly sheet = new Image();
+  private readonly office = new Image();
   private readonly deaths = new Map<number, HTMLImageElement>();
   /** What the forms are about: his own deaths, if there are any. */
   private about: number[] = [];
@@ -52,6 +53,8 @@ export class PapersScreen extends DetourScreen {
     this.papers = new Papers(this.about.length);
     this.papers.on = (e, f, s) => this.happened(e, f, s);
     this.sheet.src = artUrl('dt-papers');
+    this.office.onload = () => (this.wall = null);
+    this.office.src = artUrl('dt-office');
     for (const i of new Set(this.about)) if (!this.deaths.has(i)) {
       const img = new Image();
       img.src = artUrl(`die_${ENDS[i].id}`);
@@ -232,7 +235,7 @@ export class PapersScreen extends DetourScreen {
     this.size = { w, h };
     const jolt = this.calm.matches ? 0 : this.shake;
     this.view = { x: (random() - 0.5) * jolt * 14 * k, y: (random() - 0.5) * jolt * 12 * k, k };
-    this.wall ??= cabinets(cw, ch, k);
+    this.wall ??= painted(this.office, cw, ch) ?? cabinets(cw, ch, k);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.wall, 0, 0);
     ctx.setTransform(k, 0, 0, k, this.view.x, this.view.y);
@@ -567,6 +570,19 @@ async function facesOf(): Promise<HTMLCanvasElement> {
 }
 
 /** Drawers from floor to ceiling, and one lamp. Painted once for each size of the window. */
+/** The painted office, a little darker in the middle where the papers go by. Null until it has arrived. */
+function painted(img: HTMLImageElement, w: number, h: number): HTMLCanvasElement | null {
+  if (!img.naturalWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d')!, s = max(w / img.naturalWidth, h / img.naturalHeight);
+  g.drawImage(img, (w - img.naturalWidth * s) / 2, (h - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+  g.fillStyle = 'rgba(6,10,10,.34)';
+  g.fillRect(0, 0, w, h);
+  return c;
+}
+
 function cabinets(w: number, h: number, k: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = w;
