@@ -222,6 +222,7 @@ export function slide(sim: GameSimulation, t: Tunnel, step: number): void {
   }
   for (const d of sim.rooms.dividers) d.x -= step;
   if (sim.half) sim.half.x -= step;
+  if (sim.goo) sim.goo.x -= step;
   p.x -= step;
   if (p.grappleActive) {
     p.grappleX -= step;

@@ -506,11 +506,26 @@ export class WorldRenderer {
       drawGlow(ctx, ZONES[sim.zoneIdx].accent, e.x, e.y, e.r + 32, 0.36);
     }
     this.creatures.enemy(ctx, e, sim.time, rx);
+    if ((e.blind ?? 0) > 0 && !e.dead) this.goggles(e);
     if (e.dead) return;
     const shelled = e.type === 'beetle' || e.elite === 'shielded';
     this.hints.stomp(ctx, sim, e, rx, ry, e.type === 'jelly' && e.stateTimer > 0 ? 'live' : !shelled ? 'none' : e.flippedTimer > 0 ? 'open' : 'hard');
     if (e.type === 'gripen') this.creatures.pips(ctx, e.x, e.y - 58, sim.gripen.left, HITS);
     else if (e.hp < e.maxHp) this.creatures.health(ctx, e.x, e.y - 38, 42, e.hp / e.maxHp);
+  }
+
+  /** Slime over the eyes, sliding down until it falls off. */
+  private goggles(e: Enemy): void {
+    const { ctx } = this, k = Math.min(1, e.blind! / 0.6), size = e.r * 2.3;
+    const img = worldArt.image('sl_spl_1');
+    if (!img) return;
+    ctx.save();
+    ctx.translate(e.x, e.y - e.r * 0.25 + (4.5 - e.blind!) * 2.4);
+    ctx.rotate(Math.sin(this.sim.time * 5 + e.x) * 0.07);
+    ctx.globalAlpha = k;
+    ctx.scale(1, 1 + (4.5 - e.blind!) * 0.06);
+    ctx.drawImage(img, -size / 2, -size / 2, size, (size * img.height) / img.width);
+    ctx.restore();
   }
 
   private boss(b: BossEntity): void {
@@ -598,6 +613,14 @@ export class WorldRenderer {
       state.mood = feels;
       state.x = rx;
       state.y = ry;
+    }
+    const goo = sim.goo, blob = goo && worldArt.image('sl_blob');
+    if (goo && blob) {
+      ctx.save();
+      ctx.translate(goo.x, goo.y - sim.travel);
+      ctx.rotate(goo.spin);
+      ctx.drawImage(blob, -15, -15, 30, (30 * blob.height) / blob.width);
+      ctx.restore();
     }
     if (sim.chains.bill) drawBill(ctx, sim);
     if (p.hijackTimer > 0) {

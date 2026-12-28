@@ -78,6 +78,7 @@ const CONTROLS: readonly [string, string][] = [
   ['move', tr`Rulla och styr dashen`],
   ['aim', tr`Sikta, vapen och blick följer med`],
   ['fire', tr`Skjut, rekylen lyfter dig`],
+  ['fire', tr`Med spaken ner: slemboll i nyllet, så blir de blinda`],
   ['jump', tr`Hoppa, håll för högre`],
   ['move', tr`Vid en kant: snett upp ger volt, snett ner glider över`],
   ['dash', tr`Dasha åt valfritt håll`],

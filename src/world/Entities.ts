@@ -261,6 +261,8 @@ export interface Enemy extends Moves {
   stateTimer: number;
   telegraphTimer: number;
   flippedTimer: number;
+  /** Seconds left with slime over its eyes. */
+  blind?: number;
   /** Time and direction of the cosmetic half-turn after an impact from below. */
   knock?: { at: number; dir: number };
   latched: boolean;

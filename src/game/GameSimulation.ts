@@ -65,6 +65,7 @@ import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
 import type { Belly, Spat } from './dive/Swallow';
+import type { GooBall } from './dive/GooBall';
 import type { Half } from './dive/Split';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
@@ -135,6 +136,7 @@ export class GameSimulation {
   half: Half | null = null;
   /** Somebody he has swallowed, and somebody on the way out again. */
   belly: Belly | null = null;
+  goo: GooBall | null = null;
   spat: Spat | null = null;
   splits = 0;
   limb: Limb | null = null;
@@ -257,6 +259,7 @@ export class GameSimulation {
     /** Seconds left hanging by the hands under a ledge, and which one. */
     cling: 0,
     /** Seconds the shield has been held, and until he can be in duplicate again. */
+    gooCd: 0,
     splitHold: 0,
     splitCd: 0,
     /** Seconds left in which nobody has heard him let go of the ceiling. */
@@ -503,9 +506,10 @@ export class GameSimulation {
     p.invulnTimer = 1.2;
     p.meteorSlamActive = false;
     p.chronoFieldTimer = 0;
-    p.splitCd = p.splitHold = 0;
+    p.splitCd = p.splitHold = p.gooCd = 0;
     this.half = null;
     this.belly = this.spat = null;
+    this.goo = null;
     this.splits = 0;
     p.grappleActive = false;
     p.anchorTo = null;

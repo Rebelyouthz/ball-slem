@@ -21,6 +21,8 @@ import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { flow, pour, PUDDLE, rise } from './Puddle';
+import { throwGoo, updateGoo, wantsGoo } from './GooBall';
+import { splash } from './Splash';
 import { GULP, spit, updateSwallow } from './Swallow';
 import { updateSplit } from './Split';
 import { airTrick, shootAround, whirl } from './AirTricks';
@@ -34,7 +36,7 @@ import { RUN_TOP, accelerate } from './Motion';
 import { feel, airTime, impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
 import { fly, reelIn, swing, throwRope } from './Rope';
-import { jumpStrands, loseSlime, sprayDown, wallStrands } from './Slime';
+import { jumpStrands, loseSlime, wallStrands } from './Slime';
 import type { Stats } from './Types';
 import { fireChainLightning, fireEquippedCyberWeapon, updateAimAngle } from './Weapons';
 
@@ -90,6 +92,8 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   if (input.consumePress('chrono') && can(sim, 'parry') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
   updateSplit(sim, dt);
   updateSwallow(sim, dt);
+  updateGoo(sim, dt);
+  if (wantsGoo(sim, moveY)) throwGoo(sim);
   if (p.onGround || p.wallTouchTimer > 0) p.throws = p.snaps = 0;
   if (p.cast > 0) p.cast -= dt / 0.44;
   if (p.puddleCd > 0) p.puddleCd -= dt;
@@ -325,6 +329,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.meteorSlamActive = false;
     impulseSquish(sim, 0.7, 1.42);
     sfx.playJump(1, p.x);
+    splash(sim, Math.abs(p.vx) > 190 ? 'run' : 'hop');
     coach.completeIfActive('tut_lab_move_jump', 'tut_lab_fire_recoil');
 
     // Static Gel Capacitor Relic: fires chain lightning on jump.
@@ -370,6 +375,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     didMove(sim, 'wall');
     tellSchool(sim, 'kick');
     sfx.playJump(1.18, p.x, 'wall-kick');
+    splash(sim, 'wall');
   } else if (p.airLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {
     p.vy = -stats.jumpVel * stats.airJump;
     p.hop = false;
@@ -379,7 +385,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.meteorSlamActive = false;
     trick(sim, 'double');
     impulseSquish(sim, 0.7, 1.44);
-    sprayDown(sim, 9, 260);
+    splash(sim, 'double');
     sfx.playJump(1.28, p.x, 'hop-air');
     fx.spawnShockwave(p.x, p.y + 10, '#ffbe3b', 56);
   } else if (!headBelow(sim) && !p.grappleActive) airTrick(sim, stats);

@@ -82,7 +82,15 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
     if (!e.isHoloDummy) listen(e, dist, wDt, p.x);
     // Only steer ordinary enemies. Contact damage still uses the real body.
     const skin = sim.mutations.husk;
-    const lure = skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : sim.half && sim.half.home < 0 && !e.latched && e.type !== 'gripen' ? sim.half : null;
+    if (e.blind && e.blind > 0) {
+      e.blind -= wDt;
+      // Stumbles about and cannot take aim at anything.
+      blur.x = e.x + Math.sin(sim.time * 2.7 + e.baseY) * 240;
+      blur.y = e.y + sim.travel + 400;
+      e.telegraphTimer = 0;
+      e.attackTimer = Math.max(e.attackTimer, 0.6);
+    }
+    const lure = (e.blind ?? 0) > 0 && !e.latched ? blur : skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : sim.half && sim.half.home < 0 && !e.latched && e.type !== 'gripen' ? sim.half : null;
     const dx = (lure ? lure.x : p.x) - e.x;
     const dy = (lure ? lure.y - sim.travel : p.y) - e.y;
 
@@ -398,6 +406,9 @@ export function hijack(sim: GameSimulation, e: Enemy, entry: 'dash' | 'rope') {
   fx.spawnText(p.x, p.y - 36, tr`Kapad`, '#ff3358', 19);
   return true;
 }
+
+/** Where somebody with slime in the eyes thinks that he is. */
+const blur = { x: 0, y: 0 };
 
 export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, collectScrap = true, deferAcid = false): void {
   if (e.dead) return;

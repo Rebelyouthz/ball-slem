@@ -78,7 +78,7 @@ function ration(count: number): number {
  * Drops in a fan around a direction. Some drag a tail behind them, the way thick liquid leaves in
  * fingers: a heavy drop first, thinner and slower ones after it on the same thread.
  */
-function burst(x: number, y: number, angle: number, fan: number, count: number, speed: number, size: number, carryX = 0, carryY = 0): void {
+export function burst(x: number, y: number, angle: number, fan: number, count: number, speed: number, size: number, carryX = 0, carryY = 0): void {
   count = ration(count);
   let head = -1;
   let tail = 0;
