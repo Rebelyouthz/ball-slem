@@ -47,7 +47,8 @@ const BODILY = new Set<BossMove | null>(['dig', 'slam', 'stir', 'swoop', 'mirage
 const REELS = 0.3;
 
 export function poseOf(b: BossEntity): Pose {
-  if (b.plea) return b.tier === 1 && b.plea.bore ? 'done' : 'bad';
+  // The first one drills himself away and the third one swells. The others end up as they are painted.
+  if (b.plea) return b.tier !== 0 && b.tier !== 2 && b.plea.bore ? 'done' : 'bad';
   if (b.dying > 0) return b.dying > 1.25 - REELS ? 'bad' : 'done';
   if (b.actionState === 'stunned') return 'bad';
   const works = b.actionState === 'telegraph' || b.actionState === 'attack';
@@ -101,7 +102,7 @@ export class BossArt {
 
     if (b.ladle && b.ladle.front <= 0.5) ladle(ctx, b, b.ladle, floor, time);
     ctx.save();
-    if (b.sunk > 0 || b.plea?.bore) {
+    if (b.sunk > 0 || (b.plea?.bore && b.tier < 2)) {
       // Goes down into the floor, not behind it.
       ctx.beginPath();
       ctx.rect(b.x - 260, floor - 500, 520, 500);
@@ -109,7 +110,7 @@ export class BossArt {
     }
     ctx.translate(b.x, b.y);
     if (s.loads || b.dying > 0) {
-      const shake = b.plea ? (b.plea.bore ? 7 : 1.5) : b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
+      const shake = b.plea ? (b.tier > 2 ? (b.plea.bore ? 0 : 0.8) : b.plea.bore ? 7 : 1.5) : b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
       ctx.translate((random() - 0.5) * shake, (random() - 0.5) * shake);
     }
     // From one body to the next with a jolt, so that the change is a movement and not a cut.

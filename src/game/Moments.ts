@@ -41,6 +41,10 @@ export const MOMENTS: readonly Moment[] = [
   { id: 'grief', lines: ['k8-04'], when: (s) => facing(s, 1) && stepsDone() >= 3 && fought(s, 12, 0.6) },
   { id: 'taste', lines: ['k11-01', 'k11-02', 'k11-03'], when: (s) => facing(s, 2) && fought(s, 1.4) },
   { id: 'stir', lines: ['k11-04', 'k11-05', 'k11-06'], when: (s) => facing(s, 2) && stepsDone() >= 4 && fought(s, 12, 0.62) },
+  // Act three. Rust's apprentice was never told to stop, and the archivist never forgets who signed.
+  { id: 'apprentice', lines: ['k14-01', 'k14-02', 'k14-03'], when: (s) => (saveStore.data.highestBossCleared || 0) === 3 && between(s, 1870, 1942) },
+  { id: 'count', lines: ['k14-04'], when: (s) => facing(s, 3) && fought(s, 1.4) },
+  { id: 'signed', lines: ['k16-01', 'k16-02'], when: (s) => facing(s, 4) && fought(s, 1.4) },
   { id: 'stuck', lines: ['k5-11', 'k5-12'], when: (s) => heard('bored') && plugged(s) && s.depth > PLUG.depth - 24 },
 ];
 

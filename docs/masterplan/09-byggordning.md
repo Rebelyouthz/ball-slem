@@ -90,7 +90,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
 | **7.1** | **Nova**: kapseln, Sluka, Två hopp, när hon härmar | hon går att lita på och är rolig att vänta in | `story/`, `rpg/Nova.ts`, `game/detours/` | L | Pågår |
-| **7.2** | **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar | taket går att spela på, inte bara hänga i | `game/boss/`, `dive/Cling.ts` | M | Väntar |
+| **7.2** | **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar | taket går att spela på, inte bara hänga i | `game/boss/`, `dive/Cling.ts` | M | Pågår |
 | **7.3** | **Arkivet**: Prismaserafen, Personalakten, Klyvning | blanketterna bygger på dina riktiga dödar | `game/boss/`, `game/detours/` | L | Pågår |
 | **7.4** | **Sista natten** | inga strider, och man vill inte gå därifrån | `game/home/`, `game/detours/` | S | Väntar |
 | **7.5** | **Overseer-9** | tre faser som kräver allt, och eftertexterna som stannar | `game/boss/` | M | Väntar |

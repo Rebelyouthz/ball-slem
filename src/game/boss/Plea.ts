@@ -23,7 +23,7 @@ const ASKS = 1.1;
 const AIMS = 0.7;
 
 /** What it is remembered as when it has happened. */
-const NAMED = ['bored', 'cold', 'salt'] as const;
+const NAMED = ['bored', 'cold', 'salt', 'stopped', 'misfiled'] as const;
 
 export const begs = (sim: GameSimulation, b: BossEntity): boolean => b.tier < NAMED.length && !sim.arena?.endless && !sim.isDailyRun && !heard(NAMED[b.tier]);
 
@@ -33,6 +33,8 @@ export function updatePlea(sim: GameSimulation, b: BossEntity, dt: number): bool
   const floor = sim.arena?.floor.y ?? H;
   if (b.tier === 1) return melt(sim, b, q, floor, dt);
   if (b.tier === 2) return taste(sim, b, q, floor, dt);
+  if (b.tier === 3) return stop(sim, b, q, floor, dt);
+  if (b.tier === 4) return misfile(sim, b, q, floor, dt);
   const rest = floor - b.r * 0.7;
   q.t += dt;
   if (b.hurtTimer > 0) b.hurtTimer -= dt;
@@ -160,5 +162,103 @@ function taste(sim: GameSimulation, b: BossEntity, q: Plea, floor: number, dt: n
   fx.spawnParticles(b.x, b.y - 30, 40, '#ffffff', 420, 3, 480, false, null, Math.PI * 2);
   for (let i = 0; i < 5; i++) bleed(b.x + (Math.random() - 0.5) * 120, b.y, -Math.PI / 2, Math.PI * 1.4, '#a6ee3a', 1);
   spawnGoldCoins(sim, b.x, b.y, 16);
+  return false;
+}
+
+/** Seconds between two blows of an arm that nobody has told to stop. */
+const BLOW = 1.05;
+/** How long he sits there, cooling, before he is gravel. */
+const COOLS = 3.4;
+
+/** The Volcano Smith is on his knees, and his arm goes on. It cannot be beaten. It has to be told. */
+function stop(sim: GameSimulation, b: BossEntity, q: Plea, floor: number, dt: number): boolean {
+  const was = q.t;
+  q.t += dt;
+  b.vx = 0;
+  b.arm = 0;
+  b.y = Math.min(floor - b.r * 0.9, b.y + 420 * dt);
+  b.tilt += -b.tilt * Math.min(1, dt * 5);
+  if (b.hurtTimer > 0) b.hurtTimer -= dt;
+  if (!q.bore) {
+    if (!q.asked && q.t > 1.5) {
+      q.asked = true;
+      sim.script.reset();
+      sim.script.say('k14-06', 'k14-07');
+    }
+    // Every blow a little weaker, but there is always another one.
+    if (Math.floor(q.t / BLOW) !== Math.floor(was / BLOW)) {
+      const might = Math.max(0.35, 1 - q.t * 0.09);
+      const x = b.x + b.face * 96;
+      b.squash = 0.55 * might;
+      sfx.sound('anvil', x, 0.9 * might, 0.7);
+      cam.addTrauma(0.42 * might);
+      cam.kickDir(0, 12 * might);
+      fx.spawnShockwave(x, floor, '#ff9a5c', 130 * might);
+      fx.spawnParticles(x, floor - 6, Math.round(16 * might), '#ffb347', 300, 4.4, 520, false, -Math.PI / 2, 2, true);
+      input.rumble(0.5 * might, 0.4, 120);
+    }
+    b.squash += -b.squash * Math.min(1, dt * 6);
+    if (!q.asked || !sim.script.ending(0.25)) return true;
+    // One word. It is quiet at once.
+    q.bore = 0.001;
+    sim.freeze(0.16);
+    sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.6);
+    sfx.sound('quench', b.x, 1, 0.8);
+    cam.kickZoom(1.06);
+    sim.script.say('k14-08', 'k14-09');
+    return true;
+  }
+  q.bore += dt;
+  b.squash = 0.05 * Math.sin(q.bore * 1.6);
+  if (Math.random() < dt * 12) fx.spawnParticles(b.x + (Math.random() - 0.5) * 110, b.y - 40, 1, Math.random() < 0.5 ? '#cbd5e1' : '#ffb347', 26, 4, -60, true);
+  if (q.bore < COOLS || !sim.script.ending(0.6)) return true;
+  hear('stopped');
+  sfx.sound('rocks', b.x, 0.9, 0.8);
+  sfx.jingle('gold-rain', 0.5, 0.5);
+  cam.addTrauma(0.3);
+  fx.spawnGibs(b.x, b.y, 26, '#6b7280', '#374151');
+  fx.spawnParticles(b.x, b.y, 40, '#cbd5e1', 130, 6, 160, false, null, Math.PI * 2);
+  spawnGoldCoins(sim, b.x, floor - 60, 20);
+  return false;
+}
+
+/** The Prism Seraph has read everything there is to read. Up there they are ashamed, and she finds a mistake. */
+function misfile(sim: GameSimulation, b: BossEntity, q: Plea, floor: number, dt: number): boolean {
+  q.t += dt;
+  b.vx = 0;
+  if (b.hurtTimer > 0) b.hurtTimer -= dt;
+  b.x += (W / 2 - b.x) * Math.min(1, dt * 1.4);
+  b.y += (floor - 134 + Math.sin(q.t * 1.7) * 8 - b.y) * Math.min(1, dt * 1.8);
+  b.tilt = Math.sin(q.t * 1.1) * 0.05;
+  if (Math.random() < dt * 14) fx.spawnParticles(b.x + (Math.random() - 0.5) * 120, b.y + (Math.random() - 0.5) * 120, 1, Math.random() < 0.5 ? '#f0abfc' : '#c4b5fd', 24, 3.4, 40, true);
+  if (!q.asked) {
+    // Nobody says anything on the radio. For a long time.
+    if (q.t < 2.6) return true;
+    q.asked = true;
+    sim.script.reset();
+    sim.script.say('k16-09', 'k16-10', 'k16-11');
+    return true;
+  }
+  if (!q.bore) {
+    if (!sim.script.ending(0.1)) return true;
+    q.bore = 0.001;
+    sfx.playCrystalBreak(b.x);
+    sim.script.say('k16-12');
+    fx.spawnShockwave(b.x, b.y, '#f0abfc', 170);
+    return true;
+  }
+  q.bore += dt;
+  if (q.bore < 2.4 || !sim.script.ending(0.2)) return true;
+  hear('misfiled');
+  sfx.playCrystalBreak(b.x);
+  sfx.sound('glass-break', b.x, 1, 0.8);
+  sfx.jingle('gold-rain', 0.5, 0.5);
+  cam.flash('#f5d0fe', 0.3);
+  cam.addTrauma(0.6);
+  cam.triggerShockwave(b.x, b.y);
+  fx.spawnGibs(b.x, b.y, 34, '#c084fc', '#f0abfc');
+  fx.spawnParticles(b.x, b.y, 80, '#f5d0fe', 420, 4, 260, false, null, Math.PI * 2, true);
+  fx.spawnParticles(b.x, b.y - 40, 9, '#f3e6c4', 70, 9, 26, false);
+  spawnGoldCoins(sim, b.x, b.y, 22);
   return false;
 }

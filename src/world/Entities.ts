@@ -289,7 +289,7 @@ export type BossMove =
   | 'orbs' | 'spikes' | 'web' | 'blizzard'
   | 'slam' | 'spit' | 'flood' | 'stir'
   | 'hammer' | 'columns' | 'cross' | 'bombs'
-  | 'lance' | 'feathers' | 'mirage' | 'swoop'
+  | 'lance' | 'feathers' | 'mirage' | 'swoop' | 'names'
   | 'claw' | 'sweep' | 'drones';
 
 export interface BossEntity extends Moves {

@@ -8,6 +8,7 @@ import { chunkDirector } from '../../world/ChunkGenerator';
 import type { BossEntity, BossMove } from '../../world/Entities';
 import { fireProjectile } from '../dive/Weapons';
 import type { GameSimulation } from '../GameSimulation';
+import { hear, heard } from '../Moments';
 import type { Arena } from './Arena';
 import { LANCE_RANGE, reflect } from './Devices';
 import { stunBoss } from './Fight';
@@ -532,6 +533,55 @@ const MIRAGE: Attack = {
   },
 };
 
+/** Those who signed order one, in the order they stand on the paper, and what is left of each of them in crystal. */
+export const SIGNED = [
+  { name: 'KAELEN', color: '#5fe08a', line: 'k16-03' },
+  { name: tr`SKARV`, color: '#f4fbff', line: 'k16-04' },
+  { name: tr`ROST`, color: '#ff9a3c', line: 'k16-05' },
+  { name: tr`SPRAK`, color: '#ffe14d', line: 'k16-06' },
+  { name: tr`LUT`, color: '#4fd8d0', line: 'k16-07' },
+] as const;
+/** Seconds for each name: long enough to hear who it is before it hurts. */
+const CALL = 1.25;
+
+const NAMES: Attack = {
+  move: 'names',
+  from: 2,
+  warn: 0.9,
+  begin(s) {
+    // The first time she reads them out loud, and nobody up there says a word.
+    if (!heard('names')) s.sim.script.reset();
+  },
+  run(s) {
+    const { b, sim, a } = s;
+    float(s, W / 2, s.floor - 236 + sin(sim.time * 1.9) * 20, 4);
+    if (b.step < SIGNED.length && b.age >= b.step * CALL) {
+      const who = SIGNED[b.step];
+      const p = sim.player;
+      const at = Math.atan2(p.y - b.y, p.x - b.x);
+      if (!heard('names')) sim.script.say(who.line);
+      fx.spawnText(b.x, b.y - 96, who.name, who.color, 26);
+      fx.spawnShockwave(b.x, b.y - 10, who.color, 150);
+      sfx.playCrystalBreak(b.x);
+      // Kaelen is long and sharp and straight at you, Splice is needles, Rust comes from above, Static along the floor and Lye up out of it.
+      if (b.step === 0) for (let i = 0; i < 3; i++) fireProjectile(sim, b.x, b.y, at + (i - 1) * 0.1, 18, 'laser_orb', who.color, (250 + i * 45) * s.haste, 0, false);
+      else if (b.step === 1) for (let i = 0; i < 7; i++) fireProjectile(sim, b.x, b.y, at + (i - 3) * 0.26, 14, 'laser_orb', who.color, 290, 0, false);
+      else if (b.step === 2) rocks(s, 3, 'rock');
+      else if (b.step === 3) waves(s, W / 2, 300);
+      else for (let i = -1; i <= 1; i++) strike(a.strikes, 'column', { x: clamp(p.x + i * 128, SHAFT_L + 30, SHAFT_R - 30), y: s.floor, warn: 0.85 + abs(i) * 0.2, life: 0.4, w: 46, h: 240, dmg: 18 });
+      b.step++;
+    }
+    if (b.age < SIGNED.length * CALL + 0.7) return false;
+    if (!heard('names')) {
+      hear('names');
+      sim.script.say('k16-08');
+    }
+    // So much paper. She has to put it down for a moment.
+    stunBoss(sim, 2);
+    return true;
+  },
+};
+
 const SWOOP: Attack = {
   move: 'swoop',
   from: 1,
@@ -683,7 +733,7 @@ export const MINDS: readonly Mind[] = [
   {
     walks: false, height: 238, low: 78, r: 54, rest: [1.4, 1.1, 0.8],
     idle: (s) => float(s, W / 2 + sin(s.sim.time * 0.95) * SHAFT_W * 0.34, s.floor - 238 + sin(s.sim.time * 1.9) * 46, 3),
-    attacks: [LANCE, FEATHERS, SWOOP, MIRAGE],
+    attacks: [LANCE, FEATHERS, SWOOP, NAMES, MIRAGE],
   },
   {
     walks: false, height: 250, low: 94, r: 72, rest: [1.2, 0.95, 0.7],

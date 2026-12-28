@@ -133,6 +133,7 @@ export class ReportScreen extends Screen {
           <p class="report__depth num"><b data-count="${depth}">${num(depth)}</b> m</p>
         </header>
         ${demo ? this.waitsBelow() : ''}
+        ${kind === 'victory' ? `<figure class="report__win"><img alt="" src="${artUrl('win-5')}"><figcaption>${tr`God natt, chefen.`}</figcaption></figure>` : ''}
         ${kind === 'gameover' && !demo ? (sim.finalEnd ? endReport(sim.finalEnd, sim.lastHurt) : sim.finalLook ? lookReport(sim.finalLook, sim.lastHurt) : '') : ''}
         <dl class="report__stats num">
           ${this.stat(art('cur_gold'), tr`Guld`, rpg.runGoldEarned, '+')}

@@ -125,8 +125,8 @@ describe('the Drill Warden', () => {
   });
 });
 
-describe('the Matriarch and the Alchemist', () => {
-  for (const [tier, key, gone] of [[1, 'cold', ['k8-05', 'k8-06', 'k8-07']], [2, 'salt', ['k11-08']]] as const) {
+describe('the ones after the Drill Warden', () => {
+  for (const [tier, key, gone] of [[1, 'cold', ['k8-05', 'k8-06', 'k8-07']], [2, 'salt', ['k11-08']], [3, 'stopped', ['k14-06', 'k14-07', 'k14-08', 'k14-09']], [4, 'misfiled', ['k16-09', 'k16-10', 'k16-11', 'k16-12']]] as const) {
     it(`have the last word, and only once (${key})`, () => {
       saveStore.data.story.step = 4;
       const said: string[] = [];
@@ -151,6 +151,33 @@ describe('the Matriarch and the Alchemist', () => {
       expect(old.plea).toBeUndefined();
     });
   }
+});
+
+describe('the names', () => {
+  it('are read out once, one after the other, and then she is worn out', () => {
+    saveStore.data.story.step = 8;
+    const said: string[] = [];
+    const off = bus.on('comms:show', (p) => void (p.take && said.push(p.take)));
+    const sim = dive();
+    openArena(sim, 4);
+    for (let i = 0; i < 120 * 40 && sim.arena?.stage !== 'fight'; i++) sim.fixedUpdate(STEP);
+    const boss = sim.activeBoss!;
+    saveStore.data.heard = [...(saveStore.data.heard ?? []), 'signed'];
+    let tired = false, seen = false;
+    boss.hp = boss.maxHp * 0.5;
+    for (let i = 0; i < 120 * 60 && !tired; i++) {
+      rpg.hp = rpg.maxHp;
+      sim.player.invulnTimer = 1;
+      boss.row = 0;
+      sim.fixedUpdate(STEP);
+      if (boss.move === 'names') seen = true;
+      else if (seen && boss.actionState === 'stunned') tired = true;
+    }
+    expect(tired).toBe(true);
+    for (let i = 0; i < 120 * 4; i++) sim.script.tick(STEP);
+    expect(said.filter((id) => /^k16-0[3-8]$/.test(id))).toEqual(['k16-03', 'k16-04', 'k16-05', 'k16-06', 'k16-07', 'k16-08']);
+    if (typeof off === 'function') off();
+  });
 });
 
 describe('what is said in act one', () => {

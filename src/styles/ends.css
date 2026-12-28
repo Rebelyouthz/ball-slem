@@ -161,3 +161,30 @@
     transform: scale(0.98, 1.03) rotate(1.6deg);
   }
 }
+/* The last picture of all: the two of them, when nobody has to hold anything up any more. */
+.report__win {
+  position: relative;
+  margin: 0.2rem 0 0.5rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 1px rgb(255 226 150 / 0.3);
+}
+.report__win img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+.report__win figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.6rem 1rem 0.8rem;
+  background: linear-gradient(transparent, rgb(3 7 10 / 0.9));
+  font: 900 clamp(1.5rem, 5vmin, 2.4rem) / 1.1 var(--font-display);
+  text-align: center;
+}
+/* A portrait that is not painted yet is an empty place, never a broken picture. */
+img[src=''] {
+  visibility: hidden;
+}
