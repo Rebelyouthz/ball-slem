@@ -13,14 +13,13 @@ import { cam } from '../../rendering/Camera2D';
 import { earnGrowth } from '../../rpg/Growth';
 import { rpg } from '../../rpg/Progression';
 import { STORY } from '../../rpg/catalog/Story';
-import { finishStep, stepsDone } from '../../rpg/Story';
+import { stepsDone } from '../../rpg/Story';
 import { saveStore } from '../../rpg/SaveStore';
 import { SHARDS } from '../../rpg/Economy';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { BossEntity } from '../../world/Entities';
 import { addFever, gainXP, spawnGoldCoins } from '../dive/Rewards';
-import { rewardStep } from '../side/Run';
 import type { GameSimulation } from '../GameSimulation';
 import { announceBossLoot } from '../RunRewards';
 import { endFight } from './Arena';
@@ -125,6 +124,11 @@ export function updateWreck(sim: GameSimulation, wDt: number): void {
     if (updatePlea(sim, b, wDt)) return;
     sim.wreck = null;
     b.whenGone?.();
+    if (endsTheStory(sim, b)) {
+      win(sim);
+      bus.emit('story:credits', undefined);
+      bus.emit('screen:changed', { top: 'victory' });
+    }
     return;
   }
   b.dying -= wDt;
@@ -167,17 +171,18 @@ function blowUp(sim: GameSimulation, b: BossEntity): void {
   b.whenGone?.();
 
   if (!endsTheStory(sim, b)) return;
-  const step = finishStep('overseer');
-  if (step) rewardStep(sim, step);
+  win(sim);
+  // Without the code he only builds himself another body.
+  if (stepsDone() <= STORY.findIndex((s) => s.id === 'overseer')) bus.emit('story:found', { id: 'not-yet' });
+  bus.emit('screen:changed', { top: 'victory' });
+}
+
+function win(sim: GameSimulation): void {
   saveStore.data.runsPlayed++;
   saveStore.data.victories++;
   if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
   saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
   saveStore.save();
   sim.mode = 'victory';
-  // Without the code he only builds himself another body.
-  if (step) bus.emit('story:found', { id: step.id });
-  else if (stepsDone() <= STORY.findIndex((s) => s.id === 'overseer')) bus.emit('story:found', { id: 'not-yet' });
   sim.ending = { left: 0, grew: earnGrowth(sim.depth - sim.startDepth), short: 0 };
-  bus.emit('screen:changed', { top: 'victory' });
 }

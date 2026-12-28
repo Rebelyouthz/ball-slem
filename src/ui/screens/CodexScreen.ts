@@ -21,7 +21,8 @@ import { pinCollection } from '../RushPin';
 import { stunts, stuntCard, trackStunt } from '../../game/dive/Stunts';
 import { foundFaces, outtakes } from '../../rpg/Outtakes';
 import { artUrl } from '../../assets/artFiles';
-import { PEOPLE } from '../../rpg/catalog/Story';
+import { PEOPLE, STORY } from '../../rpg/catalog/Story';
+import { stepsDone } from '../../rpg/Story';
 import { episodes, scenes } from '../../audio/StoryVoices';
 import { profilePortrait, stuntPortrait } from '../Portraits';
 import { gradeLabel } from '../html';
@@ -141,6 +142,9 @@ export class CodexScreen extends Screen {
       </button>` : ''}
       ${heard('filed') ? `<button type="button" class="btn recordings__film" data-act="papers" data-nav="papers">
         <img alt="" src="${artUrl('win-4')}"><span><b>${tr`Personalakten`}</b><small>${tr`Stämpla dina egna dödsfall`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${stepsDone() > STORY.findIndex((s) => s.id === 'overseer') ? `<button type="button" class="btn recordings__film" data-act="credits" data-nav="credits">
+        <img alt="" src="${artUrl('win-5')}"><span><b>${tr`Eftertexterna`}</b><small>${tr`Nästan slut`}</small></span>${icon('play')}
       </button>` : ''}
       ${heard('street') ? `<button type="button" class="btn recordings__film" data-act="street" data-nav="street">
         <img alt="" src="${artUrl('zone-street')}"><span><b>${tr`Kvarnens gata`}</b><small>${tr`Under fyrtio decibel, hela vägen`}</small></span>${icon('play')}
@@ -450,6 +454,7 @@ export class CodexScreen extends Screen {
     if (act === 'pipes') return this.host.bePipe(true);
     if (act === 'echo') return this.host.teachNova(true);
     if (act === 'papers') return this.host.stampPapers(true);
+    if (act === 'credits') return this.host.rollCredits(true);
     if (act === 'slide') return this.host.startPrologue(true);
     if (act === 'film') {
       new Film(() => {});

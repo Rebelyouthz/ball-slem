@@ -143,6 +143,8 @@ export function updateStrikes(sim: GameSimulation, list: Strike[], floorY: numbe
       continue;
     }
     if (s.kind === 'wave' && Math.random() < 40 * dt) fx.spawnParticles(s.x, s.y - 4, 1, '#cbd5e1', 120, 3, 420, false, -Math.PI / 2, 1);
+    // Whoever is a puddle lies under a ray that is level.
+    if (s.kind === 'ray' && p.puddle > 0 && s.y === s.y2) continue;
     if (s.spent || p.invulnTimer > 0 || p.dashTimer > 0 || !strikeHits(s, p.x, p.y, p.r)) continue;
     damagePlayer(sim, hitDamage(s.dmg * 1.2, sim.depth) * might * (1 - sim.stats.hazardRes * 0.5), s.kind === 'pool' ? 0 : -300, { by: sim.activeBoss?.name ?? tr`Bossen`, end: s.kind === 'rock' || s.kind === 'bomb' ? [BOSS_ENDS[sim.activeBoss?.tier ?? 0], s.kind === 'rock' ? 'rocks' : 'bomb'] : BOSS_ENDS[sim.activeBoss?.tier ?? 0] });
     if (s.kind !== 'pool') s.spent = true;

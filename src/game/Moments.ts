@@ -45,6 +45,9 @@ export const MOMENTS: readonly Moment[] = [
   { id: 'apprentice', lines: ['k14-01', 'k14-02', 'k14-03'], when: (s) => (saveStore.data.highestBossCleared || 0) === 3 && between(s, 1870, 1942) },
   { id: 'count', lines: ['k14-04'], when: (s) => facing(s, 3) && fought(s, 1.4) },
   { id: 'signed', lines: ['k16-01', 'k16-02'], when: (s) => facing(s, 4) && fought(s, 1.4) },
+  // The heart of the machine. He reads from the file, and the whole village is on the air at once.
+  { id: 'record', lines: ['k19-01', 'k19-02', 'k19-03'], when: (s) => facing(s, 5) && fought(s, 1.4) },
+  { id: 'stitches', lines: ['k19-04', 'k19-05'], when: (s) => facing(s, 5) && fought(s, 6, 0.66) },
   { id: 'stuck', lines: ['k5-11', 'k5-12'], when: (s) => heard('bored') && plugged(s) && s.depth > PLUG.depth - 24 },
 ];
 

@@ -22,6 +22,7 @@ import './styles/report.css';
 import './styles/emblems.css';
 import './styles/bosswin.css';
 import './styles/ends.css';
+import './styles/credits.css';
 import './styles/bosscard.css';
 import './styles/film.css';
 import './styles/school.css';

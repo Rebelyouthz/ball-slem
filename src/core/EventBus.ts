@@ -61,6 +61,8 @@ export interface GameEvents {
   'outpost:arrived': void;
   /** The story has moved on in the shaft: the id of the step that was finished. */
   'story:found': { id: string };
+  /** The machine has let go, for the first time. */
+  'story:credits': undefined;
   /** Gripen has let go of a memory. */
   'memory:found': { id: string };
   /** Vex has jumped into the shaft from home. */

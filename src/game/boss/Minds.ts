@@ -11,6 +11,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { hear, heard } from '../Moments';
 import type { Arena } from './Arena';
 import { LANCE_RANGE, reflect } from './Devices';
+import { EXAM_ATTACK } from './Exam';
 import { stunBoss } from './Fight';
 import { STIR } from './Ladle';
 import { strike } from './Strikes';
@@ -738,6 +739,6 @@ export const MINDS: readonly Mind[] = [
   {
     walks: false, height: 250, low: 94, r: 72, rest: [1.2, 0.95, 0.7],
     idle: (s) => float(s, towards(s.b.x, s.sim.player.x, 0.6), s.floor - 246 + sin(s.sim.time * 1.5) * 18, 1.5),
-    attacks: [CLAW, SWEEP, DRONES, cross(3, 3, 4.2)],
+    attacks: [CLAW, SWEEP, DRONES, EXAM_ATTACK, cross(3, 3, 4.2)],
   },
 ];

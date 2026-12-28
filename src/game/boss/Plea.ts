@@ -1,9 +1,12 @@
 import { sfx } from '../../audio/AudioEngine';
-import { H, W } from '../../core/Constants';
+import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_W, W } from '../../core/Constants';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import type { BossEntity } from '../../world/Entities';
+import { bus } from '../../core/EventBus';
+import { finishStep, storyStep } from '../../rpg/Story';
+import { rewardStep } from '../side/Run';
 import { spawnGoldCoins } from '../dive/Rewards';
 import { bleed } from '../dive/Slime';
 import type { GameSimulation } from '../GameSimulation';
@@ -23,9 +26,11 @@ const ASKS = 1.1;
 const AIMS = 0.7;
 
 /** What it is remembered as when it has happened. */
-const NAMED = ['bored', 'cold', 'salt', 'stopped', 'misfiled'] as const;
+const NAMED = ['bored', 'cold', 'salt', 'stopped', 'misfiled', 'released'] as const;
 
-export const begs = (sim: GameSimulation, b: BossEntity): boolean => b.tier < NAMED.length && !sim.arena?.endless && !sim.isDailyRun && !heard(NAMED[b.tier]);
+export const begs = (sim: GameSimulation, b: BossEntity): boolean => b.tier < NAMED.length && !sim.arena?.endless && !sim.isDailyRun && !heard(NAMED[b.tier])
+  // The machine only lets go for somebody who has the code.
+  && (b.tier < 5 || storyStep()?.id === 'overseer');
 
 /** True until it has drilled itself out of sight. */
 export function updatePlea(sim: GameSimulation, b: BossEntity, dt: number): boolean {
@@ -35,6 +40,7 @@ export function updatePlea(sim: GameSimulation, b: BossEntity, dt: number): bool
   if (b.tier === 2) return taste(sim, b, q, floor, dt);
   if (b.tier === 3) return stop(sim, b, q, floor, dt);
   if (b.tier === 4) return misfile(sim, b, q, floor, dt);
+  if (b.tier === 5) return release(sim, b, q, floor, dt);
   const rest = floor - b.r * 0.7;
   q.t += dt;
   if (b.hurtTimer > 0) b.hurtTimer -= dt;
@@ -260,5 +266,53 @@ function misfile(sim: GameSimulation, b: BossEntity, q: Plea, floor: number, dt:
   fx.spawnParticles(b.x, b.y, 80, '#f5d0fe', 420, 4, 260, false, null, Math.PI * 2, true);
   fx.spawnParticles(b.x, b.y - 40, 9, '#f3e6c4', 70, 9, 26, false);
   spawnGoldCoins(sim, b.x, b.y, 22);
+  return false;
+}
+
+/** Seconds he goes on holding up the roof, and how long it takes to put it down. */
+const HOLDS = 3.2;
+const SINKS = 3.4;
+
+/** Overseer-9 has held up the roof for nine years. Nobody ever told him that he could stop. */
+function release(sim: GameSimulation, b: BossEntity, q: Plea, floor: number, dt: number): boolean {
+  q.t += dt;
+  b.vx = 0;
+  if (!q.asked) {
+    // Everything shakes, and he is still up there with his arms against the ceiling.
+    const might = Math.min(1, q.t / 1.2);
+    b.x += (W / 2 - b.x) * Math.min(1, dt * 2);
+    b.y += (floor - 250 + Math.sin(q.t * 38) * 3 * might - b.y) * Math.min(1, dt * 3);
+    b.tilt = Math.sin(q.t * 31) * 0.02 * might;
+    b.squash = 0.06 * Math.sin(q.t * 9);
+    if (b.hurtTimer > 0) b.hurtTimer -= dt;
+    cam.addTrauma(dt * 0.9);
+    if (Math.random() < dt * 9) fx.spawnGibs(SHAFT_L + 40 + Math.random() * (SHAFT_W - 80), CEIL_SPIKE_H + 14, 2, '#64748b', '#334155');
+    if (Math.random() < dt * 26) fx.spawnParticles(SHAFT_L + Math.random() * SHAFT_W, CEIL_SPIKE_H + 8, 1, '#94a3b8', 30, 4, 300);
+    if (q.t < HOLDS) return true;
+    q.asked = true;
+    sim.script.reset();
+    const step = finishStep('overseer');
+    if (step) {
+      rewardStep(sim, step);
+      // "You can let go now." Everything waits until it has been said.
+      bus.emit('story:found', { id: step.id });
+    }
+    return true;
+  }
+  if (!q.bore) {
+    sfx.sound('press', b.x, 0.5, 0.5);
+    sim.script.say('k19-08');
+  }
+  q.bore += dt;
+  // No bang. He puts it down, slowly, and it stays where it is.
+  const k = Math.min(1, q.bore / SINKS), soft = k * k * (3 - 2 * k);
+  b.y = floor - 250 + (250 - b.r * 0.7) * soft;
+  b.tilt = b.face * 0.16 * soft;
+  b.squash = 0.12 * Math.sin(Math.min(1, k * 1.05) * Math.PI);
+  if (Math.random() < dt * 15) fx.spawnParticles(SHAFT_L + Math.random() * SHAFT_W, CEIL_SPIKE_H + 20 + Math.random() * 300, 1, Math.random() < 0.6 ? '#ffe9c4' : '#a8ffd9', 14, 3, 12, true);
+  if (q.bore < SINKS + 1.4 || !sim.script.ending(0.4)) return true;
+  hear('released');
+  sfx.jingle('gold-rain', 0.4, 0.5);
+  spawnGoldCoins(sim, b.x, floor - 60, 24);
   return false;
 }

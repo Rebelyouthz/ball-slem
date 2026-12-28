@@ -28,13 +28,16 @@ E:laugh|Ingen aning. Jag dog ju.|No idea. I died, remember.
 
 # K19|Maskinens hjärta|Heart of the Machine
 ~ 3 000 meter. Overseer-9 läser innantill.
-O:smug|Objekt Vex-02. Antal dödsfall: {dödar}. Rekommendation: ge upp.|Object Vex-02. Number of deaths: {deaths}. Recommendation: give up.
+O:smug|Objekt Vex-02. Antal dödsfall: räkneverket är slut. Rekommendation: ge upp.|Object Vex-02. Number of deaths: the counter has run out. Recommendation: give up.
 V:hero|Du räknar bara halva vägen. Jag kom tillbaka lika många gånger.|You only count half of it. I came back just as many times.
 O:astonished|Uppgiften saknas i systemet.|That information is missing from the system.
 ~ Andra fasen. Hela byn talar i radion på en gång.
 S:shout|Kom ihåg stygnen! Dra inte i stygnen!|Mind the stitches! Don't pull the stitches!
 P:cry|Han laddar till höger! Din höger! Nej, hans!|He's charging on the right! Your right! No, his!
-~ Tredje fasen och slutet ligger kvar som i dag: ”Du kan släppa nu.” Eftertexter. Sen knackningen.
+~ Tredje fasen: han kräver alla rörelser, i den ordning de lärdes.
+O:calm|Slutprov. Samtliga övningar. I tur och ordning.|Final exam. Every exercise. In order.
+R:laugh|Du kan alla de där! Jag har sett dig göra dem fel!|You know every one of those! I've watched you get them wrong!
+~ Slutet ligger kvar som i dag: ”Du kan släppa nu.” Eftertexter. Sen knackningen.
 H|Ert ärende är avslutat. En kopia har sparats.|Your case is closed. A copy has been kept.
 P:think|Vex? Hör du också det där?|Vex? Do you hear that too?
 

@@ -1,4 +1,5 @@
-import { schooled } from '../../rpg/Mastery';
+import { moveById, schooled } from '../../rpg/Mastery';
+import { EXAM } from '../../game/boss/Exam';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { guidedFall, LEARNED } from '../../game/dive/Falls';
 import { saveStore } from '../../rpg/SaveStore';
@@ -300,6 +301,32 @@ export class HintArt {
     ctx.lineCap = 'butt';
   }
 
+  /** The question that is being asked, over his head: the key for it and its name. */
+  exam(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const b = sim.activeBoss, p = sim.player;
+    if (sim.mode !== 'playing' || b?.move !== 'exam' || b.actionState !== 'attack' || !b.step) return;
+    const q = EXAM[b.step - 1];
+    if (b.age - q.at < 2.4) this.sign(ctx, q.act, moveById(q.move).name, Math.max(SHAFT_L + 96, Math.min(SHAFT_R - 96, p.x)), Math.max(CEIL_SPIKE_H + 44, p.y - 74), sim.time, '#ff8ea0');
+  }
+
+  private sign(ctx: CanvasRenderingContext2D, act: Act, text: string, x: number, y: number, t: number, color: string): void {
+    const size = 44;
+    ctx.font = `900 24px ${WORLD_FONT}`;
+    const wide = actWidth(ctx, act, size) + 12 + ctx.measureText(text).width, x0 = x - wide / 2;
+    ctx.fillStyle = 'rgba(6,14,18,.86)';
+    ctx.beginPath();
+    ctx.roundRect(x0 - 14, y - 30, wide + 28, 60, 14);
+    ctx.fill();
+    drawAct(ctx, act, x0, y, size, t, true, color);
+    ctx.fillStyle = '#eaf2ff';
+    ctx.font = `900 24px ${WORLD_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x0 + actWidth(ctx, act, size) + 12, y + 1);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+  }
+
   /** Handholds along the underside, and what to do with them for whoever stands under the first one. */
   rails(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
     if (!sim.side) return;
@@ -324,22 +351,7 @@ export class HintArt {
       ctx.lineCap = 'butt';
       const away = p.x - pl.x;
       if (sim.mode !== 'playing' || p.cling > 0 || away < -190 || away > 90) continue;
-      const act: Act = { key: 'jump', how: 'hold', way: null };
-      const size = 44, text = tr`Håll i dig`;
-      ctx.font = `900 24px ${WORLD_FONT}`;
-      const wide = actWidth(ctx, act, size) + 12 + ctx.measureText(text).width, x0 = pl.x + 44 - wide / 2, y0 = pl.y - 40;
-      ctx.fillStyle = 'rgba(6,14,18,.86)';
-      ctx.beginPath();
-      ctx.roundRect(x0 - 14, y0 - 30, wide + 28, 60, 14);
-      ctx.fill();
-      drawAct(ctx, act, x0, y0, size, sim.time, true, '#8fb4ff');
-      ctx.fillStyle = '#eaf2ff';
-      ctx.font = `900 24px ${WORLD_FONT}`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, x0 + actWidth(ctx, act, size) + 12, y0 + 1);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
+      this.sign(ctx, { key: 'jump', how: 'hold', way: null }, tr`Håll i dig`, pl.x + 44, pl.y - 40, sim.time, '#8fb4ff');
     }
   }
 

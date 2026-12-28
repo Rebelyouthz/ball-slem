@@ -344,6 +344,30 @@ export class ArenaArt {
 
   // ---------------------------------------------------------------- What hurts
 
+  /** A curtain of light with a white edge, taller than anybody can jump. */
+  private wall(ctx: Ctx, s: Strike, floor: number, light: string, t: number): void {
+    const lean = Math.sign(s.vx), top = floor - s.h;
+    drawGlow(ctx, light, s.x, floor - s.h * 0.5, s.h * 0.62, 0.6, 70);
+    const veil = ctx.createLinearGradient(s.x - lean * 78, 0, s.x + lean * 12, 0);
+    veil.addColorStop(0, rgba(light, 0));
+    veil.addColorStop(1, rgba(light, 0.75));
+    ctx.fillStyle = veil;
+    ctx.fillRect(Math.min(s.x - lean * 78, s.x + lean * 12), top, 90, s.h);
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[13, rgba(light, 0.9)], [5, '#fff3f5']] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const y = floor - (s.h * i) / 8, x = s.x + lean * 10 + (flicker(t * 11 + i, i) - 0.5) * 9;
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+
   private strike(ctx: Ctx, sim: GameSimulation, s: Strike, t: number): void {
     const tier = sim.arena!.tier;
     const light = BOSS_LIGHT[tier];
@@ -354,6 +378,14 @@ export class ArenaArt {
     ctx.save();
     switch (s.kind) {
       case 'wave': {
+        if (warns) {
+          this.target(ctx, s.x + Math.sign(s.vx) * 22, floor, 26 + near * 14, near);
+          break;
+        }
+        if (s.h > 120) {
+          this.wall(ctx, s, floor, light, t);
+          break;
+        }
         // A crest of what the floor is made of, leaning the way it runs.
         const lean = Math.sign(s.vx);
         drawGlow(ctx, light, s.x, floor - 14, 58, 0.8, 40);
@@ -443,6 +475,22 @@ export class ArenaArt {
         this.claw(ctx, s, floor, near, on, warns);
         break;
       case 'ray': {
+        if (warns) {
+          // Where it is going to be: a thin line that fills up from both ends.
+          const mid = (s.x + s.x2) / 2, y = (s.y + s.y2) / 2;
+          ctx.setLineDash([10, 9]);
+          ctx.lineDashOffset = -t * 60;
+          ctx.lineWidth = 2 + near * 2.5;
+          ctx.strokeStyle = rgba(light, 0.35 + near * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(s.x + (mid - s.x) * (0.3 + near * 0.7), s.y + (y - s.y) * near);
+          ctx.moveTo(s.x2, s.y2);
+          ctx.lineTo(s.x2 + (mid - s.x2) * (0.3 + near * 0.7), s.y2 + (y - s.y2) * near);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          break;
+        }
         const fade = min(1, s.life / 0.12);
         const throb = 0.85 + 0.3 * flicker(t * 7, 2);
         ctx.lineCap = 'round';

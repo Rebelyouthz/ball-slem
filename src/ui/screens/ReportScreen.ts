@@ -1,3 +1,4 @@
+import { heard } from '../../game/Moments';
 import { DEMO_END, FULL_GAME } from '../../edition';
 import { stuntGoal } from '../../rpg/StuntMastery';
 import { workerIcon } from '../NightBook';
@@ -80,7 +81,7 @@ export class ReportScreen extends Screen {
     const record = kind !== 'pause' && depth > before && depth > 5;
     const waiting = storyRewards.countTotalUnclaimedRewards();
     const demo = kind === 'gameover' && sim.demoOver;
-    const title = demo ? tr`Er provperiod har löpt ut` : kind === 'pause' ? tr`Paus` : kind === 'victory' ? tr`Overseer-9 är krossad` : record ? tr`Nytt djuprekord` : tr`Dyket är över`;
+    const title = demo ? tr`Er provperiod har löpt ut` : kind === 'pause' ? tr`Paus` : kind === 'victory' ? (heard('released') ? tr`Overseer-9 sover` : tr`Overseer-9 är krossad`) : record ? tr`Nytt djuprekord` : tr`Dyket är över`;
     const lead =
       demo ? tr`Hit men inte längre: demon tar slut på ${DEMO_END} m. Allt du hittat är säkrat, och du kan dyka igen hur mycket du vill.` :
       kind === 'pause'

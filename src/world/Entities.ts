@@ -292,7 +292,7 @@ export type BossMove =
   | 'slam' | 'spit' | 'flood' | 'stir'
   | 'hammer' | 'columns' | 'cross' | 'bombs'
   | 'lance' | 'feathers' | 'mirage' | 'swoop' | 'names'
-  | 'claw' | 'sweep' | 'drones';
+  | 'claw' | 'sweep' | 'drones' | 'exam';
 
 export interface BossEntity extends Moves {
   burn?: number;

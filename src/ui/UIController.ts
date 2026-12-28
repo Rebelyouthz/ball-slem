@@ -69,6 +69,7 @@ import { closeTunnel, startSlide, startStreet } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
 import { EchoScreen } from './screens/EchoScreen';
+import { CreditsScreen } from './screens/CreditsScreen';
 import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
 import { RadioScreen } from './screens/RadioScreen';
@@ -134,6 +135,7 @@ export class UIController implements UiHost {
   private radioSet: RadioScreen;
   private pipeRoom: PipesScreen;
   private office: PapersScreen;
+  private credits: CreditsScreen;
   private novaRoom: EchoScreen;
   private roof: CeilingScreen;
   private wreck: DerailScreen;
@@ -171,6 +173,7 @@ export class UIController implements UiHost {
     this.radioSet = new RadioScreen(this, 'radio-screen');
     this.pipeRoom = new PipesScreen(this, 'pipes-screen');
     this.office = new PapersScreen(this, 'papers-screen');
+    this.credits = new CreditsScreen(this, 'credits-screen');
     this.novaRoom = new EchoScreen(this, 'echo-screen');
     this.roof = new CeilingScreen(this);
     this.wreck = new DerailScreen(this);
@@ -290,6 +293,7 @@ export class UIController implements UiHost {
       sfx.jingle('quest-new');
       this.enqueueRunScreen({ kind: 'talk', id });
     });
+    bus.on('story:credits', () => this.enqueueRunScreen({ kind: 'credits' }));
     bus.on('zone:entered', () => sfx.jingle('chapter', .5));
     bus.on('shift:done',()=>{
       sfx.jingle('quest-done');
@@ -726,6 +730,15 @@ export class UIController implements UiHost {
       },
     });
     this.open(this.office);
+    this.syncRunMode();
+  }
+
+  /** Who did what, until somebody knocks. */
+  rollCredits(again = false): void {
+    sfx.init();
+    this.showSurface(false);
+    this.credits.prepare(again, () => (again ? this.openCodex('memories') : this.closeRunScreen()));
+    this.open(this.credits);
     this.syncRunMode();
   }
 
@@ -1188,6 +1201,7 @@ export class UIController implements UiHost {
         this.open(this.roof);
       }
       else if (next.kind === 'derailed') this.derailed();
+      else if (next.kind === 'credits') this.rollCredits();
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {
@@ -1331,6 +1345,7 @@ export class UIController implements UiHost {
     stage.title = this.sim.mode === 'title';
     stage.house = this.current === this.house ? this.house.showing : this.current === this.lab && this.sim.home ? 'clinic' : null;
     stage.covered = this.isScreenOpen();
+    stage.silent = this.current === this.credits && this.credits.silent;
     stage.report = this.current === this.report;
     direct(this.sim, stage, rawDt);
     if (this.isScreenOpen() || this.sim.mode !== 'playing') this.deed.hide();
@@ -1347,9 +1362,11 @@ export class UIController implements UiHost {
       coach.leavePlace();
     }
     const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.sim.school && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
-    this.toasts.update(rawDt, blocking || spoken);
+    // Nothing hangs in front of somebody's last words, or of the credits.
+    const solemn = !!this.sim.wreck?.plea || this.current === this.credits;
+    this.toasts.update(rawDt, blocking || spoken || solemn);
     this.upgrades.update(rawDt);
-    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open || this.bossWin.open);
+    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open || this.bossWin.open || solemn);
     // Somebody who can wait that long deserves something.
     if (this.sim.mode === 'paused' && this.current === this.report) best('mu-ko', (this.holding += rawDt));
     else this.holding = 0;

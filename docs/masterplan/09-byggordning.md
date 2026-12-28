@@ -93,7 +93,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | **7.2** | **Vulkansmeden och Kryptan**: Takgrepp, Dash III, fusionen öppnar | taket går att spela på, inte bara hänga i | `game/boss/`, `dive/Cling.ts` | M | Pågår |
 | **7.3** | **Arkivet**: Prismaserafen, Personalakten, Klyvning | blanketterna bygger på dina riktiga dödar | `game/boss/`, `game/detours/` | L | Pågår |
 | **7.4** | **Sista natten** | inga strider, och man vill inte gå därifrån | `game/home/`, `game/detours/` | S | Väntar |
-| **7.5** | **Overseer-9** | tre faser som kräver allt, och eftertexterna som stannar | `game/boss/` | M | Väntar |
+| **7.5** | **Overseer-9** | tre faser som kräver allt, och eftertexterna som stannar | `game/boss/` | M | Klar |
 
 ## Etapp 8. Akt 4 och 5: Under kartan och hem igen
 
