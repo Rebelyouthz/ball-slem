@@ -1,3 +1,4 @@
+import { ringBlow, ringKill } from './Rings';
 import { traitKill } from './Traits';
 import { cardKill, cardStomp } from './Cards';
 import { trinketKill } from './Trinkets';
@@ -308,7 +309,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
         if (slam) e.hp-=sim.gear.spill(sim,e.x,e.y-e.r,false,!e.isHoloDummy);
-        e.hp -= softness(e) * stats.stompDmg * (sim.player.ambush > 0 ? PALM.drop : 1) * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
+        e.hp -= softness(e) * stats.stompDmg * ringBlow(fell) * (sim.player.ambush > 0 ? PALM.drop : 1) * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
         cardStomp(sim, e, stats.stompDmg, fell);
         if (droneParry) fx.spawnText(e.x, e.y - 62, tr`Parerat`, '#fde047', 20);
@@ -439,6 +440,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   oddKill(sim, e.x, e.y);
   trinketKill(sim, e);
   traitKill(sim, e);
+  ringKill();
   cardKill(sim, e);
   // Close to the glass, and with some speed on it: then some of it ends up there.
   const spilt = MATTER[e.type].spill;

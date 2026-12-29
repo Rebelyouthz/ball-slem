@@ -1,3 +1,4 @@
+import { ringHit, ringSoup, tickRings } from './Rings';
 import { tickPower } from './Powers';
 import { tickTraits, traitHit, traitMiss } from './Traits';
 import { cardFood, cardMiss, cardShot, tickCards } from './Cards';
@@ -67,6 +68,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   tickTrinkets(sim, stats, dt);
   tickTraits(sim, stats, dt);
   tickPower(sim, dt);
+  tickRings(sim, stats, dt);
   tickCards(sim, stats, dt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
@@ -194,6 +196,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           e.hurtTimer = 0.18;
           cardShot(sim, e, pj, stats);
           traitHit(sim, e, pj, stats);
+          ringHit(sim, e, pj);
           didMove(sim, 'shoot');
           if (e.plat) {
             e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
@@ -420,7 +423,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         fx.spawnText(pk.x, pk.y - 18, amt > 1 ? tr`+${amt} skärvor` : tr`+1 skärva`, '#c074ff', 16);
       } else if (pk.kind === 'heal') {
         const mends = !hasFilm(rpg.hp);
-        const gain = heartHeal(rpg.hp);
+        const gain = Math.round(heartHeal(rpg.hp) * ringSoup());
         cardFood(rpg.hp, gain);
         rpg.heal(gain);
         sfx.playSkillUnlock();

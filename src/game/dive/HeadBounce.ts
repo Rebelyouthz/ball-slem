@@ -1,3 +1,4 @@
+import { ringBounce } from './Rings';
 import { powerGains } from './Powers';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
@@ -107,6 +108,7 @@ export function headBounce(sim: GameSimulation, stats: Stats, head: Head): Bounc
   if (sim.combo > sim.maxCombo) sim.maxCombo = sim.combo;
   checkComboMilestones(sim);
   powerGains(sim, 'bounce');
+  ringBounce(sim);
   addFever(sim, g.fever * (head.big ? 1.3 : 1));
   rpg.addPlasma((rpg.hasSkill('e6') ? bouncePlasma(rpg.variant('e6')) : 0) + g.plasma * (head.big ? 1.5 : 1));
 

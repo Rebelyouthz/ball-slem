@@ -1,3 +1,4 @@
+import { ringCrate } from './Rings';
 import { cardLid } from './Cards';
 import { note } from './Temper';
 import { shootLamp } from './LampShots';
@@ -383,6 +384,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
   if (pr.type === 'crate') {
     pr.broken = true;
     sfx.playWoodBreak(pr.x);
+    ringCrate(pr.x, pr.y);
     cam.addTrauma(0.16);
     fx.spawnGibs(pr.x, pr.y, 8, '#b45309', '#78350f');
     const g = Math.max(1, Math.round(2 * stats.gemMult));

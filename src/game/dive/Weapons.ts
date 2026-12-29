@@ -1,3 +1,4 @@
+import { ringCost, ringCrit, ringPull } from './Rings';
 import { traitCost, traitPull } from './Traits';
 import { cardCost, cardEmpty, cardPull } from './Cards';
 import { pay, trinketPull } from './Trinkets';
@@ -108,7 +109,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const sw = stats.sw;
   if (!ring) {
     const cost = plasmaPerShot(stats, rpg.hasSkill('b8'));
-    if (!pay(sim, stats, cost * cardCost() * traitCost(stats))) return cardEmpty(sim, stats);
+    if (!pay(sim, stats, cost * cardCost() * traitCost(stats) * ringCost(sim))) return cardEmpty(sim, stats);
     const refund = sim.mutations.refund(cost);
     if (refund) {
       rpg.addPlasma(refund);
@@ -122,7 +123,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const firstRound = sim.projectiles.length;
   p.weaponRecoil = 1.0;
   coach.completeIfActive('tut_lab_fire_recoil', 'tut_lab_dash');
-  const isCrit = Math.random() < sw.critChance;
+  const isCrit = Math.random() < sw.critChance * ringCrit(sim);
   const speedRatio = stats.setMach3Kinetic ? Math.min(0.55, Math.hypot(p.vx, p.vy) / 1400) : 0;
   const fourth=!ring && sim.gear.shots%4===0;
   let charged=fourth && slimeware.equipped.weapon==='wpn_coffin';
@@ -142,7 +143,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     p.moodTimer = .42;
     if (p.grappleActive && !p.onGround) cardStunt(sim, 'boiler', p.x, p.y);
   }
-  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats) * trinketPull(sim, stats) * cardPull(sim) * traitPull(sim, stats)) * (ring?.damage ?? 1);
+  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats) * trinketPull(sim, stats) * cardPull(sim) * traitPull(sim, stats) * ringPull(sim)) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;

@@ -407,6 +407,10 @@ export class RPGState {
 
     hazardRes = 1 - (1 - hazardRes) * perks.burnPain;
     if (mode.body === 'bm_tough') moveSpeed *= 0.95;
+    // The great branches. One of them, or none.
+    if (saveStore.great('gr_jump')) jumpVel *= 1.12;
+    if (saveStore.great('gr_rope')) moveSpeed *= 0.88;
+    if (saveStore.great('gr_shot')) { weaponDmg *= 4; fireInterval *= 3; }
     if (mode.shot === 'sm_heavy') { weaponDmg *= 1.45; fireInterval *= 1.33; recoilBoost *= 1.2; }
     if (mode.shot === 'sm_fast') { weaponDmg *= 0.8; fireInterval *= 0.69; recoilBoost *= 0.8; }
 
@@ -460,7 +464,7 @@ export class RPGState {
       stompDashTier,
       pistolMk,
       // Nova showed him one. What is learned is never forgotten, and comes on top of what is bought.
-      airJumps: (strongJump ? 1 : 0) + (weakJump ? 1 : 0) + (saveStore.data.heard?.includes('echoed') ? 1 : 0),
+      airJumps: (strongJump ? 1 : 0) + (weakJump ? 1 : 0) + (saveStore.data.heard?.includes('echoed') ? 1 : 0) + (saveStore.great('gr_jump') ? 1 : 0),
       airJump: strongJump ? 0.95 : 0.78,
       hasShockwave: this.hasSkill('e4') || saveStore.data.selectedClass === 'obsidian',
       hasSupernova: this.hasSkill('e5'),

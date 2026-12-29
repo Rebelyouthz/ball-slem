@@ -76,12 +76,13 @@ export function shortfall(p: Price): string {
 // ---------------------------------------------------------------- Genetics
 export function metaOffer(def: MetaUpgradeDef): Offer {
   if (saveStore.getMetaLevel(def.id) >= def.maxLevel) {
+    if (def.great) return { action: 'equip', label: saveStore.great(def.id) ? tr`Stäng av` : tr`Slå på`, affordable: true };
     if (!def.mode) return { action: 'none', label: tr`Fullvuxen`, affordable: true };
     return { action: 'equip', label: saveStore.modeOf(def.branch) === def.id ? tr`Stäng av` : tr`Slå på`, affordable: true };
   }
   if (!saveStore.metaOpen(def)) return { action: 'blocked', label: tr`Låst`, affordable: false };
   const price = { gold: saveStore.getMetaCost(def) };
-  return { action: 'upgrade', label: def.mode ? tr`Lär dig` : saveStore.getMetaLevel(def.id) ? tr`Höj` : tr`Odla`, price, affordable: canPay(price) };
+  return { action: 'upgrade', label: def.mode || def.great ? tr`Lär dig` : saveStore.getMetaLevel(def.id) ? tr`Höj` : tr`Odla`, price, affordable: canPay(price) };
 }
 
 /** "Kräver Tjockare sula 1 och Marknära känsla 1", or nothing when it can grow. */
@@ -96,6 +97,11 @@ export function buyMeta(id: string): Outcome {
   const offer = metaOffer(def);
   if (offer.action === 'blocked') return fail(metaMissing(def));
   if (offer.action === 'equip') {
+    if (def.great) {
+      saveStore.data.great = saveStore.great(def.id) ? undefined : def.id;
+      saveStore.save();
+      return { ok: true };
+    }
     const { modes } = saveStore.data;
     if (saveStore.modeOf(def.branch) === def.id) delete modes[def.branch];
     else modes[def.branch] = def.id;
@@ -108,6 +114,7 @@ export function buyMeta(id: string): Outcome {
   saveStore.data.metaLevels[def.id] = saveStore.getMetaLevel(def.id) + 1;
   // What was just learned is what somebody wants to try.
   if (def.mode) saveStore.data.modes[def.branch] = def.id;
+  if (def.great) saveStore.data.great = def.id;
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   saveStore.save();
   const level = saveStore.getMetaLevel(def.id);

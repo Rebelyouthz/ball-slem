@@ -80,6 +80,8 @@ export interface PersistentSaveData {
   metaLevels: Record<string, number>;
   /** Which tip is on in each branch of the tree. */
   modes: Partial<Record<BranchId, string>>;
+  /** The great branch that is on, out of all six. */
+  great?: string;
   /** What has been torn off the bosses and not been used, and how far each of them has been built, by the number of the boss. */
   bossParts?: number[];
   /** The heart of a boss that he wears. */
@@ -425,6 +427,11 @@ export class SaveManager {
     return def.needs.every(([id, level]) => this.getMetaLevel(id) >= level);
   }
 
+  /** Whether this great branch is the one that is on. */
+  great(id: string): boolean {
+    return this.data.great === id && this.getMetaLevel(id) > 0;
+  }
+
   /** The tip that is on in a branch, or ''. */
   modeOf(branch: BranchId): string {
     const id = this.data.modes[branch];
@@ -475,7 +482,7 @@ export class SaveManager {
 
   /** Bio-tolerance every dive starts with. */
   baseSafeLoad(): number {
-    return 100 + this.getMetaLevel('meta_chrome') * 10 + this.getBuildingBonus('clinic');
+    return 100 + this.getMetaLevel('meta_chrome') * 10 + this.getBuildingBonus('clinic') + (this.great('gr_body') ? 60 : 0);
   }
 
   canAffordAnyLabUpgrade(): boolean {

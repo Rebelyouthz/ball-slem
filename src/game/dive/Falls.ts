@@ -1,3 +1,4 @@
+import { ringPain } from './Rings';
 import { powerGains } from './Powers';
 import { cardLanding } from './Cards';
 import { trinketLanding } from './Trinkets';
@@ -424,7 +425,7 @@ function hush(sim: GameSimulation, y: number): void {
 function landHurt(sim: GameSimulation, y: number, v: Verdict, stats: Stats): void {
   const p = sim.player;
   const share = crashShare(p.judged, stats.perks.fallReach) * v.pain;
-  const harm = share * rpg.maxHp * stats.perks.fallPain;
+  const harm = share * rpg.maxHp * stats.perks.fallPain * ringPain(!!p.groundPlat?.spots?.length);
   const soft = v.grade === 'okay';
   sim.botched++;
   p.vx *= soft ? 0.4 : 0.15;
@@ -470,7 +471,7 @@ function popBag(sim: GameSimulation, y: number): void {
 function ballOff(sim: GameSimulation, y: number, v: Verdict, stats: Stats): void {
   const p = sim.player;
   p.spring = 0;
-  const harm = crashShare(p.judged, stats.perks.fallReach) * v.pain * rpg.maxHp * stats.perks.fallPain * 0.5;
+  const harm = crashShare(p.judged, stats.perks.fallReach) * v.pain * rpg.maxHp * stats.perks.fallPain * 0.5 * ringPain(!!p.groundPlat?.spots?.length);
   damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
   if (sim.mode !== 'playing') return;
   p.rebound = stats.jumpVel * 1.02;

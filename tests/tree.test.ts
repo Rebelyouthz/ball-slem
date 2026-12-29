@@ -133,10 +133,10 @@ describe('the tree', () => {
 });
 
 describe('the shape of the tree', () => {
-  it('is the same in every branch: a root, two sides, one that gathers them, and three tips', () => {
+  it('is the same in every branch: a root, two sides, one that gathers them, three tips, two more and a great one', () => {
     for (const b of BRANCHES) {
       const at = META_UPGRADES.filter((m) => m.branch === b.id).map((m) => m.at.join()).sort();
-      expect([b.id, at]).toEqual([b.id, ['0,0', '1,-0.62', '1,0.62', '2,0', '3,-1', '3,0', '3,1']]);
+      expect([b.id, at]).toEqual([b.id, ['0,0', '1,-0.62', '1,0.62', '2,0', '3,-1', '3,0', '3,1', '4,-0.62', '4,0.62', '5,0']]);
     }
   });
 });

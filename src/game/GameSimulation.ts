@@ -1,3 +1,4 @@
+import { freshRings } from './dive/Rings';
 import { freshPower } from './dive/Powers';
 import { freshTraits } from './dive/Traits';
 import { dealCards } from './dive/Cards';
@@ -451,6 +452,7 @@ export class GameSimulation {
     freshTrinkets();
     freshTraits();
     freshPower();
+    freshRings();
     rpg.reset(daily);
     dealCards(this);
     this.tank = stuntGrowth(!daily && !this.race);

@@ -1,3 +1,4 @@
+import { ringPrice } from '../dive/Rings';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_W, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -57,7 +58,7 @@ export function buildStall(sim: GameSimulation, rng: SeededRNG, top: number, dep
   sim.rooms.stalls.push({
     floor,
     keeperX: left ? W / 2 - w / 2 + w * 0.13 : W / 2 + w / 2 - w * 0.13,
-    goods: kinds.map((kind, i) => ({ kind, x: from + i * w * 0.255, price: Math.round(PRICE[kind] * more), sold: false, hold: 0, no: 0 })),
+    goods: kinds.map((kind, i) => ({ kind, x: from + i * w * 0.255, price: Math.round(PRICE[kind] * more * ringPrice()), sold: false, hold: 0, no: 0 })),
     calm: 11,
     greeted: false,
   });
