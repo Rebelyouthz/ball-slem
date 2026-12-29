@@ -1,3 +1,4 @@
+import { calmDown, temper } from './dive/Temper';
 import { MINER_AT } from '../story/Miners';
 import { hangLamps } from './dive/Lamps';
 import { allOut } from '../rpg/Body';
@@ -437,6 +438,7 @@ export class GameSimulation {
     chunkDirector.reset();
     chunkDirector.guests = !this.race;
     this.nextLampAt = MINER_AT.first;
+    calmDown();
     rpg.reset(daily);
     this.tank = stuntGrowth(!daily && !this.race);
     fx.clearAll();
@@ -756,6 +758,7 @@ export class GameSimulation {
     updatePlug(this);
     updateDemo(this);
     hangLamps(this);
+    temper(this);
     callStreet(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);

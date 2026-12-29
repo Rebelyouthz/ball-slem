@@ -1,10 +1,11 @@
+import { note } from './Temper';
 import { takeLamp } from './Lamps';
 import { didMove } from '../../rpg/Mastery';
 import { reelBait, bankCoin, payToll, carryLoot, fairyDelivery } from './PairEffects';
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, cardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R, W, ZONES } from '../../core/Constants';
+import { H, SHAFT_L, SHAFT_R, W, ZONES } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -51,6 +52,7 @@ function glance(sim: GameSimulation, pj: Projectile): void {
   pj.life = Math.max(pj.life, 0.5);
 }
 
+let missedAt = -9;
 export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
   const jumpHeld = input.isHeld('jump');
@@ -60,6 +62,11 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
     const pj = sim.projectiles[i];
     pj.life -= pj.fromPlayer ? dt : wDt;
     if (pj.life <= 0) {
+      // Into nothing, with somebody standing there.
+      if (pj.fromPlayer && Math.abs(sim.time - missedAt) > 0.5 && sim.enemies.some((e) => !e.dead && e.y > 0 && e.y < H)) {
+        missedAt = sim.time;
+        note(sim, 'miss');
+      }
       sim.projectiles.splice(i, 1);
       continue;
     }

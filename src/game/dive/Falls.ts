@@ -1,3 +1,4 @@
+import { note } from './Temper';
 import { feat } from '../../rpg/Emblems';
 import { can, didMove, schooled } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
@@ -347,6 +348,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   sim.score += metres * prize.score;
   sim.landings++;
   sim.watch.landed(sim, v.grade, metres, top);
+  if (top) note(sim, 'perfect', 0.7);
   landHeart(sim);
   sim.botched = 0;
   sim.gear.stunt(sim,'land');
@@ -431,6 +433,7 @@ function landHurt(sim: GameSimulation, y: number, v: Verdict, stats: Stats): voi
   }
   const hurt = damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
   const died = hurt && sim.mode !== 'playing';
+  if (!died && !soft) note(sim, 'clumsy', 0.95);
   sim.watch.landed(sim, died ? 'dead' : v.grade, Math.round(p.judged / 26), false);
   fx.spawnText(p.x, y - 128, landingName(died ? 'dead' : v.grade), soft ? '#ffd27a' : '#ff5a78', soft ? 18 : 21);
   if (!died && (!guidedFall(sim) || p.judgedSlam)) fx.spawnText(p.x, y - 152, advice(v), '#fff3cf', 15);

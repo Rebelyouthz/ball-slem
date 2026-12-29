@@ -1,3 +1,4 @@
+import { note } from './Temper';
 import { shootLamp } from './LampShots';
 import { anyChest, CHEST_KINDS, chestExtra, isClassic, type ChestKind } from '../../rpg/catalog/ChestKinds';
 import { grades } from '../../rpg/Grade';
@@ -359,6 +360,7 @@ function popOpen(sim: GameSimulation, pr: WorldProp, tier: RewardChestTier): Che
   const kind = (pr.kind ??= anyChest(tier));
   sim.watch.chest(sim, kind);
   const { light, grade } = CHEST_KINDS[kind];
+  if (grade === 0) note(sim, 'grey', 0.4);
   const fine = grade * 0.7;
   sfx.sound('chest-quick', pr.x, 0.8, 1, 0.05, 'impact');
   if (!isClassic(kind)) sfx.sound(`chest-${kind}`, pr.x, 0.6, 1.12, 0.05, 'impact', 0.04);

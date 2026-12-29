@@ -1,3 +1,4 @@
+import { note } from './Temper';
 import { eligible } from './Stunts';
 import { best, feat } from '../../rpg/Emblems';
 import { can, didMove } from '../../rpg/Mastery';
@@ -149,6 +150,7 @@ export function payTricks(sim: GameSimulation): void {
   if (top === 3) achievements.unlock('ach_top_trick');
   const color = TIER_COLORS[Math.min(3, top + (count > 2 ? 1 : 0))];
   feel(sim, top >= 2 || count > 2 ? 'proud' : 'cheeky', 0.7);
+  if (p.onGround) note(sim, 'flip', 0.5);
   fx.spawnText(p.x, p.y - 46, mult > 1 ? tr`Satt! ${points} ×${mult}` : tr`Satt! +${points}`, mult > 4 ? '#ffd76a' : color, 15 + Math.min(11, count + top + mult));
   if (mult > 1) sfx.sound('streak', p.x, Math.min(1, 0.4 + mult * 0.08), 0.9 + mult * 0.06);
   if (!sim.school && (top >= 1 || count >= 2)) {

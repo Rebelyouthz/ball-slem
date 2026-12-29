@@ -1,3 +1,4 @@
+import { note } from './Temper';
 import { lens } from '../../rendering/LensGoo';
 import type { Mood } from '../../rendering/vex/Face';
 import { recordLook } from '../../rpg/LastLooks';
@@ -235,6 +236,8 @@ function afterPain(sim: GameSimulation, saw: boolean, share: number): Mood {
   blows = sim.time >= lastBlow && sim.time - lastBlow < 6 ? blows + 1 : 1;
   lastBlow = sim.time;
   nth++;
+  note(sim, 'blow');
+  if (rpg.hp > 0 && rpg.hp < rpg.maxHp * 0.25) note(sim, 'brink', 1.5);
   if (blows >= 3) return 'rage';
   if (rpg.hp > 0 && rpg.hp < rpg.maxHp * 0.3) return nth % 2 ? 'brave' : 'panic';
   return saw || share > 0.3 ? BIG[nth % BIG.length] : SMALL[nth % SMALL.length];
