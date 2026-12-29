@@ -199,6 +199,31 @@
   height: 1.5em;
 }
 
+/* A card that did something just now. */
+.hud-card {
+  right: 0.9em;
+  top: 10.9em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-direction: row-reverse;
+  padding: 0.25em 0.25em 0.25em 0.9em;
+  border-radius: 0.5em;
+  background: linear-gradient(270deg, rgb(5 9 12 / 0.86), rgb(5 9 12 / 0.4));
+  box-shadow: inset 0 0 0 0.1em var(--c, #2ef79f);
+  opacity: 0;
+}
+.hud-card i {
+  width: 2.9em;
+  height: 2.9em;
+  border-radius: 0.35em;
+  background-size: cover;
+}
+.hud-card b {
+  font-size: 0.95em;
+  color: #eefaf6;
+}
+
 .hud-quest {
   left: 0.9em;
   top: 7.75em;

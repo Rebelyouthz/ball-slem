@@ -43,7 +43,7 @@ Most players never see minute six. Start with an empty save and play until the t
 - Measure on the owner's phone first. Add a hidden counter behind a long press in the settings if needed: average, worst one percent, uploads per frame.
 - Upload less: smaller canvas at low quality, only what changed, never two uploads of the same picture in a frame. Start in `src/rendering/WorldRenderer.ts` and `src/platform/Quality.ts`.
 - Find the worst step: probably the making of new floor in `src/world/ChunkGenerator.ts`, or a picture that is decoded the first time it is needed. Spread it over several steps, or do it behind the dive cover.
-- `Coin.ts` bakes its light during play (about 50 ms). Do it before the dive.
+- `warmCoins` in `src/rendering/Coin.ts` bakes the coins when the page is idle. Check on a slow phone that it is finished before the first dive.
 - Done when the worst one percent is under 16.7 ms on the phone, and no picture pops in.
 
 ### 3. Weight in every hit
@@ -54,7 +54,7 @@ Play ten kills of each kind and rate them 1 to 5: stomp, slam, dash, shot, saw, 
 
 ### 4. The thirty-six new cards
 They work and are tested one by one in `tests/cards-of-the-story.test.ts`, but **nobody has played with them**. The rules are in `src/game/dive/Cards.ts`, all numbers at the top in `CARD`.
-- Play ten dives with each branch. Each card must be noticed within a minute after it is picked. Give the quiet ones a sign: k13, k18, v13, v17, v19, b14 and b20 show nothing today.
+- Every card shows its face at the right edge when it works (`works` in `Cards.ts`, `cardWorks` in `Hud.ts`), at most every nine seconds. Play ten dives with each branch and see that it helps and does not nag.
 - Watch for too strong together: k16 with b14 and b20, e14 with e16 and e18, and v16 in a long dive.
 - The cards have one level only. Refining them (`src/rpg/Variants.ts`) is a later step.
 - Let the balance bots choose among them: `npm run balance`. Median depth may move by ten percent, not more.

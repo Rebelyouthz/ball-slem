@@ -29,6 +29,8 @@ export interface RewardShowcasePayload {
 
 export interface GameEvents {
   'hud:dirty': void;
+  /** One of his cards did something just now. */
+  'card:works': { id: string };
   'move:mastered': { id: import('../rpg/Mastery').MoveId };
   'wild:found': {name:string; color:string; art:string};
   'pair:found': {name:string; color:string; art:string};

@@ -1,6 +1,7 @@
 import '../tools/balance/browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { wipeDisk } from '../tools/balance/browser';
+import { bus } from '../src/core/EventBus';
 import { SeededRNG } from '../src/core/SeededRNG';
 import { addressed, CARD, cardCost, cardDeath, cardEmpty, cardFood, cardHurt, cardKill, cardLanding, cardLid, cardMiss, cardPull, cardShield, cardShot, cardStomp, tickCards } from '../src/game/dive/Cards';
 import type { Projectile } from '../src/game/dive/Types';
@@ -180,6 +181,28 @@ describe('the thirty-six cards of the story', () => {
     rpg.hp = 5;
     cardLanding(sim);
     expect(rpg.hp).toBe(5 + CARD.knees);
+  });
+
+  it('show their face when they work, but not all the time', () => {
+    const seen: string[] = [];
+    const off = bus.on('card:works', ({ id }) => void seen.push(id));
+    hold('b14', 'v17');
+    rpg.hp = 5;
+    tick();
+    cardPull(sim);
+    cardPull(sim);
+    cardShield();
+    expect(seen).toEqual(['b14']);
+    sim.time += 2;
+    tick();
+    cardPull(sim);
+    cardShield();
+    expect(seen).toEqual(['b14', 'v17']);
+    sim.time += 10;
+    tick();
+    cardPull(sim);
+    expect(seen).toEqual(['b14', 'v17', 'b14']);
+    off?.();
   });
 
   it('fetch the coins, and leave something to the next one', () => {

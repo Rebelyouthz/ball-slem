@@ -6,7 +6,8 @@ import type { VoiceLine } from '../audio/Lines';
 import { PEOPLE } from '../rpg/catalog/Story';
 import { grown } from '../rpg/Growth';
 import { H, W, ZONES } from '../core/Constants';
-import { GameEvents } from '../core/EventBus';
+import { bus, GameEvents } from '../core/EventBus';
+import { SKILL_NODES } from '../rpg/catalog/Skills';
 import type { GameSimulation } from '../game/GameSimulation';
 import { tr } from '../i18n';
 import { input } from '../input/InputManager';
@@ -20,7 +21,7 @@ import { nextTarget, TargetKind } from '../game/dive/Targets';
 import { doorHere, doorX } from '../game/rooms/Door';
 import { wayOut } from '../game/side/Run';
 import { buildingDef } from '../rpg/Settlement';
-import { art } from './Art';
+import { art, mutationArt } from './Art';
 import { artUrl } from '../assets/artFiles';
 import type { DeedButton } from './DeedButton';
 import { buildingOffer } from './LabEconomy';
@@ -88,6 +89,7 @@ export class Hud {
       </section>
       <section class="hud-quest" data-ref="quest"><p><span data-ref="questTitle"></span><b class="num" data-ref="questProg"></b></p><i></i></section>
 
+      <section class="hud-card" data-ref="card" aria-hidden="true"><i data-ref="cardPic"></i><b data-ref="cardName"></b></section>
       <section class="hud-depth">
         <p class="hud-depth__num num"><b data-ref="depth">0</b><span>m</span></p>
         <p class="hud-depth__zone" data-ref="zone"></p>
@@ -123,8 +125,25 @@ export class Hud {
       </section>`;
     this.root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => (this.ref[el.dataset.ref!] = el));
     for (const el of [...this.root.children, document.getElementById('toasts')!, document.getElementById('coach-bubble')!]) this.covers.push({ el, box: this.stage, over: false });
+    bus.on('card:works', ({ id }) => this.cardWorks(id));
     input.onDeviceChange(() => this.syncDevice());
     this.syncDevice();
+  }
+
+  /** The card flips up at the edge, across from the job at hand, looks around and goes back in. */
+  private cardWorks(id: string): void {
+    const node = SKILL_NODES.find((n) => n.id === id);
+    if (!node) return;
+    this.ref.cardPic.style.cssText = mutationArt(node);
+    this.ref.cardName.textContent = node.name;
+    this.ref.card.style.setProperty('--c', node.color);
+    this.ref.card.getAnimations().forEach((a) => a.cancel());
+    this.ref.card.animate([
+      { opacity: 0, transform: 'translateX(60%) rotateY(-80deg) scale(.7)', easing: 'cubic-bezier(.2,1.5,.4,1)' },
+      { opacity: 1, transform: 'none', offset: 0.2 },
+      { opacity: 1, transform: 'none', offset: 0.8, easing: 'ease-in' },
+      { opacity: 0, transform: 'translateX(40%) scale(.9)' },
+    ], { duration: 1100 });
   }
 
   private syncDevice(): void {
