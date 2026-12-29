@@ -31,6 +31,9 @@ export interface GameEvents {
   'hud:dirty': void;
   /** One of his cards did something just now. */
   'card:works': { id: string };
+  /** He has let his super power loose. */
+  'power:go': { id: string };
+  'power:full': void;
   'move:mastered': { id: import('../rpg/Mastery').MoveId };
   'wild:found': {name:string; color:string; art:string};
   'pair:found': {name:string; color:string; art:string};

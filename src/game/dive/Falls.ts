@@ -1,3 +1,4 @@
+import { powerGains } from './Powers';
 import { cardLanding } from './Cards';
 import { trinketLanding } from './Trinkets';
 import { note } from './Temper';
@@ -353,6 +354,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   if (top) note(sim, 'perfect', 0.7);
   if (top) trinketLanding(sim);
   if (top) cardLanding(sim);
+  if (top) powerGains(sim, 'landing');
   landHeart(sim);
   sim.botched = 0;
   sim.gear.stunt(sim,'land');

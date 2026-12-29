@@ -201,7 +201,7 @@
 
 /* A card that did something just now. */
 .hud-card {
-  right: 0.9em;
+  right: 6.4em;
   top: 10.9em;
   display: flex;
   align-items: center;

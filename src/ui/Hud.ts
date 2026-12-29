@@ -24,6 +24,7 @@ import { buildingDef } from '../rpg/Settlement';
 import { art, mutationArt } from './Art';
 import { artUrl } from '../assets/artFiles';
 import type { DeedButton } from './DeedButton';
+import { PowerButton } from './PowerButton';
 import { buildingOffer } from './LabEconomy';
 import { num, weaponMk, weaponName } from './html';
 import { bossPortrait, vexPortrait } from './Portraits';
@@ -67,6 +68,7 @@ export class Hud {
   private ref: Record<string, HTMLElement> = {};
   private last: Record<string, string | number | boolean> = {};
   private commsLeft = 0;
+  private power: PowerButton;
   private transmission?: VoiceLine;
   private bossTier = 0;
   private comboDur = 3.8;
@@ -126,6 +128,7 @@ export class Hud {
     this.root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => (this.ref[el.dataset.ref!] = el));
     for (const el of [...this.root.children, document.getElementById('toasts')!, document.getElementById('coach-bubble')!]) this.covers.push({ el, box: this.stage, over: false });
     bus.on('card:works', ({ id }) => this.cardWorks(id));
+    this.power = new PowerButton(sim);
     input.onDeviceChange(() => this.syncDevice());
     this.syncDevice();
   }
@@ -353,6 +356,7 @@ export class Hud {
     this.flag('shell', 'fever', overdrive, this.shell);
 
     this.way();
+    this.power.update();
 
     const { tricks } = sim;
     this.flag('flow', 'on', tricks.flow >= 8);

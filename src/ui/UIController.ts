@@ -1,3 +1,4 @@
+import { unleash } from '../game/dive/Powers';
 import { BossWin } from './BossWin';
 import { another, best, feat } from '../rpg/Emblems';
 import { EmblemPlaque } from './EmblemPlaque';
@@ -1107,7 +1108,10 @@ export class UIController implements UiHost {
 
   /** The one button: talk, build, walk in or read, whatever is closest. In the shaft it is a door. */
   private useSpot(): void {
-    if (!this.sim.home) return this.useDoor();
+    if (!this.sim.home) {
+      if (!doorHere(this.sim) && !dizzyHere(this.sim) && !wayOut(this.sim) && unleash(this.sim)) return;
+      return this.useDoor();
+    }
     const { near } = this.sim.home;
     if (!near || this.sim.passage) return;
     sfx.init();
@@ -1447,6 +1451,10 @@ export class UIController implements UiHost {
     }
     if (el.dataset.act === 'pause' || el.dataset.act === 'menu') {
       this.togglePause();
+      return;
+    }
+    if (el.dataset.act === 'power') {
+      if (!this.current) unleash(this.sim);
       return;
     }
     if (el.dataset.act === 'deed') {

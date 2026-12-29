@@ -1,3 +1,4 @@
+import { tickPower } from './Powers';
 import { tickTraits, traitHit, traitMiss } from './Traits';
 import { cardFood, cardMiss, cardShot, tickCards } from './Cards';
 import { executes, tickTrinkets } from './Trinkets';
@@ -65,6 +66,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   tickParts(sim, stats);
   tickTrinkets(sim, stats, dt);
   tickTraits(sim, stats, dt);
+  tickPower(sim, dt);
   tickCards(sim, stats, dt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {

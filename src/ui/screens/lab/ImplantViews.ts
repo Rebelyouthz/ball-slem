@@ -1,4 +1,5 @@
 import { TRAITS } from '../../../rpg/catalog/Traits';
+import { PowersView } from './PowersView';
 import { GraftsView, graftWaits, hasGrafts } from './GraftsView';
 import { wildGoal } from '../../../rpg/Build';
 import { trackStunt } from '../../../game/dive/Stunts';
@@ -250,6 +251,7 @@ export class RipperView extends PagesView {
   protected pages: readonly Page[] = [
     { id: 'body', label: tr`Implantat`, view: new BodyView(this.host, this.refresh), buy: () => false },
     { id: 'grafts', label: tr`Bossdelar`, view: new GraftsView(this.host, this.refresh), buy: graftWaits },
+    { id: 'powers', label: tr`Krafter`, view: new PowersView(this.host, this.refresh), buy: () => false },
   ];
 
   protected get open(): readonly Page[] {

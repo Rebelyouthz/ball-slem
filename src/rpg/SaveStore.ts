@@ -82,6 +82,8 @@ export interface PersistentSaveData {
   modes: Partial<Record<BranchId, string>>;
   /** What has been torn off the bosses and not been used, and how far each of them has been built, by the number of the boss. */
   bossParts?: number[];
+  /** The heart of a boss that he wears. */
+  power?: string;
   grafts?: number[];
   foundBlueprints: string[];
   unlockedImplants: string[];

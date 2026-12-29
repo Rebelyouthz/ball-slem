@@ -28,6 +28,8 @@ export interface Projectile extends Moves {
   /** What it is loaded with, and whether it is a splinter of another shot. */
   ammo?: ModId;
   shard?: boolean;
+  /** Four others have already done the same. */
+  mirrored?: boolean;
   /** Has been given its extra bounce. */
   sprung?: boolean;
   /** Already on its way from somebody who is dead. */

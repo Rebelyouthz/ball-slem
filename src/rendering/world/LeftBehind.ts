@@ -9,10 +9,28 @@ const THINGS: readonly (readonly [WorldPicture, number, string?])[] = [
   ['left_lockers', 74], ['left_coffee', 46, '#ff9a4a'], ['left_board', 60], ['left_barrow', 68], ['left_safe', 54], ['left_plant', 50],
   ['left_tub', 66, '#7dff5a'], ['left_boots', 50], ['left_cage', 78], ['left_bench', 78, '#fff0c8'], ['left_bird', 40], ['left_accordion', 46],
   ['left_wheels', 54], ['left_aid', 48], ['left_candles', 40, '#ffb45a'], ['left_dummy', 58],
+  // Signs. They hang on the wall behind.
+  ['sign_slime', 62],
+  ['sign_hand', 62],
+  ['sign_press', 62],
+  ['sign_skull', 62],
+  ['sign_floor', 62],
+  ['sign_down', 62],
+  ['sign_hat', 62],
+  ['sign_toilet', 62],
+  ['sign_coffee', 62],
+  ['sign_beetle', 62],
+  ['sign_umbrella', 62],
+  ['sign_clock', 62],
+  ['sign_fire', 62],
+  ['sign_ladder', 62],
+  ['sign_mother', 62],
+  ['sign_exit', 62],
 ];
+const SIGNS = 16;
 interface Left { thing: number; x: number; turned: boolean }
 /** One platform in four has something on it. It is never in the way, so the simulation knows nothing about it. */
-const SHARE = 0.26;
+const SHARE = 0.32;
 const stands = new WeakMap<Platform, Left | null>();
 const bag: number[] = [];
 
@@ -47,9 +65,11 @@ export function leftBehind(ctx: CanvasRenderingContext2D, sim: GameSimulation, p
   const h = (w * img.height) / img.width, x = pl.x + left.x;
   if (light) drawGlow(ctx, light, x, pl.y - h * 0.6, w * 0.8, 0.2 + Math.sin(time * 5 + left.x + pl.w) * 0.05);
   ctx.save();
-  ctx.translate(x, pl.y + 2);
-  if (left.turned) ctx.scale(-1, 1);
-  ctx.globalAlpha = 0.72;
+  const hangs = left.thing >= THINGS.length - SIGNS;
+  ctx.translate(x, pl.y + 2 - (hangs ? 46 : 0));
+  if (hangs) ctx.rotate(((left.thing % 5) - 2) * 0.035);
+  if (left.turned && !hangs) ctx.scale(-1, 1);
+  ctx.globalAlpha = hangs ? 0.6 : 0.72;
   part(ctx, id, Math.max(w, h), 0.5, 1);
   ctx.restore();
 }
