@@ -28,6 +28,8 @@ export interface Projectile extends Moves {
   /** What it is loaded with, and whether it is a splinter of another shot. */
   ammo?: ModId;
   shard?: boolean;
+  /** Already on its way from somebody who is dead. */
+  returned?: boolean;
   /** Becomes three on the way. */
   fork?: boolean;
 

@@ -71,6 +71,8 @@ export interface PersistentSaveData {
   maxHeatCleared: number;
   activeHeatLevel: number;
   difficulty: 'standard' | 'hard' | 'very_hard';
+  /** A card that somebody who died has left to the next one. */
+  heir?: string;
   /** What has been signed at Human Resources. */
   clauses?: import('./Contract').ClauseId[];
   selectedClass: SlimeClassId;

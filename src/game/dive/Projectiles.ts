@@ -1,3 +1,4 @@
+import { cardFood, cardMiss, cardShot, tickCards } from './Cards';
 import { executes, tickTrinkets } from './Trinkets';
 import { lidCatches } from './Oddities';
 import { fork, PART, tickParts } from './Parts';
@@ -62,11 +63,13 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   tickAmmo(sim, wDt);
   tickParts(sim, stats);
   tickTrinkets(sim, stats, dt);
+  tickCards(sim, stats, dt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
     const pj = sim.projectiles[i];
     pj.life -= pj.fromPlayer ? dt : wDt;
     if (pj.life <= 0) {
+      if (pj.fromPlayer) cardMiss(sim, pj);
       // Into nothing, with somebody standing there.
       if (pj.fromPlayer && Math.abs(sim.time - missedAt) > 0.5 && sim.enemies.some((e) => !e.dead && e.y > 0 && e.y < H)) {
         missedAt = sim.time;
@@ -182,6 +185,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           if (pj.volley) catchHit(sim, pj.volley, e);
           e.hp -= bite;
           e.hurtTimer = 0.18;
+          cardShot(sim, e, pj, stats);
           didMove(sim, 'shoot');
           if (e.plat) {
             e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
@@ -409,6 +413,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       } else if (pk.kind === 'heal') {
         const mends = !hasFilm(rpg.hp);
         const gain = heartHeal(rpg.hp);
+        cardFood(rpg.hp, gain);
         rpg.heal(gain);
         sfx.playSkillUnlock();
         fx.spawnText(pk.x, pk.y - 16, mends ? tr`Hinnan är hel, +${gain} HP` : `+${gain} HP`, '#fb7185', 16);

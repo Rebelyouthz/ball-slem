@@ -1,3 +1,4 @@
+import { cardLanding } from './Cards';
 import { trinketLanding } from './Trinkets';
 import { note } from './Temper';
 import { feat } from '../../rpg/Emblems';
@@ -351,6 +352,7 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   sim.watch.landed(sim, v.grade, metres, top);
   if (top) note(sim, 'perfect', 0.7);
   if (top) trinketLanding(sim);
+  if (top) cardLanding(sim);
   landHeart(sim);
   sim.botched = 0;
   sim.gear.stunt(sim,'land');

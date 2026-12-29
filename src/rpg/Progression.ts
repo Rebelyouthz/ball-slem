@@ -17,7 +17,7 @@ import { saveStore } from './SaveStore';
 import type { BuildingId } from './Settlement';
 import type { ContractDef } from './catalog/Contracts';
 import { RELIC_CATALOG, RelicDef, SynergyTag } from './catalog/Relics';
-import { SKILL_NODES, SkillNodeDef } from './catalog/Skills';
+import { CARDS_FROM, SKILL_NODES, SkillNodeDef } from './catalog/Skills';
 import { SLIME_CLASSES } from './catalog/Species';
 import { HP, MAX_LIVES, startingHp } from './Vitality';
 
@@ -158,7 +158,8 @@ export class RPGState {
   }
 
   private availableSkills(): SkillNodeDef[] {
-    return SKILL_NODES.filter(n => !this.hasSkill(n.id) && n.req.every(id => this.hasSkill(id)));
+    const { step } = saveStore.data.story;
+    return SKILL_NODES.filter(n => !this.hasSkill(n.id) && (!n.act || (!this.dailyCards && step >= CARDS_FROM[n.act])) && n.req.every(id => this.hasSkill(id)));
   }
 
   canRedraw(): boolean {

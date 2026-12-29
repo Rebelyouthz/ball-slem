@@ -1,3 +1,4 @@
+import { cardKill, cardStomp } from './Cards';
 import { trinketKill } from './Trinkets';
 import { oddKill } from './Oddities';
 import { note } from './Temper';
@@ -300,6 +301,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         const slam = p.meteorSlamActive;
         const incoming=Math.hypot(p.vx,p.vy);
         shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
+        const fell = p.drop;
         const hit = headBounce(sim, stats, { target: e, x: e.x, y: e.y, r: e.r, spring: sim.mutations.follow(sim,e) * (e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1) });
         const timedFlip = hit.grade >= 2;
         // Hitting a charging drone just in time turns its own speed against it.
@@ -307,6 +309,7 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         if (slam) e.hp-=sim.gear.spill(sim,e.x,e.y-e.r,false,!e.isHoloDummy);
         e.hp -= softness(e) * stats.stompDmg * (sim.player.ambush > 0 ? PALM.drop : 1) * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
+        cardStomp(sim, e, stats.stompDmg, fell);
         if (droneParry) fx.spawnText(e.x, e.y - 62, tr`Parerat`, '#fde047', 20);
 
         if (sw.wetwareKind === 'mitosis' && timedFlip) spawnMitosisClone(sim);
@@ -434,6 +437,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   note(sim, 'kill', 0.3);
   oddKill(sim, e.x, e.y);
   trinketKill(sim, e);
+  cardKill(sim, e);
   // Close to the glass, and with some speed on it: then some of it ends up there.
   const spilt = MATTER[e.type].spill;
   if (spilt && !e.isHoloDummy && (sim.combo >= 3 || sim.player.meteorSlamActive || e.elite !== 'none')) lens.splat(spilt, Math.min(0.6, 0.08 + sim.combo * 0.04));

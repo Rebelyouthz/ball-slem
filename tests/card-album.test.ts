@@ -41,8 +41,9 @@ it('awards one profile point per full branch including common cards with grade z
   const initial = profile().merit;
   expect(branches).toHaveLength(4);
   for (const {cards} of branches) {
-    expect(cards).toHaveLength(12);
-    for (const card of cards) recordCard(album, card.id, 0);
+    expect(cards).toHaveLength(21);
+    // The nine that came with the story are not needed for the point.
+    for (const card of cards) if (!card.act) recordCard(album, card.id, 0);
   }
   expect(completeBranches(album)).toBe(4);
   expect(profile().merit).toBe(initial+4);

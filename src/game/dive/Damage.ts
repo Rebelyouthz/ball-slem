@@ -1,3 +1,4 @@
+import { cardDeath, cardHurt, cardShield } from './Cards';
 import { oddShield } from './Oddities';
 import { note } from './Temper';
 import { lens } from '../../rendering/LensGoo';
@@ -103,7 +104,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   const wanted = rawAmount * stats.sw.damageTakenMult *
     sim.gear.wallDamage(sim.time,!!kind.fall,p.vy>0 && (p.wallStick!==0 || p.wallTouchTimer>0));
   // The saws take what they take. Everything else can be softened, also the hardest hits.
-  const ease = oddShield(sim, !!kind.saw) * (stats.fit.charm === 'mod_price' ? 1.15 : 1) * (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
+  const ease = oddShield(sim, !!kind.saw) * cardShield() * (stats.fit.charm === 'mod_price' ? 1.15 : 1) * (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
   rpg.hp = kind.fall ? Math.max(0, Math.round(before - wanted * ease)) : hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);
   if (rpg.heart.shield && !kind.inner && !kind.saw) {
     const absorbed = Math.min(before - rpg.hp, rpg.heart.shield);
@@ -117,6 +118,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   if (kind.fall) softSlime.wounds.ache();
   else softSlime.wounds.hit(Math.max(0, before - rpg.hp) / rpg.maxHp, !!kind.saw);
   sim.mutations.shed(sim, before);
+  cardHurt(sim);
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
   p.invulnTimer = (filmBroke ? SAFE_FILM : SAFE) * (stats.perks.mode.body === 'bm_reflex' ? 1.5 : 1);
@@ -171,6 +173,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       fx.spawnText(p.x, p.y - 44, rind ? tr`Nödhud · ${rpg.hp} HP` : tr`Reservkärnan gick åt`, '#ffbe3b', 20);
     } else {
       rpg.hp = 0;
+      cardDeath(sim);
       sim.mode = 'gameover';
       sfx.isPlaying = false;
       achievements.clearSuspendedRun();

@@ -20,15 +20,32 @@ interface Rest {
 }
 
 /** In the middle of it, or the moment it has gone wrong: those two have pictures of their own. */
-const strikes = (e: Enemy): boolean =>
-  e.type === 'stamp' || e.type === 'floor' || e.type === 'worm' ? e.stateTimer > 0
+const strikes = (e: Enemy, near: number): boolean =>
+  e.type === 'beetle' || e.type === 'puff' || e.type === 'crawler' ? near < 120
+  : e.type === 'mimic' ? e.attackTimer > 0 : e.type === 'turret' ? e.attackTimer > 1.9 : e.type === 'mech' ? near < 150 : e.type === 'thorn' ? e.stateTimer > 0 : e.type === 'jelly' ? e.stateTimer > 0
+  : e.type === 'stamp' || e.type === 'floor' || e.type === 'worm' ? e.stateTimer > 0
   : e.type === 'frog' ? (e.meal ?? 0) > 0 && e.attackTimer < 0.22 || e.attackTimer > 1.35
   : e.type === 'clerk' ? !!e.loot
   : e.type === 'fake' ? e.attackTimer > 1.62
   : e.type === 'scissor' ? e.attackTimer > 2.05
   : e.stateTimer > 0.75;
+let vexAt = 0, vexHigh = 0, clock = 0;
+/** When each one last changed its pose, and into which. The change itself gets a squash. */
+const poses = new WeakMap<Enemy, { pose: string; at: number }>();
+const SNAP = 0.12;
 function posed(ctx: Ctx, e: Enemy, size: number, py: number, tint?: string): void {
-  const pose = e.dead || e.hurtTimer > 0 || (e.iced ?? 0) > 0 && e.flippedTimer > 0 ? '_ow' : strikes(e) ? '_go' : '';
+  const pose = e.dead || e.hurtTimer > 0 || (e.iced ?? 0) > 0 && e.flippedTimer > 0 ? '_ow' : strikes(e, Math.hypot(vexAt - e.x, vexHigh - e.y)) ? '_go' : '';
+  let was = poses.get(e);
+  if (!was) poses.set(e, (was = { pose, at: -9 }));
+  if (was.pose !== pose) {
+    was.pose = pose;
+    was.at = clock;
+  }
+  const t = (clock - was.at) / SNAP;
+  if (t >= 0 && t < 1) {
+    const k = Math.sin(t * Math.PI) * (pose === '_go' ? -0.16 : 0.2);
+    ctx.scale(1 + k, 1 - k);
+  }
   if (pose && part(ctx, `en_${e.type}${pose}` as WorldPicture, size * 1.12, 0.5, py, tint)) return;
   part(ctx, `en_${e.type}` as WorldPicture, size, 0.5, py, tint);
 }
@@ -74,7 +91,9 @@ const GRIPEN = {
 
 export class CreatureArt {
   /** Draws the creature around (e.x, e.y). `face` is where Vex is, for those that only look. */
-  enemy(ctx: Ctx, e: Enemy, time: number, vexX: number): void {
+  enemy(ctx: Ctx, e: Enemy, time: number, vexX: number, vexY = e.y): void {
+    vexHigh = vexY;
+    clock = time;
     const rest = REST[e.type];
     if (!rest || (e.dead && e.shattered)) return;
     const tint = !e.dead && flashing(e, time) ? HURT : undefined;
@@ -110,6 +129,7 @@ export class CreatureArt {
   }
 
   private paint(ctx:Ctx,e:Enemy,time:number,vexX:number,rest:Rest,tint?:string) {
+    vexAt = vexX;
     if (e.prop === 'rb_box') {
       ctx.rotate(Math.sin(time * 1.6) * 0.07);
       return part(ctx, e.prop, 74, 0.5, 1, tint);
@@ -172,7 +192,7 @@ export class CreatureArt {
         const load = e.attackTimer < 0.55 ? 1 - Math.max(0, e.attackTimer) / 0.55 : 0;
         ctx.translate(-kick, 0);
         ctx.rotate(-kick * 0.012);
-        part(ctx, 'en_turret', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         if (load > 0) glow(ctx, '#a5f3fc', rest.size * 0.42, -rest.size * 0.42, 10 + load * 18, load);
         break;
       }
@@ -188,7 +208,7 @@ export class CreatureArt {
           const bite = Math.abs(Math.sin(time * 9));
           ctx.scale(1 + bite * 0.06, 1 - bite * 0.12);
           ctx.rotate(Math.sin(time * 18) * 0.05);
-          part(ctx, 'en_mimic', rest.size, 0.5, 1, tint);
+          posed(ctx, e, rest.size, 1, tint);
         }
         break;
       case 'puff': {
@@ -199,7 +219,7 @@ export class CreatureArt {
         const puff = Math.sin(time * 5.2 + e.baseY) * 0.035;
         ctx.scale(1 + puff, 1 - puff);
         glow(ctx, '#5eead4', 0, -rest.size * 0.55, 46, 0.34);
-        part(ctx, 'en_puff', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         break;
       }
       case 'thorn': {
@@ -209,7 +229,7 @@ export class CreatureArt {
         ctx.translate(coil ? Math.sin(time * 60) * 1.4 : 0, -Math.abs(Math.sin(step)) * 2);
         ctx.scale(1 + coil * 0.12, 1 - coil * 0.22);
         ctx.rotate(Math.sin(step) * 0.05);
-        part(ctx, 'en_thorn', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         glow(ctx, '#ffb02e', 0, -rest.size * 0.32, coil ? 34 : 18, coil ? 0.95 : 0.4);
         break;
       }
@@ -299,7 +319,7 @@ export class CreatureArt {
           ctx.translate(0, -lift);
           ctx.rotate(Math.sin(step) * (e.type === 'mech' ? 0.05 : 0.03));
         }
-        part(ctx, `en_${e.type}`, rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         break;
       }
     }
@@ -521,7 +541,7 @@ export class CreatureArt {
     const beat = Math.sin(time * 3.4 + e.baseY);
     ctx.scale(1 + beat * 0.09, 1 - beat * 0.1);
     glow(ctx, live ? '#fff59a' : '#4b9dff', 0, 0, live ? 66 : warns ? 52 : 42, live ? 0.95 : warns ? 0.45 + Math.sin(time * 40) * 0.3 : 0.3);
-    part(ctx, 'en_jelly', REST.jelly!.size, 0.5, 0.42, tint);
+    posed(ctx, e, REST.jelly!.size, 0.42, tint);
     if (!live || isPortrait()) return;
     const tick = Math.floor(time * 26);
     ctx.strokeStyle = '#fffbd0';

@@ -29,7 +29,7 @@ describe('mutations', () => {
 
   it('only offers a redraw when another eligible mutation exists', () => {
     const seen = new Set<string>();
-    for (let i = 0; i < SKILL_NODES.length; i++) {
+    for (let i = 0; i < SKILL_NODES.filter(n => !n.act).length; i++) {
       const first = rpg.rollLevelUpSkillChoices();
       expect(new Set(first).size).toBe(first.length);
       expect(first.every(n => n.req.every(id => seen.has(id)))).toBe(true);

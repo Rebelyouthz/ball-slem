@@ -1,3 +1,4 @@
+import { cardCost, cardEmpty, cardPull } from './Cards';
 import { pay, trinketPull } from './Trinkets';
 import { kick, pull } from './Parts';
 import { flares } from '../../core/Flares';
@@ -106,7 +107,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const sw = stats.sw;
   if (!ring) {
     const cost = plasmaPerShot(stats, rpg.hasSkill('b8'));
-    if (!pay(sim, stats, cost)) return;
+    if (!pay(sim, stats, cost * cardCost())) return cardEmpty(sim, stats);
     const refund = sim.mutations.refund(cost);
     if (refund) {
       rpg.addPlasma(refund);
@@ -140,7 +141,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     p.moodTimer = .42;
     if (p.grappleActive && !p.onGround) cardStunt(sim, 'boiler', p.x, p.y);
   }
-  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats) * trinketPull(sim, stats)) * (ring?.damage ?? 1);
+  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats) * trinketPull(sim, stats) * cardPull(sim)) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;

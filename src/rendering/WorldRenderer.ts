@@ -543,7 +543,7 @@ export class WorldRenderer {
       // Light from behind lifts dark creatures off the dark rock.
       drawGlow(ctx, ZONES[sim.zoneIdx].accent, e.x, e.y, e.r + 32, 0.36);
     }
-    this.creatures.enemy(ctx, e, sim.time, rx);
+    this.creatures.enemy(ctx, e, sim.time, rx, sim.player.y);
     if ((e.blind ?? 0) > 0 && !e.dead) this.goggles(e);
     if (e.dead) return;
     const shelled = e.type === 'beetle' || e.elite === 'shielded';
