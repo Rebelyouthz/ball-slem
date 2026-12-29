@@ -49,6 +49,8 @@ export class Hardware {
   pull = 0;
   teeth = -1;
   shots = 0;
+  /** Until when the parachute of the stock is open. */
+  chuteUntil = -1;
   mark?: {enemy:Enemy; until:number};
 
   stunt(sim:GameSimulation, action:'land'|'rope'|Enemy) {

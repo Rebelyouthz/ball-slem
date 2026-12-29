@@ -1,3 +1,4 @@
+import { fork, PART, tickParts } from './Parts';
 import { note } from './Temper';
 import { takeLamp } from './Lamps';
 import { didMove } from '../../rpg/Mastery';
@@ -57,6 +58,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   const p = sim.player;
   const jumpHeld = input.isHeld('jump');
   tickAmmo(sim, wDt);
+  tickParts(sim, stats);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
     const pj = sim.projectiles[i];
@@ -70,6 +72,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       sim.projectiles.splice(i, 1);
       continue;
     }
+
+    if (pj.fork && pj.life < 1.1 * PART.forkAt * stats.mods.reach) fork(sim, pj);
 
     // Smart-Needle Kiroshi Homing.
     if (pj.fromPlayer && pj.kind === 'smart') {

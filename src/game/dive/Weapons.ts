@@ -1,3 +1,4 @@
+import { kick, pull } from './Parts';
 import { flares } from '../../core/Flares';
 import { launchShark } from './PairEffects';
 import { pressurePct } from '../../rpg/Variants';
@@ -138,7 +139,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     p.moodTimer = .42;
     if (p.grappleActive && !p.onGround) cardStunt(sim, 'boiler', p.x, p.y);
   }
-  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring?.damage ?? 1);
+  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats)) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;
@@ -167,6 +168,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     }
   }
 
+  if (!ring) kick(sim, stats, p.x + Math.cos(ang) * (p.r + 8), p.y + Math.sin(ang) * (p.r + 8), ang, dmg);
   const origins: [number, number][] = [[p.x, p.y]];
   if(!ring)sim.chains.shot={angle:ang,power:dmg};
   if (p.mitosisTimer > 0 && sim.time>=sim.chains.muteUntil) origins.push([p.cloneX, p.cloneY]);
@@ -182,8 +184,8 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   }
 
   // Kicked by the shot, the gel ripples away from the barrel.
-  const kick = sw.weaponKind === 'pistol' ? 95 : 190;
-  if (!ring) softSlime.jelly.shove(-Math.cos(ang) * kick, -Math.sin(ang) * kick);
+  const push = sw.weaponKind === 'pistol' ? 95 : 190;
+  if (!ring) softSlime.jelly.shove(-Math.cos(ang) * push, -Math.sin(ang) * push);
   for (const [ox, oy] of origins) {
     // Out of the barrel, but never so far out that something close is missed.
     const mx = ox + (ring ? Math.cos(ang) * (p.r + 8) : softSlime.muzzleX);
@@ -323,7 +325,8 @@ export function fireProjectile(
     fromPlayer,
     kind,
     bounces: mode === 'sm_bounce' && kind !== 'graviton' ? bounces + 2 : bounces,
-    pierce: fromPlayer ? sim.stats.perks.pierce : 0,
+    pierce: fromPlayer ? sim.stats.perks.pierce + (!echo && fit.barrel === 'mod_screw' ? 1 : 0) : 0,
+    fork: fromPlayer && !echo && fit.barrel === 'mod_fork' && kind !== 'graviton' && kind !== 'hook',
   });
 }
 

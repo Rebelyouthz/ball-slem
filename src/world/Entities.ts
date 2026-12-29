@@ -282,6 +282,9 @@ export interface Enemy extends Moves {
   telegraphTimer: number;
   flippedTimer: number;
   /** Shots a frog has in its throat, and gold a bookkeeper has in its sack. */
+  /** Hits with frost in them, and until when it stands frozen. */
+  cold?: number;
+  iced?: number;
   meal?: number;
   loot?: number;
   /** Seconds left with slime over its eyes. */
@@ -320,6 +323,8 @@ export type BossMove =
   | 'claw' | 'sweep' | 'drones' | 'exam';
 
 export interface BossEntity extends Moves {
+  cold?: number;
+  iced?: number;
   burn?: number;
   burnDps?: number;
   soft?: number;

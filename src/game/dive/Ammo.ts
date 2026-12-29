@@ -1,3 +1,4 @@
+import { oddAmmo } from './Parts';
 import { sfx } from '../../audio/AudioEngine';
 import { fx } from '../../core/ParticlePool';
 import type { ModId } from '../../rpg/catalog/WeaponMods';
@@ -44,6 +45,8 @@ export function infect(sim: GameSimulation, target: Ailing & { x: number; y: num
     if (!((target.soft ?? 0) > 0)) sfx.playSquish(1.4, 0.16, x);
     target.soft = AMMO.soft;
     fx.spawnParticles(x, y, 5, '#b6e34a', 120, 3, 420);
+  } else if (ammo === 'mod_frost' || ammo === 'mod_spark' || ammo === 'mod_egg') {
+    oddAmmo(sim, target as Enemy, ammo, dmg, x, y);
   } else if (ammo === 'mod_shard') {
     for (let i = 0; i < AMMO.shards; i++) {
       const a = ang + (i - 1) * 0.55;

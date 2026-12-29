@@ -28,6 +28,9 @@ export interface Projectile extends Moves {
   /** What it is loaded with, and whether it is a splinter of another shot. */
   ammo?: ModId;
   shard?: boolean;
+  /** Becomes three on the way. */
+  fork?: boolean;
+
   /** The weapon that is melted into the one it came from, and when that last did its part. */
   heart?: string;
   heartAt?: number;

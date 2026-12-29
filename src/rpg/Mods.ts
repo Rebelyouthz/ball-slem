@@ -40,7 +40,7 @@ export function modNumbers(fit: Fit) {
   const { barrel, ammo, grip, heart } = fit;
   return {
     damage: (barrel === 'mod_long' ? 1.15 : barrel === 'mod_flare' ? 0.88 : 1) * (ammo === 'mod_shard' ? 0.9 : ammo === 'mod_wrap' ? .92 : 1) * (heart ? 1.1 : 1),
-    interval: barrel === 'mod_cool' ? 1 / 1.18 : barrel === 'mod_long' ? 1.06 : 1,
+    interval: barrel === 'mod_cool' ? 1 / 1.18 : barrel === 'mod_long' ? 1.06 : barrel === 'mod_both' ? 1.15 : 1,
     recoil: grip === 'mod_kick' ? 1.45 : grip === 'mod_steady' ? 0.75 : 1,
     crit: grip === 'mod_steady' ? 0.1 : 0,
     plasma: grip === 'mod_feed' ? 0.65 : grip === 'mod_teeth' ? 1.15 : 1,
