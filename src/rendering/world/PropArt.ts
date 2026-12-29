@@ -19,7 +19,7 @@ const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: strin
   shard: { art: 'cur_shards', size: 42, glow: '#2ef79f' },
   gold: { art: 'cur_gold', size: 27, glow: '#ffcb52' },
   key: { art: 'cur_key', size: 46, glow: '#ffcb52' },
-  lamp: { art: 'pr_lantern', size: 62, glow: '#ffb347' },
+  lamp: { art: 'pk_lamp', size: 62, glow: '#ffb347' },
 };
 
 export const CHESTS = {

@@ -2,11 +2,12 @@ import { sfx } from '../../audio/AudioEngine';
 import { H, SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
+import { tr } from '../../i18n';
 import { cam } from '../../rendering/Camera2D';
 import { SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { hear, heard } from '../Moments';
-import { MINERS, minerDepth, minerKey, minersHome } from '../../story/Miners';
+import { MINERS, minerDepth, minerKey, minersHome, minersKnown, FIRST_LOT } from '../../story/Miners';
 import type { Pickup } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { feel } from './Moves';
@@ -19,7 +20,7 @@ export function hangLamps(sim: GameSimulation): void {
     return;
   }
   sim.nextLampAt = Infinity;
-  for (let i = 0; i < MINERS.length; i++) {
+  for (let i = 0, all = minersKnown(); i < all; i++) {
     const at = minerDepth(i);
     if (at > sim.depth) {
       sim.nextLampAt = at;
@@ -53,5 +54,6 @@ export function takeLamp(sim: GameSimulation, pk: Pickup): void {
   feel(sim, 'proud', 1.6);
   fx.spawnShockwave(pk.x, pk.y, '#ffcf5e', 170);
   fx.spawnParticles(pk.x, pk.y, 34, '#ffcf5e', 300, 4.6, 120, false, null, Math.PI * 2, true);
-  bus.emit('lamp:home', { name: who.name, line: who.line, art: who.art, home, all: MINERS.length });
+  bus.emit('lamp:home', { name: who.name, line: who.line, art: who.art, home, all: i < FIRST_LOT ? FIRST_LOT : MINERS.length });
+  if (home === FIRST_LOT) fx.spawnText(pk.x, pk.y - 90, tr`Tre slag. Två slag. Det är ännu fler.`, '#ffe9a8', 19);
 }

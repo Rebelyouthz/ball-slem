@@ -12,7 +12,7 @@ export interface TaleLine {
   art?: string;
   sound?: 'knock' | 'beat' | 'hush' | 'cheer' | 'rumble';
 }
-export type TaleId = 'signed' | 'cradle' | 'edge' | 'breakfast';
+export type TaleId = 'signed' | 'cradle' | 'edge' | 'breakfast' | 'tree' | 'dream';
 
 const l = (who: TaleWho, text: string, more: Omit<TaleLine, 'who' | 'text'> = {}): TaleLine => ({ who, text, ...more });
 
@@ -50,6 +50,20 @@ export const TALES_OF = (deaths: number): Record<TaleId, readonly TaleLine[]> =>
     l('elva', tr`Är vi framme?`, { face: 4 }),
     l('vex', tr`Ja, snart.`),
     l('elva', tr`Det sa pappa också.`, { face: 8 }),
+  ],
+  tree: [
+    l('', tr`Den sista lampan är uppe. Nu finns det inga fler därnere. Kaelen har räknat tre gånger.`, { art: 'dt-tree', sound: 'cheer' }),
+    l('', tr`Folk i hundra år gamla kläder dansar med folk i hundra år gamla skor.`),
+    l('', tr`Elva får hänga den sista. Hon hänger den snett. Den får hänga snett.`),
+    l('', tr`Någon kastar upp Vex i luften. Någon annan glömmer att ta emot. Det gör inget.`),
+    l('', tr`Edvard går från dörr till dörr och ber om ursäkt. Vid den tjugoförsta får han kaffe.`),
+  ],
+  dream: [
+    l('', tr`Längst ner är det tyst. Mor har ingenting kvar att hålla i.`, { art: 'dt-dream', sound: 'beat' }),
+    l('', tr`Tomma händer. Så känns det alltså.`),
+    l('', tr`Hon drömmer att det finns en soluppgång inuti berget, och att tre små sitter på hennes kind och tittar.`),
+    l('', tr`En flicka, en lila och en grön. Den gröna har somnat. Den gröna snarkar.`),
+    l('', tr`Hon låter bli att vakna.`, { sound: 'hush' }),
   ],
   edge: [
     l('', tr`Vid kanten sitter Kaelen och räknar lampor, som varje kväll.`, { art: 'dt-edge', sound: 'hush' }),

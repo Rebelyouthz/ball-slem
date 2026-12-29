@@ -19,6 +19,20 @@ interface Rest {
   feet?: boolean;
 }
 
+/** In the middle of it, or the moment it has gone wrong: those two have pictures of their own. */
+const strikes = (e: Enemy): boolean =>
+  e.type === 'stamp' || e.type === 'floor' || e.type === 'worm' ? e.stateTimer > 0
+  : e.type === 'frog' ? (e.meal ?? 0) > 0 && e.attackTimer < 0.22 || e.attackTimer > 1.35
+  : e.type === 'clerk' ? !!e.loot
+  : e.type === 'fake' ? e.attackTimer > 1.62
+  : e.type === 'scissor' ? e.attackTimer > 2.05
+  : e.stateTimer > 0.75;
+function posed(ctx: Ctx, e: Enemy, size: number, py: number, tint?: string): void {
+  const pose = e.dead || e.hurtTimer > 0 || (e.iced ?? 0) > 0 && e.flippedTimer > 0 ? '_ow' : strikes(e) ? '_go' : '';
+  if (pose && part(ctx, `en_${e.type}${pose}` as WorldPicture, size * 1.12, 0.5, py, tint)) return;
+  part(ctx, `en_${e.type}` as WorldPicture, size, 0.5, py, tint);
+}
+
 const NEW = new Set<Enemy['type']>(['stamp', 'floor', 'frog', 'clerk', 'fake', 'scissor', 'worm', 'hush']);
 export const REST: Partial<Record<Enemy['type'], Rest>> = {
   spore: { size: 58 },
@@ -203,14 +217,14 @@ export class CreatureArt {
         // Down in the knees before it goes, long on the way up, flat as it lands.
         const coil = e.telegraphTimer > 0 ? 1 - e.telegraphTimer / 0.36 : 0, fly = e.stateTimer > 0 ? Math.sin((1 - e.stateTimer / 0.62) * Math.PI) : 0, flat = !fly && e.attackTimer > 0.62 ? Math.max(0, 1 - Math.abs(e.attackTimer - 0.72) * 10) : 0;
         ctx.scale(1 + coil * 0.2 - fly * 0.14 + flat * 0.3, 1 - coil * 0.3 + fly * 0.22 - flat * 0.34);
-        part(ctx, 'en_stamp', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         break;
       }
       case 'floor': {
         const up = e.stateTimer > 0 || e.dead || e.hurtTimer > 0;
         if (up) {
           ctx.rotate(Math.sin(time * 22) * 0.07);
-          part(ctx, 'en_floor', rest.size, 0.5, 1, tint);
+          posed(ctx, e, rest.size, 1, tint);
         } else {
           // Eyes shut and legs drawn in: a slab like any other, apart from the breathing.
           ctx.beginPath();
@@ -225,7 +239,7 @@ export class CreatureArt {
         const full = e.meal ?? 0, breath = Math.sin(time * 3.2) * 0.03 + full * 0.07;
         ctx.scale(1 + breath, 1 + full * 0.04 - Math.sin(time * 3.2) * 0.03);
         if (full) glow(ctx, '#8dff5a', rest.size * 0.2, -rest.size * 0.42, 20 + full * 12, 0.75);
-        part(ctx, 'en_frog', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         break;
       }
       case 'clerk':
@@ -233,7 +247,7 @@ export class CreatureArt {
         const step = e.x * (e.type === 'clerk' ? 0.17 : 0.12), aim = e.telegraphTimer > 0 ? 1 : 0;
         ctx.translate(-aim * 4, -Math.abs(Math.sin(step)) * 5);
         ctx.rotate(Math.sin(step) * 0.09 - aim * 0.06);
-        part(ctx, `en_${e.type}`, rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         if (aim) glow(ctx, '#c6ff3d', rest.size * 0.46, -rest.size * 0.5, 22, 0.8);
         break;
       }
@@ -242,7 +256,7 @@ export class CreatureArt {
         ctx.translate(0, flap * 3);
         ctx.scale(1 - flap * 0.05, 1 + flap * 0.07);
         ctx.rotate(Math.sin(time * 5) * 0.09);
-        part(ctx, 'en_scissor', rest.size, 0.5, 0.5, tint);
+        posed(ctx, e, rest.size, 0.5, tint);
         break;
       }
       case 'worm': {
@@ -261,7 +275,7 @@ export class CreatureArt {
           ctx.stroke();
           ctx.restore();
         }
-        part(ctx, 'en_worm', rest.size, 0.5, 0.5, tint);
+        posed(ctx, e, rest.size, 0.5, tint);
         break;
       }
       case 'hush': {
@@ -269,7 +283,7 @@ export class CreatureArt {
         ctx.globalAlpha *= seen;
         ctx.rotate(Math.sin(time * 1.7) * 0.06);
         glow(ctx, '#e8e2d0', 0, 0, 52, 0.35);
-        part(ctx, 'en_hush', rest.size, 0.5, 0.5, tint);
+        posed(ctx, e, rest.size, 0.5, tint);
         break;
       }
       case 'mech':

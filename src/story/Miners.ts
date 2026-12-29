@@ -17,7 +17,21 @@ export const MINERS: readonly Miner[] = [
   m(9, tr`Gustav, som är hungrig`, tr`Någon åt den sista bullen. Alla spår leder till Gustav.`),
   m(10, tr`Algot, som sover vidare`, tr`Räddad utan att vakna. Den bästa sortens räddning.`),
   m(11, tr`Signe, budlöpare`, tr`Sprang åt fel håll med ett brev. Hon tycker att det är gott om tid.`),
+  // Nobody knew about these before the first twelve were home.
+  m(12, tr`Alfhild, lantmätare`, tr`Skulle mäta hålet. Hur djupt är det? Ja.`),
+  m(13, tr`Berta, i köket`, tr`Vet vem som tog den sista bullen. Säger det vid rätt tillfälle.`),
+  m(14, tr`Marja, som vet saker`, tr`Berättar tre saker om ditt nästa dyk. Två är sanna.`),
+  m(15, tr`Elin, med bandaget`, tr`Bar ut fyra. Den här gången bar någon henne.`),
+  m(16, tr`Sigrid, med pipan`, tr`Bad om fem minuter till. Det var nittiotre år sedan.`),
+  m(17, tr`Edvard, förman`, tr`Det var han som skickade ner dem. Han ber om ursäkt, dörr för dörr.`),
+  m(18, tr`Ingrid, timmerman`, tr`Ditt hus lutar. Det har det gjort hela spelet. Hon har sett det.`),
+  m(19, tr`Aina, sjuksköterska`, tr`Såg Skarvs klinik. Sa ingenting. Hämtade en hink.`),
+  m(20, tr`Viktor, med brevet`, tr`Väntar på svar. Signe har det i väskan.`),
+  m(21, tr`Ingen särskild`, tr`Bara en rock som blev över. Den vinkar.`),
 ];
+export const FIRST_LOT = 12;
+/** How many there are to look for, as far as anybody knows. */
+export const minersKnown = (): number => (MINERS.slice(0, FIRST_LOT).every((_m, i) => heard(minerKey(i))) ? MINERS.length : FIRST_LOT);
 /** Where the first one waits, and how far it is between them. */
 export const MINER_AT = { first: 4200, step: 70 } as const;
 export const minerDepth = (i: number): number => MINER_AT.first + i * MINER_AT.step;

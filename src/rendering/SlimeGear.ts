@@ -297,6 +297,7 @@ function drawBehind(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
     ctx.fillStyle = '#9fdcf4';
     ctx.fillRect(end + 1.6, axis - 0.5, 3, 1);
   }
+  if (fit.grip !== 'mod_third') painted(ctx, fit.grip, 0, 0);
   if (fit.grip === 'mod_kick') {
     // A spring that gives when the weapon kicks.
     block(ctx, dark, -5, -2.6, 3, 7.4, 1.2);
@@ -314,6 +315,25 @@ function drawBehind(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
       block(ctx, ['#1f1002', '#8a5410', '#ffd257', '#fff2c4'], x, y, 1.5, 4, 0.7);
     }
   }
+}
+
+/** The parts that are paintings: where they sit from the mouth (barrels), under the barrel (ammunition) or behind the hand (stocks). */
+const PAINTED: Readonly<Record<string, { x: number; y: number; w: number; turn?: number; flip?: boolean }>> = {
+  mod_trombone: { x: 5, y: 0, w: 22, flip: true }, mod_fork: { x: 5, y: 0, w: 13, turn: Math.PI / 2 }, mod_both: { x: -3, y: 0, w: 17 }, mod_screw: { x: 6, y: 0, w: 18 },
+  mod_frost: { x: 19, y: 4, w: 15 }, mod_spark: { x: 19, y: 4, w: 15 }, mod_egg: { x: 19, y: 4, w: 14 }, mod_cash: { x: 19, y: 4, w: 14 },
+  mod_board: { x: 5, y: 8.5, w: 15 }, mod_chute: { x: 5, y: 8.5, w: 15 }, mod_club: { x: 5, y: 8.5, w: 16 }, mod_third: { x: 8, y: -7, w: 16 },
+};
+function painted(ctx: CanvasRenderingContext2D, id: string | undefined, x: number, y: number, sway = 0): boolean {
+  const at = id ? PAINTED[id] : undefined, img = at && worldArt.image(id as Parameters<typeof worldArt.image>[0]);
+  if (!at || !img) return false;
+  const k = at.w / Math.max(img.width, img.height);
+  ctx.save();
+  ctx.translate(x + at.x, y + at.y);
+  ctx.rotate((at.turn ?? 0) + sway);
+  if (at.flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
+  ctx.restore();
+  return true;
 }
 
 function funnel(ctx: CanvasRenderingContext2D, metal: Metal, x: number, y: number, narrow: number, wide: number): void {
@@ -346,6 +366,8 @@ function funnel(ctx: CanvasRenderingContext2D, metal: Metal, x: number, y: numbe
 
 /** Parts that sit on the weapon: the mouth, the cooler, the tank with ammunition and the grip. */
 function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark: Metal, end: number, axis: number, bore: number, time: number, open: boolean): void {
+  painted(ctx, fit.barrel, open ? 15 : end, axis);
+  if (fit.grip === 'mod_third') painted(ctx, fit.grip, 0, axis - bore * 0.5, Math.sin(time * 5) * 0.08);
   if (fit.barrel === 'mod_flare' && !open) {
     // Two small funnels, one to each side.
     for (const side of [-1, 1]) {
@@ -366,7 +388,7 @@ function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
     }
   }
   const ammo = modById(fit.ammo);
-  if (ammo) {
+  if (ammo && !painted(ctx, fit.ammo, 0, axis + bore * 0.5, Math.sin(time * 3) * 0.05)) {
     // A glass tank under the barrel, with what is in it slopping about.
     const y = axis + bore * 0.5 + 0.6;
     block(ctx, dark, 14.4, y, 1.8, 5, 0.6);

@@ -22,6 +22,7 @@ export interface UiHost {
   openFall(): void;
   /** The two last chapters: what was signed, and the way home with Elva. */
   playSigned(again?: boolean, then?: () => void): void;
+  playTree(again?: boolean): void;
   playHomecoming(again?: boolean, then?: () => void): void;
   startFall(): void;
   resumeRun(): void;

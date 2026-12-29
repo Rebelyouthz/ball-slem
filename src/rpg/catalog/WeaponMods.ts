@@ -58,8 +58,6 @@ const ALL: readonly WeaponModDef[] = [
   { id: 'mod_third', slot: 'grip', name: tr`Tredje handen`, short: tr`Skjuter i volterna`, gain: tr`Skjuter åt dig medan du gör volter`, color: '#8dffb8', shards: 66 },
 ];
 
-/** Built and tested, but their pictures are not painted yet. Take one out of here when its picture is in `assets/art/items`. */
-const UNPAINTED: ReadonlySet<ModId> = new Set<ModId>(['mod_trombone', 'mod_fork', 'mod_both', 'mod_screw', 'mod_frost', 'mod_spark', 'mod_egg', 'mod_cash', 'mod_board', 'mod_chute', 'mod_club', 'mod_third']);
-export const WEAPON_MODS: readonly WeaponModDef[] = ALL.filter((m) => !UNPAINTED.has(m.id));
+export const WEAPON_MODS = ALL;
 
 export const modById = (id: string | undefined): WeaponModDef | undefined => ALL.find((m) => m.id === id);

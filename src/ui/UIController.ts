@@ -77,6 +77,7 @@ import { FallScreen } from './screens/FallScreen';
 import { TaleScreen } from './screens/TaleScreen';
 import { UpwardScreen } from './screens/UpwardScreen';
 import { gooPress } from './GooPress';
+import { MINERS, minersHome } from '../story/Miners';
 import type { TaleId } from '../story/Tales';
 import { CreditsScreen } from './screens/CreditsScreen';
 import { PapersScreen } from './screens/PapersScreen';
@@ -818,6 +819,17 @@ export class UIController implements UiHost {
     });
   }
 
+  /** All the lamps in the tree, and what Mother dreams of when her hands are empty. */
+  playTree(again = false): void {
+    sfx.init();
+    this.showSurface(false);
+    this.tell('tree', () => this.tell('dream', () => {
+      hear('tree');
+      if (again) this.openCodex('memories');
+      else this.openHome();
+    }));
+  }
+
   /** Down there with Mother, all the way up through everything, the edge, and breakfast. */
   playHomecoming(again = false, then?: () => void): void {
     sfx.init();
@@ -1544,6 +1556,7 @@ export class UIController implements UiHost {
     this.homeHud.update();
     const talk = this.sim.home!.awake > HELLO && !this.sim.passage ? talkWaiting() : null;
     if (talk?.id === 'intro') this.holdTalk(talk);
+    else if (this.sim.home!.awake > HELLO && !this.sim.passage && !heard('tree') && minersHome() === MINERS.length) this.playTree();
     else if (this.sim.home!.called && talk) {
       this.sim.home!.called = false;
       this.holdTalk(talk);

@@ -38,7 +38,7 @@ export function drawSign(ctx: CanvasRenderingContext2D, text: string, color: str
 
 /** Pictures the menus have too. */
 const SHARED = [
-  'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics', 'film_foot', 'film_foot2', 'film_arm', 'wpn_pistol', 'wpn_harpoon', 'wpn_snot', 'sp_hook', 'sp_snot',
+  'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics', 'film_foot', 'film_foot2', 'film_arm', 'wpn_pistol', 'wpn_harpoon', 'wpn_snot', 'mod_trombone', 'mod_fork', 'mod_both', 'mod_screw', 'mod_frost', 'mod_spark', 'mod_egg', 'mod_cash', 'mod_board', 'mod_chute', 'mod_club', 'mod_third', 'sp_hook', 'sp_snot',
   'pk_clinic', 'pk_forge', 'pk_genelab', 'pk_mast', 'pk_refinery', 'pk_pods', 'pk_vault',
 ] as const;
 
@@ -61,7 +61,7 @@ export const PLACES = {
     ...SHARED,
     'saw_blade', 'spike', 'gear', 'pl_crusher', 'pl_moving', 'pl_crumble', 'pl_ice', 'pl_tipping', 'pl_bounce', 'pl_rail', 'pl_lava', 'pl_poison', 'pl_bridge', 'pl_moss',
     'pr_tnt', 'pr_crate', 'pr_crystal', 'pr_vent', 'pr_autodoc', 'pr_altar', 'pr_lantern', 'pk_shield', 'pk_chrono',
-    'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler', 'en_gripen', 'gr_calm', 'gr_scared', 'gr_empty', 'gr_pod', 'en_puff', 'en_jelly', 'en_thorn', 'en_stamp', 'en_floor', 'en_frog', 'en_clerk', 'en_fake', 'en_scissor', 'en_worm', 'en_hush', 'hz_icicle',
+    'en_bat', 'en_bat_wing', 'en_spore', 'en_drone', 'en_leech', 'en_prism', 'en_turret', 'en_mimic', 'en_spider', 'en_mech', 'en_beetle', 'en_crawler', 'en_gripen', 'gr_calm', 'gr_scared', 'gr_empty', 'gr_pod', 'en_puff', 'en_jelly', 'en_thorn', 'en_stamp', 'en_floor', 'en_frog', 'en_clerk', 'en_fake', 'en_scissor', 'en_worm', 'en_hush', 'en_stamp_go', 'en_stamp_ow', 'en_floor_go', 'en_floor_ow', 'en_frog_go', 'en_frog_ow', 'en_clerk_go', 'en_clerk_ow', 'en_fake_go', 'en_fake_ow', 'en_scissor_go', 'en_scissor_ow', 'en_worm_go', 'en_worm_ow', 'en_hush_go', 'en_hush_ow', 'pk_lamp', 'hz_icicle',
     'sl_eye', 'sl_eye_string', 'sl_eye_red', 'sl_eye_wink', 'sl_eye_crack', 'sl_eye_hang', 'sl_hand', 'sl_fist', 'sl_thumb', 'sl_point', 'sl_crawl', 'sl_wave', 'sl_teeth', 'sl_teeth_open', 'sl_tongue', 'sl_brows', 'sl_blob', 'sl_blob_tail', 'sl_drop', 'sl_heart', 'sl_spl_1', 'sl_spl_2', 'sl_spl_hole', 'sl_spl_fan', 'sl_spl_hand', 'sl_spl_body', 'sl_spl_pool', 'sl_spl_run',
     'sr_door', 'sr_rune', 'sh_keeper', 'sh_stand', 'sd_door', 'sd_hook', 'sd_tube', 'zone-tunnel',
     'st_key', 'st_hammer', 'st_crystal', 'st_valve', 'st_pod', 'st_seal', 'st_code', 'st_remains', 'st_memory', 'st_seed', 'st_song', 'st_heart',

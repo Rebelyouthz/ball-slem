@@ -1,4 +1,4 @@
-import { MINERS, minerDepth, minerKey, minersHome } from '../../story/Miners';
+import { MINERS, minerDepth, minerKey, minersHome, minersKnown } from '../../story/Miners';
 import { EmblemsView, emblemsToTap } from './EmblemsView';
 import { heard } from '../../game/Moments';
 import { Film } from '../../story/film/Film';
@@ -153,8 +153,11 @@ export class CodexScreen extends Screen {
       ${heard('elva') ? `<button type="button" class="btn recordings__film" data-act="homecoming" data-nav="homecoming">
         <img alt="" src="${artUrl('dt-breakfast')}"><span><b>${tr`Uppåt`}</b><small>${tr`Vägen hem med Elva`}</small></span>${icon('play')}
       </button>` : ''}
-      ${heard('elva') ? `<section class="miners"><header><b>${tr`Lamporna under Hjärtat`}</b><small>${tr`${minersHome()} av ${MINERS.length} är hemma`}</small></header>
-        ${MINERS.map((who, i) => heard(minerKey(i))
+      ${heard('tree') ? `<button type="button" class="btn recordings__film" data-act="tree" data-nav="tree">
+        <img alt="" src="${artUrl('dt-tree')}"><span><b>${tr`Lampträdet`}</b><small>${tr`Alla är hemma, och Mor sover`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('elva') ? `<section class="miners"><header><b>${tr`Lamporna under Hjärtat`}</b><small>${tr`${minersHome()} av ${minersKnown()} är hemma`}</small></header>
+        ${MINERS.slice(0, minersKnown()).map((who, i) => heard(minerKey(i))
           ? `<figure><img alt="" src="${artUrl(who.art)}" loading="lazy"><figcaption><b>${who.name}</b><small>${who.line}</small></figcaption></figure>`
           : `<figure class="is-dark"><img alt="" src="${artUrl(who.art)}" loading="lazy"><figcaption><b>${tr`Någon knackar`}</b><small>${tr`${minerDepth(i)} m ner`}</small></figcaption></figure>`).join('')}
       </section>` : ''}
@@ -471,6 +474,7 @@ export class CodexScreen extends Screen {
     if (act === 'papers') return this.host.stampPapers(true);
     if (act === 'night') return this.host.lastNight(true);
     if (act === 'signed') return this.host.playSigned(true);
+    if (act === 'tree') return this.host.playTree(true);
     if (act === 'homecoming') return this.host.playHomecoming(true);
     if (act === 'credits') return this.host.rollCredits(true);
     if (act === 'slide') return this.host.startPrologue(true);
