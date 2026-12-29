@@ -37,7 +37,7 @@ describe('sights, magazines and charms', () => {
 
   it('are forty-eight in six places, and every place has its share', () => {
     expect(WEAPON_MODS.length).toBe(48);
-    for (const s of MOD_SLOTS) expect(WEAPON_MODS.filter((m) => m.slot === s.id).length, s.id).toBeGreaterThanOrEqual(8);
+    for (const s of MOD_SLOTS.filter((m) => m.id !== 'trait')) expect(WEAPON_MODS.filter((m) => m.slot === s.id).length, s.id).toBeGreaterThanOrEqual(8);
   });
 
   it('count their shots', () => {

@@ -1,3 +1,4 @@
+import { traitParry } from './Traits';
 import { didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { diveGoal } from './Letters';
@@ -121,6 +122,7 @@ export function parry(sim: GameSimulation, stats: Stats): void {
     }
     if (parried > 0) {
       diveGoal(sim,'parry');
+      traitParry(sim);
       didMove(sim, 'parry');
       tellSchool(sim, 'parry');
       sim.reflectedAt = sim.time;

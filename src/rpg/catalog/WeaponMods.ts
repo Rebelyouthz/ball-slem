@@ -1,9 +1,10 @@
 import { tr } from '../../i18n';
+import { TRAITS } from './Traits';
 
 /** Parts for the weapons. Bought once at the forge, then fitted to any weapon and taken off again for free. */
-export type ModSlot = 'barrel' | 'ammo' | 'grip' | 'sight' | 'mag' | 'charm';
+export type ModSlot = 'barrel' | 'ammo' | 'grip' | 'sight' | 'mag' | 'charm' | 'trait';
 
-export type ModId =
+export type ModId = `eg_${string}`
   | 'mod_long' | 'mod_flare' | 'mod_cool'
   | 'mod_fire' | 'mod_acid' | 'mod_shard'
   | 'mod_kick' | 'mod_steady' | 'mod_feed' | 'mod_hic' | 'mod_wrap' | 'mod_teeth'
@@ -33,6 +34,7 @@ export const MOD_SLOTS: readonly { id: ModSlot; name: string; level: number }[] 
   { id: 'charm', name: tr`Berlock`, level: 1 },
   { id: 'sight', name: tr`Sikte`, level: 2 },
   { id: 'mag', name: tr`Magasin`, level: 3 },
+  { id: 'trait', name: tr`Drag`, level: 3 },
 ];
 
 const ALL: readonly WeaponModDef[] = [
@@ -88,4 +90,4 @@ const ALL: readonly WeaponModDef[] = [
 
 export const WEAPON_MODS = ALL;
 
-export const modById = (id: string | undefined): WeaponModDef | undefined => ALL.find((m) => m.id === id);
+export const modById = (id: string | undefined): WeaponModDef | undefined => ALL.find((m) => m.id === id) ?? TRAITS.find((m) => m.id === id);

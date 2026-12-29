@@ -268,7 +268,7 @@ export function modOffer(def: WeaponModDef): Offer {
   if (ownsMod(def.id)) return { action: 'equip', label: worn ? tr`Ta av` : tr`Sätt på`, affordable: true };
   if (!modSlotOpen(def.slot)) return { action: 'blocked', label: tr`Låst`, affordable: false };
   const price = { shards: def.shards };
-  return { action: 'unlock', label: tr`Tillverka`, price, affordable: canPay(price) };
+  return { action: 'unlock', label: def.slot === 'trait' ? tr`Lär in` : tr`Tillverka`, price, affordable: canPay(price) };
 }
 
 /** What sits on the weapon in the hand from now on. */

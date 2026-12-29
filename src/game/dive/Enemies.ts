@@ -1,3 +1,4 @@
+import { traitKill } from './Traits';
 import { cardKill, cardStomp } from './Cards';
 import { trinketKill } from './Trinkets';
 import { oddKill } from './Oddities';
@@ -437,6 +438,7 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   note(sim, 'kill', 0.3);
   oddKill(sim, e.x, e.y);
   trinketKill(sim, e);
+  traitKill(sim, e);
   cardKill(sim, e);
   // Close to the glass, and with some speed on it: then some of it ends up there.
   const spilt = MATTER[e.type].spill;

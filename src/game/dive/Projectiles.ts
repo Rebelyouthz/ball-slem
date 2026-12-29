@@ -1,3 +1,4 @@
+import { tickTraits, traitHit, traitMiss } from './Traits';
 import { cardFood, cardMiss, cardShot, tickCards } from './Cards';
 import { executes, tickTrinkets } from './Trinkets';
 import { lidCatches } from './Oddities';
@@ -63,13 +64,17 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   tickAmmo(sim, wDt);
   tickParts(sim, stats);
   tickTrinkets(sim, stats, dt);
+  tickTraits(sim, stats, dt);
   tickCards(sim, stats, dt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
     const pj = sim.projectiles[i];
     pj.life -= pj.fromPlayer ? dt : wDt;
     if (pj.life <= 0) {
-      if (pj.fromPlayer) cardMiss(sim, pj);
+      if (pj.fromPlayer) {
+        cardMiss(sim, pj);
+        traitMiss(sim, pj, stats);
+      }
       // Into nothing, with somebody standing there.
       if (pj.fromPlayer && Math.abs(sim.time - missedAt) > 0.5 && sim.enemies.some((e) => !e.dead && e.y > 0 && e.y < H)) {
         missedAt = sim.time;
@@ -186,6 +191,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           e.hp -= bite;
           e.hurtTimer = 0.18;
           cardShot(sim, e, pj, stats);
+          traitHit(sim, e, pj, stats);
           didMove(sim, 'shoot');
           if (e.plat) {
             e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));

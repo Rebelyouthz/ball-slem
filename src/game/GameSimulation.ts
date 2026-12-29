@@ -1,3 +1,4 @@
+import { freshTraits } from './dive/Traits';
 import { dealCards } from './dive/Cards';
 import { freshTrinkets } from './dive/Trinkets';
 import { freshOddities, lazy, tickOddities } from './dive/Oddities';
@@ -447,6 +448,7 @@ export class GameSimulation {
     calmDown();
     freshOddities();
     freshTrinkets();
+    freshTraits();
     rpg.reset(daily);
     dealCards(this);
     this.tank = stuntGrowth(!daily && !this.race);

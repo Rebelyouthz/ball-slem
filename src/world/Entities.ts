@@ -282,6 +282,8 @@ export interface Enemy extends Moves {
   telegraphTimer: number;
   flippedTimer: number;
   /** Shots a frog has in its throat, and gold a bookkeeper has in its sack. */
+  /** Something in it that will bite once more. */
+  bite?: { at: number; dmg: number };
   /** Shots that have gone into it. */
   shots?: number;
   /** Hits with frost in them, and until when it stands frozen. */

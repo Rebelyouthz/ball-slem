@@ -1,3 +1,4 @@
+import { traitDodges, traitHurt } from './Traits';
 import { cardDeath, cardHurt, cardShield } from './Cards';
 import { oddShield } from './Oddities';
 import { note } from './Temper';
@@ -97,6 +98,10 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     return false;
   }
 
+  if (!kind.saw && !kind.fall && !kind.inner && traitDodges(sim, stats)) {
+    p.invulnTimer = SAFE;
+    return false;
+  }
   if (rpg.hasSkill('k7')) p.dashCdTimer = 0;
   sim.lastHurt = kind.by ?? sim.lastHurt;
   sim.lastEnd = endOf(kind, sim.depth, false);
@@ -119,6 +124,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   else softSlime.wounds.hit(Math.max(0, before - rpg.hp) / rpg.maxHp, !!kind.saw);
   sim.mutations.shed(sim, before);
   cardHurt(sim);
+  traitHurt(sim, stats, before);
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
   p.invulnTimer = (filmBroke ? SAFE_FILM : SAFE) * (stats.perks.mode.body === 'bm_reflex' ? 1.5 : 1);

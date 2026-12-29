@@ -9,6 +9,7 @@ export interface Fit {
   sight?: ModId;
   mag?: ModId;
   charm?: ModId;
+  trait?: ModId;
   paint?: string;
   /** Another weapon, melted into this one: what happens in the hit is its. See Fusion.ts. */
   heart?: string;
