@@ -71,6 +71,8 @@ export interface PersistentSaveData {
   maxHeatCleared: number;
   activeHeatLevel: number;
   difficulty: 'standard' | 'hard' | 'very_hard';
+  /** What has been signed at Human Resources. */
+  clauses?: import('./Contract').ClauseId[];
   selectedClass: SlimeClassId;
   unlockedClasses: SlimeClassId[];
   metaLevels: Record<string, number>;

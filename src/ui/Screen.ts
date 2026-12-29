@@ -44,6 +44,7 @@ export interface UiHost {
   playLetter(id: string): void;
   replayStory(index: number, continuous?: boolean):void;
   openSettings(): void;
+  openContract(): void;
   openStuntSchool(): void;
   openFallSchool(): void;
   openSchool(): void;

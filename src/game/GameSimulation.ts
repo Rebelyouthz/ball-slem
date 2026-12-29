@@ -1,3 +1,4 @@
+import { work } from '../rpg/Contract';
 import { calmDown, temper } from './dive/Temper';
 import { MINER_AT } from '../story/Miners';
 import { hangLamps } from './dive/Lamps';
@@ -437,6 +438,8 @@ export class GameSimulation {
     this.rng = new SeededRNG(daily && !fall ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
     chunkDirector.guests = !this.race;
+    // A race, a free fall and the dive of the day are the same for everybody.
+    work.on = !this.race && !daily && !fall;
     this.nextLampAt = MINER_AT.first;
     calmDown();
     rpg.reset(daily);

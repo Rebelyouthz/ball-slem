@@ -1,3 +1,4 @@
+import { contractOpen, contractPay, signedCount } from '../../rpg/Contract';
 import { DEMO, DESKTOP, FULL_GAME, HAS_RACE, quitGame } from '../../edition';
 import { needsPrologue } from '../../rpg/Mastery';
 import { Film } from '../../story/film/Film';
@@ -93,6 +94,7 @@ export class TitleScreen extends Screen {
             }).join('')}
           </div>
           <p class="diff__desc" style="--accent:${diff.color}"><b>${diff.reward}.</b> ${diff.desc}</p>
+          ${contractOpen() ? `<button type="button" class="btn contract-open${signedCount() ? ' is-signed' : ''}" data-act="contract" data-nav="contract"><i>§</i><span>${tr`Anställningsavtal`}</span><b class="num">${signedCount() ? `+${contractPay()} %` : tr`Osignerat`}</b></button>` : ''}
         </div>
         <nav class="tiles" aria-label="${tr`Mer`}">
           ${TILES.filter((t) => t.act !== 'hunt' || HAS_RACE).map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}${t.act === 'codex' ? badge(emblemsToTap() + memoriesUnread()) : ''}</span><span>${t.label}</span></button>`).join('')}
@@ -136,6 +138,8 @@ export class TitleScreen extends Screen {
   act(act: string, arg: string): void {
     const { host } = this;
     switch (act) {
+      case 'contract':
+        return host.openContract();
       case 'start':
         const go = () => (needsPrologue() ? host.startPrologue() : host.openHome());
         if (Film.wanted) new Film(go);

@@ -95,6 +95,7 @@ import { HouseScreen } from './screens/HouseScreen';
 import { LevelUpScreen } from './screens/LevelUpScreen';
 import { OutpostScreen } from './screens/OutpostScreen';
 import { PackScreen } from './screens/PackScreen';
+import { ContractScreen } from './screens/ContractScreen';
 import { ReportKind, ReportScreen } from './screens/ReportScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TalkPlan, TalkScreen } from './screens/TalkScreen';
@@ -157,6 +158,7 @@ export class UIController implements UiHost {
   private wreck: DerailScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
+  private contract: ContractScreen;
   private deed: DeedButton;
   /** What Kaelen says about the way Vex died, kept for the talk by the tank. */
   private wake = '';
@@ -211,6 +213,7 @@ export class UIController implements UiHost {
     this.house = new HouseScreen(this, () => this.closeRunScreen());
     this.growth = new GrowthScreen(this);
     this.packing = new PackScreen(this, () => this.closeRunScreen());
+    this.contract = new ContractScreen(this, () => this.openTitle());
   }
 
   init(): void {
@@ -547,6 +550,11 @@ export class UIController implements UiHost {
     this.showSurface(false);
     this.codex.setTab(tab);
     this.open(this.codex);
+  }
+
+  openContract(): void {
+    sfx.init();
+    this.open(this.contract);
   }
 
   openSettings(): void {
