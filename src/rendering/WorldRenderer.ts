@@ -1,3 +1,4 @@
+import { leftBehind } from './world/LeftBehind';
 import { lens } from './LensGoo';
 import { ACTS } from '../game/dive/Demise';
 import { drawAftermath, fetchAftermath } from './world/AftermathArt';
@@ -284,6 +285,7 @@ export class WorldRenderer {
       const dx = this.behindX(pl);
       if (dx) ctx.translate(dx, 0);
       // The sunken street is painted all of a piece, water and all.
+      leftBehind(ctx, sim, pl, t);
       if (!(side?.street && pl.rock)) this.platforms.draw(ctx, pl, sim.zoneIdx, t, goo ? null : this.gel);
       if (goo && pl.sheet) goo.sheet(pl.sheet, pl.x + dx, pl.y, pl.h, pl.angle);
       if (dx) ctx.translate(-dx, 0);

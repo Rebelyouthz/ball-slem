@@ -78,7 +78,7 @@ The agent cannot hear. Let the owner listen, and ask about one thing at a time.
 - No new recordings before 26 January 2027.
 
 ### 8. The depth
-- Every depth gets something of its own: colour, dust, one sound, one enemy that belongs there and one joke on the wall. The second paintings (`MINE2` to `CORE2`) and the scrap (`PRYL1`) are ordered in `tools/bildjobb/chatgpt/akt8.py`.
+- Every depth gets something of its own: colour, dust, one sound, one enemy that belongs there and one joke on the wall. The second paintings and the scrap on the platforms are in since 2.0.37 (`Backdrop.ts`, `LeftBehind.ts`): check that they never hide an enemy.
 - Two dives in a row must not look the same in the first 200 metres.
 
 ### 9. The story

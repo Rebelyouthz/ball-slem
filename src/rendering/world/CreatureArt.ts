@@ -21,7 +21,9 @@ interface Rest {
 
 /** In the middle of it, or the moment it has gone wrong: those two have pictures of their own. */
 const strikes = (e: Enemy, near: number): boolean =>
-  e.type === 'beetle' || e.type === 'puff' || e.type === 'crawler' ? near < 120
+  e.type === 'bat' ? e.attackTimer > 1.5 : e.type === 'spider' ? e.attackTimer > 1.1 : e.type === 'drone' ? e.stateTimer > 0
+  : e.type === 'leech' ? e.latched : e.type === 'prism' ? e.attackTimer < 0.6 : e.type === 'spore' ? near < 100
+  : e.type === 'beetle' || e.type === 'puff' || e.type === 'crawler' ? near < 120
   : e.type === 'mimic' ? e.attackTimer > 0 : e.type === 'turret' ? e.attackTimer > 1.9 : e.type === 'mech' ? near < 150 : e.type === 'thorn' ? e.stateTimer > 0 : e.type === 'jelly' ? e.stateTimer > 0
   : e.type === 'stamp' || e.type === 'floor' || e.type === 'worm' ? e.stateTimer > 0
   : e.type === 'frog' ? (e.meal ?? 0) > 0 && e.attackTimer < 0.22 || e.attackTimer > 1.35
@@ -33,7 +35,9 @@ let vexAt = 0, vexHigh = 0, clock = 0;
 /** When each one last changed its pose, and into which. The change itself gets a squash. */
 const poses = new WeakMap<Enemy, { pose: string; at: number }>();
 const SNAP = 0.12;
-function posed(ctx: Ctx, e: Enemy, size: number, py: number, tint?: string): void {
+/** Which of its pictures it is in right now. The change into another one gives it a squash. */
+function poseOf(ctx: Ctx, e: Enemy): string {
+  if (isPortrait()) return '';
   const pose = e.dead || e.hurtTimer > 0 || (e.iced ?? 0) > 0 && e.flippedTimer > 0 ? '_ow' : strikes(e, Math.hypot(vexAt - e.x, vexHigh - e.y)) ? '_go' : '';
   let was = poses.get(e);
   if (!was) poses.set(e, (was = { pose, at: -9 }));
@@ -46,9 +50,15 @@ function posed(ctx: Ctx, e: Enemy, size: number, py: number, tint?: string): voi
     const k = Math.sin(t * Math.PI) * (pose === '_go' ? -0.16 : 0.2);
     ctx.scale(1 + k, 1 - k);
   }
+  return pose;
+}
+function posed(ctx: Ctx, e: Enemy, size: number, py: number, tint?: string): void {
+  const pose = poseOf(ctx, e);
   if (pose && part(ctx, `en_${e.type}${pose}` as WorldPicture, size * 1.12, 0.5, py, tint)) return;
   part(ctx, `en_${e.type}` as WorldPicture, size, 0.5, py, tint);
 }
+/** These are put together from moving parts, so in the middle of it one whole picture takes over. */
+const WHOLE: Partial<Record<Enemy['type'], number>> = { bat: 72, spider: 80, drone: 84, leech: 88, prism: 82, spore: 68 };
 
 const NEW = new Set<Enemy['type']>(['stamp', 'floor', 'frog', 'clerk', 'fake', 'scissor', 'worm', 'hush']);
 export const REST: Partial<Record<Enemy['type'], Rest>> = {
@@ -121,6 +131,14 @@ export class CreatureArt {
 
     this.paint(ctx,e,time,vexX,rest,tint);
     ctx.restore();
+    if (e.elite !== 'none' && !e.dead && !e.isHoloDummy && !isPortrait()) {
+      // Better than the others, and it wants everybody to know.
+      ctx.save();
+      ctx.translate(e.x, e.y - Math.max(e.r, rest.size * 0.42) - 9 + Math.sin(time * 3 + e.baseY) * 2.5);
+      ctx.rotate(Math.sin(time * 2.1 + e.baseY) * 0.12 + (e.hurtTimer > 0 ? 0.3 : 0));
+      part(ctx, e.hurtTimer > 0 ? 'elite_crown_ow' : 'elite_crown_go', 27, 0.5, 1);
+      ctx.restore();
+    }
     if (e.elite === 'shielded' && !e.dead) {
       ctx.translate(e.x, e.y);
       this.bubble(ctx, e, time);
@@ -170,6 +188,17 @@ export class CreatureArt {
     }
     if (dir < 0) ctx.scale(-1, 1);
 
+    const whole = WHOLE[e.type];
+    if (whole) {
+      const pose = poseOf(ctx, e);
+      if (pose && worldArt.image(`en_${e.type}${pose}` as WorldPicture)) {
+        if (!walks && !looks && vexX < e.x) ctx.scale(-1, 1);
+        if (pose === '_go') glow(ctx, '#ff7a4a', 0, 0, whole * 0.6, 0.3);
+        if (e.type === 'spider') ctx.translate(0, FLOOR);
+        part(ctx, `en_${e.type}${pose}` as WorldPicture, whole, 0.5, e.type === 'spider' ? 1 : 0.5, tint);
+        return;
+      }
+    }
     switch (e.type) {
       case 'bat': this.bat(ctx, e, time, tint); break;
       case 'spider': this.spider(ctx, e, time, dir, flipped, tint); break;

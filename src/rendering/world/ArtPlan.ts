@@ -6,12 +6,12 @@ import { saveStore } from '../../rpg/SaveStore';
 import { CART_ART } from './CartArt';
 import { DECK_ART } from './PlatformArt';
 import { WALL_ART } from './ShaftArt';
-import { ZONE_PICTURES } from './Backdrop';
+import { SECOND, ZONE_PICTURES } from './Backdrop';
 import { CHESTS, PLACES, worldArt } from './WorldArt';
 
 /** Metres ahead of Vex that are fetched, painted walls and all. Half a minute at least. */
 const AHEAD = 170;
-const zonePictures = (i: number): string[] => [ZONE_PICTURES[i], WALL_ART[i], DECK_ART[i]].filter(Boolean);
+const zonePictures = (i: number): string[] => [ZONE_PICTURES[i], i < SECOND.count ? ZONE_PICTURES[SECOND.first + i] : '', WALL_ART[i], DECK_ART[i]].filter(Boolean);
 
 /** Somebody who pays for every megabyte only gets what is needed next. */
 const thrifty = (): boolean => {
