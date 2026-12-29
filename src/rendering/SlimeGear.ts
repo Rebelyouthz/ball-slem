@@ -321,6 +321,7 @@ function drawBehind(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
 const PAINTED: Readonly<Record<string, { x: number; y: number; w: number; turn?: number; flip?: boolean }>> = {
   mod_trombone: { x: 5, y: 0, w: 22, flip: true }, mod_fork: { x: 5, y: 0, w: 13, turn: Math.PI / 2 }, mod_both: { x: -3, y: 0, w: 17 }, mod_screw: { x: 6, y: 0, w: 18 },
   mod_frost: { x: 19, y: 4, w: 15 }, mod_spark: { x: 19, y: 4, w: 15 }, mod_egg: { x: 19, y: 4, w: 14 }, mod_cash: { x: 19, y: 4, w: 14 },
+  mod_dot: { x: 15, y: -4.5, w: 10 }, mod_scope: { x: 15, y: -4.5, w: 10 }, mod_xray: { x: 15, y: -4.5, w: 10 }, mod_angle: { x: 15, y: -4.5, w: 10 }, mod_skull: { x: 15, y: -4.5, w: 10 }, mod_breath: { x: 15, y: -4.5, w: 10 }, mod_squint: { x: 15, y: -4.5, w: 10 }, mod_eye: { x: 15, y: -4.5, w: 10 }, mod_drum: { x: 11, y: 8.5, w: 12 }, mod_quick: { x: 11, y: 8.5, w: 12 }, mod_wing: { x: 11, y: 8.5, w: 12 }, mod_vine: { x: 11, y: 8.5, w: 12 }, mod_last: { x: 11, y: 8.5, w: 12 }, mod_heart: { x: 11, y: 8.5, w: 12 }, mod_spare: { x: 11, y: 8.5, w: 12 }, mod_bucket: { x: 11, y: 8.5, w: 12 }, mod_rabbit: { x: 24, y: 8, w: 11 }, mod_mini: { x: 24, y: 8, w: 11 }, mod_bell: { x: 24, y: 8, w: 11 }, mod_tag: { x: 24, y: 8, w: 11 }, mod_price: { x: 24, y: 8, w: 11 }, mod_globe: { x: 24, y: 8, w: 11 }, mod_milk: { x: 24, y: 8, w: 11 }, mod_urn: { x: 24, y: 8, w: 11 },
   mod_board: { x: 5, y: 8.5, w: 15 }, mod_chute: { x: 5, y: 8.5, w: 15 }, mod_club: { x: 5, y: 8.5, w: 16 }, mod_third: { x: 8, y: -7, w: 16 },
 };
 function painted(ctx: CanvasRenderingContext2D, id: string | undefined, x: number, y: number, sway = 0): boolean {
@@ -367,6 +368,9 @@ function funnel(ctx: CanvasRenderingContext2D, metal: Metal, x: number, y: numbe
 /** Parts that sit on the weapon: the mouth, the cooler, the tank with ammunition and the grip. */
 function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark: Metal, end: number, axis: number, bore: number, time: number, open: boolean): void {
   painted(ctx, fit.barrel, open ? 15 : end, axis);
+  painted(ctx, fit.sight, 0, axis - bore * 0.5);
+  painted(ctx, fit.mag, 0, axis);
+  painted(ctx, fit.charm, 0, axis + bore * 0.5, Math.sin(time * 4.3) * 0.32);
   if (fit.grip === 'mod_third') painted(ctx, fit.grip, 0, axis - bore * 0.5, Math.sin(time * 5) * 0.08);
   if (fit.barrel === 'mod_flare' && !open) {
     // Two small funnels, one to each side.

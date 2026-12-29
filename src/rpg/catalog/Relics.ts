@@ -84,4 +84,21 @@ export const RELIC_CATALOG: readonly RelicDef[] = [
   { id: 'rel_slagplate', name: tr`Magmaplåt`, tags: ['Magma', 'Kristall'], color: '#ea580c', statMod: { maxHp: 14, dmg: 0.10 } },
   { id: 'rel_zerodrag', name: tr`Glidhölje`, tags: ['Kinetik', 'Krono'], color: '#06b6d4', statMod: { speed: 0.25, dash: 0.20 } },
   { id: 'rel_omegarelic', name: tr`Omegakärna`, tags: ['Kristall', 'Krono'], color: '#d946ef', statMod: { dmg: 0.25, crit: 0.20, plasmaRegen: 0.30 } },
+
+  // Things somebody has left behind. What they do is in game/dive/Oddities.ts.
+  { id: 'rel_onetooth', name: tr`Ettans tand`, tags: ['Krono', 'Kinetik'], color: '#b6ff5a' },
+  { id: 'rel_jamlid', name: tr`Syltlocket`, tags: ['Kinetik', 'Syra'], color: '#ff8ea0' },
+  { id: 'rel_button', name: tr`Röd knapp`, tags: ['Magma', 'Magma'], color: '#ff5a3c' },
+  { id: 'rel_thermos', name: tr`Halvfull termos`, tags: ['Magma', 'Krono'], color: '#ffcf8a' },
+  { id: 'rel_handless', name: tr`Stoppur utan visare`, tags: ['Krono', 'Krono'], color: '#ffe9a8' },
+  { id: 'rel_adder', name: tr`Kaelens räknedosa`, tags: ['Kristall', 'Krono'], color: '#ffd76a' },
+  { id: 'rel_scissors', name: tr`Skarvs näst bästa sax`, tags: ['Syra', 'Kinetik'], color: '#ff9aa8', statMod: { crit: 0.16, dmg: 0.08 } },
+  { id: 'rel_manual', name: tr`Säkerhetshandbok, uppäten`, tags: ['Kinetik', 'Magma'], color: '#ffd257' },
+  { id: 'rel_bauble', name: tr`Någons julgranskula`, tags: ['Kristall', 'Kinetik'], color: '#ff5a6c' },
+  { id: 'rel_upper', name: tr`Lösgom, övre`, tags: ['Syra', 'Syra'], color: '#ffb0c4' },
+  { id: 'rel_lower', name: tr`Lösgom, nedre`, tags: ['Syra', 'Syra'], color: '#ffb0c4' },
+  { id: 'rel_jamjar', name: tr`Tom syltburk`, tags: ['Syra', 'Kristall'], color: '#8dffb8' },
+  { id: 'rel_handle', name: tr`Dörrhandtag`, tags: ['Kinetik', 'Blixt'], color: '#c9d4a8' },
+  { id: 'rel_lamp23', name: tr`Gruvlampa 23`, tags: ['Blixt', 'Kristall'], color: '#ffe28a', statMod: { gemMult: 0.2, crit: 0.08 } },
+  { id: 'rel_flower', name: tr`Blomman som växte på dig`, tags: ['Syra', 'Krono'], color: '#ffb8d0' },
 ];

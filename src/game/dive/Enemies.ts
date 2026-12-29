@@ -1,3 +1,5 @@
+import { trinketKill } from './Trinkets';
+import { oddKill } from './Oddities';
 import { note } from './Temper';
 import { lens } from '../../rendering/LensGoo';
 import { feat } from '../../rpg/Emblems';
@@ -430,6 +432,8 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
   }
   sim.kills++;
   note(sim, 'kill', 0.3);
+  oddKill(sim, e.x, e.y);
+  trinketKill(sim, e);
   // Close to the glass, and with some speed on it: then some of it ends up there.
   const spilt = MATTER[e.type].spill;
   if (spilt && !e.isHoloDummy && (sim.combo >= 3 || sim.player.meteorSlamActive || e.elite !== 'none')) lens.splat(spilt, Math.min(0.6, 0.08 + sim.combo * 0.04));

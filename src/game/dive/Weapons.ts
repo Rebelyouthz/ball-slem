@@ -1,3 +1,4 @@
+import { pay, trinketPull } from './Trinkets';
 import { kick, pull } from './Parts';
 import { flares } from '../../core/Flares';
 import { launchShark } from './PairEffects';
@@ -105,7 +106,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
   const sw = stats.sw;
   if (!ring) {
     const cost = plasmaPerShot(stats, rpg.hasSkill('b8'));
-    if (!rpg.usePlasma(cost)) return;
+    if (!pay(sim, stats, cost)) return;
     const refund = sim.mutations.refund(cost);
     if (refund) {
       rpg.addPlasma(refund);
@@ -139,7 +140,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     p.moodTimer = .42;
     if (p.grappleActive && !p.onGround) cardStunt(sim, 'boiler', p.x, p.y);
   }
-  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats)) * (ring?.damage ?? 1);
+  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats) * trinketPull(sim, stats)) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;
@@ -324,7 +325,7 @@ export function fireProjectile(
     life: (kind === 'graviton' ? 1.35 : kind === 'cryo' ? 3.2 : 1.1) * reach,
     fromPlayer,
     kind,
-    bounces: mode === 'sm_bounce' && kind !== 'graviton' ? bounces + 2 : bounces,
+    bounces: mode === 'sm_bounce' && kind !== 'graviton' ? bounces + 2 : bounces + (fromPlayer && !echo && fit.sight === 'mod_angle' && kind !== 'graviton' ? 1 : 0),
     pierce: fromPlayer ? sim.stats.perks.pierce + (!echo && fit.barrel === 'mod_screw' ? 1 : 0) : 0,
     fork: fromPlayer && !echo && fit.barrel === 'mod_fork' && kind !== 'graviton' && kind !== 'hook',
   });

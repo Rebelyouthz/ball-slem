@@ -143,7 +143,7 @@ export function awardGold(sim: GameSimulation, rawBase: number): number {
   const goldMult =
     (1 + saveStore.getMetaLevel('meta_gold') * GOLD.gene + saveStore.getBuildingBonus('refinery') / 100 + grownShare('nose') + (rpg.brings('refinery') ? PACK.gold : 0)) *
     (sim.riskOverloadActive ? 2.0 : 1.0) *
-    diff.goldMult;
+    diff.goldMult * (sim.stats.fit.charm === 'mod_price' ? 1.2 : 1);
   const amt = Math.max(1, Math.round(rawBase * goldMult));
   rpg.runGoldEarned += amt;
   saveStore.addGold(amt);

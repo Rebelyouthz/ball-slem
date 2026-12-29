@@ -228,6 +228,19 @@ const RELIC_FIELDS: readonly { key: keyof NonNullable<RelicDef['statMod']>; labe
 
 /** Relics that change how something works, not only a number. */
 const RELIC_NOTES: Record<string, string> = {
+  rel_onetooth: tr`Första smällen på ett tag gör halv skada`,
+  rel_jamlid: tr`Fångar ett skott då och då och kastar tillbaka det`,
+  rel_button: tr`En gång per dyk, när du nästan är död, smäller allt`,
+  rel_thermos: tr`Läker 8 HP var 250:e meter`,
+  rel_handless: tr`Slowmotion varar 25 % längre`,
+  rel_adder: tr`Var elfte fiende ger guld`,
+  rel_manual: tr`Fällor och sågar gör 20 % mindre skada`,
+  rel_bauble: tr`En landad volt skickar iväg fem skott`,
+  rel_upper: tr`Gör ingenting`,
+  rel_lower: tr`Gör ingenting. Men har du båda biter de.`,
+  rel_jamjar: tr`Elva fiender fyller burken, och burken läker dig helt`,
+  rel_handle: tr`Blir en nyckel var 300:e meter`,
+  rel_flower: tr`Stå still i tre sekunder så läker den dig. Kan du det?`,
   rel_static: tr`Varje hopp skickar en blixt mot närmaste fiende`,
   rel_nitro: tr`Markslag genom en plattform ger en explosion`,
   rel_vamp: tr`Flippar som dödar läker ${HP.vamp} HP, ${HP.vampFever} under Overdrive`,

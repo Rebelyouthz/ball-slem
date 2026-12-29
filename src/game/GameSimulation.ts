@@ -1,3 +1,5 @@
+import { freshTrinkets } from './dive/Trinkets';
+import { freshOddities, lazy, tickOddities } from './dive/Oddities';
 import { work } from '../rpg/Contract';
 import { calmDown, temper } from './dive/Temper';
 import { MINER_AT } from '../story/Miners';
@@ -442,6 +444,8 @@ export class GameSimulation {
     work.on = !this.race && !daily && !fall;
     this.nextLampAt = MINER_AT.first;
     calmDown();
+    freshOddities();
+    freshTrinkets();
     rpg.reset(daily);
     this.tank = stuntGrowth(!daily && !this.race);
     fx.clearAll();
@@ -762,6 +766,7 @@ export class GameSimulation {
     updateDemo(this);
     hangLamps(this);
     temper(this);
+    tickOddities(this, dt);
     callStreet(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
@@ -793,7 +798,7 @@ export class GameSimulation {
       return strongChrono ? 0.24 : 0.34;
     }
     if (this.slowMoTimer > 0) {
-      this.slowMoTimer = Math.max(0, this.slowMoTimer - dt);
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - dt * lazy());
       return 0.38;
     }
     return 1;

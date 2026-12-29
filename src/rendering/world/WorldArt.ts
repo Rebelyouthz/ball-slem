@@ -38,7 +38,7 @@ export function drawSign(ctx: CanvasRenderingContext2D, text: string, color: str
 
 /** Pictures the menus have too. */
 const SHARED = [
-  'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics', 'film_foot', 'film_foot2', 'film_arm', 'wpn_pistol', 'wpn_harpoon', 'wpn_snot', 'mod_trombone', 'mod_fork', 'mod_both', 'mod_screw', 'mod_frost', 'mod_spark', 'mod_egg', 'mod_cash', 'mod_board', 'mod_chute', 'mod_club', 'mod_third', 'sp_hook', 'sp_snot',
+  'cur_gems', 'cur_gold', 'cur_key', 'cur_shards', 'cur_plasma', 'shop_heal', 'tab_genetics', 'film_foot', 'film_foot2', 'film_arm', 'wpn_pistol', 'wpn_harpoon', 'wpn_snot', 'mod_trombone', 'mod_fork', 'mod_both', 'mod_screw', 'mod_frost', 'mod_spark', 'mod_egg', 'mod_cash', 'mod_board', 'mod_chute', 'mod_club', 'mod_third', 'mod_dot', 'mod_scope', 'mod_xray', 'mod_angle', 'mod_skull', 'mod_breath', 'mod_squint', 'mod_eye', 'mod_drum', 'mod_quick', 'mod_wing', 'mod_vine', 'mod_last', 'mod_heart', 'mod_spare', 'mod_bucket', 'mod_rabbit', 'mod_mini', 'mod_bell', 'mod_tag', 'mod_price', 'mod_globe', 'mod_milk', 'mod_urn', 'sp_hook', 'sp_snot',
   'pk_clinic', 'pk_forge', 'pk_genelab', 'pk_mast', 'pk_refinery', 'pk_pods', 'pk_vault',
 ] as const;
 

@@ -69,7 +69,7 @@ Det här syns inte så mycket, men allt annat står på det. Kistorna är med re
 | Nr | Paket | Klart när | Var i koden | Storlek | Läge |
 |---|---|---|---|---|---|
 | **5.1** | **Vapen av två halvor**: mönster och träff | dagens åtta vapen känns exakt likadana efter bytet, och de två nya finns | `dive/Weapons.ts`, `dive/Projectiles.ts`, `rpg/Salvo.ts` | L | Pågår |
-| **5.2** | **Fyrtioåtta delar** på sex platser | varje del syns, låter och ändrar något man känner | `rpg/catalog/WeaponMods.ts`, `rpg/Mods.ts` | L | Väntar |
+| **5.2** | **Fyrtioåtta delar** på sex platser | varje del syns, låter och ändrar något man känner | `rpg/catalog/WeaponMods.ts`, `rpg/Mods.ts` | L | Klar |
 | **5.3** | **Stjärnor, egenskaper och degeln** med tolv recept | degeln visar exakt vad som kommer ut, och 36 egenskaper fungerar i alla vapen | `rpg/Rarity.ts`, ny `rpg/Traits.ts`, ny `rpg/Crucible.ts` | M | Väntar |
 | **5.4** | **Kromet**: vägval, Siamesen, biverkningar | varje krom har två vägar, och alla par går att sy ihop | `slimeware/` | M | Väntar |
 | **5.5** | **Sammanfoga**: 57 blandningar av de åtta vapen som finns, och fler av sig själva när nya vapen byggs | ett test skjuter med alla, och ingen är mer än 15 % bättre eller sämre än snittet för sitt vapen | `rpg/Fusion.ts`, `dive/Fused.ts`, `lab/FusionView.ts` | L | Klar |

@@ -1,3 +1,5 @@
+import { executes, tickTrinkets } from './Trinkets';
+import { lidCatches } from './Oddities';
 import { fork, PART, tickParts } from './Parts';
 import { note } from './Temper';
 import { takeLamp } from './Lamps';
@@ -59,6 +61,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   const jumpHeld = input.isHeld('jump');
   tickAmmo(sim, wDt);
   tickParts(sim, stats);
+  tickTrinkets(sim, stats, dt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
     const pj = sim.projectiles[i];
@@ -175,7 +178,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             break;
           }
           const wasHighDmg = pj.dmg >= stats.weaponDmg * 1.45;
-          const bite = pj.dmg * softness(e);
+          const bite = pj.dmg * softness(e) * executes(stats, e);
           if (pj.volley) catchHit(sim, pj.volley, e);
           e.hp -= bite;
           e.hurtTimer = 0.18;
@@ -298,7 +301,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           sim.projectiles.splice(i, 1);
         } else {
           if (sim.mutations.toll===3 && payToll(sim,pj)) continue;
-          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot', end: ZONES[sim.zoneIdx]?.id === 'frost' ? ['shot', 'frost'] : 'shot' });
+          if (!lidCatches(sim, pj.x, pj.y, pj.vx, pj.vy, pj.dmg)) damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot', end: ZONES[sim.zoneIdx]?.id === 'frost' ? ['shot', 'frost'] : 'shot' });
           sim.projectiles.splice(i, 1);
         }
       }
