@@ -33,30 +33,32 @@ const FADE_TIME = 1.8;
 export const zonePicture = (idx: number): WorldPicture => `zone-${ZONE_FILE[idx] ?? 'mine'}`;
 const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart', 'vault', 'well', 'nothing',
   // Halfway down every depth the first eight get another painting.
-  'mine2', 'glow2', 'frost2', 'acid2', 'city2', 'magma2', 'crystal2', 'core2'] as const;
+  'mine2', 'glow2', 'frost2', 'acid2', 'city2', 'magma2', 'crystal2', 'core2', 'root2', 'heart2', 'vault2', 'well2'] as const;
 /** The number of the first of them, and how many there are. */
 export const SECOND = { first: 13, count: 8 } as const;
-/** Some depths have more than one painting: where the second begins, and which it is. */
-const DEEPER: Readonly<Partial<Record<number, readonly [from: number, to: number, picture: number]>>> = { 8: [3350, Infinity, 10], 9: [0, 4150, 11] };
+/** From the roots down there is more to see, and it changes more often: from this depth, this painting. */
+const DEEP: readonly (readonly [from: number, picture: number])[] = [[3000, 8], [3180, 21], [3350, 10], [3640, 23], [3900, 11], [4030, 24], [4150, 9], [4330, 22], [4500, 12]];
+const has = (picture: number): boolean => !!worldArt.image(zonePicture(picture));
 const paintingAt = (zone: number, depth: number): number => {
-  if (zone < SECOND.count) return depth >= (ZONES[zone].min + ZONES[zone + 1].min) / 2 && worldArt.image(zonePicture(SECOND.first + zone)) ? SECOND.first + zone : zone;
-  const d = DEEPER[zone];
-  // Below the last lamp there is no picture of anything, only this.
-  if (zone === 9 && depth >= 4500 && worldArt.image(zonePicture(12))) return 12;
-  return d && depth >= d[0] && depth < d[1] && worldArt.image(zonePicture(d[2])) ? d[2] : zone;
+  if (zone < SECOND.count) return depth >= (ZONES[zone].min + ZONES[zone + 1].min) / 2 && has(SECOND.first + zone) ? SECOND.first + zone : zone;
+  let is = zone;
+  for (const [from, picture] of DEEP) if (depth >= from && has(picture)) is = picture;
+  return is;
 };
+/** These have everything worth seeing along the edges, and ladders and beams of their own. */
+const edged = (picture: number): boolean => picture < SECOND.count || picture >= SECOND.first;
 /** Whose colours it borrows. */
-const toneOf = (picture: number): number => (picture >= SECOND.first ? picture - SECOND.first : picture === 10 ? 8 : picture === 11 || picture === 12 ? 9 : picture);
+const toneOf = (picture: number): number => (picture >= 21 ? (picture === 21 || picture === 23 ? 8 : 9) : picture >= SECOND.first ? picture - SECOND.first : picture === 10 ? 8 : picture === 11 || picture === 12 ? 9 : picture);
 export const ZONE_PICTURES = ZONE_FILE.map((z) => `zone-${z}`);
 
 /**
  * Everything worth seeing in the second paintings is along their edges, and the middle is calm. So each
  * half stands against its own wall, however wide the shaft is, and the two melt together in the middle.
  */
-function between(img: CanvasImageSource & { width: number; height: number }, full: number): HTMLCanvasElement {
-  const wide = Math.max(SHAFT_R - SHAFT_L, PAINTING_W * 0.68), k = wide / img.width, melt = 60;
+export function between(img: CanvasImageSource & { width: number; height: number }, full: number, left: number, right: number, wide: number): HTMLCanvasElement {
+  const k = wide / img.width, melt = 60;
   const [out, g] = makeCanvas(full, Math.round(img.height * k));
-  const left = BLEED + SHAFT_L - 6, right = BLEED + SHAFT_R + 6, mid = full / 2;
+  const mid = full / 2;
   g.drawImage(img, left, 0, wide, out.height);
   const [half, h] = makeCanvas(full, out.height);
   h.drawImage(img, right - wide, 0, wide, out.height);
@@ -179,7 +181,7 @@ export class Backdrop {
       }
       ctx.globalAlpha = alpha;
       // The second paintings have ladders and beams of their own.
-      if (zone >= SECOND.first) ctx.globalAlpha = alpha * 0.22;
+      if (edged(zone)) ctx.globalAlpha = alpha * 0.22;
       ctx.drawImage(steel.left, -BLEED, y, SIDE_W, STEEL_H);
       ctx.drawImage(steel.right, W + BLEED - SIDE_W, y, SIDE_W, STEEL_H);
       ctx.globalAlpha = alpha;
@@ -213,8 +215,8 @@ export class Backdrop {
     if (!painted) return undefined;
     const FULL_W = W + BLEED * 2;
     // The newer ones have everything worth seeing along the edges, so more of them has to fit.
-    const second = zone >= SECOND.first;
-    const img = second ? between(painted, FULL_W) : painted;
+    const second = edged(zone);
+    const img = second ? between(painted, FULL_W, BLEED + SHAFT_L - 6, BLEED + SHAFT_R + 6, Math.max(SHAFT_R - SHAFT_L, PAINTING_W * 0.68)) : painted;
     const iw = second ? FULL_W : Math.max(FULL_W, zone > 9 ? PAINTING_W * 0.74 : PAINTING_W);
     const ix = (FULL_W - iw) / 2;
     const ih = Math.round((img.height * iw) / img.width);

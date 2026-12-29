@@ -11,7 +11,7 @@ import { CHESTS, PLACES, worldArt } from './WorldArt';
 
 /** Metres ahead of Vex that are fetched, painted walls and all. Half a minute at least. */
 const AHEAD = 170;
-const zonePictures = (i: number): string[] => [ZONE_PICTURES[i], i < SECOND.count ? ZONE_PICTURES[SECOND.first + i] : '', WALL_ART[i], DECK_ART[i]].filter(Boolean);
+const zonePictures = (i: number): string[] => [ZONE_PICTURES[i], ...(i < SECOND.count ? [ZONE_PICTURES[SECOND.first + i]] : i === 8 ? ['zone-root2', 'zone-vault', 'zone-vault2'] : ['zone-well', 'zone-well2', 'zone-heart2']), WALL_ART[i], DECK_ART[i]].filter(Boolean);
 
 /** Somebody who pays for every megabyte only gets what is needed next. */
 const thrifty = (): boolean => {
@@ -27,7 +27,7 @@ export function planArt(): void {
   if (thrifty()) return;
   const deep = ZONES.filter((z) => z.min <= d.bestDepth + AHEAD).length;
   for (let i = 1; i < Math.max(2, deep); i++) worldArt.queue(zonePictures(i));
-  worldArt.queue([...CHESTS, ...PLACES.bosses, ...PLACES.poses, ...PLACES.school]);
+  worldArt.queue([...CHESTS, ...PLACES.bosses, ...PLACES.halls, ...PLACES.poses, ...PLACES.school]);
 }
 
 /** Called now and then during a dive: the next zone, the ore line and whatever else is coming up. */

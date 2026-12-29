@@ -7,7 +7,8 @@ import type { BossEntity } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { BOSS_LIGHT } from './BossArt';
 import { Ctx, part } from './Parts';
-import { BAKE, makeCanvas, worldArt } from './WorldArt';
+import { between } from './Backdrop';
+import { BAKE, makeCanvas, worldArt, type WorldPicture } from './WorldArt';
 
 const { sin, cos, abs, min, PI, hypot } = Math;
 const RED = '#ff3358';
@@ -69,7 +70,7 @@ export class ArenaArt {
   back(ctx: Ctx, sim: GameSimulation): void {
     const a = sim.arena!;
     const t = sim.time;
-    if (a.tier === 5) this.hall(ctx, a);
+    this.hall(ctx, a);
     this.ground(ctx, a, t);
     for (const d of a.devices) this.device(ctx, sim, d, a.floor.y, t);
     for (const s of a.strikes) if (s.alive && (s.kind === 'pool' || s.kind === 'column' || s.kind === 'spike')) this.strike(ctx, sim, s, t);
@@ -86,23 +87,28 @@ export class ArenaArt {
     for (const s of a.strikes) if (s.alive && s.kind !== 'pool' && s.kind !== 'column' && s.kind !== 'spike') this.strike(ctx, sim, s, t);
   }
 
-  /** Inside the machine. */
+  private room: { of: string; canvas: HTMLCanvasElement } | null = null;
+
+  /** Where the boss lives. Each half of the painting stands against its own wall, and the calm middle is where the fight is. */
   private hall(ctx: Ctx, a: Arena): void {
-    const img = worldArt.image('zone-over');
+    const img = worldArt.image(`arena-${Math.min(5, a.tier)}` as WorldPicture);
     if (!img) return;
-    const w = Math.max(SHAFT_W, 760), h = (w * img.height) / img.width, x = (SHAFT_L + SHAFT_R) / 2 - w / 2, y = a.floor.y - h * 0.86;
+    const of = `${a.tier} ${SHAFT_W}`;
+    if (this.room?.of !== of) this.room = { of, canvas: between(img, SHAFT_W, 0, SHAFT_W, Math.max(SHAFT_W, 980)) };
+    const { canvas } = this.room, h = canvas.height, y = a.floor.y - h * 0.86;
     ctx.save();
     ctx.beginPath();
     ctx.rect(SHAFT_L, y, SHAFT_W, h * 0.86 + 6);
     ctx.clip();
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(img, x, y, w, h);
-    const top = ctx.createLinearGradient(0, y, 0, y + h * 0.3);
+    ctx.drawImage(canvas, SHAFT_L, y);
+    // Quiet enough for a boss to stand in front of it, and gone before the painting ends.
+    ctx.fillStyle = 'rgba(3,6,9,0.24)';
+    ctx.fillRect(SHAFT_L, y, SHAFT_W, h);
+    const top = ctx.createLinearGradient(0, y, 0, y + h * 0.24);
     top.addColorStop(0, '#05080b');
     top.addColorStop(1, 'rgba(5,8,11,0)');
-    ctx.globalAlpha = 1;
     ctx.fillStyle = top;
-    ctx.fillRect(SHAFT_L, y - 2, SHAFT_W, h * 0.3);
+    ctx.fillRect(SHAFT_L, y - 2, SHAFT_W, h * 0.24 + 2);
     ctx.restore();
   }
 
