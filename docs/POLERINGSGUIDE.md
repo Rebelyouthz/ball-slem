@@ -90,6 +90,19 @@ The agent cannot hear. Let the owner listen, and ask about one thing at a time.
 - Colour is never the only sign. Rarity has a name and a number too.
 - One hand, left hand, control pad and keyboard: finish the first story chapter with each.
 
+### 11. Painted, but not built yet
+The pictures are finished in `material/bilder/`. Build one at a time, each with tests, and only after passes 1 to 4.
+- `akt11/UTV1.webp`, 4 x 2: eight card evolutions (two cards the player holds become something new). See `src/rpg/CardPairs.ts` for the seven that exist.
+- `akt9/STUNT1.webp`, 5 x 3: fifteen stunts. The list is in `docs/masterplan/10-listorna.md`, "Stunts".
+- `akt9/PROV1.webp`, 6 x 3: eighteen master trials, same file, "Mästarproven".
+- `akt9/ART1.webp`, 4 x 2: three new species and five courses. `akt9/SASONG1.webp`, 4 x 4: the first season.
+- `akt8/DROM2.webp`, 4 x 3: Mother's dreams. `akt8/MYT1.webp`, 4 x 3: the eleven mythical things and their altar.
+- `akt11/KLISTER1.webp`, 4 x 4: sixteen stickers.
+Cut sheets with `tools/bildjobb/chatgpt/inpassa.py` (same shapes as before) or by cell.
+
+### 12. New since the last time somebody played
+Nobody has played with these yet: super powers (`dive/Powers.ts`), great branches (`dive/Rings.ts`), traits (`dive/Traits.ts`), recipes (`dive/Recipes.ts`), the story cards (`dive/Cards.ts`). All numbers stand at the top of each file. Fight each boss once in its new hall, and check that every hit still lands where the painting shows it.
+
 ## Rules for juice in this code
 
 - Particles, wounds, drops and texts come from pools. Nothing is created in a frame.
