@@ -45,6 +45,21 @@ describe('the studio logo', () => {
     expect(more).toBe(false);
   });
 
+  it('comes together in time for the blow, cracks when Vex hits it, and is whole again before it falls', () => {
+    expect(film(0.3).show.look.join).toBeLessThan(0.3);
+    expect(film(CUE.blow + 0.05).show.look.join).toBe(1);
+    expect(film(CUE.hit + 0.1).show.look.join).toBeLessThan(0.8);
+    expect(film(CUE.thud).show.look.join).toBe(1);
+  });
+
+  it('swells until it bursts, and leaves nothing behind', () => {
+    expect(film(CUE.cover + 0.1).show.look.slime?.swell).toBe(0);
+    expect(film(CUE.lift - 0.02).show.look.slime?.swell).toBeGreaterThan(0.85);
+    const { slime, blobs } = film(CUE.end + 1).show.look;
+    expect(slime?.tear).toBe(1);
+    for (let i = 0; i < BLOBS; i++) expect(blobs[i * 4 + 2]).toBeLessThan(1);
+  });
+
   it('has a place in the shader for every painted drip', () => {
     expect(LOGO_FS).toContain(`uDrips[${DRIPS.length}]`);
     for (const [x, half, top, tip] of DRIPS) {

@@ -22,9 +22,9 @@ const soon = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
   Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
 /**
- * TTGames before the game. The logo is drawn in fire, comes in like a hammer and cools from white hot to gold.
- * Then Vex comes bouncing, sees it, and jumps. It turns green, spins, and falls on top of him. The slime from
- * that rises over everything, the name of the game pushes out of it, and it goes up like a curtain.
+ * TTGames before the game. Glowing pieces fly in from every direction and are welded together by one blow and some
+ * lightning. Then Vex comes bouncing, sees it, and jumps. It cracks, the slime glues it, it spins, and it falls on
+ * top of him. The slime from that rises over everything, the name of the game pushes out of it, and it swells and bursts.
  */
 export class Ident {
   private root = document.getElementById('ident')!;

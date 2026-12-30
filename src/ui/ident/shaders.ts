@@ -3,6 +3,9 @@
  * moves over metal, heat that fades, and a wet floor underneath.
  */
 
+/** The logo is a net of pieces: so many across and down, with two in every mesh. */
+export const SHARDS = { across: 14, down: 9 } as const;
+
 const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
@@ -38,8 +41,20 @@ export const ROOM_FS = `${HEAD}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uLogo;
 uniform vec2 uRes; uniform vec4 uBox; uniform float uFloor, uScale, uTime, uGlow, uLit, uFlash;
-uniform vec4 uRings[8]; uniform float uGreen; uniform vec2 uTurn;
+uniform vec4 uRings[8]; uniform float uGreen, uVolt; uniform vec2 uTurn;
 ${NOISE}
+/** One bolt from high above down to a point. A new shape for every seed. */
+float bolt(vec2 p, vec2 from, vec2 to, float seed) {
+  vec2 way = to - from; float len = length(way), t = dot(p - from, way) / (len * len);
+  if (t < 0. || t > 1.) return 0.;
+  float side = dot(p - from, vec2(-way.y, way.x)) / len;
+  float bend = (noise(vec2(t * 6., seed)) - .5) * .34 + (noise(vec2(t * 19., seed + 9.)) - .5) * .12 + (noise(vec2(t * 60., seed + 4.)) - .5) * .035;
+  bend *= smoothstep(0., .12, t) * smoothstep(1., .82, t);
+  float d = abs(side - bend * len * .55);
+  // A branch that leaves it on the way and never arrives.
+  float off = abs(side - (bend * .55 + (t - .35) * (hash(vec2(seed, 2.)) - .5) * 1.3 + (noise(vec2(t * 30., seed + 2.)) - .5) * .06) * len);
+  return .0035 / (d + .0022) + step(.35, t) * .0014 / (off + .0022) * smoothstep(1., .45, t);
+}
 void main() {
   vec2 p = vec2(vUv.x, 1. - vUv.y) * uRes;
   vec2 c = uBox.xy + uBox.zw * .5;
@@ -70,6 +85,14 @@ void main() {
   float a = atan(d.y, d.x);
   float rays = noise(vec2(a * 5.5 + uTime * .13, uTime * .2)) * noise(vec2(a * 13. - uTime * .1, 3.));
   col += mix(vec3(1., .55, .25), vec3(.25, 1., .5), uGreen) * rays * exp(-r * 1.9) * smoothstep(.08, .5, r) * (.045 * uLit + .6 * uGlow + .75 * uFlash);
+  if (uVolt > .01) {
+    float beat = floor(uTime * 8.), z = 0.;
+    for (float i = 0.; i < 3.; i++) {
+      float s1 = hash(vec2(beat, i)), s2 = hash(vec2(beat, i + 5.));
+      z += bolt(d, vec2((s1 - .5) * 1.9, -c.y / unit - .1), vec2((i - 1.) * .36 + (s2 - .5) * .1, -.16), beat * 3.7 + i * 11.) * (.4 + s2);
+    }
+    col += vec3(.32, .62, 1.5) * z * uVolt * .9 + vec3(.1, .2, .5) * uVolt * smoke * exp(-r * 1.4);
+  }
   if (wet) {
     float base = c.y + uBox.w * uScale * .5;
     vec2 uv = vec2((s.x - c.x) / (uBox.z * uScale * uTurn.x) + .5, 1. - (base - s.y) / (uBox.w * uScale * uTurn.y));
@@ -87,9 +110,44 @@ void main() {
 
 /** The corners are worked out beforehand, because the light and the floor need to know them too. */
 export const LOGO_VS = `${HEAD}
-uniform vec3 uAt[4];
-out vec2 vUv;
-void main() { vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 1.16 - .08; vec3 p = uAt[gl_VertexID]; gl_Position = vec4(p.xy, 0, p.z); }`;
+uniform vec3 uAt[4]; uniform float uJoin, uTime, uAspect;
+out vec2 vUv; out vec3 vRim; out float vLoose;
+const vec2 GRID = vec2(${SHARDS.across}., ${SHARDS.down}.);
+float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+/** The corners of the net are pushed about, so that no two pieces are alike. Whoever is on the edge stays there. */
+vec2 knot(vec2 g) {
+  vec2 inner = step(.5, g) * step(g, GRID - .5);
+  return (g + (vec2(rnd(g + 3.1), rnd(g + 8.7)) - .5) * .72 * inner) / GRID;
+}
+vec3 onto(vec2 q) { return uAt[0] + (uAt[1] - uAt[0]) * q.x + (uAt[2] - uAt[0]) * q.y; }
+void main() {
+  int tri = gl_VertexID / 3, k = gl_VertexID % 3, cell = tri / 2;
+  vec2 g = vec2(cell % ${SHARDS.across}, cell / ${SHARDS.across});
+  bool low = tri % 2 == 1;
+  vec2 a = knot(g + (low ? vec2(1, 1) : vec2(0, 0))), b = knot(g + vec2(1, 0)), c = knot(g + vec2(0, 1));
+  vec2 q = k == 0 ? a : k == 1 ? b : c, mid = (a + b + c) / 3.;
+  float r1 = rnd(g + (low ? 31. : 0.)), r2 = rnd(g * 1.7 + (low ? 5. : 19.)), r3 = rnd(g * 2.3 + (low ? 11. : 7.));
+  // The ones furthest out come last, and all of them are home when the blow falls.
+  float far = length((mid - .5) * vec2(1., .8));
+  float late = .08 + far * .42 + r1 * .3, home = clamp((uJoin - late) / (1. - late), 0., 1.);
+  float away = 1. - home * home * (3. - 2. * home);
+  away *= away;
+  vRim = vec3(k == 0, k == 1, k == 2); vLoose = away; vUv = q * 1.16 - .08;
+  if (away < .0005) { vec3 p = onto(q); gl_Position = vec4(p.xy, 0, p.z); return; }
+  // Each one tumbles around its own middle on the way in, from in front of us and from far behind.
+  float turn = away * (4. + r1 * 9.) * (r2 < .5 ? -1. : 1.), tip = away * (3. + r3 * 8.);
+  vec3 d = vec3((q - mid) * vec2(1., uAspect), 0);
+  d.xy = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * d.xy;
+  d.yz = mat2(cos(tip), sin(tip), -sin(tip), cos(tip)) * d.yz;
+  vec2 out_ = (mid - .5) + (vec2(r1, r2) - .5) * .5;
+  float swirl = away * 1.9 * (.6 + r3);
+  vec2 go = mat2(cos(swirl), sin(swirl), -sin(swirl), cos(swirl)) * out_ * away * 2.3;
+  float z = d.z + away * mix(-1.15, 2.6, r2);
+  vec2 at = mid + d.xy / vec2(1., uAspect) + go;
+  vec3 p = onto(at), m = onto(vec2(.5));
+  float near = max(.12, 1. + z / 1.9);
+  gl_Position = vec4(p.xy + m.xy / m.z * (near - 1.), 0, p.z + near - 1.);
+}`;
 
 export const SPRITE_VS = `${HEAD}
 uniform vec3 uAt[4];
@@ -112,7 +170,8 @@ void main() {
 }`;
 
 export const LOGO_FS = `${HEAD}
-in vec2 vUv; out vec4 o;
+in vec2 vUv; in vec3 vRim; in float vLoose; out vec4 o;
+uniform float uJoin, uVolt;
 uniform sampler2D uLogo, uMap;
 uniform vec2 uTilt; uniform float uTime, uSince, uTrace, uFill, uPulse, uLit, uRelief, uGoo, uBehind;
 uniform vec4 uDrips[14]; uniform float uSag[14];
@@ -170,6 +229,16 @@ void main() {
   float dark = 1. - smoothstep(0., .1, uSince);
   float flick = .75 + .5 * noise(uv * 60. + uTime * 5.);
   col += (vec3(1., .32, .05) * lead * 4.4 + vec3(1., .1, .014) * drawn * (.1 + .75 * pow(noise(uv * vec2(9., 7.) + uTime * vec2(1.3, -2.1)), 2.))) * edge * flick * dark;
+  // Every piece is torn off at the edges and still glows there, and the seams are the last thing to go cold.
+  float rim = min(vRim.x, min(vRim.y, vRim.z)), wide_ = fwidth(rim);
+  float seam = 1. - smoothstep(0., .02 + wide_ * 1.6, rim);
+  float broken = uJoin < 1. ? (uSince < 0. ? 1. : min(1., (1. - uJoin) * 5.)) : 0.;
+  float weld = max(broken * (.35 + .65 * vLoose), exp(-uSince * 2.4) * step(0., uSince));
+  if (uJoin < 1.) {
+    float glint = pow(max(0., sin(vLoose * 34. + vUv.x * 9.)), 24.);
+    col += broken * base * (.35 + glint * 3.5) * smoothstep(0., .02, vLoose) + broken * ember(.55 + .5 * vLoose) * .05;
+  }
+  col += vec3(1., .42, .08) * seam * weld * 2.6;
   // White hot from the blow. The middle and the grooves hold the heat the longest.
   if (uSince > 0.) {
     float away = length((uv - vec2(.5, .47)) * vec2(1.7, 1.25));
@@ -178,6 +247,11 @@ void main() {
     heat += groove * .16 * exp(-uSince * .8) - .02;
     heat *= mix(1., .62, steel) * mix(1., .35, red * full);
     col = mix(col, col * .35, clamp(heat, 0., .8)) + ember(heat) * (.16 + .95 * worn * (.35 + .65 * smoothstep(.05, .75, bright + gold * .3)));
+  }
+  // Whatever the lightning left behind crawls over the edges of the metal.
+  if (uVolt > .01) {
+    float crawl = abs(fbm(uv * vec2(7., 5.) + vec2(uTime * 1.7, -uTime * 2.3)) - .47);
+    col += vec3(.35, .75, 1.5) * uVolt * (exp(-crawl * 95.) * 2.6 + edge * .12);
   }
   // Nobody was meant to see the back of it: bare iron.
   if (uBehind > .5) col = (vec3(.05, .055, .06) + env * .3) * (.25 + .75 * h) * uLit;
@@ -281,7 +355,7 @@ void main() {
 /** The lens: glow, the ring of pressure from the blow, a little colour fringe, film curve, dark corners and grain. */
 const LENS = `
 uniform sampler2D uScene, uBloom;
-uniform vec2 uRes, uHit; uniform float uRing, uFringe, uTime, uFade, uUnit;
+uniform vec2 uRes, uHit; uniform float uRing, uFringe, uTime, uFade, uUnit, uShaft;
 vec3 film(vec3 x) { x *= .92; return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 vec3 lens(vec2 uv) {
   vec2 px = uv * uRes, d = px - uHit;
@@ -291,6 +365,15 @@ vec3 lens(vec2 uv) {
   vec2 f = (uv - .5) * uFringe * .011;
   vec3 c = uFringe > .01 ? vec3(texture(uScene, uv + f).r, texture(uScene, uv).g, texture(uScene, uv - f).b) : texture(uScene, uv).rgb;
   c += texture(uBloom, uv).rgb * .2;
+  if (uShaft > .01) {
+    // Light that is dragged out from the middle through the holes in the logo, and a wide streak like in a cinema lens.
+    vec2 hit = uHit / uRes, go = (hit - uv) * .115, at = uv + go * .6 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    vec3 s = vec3(0); float w = 1.;
+    for (int i = 0; i < 8; i++) { s += texture(uBloom, at).rgb * w; at += go; w *= .84; }
+    vec3 k = vec3(0);
+    for (float i = -4.; i <= 4.; i++) k += texture(uBloom, uv + vec2(i * .035, 0)).rgb * exp(-i * i * .09);
+    c += (max(vec3(0), s * .05 - .012) + k * vec3(.35, .55, 1.) * .045 * exp(-abs(uv.y - hit.y) * 9.)) * uShaft;
+  }
   vec2 v = uv - .5;
   c *= 1. - dot(v, v) * .72;
   c = pow(film(c), vec3(1. / 2.2));
@@ -308,7 +391,7 @@ void main() { o = vec4(lens(vUv), 1); }`;
 export const SLIME_FS = `${HEAD}
 in vec2 vUv; out vec4 o;
 ${LENS}
-uniform float uFront, uBack, uSurge, uCovered; uniform vec4 uBlobs[7];
+uniform float uFront, uBack, uSurge, uCovered, uSwell, uTear; uniform vec4 uBlobs[7];
 uniform sampler2D uWord, uPuff; uniform vec4 uWordBox; uniform vec2 uWordUp;
 ${NOISE}
 float fingers(float x, float seed, float reach) {
@@ -329,7 +412,12 @@ float thick(vec2 p) {
     float reach = .24 * uRes.y, m = (p.x / uRes.x - .5) * 2.6;
     d = min(p.y - uFront + fingers(p.x, .4, reach * .5) + uSurge * exp(-m * m), uBack + fingers(p.x, 1.3, reach * .8) - p.y);
   }
-  if (uCovered > .5) return d;
+  if (uTear > 0.) {
+    // A hole from the middle and outwards. Threads hang on across it until they snap.
+    vec2 q = p - uRes * vec2(.5, .47); float r = length(q), full = length(uRes) * .62; vec2 a = q / max(r, 1.);
+    float thread = pow(noise(a * 4.6 + 20.), 4.) * 1.7 * (1. - uTear) + noise(a * 2.3 + 9.) * .34 + .05 * noise(a * 7. + uTear * 3.);
+    d = min(d, r - full * (uTear * 1.5 - thread * smoothstep(0., .25, uTear)));
+  } else if (uCovered > .5) return d;
   for (int i = 0; i < 7; i++) {
     vec4 b = uBlobs[i];
     if (b.z <= 0.) continue;
@@ -366,7 +454,10 @@ float bulge(vec2 p) {
   float swell = 1. - exp(-max(0., d) / (uUnit * .03));
   float k = 900. / uUnit;
   float flow = noise(vec2(p.x * .016, (p.y - uFront * .55) * .0048) * k + 3.) * .74 + noise(vec2(p.x * .034, (p.y - uFront * .8) * .012) * k) * .26;
-  return swell * (.72 + flow * .8) + word(p);
+  vec2 q = (p - uRes * vec2(.5, .47)) / (uRes * vec2(.62, .6));
+  // Something breathes in behind it, until there is no more room.
+  float air = max(0., 1. - dot(q, q));
+  return swell * (.72 + flow * .8 * (1. - uSwell * .7)) + word(p) + uSwell * 3.4 * air * air * (1.6 - .6 * air);
 }
 void main() {
   vec2 p = vec2(vUv.x, 1. - vUv.y) * uRes;

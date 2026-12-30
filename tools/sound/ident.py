@@ -46,8 +46,30 @@ def take(name, n=0):
     return m / max(.05, np.abs(m).max()) * .52
 
 
+def made(name, start=0., stop=99.):
+    m = load(ROOT / f'tools/sound/ident/{name}.mp3')[int(start * SR):int(stop * SR)].copy()
+    return m / max(.02, np.abs(m).max()) * .8
+
+
 base = load(ROOT / 'tools/sound/ident-base.mp3')
-add(base[:int(3.5 * SR)], 0, 1.15, fade=.9)
+add(base[:int(3.5 * SR)], 0, .95, fade=.9)
+# The pieces are drawn together, with the blow itself backwards underneath, and then it falls.
+blow = made('blow')
+add(made('shards', 1.5 - CUE['blow'], 1.55), 0, .75)
+riser = blow[int(.02 * SR):int(1.15 * SR)][::-1].copy()
+riser *= np.linspace(0, 1, len(riser))[:, None] ** 2.2
+add(riser, CUE['blow'] - len(riser) / SR - .03, .55)
+add(made('arcs', .1), .5, .22, -.3, fade=.4)
+add(blow[:int(2.6 * SR)], CUE['blow'], .8, fade=1.7)
+add(made('arcs', .25), CUE['blow'] + .12, .34, .35, 1.15, fade=.8)
+add(made('choir'), CUE['blow'] + .02, .42, fade=1.4)
+# Somebody with a voice like a landslide says who made it, a little faster than he wanted to.
+say = made('voice', .2)
+say = np.stack([np.convolve(say[:, c], np.ones(3) / 3, 'same') for c in (0, 1)], 1)
+add(say, CUE['blow'] + .2, .85, 0, 1.06)
+deep = np.concatenate([np.zeros((int(.11 * SR), 2), np.float32), say * .5, np.zeros((SR, 2), np.float32)])
+for n in (1, 2, 3):
+    add(deep, CUE['blow'] + .2 + n * .085, .2 / n, (-1) ** n * .5, 1.06)
 add(take('crystal-touch', 1), CUE['accent'], .3)
 # Vex comes in, sees it, and gets an idea.
 add(take('hop', 0), CUE['enter'] - .02, .3, -.8)
@@ -67,6 +89,9 @@ add(take('pound', 0), CUE['hit'], .75)
 add(take('splat-huge', 0), CUE['hit'], 1.)
 add(take('burst-goo', 0), CUE['hit'] + .02, .6)
 add(take('hit-armour', 0), CUE['hit'], .6, 0, .55)
+# It cracks, and the slime pulls it together again.
+add(made('shards', 1.2, 1.5)[::-1], CUE['hit'] + .02, .6, .3)
+add(made('shards', .9, 1.5), CUE['hit'] + .45, .45, -.3)
 add(take('bell', 0), CUE['hit'] + .01, .34, 0, 1.25, .8)
 # Two turns, slower and slower: one breath of air every time an edge goes by.
 half = [CUE['hit'] + (CUE['spun'] - CUE['hit']) * (1 - (1 - (i + .5) / 4) ** (1 / 2.3)) for i in range(4)]
@@ -95,9 +120,13 @@ add(take('splat-big', 2), CUE['cover'] + .26, .9)
 add(take('beat', 0), CUE['cover'] + .26, .8)
 add(take('unlock', 0), CUE['cover'] + .24, .62, fade=1.6)
 add(take('vex-tada', 1), CUE['cover'] + .62, .5)
-# And the curtain.
-add(take('slide', 1), CUE['lift'], .6)
-add(take('gust', 3), CUE['lift'] + .15, .45, .2, .8)
+add(made('choir-2'), CUE['cover'] + .24, .5, 0, 1.12, 1.)
+# It swells, and squeaks, and there is no more room.
+add(take('stretch', 1), CUE['swell'] - .08, .6, 0, .75, .1)
+add(take('rope-creak', 1), CUE['swell'] + .1, .3, 0, 1.7, .1)
+add(made('pop'), CUE['lift'] - .02, 1.05)
+add(take('splat-huge', 0), CUE['lift'], .7, 0, .9)
+add(take('gust', 3), CUE['lift'] + .08, .4, .2, .8)
 for i in range(5):
     add(take('drip', i % 5), CUE['lift'] + .35 + i * .13, .26, (-1) ** i * .6)
 
