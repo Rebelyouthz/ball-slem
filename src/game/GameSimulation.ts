@@ -1,3 +1,4 @@
+import { wakeRecipe } from './dive/Recipes';
 import { freshRings } from './dive/Rings';
 import { freshPower } from './dive/Powers';
 import { freshTraits } from './dive/Traits';
@@ -455,6 +456,8 @@ export class GameSimulation {
     freshRings();
     rpg.reset(daily);
     dealCards(this);
+    this.stats = rpg.getStats();
+    wakeRecipe(this);
     this.tank = stuntGrowth(!daily && !this.race);
     fx.clearAll();
     resetSlime();

@@ -1,4 +1,5 @@
 import { TRAITS } from '../../../rpg/catalog/Traits';
+import { RecipesView } from './RecipesView';
 import { PowersView } from './PowersView';
 import { GraftsView, graftWaits, hasGrafts } from './GraftsView';
 import { wildGoal } from '../../../rpg/Build';
@@ -164,6 +165,7 @@ export class ArmoryView extends PagesView {
     { id: 'parts', label: tr`Delar`, view: new PartsView(this.host, this.refresh), buy: () => WEAPON_MODS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
     { id: 'traits', label: tr`Drag`, view: new TraitsView(this.host, this.refresh), buy: () => TRAITS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
     { id: 'fuse', label: tr`Smält`, view: new FusionView(this.host, this.refresh), buy: () => IMPLANT_CATALOG.some((d) => d.slot === 'weapon' && canMix(slimeware.equipped.weapon, d.id) && fusionOffer(d.id).action === 'unlock' && fusionOffer(d.id).affordable) },
+    { id: 'recipes', label: tr`Recept`, view: new RecipesView(this.host, this.refresh), buy: () => false },
     { id: 'paint', label: tr`Lack`, view: new PaintView(this.host, this.refresh), buy: () => false },
   ];
 }

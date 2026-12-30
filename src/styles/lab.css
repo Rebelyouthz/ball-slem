@@ -552,7 +552,10 @@
 .shelves {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  /* More shelves than fit are pulled sideways. */
+  grid-auto-columns: minmax(max-content, 1fr);
+  overflow: auto hidden;
+  scrollbar-width: none;
   gap: 3px;
   padding: 3px;
   border-radius: var(--r-m);

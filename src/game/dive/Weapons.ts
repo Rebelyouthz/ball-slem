@@ -1,3 +1,4 @@
+import { recipePull } from './Recipes';
 import { ringCost, ringCrit, ringPull } from './Rings';
 import { traitCost, traitPull } from './Traits';
 import { cardCost, cardEmpty, cardPull } from './Cards';
@@ -143,7 +144,7 @@ export function fireEquippedCyberWeapon(sim: GameSimulation, stats: Stats, ring?
     p.moodTimer = .42;
     if (p.grappleActive && !p.onGround) cardStunt(sim, 'boiler', p.x, p.y);
   }
-  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats) * trinketPull(sim, stats) * cardPull(sim) * traitPull(sim, stats) * ringPull(sim)) * (ring?.damage ?? 1);
+  const dmg = stats.weaponDmg * (1 + steam / 100) * (1 + catchBoost) * (teeth?1.24:1) * (1 + speedRatio) * (isCrit ? 1.65 : 1.0) * slap * (ring ? 1 : pull(sim, stats) * trinketPull(sim, stats) * cardPull(sim) * traitPull(sim, stats) * ringPull(sim) * recipePull(sim)) * (ring?.damage ?? 1);
   const ang = p.aimAngle;
   if (!ring && sim.mutations.echo) {
     sim.mutations.echo = false;

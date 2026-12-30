@@ -84,6 +84,8 @@ export interface PersistentSaveData {
   great?: string;
   /** What has been torn off the bosses and not been used, and how far each of them has been built, by the number of the boss. */
   bossParts?: number[];
+  /** Secret recipes that have been found. */
+  recipes?: string[];
   /** The heart of a boss that he wears. */
   power?: string;
   grafts?: number[];

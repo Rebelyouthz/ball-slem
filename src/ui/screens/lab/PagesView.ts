@@ -39,6 +39,8 @@ export abstract class PagesView extends LabView {
 
   mounted(root: HTMLElement): void {
     super.mounted(root);
+    const on = root.querySelector<HTMLElement>('.shelf.is-on'), bar = on?.parentElement;
+    if (on && bar) bar.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - bar.clientWidth / 2;
     this.view.mounted(root);
   }
 

@@ -1,3 +1,4 @@
+import { recipeHit, tickRecipe } from './Recipes';
 import { ringHit, ringSoup, tickRings } from './Rings';
 import { tickPower } from './Powers';
 import { tickTraits, traitHit, traitMiss } from './Traits';
@@ -69,6 +70,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
   tickTraits(sim, stats, dt);
   tickPower(sim, dt);
   tickRings(sim, stats, dt);
+  tickRecipe(sim);
   tickCards(sim, stats, dt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
@@ -197,6 +199,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           cardShot(sim, e, pj, stats);
           traitHit(sim, e, pj, stats);
           ringHit(sim, e, pj);
+          recipeHit(sim, e);
           didMove(sim, 'shoot');
           if (e.plat) {
             e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
