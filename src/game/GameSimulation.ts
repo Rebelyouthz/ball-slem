@@ -1,3 +1,4 @@
+import { lineInk, lineTier } from '../rpg/LineLook';
 import { wakeRecipe } from './dive/Recipes';
 import { freshRings } from './dive/Rings';
 import { freshPower } from './dive/Powers';
@@ -930,6 +931,8 @@ export class GameSimulation {
     if (Math.abs(this.time - this.evolution.at) > 0.5) {
       this.evolution.tier = storyRewards.computeVisualEvolutionTier();
       this.evolution.at = this.time;
+      s.lineTier = lineTier();
+      s.lineInk = lineInk();
     }
     s.evolutionTier = this.evolution.tier;
     s.pistolMk = this.stats.pistolMk;

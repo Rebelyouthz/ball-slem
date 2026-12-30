@@ -863,9 +863,10 @@
 }
 /* The corner belongs to the right thumb during a dive. */
 .is-touch.in-run:not(.menu-open, .is-upright) #toasts {
-  top: 28vh;
+  top: auto;
   right: auto;
-  bottom: auto;
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+  justify-items: center;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -1072,19 +1073,17 @@
 .in-run:not(.menu-open) #toasts {
   bottom: 22vh;
 }
-/* Upright: above Vex, never over the way down. */
+/* Upright: in the quiet place under Vex, but always clear of the buttons, also in a short window. */
 .is-upright.in-run:not(.menu-open) #toasts {
-  --from: 6.2;
-  top: calc(var(--head) + var(--from) * var(--u));
-  bottom: auto;
-  left: calc(0.7 * var(--u));
-  right: auto;
-  justify-items: start;
+  /* The lower edge of the pile: the newest one lies there and pushes the others up. */
+  --from: 37;
+  top: auto;
+  bottom: max(calc(100% - var(--head) - var(--from) * var(--u)), calc(27.5 * var(--u)));
+  left: 0;
+  right: 0;
+  justify-items: center;
   font-size: var(--u);
 }
-.is-upright.in-run:not(.menu-open):has(.hud-comms.on) #toasts { --from: 12.9; }
-.is-upright.in-run:not(.menu-open):has(.hud-boss.on) #toasts { --from: 9.6; }
-.is-upright.in-run:not(.menu-open):has(.hud-boss.on):has(.hud-comms.on) #toasts { --from: 16.3; }
 .is-upright.in-run:not(.menu-open) .toast {
   gap: 0.6em;
   min-width: 0;
@@ -1167,11 +1166,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .toast {
-    translate: 2rem 0;
-    transition: opacity 0.24s ease-out, translate 0.34s var(--ease-out);
-  }
-  .toast.show {
-    translate: 0 0;
+    transition: opacity 0.2s ease-out;
   }
   .toast.show::after {
     animation: toast-life var(--life) linear forwards;

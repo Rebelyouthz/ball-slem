@@ -25,9 +25,9 @@ interface LiveToast {
 }
 
 const MAX_VISIBLE = 3;
-/** Upright there is one place for them during a dive, between the numbers and Vex. */
-const MAX_UPRIGHT = 1;
-const LEAVE_MS = 260;
+/** On a phone there is room for two of them during a dive, between the numbers and Vex. */
+const MAX_UPRIGHT = 2;
+const LEAVE_MS = 340;
 
 /**
  * Short messages stacked in one corner. They wait while a menu covers the game, so nothing is
@@ -38,6 +38,13 @@ export class Toasts {
   private queue: ToastOptions[] = [];
   private live: LiveToast[] = [];
   private root!: HTMLElement;
+
+  private sides = 0;
+  private readonly calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  private toss(el: HTMLElement, frames: Keyframe[], duration: number, easing: string): void {
+    if (!this.calm) el.animate?.(frames, { duration, easing, fill: 'forwards' });
+  }
 
   init(): void {
     this.root = document.getElementById('toasts')!;
@@ -61,6 +68,9 @@ export class Toasts {
       t.left -= dt;
       if (t.left <= 0) {
         t.el.classList.remove('show');
+        // Off it goes, like a pillow, to one side or the other.
+        const side = this.sides++ % 2 ? 1 : -1;
+        this.toss(t.el, [{ transform: 'none' }, { transform: `translateX(${side * -10}px) rotate(${side * -2}deg)`, offset: 0.25 }, { transform: `translateX(${side * 55}%) translateY(-14px) rotate(${side * 11}deg)` }], LEAVE_MS, 'cubic-bezier(.5,0,.9,.5)');
         sfx.toast(true);
         this.live.splice(i, 1);
         window.setTimeout(() => t.el.remove(), LEAVE_MS);
@@ -69,6 +79,8 @@ export class Toasts {
     if (hold) return;
     if (this.queue.length === 0) return;
     const most = document.documentElement.matches('.is-upright.in-run:not(.menu-open), .is-touch.in-run:not(.menu-open), .in-side') ? MAX_UPRIGHT : MAX_VISIBLE;
+    // An emblem has the floor to itself. Whoever comes after it waits.
+    if (most === MAX_UPRIGHT && document.querySelector('.plaque')) return;
     while (this.queue.length > 0 && this.live.length < most) this.show(this.queue.shift()!);
   }
 
@@ -81,10 +93,23 @@ export class Toasts {
       <span class="toast__text"><b>${t.title}</b>${t.body ? `<span>${t.body}</span>` : ''}</span>
       ${t.aside ? `<span class="toast__aside num">${t.aside}</span>` : ''}`;
     el.style.setProperty('--life', `${t.seconds ?? 4.2}s`);
-    this.root.append(el);
+    const before = this.live.map((o) => o.el.getBoundingClientRect().top);
+    // Where the pile hangs from the top the new one falls in above, otherwise it comes from below. Either way somebody has to move.
+    const above = document.documentElement.matches('.menu-open:not(.in-run)');
+    this.root[above ? 'prepend' : 'append'](el);
     // Force layout so the enter transition starts from the hidden state in every browser.
     void el.offsetWidth;
     el.classList.add('show');
+    this.live.forEach((o, i) => {
+      const from = before[i] - o.el.getBoundingClientRect().top;
+      if (Math.abs(from) < 1) return;
+      const way = Math.sign(from), lean = i % 2 ? 1 : -1;
+      this.toss(o.el, [
+        { transform: `translateY(${from}px)` }, { transform: `translateY(${from}px) scale(1.05,.84)`, offset: 0.16 },
+        { transform: `translateY(${-way * 9}px) rotate(${lean * 2.4}deg) scale(.97,1.06)`, offset: 0.55 }, { transform: `translateY(${way * 3}px) rotate(${lean * -0.8}deg)`, offset: 0.78 }, { transform: 'none' },
+      ], 460, 'ease-out');
+    });
+    this.toss(el, [{ transform: `translateY(${above ? -46 : 46}px) scale(.8)` }, { transform: `translateY(${above ? 6 : -6}px) scale(1.05,.96)`, offset: 0.55 }, { transform: 'none' }], 420, 'cubic-bezier(.2,.9,.4,1)');
     sfx.toast();
     if (t.rank !== undefined) sfx.prize(t.rank, .16);
     this.live.push({ el, left: t.seconds ?? 4.2, title: t.title, body: t.body });

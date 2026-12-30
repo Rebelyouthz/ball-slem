@@ -102,6 +102,9 @@ export interface SlimeRenderState {
   nucleusX: number;
   nucleusY: number;
   grappleActive: boolean;
+  /** How far the line has been upgraded, 0 to 4, and the colour of what is wound around it. */
+  lineTier?: number;
+  lineInk?: string;
   perfectWindow?: boolean;
   grappleX: number;
   grappleY: number;
@@ -1129,6 +1132,31 @@ export class SoftBodySlimeRenderer {
     }
   }
 
+  /** What the skill tree and the gene lab have made of it: strands wound around it, and light that runs along them. */
+  private braid(ctx: CanvasRenderingContext2D, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, reach: number, len: number, wide: number, thick: number, time: number, ink: string, tier: number): void {
+    const turns = Math.max(2, Math.round(len / 34)) * Math.PI, steps = Math.min(40, Math.max(10, Math.round(len / 7)));
+    ctx.lineWidth = (tier > 3 ? 2 : 1.6) * thick;
+    for (let strand = 0; strand < (tier > 2 ? 2 : 1); strand++) {
+      ctx.strokeStyle = strand ? '#fffbe6' : ink;
+      ctx.beginPath();
+      for (let k = 0; k <= steps; k++) {
+        const t = (k / steps) * reach, off = Math.sin(t * turns + strand * Math.PI - time * 3) * wide;
+        if (k) ctx.lineTo(hx + dx * t + nx * off, hy + dy * t + ny * off);
+        else ctx.moveTo(hx + nx * off, hy + ny * off);
+      }
+      ctx.stroke();
+    }
+    if (tier < 3) return;
+    ctx.fillStyle = tier > 3 ? '#ffe28a' : '#ffffff';
+    for (let i = 0; i < 2; i++) {
+      const t = (time * 1.4 + i * 0.5) % 1, size = Math.sin(t * Math.PI) * (tier > 3 ? 3.6 : 2.6) * thick;
+      if (t > reach) continue;
+      ctx.beginPath();
+      ctx.arc(hx + dx * (1 - t), hy + dy * (1 - t), size, 0, TAU);
+      ctx.fill();
+    }
+  }
+
   private drawLine(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette, time: number): void {
     // From the hand, not from the belly.
     const lost = !Number.isFinite(this.free.x + this.free.y);
@@ -1146,19 +1174,19 @@ export class SoftBodySlimeRenderer {
     const reach = Math.min(1, 0.4 + age / 0.06);
     const whip = Math.exp(-age * 11) * 20;
     // On an upright phone the whole shaft is drawn small, and the line still has to be the clearest thing in it.
-    const thick = W < H ? 1.75 : 1.3;
-    const thin = (3 + Math.max(0, 1.6 - len * 0.005)) * thick;
+    const thick = W < H ? 1.5 : 1.15;
+    const thin = (2 + Math.max(0, 2 - len * 0.007)) * thick;
+    const tier = s.lineTier ?? 0, ink = s.lineInk ?? rim;
     const steps = 12;
     ctx.save();
     ctx.lineJoin = ctx.lineCap = 'round';
-    // A light of its own behind it: it has the colour of everything he has dripped on, and still has to stand out.
-    this.along(ctx, hx, hy, dx, dy, nx, ny, reach, whip, time);
-    ctx.strokeStyle = rgba(rim, 0.16);
-    ctx.lineWidth = thin * 2 + 20 * thick;
-    ctx.stroke();
-    ctx.strokeStyle = rgba(rim, 0.24);
-    ctx.lineWidth = thin * 2 + 10 * thick;
-    ctx.stroke();
+    if (tier > 2) {
+      // The finest ones have a light of their own.
+      this.along(ctx, hx, hy, dx, dy, nx, ny, reach, whip, time);
+      ctx.strokeStyle = rgba(ink, 0.13 + 0.05 * Math.sin(time * 7));
+      ctx.lineWidth = thin * 2 + 11 * thick;
+      ctx.stroke();
+    }
     ctx.beginPath();
     for (let side = 1; side >= -1; side -= 2) {
       for (let k = 0; k <= steps; k++) {
@@ -1179,16 +1207,18 @@ export class SoftBodySlimeRenderer {
     ctx.fillStyle = body;
     ctx.fill();
     this.along(ctx, hx, hy, dx, dy, nx, ny, reach, whip, time);
-    ctx.strokeStyle = s.perfectWindow ? '#fffbd1' : 'rgba(240,255,246,0.95)';
-    ctx.lineWidth = 2.3 * thick;
+    ctx.strokeStyle = rgba(rim, 0.95);
+    ctx.lineWidth = 1.5 * thick;
     ctx.stroke();
+    if (tier > 1 && whip < 6) this.braid(ctx, hx, hy, dx, dy, nx, ny, reach, len, thin + 1.6 * thick, thick, time, ink, tier);
 
     if (reach >= 1) {
       // Drops run down the line, and a splat holds it to the anchor.
       const tilt = Math.atan2(dy, dx);
       const stretch = Math.abs(this.beads.speed) / 185;
-      for (let i = 0; i < 2; i++) {
-        const t = (this.beads.phase + i * .5) % 1;
+      const beads = tier > 0 ? 3 : 2;
+      for (let i = 0; i < beads; i++) {
+        const t = (this.beads.phase + i / beads) % 1;
         const bend = Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI);
         const x = hx + dx * t + nx * bend;
         const y = hy + dy * t + ny * bend + 1.5 * nx * nx;

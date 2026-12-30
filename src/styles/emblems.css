@@ -220,7 +220,43 @@
 }
 @keyframes plaque-side {
   from {
-    translate: 130% 0;
+    translate: var(--in, 130%) 0;
+  }
+}
+
+/* Lying down the right thumb lives to the right, so it comes in over the left one. */
+.is-touch.in-run:not(.menu-open, .is-upright) .plaque {
+  top: 1.6rem;
+  right: auto;
+  left: max(0.5rem, env(safe-area-inset-left));
+  --in: -130%;
+}
+/* Upright it hangs in the middle, right under the messages: high enough to see the way down, low enough to be seen. */
+.is-upright.in-run:not(.menu-open) .plaque {
+  top: max(calc(var(--head) + 3.5 * var(--u)), min(calc(var(--head) + 15.4 * var(--u)), calc(100vh - 47 * var(--u))));
+  right: auto;
+  left: 50%;
+  width: 9.4em;
+  margin-left: -4.7em;
+  font-size: calc(1.32 * var(--u));
+  transition: top 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.is-upright.in-run:not(.menu-open):has(.hud-comms.on) .plaque { top: calc(var(--head) + 21.8 * var(--u)); }
+/* With messages below it, it moves up and makes room. */
+.is-upright.in-run:not(.menu-open):has(#toasts .toast) .plaque { top: max(calc(var(--head) + 1.5 * var(--u)), min(calc(var(--head) + 7.5 * var(--u)), calc(100vh - 57 * var(--u)))); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-upright.in-run:not(.menu-open) .plaque:not(.is-in, .is-leaving) .plaque__body {
+    animation: plaque-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+  .is-upright.in-run:not(.menu-open) .plaque.is-leaving .plaque__body {
+    animation: plaque-pop 0.32s cubic-bezier(0.6, 0, 0.8, 0.4) reverse both;
+  }
+}
+@keyframes plaque-pop {
+  from {
+    opacity: 0;
+    translate: 0 -2.4em;
+    scale: 0.5;
   }
 }
 
@@ -523,6 +559,11 @@ p.set-card__gift small {
   background: radial-gradient(circle at var(--gx, 30%) var(--gy, 22%), rgb(255 255 255 / 0.5), transparent 42%);
   mix-blend-mode: soft-light;
   pointer-events: none;
+}
+/* A trophy that has been won is shown in its own colours when somebody looks closer. */
+.turn-coin .pin-slot__art {
+  filter: none;
+  opacity: 1;
 }
 .emblem-card.is-locked .turn-coin__face {
   filter: brightness(0.2) saturate(0.2);
