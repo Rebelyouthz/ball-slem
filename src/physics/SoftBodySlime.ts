@@ -1117,10 +1117,23 @@ export class SoftBodySlimeRenderer {
     ctx.restore();
   }
 
+  /** The middle of the line, whipping or tight, as a path. */
+  private along(ctx: CanvasRenderingContext2D, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, reach: number, whip: number, time: number): void {
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    const steps = whip < 0.5 ? 1 : 12;
+    for (let k = 1; k <= steps; k++) {
+      const t = (k / steps) * reach;
+      const off = steps > 1 ? Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI) : 0;
+      ctx.lineTo(hx + dx * t + nx * off, hy + dy * t + ny * off);
+    }
+  }
+
   private drawLine(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette, time: number): void {
     // From the hand, not from the belly.
-    const hx = s.x + this.free.x;
-    const hy = s.y + this.free.y;
+    const lost = !Number.isFinite(this.free.x + this.free.y);
+    const hx = s.x + (lost ? 0 : this.free.x);
+    const hy = s.y + (lost ? 0 : this.free.y);
     const dx = s.grappleX - hx;
     const dy = s.grappleY - hy;
     const len = Math.hypot(dx, dy) || 1;
@@ -1130,14 +1143,22 @@ export class SoftBodySlimeRenderer {
     const body = s.perfectWindow ? '#ffca32' : gel.hi;
     const rim = s.perfectWindow ? '#fffbd1' : gel.rim;
     // It shoots out, whips, and then snaps tight.
-    const reach = Math.min(1, age / 0.07);
+    const reach = Math.min(1, 0.4 + age / 0.06);
     const whip = Math.exp(-age * 11) * 20;
     // On an upright phone the whole shaft is drawn small, and the line still has to be the clearest thing in it.
-    const thick = W < H ? 1.5 : 1.15;
-    const thin = (2 + Math.max(0, 2 - len * 0.007)) * thick;
+    const thick = W < H ? 1.75 : 1.3;
+    const thin = (3 + Math.max(0, 1.6 - len * 0.005)) * thick;
     const steps = 12;
     ctx.save();
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = ctx.lineCap = 'round';
+    // A light of its own behind it: it has the colour of everything he has dripped on, and still has to stand out.
+    this.along(ctx, hx, hy, dx, dy, nx, ny, reach, whip, time);
+    ctx.strokeStyle = rgba(rim, 0.16);
+    ctx.lineWidth = thin * 2 + 20 * thick;
+    ctx.stroke();
+    ctx.strokeStyle = rgba(rim, 0.24);
+    ctx.lineWidth = thin * 2 + 10 * thick;
+    ctx.stroke();
     ctx.beginPath();
     for (let side = 1; side >= -1; side -= 2) {
       for (let k = 0; k <= steps; k++) {
@@ -1157,12 +1178,10 @@ export class SoftBodySlimeRenderer {
     ctx.stroke();
     ctx.fillStyle = body;
     ctx.fill();
-    ctx.strokeStyle = rgba(rim, 0.95);
-    ctx.lineWidth = 1.5 * thick;
-    ctx.beginPath();
-    ctx.moveTo(hx + nx * 0.6, hy + ny * 0.6);
-    ctx.lineTo(hx + dx * reach + nx * 0.6, hy + dy * reach + ny * 0.6);
-    if (whip < 1) ctx.stroke();
+    this.along(ctx, hx, hy, dx, dy, nx, ny, reach, whip, time);
+    ctx.strokeStyle = s.perfectWindow ? '#fffbd1' : 'rgba(240,255,246,0.95)';
+    ctx.lineWidth = 2.3 * thick;
+    ctx.stroke();
 
     if (reach >= 1) {
       // Drops run down the line, and a splat holds it to the anchor.
