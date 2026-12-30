@@ -73,8 +73,18 @@ export const steam = (at: Spray['at'], n: number, tint: Spray['tint'], size = 0.
 
 export const ABYSS = [0.05, 0.62, 0.36, 0.42] as const;
 
-/** The five front pages, lying down and standing up. */
+/** The seven front pages, lying down and standing up. */
 export const COVERS: readonly { name: string; wide: CoverPicture; tall: CoverPicture }[] = [
+  {
+    name: 'bosses',
+    wide: { id: 'cover-bosses-wide', focus: [0.5, 0.36], fog: ABYSS, glow: 0.35, flicker: 0.55, logo: [0.5, 0.17, 0.5], sprays: [spark(0.12, 0.9, 0.1, 14, 0.2), spark(0.88, 0.9, 0.1, 14, -0.2), deep(), embers()] },
+    tall: { id: 'cover-bosses-tall', focus: [0.5, 0.5], fog: ABYSS, glow: 0.35, flicker: 0.55, logo: [0.5, 0.12, 0.8], sprays: [spark(0.15, 0.9, 0.14, 14, 0.14), spark(0.85, 0.9, 0.14, 14, -0.14), deep(), embers()] },
+  },
+  {
+    name: 'giant',
+    wide: { id: 'cover-giant-wide', focus: [0.5, 0.4], fog: ABYSS, glow: 0.35, flicker: 0.55, logo: [0.16, 0.24, 0.6], sprays: [spark(0.12, 0.9, 0.1, 14, 0.2), spark(0.88, 0.9, 0.1, 14, -0.2), deep(), embers()] },
+    tall: { id: 'cover-giant-tall', focus: [0.5, 0.5], fog: ABYSS, glow: 0.35, flicker: 0.55, logo: [0.5, 0.12, 0.8], sprays: [spark(0.15, 0.9, 0.14, 14, 0.14), spark(0.85, 0.9, 0.14, 14, -0.14), deep(), embers()] },
+  },
   {
     name: 'fall',
     wide: {

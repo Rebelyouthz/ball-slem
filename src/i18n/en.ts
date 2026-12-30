@@ -2818,6 +2818,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Dubbelt guld, men dör du ligger allt kvar där nere tills du hämtar det': 'Double gold, but if you die all of it stays down there until you fetch it',
   'Mitt. Mitt. Mitt.': 'Mine. Mine. Mine.',
   'Storgren': 'Great branch',
+  'Bossarna': 'The bosses',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',

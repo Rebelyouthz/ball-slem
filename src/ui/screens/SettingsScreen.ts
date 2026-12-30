@@ -61,6 +61,8 @@ const SHAKE: readonly { v: number; label: string }[] = [
 
 const FRONTS: readonly { v: string; label: string; src?: string }[] = [
   { v: '', label: tr`Växla` },
+  { v: 'bosses', label: tr`Bossarna`, src: 'cover-bosses-small' },
+  { v: 'giant', label: tr`Jättevex`, src: 'cover-giant-small' },
   { v: 'fall', label: tr`Fallet`, src: 'cover-fall-small' },
   { v: 'splat', label: tr`Platt`, src: 'cover-splat-small' },
   { v: 'cart', label: tr`Vagnen`, src: 'cover-cart-small' },

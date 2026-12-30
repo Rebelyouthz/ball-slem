@@ -34,12 +34,12 @@ type Painted = 'go' | 'bad' | 'done';
 type Pose = 'calm' | Painted;
 /** How much longer the longer side is than on the calm body, and where in the picture the middle of the body is. */
 const POSES: readonly Record<Painted, readonly [number, number]>[] = [
-  { go: [0.895, 0.47], bad: [0.998, 0.5], done: [0.98, 0.46] },
-  { go: [1, 0.5], bad: [1.006, 0.48], done: [0.74, 0.5] },
-  { go: [1.407, 0.4], bad: [1.018, 0.5], done: [1.181, 0.5] },
-  { go: [1.032, 0.51], bad: [1.017, 0.5], done: [1.095, 0.38] },
-  { go: [1, 0.5], bad: [1, 0.5], done: [0.969, 0.5] },
-  { go: [1.492, 0.5], bad: [1.079, 0.5], done: [1.074, 0.5] },
+  { go: [0.97, 0.36], bad: [0.98, 0.45], done: [0.96, 0.5] },
+  { go: [1.0, 0.5], bad: [1.006, 0.48], done: [0.74, 0.52] },
+  { go: [1.347, 0.41], bad: [1.018, 0.49], done: [1.173, 0.5] },
+  { go: [1.032, 0.52], bad: [0.911, 0.5], done: [0.973, 0.5] },
+  { go: [1.0, 0.5], bad: [1.0, 0.5], done: [0.969, 0.51] },
+  { go: [1.44, 0.5], bad: [1.079, 0.51], done: [1.049, 0.5] },
 ];
 /** Moves where the body itself does the work: it leaps, dives, digs or stirs, and only the rig can bend like that. */
 const BODILY = new Set<BossMove | null>(['dig', 'slam', 'stir', 'swoop', 'mirage']);
@@ -351,10 +351,10 @@ function smith(ctx: Ctx, s: Shot, feet: number): void {
   glow(ctx, '#ff7a2c', 0, 4, 54, 0.4 + 0.25 * flicker(t * 2, 3) + (s.loads ? 0.3 : 0));
   if (whole) return;
   ctx.save();
-  ctx.translate(44, -30);
+  ctx.translate(66, 12);
   // From hanging in front to high over the back.
   ctx.rotate(-0.35 - b.arm * 2.5 + (b.arm < 0 ? -b.arm * 2 : 0));
-  part(ctx, 'bx_3_arm', 150, 0.5, 0.07, s.tint);
+  part(ctx, 'bx_3_arm', 142, 0.5, 0.12, s.tint);
   if (s.loads && b.move === 'hammer') glow(ctx, '#ffd23c', 0, 118, 50, 0.6 + 0.4 * sin(t * 30));
   ctx.restore();
 }
