@@ -2,11 +2,12 @@ import { H, W } from '../../core/Constants';
 import { limbAt } from '../../game/dive/Limbs';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Divider } from '../../game/rooms/Divider';
-import { liftUp, PLACE, type Slide, WALLS } from '../../game/side/Slide';
+import { liftUp, PLACE, type Slide } from '../../game/side/Slide';
 import type { Tunnel } from '../../game/side/Tunnel';
 import { tr } from '../../i18n';
 import { limbs, moveById, type PieceId } from '../../rpg/Mastery';
 import { drawGlow } from '../GlowSprites';
+import { LessonBubble } from './LessonBubble';
 import { drawSign, drawStamp, drawStanding, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
@@ -27,6 +28,8 @@ const LITTER: readonly [WorldPicture, number, number, number][] = [
 
 /** The landslide Vex wakes up in, and every piece of One wherever it lies. */
 export class SlideArt {
+  private readonly bubble = new LessonBubble();
+
   /** Behind everything: the caved-in street, slower than the ground. */
   far(ctx: Ctx, t: Tunnel, time: number, lag: number): void {
     ctx.fillStyle = '#0b0906';
@@ -211,9 +214,12 @@ export class SlideArt {
       drawSign(ctx, text, color, x - t.gone, t.floor - up + Math.sin(time * 4) * 4, 24);
     };
     show(s.jar, PLACE.shelf + 190, PLACE.shelfUp + 92, tr`Rulla av hyllan`, '#eafff4');
-    show(known >= 1, PLACE.low, WALLS.low + 54, tr`Hoppa!`, moveById('hop').color);
-    show(known >= 2 && !!s.lock, PLACE.lock, 196, tr`Skjut låset!`, moveById('shoot').color);
-    show(known >= 3, PLACE.high, WALLS.high + 104, tr`Studsa på huvudet, så når du över`, moveById('stomp').color);
+    // One thought at a time, and only until it has been done.
+    const here = p.x + t.gone;
+    const id = known >= 3 && here > PLACE.forehead - 20 && here < PLACE.high + 30 ? 'stomp' : known >= 2 && s.lock && here > PLACE.hand - 20 ? 'shoot' : known === 1 && here > PLACE.foot - 20 && here < PLACE.low + 40 ? 'hop' : null;
+    if (!id) return;
+    const x = { hop: PLACE.low, shoot: PLACE.lock - 60, stomp: (PLACE.crawler + PLACE.high) / 2 }[id];
+    this.bubble.draw(ctx, id, x - t.gone, t.floor - 330, p.x, p.y, time, moveById(id).color);
   }
 
   /** A jar with somebody in it, drawn on top of that somebody. */
