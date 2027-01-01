@@ -57,6 +57,34 @@
   font-weight: 900;
 }
 
+/* His own face, for as long as it hurts. */
+.hud-ouch {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 5.4em;
+  max-width: none;
+  translate: -50% -50%;
+  opacity: 0;
+  filter: drop-shadow(0 0.25em 0.3em rgb(0 0 0 / 0.7));
+  pointer-events: none;
+}
+.hud-ouch.on {
+  animation: hud-ouch 1.5s both;
+}
+@keyframes hud-ouch {
+  0% { opacity: 0; scale: 0.4; rotate: -24deg; }
+  7% { opacity: 1; scale: 1.34; rotate: 11deg; }
+  14% { scale: 0.96; rotate: -7deg; }
+  21% { scale: 1.06; rotate: 4deg; }
+  30%, 84% { opacity: 1; scale: 1; rotate: 0deg; }
+  100% { opacity: 0; scale: 0.7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-ouch.on { animation-timing-function: step-end; }
+}
+
 .hud-bars {
   display: grid;
   gap: 0.28em;
@@ -169,6 +197,31 @@
 .hud-lives .ico {
   width: 1.5em;
   height: 1.5em;
+}
+
+/* A card that did something just now. */
+.hud-card {
+  right: 6.4em;
+  top: 10.9em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-direction: row-reverse;
+  padding: 0.25em 0.25em 0.25em 0.9em;
+  border-radius: 0.5em;
+  background: linear-gradient(270deg, rgb(5 9 12 / 0.86), rgb(5 9 12 / 0.4));
+  box-shadow: inset 0 0 0 0.1em var(--c, #2ef79f);
+  opacity: 0;
+}
+.hud-card i {
+  width: 2.9em;
+  height: 2.9em;
+  border-radius: 0.35em;
+  background-size: cover;
+}
+.hud-card b {
+  font-size: 0.95em;
+  color: #eefaf6;
 }
 
 .hud-quest {
@@ -810,9 +863,10 @@
 }
 /* The corner belongs to the right thumb during a dive. */
 .is-touch.in-run:not(.menu-open, .is-upright) #toasts {
-  top: 28vh;
+  top: auto;
   right: auto;
-  bottom: auto;
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+  justify-items: center;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -990,6 +1044,12 @@
   height: 34em;
   background: linear-gradient(180deg, transparent, rgb(3 7 9 / 0.62) 55%, rgb(3 7 9 / 0.78));
 }
+.is-framed #touch-controls {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+}
+.is-framed.is-upright #touch-controls::before {
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px) - 28px);
+}
 .is-upright .touch-zone {
   width: 22em;
   height: 18.5em;
@@ -1013,19 +1073,17 @@
 .in-run:not(.menu-open) #toasts {
   bottom: 22vh;
 }
-/* Upright: above Vex, never over the way down. */
+/* Upright: in the quiet place under Vex, but always clear of the buttons, also in a short window. */
 .is-upright.in-run:not(.menu-open) #toasts {
-  --from: 6.2;
-  top: calc(var(--head) + var(--from) * var(--u));
-  bottom: auto;
-  left: calc(0.7 * var(--u));
-  right: auto;
-  justify-items: start;
+  /* The lower edge of the pile: the newest one lies there and pushes the others up. */
+  --from: 37;
+  top: auto;
+  bottom: max(calc(100% - var(--head) - var(--from) * var(--u)), calc(27.5 * var(--u)));
+  left: 0;
+  right: 0;
+  justify-items: center;
   font-size: var(--u);
 }
-.is-upright.in-run:not(.menu-open):has(.hud-comms.on) #toasts { --from: 12.9; }
-.is-upright.in-run:not(.menu-open):has(.hud-boss.on) #toasts { --from: 9.6; }
-.is-upright.in-run:not(.menu-open):has(.hud-boss.on):has(.hud-comms.on) #toasts { --from: 16.3; }
 .is-upright.in-run:not(.menu-open) .toast {
   gap: 0.6em;
   min-width: 0;
@@ -1108,11 +1166,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .toast {
-    translate: 2rem 0;
-    transition: opacity 0.24s ease-out, translate 0.34s var(--ease-out);
-  }
-  .toast.show {
-    translate: 0 0;
+    transition: opacity 0.2s ease-out;
   }
   .toast.show::after {
     animation: toast-life var(--life) linear forwards;

@@ -311,7 +311,6 @@ html:not(.is-touch) .detour__table {
 
 /* The end of the line: the heap keeps its half of the screen, the words get the other. */
 .derail-screen {
-  display: grid;
   place-items: center;
   padding: max(0.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   background: none;
@@ -401,4 +400,18 @@ html:not(.is-touch) .detour__table {
   display: grid;
   grid-template-columns: 1.3fr 1fr;
   gap: 0.6rem;
+}
+
+/* The stamps are where the words would have been. */
+html:not(.is-upright) #papers-screen .detour__say,
+html:not(.is-upright) #echo-screen .detour__say {
+  top: max(0.7rem, env(safe-area-inset-top));
+  bottom: auto;
+  left: calc(env(safe-area-inset-left) + 6.4rem);
+  width: fit-content;
+  max-width: min(17rem, 30vw);
+}
+/* At the talks he sticks out over the edge of the bubble. Here there is no bubble. */
+.screen.detour > .talk__face.is-vex {
+  margin: 0;
 }

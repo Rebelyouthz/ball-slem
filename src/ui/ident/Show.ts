@@ -49,7 +49,7 @@ export class Show {
   count = 0;
   readonly look: Look = {
     time: 0, since: -1, box: { x: 0, y: 0, w: 1, h: 1 }, floor: 1, scale: 1, tilt: [0, 0], shift: [0, 0], trace: 0, fill: 1.1, pulse: 0,
-    lit: 0, lamp: -1.4, glow: 0, flash: 0, ring: 0, fringe: 0, fade: 1, sag: new Float32Array(DRIPS.length), rings: new Float32Array(32), slime: null,
+    lit: 0, lamp: -1.4, glow: 0, flash: 0, join: 0, volt: 0, shaft: 0, ring: 0, fringe: 0, fade: 1, sag: new Float32Array(DRIPS.length), rings: new Float32Array(32), slime: null,
     at: new Float32Array(12), vex: new Float32Array(12), wet: new Float32Array(12), act: standing(), goo: 0, spin: 1, fold: 1, blobs: new Float32Array(BLOBS * 4),
   };
   private bits: Bit[] = Array.from({ length: SPECKS - 20 }, () => ({
@@ -143,6 +143,11 @@ export class Show {
     look.ring = hit > 0 ? hit : Math.max(0, since);
     look.fringe = since < 0 ? rush * 0.6 : Math.exp(-since * 5) * 1.5 + (hit > 0 ? Math.exp(-hit * 6) : 0);
     look.fade = ease(0, 0.35, t);
+    // Out of the dark in a thousand pieces. When Vex hits it they come loose again for a moment, and the slime glues them.
+    const crack = hit > 0 ? 0.42 * clamp(hit / 0.05) * Math.exp(-hit * 3.4) : 0;
+    look.join = since < 0 ? clamp((t - 0.05) / (CUE.blow - 0.07)) : crack > 0.004 ? 1 - crack : 1;
+    look.volt = since < 0 ? 0.55 * ease(0.5, 1.2, t) : Math.exp(-since * 2.6) * 1.25 + hum * 0.16;
+    look.shaft = since < 0 ? 0.7 * ease(0.2, 1.2, t) : 0.12 + clamp(since / 0.12) * Math.exp(-since * 2.6) * 0.62 + (hit > 0 ? Math.exp(-hit * 2.6) * 1.1 : 0);
 
     this.slide(dt);
     this.spread(act);
@@ -151,17 +156,20 @@ export class Show {
     return t < CUE.end;
   }
 
-  /** The slime from under the logo rises over everything, stands still for the name, and goes up like a curtain. */
+  /** The slime from under the logo rises over everything, stands still for the name, swells up like a bubble, and bursts. */
   private curtain(): void {
     const { t, look, h } = this;
     const reach = h * 0.24;
     const up = 1 - (1 - clamp((t - CUE.slime) / (CUE.cover - CUE.slime))) ** 1.5;
-    const away = clamp((t - CUE.lift) / (CUE.end - CUE.lift)) ** 1.8;
-    look.slime ??= { front: 0, back: 0, surge: 0, covered: false };
+    look.slime ??= { front: 0, back: h + reach * 3, surge: 0, covered: false, swell: 0, tear: 0 };
     look.slime.front = h + reach * 0.5 - (h + reach * 2.2) * up;
     look.slime.surge = reach * 1.7 * Math.sin(Math.PI * up ** 0.7);
-    look.slime.back = h + reach * 0.4 - (h + reach * 2.1) * away;
     look.slime.covered = t >= CUE.cover;
+    const air = ease(CUE.swell, CUE.lift, t);
+    look.slime.swell = air * (1 + 0.09 * air * Math.sin(t * 62));
+    const open = clamp((t - CUE.lift) / (CUE.end - CUE.lift - 0.08));
+    look.slime.tear = open > 0 ? Math.max(0.001, 1 - (1 - open) ** 2.1) : 0;
+    if (open > 0) look.slime.swell *= 1 - open;
   }
 
   /** The corners of the logo and of Vex on the screen, once everything has turned the way it should. */
@@ -272,7 +280,17 @@ export class Show {
 
   /** What is on the glass hangs on for a moment and then runs. */
   private slide(dt: number): void {
-    const { blobs } = this.look;
+    const { blobs, slime } = this.look;
+    const gone = this.t - CUE.lift;
+    if (slime?.covered) {
+      // The bubble has burst: what was on the glass is thrown out over the edges.
+      for (let i = 0; i < BLOBS; i++) {
+        const a = (i / BLOBS) * Math.PI * 2 + (i % 3) * 0.31, far = (0.1 + (1 - Math.exp(-gone * 3.4)) * (0.72 + (i % 4) * 0.1)) * Math.hypot(this.w, this.h);
+        const r = gone > 0 ? Math.min(this.w, this.h) * (0.035 + (i % 3) * 0.018) * clamp(1.3 - gone * 1.7) : 0;
+        blobs.set([this.w / 2 + Math.cos(a) * far, this.h * 0.47 + Math.sin(a) * far + gone * gone * this.h * 0.3, r, 0], i * 4);
+      }
+      return;
+    }
     this.stuckTo.forEach((b, i) => {
       const age = this.t - b.at;
       if (age < 0) return blobs.fill(0, i * 4, i * 4 + 4);

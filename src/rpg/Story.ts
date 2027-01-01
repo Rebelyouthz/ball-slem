@@ -113,6 +113,12 @@ export function talkWaiting(): Talk | null {
   return aside ? { id: aside.id, lines: aside.lines } : null;
 }
 
+/** Whether what is waiting is the story itself, and not just gossip. Nobody goes down again before it has been heard. */
+export function mustHear(): boolean {
+  const id = talkWaiting()?.id;
+  return !!id && id !== 'intro' && STORY.some((s) => s.id === id || inHouse(s) === id);
+}
+
 /** Remembers that it has been said. In a new house there is a gift too: returns the shards. */
 export function talkHeld(id: string): number {
   if (save().told.includes(id)) return 0;

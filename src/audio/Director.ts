@@ -13,6 +13,8 @@ export interface Stage {
   house: BuildingId | null;
   /** A menu lies over the dive. */
   covered: boolean;
+  /** Somebody is listening for something. */
+  silent?: boolean;
   /** The report after a dive. */
   report: boolean;
 }
@@ -53,6 +55,7 @@ export function direct(sim: GameSimulation, stage: Stage, dt: number): void {
   sfx.loop('loop-crusher', near * near * 0.55, 0.9 + near * 0.2);
   sfx.muffle(stage.title || stage.house || sim.home ? 0 : stage.covered ? 0.62 : sim.slowMoTimer > 0 ? 0.5 : rpg.hp / rpg.maxHp < 0.22 ? 0.42 : 0.16 * (1 - sfx.intensity));
 
+  if (stage.silent) return set([], undefined, 0);
   if (stage.title) return set(TITLE, 'amb-village', 0.16);
   if (stage.house) return set(HOUSES[stage.house], HOUSE[stage.house][1], 0.34);
   if (sim.school) return set(OUTPOST, 'amb-camp', 0.14);

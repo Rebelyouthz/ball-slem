@@ -6,7 +6,7 @@ import type { BuildingId } from '../Settlement';
  * The story: Overseer-9 tore half of Randen down into the shaft. Vex brings the people home one by one,
  * from behind doors further and further down, and each of them gets a house going again.
  */
-export type Speaker = 'kaelen' | 'ripper' | 'smith' | 'radio' | 'engineer' | 'nova' | 'overseer' | 'mother' | 'gripen' | 'vex' | 'one' | 'hr' | 'drill' | 'kryo' | 'chef';
+export type Speaker = 'kaelen' | 'ripper' | 'smith' | 'radio' | 'engineer' | 'nova' | 'overseer' | 'mother' | 'gripen' | 'vex' | 'one' | 'hr' | 'drill' | 'kryo' | 'chef' | 'forge' | 'seraph';
 
 export interface Person {
   name: string;
@@ -31,6 +31,8 @@ export const PEOPLE: Record<Speaker, Person> = {
   drill: { name: tr`Borrväktaren`, role: tr`Vill bara borra`, face: 'bx_0', color: '#ff9a4a' },
   kryo: { name: tr`Kryomatriarken`, role: tr`Håller kylan klar`, face: 'bx_1', color: '#9fe6ff' },
   chef: { name: tr`Alkemistkolossen`, role: tr`Lagar soppa`, face: 'bx_2', color: '#b6f04a' },
+  forge: { name: tr`Vulkansmeden`, role: tr`Väntar på ett ord`, face: 'bx_3', color: '#ff9a5c' },
+  seraph: { name: tr`Prismaserafen`, role: tr`Har allt ni har skrivit under`, face: 'bx_4', color: '#f0abfc' },
   hr: { name: tr`Personalavdelningen`, role: tr`Hör av sig`, face: 'rb_pipe', color: '#e8d3a0' },
 };
 
@@ -203,7 +205,7 @@ export const STORY: readonly StoryStep[] = [
     title: tr`Det han är rädd för`,
     goal: tr`Hämta sigillet i Kristallkryptan`,
     depth: 2050,
-    door: { name: tr`Kristallkryptan`, item: 'st_seal', beats: ['stones', 'pendulums', 'chasm', 'seesaw', 'lift', 'spikes', 'balloons'] },
+    door: { name: tr`Kristallkryptan`, item: 'st_seal', beats: ['stones', 'rails', 'bars', 'seesaw', 'rails', 'pendulums', 'balloons'] },
     house: 'vault',
     gold: 160,
     shards: 40,

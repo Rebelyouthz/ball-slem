@@ -48,6 +48,9 @@ export interface Arena {
   strikes: Strike[];
   /** Pushes Vex sideways, px/s². */
   wind: number;
+  /** What the fight has cost so far, and the best that was landed in it. */
+  hits: number;
+  mult: number;
 }
 
 export const ENTRANCE = 1.5;
@@ -100,7 +103,7 @@ export function openArena(sim: GameSimulation, tier: number, scale = 1, endless 
     pattern: new SeededRNG(`${sim.rng.seedString}/boss/${tier}/${endless ? sim.endlessLoopCount : 0}`),
     attack: null,
     tier, scale, endless, stage: 'fall', timer: 0, floor, ledges,
-    devices: [], strikes: makeStrikes(), wind: 0,
+    devices: [], strikes: makeStrikes(), wind: 0, hits: 0, mult: 1,
   };
   a.devices = makeDevices(a);
 

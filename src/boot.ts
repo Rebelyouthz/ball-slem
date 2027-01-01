@@ -1,8 +1,10 @@
+import { ANDROID, DEMO } from './edition';
 import { bus } from './core/EventBus';
 import { FixedLoop } from './core/FixedLoop';
 import { watchStage } from './core/StageFit';
 import { reshapeStage } from './game/dive/Reshape';
 import { input } from './input/InputManager';
+import { stayFresh } from './platform/Fresh';
 import { gpuName, quality } from './platform/Quality';
 import { rpg } from './rpg/Progression';
 import { saveStore } from './rpg/SaveStore';
@@ -19,6 +21,8 @@ import { UIController } from './ui/UIController';
 /** Starts the game. Loaded by main.ts, once it is known which language to load it in. */
 export function bootstrap(): void {
   dressPage();
+  // The page around the demo has a button of its own in the lower right corner.
+  if (DEMO && window.parent !== window) document.documentElement.classList.add('is-framed');
   saveStore.load();
 
   // Before the input is there, so a press that skips the logo never reaches the game.
@@ -83,6 +87,17 @@ export function bootstrap(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveStore.flush();
   });
+
+  stayFresh(() => ui.atTitle && !Film.on);
+
+  // The back gesture of the phone is Escape, and on the start screen it leaves the game.
+  if (ANDROID) {
+    (window as unknown as Record<string, unknown>).__back = (): boolean => {
+      if (ui.atTitle && !Film.on) return true;
+      for (const type of ['keydown', 'keyup']) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', bubbles: true }));
+      return false;
+    };
+  }
 
   // Handle for browser tests and profiling. Removed from production builds.
   if (import.meta.env.DEV) {

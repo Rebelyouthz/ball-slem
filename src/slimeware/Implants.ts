@@ -5,7 +5,7 @@ export type SlimewareSlot = 'core' | 'thrusters' | 'weapon' | 'membrane' | 'opti
 
 export type ImplantRarity = 'standard' | 'milspec' | 'prototype' | 'iconic';
 
-export type CyberWeaponKind = 'pistol' | 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw';
+export type CyberWeaponKind = 'pistol' | 'shotgun' | 'smart' | 'railgun' | 'monowire' | 'graviton' | 'saw' | 'harpoon' | 'snot';
 
 export type ThrusterMode = 'naked' | 'standard' | 'curve' | 'blink' | 'wavedash' | 'hover';
 
@@ -179,7 +179,7 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
   {
     id: 'thr_piston',
     slot: 'thrusters',
-    name: tr`Hydraulisk katapult`,
+    name: tr`Hydrauliska ben`,
     rarity: 'milspec',
     chromeLoad: 22,
     costGems: 26,
@@ -303,6 +303,33 @@ export const IMPLANT_CATALOG: readonly ImplantDef[] = [
     recoilLiftBonus: 0.4,
     armorBonus: 0.12,
     weaponKind: 'saw',
+  },
+  {
+    id: 'wpn_harpoon',
+    slot: 'weapon',
+    name: tr`Harpunen`,
+    rarity: 'prototype',
+    chromeLoad: 26,
+    costGems: 32,
+    color: '#ffb04a',
+    tagline: tr`En krok på lina som drar hem den som fastnar`,
+    desc: tr`Byggd av en cykel. Ingen har frågat vems.`,
+    recoilLiftBonus: 0.7,
+    weaponDpsBonus: 0.1,
+    weaponKind: 'harpoon',
+  },
+  {
+    id: 'wpn_snot',
+    slot: 'weapon',
+    name: tr`Snorkråkan`,
+    rarity: 'prototype',
+    chromeLoad: 22,
+    costGems: 27,
+    color: '#c6e83a',
+    tagline: tr`Klibbiga klumpar som gör fiender blinda och mjuka`,
+    desc: tr`Den är alltid laddad. Den är alltid förkyld.`,
+    recoilLiftBonus: 0.42,
+    weaponKind: 'snot',
   },
 
   // Membranes

@@ -30,7 +30,11 @@ const BASE_DASH = 645 * 0.13;
 import { salvoDamage } from './Salvo';
 
 export function readSheet(): VexSheet {
+  // What he has the use of in the shaft, wherever it is read.
+  const { allOut } = rpg;
+  rpg.allOut = false;
   const stats = rpg.getStats();
+  rpg.allOut = allOut;
   const { sw } = stats;
   const damage = salvoDamage(stats);
   const shotsPerSecond = 1 / stats.fireInterval;

@@ -1,3 +1,5 @@
+import { unleash } from '../game/dive/Powers';
+import { BossWin } from './BossWin';
 import { another, best, feat } from '../rpg/Emblems';
 import { EmblemPlaque } from './EmblemPlaque';
 import { type Better, UpgradeShow } from './UpgradeShow';
@@ -27,11 +29,13 @@ import { achievements } from '../platform/Achievements';
 import { applySettings } from '../platform/Settings';
 import { SurfaceScene } from '../rendering/SurfaceScene';
 import { liftStop, payLift } from '../rpg/Lift';
+import { recordEnd } from '../rpg/Ends';
+import { warmOuch } from './face/Ouch';
 import { rpg } from '../rpg/Progression';
 import { STORY, PEOPLE } from '../rpg/catalog/Story';
 import { SHARDS } from '../rpg/Economy';
 import { MEMORIES } from '../rpg/catalog/Memories';
-import { AFTER_KNIFE, ANVIL, BEFORE_KNIFE, stepsDone, chatWith, foundLines, radio, Talk, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
+import { AFTER_KNIFE, ANVIL, BEFORE_KNIFE, stepsDone, chatWith, foundLines, radio, Talk, mustHear, talkHeld, talkWaiting, wakeLine } from '../rpg/Story';
 import { growthOffer } from '../rpg/Growth';
 import { PACKS } from '../rpg/Pack';
 import { buildingDef } from '../rpg/Settlement';
@@ -52,7 +56,7 @@ import { loot, lootBits, num } from './html';
 import { Paperdoll } from './Paperdoll';
 import { warmCoins } from '../rendering/Coin';
 import { fx } from '../core/ParticlePool';
-import { enterSchool, leaveSchool } from '../game/school/School';
+import { enterSchool, leaveSchool, skipStep, understood } from '../game/school/School';
 import { can, moveById, type MoveId, MOVES, needsPrologue, startNaked } from '../rpg/Mastery';
 import { STAGES } from '../rendering/living/story';
 import { enterCart, rideOn } from '../game/cart/Cart';
@@ -65,6 +69,19 @@ import { visitSchool } from '../game/school/Visit';
 import { closeTunnel, startSlide, startStreet } from '../game/side/Run';
 import { SchoolHud } from './SchoolHud';
 import { OperationScreen } from './screens/OperationScreen';
+import { EchoScreen } from './screens/EchoScreen';
+import { dizzyHere, swallow } from '../game/dive/Swallow';
+import { NightScreen } from './screens/NightScreen';
+import { ACT } from '../story/Act';
+import { FallHud } from './FallHud';
+import { FallScreen } from './screens/FallScreen';
+import { TaleScreen } from './screens/TaleScreen';
+import { UpwardScreen } from './screens/UpwardScreen';
+import { gooPress } from './GooPress';
+import { MINERS, minersHome } from '../story/Miners';
+import type { TaleId } from '../story/Tales';
+import { CreditsScreen } from './screens/CreditsScreen';
+import { PapersScreen } from './screens/PapersScreen';
 import { PipesScreen } from './screens/PipesScreen';
 import { RadioScreen } from './screens/RadioScreen';
 import { DetourScreen } from './screens/DetourScreen';
@@ -80,6 +97,7 @@ import { HouseScreen } from './screens/HouseScreen';
 import { LevelUpScreen } from './screens/LevelUpScreen';
 import { OutpostScreen } from './screens/OutpostScreen';
 import { PackScreen } from './screens/PackScreen';
+import { ContractScreen } from './screens/ContractScreen';
 import { ReportKind, ReportScreen } from './screens/ReportScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TalkPlan, TalkScreen } from './screens/TalkScreen';
@@ -102,6 +120,8 @@ const OLD_HAND = 250;
  * Runs the interface: one screen at a time, the reward ceremony on top of it, and the HUD when
  * nothing is open. The simulation is paused exactly when something blocks the view of it.
  */
+const NIGHT_TALK = ['k18-07', 'k18-08', 'k18-09', 'k18-10', 'k18-11', 'k18-12', 'k18-13', 'k18-14', 'k18-15', 'k18-16', 'k18-17', 'k18-18', 'k18-19'] as const;
+
 export class UIController implements UiHost {
   readonly nav = new FocusNav();
   readonly toasts = new Toasts();
@@ -128,10 +148,19 @@ export class UIController implements UiHost {
   private operation: OperationScreen;
   private radioSet: RadioScreen;
   private pipeRoom: PipesScreen;
+  private office: PapersScreen;
+  private credits: CreditsScreen;
+  private night: NightScreen;
+  private freefall: FallScreen;
+  private tale: TaleScreen;
+  private upward: UpwardScreen;
+  private readonly fallHud = new FallHud();
+  private novaRoom: EchoScreen;
   private roof: CeilingScreen;
   private wreck: DerailScreen;
   private schoolHud: SchoolHud;
   private packing: PackScreen;
+  private contract: ContractScreen;
   private deed: DeedButton;
   /** What Kaelen says about the way Vex died, kept for the talk by the tank. */
   private wake = '';
@@ -163,6 +192,13 @@ export class UIController implements UiHost {
     this.operation = new OperationScreen(this, 'operation-screen');
     this.radioSet = new RadioScreen(this, 'radio-screen');
     this.pipeRoom = new PipesScreen(this, 'pipes-screen');
+    this.office = new PapersScreen(this, 'papers-screen');
+    this.credits = new CreditsScreen(this, 'credits-screen');
+    this.night = new NightScreen(this, 'night-screen');
+    this.freefall = new FallScreen(this, 'fall-screen');
+    this.tale = new TaleScreen(this, 'tale-screen');
+    this.upward = new UpwardScreen(this, 'upward-screen');
+    this.novaRoom = new EchoScreen(this, 'echo-screen');
     this.roof = new CeilingScreen(this);
     this.wreck = new DerailScreen(this);
     this.schoolHud = new SchoolHud(sim);
@@ -179,6 +215,7 @@ export class UIController implements UiHost {
     this.house = new HouseScreen(this, () => this.closeRunScreen());
     this.growth = new GrowthScreen(this);
     this.packing = new PackScreen(this, () => this.closeRunScreen());
+    this.contract = new ContractScreen(this, () => this.openTitle());
   }
 
   init(): void {
@@ -194,6 +231,7 @@ export class UIController implements UiHost {
     };
     document.addEventListener('click', (e) => this.onClick(e));
     document.addEventListener('pointerdown', () => sfx.init(), { passive: true });
+    gooPress(document.body);
     input.onDeviceChange(() => {
       // Key names on buttons follow the device in use.
       if (this.current && this.current !== this.talk && !this.ceremony.isOpen) this.current.repaint();
@@ -203,10 +241,14 @@ export class UIController implements UiHost {
     if(new URLSearchParams(location.search).get('hunt')==='1')this.openHunt();
     // Pictures the first dive needs, so no chest or card opens on an empty frame.
     warmCoins();
+    window.setTimeout(warmOuch, 2500);
     window.setTimeout(() => preload(['chest_wood', 'chest_wood_open', 'cur_gold', 'cur_gems', 'cur_key', 'cur_hp', 'k1', 'e1', 'b1', 'v1']), 1500);
   }
 
   private listen(): void {
+    bus.on('recipe:found',p=>this.toasts.push({
+      title:p.name,body:tr`Hemligt recept · +15 skärvor`,art:p.art,color:p.color,seconds:3.2,rank:3,
+    }));
     bus.on('wild:found',p=>this.toasts.push({
       title:p.name,body:tr`Nytt bygge · +1 profilpoäng`,art:p.art,color:p.color,seconds:2.6,rank:3,
     }));
@@ -250,6 +292,14 @@ export class UIController implements UiHost {
     });
     bus.on('boss:update', (p) => this.hud.updateBoss(p));
     bus.on('boss:defeated', () => this.hud.hideBoss());
+    bus.on('boss:won', (v) => this.bossWin.push(v));
+    this.bossWin.onDone = () => {
+      input.clearPresses();
+      this.age = 0;
+      for (const payload of this.afterWin.splice(0)) this.ceremony.show(payload);
+      this.advanceRunFlow();
+      this.syncRunMode();
+    };
     bus.on('combat:milestone', (p) => this.hud.milestone(p.color));
     bus.on('levelup:draft', ({ level }) => {
       if (this.sim.mode === 'gameover') return;
@@ -272,6 +322,7 @@ export class UIController implements UiHost {
       sfx.jingle('quest-new');
       this.enqueueRunScreen({ kind: 'talk', id });
     });
+    bus.on('story:credits', () => this.enqueueRunScreen({ kind: 'credits' }));
     bus.on('zone:entered', () => sfx.jingle('chapter', .5));
     bus.on('shift:done',()=>{
       sfx.jingle('quest-done');
@@ -284,7 +335,8 @@ export class UIController implements UiHost {
     bus.on('cart:called', () => this.rideCart());
     bus.on('cart:over', () => this.enqueueRunScreen({ kind: 'derailed' }));
     bus.on('ceiling:raised', ({ from, to }) => this.enqueueRunScreen({ kind: 'ceiling', from, to }));
-    bus.on('piece:grown', ({ name, what, color }) => this.toasts.push({ title: name, body: what, art: 'btn_rope', color, seconds: 5, rank: 4 }));
+    bus.on('lamp:home', ({ name, line, art, home, all }) => this.toasts.push({ title: name, body: home < all ? tr`${line} Hemma: ${home} av ${all}.` : tr`${line} Alla är hemma. Tomma händer, säger Mor. Så känns det.`, art, color: '#ffcf5e', seconds: 7, rank: 4 }));
+    bus.on('piece:grown', ({ name, what, color, art }) => this.toasts.push({ title: name, body: what, art, color, seconds: 6, rank: 4 }));
     bus.on('street:done', ({ caught, gold }) => {
       if (!this.replaying && !caught) feat('ml-tyst');
       if (this.replaying) return this.openTitle();
@@ -327,10 +379,18 @@ export class UIController implements UiHost {
 
   // ---------------------------------------------------------------- One screen at a time
   private readonly bossCard = new BossCard();
+  private readonly bossWin = new BossWin();
+  /** What was won with it waits until it has been celebrated. */
+  private readonly afterWin: RewardShowcasePayload[] = [];
   private readonly stage: Stage = { title: true, house: null, covered: false, report: false };
 
   isScreenOpen(): boolean {
-    return this.current !== null || this.ceremony.isOpen || this.bossCard.open;
+    return this.current !== null || this.ceremony.isOpen || this.bossCard.open || this.bossWin.open;
+  }
+
+  /** The start screen, with nothing on top of it. */
+  get atTitle(): boolean {
+    return this.current === this.title && !this.ceremony.isOpen && !document.querySelector('dialog[open]');
   }
 
   /** The game is completely hidden, so neither simulating nor drawing it does any good. */
@@ -366,6 +426,20 @@ export class UIController implements UiHost {
   showSurface(on: boolean): void {
     this.surfaceOn = on;
     this.surface.classList.toggle('on', on);
+  }
+
+  openFall(): void {
+    this.freefall.prepare(null);
+    this.open(this.freefall);
+  }
+
+  /** Straight down. Everybody has the same gear, and nothing of the story is in the way. */
+  startFall(): void {
+    if (this.diving) return;
+    sfx.init();
+    this.beginRun();
+    this.sim.startRun(undefined, true, true);
+    this.hud.sync();
   }
 
   openHunt(): void {
@@ -483,6 +557,11 @@ export class UIController implements UiHost {
     this.open(this.codex);
   }
 
+  openContract(): void {
+    sfx.init();
+    this.open(this.contract);
+  }
+
   openSettings(): void {
     this.returnTo = this.current;
     this.showSurface(false);
@@ -517,7 +596,11 @@ export class UIController implements UiHost {
     this.whiten(() => {
       const { sim } = this;
       if (sim.school || sim.mode !== 'playing') {
-        if (sim.limb) sim.limb.t = -0.5;
+        // The school came by itself, and something got in the way: it comes back when it is quiet again.
+        if (sim.limb && !sim.limb.plat && !sim.home && !sim.side) {
+          sim.limb = null;
+          sim.fetched = false;
+        } else if (sim.limb) sim.limb.t = -0.5;
         return;
       }
       coach.completeCurrent(false);
@@ -605,6 +688,7 @@ export class UIController implements UiHost {
     const c = sim.cart;
     if (!c) return;
     const again = !!this.fromArchive;
+    if (!again) recordEnd('cart');
     this.wreck.prepare({
       cart: c, again,
       retry: () => {
@@ -665,6 +749,118 @@ export class UIController implements UiHost {
       },
     });
     this.open(this.pipeRoom);
+    this.syncRunMode();
+  }
+
+  /** Nova learns to walk by doing what he does. He learns something too. */
+  teachNova(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.novaRoom.prepare({
+      again,
+      done: () => {
+        const first = !heard('echoed') && this.novaRoom.learned;
+        if (first) hear('echoed');
+        if (again) this.openCodex('memories');
+        else then?.();
+        if (first) this.toasts.push({ title: tr`Dubbelhoppet`, body: tr`Hoppa en gång till i luften. För alltid.`, art: 'jm_double', color: '#b77bff', seconds: 6 });
+      },
+    });
+    this.open(this.novaRoom);
+    this.syncRunMode();
+  }
+
+  /** The archive is only open to the dead, and that has to be proved. */
+  stampPapers(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.office.prepare({
+      again,
+      done: () => {
+        if (again) return this.openCodex('memories');
+        if (!heard('filed')) this.toasts.push({ title: tr`Klyvning`, body: tr`Parera och håll kvar, så delar du dig. De jagar den andra halvan.`, art: 'btn_parry', color: '#8dffd6', seconds: 7, rank: 4 });
+        hear('filed');
+        then?.();
+      },
+    });
+    this.open(this.office);
+    this.syncRunMode();
+  }
+
+  /** The night before the last dive: a dance, and then the steps where Kaelen sits alone. */
+  lastNight(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.night.prepare({
+      again,
+      done: () => this.openTalk({
+        lines: NIGHT_TALK.map((id) => ACT[id]),
+        scene: 'h21',
+        done: () => {
+          hear('night');
+          if (again) this.openCodex('memories');
+          else then?.();
+        },
+      }),
+    });
+    this.open(this.night);
+    this.syncRunMode();
+  }
+
+  private tell(id: TaleId, then: () => void): void {
+    this.tale.prepare(id, then);
+    this.open(this.tale);
+    this.syncRunMode();
+  }
+
+  playSigned(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.tell('signed', () => {
+      hear('signed');
+      if (again) this.openCodex('memories');
+      else then?.();
+    });
+  }
+
+  /** All the lamps in the tree, and what Mother dreams of when her hands are empty. */
+  playTree(again = false): void {
+    sfx.init();
+    this.showSurface(false);
+    this.tell('tree', () => this.tell('dream', () => {
+      hear('tree');
+      if (again) this.openCodex('memories');
+      else this.openHome();
+    }));
+  }
+
+  /** Down there with Mother, all the way up through everything, the edge, and breakfast. */
+  playHomecoming(again = false, then?: () => void): void {
+    sfx.init();
+    this.showSurface(false);
+    this.tell('cradle', () => {
+      this.upward.prepare({
+        again,
+        done: (used, lamps) => {
+          this.toasts.push({ title: tr`Alla är uppe`, body: used ? tr`${used} av dig själv hjälpte till. ${lamps} lampor.` : tr`Utan att väcka henne. ${lamps} lampor.`, art: 'body_patched', color: '#ffd76a', seconds: 6, rank: 4 });
+          this.tell('edge', () => this.tell('breakfast', () => {
+            hear('elva');
+            if (again) this.openCodex('memories');
+            else then?.();
+          }));
+        },
+      });
+      this.open(this.upward);
+      this.syncRunMode();
+    });
+  }
+
+  /** Who did what, until somebody knocks. */
+  rollCredits(again = false): void {
+    sfx.init();
+    this.showSurface(false);
+    this.credits.prepare(again, () => (again ? this.openCodex('memories') : this.closeRunScreen()));
+    this.open(this.credits);
     this.syncRunMode();
   }
 
@@ -746,7 +942,8 @@ export class UIController implements UiHost {
     const s = this.sim.school!;
     this.schoolHud.update(dt);
     if (input.consumePress('pause') || input.consumePress('menuBack')) return this.outOfSchool();
-    if (s.phase === 'done' && s.since > 0.6 && (input.consumePress('menuConfirm') || input.consumePress('jump'))) this.schoolHud.confirm();
+    if ((s.phase === 'show' || s.phase === 'try') && s.since > 0.4 && input.consumePress('interact')) return skipStep(this.sim);
+    if ((s.phase === 'done' || s.phase === 'why') && s.since > 0.6 && (input.consumePress('menuConfirm') || input.consumePress('jump'))) this.schoolHud.confirm();
   }
 
   openFallSchool(): void {
@@ -815,9 +1012,16 @@ export class UIController implements UiHost {
     if (this.sim.mode === 'paused') this.sim.abandonRun();
     else if (growthOffer()) {
       this.wake = wakeLine(this.sim.lastHurt, saveStore.data.runsPlayed);
-      return this.openGrowth(() => this.startRun(false));
+      return this.openGrowth(() => (mustHear() ? this.hearFirst() : this.startRun(false)));
     }
+    if (mustHear()) return this.hearFirst();
     this.startRun(false);
+  }
+
+  /** Somebody at home has a piece of the story. It comes first, and then the shaft. */
+  private hearFirst(): void {
+    this.openHome();
+    this.toasts.push({ title: tr`Hem först`, body: tr`Någon har sett något. Lyssna, så dyker vi sen.`, art: 'npc_kaelen', color: '#ffd76a', seconds: 4 });
   }
 
   private openGrowth(done: () => void): void {
@@ -907,7 +1111,10 @@ export class UIController implements UiHost {
 
   /** The one button: talk, build, walk in or read, whatever is closest. In the shaft it is a door. */
   private useSpot(): void {
-    if (!this.sim.home) return this.useDoor();
+    if (!this.sim.home) {
+      if (!doorHere(this.sim) && !dizzyHere(this.sim) && !wayOut(this.sim) && unleash(this.sim)) return;
+      return this.useDoor();
+    }
     const { near } = this.sim.home;
     if (!near || this.sim.passage) return;
     sfx.init();
@@ -934,6 +1141,8 @@ export class UIController implements UiHost {
       return;
     }
     if (near.kind === 'lift') {
+      const first = mustHear() ? talkWaiting() : null;
+      if (first) return this.holdTalk(first);
       const stop = liftStop();
       if (!stop) return;
       if (!payLift(stop)) return this.refuse(tr`Hissen eldar med guld. ${num(stop.fare - saveStore.data.gold)} till, så går den.`);
@@ -972,8 +1181,10 @@ export class UIController implements UiHost {
   private useDoor(): void {
     const { sim } = this;
     if (sim.mode !== 'playing') return;
+    const food = dizzyHere(sim);
     const door = doorHere(sim);
-    if (door) callDoor(sim, door);
+    if (food && !door) swallow(sim, food);
+    else if (door) callDoor(sim, door);
     else if (wayOut(sim)) callOut(sim);
   }
 
@@ -1030,6 +1241,11 @@ export class UIController implements UiHost {
   }
 
   private holdTalk(talk: Talk): void {
+    // Before the machine there is one night left.
+    if (talk.id === 'code' && !heard('night')) return this.lastNight(false, () => this.holdTalk(talk));
+    // What nobody has wanted to say, and then the way home.
+    if (talk.id === 'song+' && !heard('signed')) return this.playSigned(false, () => this.holdTalk(talk));
+    if (talk.id === 'mother+' && !heard('elva')) return this.playHomecoming(false, () => this.holdTalk(talk));
     const d = saveStore.data;
     const done = () => {
       const gift = talkHeld(talk.id);
@@ -1037,9 +1253,17 @@ export class UIController implements UiHost {
       refreshHome(this.sim);
       if (talk.from?.house) {
         const pack = PACKS[talk.from.house];
-        sfx.playDopamineReward('standard');
-        this.toasts.push({ title: tr`Nytt i packlådan: ${pack.name}`, body: tr`${pack.text} i varje dyk du tar med det.`, art: pack.art, color: '#7dffc6', aside: loot(0, gift), seconds: 5.4 });
-        return;
+        const told = (): void => {
+          sfx.playDopamineReward('standard');
+          this.toasts.push({ title: tr`Nytt i packlådan: ${pack.name}`, body: tr`${pack.text} i varje dyk du tar med det.`, art: pack.art, color: '#7dffc6', aside: loot(0, gift), seconds: 5.4 });
+        };
+        if (talk.id !== 'nova+' || heard('echoed')) return told();
+        // She wants to learn to walk at once. What is in the box can wait.
+        return this.teachNova(false, () => {
+          this.closeRunScreen();
+          refreshHome(this.sim);
+          told();
+        });
       }
       if (talk.id === 'intro') {
         coach.tryTrigger('tut_lab_move_jump');
@@ -1088,6 +1312,11 @@ export class UIController implements UiHost {
   }
 
   private openReport(kind: ReportKind): void {
+    const { fall } = this.sim;
+    if (fall && kind === 'gameover') {
+      this.freefall.prepare(fall.finish(this.sim), fall.place, fall.won);
+      return this.open(this.freefall);
+    }
     if(this.sim.race)input.clearPresses();
     this.report.prepare(kind);
     this.open(this.report);
@@ -1110,6 +1339,7 @@ export class UIController implements UiHost {
         // Some of them have to be reached in another way first.
         if (next.id === 'radio' && !heard('tuned')) this.tuneRadio(false, talk);
         else if (next.id === 'engineer' && !heard('piped')) this.bePipe(false, talk);
+        else if (next.id === 'code' && !heard('filed')) this.stampPapers(false, talk);
         else talk();
       }
       else if (next.kind === 'ceiling') {
@@ -1117,6 +1347,7 @@ export class UIController implements UiHost {
         this.open(this.roof);
       }
       else if (next.kind === 'derailed') this.derailed();
+      else if (next.kind === 'credits') this.rollCredits();
       else if (next.kind === 'reward') this.showRewardShowcase(next.payload);
       else if (next.kind === 'levelup') this.openLevelUp(next.level);
       else if (next.kind === 'outpost') {
@@ -1183,6 +1414,8 @@ export class UIController implements UiHost {
 
   private resetRunFlow(): void {
     this.runScreens.clear();
+    this.bossWin.clear();
+    this.afterWin.length = 0;
     this.ceremony.clear();
   }
 
@@ -1198,6 +1431,7 @@ export class UIController implements UiHost {
   }
 
   showRewardShowcase(payload: RewardShowcasePayload): void {
+    if (this.bossWin.open || this.bossWin.waiting) return void this.afterWin.push(payload);
     this.ceremony.show(payload);
   }
 
@@ -1222,12 +1456,18 @@ export class UIController implements UiHost {
       this.togglePause();
       return;
     }
+    if (el.dataset.act === 'power') {
+      if (!this.current) unleash(this.sim);
+      return;
+    }
     if (el.dataset.act === 'deed') {
       if (!this.current) this.useSpot();
       return;
     }
     if (this.sim.school && !this.current) {
       if (el.dataset.act === 'school-leave') this.outOfSchool();
+      else if (el.dataset.act === 'school-start') understood(this.sim);
+      else if (el.dataset.act === 'school-skip') skipStep(this.sim);
       else if (el.dataset.act === 'school-lesson') this.startLesson(el.dataset.arg as MoveId);
       else if (el.dataset.act === 'school-dive') {
         this.leaveLesson();
@@ -1255,13 +1495,14 @@ export class UIController implements UiHost {
     stage.title = this.sim.mode === 'title';
     stage.house = this.current === this.house ? this.house.showing : this.current === this.lab && this.sim.home ? 'clinic' : null;
     stage.covered = this.isScreenOpen();
+    stage.silent = this.current === this.credits && this.credits.silent || (this.current === this.night && this.night.playing);
     stage.report = this.current === this.report;
     direct(this.sim, stage, rawDt);
     if (this.isScreenOpen() || this.sim.mode !== 'playing') this.deed.hide();
     this.age += rawDt;
     this.strip();
     this.pad.update(rawDt, this.sim.mode === 'playing' && !this.current && !this.ceremony.isOpen);
-    const blocking = this.bossCard.open || this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
+    const blocking = this.bossCard.open || this.bossWin.open || this.ceremony.isOpen || (this.current !== null && !this.current.opaque);
     // One voice at a time during a dive, all in the same spot: the radio, then a tip, then news.
     const root = document.documentElement;
     const inside = !!this.sim.side;
@@ -1271,16 +1512,22 @@ export class UIController implements UiHost {
       coach.leavePlace();
     }
     const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.sim.school && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
-    this.toasts.update(rawDt, blocking || spoken);
+    // Nothing hangs in front of somebody's last words, or of the credits.
+    this.fallHud.update(this.sim.mode === 'playing' && !this.current ? this.sim.fall : null);
+    const solemn = !!this.sim.wreck?.plea || this.current === this.credits;
+    this.toasts.update(rawDt, blocking || spoken || solemn);
     this.upgrades.update(rawDt);
-    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open);
+    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open || this.bossWin.open || solemn);
     // Somebody who can wait that long deserves something.
     if (this.sim.mode === 'paused' && this.current === this.report) best('mu-ko', (this.holding += rawDt));
     else this.holding = 0;
     if (!this.sim.race) coach.update(rawDt, this.isScreenOpen(), this.ceremony.isOpen, this.hud.onAir);
 
+    this.bossWin.wake(this.current !== null || this.ceremony.isOpen || this.bossCard.open);
     if (this.bossCard.open) {
       this.bossCard.update(rawDt);
+    } else if (this.bossWin.open) {
+      this.bossWin.update(rawDt);
     } else if (this.ceremony.isOpen) {
       this.ceremony.update(rawDt);
       if (input.consumePress('menuConfirm') || input.consumePress('menuBack') || input.consumePress('pause') || input.consumePress('jump')) {
@@ -1320,6 +1567,11 @@ export class UIController implements UiHost {
     this.homeHud.update();
     const talk = this.sim.home!.awake > HELLO && !this.sim.passage ? talkWaiting() : null;
     if (talk?.id === 'intro') this.holdTalk(talk);
+    else if (this.sim.home!.awake > HELLO && !this.sim.passage && !heard('tree') && minersHome() === MINERS.length) this.playTree();
+    else if (this.sim.home!.called && talk) {
+      this.sim.home!.called = false;
+      this.holdTalk(talk);
+    }
     else if (growthOffer() && this.sim.home!.awake > WAKE && !this.sim.passage) this.openGrowth(() => this.closeRunScreen());
     else if (input.consumePress('interact')) this.useSpot();
     else if (this.sim.home!.arrived) {

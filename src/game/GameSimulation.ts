@@ -1,3 +1,17 @@
+import { lineInk, lineTier } from '../rpg/LineLook';
+import { wakeRecipe } from './dive/Recipes';
+import { freshRings } from './dive/Rings';
+import { freshPower } from './dive/Powers';
+import { freshTraits } from './dive/Traits';
+import { dealCards } from './dive/Cards';
+import { freshTrinkets } from './dive/Trinkets';
+import { freshOddities, lazy, tickOddities } from './dive/Oddities';
+import { work } from '../rpg/Contract';
+import { calmDown, temper } from './dive/Temper';
+import { MINER_AT } from '../story/Miners';
+import { hangLamps } from './dive/Lamps';
+import { allOut } from '../rpg/Body';
+import { updateDemo } from './Demo';
 import { callStreet } from './side/Street';
 import { updateMoments } from './Moments';
 import { leaveSchool, type School, updateSchool } from './school/School';
@@ -62,6 +76,11 @@ import { updateQuakes, updateEnemiesAndBoss } from './dive/Enemies';
 import { updateGears } from './dive/Gears';
 import { enterZones, meetBosses, passRecord } from './dive/Milestones';
 import { updatePlayer } from './dive/Player';
+import type { Belly, Spat } from './dive/Swallow';
+import { fetchTruant } from './school/Truant';
+import { FreeFall } from './FreeFall';
+import type { GooBall } from './dive/GooBall';
+import type { Half } from './dive/Split';
 import { updateProjectilesAndPickups } from './dive/Projectiles';
 import { updateWorldObjects } from './dive/Props';
 import { evaluateActiveContracts } from './dive/Rewards';
@@ -112,6 +131,11 @@ export class GameSimulation {
   /** What hurt Vex last. */
   lastHurt = '';
   finalLook?: import('../rpg/LastLooks').LookResult;
+  /** What the latest hit would have looked like, had it been the last. */
+  lastEnd?: import('../rpg/Ends').EndId;
+  finalEnd?: import('../rpg/Ends').EndResult;
+  /** The dive ended because the demo did. */
+  demoOver = false;
   /** Long falls this dive that ended in a roll. */
   landings = 0;
   comboMilestoneTier = 0;
@@ -122,6 +146,17 @@ export class GameSimulation {
   /** Pixels the world has moved up since the shaft mouth. Unlike depth it also counts boss fights. */
   travel = 0;
   /** The piece of One that lies somewhere near, and how deep Vex has to be for the next. */
+  /** The other half of Vex, while there is one, and how many have died this dive. */
+  half: Half | null = null;
+  /** Somebody he has swallowed, and somebody on the way out again. */
+  belly: Belly | null = null;
+  goo: GooBall | null = null;
+  /** What the last trick was worth in metal: bronze, silver, gold. */
+  medal: { grade: 0 | 1 | 2; at: number } | null = null;
+  /** The school has been here in this dive. */
+  fetched = false;
+  spat: Spat | null = null;
+  splits = 0;
   limb: Limb | null = null;
   limbFrom = 0;
   /** What is being said over the radio. */
@@ -224,13 +259,32 @@ export class GameSimulation {
     swept: 0,
     /** Seconds left before the same place can be thrown at again. */
     lineRest: 0,
+    cast: 0,
+    castX: 0,
+    castY: 0,
+    edge: 0,
+    lean: 0,
+    leanRun: 0,
+    drip: 0,
+    bounce: 0,
+    press: 0,
+    tips: 0,
     /** Seconds left of flying after a throw, and how many moves are left in it. */
     flung: 0,
     flungMoves: 0,
+    /** Pushes in time with the swing since the line was thrown, and how far the last throw has carried him. */
+    pumps: 0,
+    flown: 0,
     /** On the way up from an ordinary hop, which a ledge above stops. */
     hop: false,
     /** Seconds left hanging by the hands under a ledge, and which one. */
     cling: 0,
+    /** Seconds the shield has been held, and until he can be in duplicate again. */
+    gooCd: 0,
+    splitHold: 0,
+    splitCd: 0,
+    /** Seconds left in which nobody has heard him let go of the ceiling. */
+    ambush: 0,
     clingTo: null as Platform | null,
     aimAngle: Math.PI / 2,
     /** A stick, a mouse or a target points the weapon, so the eyes follow it. */
@@ -264,6 +318,11 @@ export class GameSimulation {
     rebound: 0,
     /** Floating down like a feather. */
     gliding: false,
+    /** How far the skin is out, 0 to 1, how long it has waited, how it leans, and whether there is speed to turn into height. */
+    sail: 0,
+    sailWait: 0,
+    sailTilt: 0,
+    sailing: false,
     /** Airbags left. */
     bags: 0,
     /** The enemy the line is pulling Vex to, and for how much longer it tries. */
@@ -348,6 +407,8 @@ export class GameSimulation {
   eyeResult?: ReturnType<typeof recordPhoto> & { until: number };
   /** Vex has just burst for the last time in this dive. */
   burst: Burst | null = null;
+  /** How he came apart the last time, for the picture afterwards. */
+  fate: { id: import('./dive/Demise').Fate; line: number } | null = null;
   /** The tunnel Vex is in, while the shaft waits. */
   side: Tunnel | null = null;
   /** Metres where the door the story waits for turns up next. */
@@ -370,12 +431,34 @@ export class GameSimulation {
     };
   }
 
-  startRun(seed?: string, daily = false): void {
+  /** The endless fall, when that is what this is. It is like a daily dive, but never the same twice. */
+  fall: FreeFall | null = null;
+
+  /** The longest flight off the rope in this dive, in metres. */
+  farthest = 0;
+  /** How deep the next question about a lamp is asked. */
+  nextLampAt: number = MINER_AT.first;
+
+  startRun(seed?: string, daily = false, fall = false): void {
+    this.fall = fall ? new FreeFall() : null;
     this.meritStart = daily ? undefined : meritSources();
     this.isDailyRun = daily;
-    this.rng = new SeededRNG(daily ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
+    this.rng = new SeededRNG(daily && !fall ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();
+    chunkDirector.guests = !this.race;
+    // A race, a free fall and the dive of the day are the same for everybody.
+    work.on = !this.race && !daily && !fall;
+    this.nextLampAt = MINER_AT.first;
+    calmDown();
+    freshOddities();
+    freshTrinkets();
+    freshTraits();
+    freshPower();
+    freshRings();
     rpg.reset(daily);
+    dealCards(this);
+    this.stats = rpg.getStats();
+    wakeRecipe(this);
     this.tank = stuntGrowth(!daily && !this.race);
     fx.clearAll();
     resetSlime();
@@ -404,6 +487,9 @@ export class GameSimulation {
     this.landings = 0;
     this.lastHurt = '';
     this.finalLook = undefined;
+    this.finalEnd = undefined;
+    this.lastEnd = undefined;
+    this.demoOver = false;
     this.comboMilestoneTier = 0;
     this.hitstop = 0;
     this.slowMoTimer = 0;
@@ -470,10 +556,20 @@ export class GameSimulation {
     p.invulnTimer = 1.2;
     p.meteorSlamActive = false;
     p.chronoFieldTimer = 0;
+    p.splitCd = p.splitHold = p.gooCd = 0;
+    this.half = null;
+    this.belly = this.spat = null;
+    this.goo = null;
+    this.medal = null;
+    this.fetched = false;
+    this.splits = 0;
     p.grappleActive = false;
     p.anchorTo = null;
     p.lineRest = 0;
     p.flung = 0;
+    p.pumps = 0;
+    p.flown = 0;
+    this.farthest = 0;
     p.hop = false;
     p.cling = 0;
     p.clingTo = null;
@@ -527,7 +623,7 @@ export class GameSimulation {
       sfx.playJump();
       return;
     }
-    if (daily) achievements.unlock('ach_daily');
+    if (daily && !fall) achievements.unlock('ach_daily');
     this.watch.begin(this);
 
     const diffId = saveStore.data.difficulty || 'standard';
@@ -618,6 +714,7 @@ export class GameSimulation {
     if (this.displayedScore < this.score) {
       this.displayedScore += Math.ceil((this.score - this.displayedScore) * Math.min(1, dt * 14));
     }
+    rpg.allOut = allOut(this);
     const stats = (this.stats = rpg.getStats());
     const { sw } = stats;
     const resting = this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro';
@@ -653,6 +750,7 @@ export class GameSimulation {
     passRecord(this);
     evaluateActiveContracts(this);
     showTips(this);
+    fetchTruant(this);
 
     scrollWorld(this, dt, worldScale);
     updateWorldObjects(this, dt, wDt);
@@ -677,6 +775,10 @@ export class GameSimulation {
     updateLimbs(this, dt);
     updateMoments(this, dt);
     updatePlug(this);
+    updateDemo(this);
+    hangLamps(this);
+    temper(this);
+    tickOddities(this, dt);
     callStreet(this);
     updateGripen(this, dt, wDt);
     updateEnemiesAndBoss(this, dt, wDt, stats);
@@ -685,7 +787,8 @@ export class GameSimulation {
     fx.update(dt, this.platforms, spill);
     softSlime.updateMembrane(dt, this.slimeStateAt(p.x + p.slipX, p.y + p.slipY));
     updateSlime(this, dt);
-    saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
+    if (this.fall) this.fall.update(this, dt);
+    else saveStore.recordRunStats(this.depth, this.score, this.maxCombo);
     cam.update(dt, p.x, p.vy, this.checkpointPhase === 'active_bridge' || this.checkpointPhase === 'lab_intro', sw.overclockPct);
   }
 
@@ -707,7 +810,7 @@ export class GameSimulation {
       return strongChrono ? 0.24 : 0.34;
     }
     if (this.slowMoTimer > 0) {
-      this.slowMoTimer = Math.max(0, this.slowMoTimer - dt);
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - dt * lazy());
       return 0.38;
     }
     return 1;
@@ -828,6 +931,8 @@ export class GameSimulation {
     if (Math.abs(this.time - this.evolution.at) > 0.5) {
       this.evolution.tier = storyRewards.computeVisualEvolutionTier();
       this.evolution.at = this.time;
+      s.lineTier = lineTier();
+      s.lineInk = lineInk();
     }
     s.evolutionTier = this.evolution.tier;
     s.pistolMk = this.stats.pistolMk;
@@ -835,6 +940,10 @@ export class GameSimulation {
     s.wallStick = p.wallStick;
     s.onGround = p.onGround;
     s.hurtAnim = p.hurtAnim;
+    s.cast = p.grappleActive ? 0 : p.cast;
+    s.castX = p.castX;
+    s.castY = p.castY;
+    s.lean = p.onGround ? p.lean * p.facing : 0;
     s.invulnTimer = p.invulnTimer;
     s.aimAngle = p.aimAngle;
     s.weaponRecoil = p.weaponRecoil;

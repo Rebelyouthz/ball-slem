@@ -1,9 +1,11 @@
 import { H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import type { Cue } from '../../game/school/Lessons';
 import type { School } from '../../game/school/School';
 import { input } from '../../input/InputManager';
 import { moveById } from '../../rpg/Mastery';
 import { drawGlow } from '../GlowSprites';
-import { drawSign, drawStamp, makeCanvas, rrect, WORLD_FONT, worldArt } from './WorldArt';
+import { type Act, actWidth, drawAct } from './KeySign';
+import { drawStamp, makeCanvas, rrect, WORLD_FONT, worldArt } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -15,6 +17,7 @@ export class SchoolArt {
   private mat: HTMLCanvasElement | null = null;
   private matFor = 0;
   private hush = 0;
+  private grow = 0;
 
   back(ctx: Ctx, s: School, t: number): void {
     const { floor } = s;
@@ -126,42 +129,73 @@ export class SchoolArt {
       ctx.arc(wx, wy, 118 - 78 * k, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
-      this.arrow(ctx, cue.key, wx, wy, k, color);
     }
-    // The landing has a picture of its own beside Vex.
-    if (cue.key === 'land' || cue.key === 'catch') return;
-    const size = s.waiting ? 38 + Math.sin(t * 7) * 1.6 : 24;
-    const up = wy < 190 ? 104 : -86;
-    ctx.globalAlpha = s.waiting ? 1 : 0.8;
-    const text = `${s.step + 1}  ${cue.text}`;
-    ctx.font = `800 ${size}px ${WORLD_FONT}`;
-    const half = Math.min(W / 2 - 14, ctx.measureText(text).width / 2 + 14);
-    const x = Math.max(half, Math.min(W - half, wx));
-    drawSign(ctx, text, s.waiting ? '#ffffff' : color, x, wy + up, size);
-    ctx.globalAlpha = 1;
+    this.sign(ctx, s, cue, t, wx, wy, color);
   }
 
-  /** Which way the stick goes, for the things that are done with a stick. */
-  private arrow(ctx: Ctx, key: string, x: number, y: number, k: number, color: string): void {
-    const way = key === 'land' ? -1 : key === 'catch' || (key === 'slam' && input.device !== 'kb') ? 1 : 0;
-    if (!way) return;
-    ctx.fillStyle = color;
-    ctx.strokeStyle = '#04080b';
-    ctx.lineWidth = 6;
-    ctx.lineJoin = 'round';
-    for (const dx of key === 'slam' ? [-74, 74] : [74]) {
-      const at = y + way * (k * 34 - 17);
-      ctx.beginPath();
-      ctx.moveTo(x + dx, at + way * 34);
-      ctx.lineTo(x + dx - 25, at);
-      ctx.lineTo(x + dx - 10, at);
-      ctx.lineTo(x + dx - 10, at - way * 30);
-      ctx.lineTo(x + dx + 10, at - way * 30);
-      ctx.lineTo(x + dx + 10, at);
-      ctx.lineTo(x + dx + 25, at);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fill();
+  /**
+   * Over Vex, slowly and at full speed: the key or the stick as it looks in the hand, doing what the hand is to do, and
+   * what it is called. It lights up at the moment. Down in the shaft there is nothing of the kind.
+   */
+  private sign(ctx: Ctx, s: School, cue: Cue, t: number, wx: number, wy: number, color: string): void {
+    const now = s.waiting || (s.now && s.phase === 'try');
+    this.grow += ((now ? 1 : 0) - this.grow) * 0.3;
+    const scale = (W < H ? 1.16 : 1) * (1 + this.grow * 0.2);
+    const size = 58 * scale;
+    const font = 25 * scale;
+    // Two ways to do it take turns, at the pace of a reader.
+    const turn = cue.ways?.[Math.floor(t / 1.7) % cue.ways.length];
+    const text = turn?.text ?? cue.text;
+    const acts: Act[] = cue.how === 'rest' ? [] : [
+      // A keyboard has no slant: it takes two keys.
+      ...(turn && input.device === 'kb' ? [{ key: turn.way < 0 ? ('land' as const) : ('catch' as const), how: 'hold' as const, way: null }] : []),
+      ...(cue.and ? [{ key: cue.and, how: 'tap' as const, way: cue.and === 'catch' ? Math.PI / 2 : null }] : []),
+      { key: cue.key, how: cue.how ?? 'tap', way: turn && input.device !== 'kb' ? turn.way : s.way },
+    ];
+    const gap = 12 * scale;
+    let keys = 0;
+    for (const a of acts) keys += actWidth(ctx, a, size) + gap;
+    ctx.font = `800 ${font}px ${WORLD_FONT}`;
+    ctx.textAlign = 'left';
+    const words = Math.max(ctx.measureText(text).width, ...(cue.ways ?? []).map((o) => ctx.measureText(o.text).width));
+    const w = keys + words + gap * 2;
+    const h = acts.length ? size + 14 * scale : font + 20 * scale;
+    // The signs of the page take the top of an upright room.
+    // On the line everything worth looking at is above him: the line itself, the lamp, and the ring that turns to gold.
+    const over = cue.key !== 'grapple' && wy - 74 - h > (W < H ? 150 : 96);
+    const y = over ? wy - 62 - h / 2 : wy + 74 + h / 2;
+    const x = Math.max(10, Math.min(W - 10 - w, wx - w / 2));
+    ctx.save();
+    ctx.globalAlpha = 0.94;
+    ctx.fillStyle = '#081117';
+    ctx.strokeStyle = now ? color : 'rgba(150,176,190,0.45)';
+    ctx.lineWidth = now ? 4 : 2.4;
+    ctx.beginPath();
+    ctx.roundRect(x, y - h / 2, w, h, 15 * scale);
+    ctx.fill();
+    ctx.stroke();
+    // A tip that points at who it is about.
+    const tip = Math.max(x + 26, Math.min(x + w - 26, wx));
+    const edge = y + (over ? h / 2 : -h / 2);
+    const out = over ? 12 : -12;
+    ctx.beginPath();
+    ctx.moveTo(tip - 12, edge);
+    ctx.lineTo(tip, edge + out);
+    ctx.lineTo(tip + 12, edge);
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    let at = x + gap;
+    for (const a of acts) {
+      drawAct(ctx, a, at, y, size, t, now, color);
+      at += actWidth(ctx, a, size) + gap;
     }
+    ctx.font = `800 ${font}px ${WORLD_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, at, y + 1);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lineFor } from '../src/game/dive/AirTricks';
-import { CLEAN, FLOW_TIERS, LADDER, LINES, TRICKS, TrickDirector, type TrickLine, type TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
+import { CLEAN, FLOW_TIERS, LADDER, LINE_KEEP, LINES, paceOf, TRICKS, turnsOf, TrickDirector, type TrickLine, type TrickTrigger, releaseIsPerfect } from '../src/game/Tricks';
 import { saveStore } from '../src/rpg/SaveStore';
 
 const TRIGGERS: TrickTrigger[] = ['stomp', 'perfect', 'bounce', 'double', 'wall', 'release', 'dash', 'roll'];
@@ -143,7 +143,7 @@ describe('tricks', () => {
     d.ask('front', 1);
     expect(d.ask('front', 1)).toBeNull();
     while (d.progress < 0.62) d.update(1 / 120, false);
-    expect(d.ask('front', 1)!.trick.id).toBe('screw');
+    expect(d.ask('front', 1)!.trick.id).toBe('triple');
     expect(d.air.count).toBe(2);
     const flow = d.flow;
     expect(d.land()).toBe(false);
@@ -155,6 +155,39 @@ describe('tricks', () => {
     while (d.progress < CLEAN) d.update(1 / 120, false);
     expect(d.land()).toBe(true);
     expect(d.air.points).toBeGreaterThan(0);
+  });
+
+  it('says how many degrees it turns, and turns that many', () => {
+    for (const t of TRICKS) {
+      const said = /\b(180|360|540|720|900|1080)\b/.exec(t.name);
+      if (said) expect(turnsOf(t) * 360, t.name).toBe(Number(said[1]));
+      // The eye keeps up: never more than a turn and a half in half a second, however little air there is.
+      if (!t.on.some((o) => ['roll', 'dash', 'swing', 'loop'].includes(o))) expect(turnsOf(t) / paceOf(t).fast, t.name).toBeLessThan(3.6);
+    }
+    expect(paceOf(TRICKS.find((t) => t.id === 'mctwist2')!).calm).toBeGreaterThan(1.2);
+  });
+
+  it('multiplies like a pinball table: moves in one jump, a big one, and landings in a row', () => {
+    const d = new TrickDirector(() => 0);
+    d.flow = 60;
+    d.ask('spin', 1);
+    expect(d.multiplier()).toBe(1);
+    d.current = null;
+    d.ask('front', 1);
+    expect(d.multiplier()).toBe(2);
+    d.clearAir();
+    d.extend();
+    d.current = null;
+    d.ask('grab', 1);
+    expect(d.multiplier()).toBe(2);
+    // Off a wall or a rope it waits. Standing still ends it.
+    for (let i = 0; i < 400; i++) d.update(1 / 120, false);
+    expect(d.line).toBe(1);
+    for (let t = 0; t < LINE_KEEP + 0.1; t += 1 / 120) d.update(1 / 120, true);
+    expect(d.line).toBe(0);
+    d.extend();
+    d.hurt();
+    expect(d.line).toBe(0);
   });
 
   it('reads the left stick: up for the weapon, down or against for backwards, to the side for forwards', () => {

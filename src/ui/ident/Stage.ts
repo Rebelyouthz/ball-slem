@@ -1,5 +1,5 @@
 import type { Pose } from './Act';
-import { DOWN_FS, LENS_FS, LOGO_FS, LOGO_VS, ROOM_FS, SCREEN_VS, SLIME_FS, SPECK_FS, SPECK_VS, SPRITE_FS, SPRITE_VS, UP_FS } from './shaders';
+import { DOWN_FS, LENS_FS, LOGO_FS, LOGO_VS, ROOM_FS, SCREEN_VS, SLIME_FS, SPECK_FS, SPECK_VS, SPRITE_FS, SPRITE_VS, UP_FS, SHARDS } from './shaders';
 
 /** Everything the picture depends on at one moment. Lengths are CSS pixels, y is down. */
 export interface Look {
@@ -29,7 +29,11 @@ export interface Look {
   /** x, y, age, strength for every ring on the wet floor. */
   rings: Float32Array;
   /** Where the slime begins and ends, or null before it comes. */
-  slime: { front: number; back: number; surge: number; covered: boolean } | null;
+  slime: { front: number; back: number; surge: number; covered: boolean; /** How full of air it is, and how far it has burst. */ swell: number; tear: number } | null;
+  /** How much of the logo has come together out of its pieces, how much lightning there is, and how far the light reaches. */
+  join: number;
+  volt: number;
+  shaft: number;
   /** Corners of the logo, of Vex and of his mirror image: x, y and depth for each. */
   at: Float32Array;
   vex: Float32Array;
@@ -280,6 +284,7 @@ export class Stage {
       gl.uniform1f(at.uLit, look.lit);
       gl.uniform1f(at.uFlash, look.flash);
       gl.uniform4fv(at.uRings, look.rings);
+      gl.uniform1f(at.uVolt, look.volt);
       gl.uniform1f(at.uGreen, Math.min(1, look.goo));
       gl.uniform2f(at.uTurn, Math.abs(look.spin) < 0.03 ? 0.03 : look.spin, look.fold);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -306,7 +311,10 @@ export class Stage {
       gl.uniform1f(at.uBehind, look.spin < 0 ? 1 : 0);
       gl.uniform4fv(at.uDrips, this.drips);
       gl.uniform1fv(at.uSag, look.sag);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform1f(at.uJoin, look.join);
+      gl.uniform1f(at.uVolt, look.volt);
+      gl.uniform1f(at.uAspect, box.h / box.w);
+      gl.drawArrays(gl.TRIANGLES, 0, SHARDS.across * SHARDS.down * 6);
       if (act.seen && !(act.stuck && look.spin < 0)) this.vexed(look, look.vex, 0);
 
       if (count > 0) {
@@ -333,7 +341,10 @@ export class Stage {
     gl.uniform1f(at.uTime, look.time);
     gl.uniform1f(at.uFade, look.fade);
     gl.uniform1f(at.uUnit, box.w);
+    gl.uniform1f(at.uShaft, look.shaft);
     if (thick) {
+      gl.uniform1f(at.uSwell, slime?.swell ?? 0);
+      gl.uniform1f(at.uTear, slime?.tear ?? 0);
       const { name, word } = this;
       gl.uniform1f(at.uFront, slime?.front ?? this.h * 9);
       gl.uniform1f(at.uBack, slime?.back ?? this.h * 9);

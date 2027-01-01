@@ -7,7 +7,8 @@ import type { BossEntity } from '../../world/Entities';
 import { drawGlow, flicker, rgba } from '../GlowSprites';
 import { BOSS_LIGHT } from './BossArt';
 import { Ctx, part } from './Parts';
-import { BAKE, makeCanvas } from './WorldArt';
+import { between } from './Backdrop';
+import { BAKE, makeCanvas, worldArt, type WorldPicture } from './WorldArt';
 
 const { sin, cos, abs, min, PI, hypot } = Math;
 const RED = '#ff3358';
@@ -69,6 +70,7 @@ export class ArenaArt {
   back(ctx: Ctx, sim: GameSimulation): void {
     const a = sim.arena!;
     const t = sim.time;
+    this.hall(ctx, a);
     this.ground(ctx, a, t);
     for (const d of a.devices) this.device(ctx, sim, d, a.floor.y, t);
     for (const s of a.strikes) if (s.alive && (s.kind === 'pool' || s.kind === 'column' || s.kind === 'spike')) this.strike(ctx, sim, s, t);
@@ -78,8 +80,49 @@ export class ArenaArt {
   front(ctx: Ctx, sim: GameSimulation): void {
     const a = sim.arena!;
     const t = sim.time;
-    if (sim.activeBoss) this.intent(ctx, a, sim.activeBoss, t);
+    if (sim.activeBoss) {
+      this.intent(ctx, a, sim.activeBoss, t);
+      this.named(ctx, sim.activeBoss, t);
+    }
     for (const s of a.strikes) if (s.alive && s.kind !== 'pool' && s.kind !== 'column' && s.kind !== 'spike') this.strike(ctx, sim, s, t);
+  }
+
+  private room: { of: string; canvas: HTMLCanvasElement } | null = null;
+
+  /** Where the boss lives. Each half of the painting stands against its own wall, and the calm middle is where the fight is. */
+  private hall(ctx: Ctx, a: Arena): void {
+    const img = worldArt.image(`arena-${Math.min(5, a.tier)}` as WorldPicture);
+    if (!img) return;
+    const of = `${a.tier} ${SHAFT_W}`;
+    if (this.room?.of !== of) this.room = { of, canvas: between(img, SHAFT_W, 0, SHAFT_W, Math.max(SHAFT_W, 980)) };
+    const { canvas } = this.room, h = canvas.height, y = a.floor.y - h * 0.86;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(SHAFT_L, y, SHAFT_W, h * 0.86 + 6);
+    ctx.clip();
+    ctx.drawImage(canvas, SHAFT_L, y);
+    // Quiet enough for a boss to stand in front of it, and gone before the painting ends.
+    ctx.fillStyle = 'rgba(3,6,9,0.24)';
+    ctx.fillRect(SHAFT_L, y, SHAFT_W, h);
+    const top = ctx.createLinearGradient(0, y, 0, y + h * 0.24);
+    top.addColorStop(0, '#05080b');
+    top.addColorStop(1, 'rgba(5,8,11,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(SHAFT_L, y - 2, SHAFT_W, h * 0.24 + 2);
+    ctx.restore();
+  }
+
+  /** What is left in crystal of whoever is called, over her head. */
+  private named(ctx: Ctx, b: BossEntity, t: number): void {
+    const img = worldArt.image('zone-names');
+    if (!img || b.move !== 'names' || b.actionState !== 'attack' || !b.step) return;
+    const cell = Math.min(4, b.step - 1), s = 92, w = img.width / 4, h = img.height / 2;
+    ctx.save();
+    ctx.translate(b.x, b.y - 176 + sin(t * 3) * 5);
+    ctx.rotate(sin(t * 2.3) * 0.08);
+    drawGlow(ctx, '#f0abfc', 0, 0, 70, 0.55);
+    ctx.drawImage(img, (cell % 4) * w, Math.floor(cell / 4) * h, w, h, -s / 2, -s / 2, s, s);
+    ctx.restore();
   }
 
   /** Light along the floor in the colour of whoever owns it, and dark below it. */
@@ -344,6 +387,30 @@ export class ArenaArt {
 
   // ---------------------------------------------------------------- What hurts
 
+  /** A curtain of light with a white edge, taller than anybody can jump. */
+  private wall(ctx: Ctx, s: Strike, floor: number, light: string, t: number): void {
+    const lean = Math.sign(s.vx), top = floor - s.h;
+    drawGlow(ctx, light, s.x, floor - s.h * 0.5, s.h * 0.62, 0.6, 70);
+    const veil = ctx.createLinearGradient(s.x - lean * 78, 0, s.x + lean * 12, 0);
+    veil.addColorStop(0, rgba(light, 0));
+    veil.addColorStop(1, rgba(light, 0.75));
+    ctx.fillStyle = veil;
+    ctx.fillRect(Math.min(s.x - lean * 78, s.x + lean * 12), top, 90, s.h);
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[13, rgba(light, 0.9)], [5, '#fff3f5']] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const y = floor - (s.h * i) / 8, x = s.x + lean * 10 + (flicker(t * 11 + i, i) - 0.5) * 9;
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+
   private strike(ctx: Ctx, sim: GameSimulation, s: Strike, t: number): void {
     const tier = sim.arena!.tier;
     const light = BOSS_LIGHT[tier];
@@ -354,6 +421,14 @@ export class ArenaArt {
     ctx.save();
     switch (s.kind) {
       case 'wave': {
+        if (warns) {
+          this.target(ctx, s.x + Math.sign(s.vx) * 22, floor, 26 + near * 14, near);
+          break;
+        }
+        if (s.h > 120) {
+          this.wall(ctx, s, floor, light, t);
+          break;
+        }
         // A crest of what the floor is made of, leaning the way it runs.
         const lean = Math.sign(s.vx);
         drawGlow(ctx, light, s.x, floor - 14, 58, 0.8, 40);
@@ -443,6 +518,22 @@ export class ArenaArt {
         this.claw(ctx, s, floor, near, on, warns);
         break;
       case 'ray': {
+        if (warns) {
+          // Where it is going to be: a thin line that fills up from both ends.
+          const mid = (s.x + s.x2) / 2, y = (s.y + s.y2) / 2;
+          ctx.setLineDash([10, 9]);
+          ctx.lineDashOffset = -t * 60;
+          ctx.lineWidth = 2 + near * 2.5;
+          ctx.strokeStyle = rgba(light, 0.35 + near * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(s.x + (mid - s.x) * (0.3 + near * 0.7), s.y + (y - s.y) * near);
+          ctx.moveTo(s.x2, s.y2);
+          ctx.lineTo(s.x2 + (mid - s.x2) * (0.3 + near * 0.7), s.y2 + (y - s.y2) * near);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          break;
+        }
         const fade = min(1, s.life / 0.12);
         const throb = 0.85 + 0.3 * flicker(t * 7, 2);
         ctx.lineCap = 'round';

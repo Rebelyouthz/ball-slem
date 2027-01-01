@@ -5,7 +5,7 @@ import { uprightShape } from '../../src/core/StageFit';
 import { GameSimulation } from '../../src/game/GameSimulation';
 import { achievements } from '../../src/platform/Achievements';
 import { liftStop, payLift } from '../../src/rpg/Lift';
-import { rpg } from '../../src/rpg/Progression';
+import { RELIC_ROOM, rpg } from '../../src/rpg/Progression';
 import { saveStore } from '../../src/rpg/SaveStore';
 import { HP } from '../../src/rpg/Vitality';
 import { grow, growthOffer, timesGrown, TraitId } from '../../src/rpg/Growth';
@@ -124,8 +124,10 @@ function visitOutpost(dice: () => number): void {
     rpg.gems -= price('heal');
     rpg.heal(HP.biogel);
   }
-  while (rpg.gems >= price('draft')) {
-    rpg.gems -= price('draft');
+  // One at every outpost, and dearer every time.
+  if (rpg.relics.length < RELIC_ROOM && rpg.gems >= rpg.relicPrice(price('draft'))) {
+    rpg.gems -= rpg.relicPrice(price('draft'));
+    rpg.relicsBought++;
     rpg.rollRelicDraftChoices(3);
     relic();
   }

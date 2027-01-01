@@ -31,8 +31,47 @@ const MOTES = 90;
 const FADE_TIME = 1.8;
 
 export const zonePicture = (idx: number): WorldPicture => `zone-${ZONE_FILE[idx] ?? 'mine'}`;
-const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart'] as const;
+const ZONE_FILE = ['mine', 'glow', 'frost', 'acid', 'city', 'magma', 'crystal', 'core', 'root', 'heart', 'vault', 'well', 'nothing',
+  // Halfway down every depth the first eight get another painting.
+  'mine2', 'glow2', 'frost2', 'acid2', 'city2', 'magma2', 'crystal2', 'core2', 'root2', 'heart2', 'vault2', 'well2'] as const;
+/** The number of the first of them, and how many there are. */
+export const SECOND = { first: 13, count: 8 } as const;
+/** From the roots down there is more to see, and it changes more often: from this depth, this painting. */
+const DEEP: readonly (readonly [from: number, picture: number])[] = [[3000, 8], [3180, 21], [3350, 10], [3640, 23], [3900, 11], [4030, 24], [4150, 9], [4330, 22], [4500, 12]];
+const has = (picture: number): boolean => !!worldArt.image(zonePicture(picture));
+const paintingAt = (zone: number, depth: number): number => {
+  if (zone < SECOND.count) return depth >= (ZONES[zone].min + ZONES[zone + 1].min) / 2 && has(SECOND.first + zone) ? SECOND.first + zone : zone;
+  let is = zone;
+  for (const [from, picture] of DEEP) if (depth >= from && has(picture)) is = picture;
+  return is;
+};
+/** These have everything worth seeing along the edges, and ladders and beams of their own. */
+const edged = (picture: number): boolean => picture < SECOND.count || picture >= SECOND.first;
+/** Whose colours it borrows. */
+const toneOf = (picture: number): number => (picture >= 21 ? (picture === 21 || picture === 23 ? 8 : 9) : picture >= SECOND.first ? picture - SECOND.first : picture === 10 ? 8 : picture === 11 || picture === 12 ? 9 : picture);
 export const ZONE_PICTURES = ZONE_FILE.map((z) => `zone-${z}`);
+
+/**
+ * Everything worth seeing in the second paintings is along their edges, and the middle is calm. So each
+ * half stands against its own wall, however wide the shaft is, and the two melt together in the middle.
+ */
+export function between(img: CanvasImageSource & { width: number; height: number }, full: number, left: number, right: number, wide: number): HTMLCanvasElement {
+  const k = wide / img.width, melt = 60;
+  const [out, g] = makeCanvas(full, Math.round(img.height * k));
+  const mid = full / 2;
+  g.drawImage(img, left, 0, wide, out.height);
+  const [half, h] = makeCanvas(full, out.height);
+  h.drawImage(img, right - wide, 0, wide, out.height);
+  h.globalCompositeOperation = 'destination-in';
+  const fade = h.createLinearGradient(mid - melt, 0, mid + melt, 0);
+  fade.addColorStop(0, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, '#000');
+  h.fillStyle = fade;
+  h.fillRect(0, 0, full, out.height);
+  g.clearRect(right, 0, full, out.height);
+  g.drawImage(half, 0, 0);
+  return out;
+}
 
 /** How far the steelwork along a wall reaches into the shaft. */
 const STEEL_REACH = 180;
@@ -81,7 +120,8 @@ export class Backdrop {
     this.fade = 1;
   }
 
-  render(ctx: CanvasRenderingContext2D, zone: number, depth: number, time: number, scroll: number, hot: boolean): void {
+  render(ctx: CanvasRenderingContext2D, place: number, depth: number, time: number, scroll: number, hot: boolean): void {
+    const zone = paintingAt(place, depth);
     const dt = Math.min(0.05, Math.max(0, time - this.lastTime));
     this.lastTime = time;
     if (zone !== this.zone) {
@@ -92,11 +132,13 @@ export class Backdrop {
     this.fade = Math.min(1, this.fade + dt / FADE_TIME);
 
     if (this.fade < 1) this.drawZone(ctx, this.previous, depth, time);
+    // Each of them is eight megabytes. The two in the picture are enough.
+    else if (this.far.size > 2) for (const k of this.far.keys()) if (k !== this.zone && k !== this.previous) this.far.delete(k);
     ctx.globalAlpha = this.fade;
     this.drawZone(ctx, this.zone, depth, time);
     ctx.globalAlpha = 1;
 
-    this.drawMotes(ctx, dt, scroll, hot ? '#fde047' : ZONES[zone].accent);
+    this.drawMotes(ctx, dt, scroll, hot ? '#fde047' : ZONES[place].accent);
   }
 
   private drawZone(ctx: CanvasRenderingContext2D, zone: number, depth: number, time: number): void {
@@ -114,7 +156,7 @@ export class Backdrop {
       const h = far.height;
       for (let y = -((depth * FAR_SPEED) % h); y < H + BLEED * 2; y += h) ctx.drawImage(far, -BLEED, y - BLEED);
     } else {
-      ctx.fillStyle = ZONES[zone].bgBot;
+      ctx.fillStyle = ZONES[toneOf(zone)].bgBot;
       ctx.fillRect(-BLEED, -BLEED, FULL_W, H + BLEED * 2);
     }
 
@@ -123,7 +165,7 @@ export class Backdrop {
       this.steel.clear();
       this.gear = null;
     }
-    const steel = this.steelTile(zone);
+    const steel = this.steelTile(toneOf(zone));
     const off = (depth * MID_SPEED) % STEEL_H;
     const gear = this.gearSprite();
     const alpha = ctx.globalAlpha;
@@ -138,13 +180,16 @@ export class Backdrop {
         ctx.restore();
       }
       ctx.globalAlpha = alpha;
+      // The second paintings have ladders and beams of their own.
+      if (edged(zone)) ctx.globalAlpha = alpha * 0.22;
       ctx.drawImage(steel.left, -BLEED, y, SIDE_W, STEEL_H);
       ctx.drawImage(steel.right, W + BLEED - SIDE_W, y, SIDE_W, STEEL_H);
+      ctx.globalAlpha = alpha;
       ctx.drawImage(steel.walkway, SHAFT_L, y + WALK_TOP, SHAFT_R - SHAFT_L, WALK_H);
     }
 
     // Slow light from below in the zone's own colour.
-    const col = ZONES[zone].accent;
+    const col = ZONES[toneOf(zone)].accent;
     drawGlow(ctx, col, W * 0.5 + Math.sin(time * 0.21) * 90, H * 0.98, W * 0.53, 0.16, 190);
   }
 
@@ -166,10 +211,13 @@ export class Backdrop {
   private farTile(zone: number): HTMLCanvasElement | undefined {
     const known = this.far.get(zone);
     if (known) return known;
-    const img = worldArt.image(zonePicture(zone));
-    if (!img) return undefined;
+    const painted = worldArt.image(zonePicture(zone));
+    if (!painted) return undefined;
     const FULL_W = W + BLEED * 2;
-    const iw = Math.max(FULL_W, PAINTING_W);
+    // The newer ones have everything worth seeing along the edges, so more of them has to fit.
+    const second = edged(zone);
+    const img = second ? between(painted, FULL_W, BLEED + SHAFT_L - 6, BLEED + SHAFT_R + 6, Math.max(SHAFT_R - SHAFT_L, PAINTING_W * 0.68)) : painted;
+    const iw = second ? FULL_W : Math.max(FULL_W, zone > 9 ? PAINTING_W * 0.74 : PAINTING_W);
     const ix = (FULL_W - iw) / 2;
     const ih = Math.round((img.height * iw) / img.width);
     const step = ih - BLEND;
@@ -204,13 +252,14 @@ export class Backdrop {
     g.drawImage(soft, 0, 0, FULL_W, BLEND, 0, 0, FULL_W, BLEND);
 
     // Push the painting back: platforms, enemies and Vex have to win over it everywhere.
-    g.fillStyle = rgba(ZONES[zone].bgTop, 0.5);
+    g.fillStyle = rgba(ZONES[toneOf(zone)].bgTop, second ? 0.3 : 0.5);
     g.fillRect(0, 0, tile.width, tile.height);
     const side = g.createLinearGradient(0, 0, FULL_W, 0);
-    side.addColorStop(0, 'rgba(0,0,0,0.72)');
+    const dark = `rgba(0,0,0,${second ? 0.28 : 0.72})`;
+    side.addColorStop(0, dark);
     side.addColorStop(0.26, 'rgba(0,0,0,0)');
     side.addColorStop(0.74, 'rgba(0,0,0,0)');
-    side.addColorStop(1, 'rgba(0,0,0,0.72)');
+    side.addColorStop(1, dark);
     g.fillStyle = side;
     g.fillRect(0, 0, tile.width, tile.height);
 

@@ -1,3 +1,5 @@
+import { moveById, schooled } from '../../rpg/Mastery';
+import { EXAM } from '../../game/boss/Exam';
 import { CEIL_SPIKE_H, H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { guidedFall, LEARNED } from '../../game/dive/Falls';
 import { saveStore } from '../../rpg/SaveStore';
@@ -7,10 +9,13 @@ import { input } from '../../input/InputManager';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import { aimPoint, findAnchor } from '../../game/dive/Rope';
+import { arcX, arcY, DOTS, foresee } from '../../game/dive/Pump';
+import { GRAVITY } from '../../game/Gravity';
 import { GRADES, SPOT_ON, timeToHit } from '../../game/Timing';
 import { dropDanger, leadTime, tightness } from '../../game/Landing';
 import type { BossEntity } from '../../world/Entities';
 import { drawGlow } from '../GlowSprites';
+import { type Act, actWidth, drawAct } from './KeySign';
 import { drawSign, WORLD_FONT, rrect } from './WorldArt';
 
 const TWO_PI = Math.PI * 2;
@@ -85,7 +90,7 @@ export class HintArt {
     if (sim.mode !== 'playing' || p.vy <= 0) return;
     if (danger<=0) {
       const {height,left}=sim.ahead;
-      if(guidedFall(sim) && height>1 && left<1.15 && !p.meteorSlamActive)
+      if(!sim.school && guidedFall(sim) && height>1 && left<1.15 && !p.meteorSlamActive)
         this.landingBubble(ctx,sim,rx,ry,left,leadTime(height),sim.stats.landWindow*tightness(height));
       return;
     }
@@ -112,7 +117,7 @@ export class HintArt {
     if (!floor || height <= 1) return;
     const window = sim.stats.landWindow * tightness(height);
     const lead = leadTime(height);
-    const learns = saveStore.data.settings.tutorialEnabled && (guidedFall(sim) || saveStore.data.landed < LEARNED || sim.botched > 1);
+    const learns = !sim.school && saveStore.data.settings.tutorialEnabled && (guidedFall(sim) || (saveStore.data.landed < LEARNED && !schooled('land')) || sim.botched > 1);
     if (learns && left < 1.15) this.landingBubble(ctx, sim, rx, ry, left, lead, window);
     if (left > 0.8) return;
 
@@ -278,6 +283,37 @@ export class HintArt {
     ctx.restore();
   }
 
+  /** On the line: the way he would fly if he let go now. It turns to gold when now is the time. */
+  flight(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const p = sim.player;
+    if (sim.mode !== 'playing' || !p.grappleActive || p.hooked || sim.race || Math.hypot(p.vx, p.vy) < 190) return;
+    const good = foresee(sim, GRAVITY * 0.7), n = p.pumps;
+    for (let i = 0; i < DOTS; i++) {
+      const y = arcY[i], x = arcX[i];
+      if (x < SHAFT_L + 8 || x > SHAFT_R - 8) break;
+      // They run along it, so that it is a direction and not a fence.
+      const run = (i + sim.time * 7) % 3 < 1 ? 1.35 : 1;
+      const r = (good ? 6 : 4) * run * (1 - i * 0.035);
+      ctx.globalAlpha = (good ? 1 : 0.55) * (1 - i / (DOTS + 1));
+      if (good && run > 1) drawGlow(ctx, '#ffb52e', x, y, r * 4, 0.8);
+      ctx.fillStyle = 'rgba(4,12,14,.8)';
+      ctx.beginPath();
+      ctx.arc(x, y, r + 1.8, 0, TWO_PI);
+      ctx.fill();
+      ctx.fillStyle = good ? '#ffe28a' : '#c9ffe6';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TWO_PI);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (!n) return;
+    // The pushes so far, as beads at the hook.
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5;
+      drawGlow(ctx, good ? '#ffd76a' : GREEN, p.grappleX + Math.cos(a) * 24, p.grappleY + Math.sin(a) * 24, 11, 0.9);
+    }
+  }
+
   /** Where the line would hold if it was thrown now. */
   anchor(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
     const p = sim.player;
@@ -296,6 +332,60 @@ export class HintArt {
     }
     ctx.stroke();
     ctx.lineCap = 'butt';
+  }
+
+  /** The question that is being asked, over his head: the key for it and its name. */
+  exam(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    const b = sim.activeBoss, p = sim.player;
+    if (sim.mode !== 'playing' || b?.move !== 'exam' || b.actionState !== 'attack' || !b.step) return;
+    const q = EXAM[b.step - 1];
+    if (b.age - q.at < 2.4) this.sign(ctx, q.act, moveById(q.move).name, Math.max(SHAFT_L + 96, Math.min(SHAFT_R - 96, p.x)), Math.max(CEIL_SPIKE_H + 44, p.y - 74), sim.time, '#ff8ea0');
+  }
+
+  private sign(ctx: CanvasRenderingContext2D, act: Act, text: string, x: number, y: number, t: number, color: string): void {
+    const size = 44;
+    ctx.font = `900 24px ${WORLD_FONT}`;
+    const wide = actWidth(ctx, act, size) + 12 + ctx.measureText(text).width, x0 = x - wide / 2;
+    ctx.fillStyle = 'rgba(6,14,18,.86)';
+    ctx.beginPath();
+    ctx.roundRect(x0 - 14, y - 30, wide + 28, 60, 14);
+    ctx.fill();
+    drawAct(ctx, act, x0, y, size, t, true, color);
+    ctx.fillStyle = '#eaf2ff';
+    ctx.font = `900 24px ${WORLD_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x0 + actWidth(ctx, act, size) + 12, y + 1);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  /** Handholds along the underside, and what to do with them for whoever stands under the first one. */
+  rails(ctx: CanvasRenderingContext2D, sim: GameSimulation): void {
+    if (!sim.side) return;
+    const p = sim.player;
+    for (const pl of sim.platforms) {
+      if (!pl.rail || pl.x > W + 60 || pl.x + pl.w < -60) continue;
+      const y = pl.y + pl.h;
+      for (let x = pl.x + 26; x < pl.x + pl.w - 14; x += 46) {
+        // Old climbing irons, worn bright in the middle.
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0c1116';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(x - 11, y - 3);
+        ctx.quadraticCurveTo(x - 11, y + 10, x, y + 10);
+        ctx.quadraticCurveTo(x + 11, y + 10, x + 11, y - 3);
+        ctx.stroke();
+        ctx.strokeStyle = Math.abs(x - p.x) < 30 && p.cling > 0 ? '#c9dcff' : '#7f93a8';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      const away = p.x - pl.x;
+      if (sim.mode !== 'playing' || p.cling > 0 || away < -190 || away > 90) continue;
+      this.sign(ctx, { key: 'jump', how: 'hold', way: null }, tr`Håll i dig`, pl.x + 44, pl.y - 40, sim.time, '#8fb4ff');
+    }
   }
 
   /** Marks the head of a boss that is worn out: now is the time to land on it. */

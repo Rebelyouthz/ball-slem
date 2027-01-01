@@ -7,7 +7,7 @@ import type { Mood } from '../../rendering/vex/Face';
 export const CUE = {
   blow: 1.25, enamel: 1.7, full: 2.75, accent: 2.2,
   enter: 2.3, land: 2.62, stop: 2.98, leap: 3.42, hit: 3.78, spun: 5, thud: 5.62,
-  slime: 5.68, cover: 6.2, lift: 7.2, end: 8,
+  slime: 5.68, cover: 6.2, swell: 6.72, lift: 7.2, end: 8,
 } as const;
 
 /** Vex and the logo at one moment. Lengths are shares of the logo's width, heights go up from the floor. */

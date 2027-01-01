@@ -44,7 +44,7 @@ export function readPerks(): Perks {
     airbag: lvl('fall_bag'),
     spring: 1 + lvl('jump_spring') * 0.06,
     wallKicks: lvl('jump_wall') + fromSet('deep', 1),
-    reach: 1 + lvl('rope_long') * 0.08 + fromSet('style', 0.1),
+    reach: 1 + lvl('rope_long') * 0.08 + fromSet('style', 0.1) + (saveStore.great('gr_rope') ? 0.3 : 0),
     ease: lvl('rope_swing') * 0.1,
     flight: 1 + lvl('rope_fly') * 0.15 + fromSet('silly', 0.15),
     reel: lvl('rope_reel') * 12,

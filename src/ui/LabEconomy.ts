@@ -1,3 +1,4 @@
+import { fitGraft, GRAFT_MAX, type GraftDef, graftLevel, partsNeeded, partsOf } from '../rpg/BossParts';
 import { best, feat } from '../rpg/Emblems';
 import { art } from './Art';
 import type { Better } from './UpgradeShow';
@@ -6,6 +7,7 @@ import { listed, midway, tr } from '../i18n';
 import { achievements } from '../platform/Achievements';
 import { levelPrice } from '../rpg/Economy';
 import { type Fit, fitOf, modSlotOpen, ownsMod } from '../rpg/Mods';
+import { canMix, FUSE, fusionJoke, fusionLacks, fusionName, heartOf, madeFusion, melt } from '../rpg/Fusion';
 import { pack, packedNow, packRoom } from '../rpg/Pack';
 import { saveStore } from '../rpg/SaveStore';
 import { PaintDef, paintById, SkinDef, skinById } from '../rpg/catalog/Looks';
@@ -74,12 +76,13 @@ export function shortfall(p: Price): string {
 // ---------------------------------------------------------------- Genetics
 export function metaOffer(def: MetaUpgradeDef): Offer {
   if (saveStore.getMetaLevel(def.id) >= def.maxLevel) {
+    if (def.great) return { action: 'equip', label: saveStore.great(def.id) ? tr`Stäng av` : tr`Slå på`, affordable: true };
     if (!def.mode) return { action: 'none', label: tr`Fullvuxen`, affordable: true };
     return { action: 'equip', label: saveStore.modeOf(def.branch) === def.id ? tr`Stäng av` : tr`Slå på`, affordable: true };
   }
   if (!saveStore.metaOpen(def)) return { action: 'blocked', label: tr`Låst`, affordable: false };
   const price = { gold: saveStore.getMetaCost(def) };
-  return { action: 'upgrade', label: def.mode ? tr`Lär dig` : saveStore.getMetaLevel(def.id) ? tr`Höj` : tr`Odla`, price, affordable: canPay(price) };
+  return { action: 'upgrade', label: def.mode || def.great ? tr`Lär dig` : saveStore.getMetaLevel(def.id) ? tr`Höj` : tr`Odla`, price, affordable: canPay(price) };
 }
 
 /** "Kräver Tjockare sula 1 och Marknära känsla 1", or nothing when it can grow. */
@@ -94,6 +97,11 @@ export function buyMeta(id: string): Outcome {
   const offer = metaOffer(def);
   if (offer.action === 'blocked') return fail(metaMissing(def));
   if (offer.action === 'equip') {
+    if (def.great) {
+      saveStore.data.great = saveStore.great(def.id) ? undefined : def.id;
+      saveStore.save();
+      return { ok: true };
+    }
     const { modes } = saveStore.data;
     if (saveStore.modeOf(def.branch) === def.id) delete modes[def.branch];
     else modes[def.branch] = def.id;
@@ -106,14 +114,30 @@ export function buyMeta(id: string): Outcome {
   saveStore.data.metaLevels[def.id] = saveStore.getMetaLevel(def.id) + 1;
   // What was just learned is what somebody wants to try.
   if (def.mode) saveStore.data.modes[def.branch] = def.id;
+  if (def.great) saveStore.data.great = def.id;
   slimeware.maxSafeLoad = saveStore.baseSafeLoad();
   saveStore.save();
   const level = saveStore.getMetaLevel(def.id);
-  if (def.mode) return { ok: true };
+  if (def.mode) return improved({ art: art(def.id), title: def.name, level: 1, of: 1, color: branchOf(def.branch).color, lines: [{ tone: 'up', text: def.shortEffect(1) }], move: def.id });
   return improved({
     art: art(def.id), title: def.name, level, of: def.maxLevel, color: branchOf(def.branch).color,
-    lines: [{ tone: 'up', text: def.shortEffect(level) }],
+    lines: [{ tone: 'up', text: def.shortEffect(level) }], was: level > 1 ? def.shortEffect(level - 1) : undefined,
   });
+}
+
+// ---------------------------------------------------------------- Parts of bosses
+export function graftOffer(g: GraftDef): Offer {
+  if (graftLevel(g.tier) >= GRAFT_MAX) return { action: 'none', label: tr`Mer än så går inte in`, affordable: false };
+  const left = partsNeeded(g.tier) - partsOf(g.tier);
+  return { action: 'upgrade', label: left > 0 ? tr`${left} delar till` : graftLevel(g.tier) ? tr`Bygg ut` : tr`Operera in`, affordable: left <= 0 };
+}
+
+export function useGraft(g: GraftDef): Outcome {
+  const before = graftLevel(g.tier);
+  if (before >= GRAFT_MAX) return fail(tr`Mer än så går inte in`);
+  if (!fitGraft(g.tier)) return fail(tr`Riv loss fler delar från bossen först`);
+  const level = before + 1;
+  return improved({ art: art(g.id), title: g.name, level, of: GRAFT_MAX, color: g.color, lines: [{ tone: 'up', text: g.says(level * g.per) }], was: before ? g.says(before * g.per) : undefined });
 }
 
 // ---------------------------------------------------------------- Implants and weapons
@@ -251,14 +275,14 @@ export function modOffer(def: WeaponModDef): Offer {
   if (ownsMod(def.id)) return { action: 'equip', label: worn ? tr`Ta av` : tr`Sätt på`, affordable: true };
   if (!modSlotOpen(def.slot)) return { action: 'blocked', label: tr`Låst`, affordable: false };
   const price = { shards: def.shards };
-  return { action: 'unlock', label: tr`Tillverka`, price, affordable: canPay(price) };
+  return { action: 'unlock', label: def.slot === 'trait' ? tr`Lär in` : tr`Tillverka`, price, affordable: canPay(price) };
 }
 
 /** What sits on the weapon in the hand from now on. */
 function refit(change: Partial<Fit>): void {
   const id = slimeware.equipped.weapon;
   saveStore.data.fits[id] = { ...saveStore.data.fits[id], ...change };
-  best('mv-livsverk', Object.values(saveStore.data.fits).reduce((n, f) => n + Object.keys(f ?? {}).filter((k) => k !== 'paint' && (f as Record<string, unknown>)[k]).length, 0));
+  best('mv-livsverk', Object.values(saveStore.data.fits).reduce((n, f) => n + Object.keys(f ?? {}).filter((k) => k !== 'paint' && k !== 'heart' && (f as Record<string, unknown>)[k]).length, 0));
   saveStore.save();
 }
 
@@ -274,6 +298,43 @@ export function useMod(id: string): Outcome {
   }
   refit({ [def.slot]: offer.label === tr`Ta av` ? undefined : def.id });
   return { ok: true };
+}
+
+export function fusionOffer(heart: string): Offer {
+  const body = slimeware.equipped.weapon;
+  if (madeFusion(body, heart)) return { action: 'equip', label: fitOf(body).heart === heart ? tr`Ta av` : tr`Sätt på`, affordable: true };
+  if (fusionLacks(body, heart)) return { action: 'blocked', label: tr`Låst`, affordable: false };
+  const price = { shards: FUSE.shards };
+  return { action: 'unlock', label: tr`Smält ihop`, price, affordable: canPay(price) };
+}
+
+/** Another weapon goes into the one that is held, or comes out of it again. */
+export function useFusion(heart: string): Outcome {
+  const body = slimeware.equipped.weapon;
+  if (!canMix(body, heart)) return fail('');
+  const offer = fusionOffer(heart), def = heartOf(heart)!;
+  if (offer.action === 'blocked') return fail(fusionLacks(body, heart));
+  if (offer.price && !offer.affordable) return fail(shortfall(offer.price));
+  const fresh = !!offer.price;
+  if (fresh) {
+    if (!melt(body, heart)) return fail('');
+    pay(offer.price!);
+  }
+  refit({ heart: offer.label === tr`Ta av` ? undefined : heart });
+  if (!fresh) return { ok: true };
+  return {
+    ok: true,
+    ceremony: {
+      category: tr`Två vapen blev ett`,
+      title: fusionName(body, heart),
+      subtitle: fusionJoke(body, heart) || def.does,
+      art: body,
+      melt: heart,
+      accentColor: def.color,
+      tier: 'iconic',
+      stats: [{ tone: 'up', text: def.does }, { tone: 'up', text: tr`+10 % skada i varje träff` }],
+    },
+  };
 }
 
 /** The look a weapon was made with, and the gel a species was born with: first on each shelf, and free. */

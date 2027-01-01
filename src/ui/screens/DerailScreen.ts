@@ -52,6 +52,7 @@ export class DerailScreen extends Screen {
     const metres = Math.round((far + c.fell) / 26);
     this.el.innerHTML = `
       <div class="derail plate plate--riveted" role="dialog" aria-labelledby="derail-title">
+        <span class="derail__end">${art('die_cart')}</span>
         <h2 id="derail-title">${tr`Slut på räls`}</h2>
         <p class="derail__cause">${tr`Dödsorsak: ${c.why}`}</p>
         <ul class="derail__facts">

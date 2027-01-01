@@ -1,3 +1,10 @@
+import { ringShield } from './Rings';
+import { traitDodges, traitHurt } from './Traits';
+import { cardDeath, cardHurt, cardShield } from './Cards';
+import { oddShield } from './Oddities';
+import { note } from './Temper';
+import { lens } from '../../rendering/LensGoo';
+import type { Mood } from '../../rendering/vex/Face';
 import { recordLook } from '../../rpg/LastLooks';
 import { eligible } from './Stunts';
 import { rindHP } from '../../rpg/Variants';
@@ -17,8 +24,9 @@ import type { GameSimulation } from '../GameSimulation';
 import { killEnemy } from './Enemies';
 import { feel, impulseSquish } from './Moves';
 import { burstApart } from './Burst';
-import { sprayAround } from './Slime';
+import { bleed, BLOOD, sprayAround } from './Slime';
 import { endDive } from './Lump';
+import { type EndId, endOf, recordEnd } from '../../rpg/Ends';
 import { bite, FILM, hasFilm, hpAfter } from '../../rpg/Vitality';
 
 export interface HitKind {
@@ -33,6 +41,8 @@ export interface HitKind {
   /** Whose fault it was, for the report. */
   by?: string;
   look?: 'shot'|'short'|'soup';
+  /** What it looks like in the Book of the Dead when it is the last hit. More than one: the least seen of them. */
+  end?: EndId | readonly EndId[];
 }
 
 /** Seconds nothing hurts after a hit, and after the film broke, when there is only a sliver left. */
@@ -89,13 +99,18 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     return false;
   }
 
+  if (!kind.saw && !kind.fall && !kind.inner && traitDodges(sim, stats)) {
+    p.invulnTimer = SAFE;
+    return false;
+  }
   if (rpg.hasSkill('k7')) p.dashCdTimer = 0;
   sim.lastHurt = kind.by ?? sim.lastHurt;
+  sim.lastEnd = endOf(kind, sim.depth, false);
   const before = rpg.hp;
   const wanted = rawAmount * stats.sw.damageTakenMult *
     sim.gear.wallDamage(sim.time,!!kind.fall,p.vy>0 && (p.wallStick!==0 || p.wallTouchTimer>0));
   // The saws take what they take. Everything else can be softened, also the hardest hits.
-  const ease = (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
+  const ease = oddShield(sim, !!kind.saw) * cardShield() * ringShield() * (stats.fit.charm === 'mod_price' ? 1.15 : 1) * (kind.ease ?? 1) * (stats.perks.mode.body === 'bm_tough' && !kind.saw ? 0.82 : 1);
   rpg.hp = kind.fall ? Math.max(0, Math.round(before - wanted * ease)) : hpAfter(before, wanted * ease, kind.saw ? Infinity : bite(sim.depth) * ease);
   if (rpg.heart.shield && !kind.inner && !kind.saw) {
     const absorbed = Math.min(before - rpg.hp, rpg.heart.shield);
@@ -105,8 +120,12 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
     if (before === rpg.hp) { p.invulnTimer = SAFE; return false; }
   }
   p.sinceHurt = 0;
-  if (!kind.fall) softSlime.wounds.hit(Math.max(0, before - rpg.hp) / rpg.maxHp, !!kind.saw);
+  if (sim.arena) sim.arena.hits++;
+  if (kind.fall) softSlime.wounds.ache();
+  else softSlime.wounds.hit(Math.max(0, before - rpg.hp) / rpg.maxHp, !!kind.saw);
   sim.mutations.shed(sim, before);
+  cardHurt(sim);
+  traitHurt(sim, stats, before);
   const amount = before - rpg.hp;
   const filmBroke = rpg.hp > 0 && hasFilm(before) && !hasFilm(rpg.hp);
   p.invulnTimer = (filmBroke ? SAFE_FILM : SAFE) * (stats.perks.mode.body === 'bm_reflex' ? 1.5 : 1);
@@ -117,7 +136,8 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   p.hurtAnim = kind.fall ? 0.22 : 0.48;
   sim.tricks.hurt();
   // First it hurts, then Vex either sees stars or wants to get even.
-  if (!kind.fall) feel(sim, kind.saw || amount > 30 ? 'dizzy' : 'angry', 1.35);
+  if (!kind.fall) feel(sim, afterPain(sim, !!kind.saw, amount / rpg.maxHp), 1.35);
+  lens.splat(BLOOD, Math.min(1, 0.15 + (amount / rpg.maxHp) * 1.6));
   cam.addTrauma(0.68);
   cam.flash('#ff2a55', 0.28);
   cam.chroma = 1.0;
@@ -128,6 +148,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
   sfx.playHurt(p.x, amount / rpg.maxHp);
   impulseSquish(sim, 1.5, 0.56);
   sprayAround(sim, 18, 300, 3.4);
+  bleed(p.x, p.y, -Math.PI / 2, 2.4, BLOOD, 0.7 + Math.min(1, amount / 40), p.vx * 0.3, 0);
   fx.spawnParticles(p.x, p.y, 20, '#ff3358', 260, 5, 520, true);
   fx.spawnText(p.x, p.y - (kind.fall ? 72 : 26), `−${Math.round(Math.min(amount, before))}`, '#ff3358', 17);
   if (knockY !== 0) p.vy = knockY;
@@ -159,11 +180,15 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       fx.spawnText(p.x, p.y - 44, rind ? tr`Nödhud · ${rpg.hp} HP` : tr`Reservkärnan gick åt`, '#ffbe3b', 20);
     } else {
       rpg.hp = 0;
+      cardDeath(sim);
       sim.mode = 'gameover';
       sfx.isPlaying = false;
       achievements.clearSuspendedRun();
       saveStore.data.runsPlayed++;
-      saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
+      if (sim.fall) sim.fall.finish(sim);
+      else saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
+      const end = endOf(kind, sim.depth);
+      sim.finalEnd = eligible(sim) ? recordEnd(end) : { id: end, count: 0 };
       if (eligible(sim)) {
         sim.finalLook=recordLook(kind.saw?'saw':kind.fall?'pancake':kind.look??'pop',sim.depth);
         (saveStore.data.story.stage??={}).lastFace=sim.finalLook.id;
@@ -173,7 +198,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       endDive(sim, true);
       saveStore.save();
       // The report comes when there is nothing left to see.
-      burstApart(sim, kind.saw ? 'saw' : kind.fall ? 'pancake' : 'pop');
+      burstApart(sim, kind.saw ? 'saw' : kind.fall ? 'pancake' : 'pop', end);
     }
   }
   bus.emit('hud:dirty', undefined);
@@ -213,4 +238,18 @@ export function abandonRun(sim: GameSimulation): void {
   saveStore.save();
   sfx.isPlaying = false;
   sim.mode = 'title';
+}
+
+/** How it feels a moment later. Never the same face twice in a row, and three blows close together make him furious. */
+const SMALL = ['angry', 'wince', 'grit', 'shock', 'crosseyed'] as const, BIG = ['dizzy', 'shock', 'sob', 'dazed'] as const;
+let blows = 0, lastBlow = -9, nth = 0;
+function afterPain(sim: GameSimulation, saw: boolean, share: number): Mood {
+  blows = sim.time >= lastBlow && sim.time - lastBlow < 6 ? blows + 1 : 1;
+  lastBlow = sim.time;
+  nth++;
+  note(sim, 'blow');
+  if (rpg.hp > 0 && rpg.hp < rpg.maxHp * 0.25) note(sim, 'brink', 1.5);
+  if (blows >= 3) return 'rage';
+  if (rpg.hp > 0 && rpg.hp < rpg.maxHp * 0.3) return nth % 2 ? 'brave' : 'panic';
+  return saw || share > 0.3 ? BIG[nth % BIG.length] : SMALL[nth % SMALL.length];
 }

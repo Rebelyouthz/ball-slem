@@ -9,6 +9,7 @@ import { rpg } from '../../rpg/Progression';
 import { ControllerProfileOverride, input } from '../../input/InputManager';
 import { chooseHomeIcon, homeIcon, type HomeIcon } from '../../platform/HomeIcon';
 import { nameOf, type Quality, quality } from '../../platform/Quality';
+import { savedLevel } from '../../rendering/Watchman';
 import { applySettings, fullscreen } from '../../platform/Settings';
 import { bus } from '../../core/EventBus';
 import { DEFAULT_LIGHT } from '../../rendering/light/Looks';
@@ -60,6 +61,8 @@ const SHAKE: readonly { v: number; label: string }[] = [
 
 const FRONTS: readonly { v: string; label: string; src?: string }[] = [
   { v: '', label: tr`Växla` },
+  { v: 'bosses', label: tr`Bossarna`, src: 'cover-bosses-small' },
+  { v: 'giant', label: tr`Jättevex`, src: 'cover-giant-small' },
   { v: 'fall', label: tr`Fallet`, src: 'cover-fall-small' },
   { v: 'splat', label: tr`Platt`, src: 'cover-splat-small' },
   { v: 'cart', label: tr`Vagnen`, src: 'cover-cart-small' },
@@ -78,7 +81,9 @@ const CONTROLS: readonly [string, string][] = [
   ['move', tr`Rulla och styr dashen`],
   ['aim', tr`Sikta, vapen och blick följer med`],
   ['fire', tr`Skjut, rekylen lyfter dig`],
+  ['fire', tr`Med spaken ner: slemboll i nyllet, så blir de blinda`],
   ['jump', tr`Hoppa, håll för högre`],
+  ['move', tr`Vid en kant: snett upp ger volt, snett ner glider över`],
   ['dash', tr`Dasha åt valfritt håll`],
   ['land', tr`Precis när du landar: hopp rakt upp, rullning snett`],
   ['slam', tr`Markslag`],
@@ -86,6 +91,7 @@ const CONTROLS: readonly [string, string][] = [
   ['jump', tr`I luften: trick, spaken väljer vilket`],
   ['grapple', tr`Håll för att svinga. Släpp när linan blir gyllene.`],
   ['chrono', tr`Parera skott mellan guldmärken`],
+  ['chrono', tr`Håll kvar: dela dig, och fienderna jagar den andra halvan`],
   ['interact', tr`Öppna och använd`],
   ['pause', tr`Paus`],
 ];
@@ -182,7 +188,7 @@ export class SettingsScreen extends Screen {
             ${heading(art('set_screen'), tr`Bild`, '', 2)}
             ${fullscreen.available ? toggle('fullscreen', tr`Helskärm`, fullscreen.on) : ''}
             ${toggle('flash', tr`Blixtar`, s.flashEnabled, tr`Stäng av om du är känslig för blinkande ljus`)}
-            ${choice('quality', tr`Grafik`, QUALITIES, s.quality ?? 'auto', (s.quality ?? 'auto') === 'auto' ? tr`Spelet känner av din maskin. Just nu: ${QUALITY_NAMES[nameOf(quality.index)]}.` : tr`Högre är skarpare med fler skuggor. Välj lägre om det hackar.`)}
+            ${choice('quality', tr`Grafik`, QUALITIES, s.quality ?? 'auto', (s.quality ?? 'auto') === 'auto' ? tr`Spelet känner av din maskin. Just nu: ${QUALITY_NAMES[nameOf(quality.index)]}.` + (savedLevel() ? ` ${tr`Säkrare ljus ${savedLevel()} är på.`}` : '') : tr`Högre är skarpare med fler skuggor. Välj lägre om det hackar.`)}
             ${choice('light', tr`Ljus`, LIGHTS, s.light ?? DEFAULT_LIGHT, tr`Nya ljuset har lampor som gungar och skuggor som rör sig. Går att byta mitt i ett dyk.`)}
             ${choice('shake', tr`Skärmskakning`, SHAKE, s.shakeScale)}
             ${toggle('fps', tr`Visa bilder per sekund`, !!s.showFps)}
@@ -203,9 +209,9 @@ export class SettingsScreen extends Screen {
           ${this.diving ? '' : `<div class="set-row"><div><b>${tr`Skolan`}</b><span>${tr`Alla rörelser ligger på startskärmen nu.`}</span></div><button type="button" class="btn btn--go" data-act="to-school" data-nav="to-school">${tr`Till skolan`}</button></div>`}
           ${choice('profile', tr`Kontroll`, PROFILES.map((p) => ({ v: p.id as string, label: p.label })), s.controllerProfile as string, tr`Används nu: ${input.deviceLabel()}${pad ? `, ${escapeHtml(pad)}` : ''}`)}
           <div class="set-row"><div><b>${tr`Pekknappar`}</b><span>${tr`Egna lägen för stående och liggande spel. Djupjakten har fasta knappar.`}</span></div><button class="btn" data-act="layout" data-nav="layout">${tr`Flytta`}</button></div>
-          ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,120].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Kortare rörelse når full fart tidigare.`)}
-          ${toggle('flick',tr`Hoppa med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
-          ${choice('deadzone',tr`Dödzon för handkontroll`,[10,17,24].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
+          ${choice('travel', tr`Tumrörelse på skärmen`,[80,100,130,160].map(v=>({v,label:v+' %'})),s.touchTravel,tr`Lång rörelse gör det lätt att gå sakta. Full spak är alltid full fart.`)}
+          ${toggle('flick',tr`Litet hopp med svep uppåt`,s.flickJump,tr`Hoppknappen fungerar alltid.`)}
+          ${choice('deadzone',tr`Dödzon för handkontroll`,[5,7,12,17].map(v=>({v,label:v+' %'})),s.padDeadzone,tr`Öka om Vex driver. Siktspaken har 3 procentenheter extra.`)}
           ${toggle('rivals',tr`Rivaler i Djupjakten`,s.showRivals!==false,tr`Visa nästa spelares djup under tävlingen. Ditt rekord syns när rivalerna är avstängda.`)}
           ${'vibrate' in navigator || pad ? toggle('haptics', 'Vibration', s.hapticsEnabled) : ''}
           <ul class="controls">${CONTROLS.map(([k, label]) => `<li>${key(k)}<span>${label}</span></li>`).join('')}</ul>

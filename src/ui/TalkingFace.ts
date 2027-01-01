@@ -1,12 +1,12 @@
 import { sfx } from '../audio/AudioEngine';
 import { artUrl } from '../assets/artFiles';
-import type { Mood } from '../rendering/vex/Face';
 import { SlimeActor } from '../rendering/SlimeActor';
 import { PEOPLE, type Speaker } from '../rpg/catalog/Story';
 import { FacePainter, type Frame, type Pose } from './face/FacePainter';
 import { type Lips, Reader } from './face/Lips';
-import { PORTRAITS } from './face/Mouths';
-import { type Beat, beatsOf, LOOKS, type Tone, VEX_MOOD } from './Mood';
+import { type Portrait, PORTRAITS, VEX, VEX_LOOKS } from './face/Mouths';
+import { inkOf, puddle, recolour } from './face/VexInk';
+import { type Beat, beatsOf, LOOKS, type Tone, VEX_MOOD, vexScripted } from './Mood';
 
 const SIZE = 480;
 /** The canvas reaches this much over the frame, so there is room for a head that does not fit. */
@@ -33,22 +33,25 @@ function picture(id: string): HTMLImageElement {
 
 let painter: FacePainter | null | undefined;
 const coming = new Set<string>();
-const sheetOf = (who: Speaker): string => `faces_${who}`;
+/** Vex is painted green. In another colour he gets a sheet of his own. */
+const sheetOf = (who: Speaker): string => (who === 'vex' ? `faces_vex${inkOf()}` : `faces_${who}`);
+const portraitOf = (who: Speaker): Portrait | undefined => (who === 'vex' ? VEX : PORTRAITS[who]);
 
 /** Fetches the faces of whoever is about to talk, and has them ready on the graphics card. */
 export function warmFaces(people: Iterable<Speaker>): void {
   for (const who of new Set(people)) {
-    if (!PORTRAITS[who]) continue;
+    if (!portraitOf(who)) continue;
     painter ??= painter === undefined ? FacePainter.make() : null;
     const id = sheetOf(who);
     if (!painter || painter.has(id) || coming.has(id)) continue;
     coming.add(id);
-    void fetch(artUrl(id))
+    void fetch(artUrl(`faces_${who}`))
       .then((r) => r.blob())
       .then((b) => createImageBitmap(b, { premultiplyAlpha: 'premultiply' }))
+      .then((sheet) => (who === 'vex' ? recolour(sheet) : sheet))
       .then((sheet) => {
         painter?.load(id, sheet);
-        sheet.close();
+        if ('close' in sheet) sheet.close();
       })
       .catch(() => {})
       .finally(() => coming.delete(id));
@@ -70,6 +73,8 @@ export class TalkingFace {
   private wide = 1;
   private speaking = 0;
   private lid = 0;
+  /** What the script says about this line, for Vex: the name of one of his paintings. */
+  private look: string | null = null;
   private blink = 1.6;
   private lean = 0;
   private hop = 0;
@@ -91,9 +96,12 @@ export class TalkingFace {
   }
 
   /** Somebody new, or a new line. With `line` the mood follows the sentences in it. */
-  set(who: Speaker, tone: Tone, line = '', marks: readonly number[] | null = null, face: Mood | null = null): void {
+  set(who: Speaker, tone: Tone, line = '', marks: readonly number[] | null = null, look: string | null = null): void {
     const same = this.who === who;
     this.who = who;
+    this.look = look && VEX_LOOKS[look] ? look : null;
+    this.el.classList.toggle('is-vex', who === 'vex');
+    if (who === 'vex') puddle(this.el);
     this.beats = line ? beatsOf(line, tone, marks) : [];
     this.tone = this.beats[0]?.tone ?? tone;
     this.hop = same ? 0.5 : 1;
@@ -102,8 +110,10 @@ export class TalkingFace {
       this.vex ??= new SlimeActor();
       this.vex.sync();
       this.vex.state.portrait = true;
-      this.vex.feel(face ?? VEX_MOOD[this.tone], 60);
+      this.vex.feel(vexScripted(look ?? undefined) ?? VEX_MOOD[this.tone], 60);
       this.vex.poke(tone === 'shout' || tone === 'wow' ? 1 : 0.5);
+      warmFaces([who]);
+      this.pose(this.speaking > 0.2, !same);
     } else if (PORTRAITS[who]) {
       warmFaces([who]);
       this.pose(this.speaking > 0.2, !same);
@@ -129,8 +139,9 @@ export class TalkingFace {
     this.nodV += ((this.open - 0.3) * this.speaking * 34 - this.nod * 120 - this.nodV * 13) * dt;
     this.nod += this.nodV * dt;
     this.fit();
-    if (this.who === 'vex') return this.slime(dt, lips);
-    const portrait = PORTRAITS[this.who];
+    // Until the paintings have come, and where they cannot be shown, he is the one from the shaft.
+    if (this.who === 'vex' && !painter?.has(sheetOf('vex'))) return this.slime(dt, lips);
+    const portrait = portraitOf(this.who);
     if (portrait && painter?.has(sheetOf(this.who))) return this.alive(t);
     this.painted();
   }
@@ -142,7 +153,7 @@ export class TalkingFace {
     this.wide += ((lips?.wide ?? 1) - this.wide) * (1 - Math.exp(-dt * 15));
     const was = this.speaking;
     this.speaking += ((lips ? 1 : 0) - this.speaking) * (1 - Math.exp(-dt * (lips ? 16 : 5)));
-    if (PORTRAITS[this.who] && was > 0.35 !== this.speaking > 0.35) this.pose(this.speaking > 0.35);
+    if (portraitOf(this.who) && was > 0.35 !== this.speaking > 0.35) this.pose(this.speaking > 0.35);
   }
 
   /** A new sentence can be said with another face. A blink hides the change, as in every cartoon ever made. */
@@ -156,14 +167,17 @@ export class TalkingFace {
     if (this.who === 'vex') {
       this.vex?.feel(VEX_MOOD[tone], 60);
       this.vex?.poke(0.6);
-    } else this.pose(this.speaking > 0.35);
+    }
+    this.pose(this.speaking > 0.35);
   }
 
   /** Which painting: one with the mouth open while talking, and one to rest in. */
   private pose(talks: boolean, cut = false): void {
-    const portrait = PORTRAITS[this.who];
+    const portrait = portraitOf(this.who);
     if (!portrait) return;
-    const [rest, speak] = LOOKS[this.tone];
+    // The first sentence is said the way the script wants it. After that every sentence has its own face.
+    const first = this.look && this.tone === this.beats[0]?.tone ? this.look : null;
+    const [rest, speak] = this.who === 'vex' ? VEX_LOOKS[first ?? this.tone] : LOOKS[this.tone];
     const cell = talks ? portrait.speaks?.[this.tone] ?? speak : rest;
     const next: Pose = { cell, mouth: talks ? portrait.mouths[cell] ?? null : null };
     if (next.cell === this.to.cell && !next.mouth === !this.to.mouth) return;
@@ -235,7 +249,7 @@ export class TalkingFace {
   /** One of the painted people, warped by what they say. */
   private alive(t: number): void {
     const p = painter!;
-    const portrait = PORTRAITS[this.who]!;
+    const portrait = portraitOf(this.who)!;
     const f = this.frame;
     this.use(p.canvas);
     if (this.w) p.resize(this.w, this.h);
@@ -266,6 +280,13 @@ export class TalkingFace {
     // Lamps flicker where they live.
     const flick = 0.82 + 0.12 * Math.sin(t * 9.1) * Math.sin(t * 5.3) + 0.06 * Math.sin(t * 23);
     f.key = [k[0] * flick, k[1] * flick, k[2] * flick];
+    if (this.who === 'vex') {
+      // Jelly: he goes down when he comes up and wide when he goes down, and it takes a while before it is still.
+      const jelly = Math.sin(this.hop * 14) * this.hop * 0.05 + this.nod * 0.05;
+      f.size = 1.05 * (1 + (jelly + this.open * 0.02 + Math.sin(t * 2.1) * 0.006) * calm);
+      f.y = 1.015 - (Math.abs(Math.sin(t * 2.7 * life)) * 0.012 * life + Math.sin(this.hop * Math.PI) * 0.05) * calm;
+      f.sway = (Math.sin(t * 1.7) * 0.03 * life + this.nod * 0.1) * calm;
+    }
     p.draw(sheetOf(this.who), portrait, f);
   }
 

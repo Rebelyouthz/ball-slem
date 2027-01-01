@@ -1,10 +1,13 @@
+import { dizzyHere } from '../game/dive/Swallow';
+import { stillOf } from './face/Stills';
 import { photos } from '../rpg/EyeAlbum';
 import { sfx } from '../audio/AudioEngine';
 import type { VoiceLine } from '../audio/Lines';
 import { PEOPLE } from '../rpg/catalog/Story';
 import { grown } from '../rpg/Growth';
 import { H, W, ZONES } from '../core/Constants';
-import { GameEvents } from '../core/EventBus';
+import { bus, GameEvents } from '../core/EventBus';
+import { SKILL_NODES } from '../rpg/catalog/Skills';
 import type { GameSimulation } from '../game/GameSimulation';
 import { tr } from '../i18n';
 import { input } from '../input/InputManager';
@@ -18,12 +21,14 @@ import { nextTarget, TargetKind } from '../game/dive/Targets';
 import { doorHere, doorX } from '../game/rooms/Door';
 import { wayOut } from '../game/side/Run';
 import { buildingDef } from '../rpg/Settlement';
-import { art } from './Art';
+import { art, mutationArt } from './Art';
 import { artUrl } from '../assets/artFiles';
 import type { DeedButton } from './DeedButton';
+import { PowerButton } from './PowerButton';
 import { buildingOffer } from './LabEconomy';
 import { num, weaponMk, weaponName } from './html';
 import { bossPortrait, vexPortrait } from './Portraits';
+import { type Ouch, ouchFor, ouchUrl, warmOuch } from './face/Ouch';
 import { FILM, hasFilm, HP } from '../rpg/Vitality';
 import { SHARDS } from '../rpg/Economy';
 
@@ -50,6 +55,9 @@ interface Cover {
   over: boolean;
 }
 
+/** Gripen has a face for most things, and hides something in all of them. */
+const GRIPEN = ['gr_talk', 'gr_proud', 'gr_angry', 'gr_steal', 'gr_holiday'] as const;
+
 /**
  * Everything on screen during a dive. The markup is built once. After that only values that
  * changed are written, so a quiet frame touches the page zero times.
@@ -60,6 +68,7 @@ export class Hud {
   private ref: Record<string, HTMLElement> = {};
   private last: Record<string, string | number | boolean> = {};
   private commsLeft = 0;
+  private power: PowerButton;
   private transmission?: VoiceLine;
   private bossTier = 0;
   private comboDur = 3.8;
@@ -72,7 +81,7 @@ export class Hud {
       <div class="hunt-strip"><b data-ref="raceChain"></b><strong data-ref="raceTarget"></strong><small>${tr`Ner genom glas · Dasha genom sågar`}</small></div>
       <div class="race-meter"><b data-ref="raceLife"></b><span data-ref="raceDash"></span></div>
       <section class="hud-vitals">
-        <div class="hud-level" data-ref="level" title="${tr`Nivå`}"><b class="num" data-ref="levelNum">1</b></div>
+        <div class="hud-level" data-ref="level" title="${tr`Nivå`}"><b class="num" data-ref="levelNum">1</b><img class="hud-ouch" data-ref="ouch" alt=""></div>
         <div class="hud-bars">
           <div class="hud-hp" data-ref="hp"><i class="hud-hp__ghost"></i><i class="hud-hp__fill"></i><u class="hud-hp__film"></u><b class="num"><span data-ref="hpNow">100</span><small data-ref="hpMax">/100</small></b><em class="hud-film" data-ref="film"><span data-ref="filmLabel"></span></em></div>
           <div class="hud-plasma" data-ref="plasma" title="Plasma"><i></i></div>
@@ -82,6 +91,7 @@ export class Hud {
       </section>
       <section class="hud-quest" data-ref="quest"><p><span data-ref="questTitle"></span><b class="num" data-ref="questProg"></b></p><i></i></section>
 
+      <section class="hud-card" data-ref="card" aria-hidden="true"><i data-ref="cardPic"></i><b data-ref="cardName"></b></section>
       <section class="hud-depth">
         <p class="hud-depth__num num"><b data-ref="depth">0</b><span>m</span></p>
         <p class="hud-depth__zone" data-ref="zone"></p>
@@ -117,8 +127,26 @@ export class Hud {
       </section>`;
     this.root.querySelectorAll<HTMLElement>('[data-ref]').forEach((el) => (this.ref[el.dataset.ref!] = el));
     for (const el of [...this.root.children, document.getElementById('toasts')!, document.getElementById('coach-bubble')!]) this.covers.push({ el, box: this.stage, over: false });
+    bus.on('card:works', ({ id }) => this.cardWorks(id));
+    this.power = new PowerButton(sim);
     input.onDeviceChange(() => this.syncDevice());
     this.syncDevice();
+  }
+
+  /** The card flips up at the edge, across from the job at hand, looks around and goes back in. */
+  private cardWorks(id: string): void {
+    const node = SKILL_NODES.find((n) => n.id === id);
+    if (!node) return;
+    this.ref.cardPic.style.cssText = mutationArt(node);
+    this.ref.cardName.textContent = node.name;
+    this.ref.card.style.setProperty('--c', node.color);
+    this.ref.card.getAnimations().forEach((a) => a.cancel());
+    this.ref.card.animate([
+      { opacity: 0, transform: 'translateX(60%) rotateY(-80deg) scale(.7)', easing: 'cubic-bezier(.2,1.5,.4,1)' },
+      { opacity: 1, transform: 'none', offset: 0.2 },
+      { opacity: 1, transform: 'none', offset: 0.8, easing: 'ease-in' },
+      { opacity: 0, transform: 'translateX(40%) scale(.9)' },
+    ], { duration: 1100 });
   }
 
   private syncDevice(): void {
@@ -170,6 +198,17 @@ export class Hud {
     el.classList.toggle(cls, on);
   }
 
+  /** Vex himself looks out for a moment, with what just happened to him still in his face. */
+  private ouch(face: Ouch): void {
+    const url = ouchUrl(face);
+    const img = this.ref.ouch as HTMLImageElement;
+    if (!url || rpg.hp <= 0) return;
+    img.src = url;
+    img.classList.remove('on');
+    void img.offsetWidth;
+    img.classList.add('on');
+  }
+
   // ---------------------------------------------------------------- Event driven
   sync(): void {
     const hp = Math.max(0, rpg.hp / rpg.maxHp);
@@ -178,7 +217,8 @@ export class Hud {
       this.ref.hp.classList.remove('hit');
       void this.ref.hp.offsetWidth;
       this.ref.hp.classList.add('hit');
-    }
+      this.ouch(ouchFor(this.sim.lastEnd, hp));
+    } else if (typeof this.last.hpNow === 'number' && this.last.hpNow < rpg.maxHp * 0.45 && hp > 0.85) this.ouch('mended');
     this.last.hpNow = hpNow;
     this.ref.hpNow.textContent = String(hpNow);
     this.text('hpMax', `/${Math.round(rpg.maxHp)}`);
@@ -316,6 +356,7 @@ export class Hud {
     this.flag('shell', 'fever', overdrive, this.shell);
 
     this.way();
+    this.power.update();
 
     const { tricks } = sim;
     this.flag('flow', 'on', tricks.flow >= 8);
@@ -415,7 +456,9 @@ export class Hud {
     const { sim, deed } = this;
     const d = doorHere(sim);
     const up = input.device === 'kb' ? tr`Eller rulla rakt in` : tr`Eller ${input.device === 'touch' ? tr`gröna` : tr`vänster`} spaken rakt upp`;
-    if (d) deed.show('door', { verb: tr`Gå in`, tap: tr`gå in`, name: d.name, icon: 'next', color: d.item ? '#ffcb52' : '#ffb35c', also: up }, doorX(d) + cam.offX, d.floor.y - DOOR_UP + cam.offY);
+    const food = d ? null : dizzyHere(sim);
+    if (food) deed.show('eat', { verb: tr`Svälj`, tap: tr`svälja`, name: tr`Yr och god`, icon: 'heart', color: '#ff8fb0' }, food.x + cam.offX, food.y + cam.offY - food.r - 18);
+    else if (d) deed.show('door', { verb: tr`Gå in`, tap: tr`gå in`, name: d.name, icon: 'next', color: d.item ? '#ffcb52' : '#ffb35c', also: up }, doorX(d) + cam.offX, d.floor.y - DOOR_UP + cam.offY);
     else if (wayOut(sim)) deed.show('out', { verb: tr`Gå ut`, tap: tr`gå ut`, name: tr`Ut i schaktet`, icon: 'next', color: '#7dffc6', also: up }, sim.side!.exitX + cam.offX, sim.side!.floor - DOOR_UP - 24 + cam.offY);
     else deed.hide();
   }
@@ -438,6 +481,7 @@ export class Hud {
     this.flag('boss', 'on', false);
   }
 
+  private lines = 0;
   /** True while somebody talks on the radio. */
   get onAir(): boolean {
     return this.commsLeft > 0;
@@ -446,8 +490,12 @@ export class Hud {
   comms(p: GameEvents['comms:show'], voice?: VoiceLine): void {
     const img = this.ref.commsImg as HTMLImageElement;
     const actor = p.who && PEOPLE[p.who];
-    const face = actor?.face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? 'en_gripen' : 'npc_kaelen');
+    const face = actor?.face || (p.avatar === 'AI' ? 'npc_overseer' : p.avatar === 'GR' ? GRIPEN[p.text.length % GRIPEN.length] : 'npc_kaelen');
     img.src = p.avatar === 'VX' || p.who === 'vex' ? vexPortrait() : artUrl(face);
+    // The face that fits what is said, as soon as it is there.
+    const line = ++this.lines;
+    const who = p.avatar === 'VX' ? 'vex' : p.who;
+    if (who) void stillOf(who, p.text).then((url) => url && line === this.lines && (img.src = url));
     this.transmission = voice;
     this.ref.comms.style.setProperty('--radio', actor?.color ?? 'var(--slime)');
     this.ref.comms.style.removeProperty('--elapsed');
@@ -476,6 +524,8 @@ export class Hud {
   reset(): void {
     this.hideBoss();
     this.hideComms();
+    warmOuch();
+    this.ref.ouch.classList.remove('on');
     this.last = {};
     this.shell.classList.remove('fever', 'milestone');
     this.ref.boss.classList.remove('on');

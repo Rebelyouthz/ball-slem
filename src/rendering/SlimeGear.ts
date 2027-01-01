@@ -1,3 +1,5 @@
+import { worldArt } from './world/WorldArt';
+import { heartOf } from '../rpg/Fusion';
 import { dentures } from './Chatterbox';
 import type { CyberWeaponKind, ImplantDef } from '../slimeware/Implants';
 import type { ComputedSlimewareStats } from '../slimeware/SlimewareSystem';
@@ -93,7 +95,7 @@ export function drawWeapon(
   ctx.save();
   ctx.translate(-recoil * (4.2 + evo * 0.8), 0);
   const [end, axis, bore] = muzzleOf(kind, pistolMk, evo);
-  const open = kind !== 'monowire' && kind !== 'graviton' && kind !== 'saw';
+  const open = kind !== 'harpoon' && kind !== 'snot' && kind !== 'monowire' && kind !== 'graviton' && kind !== 'saw';
   drawBehind(ctx, fit, steel, dark, end, axis, bore, time, open);
   switch (kind) {
     case 'pistol': {
@@ -256,6 +258,14 @@ export function drawWeapon(
       lamp(ctx, color, 9.4, 0, 1.1);
       break;
     }
+    case 'harpoon':
+    case 'snot': {
+      // These two are paintings, held like any other gun.
+      const img = worldArt.image(kind === 'harpoon' ? 'wpn_harpoon' : 'wpn_snot'), w = 34;
+      if (img) ctx.drawImage(img, -1, -(w * img.height) / img.width / 2 - 1, w, (w * img.height) / img.width);
+      else block(ctx, steel, 6, -3.4, 20, 6.8, 1.4);
+      break;
+    }
   }
   drawFitted(ctx, fit, steel, dark, end, axis, bore, time, open);
   ctx.restore();
@@ -272,6 +282,8 @@ function muzzleOf(kind: CyberWeaponKind, mk: number, evo: number): readonly [end
     case 'monowire': return [14.6, 0, 6];
     case 'graviton': return [13.8, 0, 9.4];
     case 'saw': return [15.6, 0, 7];
+    case 'harpoon': return [30, -1, 5];
+    case 'snot': return [27, -1, 9];
   }
 }
 
@@ -285,6 +297,7 @@ function drawBehind(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
     ctx.fillStyle = '#9fdcf4';
     ctx.fillRect(end + 1.6, axis - 0.5, 3, 1);
   }
+  if (fit.grip !== 'mod_third') painted(ctx, fit.grip, 0, 0);
   if (fit.grip === 'mod_kick') {
     // A spring that gives when the weapon kicks.
     block(ctx, dark, -5, -2.6, 3, 7.4, 1.2);
@@ -302,6 +315,26 @@ function drawBehind(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
       block(ctx, ['#1f1002', '#8a5410', '#ffd257', '#fff2c4'], x, y, 1.5, 4, 0.7);
     }
   }
+}
+
+/** The parts that are paintings: where they sit from the mouth (barrels), under the barrel (ammunition) or behind the hand (stocks). */
+const PAINTED: Readonly<Record<string, { x: number; y: number; w: number; turn?: number; flip?: boolean }>> = {
+  mod_trombone: { x: 5, y: 0, w: 22, flip: true }, mod_fork: { x: 5, y: 0, w: 13, turn: Math.PI / 2 }, mod_both: { x: -3, y: 0, w: 17 }, mod_screw: { x: 6, y: 0, w: 18 },
+  mod_frost: { x: 19, y: 4, w: 15 }, mod_spark: { x: 19, y: 4, w: 15 }, mod_egg: { x: 19, y: 4, w: 14 }, mod_cash: { x: 19, y: 4, w: 14 },
+  mod_dot: { x: 15, y: -4.5, w: 10 }, mod_scope: { x: 15, y: -4.5, w: 10 }, mod_xray: { x: 15, y: -4.5, w: 10 }, mod_angle: { x: 15, y: -4.5, w: 10 }, mod_skull: { x: 15, y: -4.5, w: 10 }, mod_breath: { x: 15, y: -4.5, w: 10 }, mod_squint: { x: 15, y: -4.5, w: 10 }, mod_eye: { x: 15, y: -4.5, w: 10 }, mod_drum: { x: 11, y: 8.5, w: 12 }, mod_quick: { x: 11, y: 8.5, w: 12 }, mod_wing: { x: 11, y: 8.5, w: 12 }, mod_vine: { x: 11, y: 8.5, w: 12 }, mod_last: { x: 11, y: 8.5, w: 12 }, mod_heart: { x: 11, y: 8.5, w: 12 }, mod_spare: { x: 11, y: 8.5, w: 12 }, mod_bucket: { x: 11, y: 8.5, w: 12 }, mod_rabbit: { x: 24, y: 8, w: 11 }, mod_mini: { x: 24, y: 8, w: 11 }, mod_bell: { x: 24, y: 8, w: 11 }, mod_tag: { x: 24, y: 8, w: 11 }, mod_price: { x: 24, y: 8, w: 11 }, mod_globe: { x: 24, y: 8, w: 11 }, mod_milk: { x: 24, y: 8, w: 11 }, mod_urn: { x: 24, y: 8, w: 11 },
+  mod_board: { x: 5, y: 8.5, w: 15 }, mod_chute: { x: 5, y: 8.5, w: 15 }, mod_club: { x: 5, y: 8.5, w: 16 }, mod_third: { x: 8, y: -7, w: 16 },
+};
+function painted(ctx: CanvasRenderingContext2D, id: string | undefined, x: number, y: number, sway = 0): boolean {
+  const at = id ? PAINTED[id] : undefined, img = at && worldArt.image(id as Parameters<typeof worldArt.image>[0]);
+  if (!at || !img) return false;
+  const k = at.w / Math.max(img.width, img.height);
+  ctx.save();
+  ctx.translate(x + at.x, y + at.y);
+  ctx.rotate((at.turn ?? 0) + sway);
+  if (at.flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
+  ctx.restore();
+  return true;
 }
 
 function funnel(ctx: CanvasRenderingContext2D, metal: Metal, x: number, y: number, narrow: number, wide: number): void {
@@ -334,6 +367,11 @@ function funnel(ctx: CanvasRenderingContext2D, metal: Metal, x: number, y: numbe
 
 /** Parts that sit on the weapon: the mouth, the cooler, the tank with ammunition and the grip. */
 function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark: Metal, end: number, axis: number, bore: number, time: number, open: boolean): void {
+  painted(ctx, fit.barrel, open ? 15 : end, axis);
+  painted(ctx, fit.sight, 0, axis - bore * 0.5);
+  painted(ctx, fit.mag, 0, axis);
+  painted(ctx, fit.charm, 0, axis + bore * 0.5, Math.sin(time * 4.3) * 0.32);
+  if (fit.grip === 'mod_third') painted(ctx, fit.grip, 0, axis - bore * 0.5, Math.sin(time * 5) * 0.08);
   if (fit.barrel === 'mod_flare' && !open) {
     // Two small funnels, one to each side.
     for (const side of [-1, 1]) {
@@ -354,7 +392,7 @@ function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
     }
   }
   const ammo = modById(fit.ammo);
-  if (ammo) {
+  if (ammo && !painted(ctx, fit.ammo, 0, axis + bore * 0.5, Math.sin(time * 3) * 0.05)) {
     // A glass tank under the barrel, with what is in it slopping about.
     const y = axis + bore * 0.5 + 0.6;
     block(ctx, dark, 14.4, y, 1.8, 5, 0.6);
@@ -371,6 +409,30 @@ function drawFitted(ctx: CanvasRenderingContext2D, fit: Fit, steel: Metal, dark:
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.fillRect(16.9, y + 0.7, 5.4, 0.6);
     lamp(ctx, ammo.color, 19.6, y + 3, 0.7, 0.6 + 0.3 * Math.sin(time * 5));
+  }
+  const heart = heartOf(fit.heart);
+  if (heart) {
+    // Where the two were melted together: a lump of glowing slag that never quite sets, and drips.
+    const y = axis - bore * 0.5, beat = 0.5 + 0.5 * Math.sin(time * 4.2);
+    ctx.fillStyle = '#080b0e';
+    ctx.beginPath();
+    ctx.ellipse(11.6, y + bore * 0.4, 4.9, bore * 0.62 + 2.2, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = heart.color;
+    ctx.beginPath();
+    ctx.ellipse(11.6, y + bore * 0.4, 3.9 + beat * 0.3, bore * 0.52 + 1.4, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    const drop = (time * 0.7) % 1;
+    ctx.globalAlpha *= 1 - drop;
+    ctx.beginPath();
+    ctx.ellipse(12.6, y + bore + 1.5 + drop * drop * 13, 1.1 - drop * 0.4, 1.7 + drop, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha /= Math.max(0.001, 1 - drop);
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    ctx.beginPath();
+    ctx.ellipse(10.4, y + bore * 0.12, 1.5, 0.8, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    lamp(ctx, heart.color, 11.6, y + bore * 0.4, 0.9, 0.7 + beat * 0.5);
   }
   if (fit.grip === 'mod_steady') {
     block(ctx, dark, 9.4, axis - bore * 0.5 - 3.4, 6.4, 2.2, 0.9);

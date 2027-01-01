@@ -728,8 +728,8 @@ The Core Code
 
 - **Personalavdelningen:** Arkivet är endast öppet för avlidna. Har du intyg?
   > The archive is open to the deceased only. Do you have a certificate?
-- **Vex:** Jag har {dödar}.
-  > I have {deaths}.
+- **Vex:** Jag har en hel hög.
+  > I have a whole pile.
 - **Personalavdelningen:** Var god stämpla.
   > Please stamp them.
 - **Personalavdelningen:** Fel stämpel. Det där är en lunchkupong.
@@ -747,6 +747,11 @@ The Core Code
   > My breastbone. It split down the middle. Now you know how it's done.
 - **Personalavdelningen:** Tack. Hälften av er kan gå in.
   > Thank you. Half of you may enter.
+
+*I schaktet, första gången den andra halvan ryker.*
+
+- **Ettan:** Halva du dog. Den sämre halvan.
+  > Half of you died. The worse half.
 
 *Kärnkoden och Overseers repliker ligger kvar som i dag.*
 
@@ -816,8 +821,8 @@ Heart of the Machine
 
 *3 000 meter. Overseer-9 läser innantill.*
 
-- **Overseer-9:** Objekt Vex-02. Antal dödsfall: {dödar}. Rekommendation: ge upp.
-  > Object Vex-02. Number of deaths: {deaths}. Recommendation: give up.
+- **Overseer-9:** Objekt Vex-02. Antal dödsfall: räkneverket är slut. Rekommendation: ge upp.
+  > Object Vex-02. Number of deaths: the counter has run out. Recommendation: give up.
 - **Vex:** Du räknar bara halva vägen. Jag kom tillbaka lika många gånger.
   > You only count half of it. I came back just as many times.
 - **Overseer-9:** Uppgiften saknas i systemet.
@@ -830,7 +835,14 @@ Heart of the Machine
 - **Sprak:** Han laddar till höger! Din höger! Nej, hans!
   > He's charging on the right! Your right! No, his!
 
-*Tredje fasen och slutet ligger kvar som i dag: ”Du kan släppa nu.” Eftertexter. Sen knackningen.*
+*Tredje fasen: han kräver alla rörelser, i den ordning de lärdes.*
+
+- **Overseer-9:** Slutprov. Samtliga övningar. I tur och ordning.
+  > Final exam. Every exercise. In order.
+- **Rost:** Du kan alla de där! Jag har sett dig göra dem fel!
+  > You know every one of those! I've watched you get them wrong!
+
+*Slutet ligger kvar som i dag: ”Du kan släppa nu.” Eftertexter. Sen knackningen.*
 
 - **Personalavdelningen:** Ert ärende är avslutat. En kopia har sparats.
   > Your case is closed. A copy has been kept.

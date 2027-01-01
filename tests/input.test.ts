@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { accelerate } from '../src/game/dive/Motion';
 import { InputManager } from '../src/input/InputManager';
 import { TwinPull } from '../src/input/TwinPull';
 import { DEAD, VirtualStick } from '../src/input/VirtualStick';
@@ -51,6 +52,40 @@ describe('a stick on the glass', () => {
     const s = held(50, 0);
     s.release();
     expect([s.x, s.y, s.pointer]).toEqual([0, 0, null]);
+  });
+});
+
+describe('from standing still to full speed', () => {
+  const at = (share: number, scale = 1.3) => {
+    const s = new VirtualStick(46 * scale);
+    s.press(1, 100, 100, 0);
+    s.move(100 + 46 * scale * share, 100, 16);
+    return s.x;
+  };
+  it('has a dead zone of five percent and goes straight up from there: a quarter is slow, half is half, all is all', () => {
+    expect(DEAD).toBeLessThanOrEqual(0.07);
+    expect(at(0.04)).toBe(0);
+    expect(at(0.25)).toBeGreaterThan(0.15);
+    expect(at(0.25)).toBeLessThan(0.26);
+    expect(at(0.5)).toBeCloseTo(0.5, 1);
+    expect(at(0.75)).toBeCloseTo(0.75, 1);
+    expect(at(1)).toBeCloseTo(1, 5);
+    expect(at(1.4)).toBeCloseTo(1, 5);
+  });
+  it('is the speed that Vex gets, all the way', () => {
+    const runs = [0.1, 0.25, 0.5, 0.75, 1].map((push) => {
+      let vx = 0;
+      for (let i = 0; i < 240; i++) vx = accelerate(vx, push, 475, 2400, 1 / 120, true);
+      return vx / 475;
+    });
+    [0.1, 0.25, 0.5, 0.75, 1].forEach((push, i) => expect(runs[i]).toBeCloseTo(push, 2));
+  });
+  it('does not make the flick any longer when the way is', () => {
+    const s = new VirtualStick(50 * 1.3);
+    s.reach = 1.3;
+    s.press(1, 100, 100, 0);
+    s.move(100, 58, 30);
+    expect(s.update(0.016)).toBe(true);
   });
 });
 

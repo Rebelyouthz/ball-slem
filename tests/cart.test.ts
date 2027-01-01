@@ -4,7 +4,7 @@ import { wipeDisk } from '../tools/balance/browser';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { bus } from '../src/core/EventBus';
 import { type Cart, CHANCES, enterCart, HALF, lead, leanOf, rideOn, screenY } from '../src/game/cart/Cart';
-import { heightAt, LEGS, needOf, ROOF } from '../src/game/cart/Line';
+import { heightAt, LEGS, needOf, POINTS, ROOF } from '../src/game/cart/Line';
 import { plugged } from '../src/game/cart/Plug';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
@@ -66,6 +66,7 @@ function drive(sim: GameSimulation, c: Cart, until: () => boolean, seconds: numb
         // When time stands still the sign says what to do.
         if (c.ask === 'jump' || c.ask === 'out') press.add('jump');
         if (c.ask === 'duck') input.moveY = 1;
+        if (c.ask === 'shoot') hold.add('fire');
         if (c.foes && c.foes.hp > 0) hold.add('fire');
       }
     }
@@ -206,7 +207,8 @@ describe('the ore line', () => {
   it('never asks for the impossible: things that need different hands are far enough apart', () => {
     for (const make of LEGS) {
       const leg = make();
-      const list = leg.things.filter((o) => needOf(o, leg.view)).sort((a, b) => a.s - b.s);
+      // A sign is a favour: whoever leaves it alone can lean over instead.
+      const list = leg.things.filter((o) => (needOf(o, leg.view) ?? 'shoot') !== 'shoot').sort((a, b) => a.s - b.s);
       for (let i = 1; i < list.length; i++) {
         const [a, b] = [list[i - 1], list[i]];
         if (needOf(a, leg.view) === needOf(b, leg.view)) continue;
@@ -218,6 +220,20 @@ describe('the ore line', () => {
     expect(ROOF).toBeGreaterThan(110);
   });
 
+  it('has signs that lead away from trouble and never into it', () => {
+    const leg = LEGS.map((make) => make()).find((l) => l.id === 'danger')!;
+    const signs = leg.things.filter((o) => o.from !== undefined);
+    expect(signs.length).toBeGreaterThan(4);
+    for (const o of signs) {
+      const end = o.s + POINTS;
+      const next = leg.things.filter((q) => needOf(q, 'front') === 'lane' && q.s >= o.s && q.s < end + 900);
+      expect(next[0].s, `${o.s}`).toBeGreaterThan(end);
+      const first = next.filter((q) => q.s === next[0].s).map((q) => q.lane);
+      expect(first, `${o.s}`).toContain(o.from);
+      expect(first, `${o.s}`).not.toContain(o.to);
+    }
+  });
+
   it('only stands in the way once, and not before Rost is home', () => {
     const sim = new GameSimulation();
     sim.startRun('ore');
@@ -226,5 +242,65 @@ describe('the ore line', () => {
     expect(plugged(sim)).toBe(true);
     saveStore.data.cart = { coins: 1, crashes: 1, trips: 1 };
     expect(plugged(sim)).toBe(false);
+  });
+
+  const front = (): { sim: GameSimulation; c: Cart } => {
+    const { sim, c } = board();
+    drive(sim, c, () => c.leg.id === 'danger' && !c.veil, 90);
+    c.leg.things = [];
+    Object.assign(c, { lane: 0, laneX: 0, left: 3, hurt: 0, known: new Set(['jump', 'duck', 'lane', 'out', 'shoot']) });
+    return { sim, c };
+  };
+  const press = (sim: GameSimulation, x: number, n: number, ...keys: string[]): void => {
+    for (let i = 0; i < n; i++) {
+      input.moveX = x;
+      input.puppet = { x, y: 0, aim: null, press: new Set(i === 0 ? keys : []), hold: new Set(keys) } as never;
+      sim.fixedUpdate(DT);
+      input.puppet = null;
+    }
+    input.moveX = 0;
+  };
+  const sign = (s: number, from: number, to: number) => ({ kind: 'red' as const, s, w: 0, lane: (from + to) / 2, up: 0, hp: 1, gone: 0, hurt: 0, from, to });
+
+  it('leads the cart over when the sign has been shot, and not otherwise', () => {
+    for (const shot of [true, false]) {
+      const { sim, c } = front();
+      c.leg.things = [sign(c.s + 600, 0, 1)];
+      press(sim, 0, 200, ...(shot ? ['fire'] : []));
+      expect(c.lane, `skott ${shot}`).toBe(shot ? 1 : 0);
+      press(sim, 0, 60);
+      expect(c.laneX).toBeCloseTo(shot ? 1 : 0, 1);
+      expect(c.points).toBeNull();
+    }
+  });
+
+  it('hops over two tracks for whoever has wound the cart up against the wall first', () => {
+    const { sim, c } = front();
+    Object.assign(c, { lane: 1, laneX: 1 });
+    press(sim, 1, 60);
+    expect(c.swing).toBeGreaterThan(0.55);
+    press(sim, 0, 3, 'jump');
+    expect(c.air).toBe(true);
+    press(sim, -1, 4);
+    expect(c.lane).toBe(-1);
+    // Without a run-up it is one track at a time.
+    const two = front();
+    Object.assign(two.c, { lane: 1, laneX: 1 });
+    press(two.sim, 0, 3, 'jump');
+    press(two.sim, -1, 4);
+    expect(two.c.lane).toBe(0);
+  });
+
+  it('looks back when nothing is coming, and never when something is', () => {
+    const { sim, c } = front();
+    c.turnAt = c.s;
+    press(sim, 0, 4);
+    expect(c.turn).toBeGreaterThan(1);
+    c.leg.things = [{ ...sign(c.s + 300, 0, 1), kind: 'barrel', lane: 1, from: undefined, to: undefined }];
+    press(sim, 0, 24);
+    expect(c.turn).toBe(0);
+    c.turnAt = c.s;
+    press(sim, 0, 4);
+    expect(c.turn).toBe(0);
   });
 });

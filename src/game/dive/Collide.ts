@@ -22,7 +22,8 @@ import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { Platform } from '../../world/Entities';
 import { tilts } from '../../world/Ground';
 import type { GameSimulation } from '../GameSimulation';
-import { pushOut } from '../rooms/Divider';
+import { type Divider, pushOut } from '../rooms/Divider';
+import { grown as hasGrown } from '../../rpg/Mastery';
 import { saveCheckpointSuspend } from './Checkpoints';
 import { meetCeiling } from './Cling';
 import { damagePlayer } from './Damage';
@@ -57,6 +58,32 @@ function hitWall(sim: GameSimulation, side: -1 | 1): void {
 }
 
 /** Against a wall that stands in the shaft. Vex slides along it, or slaps against its side. */
+/** The walls that stop him just now. A puddle goes under a grate, and a dash with bones to spare goes through bars. */
+function solid(sim: GameSimulation, prevX: number): readonly Divider[] {
+  const p = sim.player, all = sim.rooms.dividers;
+  if (p.puddle > 0) return all.filter((d) => !d.low);
+  if (p.dashTimer <= 0 || !all.some((d) => d.low || d.bars) || !hasGrown(sim, 'bones', 'stopped')) return all;
+  for (const d of all) {
+    if (!(d.low || d.bars) || p.y < d.y - p.r || p.y > d.y + d.h + p.r) continue;
+    // Nobody stops halfway through a grate.
+    if (Math.abs(p.x - d.x) < d.half + p.r) p.dashTimer = Math.max(p.dashTimer, 0.03);
+    if ((prevX - d.x) * (p.x - d.x) <= 0 && prevX !== p.x) sliced(sim, d.x);
+  }
+  return all.filter((d) => !d.low && !d.bars);
+}
+
+/** In strips on one side, whole on the other. */
+function sliced(sim: GameSimulation, x: number): void {
+  const p = sim.player, way = Math.sign(p.vx) || 1;
+  impulseSquish(sim, 1.5, 0.55);
+  sfx.sound('slice', x, 0.8);
+  sfx.sound('hit-armour', x, 0.5, 1.4);
+  cam.kickDir(way * 7, 0);
+  input.rumble(0.4, 0.6, 90);
+  for (let i = -2; i <= 2; i++) fx.spawnParticles(x + way * 8, p.y + i * 8, 4, i % 2 ? '#3df28f' : '#8dffd6', 420, 4, 260, false, way > 0 ? 0 : Math.PI, 0.16);
+  fx.spawnParticles(x, p.y, 7, '#ffe9b0', 260, 2.6, 400, false, null, Math.PI * 2, true);
+}
+
 function hitDivider(sim: GameSimulation, nx: number, ny: number): void {
   const p = sim.player;
   const into = -(p.vx * nx + p.vy * ny);
@@ -119,6 +146,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
   p.wallStick = 0;
 
   for (let s = 0; s < steps; s++) {
+    const prevX = p.x;
     const prevY = p.y;
     p.x += p.vx * subDt;
     p.y += p.vy * subDt;
@@ -152,7 +180,7 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
       if (p.dashTimer > 0) tryCrackSecretWall(sim, 'R', p.y);
       if (!kickOff(sim, 1)) p.vx = p.vx > 220 ? p.vx * (p.grappleActive ? -0.6 : -0.18) : Math.min(0, p.vx);
     }
-    if (sim.rooms.dividers.length) pushOut(p.puddle > 0 ? sim.rooms.dividers.filter((d) => !d.low) : sim.rooms.dividers, p, (nx, ny) => hitDivider(sim, nx, ny));
+    if (sim.rooms.dividers.length) pushOut(solid(sim, prevX), p, (nx, ny) => hitDivider(sim, nx, ny));
 
     if (p.vy >= 0) {
       const footPrev = prevY + p.r;
@@ -316,12 +344,14 @@ export function moveAndCollide(sim: GameSimulation, dt: number, stats: Stats, mo
             if (!p.onGround && footCurr - surfY > 3) shiftTo(p, p.x, surfY - p.r);
             else p.y = surfY - p.r;
             if (!p.onGround && p.vy > 130) {
+              const hit = p.vy;
               landTricks(sim);
               const impact = impactOf(p.vy);
               const far = touchDown(sim, pl, surfY, stats);
               // Coming in fast and sideways, Vex rolls and keeps the speed.
               const rolls = !far && p.vy > 300 && Math.abs(p.vx) > 200 && trick(sim, 'roll') !== null;
               if (rolls) p.vx *= 1.12;
+              if (!far && !p.stance && pl.type !== 'crumble') p.bounce = hit;
               if (far) landSplash(sim, pl, surfY, 1.3);
               else splat(sim, pl, surfY, impact);
               if (!far && !rolls && !p.stance && impact > .5 && Math.abs(p.vx) < 130) {

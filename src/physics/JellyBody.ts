@@ -50,6 +50,15 @@ export const HANGING = 4;
 const DROP_SPRING = 240;
 const DROP_DAMP = 7;
 
+/**
+ * Where on the ring a direction is, 0 up to RING. An arm that has been turned round and round is many laps away from
+ * where it began, in either direction, and has to end up on the ring all the same.
+ */
+const around = (angle: number): number => {
+  const lap = angle / (Math.PI * 2);
+  return Number.isFinite(lap) ? ((lap - Math.floor(lap)) * RING) % RING : 0;
+};
+
 export class JellyBody {
   readonly x = new Float32Array(RING);
   readonly y = new Float32Array(RING);
@@ -334,7 +343,7 @@ export class JellyBody {
 
   /** How far out the skin is in a direction. */
   reach(angle: number): number {
-    const at = ((angle / (Math.PI * 2)) * RING + RING * 4) % RING;
+    const at = around(angle);
     const i = Math.floor(at) % RING;
     const n = (i + 1) % RING;
     const k = at - Math.floor(at);
@@ -344,13 +353,13 @@ export class JellyBody {
   }
 
   skinX(angle: number): number {
-    const at = ((angle / (Math.PI * 2)) * RING + RING * 4) % RING;
+    const at = around(angle);
     const i = Math.floor(at) % RING;
     return this.x[i] + (this.x[(i + 1) % RING] - this.x[i]) * (at - Math.floor(at));
   }
 
   skinY(angle: number): number {
-    const at = ((angle / (Math.PI * 2)) * RING + RING * 4) % RING;
+    const at = around(angle);
     const i = Math.floor(at) % RING;
     return this.y[i] + (this.y[(i + 1) % RING] - this.y[i]) * (at - Math.floor(at));
   }

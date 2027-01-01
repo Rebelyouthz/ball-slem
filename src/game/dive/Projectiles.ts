@@ -1,9 +1,19 @@
+import { recipeHit, tickRecipe } from './Recipes';
+import { ringHit, ringSoup, tickRings } from './Rings';
+import { tickPower } from './Powers';
+import { tickTraits, traitHit, traitMiss } from './Traits';
+import { cardFood, cardMiss, cardShot, tickCards } from './Cards';
+import { executes, tickTrinkets } from './Trinkets';
+import { lidCatches } from './Oddities';
+import { fork, PART, tickParts } from './Parts';
+import { note } from './Temper';
+import { takeLamp } from './Lamps';
 import { didMove } from '../../rpg/Mastery';
 import { reelBait, bankCoin, payToll, carryLoot, fairyDelivery } from './PairEffects';
 import { tentacleRange, lootRange, mailPct } from '../../rpg/Variants';
 import { awardStunt, cardStunt, catchHit } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import { H, SHAFT_L, SHAFT_R, W, ZONES } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -19,6 +29,7 @@ import type { GameSimulation } from '../GameSimulation';
 import { shootDevice } from '../boss/Devices';
 import { damageBoss } from '../boss/Fight';
 import { infect, softness, tickAmmo } from './Ammo';
+import { fuse, reel, smear } from './Fused';
 import { damagePlayer } from './Damage';
 import { finishEnemy, killEnemy } from './Enemies';
 import { throwUp } from './HeadBounce';
@@ -49,18 +60,37 @@ function glance(sim: GameSimulation, pj: Projectile): void {
   pj.life = Math.max(pj.life, 0.5);
 }
 
+let missedAt = -9;
 export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt: number, stats: Stats): void {
   const p = sim.player;
   const jumpHeld = input.isHeld('jump');
   tickAmmo(sim, wDt);
+  tickParts(sim, stats);
+  tickTrinkets(sim, stats, dt);
+  tickTraits(sim, stats, dt);
+  tickPower(sim, dt);
+  tickRings(sim, stats, dt);
+  tickRecipe(sim);
+  tickCards(sim, stats, dt);
 
   for (let i = sim.projectiles.length - 1; i >= 0; i--) {
     const pj = sim.projectiles[i];
     pj.life -= pj.fromPlayer ? dt : wDt;
     if (pj.life <= 0) {
+      if (pj.fromPlayer) {
+        cardMiss(sim, pj);
+        traitMiss(sim, pj, stats);
+      }
+      // Into nothing, with somebody standing there.
+      if (pj.fromPlayer && Math.abs(sim.time - missedAt) > 0.5 && sim.enemies.some((e) => !e.dead && e.y > 0 && e.y < H)) {
+        missedAt = sim.time;
+        note(sim, 'miss');
+      }
       sim.projectiles.splice(i, 1);
       continue;
     }
+
+    if (pj.fork && pj.life < 1.1 * PART.forkAt * stats.mods.reach) fork(sim, pj);
 
     // Smart-Needle Kiroshi Homing.
     if (pj.fromPlayer && pj.kind === 'smart') {
@@ -117,6 +147,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
       }
     }
 
+    // Thick stuff falls while it flies.
+    if (pj.kind === 'snot') pj.vy += 210 * dt;
     const stepDt = pj.fromPlayer ? dt : wDt;
     pj.fromX = pj.x;
     pj.fromY = pj.y;
@@ -160,10 +192,14 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             break;
           }
           const wasHighDmg = pj.dmg >= stats.weaponDmg * 1.45;
-          const bite = pj.dmg * softness(e);
+          const bite = pj.dmg * softness(e) * executes(stats, e);
           if (pj.volley) catchHit(sim, pj.volley, e);
           e.hp -= bite;
           e.hurtTimer = 0.18;
+          cardShot(sim, e, pj, stats);
+          traitHit(sim, e, pj, stats);
+          ringHit(sim, e, pj);
+          recipeHit(sim, e);
           didMove(sim, 'shoot');
           if (e.plat) {
             e.x = Math.max(e.plat.x + 18, Math.min(e.plat.x + e.plat.w - 18, e.x + Math.sign(pj.vx) * 3.5));
@@ -182,6 +218,13 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
             );
           }
           infect(sim, e, pj.ammo, pj.dmg, pj.x, pj.y, hitAng);
+          if (pj.kind === 'hook') reel(sim, e, pj.dmg);
+          else if (pj.kind === 'snot') smear(e);
+          // The small black hole eats all the time: its other half only takes a bite now and then.
+          if (pj.heart && (pj.kind !== 'graviton' || sim.time - (pj.heartAt ?? -1) > 0.2)) {
+            pj.heartAt = sim.time;
+            fuse(sim, e, pj.heart, pj.dmg * (pj.kind === 'graviton' ? 5 : 1), pj.x, pj.y, hitAng);
+          }
           if (e.hp <= 0 && pj.reflected) {
             finishEnemy(sim, e, false, 'letter', Math.hypot(pj.vx,pj.vy));
             if (e.finish?.kind === 'letter') {
@@ -239,6 +282,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         const boss = sim.activeBoss;
         if (damageBoss(sim, pj.dmg) && pj.volley) catchHit(sim, pj.volley, boss);
         if (pj.kind !== 'graviton' && sim.activeBoss) infect(sim, sim.activeBoss, pj.ammo, pj.dmg, pj.x, pj.y, Math.atan2(-pj.vy, -pj.vx));
+        if (pj.kind !== 'graviton' && sim.activeBoss) fuse(sim, sim.activeBoss, pj.heart, pj.dmg, pj.x, pj.y, Math.atan2(pj.vy, pj.vx));
         if (pj.kind !== 'graviton') hit = true;
       }
       if (!hit && shootDevice(sim, pj.x, pj.y, pj.r)) hit = true;
@@ -275,7 +319,7 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
           sim.projectiles.splice(i, 1);
         } else {
           if (sim.mutations.toll===3 && payToll(sim,pj)) continue;
-          damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot' });
+          if (!lidCatches(sim, pj.x, pj.y, pj.vx, pj.vy, pj.dmg)) damagePlayer(sim, pj.dmg, -190, { by: tr`Ett skott`, look:'shot', end: ZONES[sim.zoneIdx]?.id === 'frost' ? ['shot', 'frost'] : 'shot' });
           sim.projectiles.splice(i, 1);
         }
       }
@@ -347,6 +391,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         sfx.playGem(pk.x);
         fx.spawnParticles(pk.x, pk.y, 6, '#facc15', 135, 3.4, 220);
         fx.spawnText(pk.x, pk.y - 16, `+${earned}`, '#fde047', 13);
+      } else if (pk.kind === 'lamp') {
+        takeLamp(sim, pk);
       } else if (pk.kind === 'key') {
         rpg.keys += 1;
         coach.completeIfActive('tut_key_pickup');
@@ -380,7 +426,8 @@ export function updateProjectilesAndPickups(sim: GameSimulation, dt: number, wDt
         fx.spawnText(pk.x, pk.y - 18, amt > 1 ? tr`+${amt} skärvor` : tr`+1 skärva`, '#c074ff', 16);
       } else if (pk.kind === 'heal') {
         const mends = !hasFilm(rpg.hp);
-        const gain = heartHeal(rpg.hp);
+        const gain = Math.round(heartHeal(rpg.hp) * ringSoup());
+        cardFood(rpg.hp, gain);
         rpg.heal(gain);
         sfx.playSkillUnlock();
         fx.spawnText(pk.x, pk.y - 16, mends ? tr`Hinnan är hel, +${gain} HP` : `+${gain} HP`, '#fb7185', 16);

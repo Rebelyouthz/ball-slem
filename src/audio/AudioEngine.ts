@@ -1,3 +1,4 @@
+import { sound } from './Packs';
 import { Ear, type Lips } from '../ui/face/Lips';
 import type { TouchKey } from '../input/TouchLayout';
 import type { Tip, VoiceLine } from './Lines';
@@ -49,7 +50,8 @@ const reactions: Record<Mood, readonly SoundName[]> = {
   rush: ['whoop', 'vex-hup'], puffed: ['vex-effort', 'vex-phew'], shiver: ['vex-chatter'], angry: ['grumble', 'vex-raspberry'],
   shock: ['gasp', 'yelp'], sob: ['sob', 'vex-sorry'], dazed: ['vex-dizzy', 'vex-hic'], wince: ['vex-oof', 'yelp'],
   phew: ['vex-phew'], smug: ['vex-evil', 'vex-ha'], starry: ['gasp', 'vex-tada'], goofy: ['vex-raspberry', 'laugh', 'vex-hic'],
-  bliss: ['vex-hum', 'vex-lick'], yum: ['vex-smack', 'vex-chew', 'vex-lick'],
+  bliss: ['vex-hum', 'vex-lick'], rage: ['grumble', 'vex-effort', 'vex-evil'], brave: ['sob', 'vex-ha', 'vex-phew'], panic: ['vex-ohno', 'yelp', 'vex-chatter'], yuck: ['vex-eww', 'vex-raspberry'], sly: ['vex-evil', 'laugh', 'vex-smack'],
+  yum: ['vex-smack', 'vex-chew', 'vex-lick'],
 };
 const pickOf = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
@@ -59,7 +61,7 @@ const STUFF: Record<'wet' | 'metal' | 'glass' | 'bone', { splash: SoundName; rai
   glass: { splash: 'burst-crystal', rain: 'glassbits' }, bone: { splash: 'bones', rain: 'bits' },
 };
 const INSIDE: Partial<Record<EnemyType, keyof typeof STUFF>> = {
-  spider: 'metal', drone: 'metal', turret: 'metal', mech: 'metal', gripen: 'metal', prism: 'glass', mimic: 'glass', thorn: 'bone',
+  spider: 'metal', drone: 'metal', turret: 'metal', mech: 'metal', gripen: 'metal', prism: 'glass', mimic: 'glass', thorn: 'bone', scissor: 'metal', worm: 'metal', frog: 'glass', floor: 'bone', stamp: 'bone',
 };
 const BOSSES = ['borr', 'kryo', 'kolos', 'smed', 'seraf', 'eye'] as const;
 /** These three were here before the others and are one loop from end to end. */
@@ -71,6 +73,10 @@ const SONGS_KEPT = 3;
 export type BossSound = 'roar' | 'attack' | 'hurt' | 'die';
 export type Ground = 'stone' | 'wood' | 'ice' | 'metal' | 'water' | 'soft';
 export type DeathSound = 'saw' | 'pancake' | 'spikes' | 'pop';
+
+/** The late arrivals have two sounds each. When it hurts they say the same thing, only higher. */
+const MUTE = new Set<EnemyType>(['stamp', 'scissor', 'floor', 'frog', 'clerk', 'worm', 'fake', 'hush']);
+export const voiceOf = (type: EnemyType, what: 'call' | 'hurt' | 'die'): SoundName => `${type}-${what === 'hurt' && MUTE.has(type) ? 'call' : what}` as SoundName;
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -141,9 +147,9 @@ export class AudioEngine {
     if(ready)return Promise.resolve(ready);
     const pending=this.loading.get(key);
     if(pending)return pending;
-    const task=fetch('./audio/'+key+'.mp3').then(async response=>{
-      if(!response.ok || !this.ctx)return;
-      const buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+    const task=sound(key).then(async bytes=>{
+      if(!this.ctx)return;
+      const buffer=await this.ctx.decodeAudioData(bytes);
       // A long archive session on a phone shouldn't retain the whole cast in decoded PCM.
       // Evict old dialogue only. Timing-critical landing cues and effects stay resident.
       if (key.startsWith(lineRoot + 'talk')) {
@@ -160,8 +166,7 @@ export class AudioEngine {
   /** Decodes a sound before anybody has touched the page, so that the very first touch can be heard. */
   async prepare(key: string): Promise<void> {
     try {
-      const answer = await fetch(`./audio/${key}.mp3`);
-      if (answer.ok) this.clips.set(key, await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await answer.arrayBuffer()));
+      this.clips.set(key, await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await sound(key)));
     } catch {
       // Then it stays quiet.
     }
@@ -705,7 +710,7 @@ export class AudioEngine {
   /** Something that lives down there opens its mouth, is hit or comes apart. */
   foe(type: EnemyType, what: 'call' | 'hurt' | 'die', x: number, level = 1): void {
     const bus: Bus = what === 'call' ? 'sfx' : 'impact';
-    this.sound(`${type}-${what}` as SoundName, x, (what === 'call' ? .3 : what === 'hurt' ? .5 : .74) * level, 1, what === 'call' ? .6 : .07, bus);
+    this.sound(voiceOf(type, what), x, (what === 'call' ? .3 : what === 'hurt' ? .5 : .74) * level, what === 'hurt' && MUTE.has(type) ? 1.45 : 1, what === 'call' ? .6 : .07, bus);
     const { splash, rain } = STUFF[INSIDE[type] ?? 'wet'];
     if (what === 'die') {
       this.sound(splash, x, .62, 1, .06, 'impact');
@@ -823,10 +828,10 @@ export class AudioEngine {
   }
   playGearBite(x=W/2):void { this.hit('saw',x,.91,1,.2,this.impactBus); this.sound('slice',x,.7,1,.2,'impact'); this.sound('spurt',x,.6,1,.2,'sfx',.08); this.duckMusic(); }
   playWarning(x=W/2):void { this.hit('danger',x,1.03,1,.36,this.impactBus); }
-  playCyberWeapon(kind:'pistol'|'shotgun'|'smart'|'railgun'|'monowire'|'graviton'|'saw',x=W/2):void {
+  playCyberWeapon(kind:'pistol'|'shotgun'|'smart'|'railgun'|'monowire'|'graviton'|'saw'|'harpoon'|'snot',x=W/2):void {
     const [name,rate] = ({pistol:['pistol',1],shotgun:['shotgun',1],smart:['pistol',1.45],
-      railgun:['rail',1.1],monowire:['tear',1.35],graviton:['rail',.57],saw:['saw',1.36]} as const)[kind];
-    const own=({smart:'swarm',monowire:'wire',graviton:'graviton',saw:'disc'} as const)[kind as 'smart'];
+      railgun:['rail',1.1],monowire:['tear',1.35],graviton:['rail',.57],saw:['saw',1.36],harpoon:['shotgun',1.3],snot:['splash',1.2]} as const)[kind];
+    const own=({smart:'swarm',monowire:'wire',graviton:'graviton',saw:'disc',harpoon:'harpoon',snot:'snot'} as const)[kind as 'smart'];
     if(!own || !this.sound(own,x,.5,1,.055))this.hit(name,x,.53,rate,.055);
   }
   playRipperSurgery():void { this.hit('metal'); this.hit('splash',W/2,.83,.75); }

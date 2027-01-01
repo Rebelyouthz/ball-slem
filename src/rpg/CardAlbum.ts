@@ -28,6 +28,7 @@ export function restoreAlbum(saved?: CardAlbum, recent: string[] = []) {
   return album;
 }
 
+/** The cards of the story are extra. A branch that was full before they came stays full. */
 export function completeBranches(album: CardAlbum = {}) {
-  return branches.filter(branch => branch.cards.every(n => album[n.id] !== undefined)).length;
+  return branches.filter(branch => branch.cards.every(n => n.act || album[n.id] !== undefined)).length;
 }

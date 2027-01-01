@@ -1,3 +1,4 @@
+import { MINERS, minerDepth, minerKey, minersHome, minersKnown } from '../../story/Miners';
 import { EmblemsView, emblemsToTap } from './EmblemsView';
 import { heard } from '../../game/Moments';
 import { Film } from '../../story/film/Film';
@@ -10,6 +11,7 @@ import { PairStage } from '../PairStage';
 import { nightBook } from '../NightBook';
 import { chooseWorker } from '../../rpg/NightShift';
 import { pinLook } from '../../rpg/LastLooks';
+import { endBook } from '../EndBook';
 import { favoriteLook, lookBook } from '../LookBook';
 import { frameShelf, framedPortrait } from '../ProfileFrame';
 import { equipFrame } from '../../rpg/Profile';
@@ -20,7 +22,8 @@ import { pinCollection } from '../RushPin';
 import { stunts, stuntCard, trackStunt } from '../../game/dive/Stunts';
 import { foundFaces, outtakes } from '../../rpg/Outtakes';
 import { artUrl } from '../../assets/artFiles';
-import { PEOPLE } from '../../rpg/catalog/Story';
+import { PEOPLE, STORY } from '../../rpg/catalog/Story';
+import { stepsDone } from '../../rpg/Story';
 import { episodes, scenes } from '../../audio/StoryVoices';
 import { profilePortrait, stuntPortrait } from '../Portraits';
 import { gradeLabel } from '../html';
@@ -134,6 +137,32 @@ export class CodexScreen extends Screen {
       </button>` : ''}
       ${heard('piped') ? `<button type="button" class="btn recordings__film" data-act="pipes" data-nav="pipes">
         <img alt="" src="${artUrl('dt-pipes')}"><span><b>${tr`Bli röret`}</b><small>${tr`Tre rum, sex hål och en packning`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('echoed') || saveStore.data.story.told.includes('nova+') ? `<button type="button" class="btn recordings__film" data-act="echo" data-nav="echo">
+        <img alt="" src="${artUrl('scene-lesson-small')}"><span><b>${tr`Nova härmar`}</b><small>${tr`Hon gör som du, en sekund senare`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('filed') ? `<button type="button" class="btn recordings__film" data-act="papers" data-nav="papers">
+        <img alt="" src="${artUrl('win-4')}"><span><b>${tr`Personalakten`}</b><small>${tr`Stämpla dina egna dödsfall`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('night') ? `<button type="button" class="btn recordings__film" data-act="night" data-nav="night">
+        <img alt="" src="${artUrl('dt-night')}"><span><b>${tr`Sista natten`}</b><small>${tr`Dansa med hela byn`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('signed') ? `<button type="button" class="btn recordings__film" data-act="signed" data-nav="signed">
+        <img alt="" src="${artUrl('dt-signed')}"><span><b>${tr`Underskrifterna`}</b><small>${tr`Tre slag, och sen två`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('elva') ? `<button type="button" class="btn recordings__film" data-act="homecoming" data-nav="homecoming">
+        <img alt="" src="${artUrl('dt-breakfast')}"><span><b>${tr`Uppåt`}</b><small>${tr`Vägen hem med Elva`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('tree') ? `<button type="button" class="btn recordings__film" data-act="tree" data-nav="tree">
+        <img alt="" src="${artUrl('dt-tree')}"><span><b>${tr`Lampträdet`}</b><small>${tr`Alla är hemma, och Mor sover`}</small></span>${icon('play')}
+      </button>` : ''}
+      ${heard('elva') ? `<section class="miners"><header><b>${tr`Lamporna under Hjärtat`}</b><small>${tr`${minersHome()} av ${minersKnown()} är hemma`}</small></header>
+        ${MINERS.slice(0, minersKnown()).map((who, i) => heard(minerKey(i))
+          ? `<figure><img alt="" src="${artUrl(who.art)}" loading="lazy"><figcaption><b>${who.name}</b><small>${who.line}</small></figcaption></figure>`
+          : `<figure class="is-dark"><img alt="" src="${artUrl(who.art)}" loading="lazy"><figcaption><b>${tr`Någon knackar`}</b><small>${tr`${minerDepth(i)} m ner`}</small></figcaption></figure>`).join('')}
+      </section>` : ''}
+      ${stepsDone() > STORY.findIndex((s) => s.id === 'overseer') ? `<button type="button" class="btn recordings__film" data-act="credits" data-nav="credits">
+        <img alt="" src="${artUrl('win-5')}"><span><b>${tr`Eftertexterna`}</b><small>${tr`Nästan slut`}</small></span>${icon('play')}
       </button>` : ''}
       ${heard('street') ? `<button type="button" class="btn recordings__film" data-act="street" data-nav="street">
         <img alt="" src="${artUrl('zone-street')}"><span><b>${tr`Kvarnens gata`}</b><small>${tr`Under fyrtio decibel, hela vägen`}</small></span>${icon('play')}
@@ -265,6 +294,7 @@ export class CodexScreen extends Screen {
         </details>
         </section>
         <section class="shelf plate">${heading(art('st_memory'), tr`Miner och foton`)}
+        ${endBook()}
         ${lookBook()}
         <details class="pins outtake-book">
           <summary data-nav="outtakes">${tr`Bortklippta miner`} · ${foundFaces()}/${outtakes.length}</summary>
@@ -440,6 +470,13 @@ export class CodexScreen extends Screen {
     if (act === 'radio') return this.host.tuneRadio(true);
     if (act === 'street') return this.host.walkStreet();
     if (act === 'pipes') return this.host.bePipe(true);
+    if (act === 'echo') return this.host.teachNova(true);
+    if (act === 'papers') return this.host.stampPapers(true);
+    if (act === 'night') return this.host.lastNight(true);
+    if (act === 'signed') return this.host.playSigned(true);
+    if (act === 'tree') return this.host.playTree(true);
+    if (act === 'homecoming') return this.host.playHomecoming(true);
+    if (act === 'credits') return this.host.rollCredits(true);
     if (act === 'slide') return this.host.startPrologue(true);
     if (act === 'film') {
       new Film(() => {});

@@ -1,5 +1,6 @@
 import { keyHint } from './GelKey';
 import { touchKeys } from '../input/TouchLayout';
+import { fusionName } from '../rpg/Fusion';
 import { grade } from '../rpg/Grade';
 import type { LootKind, LootLine } from '../core/EventBus';
 import { lang, THOUSANDS, decimals, tr } from '../i18n';
@@ -89,6 +90,7 @@ export function wallet(): string {
 }
 
 export function weaponName(stats: FullPlayerStats): string {
+  if (stats.fit.heart) return fusionName(slimeware.equipped.weapon, stats.fit.heart);
   if (stats.sw.weaponKind === 'pistol') {
     return stats.pistolMk >= 5 ? tr`Guldmagnum` : stats.pistolMk >= 3 ? tr`Dubbelpistol` : tr`Gruvpistol`;
   }

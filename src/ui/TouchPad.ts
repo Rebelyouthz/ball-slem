@@ -7,7 +7,7 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { buttonArt, keyNames } from './GelKey';
 import { KeyFeedback } from './KeyFeedback';
 import { input } from '../input/InputManager';
-import { VirtualStick } from '../input/VirtualStick';
+import { DEAD, DEAD_AIM, VirtualStick } from '../input/VirtualStick';
 import { JellyBody, JellyDrive, RING } from '../physics/JellyBody';
 import { rgba } from '../rendering/GlowSprites';
 import type { GelPalette } from '../rendering/vex/gel';
@@ -64,9 +64,12 @@ function threadSag(slack: number, horizontal: number): number {
   return 10 * t * (1 - t) * horizontal * horizontal;
 }
 
+/** Where the slime holds on, and how wide: no two alike, or it looks like something with five brackets. */
+const ARMS: readonly (readonly [angle: number, fat: number])[] = [[0.38, 1.15], [1.72, 1.9], [2.86, 0.75], [4.2, 1.55], [5.42, 0.95]];
+
 /** A stick, its lump of gel and the threads that tie it to the ring. */
 class GelStick {
-  readonly stick = new VirtualStick();
+  readonly stick: VirtualStick;
   readonly zone: HTMLElement;
   private box: HTMLElement;
   private canvas: HTMLCanvasElement;
@@ -97,6 +100,7 @@ class GelStick {
   private time = 0;
 
   constructor(root: HTMLElement, readonly kind: 'move' | 'aim', picture: string) {
+    this.stick = new VirtualStick(50, kind === 'aim' ? DEAD_AIM : DEAD);
     this.zone = document.createElement('div');
     this.zone.className = `touch-zone touch-zone--${kind}`;
     this.box = document.createElement('div');
@@ -115,7 +119,9 @@ class GelStick {
     this.homeX = x;
     this.homeY = y;
     // A thumb is no longer on a tablet than on a phone.
-    this.stick.travel = Math.min(MOST_TRAVEL, TRAVEL_EM * em) * input.touchTravel;
+    // Only what steers gets the long way. The aim is a direction, and has to be there at once.
+    this.stick.reach = this.kind === 'move' ? input.touchTravel : 1;
+    this.stick.travel = Math.min(MOST_TRAVEL, TRAVEL_EM * em) * this.stick.reach;
     this.stick.tie(x, y, SLACK_X * em, SLACK_Y * em);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const size = Math.round(CANVAS_EM * em * dpr);
@@ -196,7 +202,7 @@ class GelStick {
     const shape = (e: number) => {
       ctx.beginPath();
       for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * TAU + 0.55;
+        const a = ARMS[i][0], fat = ARMS[i][1];
         const rx = Math.cos(a) * well;
         const ry = Math.sin(a) * well;
         const dx = x + jelly.midX - rx;
@@ -219,12 +225,12 @@ class GelStick {
         const free = Math.min(1, Math.max(0, (far - KNOB) / (KNOB * 0.45)));
         if (free <= 0) continue;
         if (whole <= 0.02) {
-          web(ctx, rx, ry, a, 6.4 * free + e, rx + (dx / far) * 9, ry + (dy / far) * 9, 1.9 + e, 2.4 + e);
+          web(ctx, rx, ry, a, 6.4 * fat * free + e, rx + (dx / far) * 9, ry + (dy / far) * 9, 1.9 + e, 2.4 + e);
           continue;
         }
         const reach = (far - KNOB * 0.72) * whole;
-        const thin = Math.max(0.8, 4.6 * (1 - slack * 0.85)) * (0.5 + whole * 0.5);
-        web(ctx, rx, ry, a, 7.4 * free + e, rx + (dx / far) * reach, ry + (dy / far) * reach, 4 * whole + 1 + e, thin + e, threadSag(slack, dx / far) * whole);
+        const thin = Math.max(0.8, 4.6 * (0.45 + fat * 0.55) * (1 - slack * 0.85)) * (0.5 + whole * 0.5);
+        web(ctx, rx, ry, a, 8.6 * fat * free + e, rx + (dx / far) * reach, ry + (dy / far) * reach, 4 * whole + 1 + e, thin + e, threadSag(slack, dx / far) * whole);
       }
       // The lump itself.
       ctx.moveTo(x + (jelly.x[RING - 1] + jelly.x[0]) / 2, y + (jelly.y[RING - 1] + jelly.y[0]) / 2);
@@ -234,14 +240,15 @@ class GelStick {
       }
       ctx.closePath();
     };
-    shape(1.2);
     ctx.fillStyle = gel.outline;
     ctx.strokeStyle = gel.outline;
     ctx.lineWidth = 1.6;
     ctx.lineJoin = 'round';
+    this.smear(well, 1.6);
+    ctx.fill();
+    shape(1.2);
     ctx.fill();
     ctx.stroke();
-    shape(0);
     const cx = x + jelly.midX;
     const cy = y + jelly.midY;
     const body = ctx.createRadialGradient(cx, cy + 2, 2, cx, cy, well * 1.25);
@@ -249,8 +256,13 @@ class GelStick {
     body.addColorStop(0.36, gel.mid);
     body.addColorStop(0.62, gel.deep);
     body.addColorStop(0.7, gel.mid);
-    body.addColorStop(1, gel.hi);
+    body.addColorStop(0.79, gel.hi);
+    body.addColorStop(0.86, gel.mid);
+    body.addColorStop(1, gel.deep);
     ctx.fillStyle = body;
+    this.smear(well, 0);
+    ctx.fill();
+    shape(0);
     ctx.fill();
 
     // Light that has gone through, a wet window, and the bounce below.
@@ -290,8 +302,40 @@ class GelStick {
     ctx.stroke();
     ctx.restore();
 
+    // Wet light on the smear, up where the lamp is, and a little of it coming back from below.
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, well * 0.965, Math.PI * 1.12, Math.PI * 1.3);
+    ctx.moveTo(Math.cos(Math.PI * 1.35) * well * 0.965, Math.sin(Math.PI * 1.35) * well * 0.965);
+    ctx.arc(0, 0, well * 0.965, Math.PI * 1.35, Math.PI * 1.38);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(gel.rim, 0.5);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, well * 0.95, Math.PI * 0.16, Math.PI * 0.42);
+    ctx.stroke();
     this.shine(gel, well);
     this.drops.draw(ctx, gel, 0, 0, 0, null);
+  }
+
+  /** What has been smeared around the edge: thick here, thin there, heavier at the bottom, and dragged along by the thumb. */
+  private smear(well: number, e: number): void {
+    const { ctx, stick } = this, now = performance.now() / 1000;
+    const steps = 60;
+    ctx.beginPath();
+    ctx.arc(0, 0, well + 2.5 + e, 0, TAU);
+    ctx.closePath();
+    for (let k = steps; k >= 0; k--) {
+      const a = (k / steps) * TAU, up = Math.cos(a), down = Math.sin(a);
+      let deep = 0.075 + 0.045 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 5 + 2.2) + 0.022 * Math.sin(a * 9 + now * 0.6) + 0.05 * Math.max(0, down);
+      deep += 0.075 * Math.max(0, -(up * stick.pushX + down * stick.pushY));
+      const from = well * (1 - Math.max(0.018, deep)) - e;
+      if (k === steps) ctx.moveTo(up * from, down * from);
+      else ctx.lineTo(up * from, down * from);
+    }
+    ctx.closePath();
   }
 
   /** A line of light along every thread that holds. */
@@ -303,7 +347,7 @@ class GelStick {
     ctx.beginPath();
     for (let i = 0; i < 5; i++) {
       if (this.torn[i] > 0.1) continue;
-      const a = (i / 5) * TAU + 0.55;
+      const a = ARMS[i][0];
       const rx = Math.cos(a) * well;
       const ry = Math.sin(a) * well;
       const dx = this.x + jelly.midX - rx;
@@ -404,7 +448,6 @@ export class TouchPad {
   private box = new DOMRect();
   /** A quick tap on the right stick still fires one shot. */
   private tapFire = 0;
-  private flickHold = false;
 
   constructor(private sim: GameSimulation) {
     this.root.innerHTML = '';
@@ -492,7 +535,6 @@ export class TouchPad {
     this.move.stick.release();
     this.aim.stick.release();
     this.tapFire = 0;
-    this.flickHold = false;
     this.down.clear();
     for (const effect of this.feedback.values()) effect.reset();
     input.releaseTouch();
@@ -526,16 +568,15 @@ export class TouchPad {
     const left = this.move.stick;
     const right = this.aim.stick;
     const p = this.sim.player;
-    // Flicking the left stick up is a jump as well, so the right thumb can stay on the aim.
+    // Flicking the left stick up is a small hop, so the right thumb can stay on the aim. The big one has a button.
     if (left.update(dt) && input.flickJump && !p.grappleActive) {
       input.queue('jump');
-      this.flickHold = true;
+      input.flicked = true;
       this.tick();
     }
-    if (left.pushY > -0.6) this.flickHold = false;
     touch.moveX = left.x;
     touch.moveY = left.y;
-    touch.jump = this.flickHold || this.down.has('jump');
+    touch.jump = this.down.has('jump');
 
     right.update(dt);
     this.tapFire -= dt;

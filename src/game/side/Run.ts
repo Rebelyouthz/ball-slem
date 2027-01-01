@@ -221,6 +221,8 @@ export function slide(sim: GameSimulation, t: Tunnel, step: number): void {
     bm.x2 -= step;
   }
   for (const d of sim.rooms.dividers) d.x -= step;
+  if (sim.half) sim.half.x -= step;
+  if (sim.goo) sim.goo.x -= step;
   p.x -= step;
   if (p.grappleActive) {
     p.grappleX -= step;
@@ -336,7 +338,7 @@ function inPit(sim: GameSimulation, t: Tunnel, pit: Pit): void {
   if (p.y + p.r < t.floor + BITE) return;
   p.grappleActive = false;
   const by = pit.kind === 'lava' ? tr`Lavan` : pit.kind === 'poison' ? tr`Syran` : tr`Ett hål med spikar`;
-  damagePlayer(sim, hitDamage(24, sim.depth), 0, { by, look:pit.kind==='lava'||pit.kind==='poison'?'soup':undefined });
+  damagePlayer(sim, hitDamage(24, sim.depth), 0, { by, look:pit.kind==='lava'||pit.kind==='poison'?'soup':undefined, end: pit.kind === 'lava' ? 'lava' : pit.kind === 'poison' ? 'acid' : 'spikes' });
   if (sim.mode !== 'playing') return;
   p.y = t.floor + BITE - p.r;
   p.vy = -SPIT;

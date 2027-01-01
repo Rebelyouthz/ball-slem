@@ -72,8 +72,8 @@ export class InputManager {
   public device: InputDevice = 'kb';
   public profileOverride: ControllerProfileOverride = 'auto';
   public hapticsEnabled = true;
-  public padDeadzone = .17;
-  public touchTravel = 1;
+  public padDeadzone = .07;
+  public touchTravel = 1.3;
   public flickJump = true;
   public detectedGamepadName = '';
 
@@ -312,13 +312,12 @@ export class InputManager {
     this.queuedPress[action] = true;
   }
 
-  /** Radial analog deadzone + fine-control curve: preserves full 360° precision without axis-snapping. */
-  private radialDeadzone(x: number, y: number, deadzone = 0.14): [number, number, number] {
+  /** As far as the stick is pushed, that fast: straight from nothing at the dead zone to everything at the edge. */
+  private radialDeadzone(x: number, y: number, deadzone = 0.07): [number, number, number] {
     const mag = Math.hypot(x, y);
     if (mag < deadzone) return [0, 0, 0];
-    const raw = Math.min(1, (mag - deadzone) / (1 - deadzone));
-    const curved = Math.pow(raw, 1.12);
-    return [(x / mag) * curved, (y / mag) * curved, curved];
+    const push = Math.min(1, (mag - deadzone) / (1 - deadzone));
+    return [(x / mag) * push, (y / mag) * push, push];
   }
 
   /** Decodes 8-way DirectInput POV Hat axis (used by iPega HID & raw Bluetooth PS4 DualShock 4 on axes[9]) */
@@ -616,9 +615,14 @@ export class InputManager {
 
   /** In slow motion a tap is over long before the jump is, so it counts as held until the top. */
   latched = false;
+  /** The jump that is waiting came out of a flick of the stick: a small one, and at an edge none at all. */
+  flicked = false;
+  /** Somebody else keeps the line held: whoever learns it only has to know when to throw. */
+  hangs = false;
 
   isHeld(action: ActionName): boolean {
     if (this.latched && action === 'jump') return true;
+    if (this.hangs && action === 'grapple') return true;
     if (this.puppet) return this.puppet.hold.has(action) || this.puppet.press.has(action);
     return !!this.held[action];
   }

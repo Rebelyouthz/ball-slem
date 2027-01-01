@@ -21,7 +21,7 @@ const WET_FALL = 260;
 function burn(sim: GameSimulation, stats: Stats): void {
   if (stats.setSupernovaLava || sim.player.invulnTimer > 0) return;
   const p = sim.player;
-  damagePlayer(sim, hazardDamage(26, sim.depth) * (1 - stats.hazardRes), -410, { by: tr`Lavan`, look:'soup' });
+  damagePlayer(sim, hazardDamage(26, sim.depth) * (1 - stats.hazardRes), -410, { by: tr`Lavan`, look:'soup', end: 'lava' });
   fx.spawnParticles(p.x, p.y + p.r, 16, '#f97316', 240, 4.5, 320);
 }
 
@@ -30,7 +30,7 @@ function corrode(sim: GameSimulation, stats: Stats, dt: number): void {
   if (saveStore.data.selectedClass === 'myco') {
     rpg.heal(8 * dt);
   } else if (p.invulnTimer <= 0) {
-    damagePlayer(sim, hazardDamage(14, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran`, look:'soup' });
+    damagePlayer(sim, hazardDamage(14, sim.depth) * (1 - stats.hazardRes), 0, { by: tr`Syran`, look:'soup', end: 'acid' });
     fx.spawnParticles(p.x, p.y + p.r, 10, '#84cc16', 155, 4, 240);
   }
 }
@@ -46,7 +46,7 @@ export function feelGround(sim: GameSimulation, pl: Platform, stats: Stats, dt: 
   if (patch.kind === 'poison') return corrode(sim, stats, dt);
   if (p.invulnTimer > 0) return;
   sfx.playArmorClang(p.x);
-  damagePlayer(sim, hazardDamage(34, sim.depth) * (1 - stats.hazardRes), -360, { by: tr`Spikarna` });
+  damagePlayer(sim, hazardDamage(34, sim.depth) * (1 - stats.hazardRes), -360, { by: tr`Spikarna`, end: 'spikes' });
   fx.spawnParticles(p.x, p.y + p.r, 14, '#e2e8f0', 260, 3, 420, false, -Math.PI / 2, 1.4, true);
 }
 

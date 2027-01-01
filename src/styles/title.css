@@ -241,7 +241,8 @@
     display: none;
   }
 }
-#title-screen .tiles {grid-template-columns:repeat(5,minmax(0,1fr))}
+#title-screen .tiles {grid-template-columns:repeat(auto-fit,minmax(3.9rem,1fr))}
+.is-upright #title-screen .tiles {grid-template-columns:repeat(3,minmax(0,1fr))}
 #title-screen .tile:first-child{color:#ffdc91;background:linear-gradient(#422e1d,#141b21);box-shadow:inset 0 0 0 1px #ffc95675}
 #hunt-screen.show{place-items:center;background:radial-gradient(ellipse at 60% 50%,#12404299,#03090ee8)}
 .hunt {width:min(59rem,94vw);max-height:88dvh;align-self:center;justify-self:center;padding:clamp(1rem,3vw,2.4rem);text-align:left;background:linear-gradient(145deg,#132935fa,#071018fa);border:1px solid #63939866;border-radius:1.2rem}
@@ -387,3 +388,34 @@
   .profile-log .rush-pins>div{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 #title-screen .tile .wide { display: none; }
+
+/* The contract of employment: a worn paper on a clipboard, and a stamp for every clause. */
+.contract-open { width: 100%; justify-content: flex-start; min-height: 2.5rem; margin-top: 0.4rem; border-color: #d8c49a55; background: linear-gradient(100deg, #2a2620, #171b20); }
+.contract-open i { font: 900 1.15rem/1 var(--font-display); color: #d8c49a; font-style: normal; }
+.contract-open b { margin-left: auto; color: #a8b4bd; font-size: 0.86em; }
+.contract-open.is-signed { border-color: #ff5a6c88; }
+.contract-open.is-signed b { color: #ffd76a; }
+.popup--contract { place-items: center; }
+.contract { position: relative; width: min(56rem, 96vw); max-height: 94dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 1.1rem 1.3rem; border-radius: 0.5rem; color: #2a2016; background: radial-gradient(circle at 82% 12%, #b98a4a33 0 4.4rem, transparent 4.6rem), linear-gradient(170deg, #f2e6c9, #dcc9a0); box-shadow: 0 1.6rem 4rem rgb(0 0 0 / 0.7), inset 0 0 3.4rem #8a642e44; border: 0.35rem solid #4a3522; }
+.contract header { padding-right: 3.4rem; border-bottom: 2px solid #2a201633; padding-bottom: 0.5rem; }
+.contract header small { letter-spacing: 0.02em; opacity: 0.7; }
+.contract h1 { margin: 0; font: 900 1.9rem/1.05 var(--font-display); }
+.contract header p { margin: 0.2rem 0 0; }
+.contract ol { list-style: none; margin: 0; padding: 0.5rem 0.1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.8rem; overflow-y: auto; overscroll-behavior: contain; }
+.clause { position: relative; width: 100%; height: 100%; display: flex; align-items: center; gap: 0.7rem; min-height: 3.6rem; padding: 0.4rem 0.6rem; text-align: left; color: inherit; font: inherit; border: 0; border-bottom: 1px dashed #2a201655; border-radius: 0.3rem; background: transparent; cursor: pointer; }
+.clause > i { font: 900 1.05rem/1 var(--font-display); font-style: normal; white-space: nowrap; opacity: 0.65; }
+.clause span { flex: 1; line-height: 1.22; }
+.clause b { display: block; font-size: 1.05em; }
+.clause small { display: block; opacity: 0.66; font-style: italic; }
+.clause em { font-style: normal; font-weight: 800; color: #7a5410; white-space: nowrap; }
+.clause.is-signed { background: #ffffff66; }
+.clause s { position: absolute; right: 3.6rem; top: 50%; padding: 0.1rem 0.5rem; border: 0.18rem solid #c8162a; border-radius: 0.3rem; color: #c8162a; font: 900 1.1rem/1.2 var(--font-display); text-decoration: none; translate: 0 -50%; rotate: -9deg; opacity: 0; mix-blend-mode: multiply; }
+.clause.is-signed s { opacity: 0.86; }
+.clause.is-new s { animation: stamped 0.26s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes stamped { from { scale: 2.6; opacity: 0; } 60% { scale: 0.9; opacity: 1; } }
+.contract footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.6rem; border-top: 2px solid #2a201633; }
+.contract footer p { margin: 0; line-height: 1.2; }
+.contract footer b { font: 900 1.7rem/1 var(--font-display); color: #a3172a; }
+.is-upright .contract ol { grid-template-columns: 1fr; }
+.is-upright .contract footer span { font-size: 0.9em; }
+@media (prefers-reduced-motion: reduce) { .clause.is-new s { animation: none; } }

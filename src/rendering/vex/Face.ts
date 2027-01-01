@@ -88,6 +88,11 @@ export const MOODS = {
   starry: mood({ brow: 0.8, raise: 1, eye: 1.36, star: 1, smile: 0.5, open: 1.2, round: 0.5, width: 1.1, tongue: 0.6, blush: 0.6 }),
   goofy: mood({ brow: 0.7, raise: 0.9, arch: 0.6, eye: 1.26, pupil: 0.85, cross: 1, smile: 1, open: 0.6, width: 1.45, teeth: 1, blush: 0.5 }),
   bliss: mood({ brow: 0.5, raise: 0.8, squint: 1, smile: 1, open: 0.7, width: 1.25, tongue: 0.9, lick: 0.7, blush: 1 }),
+  rage: mood({ brow: 1, tilt: 1, eye: 1.14, pupil: 0.44, smile: -0.7, open: 0.95, width: 1.4, teeth: 1, blush: 1, sweat: 0.3 }),
+  brave: mood({ brow: 1, tilt: -0.85, squint: 0.4, smile: 0.85, open: 0.28, width: 1.15, teeth: 1, wave: 0.35, tear: 1 }),
+  panic: mood({ brow: 1, raise: 1, tilt: -1, eye: 1.4, pupil: 0.32, smile: -0.5, open: 1.1, width: 1.25, teeth: 0.7, sweat: 1, tear: 0.5 }),
+  yuck: mood({ brow: 1, arch: 1, tilt: 0.2, lid: 0.3, wink: 0.55, smile: -0.9, open: 0.2, width: 1.1, lick: 1 }),
+  sly: mood({ brow: 1, arch: 0.85, lid: 0.42, pupil: 0.72, smile: 1, open: 0.18, width: 1.3, teeth: 0.55, skew: 1 }),
   yum: mood({ brow: 0.5, raise: 0.6, squint: 0.35, smile: 1, width: 1.1, lick: 1, blush: 0.4 }),
 } satisfies Record<string, Float32Array>;
 export type Mood = keyof typeof MOODS;

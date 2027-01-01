@@ -98,6 +98,10 @@ button {
   display: none;
   opacity: 0;
 }
+/* What cannot be seen cannot be pressed, whatever else is said about it further down. */
+.screen:not(.show) {
+  pointer-events: none !important;
+}
 .screen.show {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -593,3 +597,7 @@ kbd.kbd--art {
     80% { translate: -2px 0; }
   }
 }
+
+/* What comes off a button when it is pressed. See src/ui/GooPress.ts. */
+.goo-press { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; contain: strict; }
+.goo-press i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; opacity: 0; background: radial-gradient(circle at 34% 30%, #fff 0 12%, transparent 24%), var(--goo, #3df28f); box-shadow: inset -2px -3px 4px rgb(0 0 0 / 0.35); }

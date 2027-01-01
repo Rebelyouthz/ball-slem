@@ -1,3 +1,4 @@
+import { TOSS } from '../src/game/dive/Toss';
 import { slimeware } from '../src/slimeware/SlimewareSystem';
 import { cardFace } from '../src/ui/KeyCues';
 import { awaitLanding } from '../src/game/dive/Falls';
@@ -426,7 +427,8 @@ it('boosts only the first paid volley after a midair gun catch', () => {
     return sim.projectiles[0].dmg;
   };
   const first = shot();
-  expect(first).toBeCloseTo(shot() * 1.3);
+  // Fired the very moment it is back in the hand, it hits harder still.
+  expect(first).toBeCloseTo(shot() * 1.3 * TOSS.reward);
 });
 
 it('extends a perfect bounce guard without shortening unrelated invulnerability', () => {

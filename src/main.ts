@@ -18,16 +18,22 @@ import './styles/codex.css';
 import './styles/settings.css';
 import './styles/run.css';
 import './styles/reward.css';
+import './styles/report.css';
 import './styles/emblems.css';
+import './styles/bosswin.css';
+import './styles/ends.css';
+import './styles/credits.css';
+import './styles/fall.css';
+import './styles/tale.css';
 import './styles/bosscard.css';
 import './styles/film.css';
 import './styles/school.css';
 import './styles/detours.css';
 import './styles/language.css';
 import './styles/upright.css';
-import { chooseLang } from './i18n/choice';
+import { chooseLang, chosenLang } from './i18n/choice';
 
-// The language of the phone on a fresh install. An explicit link can also select a language for an existing profile.
+// The first question of all, and it is asked once. A link can answer it.
 const params=new URLSearchParams(location.search);
 const requested=params.get('lang');
 if (requested==='en'||requested==='sv') {
@@ -35,7 +41,7 @@ if (requested==='en'||requested==='sv') {
   params.delete('lang');
   const search=params.toString();
   history.replaceState(history.state,'',location.pathname+(search?'?'+search:'')+location.hash);
-} else if (params.has('language')) {
+} else if (params.has('language') || !(chosenLang() || (import.meta.env.DEV && navigator.webdriver))) {
   const { askLanguage }=await import('./ui/LanguageGate');
   await askLanguage();
 }

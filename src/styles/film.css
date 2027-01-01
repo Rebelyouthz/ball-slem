@@ -10,8 +10,11 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* The layers in the picture stay in the picture: the flash must not lie over the button that skips. */
 .film__frame {
   position: relative;
+  isolation: isolate;
+  pointer-events: none;
   width: 100%;
   height: 100%;
   overflow: clip;

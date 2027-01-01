@@ -1,5 +1,10 @@
+import { ringPain } from './Rings';
+import { powerGains } from './Powers';
+import { cardLanding } from './Cards';
+import { trinketLanding } from './Trinkets';
+import { note } from './Temper';
 import { feat } from '../../rpg/Emblems';
-import { can, didMove } from '../../rpg/Mastery';
+import { can, didMove, schooled } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { freeSeconds } from '../../rpg/Variants';
 import { bus } from '../../core/EventBus';
@@ -21,7 +26,7 @@ import { onPatch } from '../../world/Ground';
 import type { Platform } from '../../world/Entities';
 import type { GameSimulation } from '../GameSimulation';
 import { throwUp } from './HeadBounce';
-import { FALL_SPEED, fallTime } from '../Gravity';
+import { fallTime, weight } from '../Gravity';
 import { crashShare, DROP, dropDanger, heightOf, judgeLanding, LATE, rankOf, type Verdict } from '../Landing';
 import { STANCE_OF, STANCES, type StanceId } from '../../rendering/vex/Stances';
 import { saveStore } from '../../rpg/SaveStore';
@@ -62,7 +67,7 @@ function lookDown(sim: GameSimulation): void {
   if (!floor) return;
   const gap = Math.max(0, floor.y - p.y - p.r);
   ahead.floor = floor;
-  ahead.left = fallTime(gap, p.vy, Math.max(p.vy, FALL_SPEED));
+  ahead.left = fallTime(gap, p.vy, Math.max(p.vy, weight.speed));
   // These take any fall by themselves.
   if (floor.type === 'arena' || floor.type === 'bounce' || floor.type === 'moss' || (floor.patch?.kind === 'water' && onPatch(floor, p.x, 0))) return;
   ahead.height = heightOf((p.drop + gap) / stompReach(sim), sim.stats.perks.fallReach);
@@ -90,7 +95,7 @@ export function feelHands(sim: GameSimulation, dt: number, pressed: boolean): vo
 
 export function guidedFall(sim:GameSimulation):boolean {
   const d=saveStore.data;
-  return !sim.isDailyRun && !sim.race && !sim.side && !sim.home && !sim.arena &&
+  return !schooled('land') && !sim.isDailyRun && !sim.race && !sim.side && !sim.home && !sim.arena &&
     d.settings.tutorialEnabled && (d.guidedFalls ?? Math.min(3,d.landed))<3;
 }
 
@@ -113,7 +118,7 @@ function callLanding(sim:GameSimulation):void {
 /** The first long falls go slower near the ground, for Vex too, so there is time to see what to do. */
 export function lessonPace(sim: GameSimulation, dt: number): number {
   const guided=guidedFall(sim);
-  const wants = sim.ahead.height > 1 && sim.ahead.left < SLOW_AT && (guided || (saveStore.data.landed < 3 && saveStore.data.settings.tutorialEnabled));
+  const wants = sim.ahead.height > 1 && sim.ahead.left < SLOW_AT && (guided || (saveStore.data.landed < 3 && !schooled('land') && saveStore.data.settings.tutorialEnabled));
   const slow=guided ? GUIDED_SPEED : .5;
   sim.lesson += ((wants || (sim.player.judge > 0 && sim.lesson < 0.8) ? slow : 1) - sim.lesson) * Math.min(1, dt * 14);
   return sim.lesson > 0.99 ? 1 : sim.lesson;
@@ -347,6 +352,10 @@ function landWhole(sim: GameSimulation, y: number, v: Verdict, drop: number, sta
   sim.score += metres * prize.score;
   sim.landings++;
   sim.watch.landed(sim, v.grade, metres, top);
+  if (top) note(sim, 'perfect', 0.7);
+  if (top) trinketLanding(sim);
+  if (top) cardLanding(sim);
+  if (top) powerGains(sim, 'landing');
   landHeart(sim);
   sim.botched = 0;
   sim.gear.stunt(sim,'land');
@@ -416,7 +425,7 @@ function hush(sim: GameSimulation, y: number): void {
 function landHurt(sim: GameSimulation, y: number, v: Verdict, stats: Stats): void {
   const p = sim.player;
   const share = crashShare(p.judged, stats.perks.fallReach) * v.pain;
-  const harm = share * rpg.maxHp * stats.perks.fallPain;
+  const harm = share * rpg.maxHp * stats.perks.fallPain * ringPain(!!p.groundPlat?.spots?.length);
   const soft = v.grade === 'okay';
   sim.botched++;
   p.vx *= soft ? 0.4 : 0.15;
@@ -431,6 +440,7 @@ function landHurt(sim: GameSimulation, y: number, v: Verdict, stats: Stats): voi
   }
   const hurt = damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
   const died = hurt && sim.mode !== 'playing';
+  if (!died && !soft) note(sim, 'clumsy', 0.95);
   sim.watch.landed(sim, died ? 'dead' : v.grade, Math.round(p.judged / 26), false);
   fx.spawnText(p.x, y - 128, landingName(died ? 'dead' : v.grade), soft ? '#ffd27a' : '#ff5a78', soft ? 18 : 21);
   if (!died && (!guidedFall(sim) || p.judgedSlam)) fx.spawnText(p.x, y - 152, advice(v), '#fff3cf', 15);
@@ -461,7 +471,7 @@ function popBag(sim: GameSimulation, y: number): void {
 function ballOff(sim: GameSimulation, y: number, v: Verdict, stats: Stats): void {
   const p = sim.player;
   p.spring = 0;
-  const harm = crashShare(p.judged, stats.perks.fallReach) * v.pain * rpg.maxHp * stats.perks.fallPain * 0.5;
+  const harm = crashShare(p.judged, stats.perks.fallReach) * v.pain * rpg.maxHp * stats.perks.fallPain * 0.5 * ringPain(!!p.groundPlat?.spots?.length);
   damagePlayer(sim, harm, 0, { inner: true, by: tr`En kraschlandning`, fall: true });
   if (sim.mode !== 'playing') return;
   p.rebound = stats.jumpVel * 1.02;

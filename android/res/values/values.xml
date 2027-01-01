@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Abyssal Slime</string>
+  <string name="old_view">Update "Android System WebView" in the Play Store, then start the game again.</string>
+  <color name="dark">#06100E</color>
+  <style name="Game" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/dark</item>
+    <item name="android:colorBackground">@color/dark</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+</resources>

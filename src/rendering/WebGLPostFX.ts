@@ -198,7 +198,10 @@ ${lamps ? LAMP_EACH : ''}
       atten *= mix(${lamps ? '0.34' : '0.22'}, 1.0, playerBodyProtect);
     }
 
-    vec3 lightVec = normalize(vec3(delta, lp.z));
+    // Nothing that is not a number gets any further than this.
+    if (isnan(atten) || !(atten > 0.0)) continue;
+    atten = min(atten, 4.0);
+    vec3 lightVec = normalize(vec3(delta, max(lp.z, 0.001)));
     float ndotl = max(dot(normal, lightVec), 0.0);
 
     diffuseAccum += lc.rgb * (ndotl * intensity * atten);
@@ -241,6 +244,11 @@ ${lamps ? '  // Dust in the air catches what the lamps let past.\n  litScene += 
     col += vec3(1.0, 0.76, 0.18) * edge * (0.18 + 0.10 * pulse) * uFever;
   }
 
+  // One lamp that went wrong must never take the picture with it.
+  // Asked for by name: a comparison alone is something a compiler on Windows is allowed to take away.
+  float sound = dot(col, col);
+  if (isnan(sound) || isinf(sound) || !(sound < 1.0e8)) col = texture(uTexture, uv).rgb;
+
   // 9. Cinema Depth Vignette & ACES Contrast Polish
   float vig = smoothstep(0.92, 0.36, distCenter);
   col *= mix(0.56, 1.03, vig);
@@ -263,7 +271,7 @@ const float ROWS = ${MAX_GPU_LIGHTS}.0;
 
 /** How much of lamp number row arrives here. away: from the lamp to this place, far: how far, 1 is as far as it goes. */
 float arrives(float row, vec2 away, float far, float size, float lip) {
-  float turn = atan(away.y, away.x) * 0.15915494 + 0.5;
+  float turn = atan(away.y, abs(away.x) + abs(away.y) < 1.0e-6 ? 1.0 : away.x) * 0.15915494 + 0.5;
   float y = (row + 0.5) / ROWS;
   float near = min(texture(uMap, vec2(turn, y)).r, min(texture(uMap, vec2(turn - size * 1.4, y)).r, texture(uMap, vec2(turn + size * 1.4, y)).r));
   if (far <= near + lip) return 1.0;
@@ -463,7 +471,7 @@ export class WebGLPostFX {
   /** The dark is never grey: it has the colour of the place, as bright as before. */
   dusk(hex: string, share: number): void {
     const [r, g, b] = rgbOf(hex), mean = (r + g + b) / 3;
-    [r, g, b].forEach((v, i) => (this.mood[i] += (1 + (v / mean - 1) * share - this.mood[i]) * 0.08));
+    [r, g, b].forEach((v, i) => (this.mood[i] += (1 + (mean ? v / mean - 1 : 0) * share - this.mood[i]) * 0.08));
   }
 
   /** The colour of the slime. */
@@ -476,6 +484,11 @@ export class WebGLPostFX {
     set('uGelMid', gel.mid);
     set('uGelDeep', gel.deep);
     set('uGelLine', gel.outline);
+  }
+
+  /** The card itself, for whoever has to look at what it made. */
+  get gl(): WebGL2RenderingContext | undefined {
+    return this.renderer?.gl as WebGL2RenderingContext | undefined;
   }
 
   present(

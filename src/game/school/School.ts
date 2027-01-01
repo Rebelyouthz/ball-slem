@@ -1,3 +1,4 @@
+import { achievements } from '../../platform/Achievements';
 import { sfx } from '../../audio/AudioEngine';
 import { CLEAR_H, openWalls, setStage, type StageShape, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -9,6 +10,7 @@ import { cam } from '../../rendering/Camera2D';
 import { learn, moveById, type MoveId, reach, stageOf } from '../../rpg/Mastery';
 import { type ActLine, actTime } from '../../story/Act';
 import { rpg } from '../../rpg/Progression';
+import { saveStore } from '../../rpg/SaveStore';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import { makePlatform } from '../../world/ChunkGenerator';
 import type { Enemy, Platform } from '../../world/Entities';
@@ -25,12 +27,14 @@ import { gymFloor, LESSONS, type Lesson, type Room, type Show } from './Lessons'
 
 /** How fast things go while something is learnt slowly. */
 export const SLOW = 0.35;
-/** Clean ones in a row before it goes on. */
-export const CLEAN = 2;
-/** Misses in a row at full speed before time waits again. */
-const PATIENCE = 3;
+/** Clean ones before it goes on: once slowly, once at full speed, and then for real. */
+export const CLEAN = 1;
+/** Seconds for a try, counted from when the first of the three things is done. */
+const TIME = { slow: 7, full: 9 };
+/** How much One steers in the air at full speed. What is learnt here is when, not how far. */
+const NUDGE = 0.7;
 
-export type Phase = 'talk' | 'show' | 'try' | 'good' | 'miss' | 'done';
+export type Phase = 'talk' | 'why' | 'show' | 'try' | 'good' | 'miss' | 'done';
 
 /** The gym inside One's memory. The same Vex, the same buttons and the same physics as out there. */
 export interface School {
@@ -48,8 +52,12 @@ export interface School {
   /** Time stands still until the right thing is done. */
   waiting: boolean;
   waited: number;
-  /** Time waits at full speed too, after too many misses. */
+  /** Time waits at full speed too, after a miss. */
   help: boolean;
+  /** This is the moment for the next thing, whether time waits for it or not. */
+  now: boolean;
+  /** Where the stick has to go, in radians, or null. */
+  way: number | null;
   /** The speed things go at right now. */
   flow: number;
   floor: number;
@@ -67,6 +75,10 @@ export interface School {
   fired: number;
   /** Seconds since the last of the three was done. */
   over: number;
+  /** When the first of the three was done, or -1. */
+  begun: number;
+  /** The last step was passed by, not done. */
+  skipped: boolean;
   /** Goes up with everything worth redrawing the signs for. */
   serial: number;
   /** What is said before it begins. */
@@ -89,12 +101,13 @@ export function enterSchool(sim: GameSimulation, id: MoveId): void {
   openWalls(false);
   const known = stageOf(id);
   sim.school = {
-    lesson: LESSONS[id], pace: known >= 1 ? 1 : 0, phase: 'show', since: 0, t: 0, step: 0, clean: 0, misses: 0, waiting: false, waited: 0, help: false, flow: 1, floor: 0, ledges: [],
+    lesson: LESSONS[id], pace: known >= 1 ? 1 : 0, phase: beginning(), begun: -1, skipped: false, now: false, way: null, since: 0, t: 0, step: 0, clean: 0, misses: 0, waiting: false, waited: 0, help: false, flow: 1, floor: 0, ledges: [],
     hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, snapped: 0, fired: 0, over: 0, serial: 0, talk: [], said: { n: 0, at: 0 },
   };
   if (known >= 1) sim.school.phase = 'try';
   lay(sim);
-  say(sim, LESSONS[id].says[known >= 1 ? 1 : 0]);
+  if (sim.school.phase === 'why') say(sim, 907);
+  else say(sim, LESSONS[id].says[known >= 1 ? 1 : 0]);
   sim.mode = 'playing';
   sfx.isPlaying = true;
   sfx.zone = 0;
@@ -108,8 +121,30 @@ export function enterSchool(sim: GameSimulation, id: MoveId): void {
 export function leaveSchool(sim: GameSimulation): void {
   if (!sim.school) return;
   sim.school = null;
+  rpg.allOut = false;
   sim.enemies = [];
   sim.projectiles = [];
+}
+
+/** The very first time, what all of this is for. */
+const beginning = (): Phase => (saveStore.data.gymTold ? 'show' : 'why');
+
+/** It has been read. */
+export function understood(sim: GameSimulation): void {
+  const s = sim.school;
+  if (s?.phase !== 'why') return;
+  saveStore.data.gymTold = true;
+  saveStore.saveSoon();
+  turn(s, 'show');
+  say(sim, s.lesson.says[0]);
+}
+
+/** Past the step at hand, and only that one. It gives no star, and lies there to be done another day. */
+export function skipStep(sim: GameSimulation): void {
+  const s = sim.school;
+  if (!s || (s.phase !== 'show' && s.phase !== 'try' && s.phase !== 'miss')) return;
+  if (s.pace === 0) faster(sim, s);
+  else finish(sim, s, true);
 }
 
 /** One opens his mouth. The voice belongs to whoever draws the sign. */
@@ -155,7 +190,7 @@ function lay(sim: GameSimulation): void {
   const s = sim.school!;
   const p = sim.player;
   s.floor = gymFloor(CLEAR_H);
-  Object.assign(s, { ledges: [], t: 0, step: 0, waiting: false, waited: 0, hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, snapped: 0, fired: 0, over: 0 });
+  Object.assign(s, { ledges: [], t: 0, step: 0, waiting: false, waited: 0, begun: -1, hits: 0, bounced: 0, landed: 0, dashed: 0, released: 0, flips: 0, kicked: 0, parried: 0, snapped: 0, fired: 0, over: 0 });
   sim.platforms = [];
   sim.enemies = [];
   sim.projectiles = [];
@@ -170,8 +205,9 @@ function lay(sim: GameSimulation): void {
   sim.platforms.push(ground);
   Object.assign(p, {
     vx: 0, vy: 0, slipX: 0, slipY: 0, drop: 0, onGround: true, groundPlat: ground, grappleActive: false, hooked: null, meteorSlamActive: false, dashTimer: 0, dashCdTimer: 0, stun: 0, judge: 0, stance: null, hurtAnim: 0,
-    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, puddle: 0, puddleCd: 0, throws: 0, snaps: 0, lineRest: 0, whirlCd: 0, ring: 0, hijackTimer: 0, facing: 1, led: 0,
+    jumpBuffer: 0, coyoteTimer: 0, cling: 0, flung: 0, leap: 0, spring: 0, kicks: 0, invulnTimer: 0, chronoFieldTimer: 0, wallTouchTimer: 0, puddle: 0, puddleCd: 0, throws: 0, snaps: 0, lineRest: 0, whirlCd: 0, ring: 0, hijackTimer: 0, facing: 1, led: 0, edge: 0, lean: 0, cast: 0, bounce: 0, press: 0,
   });
+  fx.tlife.fill(0);
   sim.tricks.reset();
   sim.hands.clear();
   sim.hitstop = sim.slowMoTimer = 0;
@@ -218,13 +254,20 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
   rpg.fever = 0;
   slimeware.overheat = 0;
   if (s.phase === 'done') return still(sim, dt);
+  if (s.phase === 'why') return still(sim, dt);
   if (s.phase === 'talk') {
     if (s.since > actTime(s.talk[0]) || (s.since > 0.4 && (input.consumePress('jump') || input.consumePress('fire')))) {
       s.talk.shift();
-      turn(s, s.talk.length ? 'talk' : 'show');
-      if (!s.talk.length) say(sim, s.lesson.says[0]);
+      const next = s.talk.length ? 'talk' : beginning();
+      turn(s, next);
+      if (next !== 'talk') say(sim, next === 'why' ? 907 : s.lesson.says[0]);
     }
     return still(sim, dt);
+  }
+  // Whoever has seen enough gets to try.
+  if (s.phase === 'show' && s.since > 0.6 && (input.consumePress('jump') || input.consumePress('fire'))) {
+    lay(sim);
+    turn(s, 'try');
   }
   if (s.phase === 'good' && s.since > 0.95) return praise(sim, s);
   if (s.phase === 'miss' && s.since > 0.8) {
@@ -242,7 +285,8 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
   const { cues } = s.lesson;
   const slow = s.pace === 0 || s.help;
   const cue = cues[s.step];
-  if (s.phase === 'try' && slow && cue?.due?.(r) && !cue.ask?.(r)) {
+  s.now = !!cue?.due?.(r);
+  if (s.phase === 'try' && slow && s.now && !cue.ask?.(r)) {
     // Time stands still. Whoever is dead is in no hurry.
     if (!s.waiting) {
       s.waiting = true;
@@ -256,6 +300,8 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
   if (s.waiting) {
     s.waiting = false;
     s.serial++;
+    // The stick went down while time stood still. That was the push.
+    if (cue?.key === 'slam') p.press = 1;
     sfx.sound('right', p.x, 0.5);
     fx.spawnShockwave(p.x, p.y, moveById(s.lesson.id).color, 90, 0.3);
   }
@@ -266,12 +312,13 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
 
   if (s.phase === 'show') played(sim, r, () => act(sim, step, s));
   else if (s.phase === 'miss' || s.phase === 'good') resting(() => act(sim, step, s));
-  else act(sim, step, s);
+  else steered(sim, r, s, slow, () => act(sim, step, s));
 
   if (s.phase !== 'try' && s.phase !== 'show') return;
   while (s.step < 3 && cues[s.step].done(r)) {
     s.step++;
     s.serial++;
+    if (s.begun < 0) s.begun = s.t;
     if (s.phase === 'try') sfx.sound('ui-tick', p.x, 0.5, 1 + s.step * 0.12);
   }
   if (s.step >= 3) {
@@ -283,7 +330,7 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
         sfx.sound('whistle', undefined, 0.6);
       }
     } else good(sim, s);
-  } else if (s.lesson.lost?.(r) || s.t > (slow ? 7 : 9)) {
+  } else if (s.lesson.lost?.(r) || (s.begun < 0 ? s.phase === 'show' && s.t > TIME.slow : s.t - s.begun > (slow ? TIME.slow : TIME.full))) {
     if (s.phase === 'show') {
       lay(sim);
       turn(s, 'try');
@@ -314,43 +361,50 @@ function miss(sim: GameSimulation, s: School): void {
   sfx.sound('wrong', p.x, 0.5);
   if (s.misses === 1) sfx.sound('crowd-aww', undefined, 0.3);
   feel(sim, s.misses > 2 ? 'sob' : 'wince', 0.8);
-  if (s.misses >= PATIENCE && !s.help && s.pace === 1) {
-    s.help = true;
-    say(sim, 906);
-  } else say(sim, s.misses % 3 === 1 ? 901 : s.misses % 3 === 2 ? 903 : 905);
+  // Once is enough to know what went wrong. From here on time waits, and then it cannot be missed.
+  if (s.pace === 1) s.help = true;
+  if (s.misses === 3) say(sim, 906);
+  else say(sim, s.misses % 3 === 1 ? 901 : s.misses % 3 === 2 ? 903 : 905);
 }
 
-/** After a clean one: once more, faster, or that was it. */
+/** After a clean one: faster, or that was it. */
 function praise(sim: GameSimulation, s: School): void {
   if (s.clean < CLEAN) {
-    if (s.clean === 1) say(sim, 902);
+    lay(sim);
+    turn(s, 'try');
   } else if (s.pace === 0) {
+    // Every other time he wants to be sure it was no accident.
+    const again = stageOf(s.lesson.id) < 1 && moveById(s.lesson.id).name.length % 2 ? 902 : s.lesson.says[1];
     reach(s.lesson.id, 1);
-    s.pace = 1;
-    s.clean = 0;
-    say(sim, s.lesson.says[1]);
-    sfx.sound('whistle-long', undefined, 0.6);
-  } else if (s.help) {
-    // It sits. The help goes as quietly as it came, and then it has to be done without.
-    s.help = false;
-    s.clean = 0;
-    say(sim, 909);
-  } else {
-    const fresh = reach(s.lesson.id, 2);
-    learn(s.lesson.id);
-    turn(s, 'done');
-    say(sim, fresh ? s.lesson.says[2] : 904);
-    sfx.jingle('new-move');
-    feel(sim, 'triumph', 9);
-    return;
-  }
+    faster(sim, s, again);
+  } else finish(sim, s, false);
+}
+
+function faster(sim: GameSimulation, s: School, line: number = s.lesson.says[1]): void {
+  Object.assign(s, { pace: 1, clean: 0, misses: 0, help: false });
+  say(sim, line);
+  sfx.sound('whistle-long', undefined, 0.6);
   lay(sim);
   turn(s, 'try');
+}
+
+function finish(sim: GameSimulation, s: School, skipped: boolean): void {
+  const alone = !s.help;
+  const fresh = !skipped && reach(s.lesson.id, 2);
+  learn(s.lesson.id);
+  s.skipped = skipped;
+  lay(sim);
+  turn(s, 'done');
+  if (skipped) return;
+  say(sim, fresh ? s.lesson.says[2] : alone ? 904 : 909);
+  sfx.jingle('new-move');
+  feel(sim, 'triumph', 9);
 }
 
 /** Everything that happens in the gym while time goes. */
 function act(sim: GameSimulation, dt: number, s: School): void {
   const p = sim.player;
+  rpg.allOut = true;
   const stats = (sim.stats = rpg.getStats());
   sim.stepTime = dt;
   for (const l of sim.lanterns) {
@@ -360,10 +414,12 @@ function act(sim: GameSimulation, dt: number, s: School): void {
   if (p.chronoFieldTimer > 0) p.chronoFieldTimer -= dt;
   input.latched = s.flow < 0.9 && !p.onGround && p.vy < 0 && !p.grappleActive;
   if (s.lesson.id === 'parry' && !s.fired && s.t > 0.8) shootAt(sim, s);
+  achievements.hold = true;
   updatePlayer(sim, dt, stats);
   input.latched = false;
   updateEnemiesAndBoss(sim, dt, dt, stats);
   updateProjectilesAndPickups(sim, dt, dt, stats);
+  achievements.hold = false;
   hitDummy(sim);
   after(sim, dt);
 }
@@ -410,8 +466,43 @@ function played(sim: GameSimulation, r: Room, run: () => void): void {
   hands.press.clear();
   hands.hold.clear();
   sim.school!.lesson.show(r, hands);
+  sim.school!.way = wayOf(sim.school!, hands);
   borrow(hands, run);
 }
+/**
+ * Vex steers, and One helps. While it is learnt slowly he holds the course from the moment Vex sets off, so
+ * the only thing to get right is when. At full speed he only leans on it in the air.
+ */
+function wayOf(s: School, h: Show): number | null {
+  const key = s.lesson.cues[s.step]?.key;
+  if (key === 'land') return -Math.PI / 2;
+  if (key === 'catch' || key === 'slam') return Math.PI / 2;
+  if (key === 'aim' || key === 'fire') return h.aim ?? s.way;
+  // Once it has pointed one way it does not flicker back when Vex is where he should be.
+  return h.x ? (h.x < 0 ? Math.PI : 0) : (s.way ?? 0);
+}
+const course: Show = { x: 0, y: 0, aim: null, press: new Set(), hold: new Set() };
+function steered(sim: GameSimulation, r: Room, s: School, slow: boolean, run: () => void): void {
+  const { onGround } = sim.player;
+  const mine = input.moveX;
+  Object.assign(course, { x: 0, y: 0, aim: null });
+  course.press.clear();
+  course.hold.clear();
+  s.lesson.show(r, course);
+  s.way = wayOf(s, course);
+  if (!onGround) input.moveX = mine + (course.x - mine) * (slow ? 1 : NUDGE);
+  else if (slow && s.lesson.cues[s.step]?.key !== 'move') input.moveX = course.x;
+  s.lesson.ease?.(r, sim.stepTime);
+  // A short tap is enough while it is learnt slowly: the line stays in the hand until it is time to let go.
+  input.hangs = slow && sim.player.grappleActive && course.hold.has('grapple');
+  try {
+    run();
+  } finally {
+    input.moveX = mine;
+    input.hangs = false;
+  }
+}
+
 const IDLE: Show = { x: 0, y: 0, aim: null, press: new Set(), hold: new Set() };
 const resting = (run: () => void): void => borrow(IDLE, run);
 
@@ -440,5 +531,6 @@ export function reshapeSchool(sim: GameSimulation, shape: StageShape): void {
   resetSlime();
   fx.clearAll();
   lay(sim);
-  if (sim.school!.phase !== 'done') turn(sim.school!, sim.school!.talk.length ? 'talk' : 'try');
+  const s = sim.school!;
+  if (s.phase !== 'done' && s.phase !== 'why') turn(s, s.talk.length ? 'talk' : 'try');
 }

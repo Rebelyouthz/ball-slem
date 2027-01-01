@@ -1,3 +1,4 @@
+import { ringPrice } from '../dive/Rings';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_W, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
@@ -57,7 +58,7 @@ export function buildStall(sim: GameSimulation, rng: SeededRNG, top: number, dep
   sim.rooms.stalls.push({
     floor,
     keeperX: left ? W / 2 - w / 2 + w * 0.13 : W / 2 + w / 2 - w * 0.13,
-    goods: kinds.map((kind, i) => ({ kind, x: from + i * w * 0.255, price: Math.round(PRICE[kind] * more), sold: false, hold: 0, no: 0 })),
+    goods: kinds.map((kind, i) => ({ kind, x: from + i * w * 0.255, price: Math.round(PRICE[kind] * more * ringPrice()), sold: false, hold: 0, no: 0 })),
     calm: 11,
     greeted: false,
   });
@@ -105,7 +106,7 @@ function buy(sim: GameSimulation, s: Stall, w: Ware): void {
   fx.spawnShockwave(w.x, y, '#fde047', 110);
   fx.spawnParticles(w.x, y, 22, '#fde047', 260, 4, 260, false, null, Math.PI * 2, true);
   if (w.kind === 'relic') {
-    const rel = rpg.grantRandomRelic();
+    const rel = rpg.grantRandomRelic(true);
     if (rel) announceRelic(rel, tr`Köpt av handlaren`);
     else rpg.gems += w.price;
   } else if (w.kind === 'life') {

@@ -3,6 +3,7 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { doorX } from '../game/rooms/Door';
 import { type Cart, leanOf, pitX, pitY, screenX, screenY } from '../game/cart/Cart';
 import { heightAt } from '../game/cart/Line';
+import { roofLamps } from '../game/cart/Lamps';
 import { HOUSES, PIT } from '../game/home/Layout';
 import { rpg } from '../rpg/Progression';
 import { saveStore } from '../rpg/SaveStore';
@@ -179,7 +180,7 @@ export class LightRig {
   /** The ore line: the lantern on the cart, the lamps over the rail, and everything that is about to go off. */
   private rail(c: Cart, time: number): void {
     if (c.leg.id === 'pit') return this.ask(pitX(), pitY() - 330, 70, 620, CLINIC, 1.5, false, 0, 1, 0.8);
-    if (c.leg.view === 'front') return;
+    if (c.leg.view === 'front') return this.tunnel(c, time);
     const flick = 0.9 + 0.1 * Math.sin(time * 13) * Math.sin(time * 7.3);
     if (!c.lost && c.leg.id !== 'wheel') {
       const a = leanOf(c);
@@ -199,6 +200,16 @@ export class LightRig {
     }
   }
 
+  /** Lamps that come out of the dark, grow and pass over. How big things are there is up to CartArt. */
+  private tunnel(c: Cart, time: number): void {
+    if (c.leg.id === 'ice') return this.ask(W / 2, H * 0.42, 90, 620, CYAN, 1.1);
+    for (const l of roofLamps(c, time)) {
+      if (l.burns <= 0 || l.d < -180 || l.d > 1300) continue;
+      const k = 1 / (1 + Math.max(-0.6, l.d / 270));
+      this.ask(W / 2 + l.side * k * W * 0.26, H * 0.4 - H * 0.42 * k, 60 + 60 * k, 170 + 420 * k, WARM_LAMP, 1.5 * Math.min(1, k * 1.6) * l.burns, false, 0, 1, 0.45);
+    }
+  }
+
   /** The flame in front of the barrel: most of it goes the way the shot went, and a little everywhere. */
   private gun(sim: GameSimulation, rx: number, ry: number, calm: number): void {
     const m = flares.muzzle;
@@ -211,7 +222,7 @@ export class LightRig {
   }
 
   private ask(x: number, y: number, z: number, radius: number, c: Rgb, intensity: number, player = false, dx = 0, dy = 0, focus = 0): void {
-    if (this.asked >= ASKING || intensity < 0.015 || y < -radius || y > H + radius || x < -radius || x > W + radius) return;
+    if (this.asked >= ASKING || !(intensity >= 0.015) || !Number.isFinite(x + y + dx + dy) || y < -radius || y > H + radius || x < -radius || x > W + radius) return;
     set(this.asking[this.asked++], x + cam.offX + cam.shakeX, y + this.lag + cam.offY + cam.shakeY, z, radius, c, intensity, player, dx, dy, focus);
   }
 
@@ -323,6 +334,8 @@ export class LightRig {
     this.count = 0;
     // Vex glows a little, and more the better the player is doing.
     const glow = sim.skillGlow();
+    // Seen from behind Vex is a painting, and carries the light in it.
+    if (sim.cart?.leg.view === 'front') return;
     if (rpg.feverTimer > 0) this.push(rx, ry, 80, 365, FEVER, 1.15, true);
     else if (sim.player.meteorSlamActive) this.push(rx, ry, 72, 270, SLAM, 0.92, true);
     else if (glow > 0.05) {
@@ -379,6 +392,7 @@ export class LightRig {
     for (const f of sim.rooms.falls) for (let y = f.y + 80; y < f.y + f.h; y += 170) this.push(f.x, y, 60, 190, LANTERN_BLUE, 0.6);
 
     for (const lt of sim.lanterns) {
+      if (lt.spent) continue;
       const c = lt.color === '#38e8ff' || lt.color === '#67e8f9' || lt.color === '#8fc2ff' ? LANTERN_BLUE : lt.color === '#2ef79f' || lt.color === '#5eead4' || lt.color === '#34f5a0' ? LANTERN_GREEN : LANTERN_WARM;
       this.push(lt.ax + Math.sin(lt.angle) * lt.len, lt.ay + Math.cos(lt.angle) * lt.len, 68, 235, c, 0.95);
     }

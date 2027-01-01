@@ -19,6 +19,12 @@ export interface UiHost {
   openHunt(): void;
   startSprint(s: Sprint): void;
   startRun(daily: boolean): void;
+  openFall(): void;
+  /** The two last chapters: what was signed, and the way home with Elva. */
+  playSigned(again?: boolean, then?: () => void): void;
+  playTree(again?: boolean): void;
+  playHomecoming(again?: boolean, then?: () => void): void;
+  startFall(): void;
   resumeRun(): void;
   openTitle(): void;
   /** Randen, the village where every dive starts. */
@@ -28,6 +34,10 @@ export interface UiHost {
   tuneRadio(again?: boolean): void;
   walkStreet(): void;
   bePipe(again?: boolean): void;
+  stampPapers(again?: boolean): void;
+  rollCredits(again?: boolean): void;
+  lastNight(again?: boolean): void;
+  teachNova(again?: boolean): void;
   startPrologue(again?: boolean): void;
   openLab(tab: LabTab): void;
   openCodex(tab: CodexTab): void;
@@ -35,6 +45,7 @@ export interface UiHost {
   playLetter(id: string): void;
   replayStory(index: number, continuous?: boolean):void;
   openSettings(): void;
+  openContract(): void;
   openStuntSchool(): void;
   openFallSchool(): void;
   openSchool(): void;

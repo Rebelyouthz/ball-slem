@@ -1,3 +1,4 @@
+import { ANDROID, DESKTOP, fillScreen } from '../edition';
 import { sfx } from '../audio/AudioEngine';
 import { input } from '../input/InputManager';
 import { cam } from '../rendering/Camera2D';
@@ -12,8 +13,8 @@ export function applySettings(): void {
   cam.shakeScale = s.shakeScale;
   cam.flashEnabled = s.flashEnabled;
   input.hapticsEnabled = s.hapticsEnabled;
-  input.padDeadzone = [10,17,24].includes(s.padDeadzone) ? s.padDeadzone/100 : .17;
-  input.touchTravel = [80,100,120].includes(s.touchTravel) ? s.touchTravel/100 : 1;
+  input.padDeadzone = [5,7,12,17].includes(s.padDeadzone) ? s.padDeadzone/100 : .07;
+  input.touchTravel = [80,100,130,160].includes(s.touchTravel) ? s.touchTravel/100 : 1.3;
   input.flickJump = s.flickJump!==false;
   input.setProfileOverride(s.controllerProfile);
 }
@@ -30,15 +31,21 @@ interface KeyboardLock {
 
 /** Fullscreen for the whole page, so menus and toasts come along. */
 export const fullscreen = {
-  /** iPhones have no fullscreen for pages. */
+  /** The program opens over the whole screen. */
+  filled: true,
+  /** iPhones have no fullscreen for pages, and the app never has anything else. */
   get available(): boolean {
-    return document.fullscreenEnabled === true;
+    return DESKTOP || (!ANDROID && document.fullscreenEnabled === true);
   },
   get on(): boolean {
-    return document.fullscreenElement !== null;
+    return DESKTOP ? this.filled : document.fullscreenElement !== null;
   },
   /** Resolves to false when the browser says no, which it does without a fresh click or key press. */
   async toggle(): Promise<boolean> {
+    if (DESKTOP) {
+      this.filled = await fillScreen();
+      return true;
+    }
     try {
       if (this.on) await document.exitFullscreen();
       else {

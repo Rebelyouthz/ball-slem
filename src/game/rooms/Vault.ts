@@ -31,6 +31,10 @@ export interface Vault {
   stones: Stone[];
   /** Somebody has stepped on a wrong one. */
   missed?: boolean;
+  /** How many times. After the second one the next stone tells its number. */
+  misses?: number;
+  /** The first one ever: every stone tells its number. */
+  first?: boolean;
   tune: number[];
   /** Notes played right so far. */
   got: number;
@@ -95,12 +99,15 @@ export function buildVault(sim: GameSimulation, rng: SeededRNG, top: number, dep
   const stones: Stone[] = [0, 1, 2].map((i) => ({ x: from + ((to - from) * i) / 2, y, glow: 0, wrong: 0 }));
   const tune: number[] = [];
   const n = depth < 900 ? 3 : 4;
+  const first = !heard('stones') && !sim.race && !sim.isDailyRun;
+  // The first one ever has all three, once each: 1, 2, 3.
+  if (first) for (const all = [0, 1, 2]; all.length; ) tune.push(all.splice(rng.int(0, all.length - 1), 1)[0]);
   // Never the same one twice in a row, so every note is a jump to somewhere else.
   while (tune.length < n) {
     const k = rng.int(0, 2);
     if (k !== tune[tune.length - 1]) tune.push(k);
   }
-  sim.rooms.vaults.push({ floor, roof, door, side, stones, tune, got: 0, state: 'closed', clock: 0, opened: 0, calm: 15 });
+  sim.rooms.vaults.push({ floor, roof, door, side, stones, tune, got: 0, state: 'closed', clock: 0, opened: 0, calm: 15, first });
   return y + 118;
 }
 
@@ -157,6 +164,7 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
   if (v.tune[v.got] !== i) {
     v.got = 0;
     v.missed = true;
+    v.misses = (v.misses ?? 0) + 1;
     v.clock = -0.5;
     for (const o of v.stones) o.wrong = 1;
     sfx.playArmorClang(s.x);
@@ -171,6 +179,16 @@ function press(sim: GameSimulation, v: Vault, i: number): void {
   if (!v.missed) feat('mu-spelman');
 
   open(sim, v);
+  if (!v.first) return;
+  hear('stones');
+  fx.spawnText(v.floor.x + v.floor.w / 2, v.floor.y + 74, tr`Nästa gång är ordningen en annan`, '#eafff4', 19);
+}
+
+/** The numbers a stone shows: the places it has in the tune, as long as they are still to come. */
+export function numbersOf(v: Vault, i: number): string {
+  if (v.state === 'open' || (!v.first && (v.misses ?? 0) < 2)) return '';
+  const all = v.tune.map((k, at) => (k === i && at >= v.got && (v.first || at === v.got) ? at + 1 : 0)).filter(Boolean);
+  return all.join(' ');
 }
 
 /** Under them, or not. Once Vex stands up in there they have lost. */

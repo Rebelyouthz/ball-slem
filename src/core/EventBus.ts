@@ -15,6 +15,8 @@ export interface RewardShowcasePayload {
   subtitle: string;
   /** Id of the picture in `src/assets/art`, or a portrait as a data URL. */
   art: string;
+  /** A second picture that comes flying from the other side and melts into the first. */
+  melt?: string;
   /** Opens this chest before the content is shown. */
   chest?: RewardChestTier;
   /** Which of the containers of that worth. Any of them if it is not said. */
@@ -27,10 +29,18 @@ export interface RewardShowcasePayload {
 
 export interface GameEvents {
   'hud:dirty': void;
+  /** One of his cards did something just now. */
+  'card:works': { id: string };
+  /** He has let his super power loose. */
+  'power:go': { id: string };
+  'power:full': void;
+  'recipe:found': { name: string; color: string; art: string };
   'move:mastered': { id: import('../rpg/Mastery').MoveId };
   'wild:found': {name:string; color:string; art:string};
   'pair:found': {name:string; color:string; art:string};
   'stunt:done': {name:string; color:string; mood:import('../rendering/vex/Face').Mood; first:boolean; rank?:string; medal?:string; target:boolean; blueprint?:boolean};
+  /** The wreck has blown up, and something is left of it. */
+  'boss:won': import('../ui/BossWin').BossVictory;
   /** One of the 72. */
   'emblem:won': { id: string };
   /** The last piece has been found and the lift is up. */
@@ -44,7 +54,8 @@ export interface GameEvents {
   'cart:over': { why: string };
   /** Vex has touched a piece of One. */
   'limb:found': { id: import('../rpg/Mastery').MoveId };
-  'piece:grown': { name: string; what: string; color: string };
+  'lamp:home': { name: string; line: string; art: string; home: number; all: number };
+  'piece:grown': { name: string; what: string; color: string; art: string };
   'ceiling:raised': { from: number; to: number };
   'comms:show': { take?: import('../story/Act').ActLine; who?: import('../rpg/catalog/Story').Speaker; tip?: import('../audio/Lines').Tip; speaker: string; avatar: string; text: string; dur?: number; tone?: 'kaelen' | 'overseer' | 'vex' | 'ripper' };
   'screen:changed': { top: string | null };
@@ -59,6 +70,8 @@ export interface GameEvents {
   'outpost:arrived': void;
   /** The story has moved on in the shaft: the id of the step that was finished. */
   'story:found': { id: string };
+  /** The machine has let go, for the first time. */
+  'story:credits': undefined;
   /** Gripen has let go of a memory. */
   'memory:found': { id: string };
   /** Vex has jumped into the shaft from home. */

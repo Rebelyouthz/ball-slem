@@ -1,10 +1,11 @@
+import { terms } from './Contract';
 import { ACHIEVEMENTS, achievements } from '../platform/Achievements';
 import { NAKED_STARTER_UNLOCKED } from '../slimeware/Implants';
 import { slimeware } from '../slimeware/SlimewareSystem';
 import { giveLook, lookIn, ownsLook } from './Looks';
 import { saveStore } from './SaveStore';
 import { WEEKLY_BONUS, DAILY_LOGIN_REWARDS, DailyLoginRewardDef, MILESTONE_CHEST_NODES, MilestoneChestNodeDef } from './catalog/Chests';
-import { DIFFICULTY_MODES, DifficultyConfig, DifficultyId } from './catalog/Difficulty';
+import { DifficultyConfig, DifficultyId } from './catalog/Difficulty';
 import { TALES, MAIN_STORY_QUESTS, QuestDef, QuestMetric, SIDEQUEST_CATALOG } from './catalog/Quests';
 
 /** Local calendar date key YYYY-MM-DD with zero UTC timezone drift */
@@ -25,7 +26,7 @@ export interface Find {
 export class StoryAndRewardsManager {
   getDifficulty(): DifficultyConfig {
     const id = saveStore.data.difficulty || 'standard';
-    return DIFFICULTY_MODES[id] || DIFFICULTY_MODES.standard;
+    return terms(id);
   }
 
   setDifficulty(id: DifficultyId): void {

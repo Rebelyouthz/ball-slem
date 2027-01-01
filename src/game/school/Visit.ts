@@ -25,6 +25,9 @@ export function visitSchool(sim: GameSimulation, id: MoveId): void {
   }
   s.back = () => {
     restore();
+    // Back on the same spot, with a moment to find his feet before the saws remember him.
+    sim.crusherGraceTimer = Math.max(sim.crusherGraceTimer, 1.6);
+    sim.player.invulnTimer = Math.max(sim.player.invulnTimer, 1);
     if (knows(id)) {
       sim.limb = null;
       // The first ones lie close together. Later on each of them gets a stretch of the shaft to itself.

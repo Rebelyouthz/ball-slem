@@ -1,3 +1,7 @@
+import { TRAITS } from '../../../rpg/catalog/Traits';
+import { RecipesView } from './RecipesView';
+import { PowersView } from './PowersView';
+import { GraftsView, graftWaits, hasGrafts } from './GraftsView';
 import { wildGoal } from '../../../rpg/Build';
 import { trackStunt } from '../../../game/dive/Stunts';
 import { saveStore } from '../../../rpg/SaveStore';
@@ -18,9 +22,11 @@ import { slimeware } from '../../../slimeware/SlimewareSystem';
 import { art } from '../../Art';
 import { heading, offerButton, pips, price, statList, statRow } from '../../html';
 import { icon } from '../../Icons';
-import { IMPLANT_MAX_MK, implantOffer, modOffer, Outcome, roomOpen, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
+import { canMix } from '../../../rpg/Fusion';
+import { fusionOffer, IMPLANT_MAX_MK, implantOffer, modOffer, Outcome, roomOpen, scanBlueprint, ScanScope, scanOffer, useImplant } from '../../LabEconomy';
 import { CatalogView } from './CatalogView';
-import { PaintView, PartsView } from './ModViews';
+import { FusionView } from './FusionView';
+import { PaintView, PartsView, TraitsView } from './ModViews';
 import { Page, PagesView } from './PagesView';
 
 /** Shared by weapons and body parts: same rules, same rows, same detail panel. */
@@ -157,6 +163,9 @@ export class ArmoryView extends PagesView {
   protected pages: readonly Page[] = [
     { id: 'guns', label: tr`Vapen`, view: new GunsView(this.host, this.refresh), buy: () => false },
     { id: 'parts', label: tr`Delar`, view: new PartsView(this.host, this.refresh), buy: () => WEAPON_MODS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
+    { id: 'traits', label: tr`Drag`, view: new TraitsView(this.host, this.refresh), buy: () => TRAITS.some((m) => { const o = modOffer(m); return o.action === 'unlock' && o.affordable; }) },
+    { id: 'fuse', label: tr`Smält`, view: new FusionView(this.host, this.refresh), buy: () => IMPLANT_CATALOG.some((d) => d.slot === 'weapon' && canMix(slimeware.equipped.weapon, d.id) && fusionOffer(d.id).action === 'unlock' && fusionOffer(d.id).affordable) },
+    { id: 'recipes', label: tr`Recept`, view: new RecipesView(this.host, this.refresh), buy: () => false },
     { id: 'paint', label: tr`Lack`, view: new PaintView(this.host, this.refresh), buy: () => false },
   ];
 }
@@ -166,7 +175,8 @@ const LEFT: readonly SlimewareSlot[] = ['membrane', 'thrusters', 'core'];
 const RIGHT: readonly SlimewareSlot[] = ['optics', 'weapon', 'wetware'];
 
 /** The operating table: pick a body part on Vex, then what goes in it. */
-export class RipperView extends ImplantView {
+class BodyView extends ImplantView {
+  protected readonly titled = true;
   protected slot: SlimewareSlot = 'core';
   protected scope: ScanScope = 'body';
   protected listId = 'implant-list';
@@ -235,5 +245,18 @@ export class RipperView extends ImplantView {
     this.slot = arg as SlimewareSlot;
     this.selected = '';
     this.refresh();
+  }
+}
+
+/** The clinic: chrome that is bought, and what has been taken from somebody bigger. */
+export class RipperView extends PagesView {
+  protected pages: readonly Page[] = [
+    { id: 'body', label: tr`Implantat`, view: new BodyView(this.host, this.refresh), buy: () => false },
+    { id: 'grafts', label: tr`Bossdelar`, view: new GraftsView(this.host, this.refresh), buy: graftWaits },
+    { id: 'powers', label: tr`Krafter`, view: new PowersView(this.host, this.refresh), buy: () => false },
+  ];
+
+  protected get open(): readonly Page[] {
+    return hasGrafts() ? this.pages : this.pages.slice(0, 1);
   }
 }

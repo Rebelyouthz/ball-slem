@@ -1,3 +1,9 @@
+import { recipeFlip } from './Recipes';
+import { powerGains } from './Powers';
+import { traitFlip } from './Traits';
+import { trinketFlip } from './Trinkets';
+import { oddFlip } from './Oddities';
+import { note } from './Temper';
 import { eligible } from './Stunts';
 import { best, feat } from '../../rpg/Emblems';
 import { can, didMove } from '../../rpg/Mastery';
@@ -15,7 +21,7 @@ import { saveStore } from '../../rpg/SaveStore';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
 import { timeToHit } from '../Timing';
-import type { TrickLine, TrickResult } from '../Tricks';
+import { thrown, turnsOf, type TrickDef, type TrickLine, type TrickResult } from '../Tricks';
 import { airTime, feel, impulseSquish, trick } from './Moves';
 import { strike } from './Falls';
 import { addFever, checkComboMilestones } from './Rewards';
@@ -28,7 +34,7 @@ const TAU = Math.PI * 2;
 const TOO_LATE = 0.26;
 
 /** Shots around in one turn. The heavy weapons fill the circle with fewer. */
-const RING: Record<WeaponKind, number> = { pistol: 14, shotgun: 8, smart: 7, railgun: 8, graviton: 4, monowire: 3, saw: 8 };
+const RING: Record<WeaponKind, number> = { pistol: 14, shotgun: 8, smart: 7, railgun: 8, graviton: 4, monowire: 3, saw: 8, harpoon: 6, snot: 9 };
 export const WHIRL = { cost: 16, wait: 2.4 } as const;
 
 /** Which family of moves the left stick asks for. */
@@ -49,10 +55,9 @@ function landsSoon(sim: GameSimulation): boolean {
 }
 
 /** Nothing else to do with the button in the air: a move of the player's own. It pays when it is landed. */
-export function airTrick(sim: GameSimulation, stats: Stats): void {
+export function airTrick(sim: GameSimulation, stats: Stats, line: TrickLine = lineFor(input.moveX, input.moveY, sim.player.vx), free = false): void {
   const p = sim.player;
-  if (!can(sim, 'flip') || p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
-  const line = lineFor(input.moveX, input.moveY, p.vx);
+  if (!(free || can(sim, 'flip')) || p.onGround || p.meteorSlamActive || p.dashTimer > 0 || p.wallStick !== 0 || landsSoon(sim)) return;
   const first = sim.tricks.air.count === 0;
   sim.tricks.room = airTime(sim);
   const res = sim.tricks.ask(line, Math.abs(p.vx) > 40 ? p.vx : p.facing);
@@ -73,17 +78,27 @@ function show(sim: GameSimulation, res: TrickResult): void {
   const { trick: move } = res;
   const n = sim.tricks.air.count;
   post(sim,'trick');
-  saveStore.recordTrick(move.id);
+  if (!sim.school && saveStore.recordTrick(move.id)) firstTime(sim, move);
   sim.mutations.addTrick(sim, move.id);
   sfx.playTrick(Math.min(3, move.tier + (n > 2 ? 1 : 0)) as 0 | 1 | 2 | 3, false, p.x);
-  fx.spawnText(p.x, p.y + 52, n > 1 ? `${move.name} +${n - 1}` : move.name, TIER_COLORS[move.tier], 14 + move.tier * 2);
+  fx.spawnText(p.x, p.y + 52, sim.tricks.multiplier() > 1 ? `${move.name} ×${sim.tricks.multiplier()}` : move.name, TIER_COLORS[move.tier], 14 + move.tier * 2);
   if (move.tier >= 2) cam.kickZoom(1.015 + move.tier * 0.005);
+}
+
+/** The very first time a move is done, everybody gets to see it: slowly, and with its name. */
+export function firstTime(sim: GameSimulation, move: TrickDef): void {
+  if (sim.home || sim.school || !eligible(sim) || (move.tier === 0 && !move.gun)) return;
+  const p = sim.player;
+  sim.slowMoTimer = Math.max(sim.slowMoTimer, Math.min(1.1, 0.35 + turnsOf(move) * 0.25));
+  sfx.sound('slow-in', p.x, 0.5);
+  cam.kickZoom(1.06);
+  fx.spawnText(p.x, p.y - 74, tr`Nytt trick: ${move.name}`, '#ffd76a', 22);
 }
 
 /** Vex touches down. Moves that were finished are paid out, one that was not costs the whole lot. */
 export function landTricks(sim: GameSimulation): void {
   const { tricks } = sim;
-  const clean = tricks.land();
+  const loose = thrown(tricks.current?.gun), clean = tricks.land();
   if (tricks.air.count === 0) return;
   if (clean) {
     didMove(sim, 'flip');
@@ -100,7 +115,13 @@ export function landTricks(sim: GameSimulation): void {
   sfx.playSquish(0.7, 0.5, p.x);
   cam.addTrauma(0.2);
   input.rumble(0.4, 0.2, 90);
-  fx.spawnText(p.x, p.y - 42, tr`Slarvig landning`, '#ff8a5a', 15);
+  if (loose) {
+    // What goes up comes down, on somebody.
+    sfx.sound('anvil', p.x, 0.6, 1.3);
+    fx.spawnParticles(p.x, p.y - p.r, 7, '#ffd76a', 190, 3, 320, false, -Math.PI / 2, 1.6);
+    sim.slowMoTimer = Math.max(sim.slowMoTimer, 0.12);
+  }
+  fx.spawnText(p.x, p.y - 42, loose ? tr`Vapnet i skallen` : tr`Slarvig landning`, '#ff8a5a', loose ? 18 : 15);
 }
 
 /** Safe again: on a floor, on a head or on the line. */
@@ -109,8 +130,11 @@ export function payTricks(sim: GameSimulation): void {
   if (air.count === 0) return;
   const p = sim.player;
   const { count, top, turns } = air;
-  const points = Math.round((air.points * (1 + (count - 1) * 0.25)) / 5) * 5;
+  const mult = sim.tricks.multiplier();
+  const points = air.points * mult;
+  if (sim.arena) sim.arena.mult = Math.max(sim.arena.mult, mult);
   sim.tricks.clearAir();
+  sim.tricks.extend();
   sim.score += points * (rpg.feverTimer > 0 ? 2 : 1);
   // What pays for the shots of the next one.
   rpg.addPlasma(4 * count + 4 * top);
@@ -131,8 +155,20 @@ export function payTricks(sim: GameSimulation): void {
   if (top === 3) achievements.unlock('ach_top_trick');
   const color = TIER_COLORS[Math.min(3, top + (count > 2 ? 1 : 0))];
   feel(sim, top >= 2 || count > 2 ? 'proud' : 'cheeky', 0.7);
-  fx.spawnText(p.x, p.y - 46, count > 1 ? tr`Satt! ${count} i rad +${points}` : tr`Satt! +${points}`, color, 15 + Math.min(6, count + top));
-  if (top < 2 && count < 3) return;
+  if (p.onGround) note(sim, 'flip', 0.5);
+  oddFlip(sim);
+  trinketFlip(sim);
+  traitFlip(sim);
+  powerGains(sim, 'flip');
+  recipeFlip(sim);
+  fx.spawnText(p.x, p.y - 46, mult > 1 ? tr`Satt! ${points} ×${mult}` : tr`Satt! +${points}`, mult > 4 ? '#ffd76a' : color, 15 + Math.min(11, count + top + mult));
+  if (mult > 1) sfx.sound('streak', p.x, Math.min(1, 0.4 + mult * 0.08), 0.9 + mult * 0.06);
+  if (!sim.school && (top >= 1 || count >= 2)) {
+    const grade = top >= 3 || mult >= 5 || count >= 5 ? 2 : top >= 2 || count >= 3 ? 1 : 0;
+    sim.medal = { grade, at: sim.time };
+    sfx.sound('stamp', p.x, 0.42 + grade * 0.14, 1.25 - grade * 0.14);
+  }
+  if (top < 2 && count < 3 && mult < 4) return;
   fx.spawnShockwave(p.x, p.y + p.r * 0.6, color, 84 + top * 14, 0.3);
   fx.spawnParticles(p.x, p.y + p.r * 0.6, 8 + top * 5, color, 240, 3.2, 260, false, -Math.PI / 2, 2, true);
   input.rumble(0.2 + top * 0.08, 0.4, 80);
@@ -173,7 +209,7 @@ export function whirl(sim: GameSimulation, stats: Stats, dir: number): void {
 function startRing(sim: GameSimulation, stats: Stats, res: TrickResult, damage: number): void {
   const p = sim.player;
   const { trick: move } = res;
-  if (move.gun === 'toss') return;
+  if (thrown(move.gun)) return;
   const turns = Math.max(1, Math.round(Math.abs(move.roll) + Math.abs(move.twist)));
   if (move.gun !== 'whirl' && !rpg.usePlasma(WHIRL.cost * 0.6)) return;
   sim.tricks.locked = true;

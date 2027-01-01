@@ -12,7 +12,7 @@ import { BOSS_ROSTER, ENEMY_INFO } from '../src/world/Entities';
 
 /** A missing picture shows up as a grey symbol, which nobody notices until a player does. */
 const have = new Set(
-  ['items', 'cards', 'world'].flatMap((dir) => readdirSync(join('src/assets/art', dir)).map((f) => f.replace(/\.webp$/, '')))
+  ['items', 'cards', 'world', 'deaths'].flatMap((dir) => readdirSync(join('src/assets/art', dir)).map((f) => f.replace(/\.webp$/, '')))
 );
 const missing = (ids: readonly string[]) => ids.filter((id) => !have.has(id));
 

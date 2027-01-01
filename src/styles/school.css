@@ -30,41 +30,110 @@
   border-radius: 0.5em;
   background: rgb(6 11 15 / 0.8);
 }
-.school__head p {
-  display: grid;
-}
 .school__head b {
   font: 900 1.8em/1 var(--font-display);
+  white-space: nowrap;
 }
-.school__head p span {
-  font-weight: 700;
-  color: var(--move);
-}
-.school__pips {
+/* The three rounds: slowly, at full speed, for real. Only the one at hand is spelled out. */
+.school__rail {
   display: flex;
-  gap: 0.4em;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
 }
-.school__pips i {
-  width: 1.15em;
-  height: 1.15em;
-  border-radius: 50%;
+.school__rail li {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.18em;
+  border-radius: 99em;
   background: #17242c;
-  box-shadow: inset 0 0 0 0.16em #3a4c57;
+  color: #7f939e;
+  white-space: nowrap;
 }
-.school__pips i.is-on {
+.school__rail li > b {
+  display: grid;
+  place-items: center;
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 50%;
+  font: 900 1em/1 var(--font-display);
+}
+.school__rail li:not(.is-now) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.school__rail li.is-now {
+  padding-right: 0.75em;
+  background: color-mix(in oklab, var(--move) 30%, #0a1318);
+  box-shadow: inset 0 0 0 0.14em var(--move);
+  color: #fff;
+}
+.school__rail li.is-now > b {
   background: var(--move);
-  box-shadow: 0 0 0.9em var(--move);
+  color: #071015;
+}
+.school__rail li.is-done {
+  background: #1f7a52;
+  color: #dfffee;
+}
+/* There for whoever really wants it, and in nobody's way. */
+#school-hud .school__skip {
+  position: absolute;
+  right: 0.9em;
+  top: 0.9em;
+  gap: 0.6em;
+  min-height: max(3em, 40px);
+  padding: 0.3em 1em 0.35em;
+  background: rgb(6 11 15 / 0.72);
+  box-shadow: inset 0 0 0 0.12em rgb(150 176 190 / 0.28);
+  color: #c3d1d8;
+  font-size: 1em;
+  text-align: right;
+}
+.school__skip span {
+  display: grid;
+  line-height: 1.15;
+}
+.school__skip small {
+  font-size: 0.82em;
+  font-weight: 700;
+  color: #ff9d86;
+}
+.school__only {
+  position: absolute;
+  left: 50%;
+  bottom: 1em;
+  translate: -50% 0;
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+  color: #8fa5b0;
+  text-shadow: 0 0.1em 0.3em #000;
+  white-space: nowrap;
+}
+.school__only:has(~ .school__one.is-on) {
+  visibility: hidden;
 }
 .school__steps {
   position: absolute;
-  top: 0.9em;
-  left: 50%;
-  translate: -50% 0;
+  top: 5.1em;
+  left: 0.9em;
   display: flex;
   gap: 0.5em;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* The sign over Vex says it in full. Here it is only which of the three it is. */
+.school__steps li:not(.is-now) > :not(b) {
+  display: none;
 }
 .school__steps li {
   display: flex;
@@ -98,11 +167,14 @@
   background: #1f7a52;
   color: #dfffee;
 }
+/* In the strip of floor under everything, where nothing happens. */
 .school__one {
   position: absolute;
-  left: 0.9em;
-  bottom: 36%;
-  max-width: 21em;
+  left: 50%;
+  bottom: 0.7em;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(40em, 86%);
   margin: 0;
   opacity: 0;
   transition: opacity 0.25s;
@@ -113,7 +185,7 @@
 .school__one span {
   display: block;
   padding: 0.7em 1.1em 0.8em;
-  border-radius: 0.8em 0.8em 0.8em 0.15em;
+  border-radius: 0.8em;
   background: rgb(6 14 12 / 0.9);
   font-size: 1.15em;
   font-weight: 600;
@@ -148,6 +220,60 @@
   gap: 0.7em;
   margin-top: 0.4em;
 }
+/* Why there is a school at all, before the first lesson. */
+.school__plan {
+  top: 50%;
+  translate: -50% -50%;
+  width: min(42em, 94%);
+}
+.school__plan h2 {
+  text-wrap: balance;
+}
+.school__plan p {
+  max-width: 34em;
+  text-wrap: pretty;
+}
+.school__plan ol {
+  display: grid;
+  gap: 0.45em;
+  width: 100%;
+  max-width: 32em;
+  margin: 0.2em 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.school__plan li {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.55em 0.9em 0.6em 0.6em;
+  border-radius: 0.6em;
+  background: rgb(6 12 16 / 0.6);
+  line-height: 1.25;
+}
+.school__plan li > b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background: #2ef79f;
+  color: #03150d;
+  font: 900 1.15em/1 var(--font-display);
+}
+.school__plan li:last-child > b {
+  background: #ff5a4d;
+  color: #240503;
+}
+.school__plan li strong {
+  display: block;
+  color: #fff;
+}
+.school__plan small {
+  color: #8fa5b0;
+}
 .touch-btn.is-called .gel-socket {
   opacity: 1;
 }
@@ -170,11 +296,6 @@
   padding: 0;
   background: none;
 }
-.is-upright .school__head p {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6em;
-}
 .is-upright .school__head b {
   font-size: 1.6em;
 }
@@ -193,11 +314,24 @@
   flex: 1;
   padding-right: 0.8em;
 }
-.is-upright .school__steps li:not(.is-now) > :not(b) {
-  display: none;
-}
 .is-upright .school__steps kbd {
   margin-left: auto;
+}
+.is-upright .school__only {
+  top: calc(var(--row1) + 4.5em);
+  left: 1em;
+  right: 1em;
+  translate: none;
+  white-space: normal;
+  font-size: 1.05em;
+  bottom: auto;
+}
+.is-upright #school-hud .school__skip {
+  top: calc(var(--head) + 4.7em);
+  right: 0.6em;
+}
+.is-upright .school__plan {
+  top: calc(50% + var(--head) / 2);
 }
 .is-upright .school__one {
   top: calc(var(--row1) + 4.3em);
@@ -205,6 +339,8 @@
   left: 1em;
   right: 1em;
   max-width: none;
+  translate: none;
+  width: auto;
 }
 .is-upright .school__one b {
   display: none;
@@ -426,11 +562,11 @@
   background: radial-gradient(circle at 50% 55%, #0d161c, #020405 70%);
 }
 
-/* What has not been learnt has no button. */
-[data-lacks~='hop'] .touch-btn--jump,
-[data-lacks~='dash'] .touch-btn--dash,
-[data-lacks~='rope'] .touch-btn--grapple,
-[data-lacks~='parry'] .touch-btn--chrono,
+/* What has not been learnt has no button in a dive. The stunt school has its own ones, and there everything can be tried. */
+[data-lacks~='hop'] #touch-controls .touch-btn--jump,
+[data-lacks~='dash'] #touch-controls .touch-btn--dash,
+[data-lacks~='rope'] #touch-controls .touch-btn--grapple,
+[data-lacks~='parry'] #touch-controls .touch-btn--chrono,
 [data-lacks~='shoot'] .touch-zone--aim {
   display: none;
 }

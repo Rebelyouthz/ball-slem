@@ -22,6 +22,8 @@ export interface PersistentSaveData {
   displayRank?: number;
   profilePose?: number;
   looks?: import('./LastLooks').LookLog;
+  /** Every way it has ended, and how often. */
+  ends?: import('./Ends').EndLog;
   nights?: Partial<Record<import('./NightShift').Worker, boolean>>;
   shadow?: import('./NightShift').Worker;
   favoriteLook?: import('./LastLooks').LookId;
@@ -41,10 +43,16 @@ export interface PersistentSaveData {
   heard?: string[];
   /** Times the press has got Vex. */
   squeezed?: number;
+  /** The ten best free falls. */
+  falls?: import('../game/FreeFall').FallRecord[];
+  fallCount?: number;
+  fallMedals?: string[];
   /** The best trip on the ore line. */
   cart?: { coins: number; crashes: number; trips: number };
   /** 1: on the way up from the jar. 2: home. */
   prologue?: number;
+  /** One has said what the gym is for. */
+  gymTold?: boolean;
   /** How far each move has been learnt. */
   school?: Partial<Record<import('./Mastery').MoveId, number>>;
   wildGoal?: import('./WildBuilds').WildId;
@@ -63,11 +71,24 @@ export interface PersistentSaveData {
   maxHeatCleared: number;
   activeHeatLevel: number;
   difficulty: 'standard' | 'hard' | 'very_hard';
+  /** A card that somebody who died has left to the next one. */
+  heir?: string;
+  /** What has been signed at Human Resources. */
+  clauses?: import('./Contract').ClauseId[];
   selectedClass: SlimeClassId;
   unlockedClasses: SlimeClassId[];
   metaLevels: Record<string, number>;
   /** Which tip is on in each branch of the tree. */
   modes: Partial<Record<BranchId, string>>;
+  /** The great branch that is on, out of all six. */
+  great?: string;
+  /** What has been torn off the bosses and not been used, and how far each of them has been built, by the number of the boss. */
+  bossParts?: number[];
+  /** Secret recipes that have been found. */
+  recipes?: string[];
+  /** The heart of a boss that he wears. */
+  power?: string;
+  grafts?: number[];
   foundBlueprints: string[];
   unlockedImplants: string[];
   equippedImplants: Record<string, string>;
@@ -112,6 +133,8 @@ export interface PersistentSaveData {
   /** Parts that have been made at the forge, and what sits on each weapon. */
   mods: ModId[];
   fits: Record<string, Fit>;
+  /** Pairs of weapons that have been melted together, as `body+heart`. */
+  fusions?: string[];
   paints: string[];
   /** Colours for Vex that are owned, and the one that is worn. Empty is the gel's own. */
   skins: string[];
@@ -145,6 +168,8 @@ export interface PersistentSaveData {
     cover?: string;
     padDeadzone: number;
     touchTravel: number;
+    /** The sticks have had their small dead zone and long way: a save from before that gets them once. */
+    fine?: boolean;
     touchLayouts?: import('../input/TouchLayout').Layouts;
     flickJump: boolean;
     controllerProfile: ControllerProfileOverride;
@@ -222,8 +247,9 @@ export const newSave = (): PersistentSaveData => ({
       flashEnabled: true,
       hapticsEnabled: true,
       tutorialEnabled: true,
-      padDeadzone: 17,
-      touchTravel: 100,
+      padDeadzone: 7,
+      touchTravel: 130,
+      fine: true,
       flickJump: true,
       controllerProfile: 'auto',
       lang: 'sv',
@@ -272,6 +298,7 @@ export class SaveManager {
           growth: { ...newGrowth(), ...(parsed.growth || {}) },
           settings: { ...this.data.settings, ...(parsed.settings || {}) },
         };
+        this.fineSticks(parsed.settings);
         // Spinning the aim came with the somersault once. Whoever has done it still can.
         const has = this.data.limbs;
         if (has?.includes('flip') && !has.includes('whirl') && this.data.tutorialsSeen.includes('tut_whirl')) has.push('whirl');
@@ -286,11 +313,18 @@ export class SaveManager {
           const legacy = JSON.parse(legacyRaw);
           if (legacy?.settings) {
             this.data.settings = { ...this.data.settings, ...legacy.settings };
+            this.fineSticks(legacy.settings);
           }
         }
       }
     } catch {}
     slimeware.loadPersistentState(this.data);
+  }
+
+  /** The old sticks were all or nothing. Nobody chose that, so everybody gets the new ones, once. */
+  private fineSticks(old?: { fine?: boolean }): void {
+    if (old?.fine) return;
+    Object.assign(this.data.settings, { padDeadzone: 7, touchTravel: 130, fine: true });
   }
 
   /** Everything from the beginning, with settings kept. The old save is put aside, see `bringBack`. `all` forgets the tips too. */
@@ -395,6 +429,11 @@ export class SaveManager {
     return def.needs.every(([id, level]) => this.getMetaLevel(id) >= level);
   }
 
+  /** Whether this great branch is the one that is on. */
+  great(id: string): boolean {
+    return this.data.great === id && this.getMetaLevel(id) > 0;
+  }
+
   /** The tip that is on in a branch, or ''. */
   modeOf(branch: BranchId): string {
     const id = this.data.modes[branch];
@@ -445,7 +484,7 @@ export class SaveManager {
 
   /** Bio-tolerance every dive starts with. */
   baseSafeLoad(): number {
-    return 100 + this.getMetaLevel('meta_chrome') * 10 + this.getBuildingBonus('clinic');
+    return 100 + this.getMetaLevel('meta_chrome') * 10 + this.getBuildingBonus('clinic') + (this.great('gr_body') ? 60 : 0);
   }
 
   canAffordAnyLabUpgrade(): boolean {

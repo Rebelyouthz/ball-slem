@@ -15,14 +15,8 @@ export function chosenLang(): Lang | null {
   }
 }
 
-/** For whoever has not chosen: the first language of the phone that the game can speak. Everybody else gets English. */
-export function guessLang(wanted: readonly string[] = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]): Lang {
-  for (const l of wanted) {
-    const base = l.toLowerCase().split('-')[0];
-    if (isLang(base)) return base;
-  }
-  return 'en';
-}
+/** For whoever has not chosen, whatever the phone speaks. Swedish is something you pick. */
+export const DEFAULT_LANG: Lang = 'en';
 
 export function chooseLang(lang: Lang): void {
   try {

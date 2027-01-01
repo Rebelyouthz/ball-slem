@@ -132,6 +132,12 @@
   background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 12%, transparent), rgb(4 9 12 / 0.55));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 34%, transparent), inset 0 0.5rem 1rem rgb(0 0 0 / 0.35);
 }
+.pod--great {
+  scale: 1.18;
+}
+.pod--great .pod__name {
+  color: #ffd76a;
+}
 .branch__tray em {
   position: absolute;
   inset: -0.72rem auto auto 50%;
@@ -444,8 +450,8 @@
     font-size: 0.8rem;
   }
 }
-/* ---------------------------------------------------------------- A low sheet: the branches grow to the right */
-@container tree (max-height: 25rem) {
+/* ---------------------------------------------------------------- The branches grow to the right: six steps never fit on top of each other */
+@container tree (max-height: 200rem) {
   .branch {
     grid-template-rows: minmax(0, 1fr);
   }
@@ -605,4 +611,40 @@
   .pod__name {clip-path:inset(50%);width:1px;height:1px;padding:0}
   .pod__step:not(:empty) {font-size:.92rem;width:1.35rem;height:1.35rem}
   .branch__bed {--bulb:3.2rem}
+}
+
+/* The bed of a branch. On a narrow sheet it is wider than the screen, and is pulled sideways. */
+.branch__grow {
+  position: absolute;
+  inset: 0;
+}
+@container tree (max-width: 36rem) {
+  .branch__bed {
+    overflow: auto hidden;
+    overscroll-behavior-x: auto;
+    scrollbar-width: none;
+  }
+  .branch__grow {
+    right: auto;
+    width: 182%;
+  }
+}
+/* One column of three, with more of the tree growing on beside it. */
+@container tree (max-height: 200rem) {
+  .branch__tray {
+    inset: 0.35rem auto 0.35rem calc(var(--along) - var(--bulb) * 0.5 - 1.3rem);
+    width: calc(var(--bulb) + 2.6rem);
+  }
+  .branch__tray em {
+    inset: 50% auto auto 0.1rem;
+    translate: 0 -50%;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    font-size: 0.72rem;
+  }
+}
+@container tree (max-height: 25rem) {
+  .branch__head span {
+    display: none;
+  }
 }

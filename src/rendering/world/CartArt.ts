@@ -1,10 +1,12 @@
 import { H, UPRIGHT, W } from '../../core/Constants';
 import { type Cart, CHANCES, DROP, gripOf, lead, leanOf, PIT, pitX, pitY, railY, screenX, screenY, wreckOf } from '../../game/cart/Cart';
-import { heightAt, LEGS, LOW, needOf, ROOF, type Thing, type ThingKind } from '../../game/cart/Line';
+import { heightAt, LEGS, LOW, needOf, ROOF, type Thing, type ThingKind, POINTS } from '../../game/cart/Line';
+import { roofLamps } from '../../game/cart/Lamps';
 import { tr } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { drawGlow } from '../GlowSprites';
 import type { GelPalette } from '../vex/gel';
+import { RideLight } from './RideLight';
 import { drawSign, drawStamp, drawStanding, rrect, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
@@ -34,6 +36,8 @@ const EDGE: readonly (readonly number[])[] = [
 
 /** The ride, drawn from the side and from the front. The Vex from the side is the living one. */
 export class CartArt {
+  private readonly light = new RideLight();
+
   back(ctx: Ctx, c: Cart, t: number): void {
     if (c.leg.id === 'pit') return this.pit(ctx, t);
     if (c.leg.view === 'front') return this.tunnel(ctx, c, t);
@@ -660,15 +664,19 @@ export class CartArt {
       }
       ctx.globalAlpha = 1;
     }
+    this.light.update(c, t);
     this.floor(ctx, c, ice);
     if (ice) this.iceWall(ctx, c);
+    else this.pools(ctx, c, t);
     // From the far end to the near one.
     for (let i = c.leg.things.length - 1; i >= 0; i--) {
       const o = c.leg.things[i];
       const d = o.s - c.s;
       if (d < -150 || d > 3600 || o.gone > 0) continue;
+      if (o.from !== undefined) this.rails(ctx, o, d, t);
       this.ahead(ctx, o, d, t);
     }
+    if (!ice) this.lamps(ctx, c, t);
     ctx.restore();
     for (const q of c.shots) {
       const k = this.at(q.y);
@@ -723,6 +731,112 @@ export class CartArt {
           ctx.lineTo(this.laneX(lane + side - w, near), this.groundY(near));
           ctx.fill();
         }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- Lamps in the roof
+
+  private roofY(k: number): number {
+    return this.hole() - (this.foot() - this.hole()) * k * (UPRIGHT ? 0.98 : 0.92);
+  }
+
+  /** What each lamp does with the ground: a warm pool that comes closer, runs under the cart and is gone. */
+  private pools(ctx: Ctx, c: Cart, t: number): void {
+    for (const l of roofLamps(c, t)) {
+      if (l.burns <= 0 || l.d < -150) continue;
+      const k = this.at(l.d);
+      const wide = (this.laneX(1.5, k) - W / 2) * 1.1;
+      drawGlow(ctx, '#ffb35c', this.laneX(l.side, k), this.groundY(k), wide, min(0.62, k * 0.9) * l.burns, wide * 0.3);
+    }
+  }
+
+  /** The lamps themselves, over everything else, since they pass right over the head. */
+  private lamps(ctx: Ctx, c: Cart, t: number): void {
+    for (const l of roofLamps(c, t)) {
+      if (l.burns <= 0 || l.d < -110) continue;
+      const k = this.at(l.d);
+      const near = l.d < 0 ? 1 + l.d / 110 : 1;
+      const x = this.laneX(l.side, k);
+      const y = this.roofY(k) + 46 * k;
+      const s = (UPRIGHT ? 0.8 : 1) * k;
+      ctx.globalAlpha = min(1, k * 5) * near;
+      // The light it lets down, wide at the bottom, with the dust that hangs in it.
+      const floor = this.groundY(k);
+      const half = (this.laneX(1.1, k) - W / 2) * 0.86;
+      const cone = ctx.createLinearGradient(0, y, 0, floor);
+      cone.addColorStop(0, `rgba(255,206,130,${0.34 * l.burns})`);
+      cone.addColorStop(0.5, `rgba(255,190,110,${0.1 * l.burns})`);
+      cone.addColorStop(1, 'rgba(255,190,110,0)');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(x - 20 * s, y + 14 * s);
+      ctx.lineTo(x + 20 * s, y + 14 * s);
+      ctx.lineTo(x + half, floor);
+      ctx.lineTo(x - half, floor);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      // A cord, a shade of tin and a bulb.
+      ctx.strokeStyle = '#0a0d10';
+      ctx.lineWidth = max(1, 4 * s);
+      ctx.beginPath();
+      ctx.moveTo(x, y - 170 * s);
+      ctx.lineTo(x, y - 20 * s);
+      ctx.stroke();
+      drawGlow(ctx, '#ffc46a', x, y + 12 * s, 96 * s + 5, 0.75 * l.burns);
+      ctx.fillStyle = '#141b20';
+      ctx.beginPath();
+      ctx.moveTo(x - 10 * s, y - 26 * s);
+      ctx.lineTo(x + 10 * s, y - 26 * s);
+      ctx.quadraticCurveTo(x + 20 * s, y - 8 * s, x + 50 * s, y + 10 * s);
+      ctx.lineTo(x - 50 * s, y + 10 * s);
+      ctx.quadraticCurveTo(x - 20 * s, y - 8 * s, x - 10 * s, y - 26 * s);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150,190,205,0.55)';
+      ctx.lineWidth = max(0.6, 2 * s);
+      ctx.beginPath();
+      ctx.moveTo(x - 11 * s, y - 24 * s);
+      ctx.quadraticCurveTo(x - 21 * s, y - 7 * s, x - 48 * s, y + 9 * s);
+      ctx.stroke();
+      ctx.fillStyle = '#7a4a1c';
+      ctx.fillRect(x - 50 * s, y + 9 * s, 100 * s, max(1, 4 * s));
+      ctx.fillStyle = '#fff3d0';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 14 * s, 17 * s, 12 * s, 0, 0, PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Rails that lead from one track to the next. Dull until the sign is green. */
+  private rails(ctx: Ctx, o: Thing, d: number, t: number): void {
+    const open = o.kind === 'green';
+    const from = o.from!;
+    const to = o.to ?? o.lane * 2 - from;
+    const parts = 16;
+    if (open) {
+      // Light runs the way the cart will go.
+      for (let i = 0; i < 5; i++) {
+        const u = (i / 5 + t * 0.9) % 1;
+        const k = this.at(d + u * POINTS);
+        if (d + u * POINTS < -130) continue;
+        drawGlow(ctx, '#3dff7a', this.laneX(from + (to - from) * u * u * (3 - 2 * u), k), this.groundY(k), 70 * k + 4, 0.55, 16 * k + 2);
+      }
+    }
+    for (const [width, color] of [[0.052, '#0a0d10'], [0.032, open ? '#5fd68a' : '#6d6256'], [0.01, open ? '#eafff0' : '#b9a48a']] as const) {
+      ctx.fillStyle = color;
+      for (const side of [-0.24, 0.24]) {
+        ctx.beginPath();
+        for (const [edge, back] of [[-width, false], [width, true]] as const) {
+          for (let n = 0; n <= parts; n++) {
+            const u = (back ? parts - n : n) / parts;
+            const far = max(-130, d + u * POINTS);
+            const k = this.at(far);
+            ctx.lineTo(this.laneX(from + (to - from) * u * u * (3 - 2 * u) + side + edge, k), this.groundY(k));
+          }
+        }
+        ctx.fill();
       }
     }
   }
@@ -810,20 +924,24 @@ export class CartArt {
   /** Vex from behind, with the hands on the edge. */
   private behind(ctx: Ctx, c: Cart, t: number): void {
     const lean = c.lane - c.laneX;
-    const id: WorldPicture = c.lost ? 'mb_empty' : c.hurt > 0.5 ? 'mb_look' : c.duck > 0.5 ? 'mb_duck' : c.air ? 'mb_hop' : lean < -0.25 ? 'mb_left' : lean > 0.25 ? 'mb_right' : c.fire > 0.02 ? 'mb_fire' : 'mb_sit';
+    const id: WorldPicture = c.lost ? 'mb_empty' : c.hurt > 0.5 || (c.turn > 0.08 && c.turn < 1.27) ? 'mb_look' : c.duck > 0.5 ? 'mb_duck' : c.air ? 'mb_hop' : lean < -0.25 ? 'mb_left' : lean > 0.25 ? 'mb_right' : c.fire > 0.02 ? 'mb_fire' : 'mb_sit';
     const k = this.at(16);
     const x = this.laneX(c.laneX, k) - c.laneX * W * 0.035;
     const y = this.groundY(k) - c.alt * 1.5 + 10;
     const size = UPRIGHT ? 236 : 290;
-    const g = ctx.createRadialGradient(x, y - 60, 20, x, y - 60, 420);
-    g.addColorStop(0, 'rgba(90,255,170,0.22)');
-    g.addColorStop(1, 'rgba(90,255,170,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - 420, y - 480, 840, 840);
+    // Jelly lets a little light through, and iron does not.
+    drawGlow(ctx, '#2fe08a', x, y - size * 0.62, 190, 0.16);
     ctx.save();
     ctx.translate(x, y + sin(t * 31) * 1.4);
-    ctx.rotate(lean * 0.1 + (c.lost ? c.lost * 2 : 0));
-    drawStanding(ctx, id, size, 0, 16);
+    // Around the middle, thin as a coin for a moment, and there is a face.
+    const round = c.turn > 1.27 ? (c.turn - 1.27) / 0.08 : c.turn > 1.19 ? 1 - (c.turn - 1.19) / 0.08 : c.turn > 0.08 ? 1 : c.turn > 0 ? abs(c.turn - 0.04) / 0.04 : 1;
+    const shakes = c.turn > 0.08 && c.turn < 1.27;
+    // Wound up against the wall it stands on two wheels.
+    ctx.translate(c.swing * size * 0.3 + (shakes ? sin(t * 61) * 2.6 : 0), 0);
+    ctx.rotate(lean * (c.air ? 0.22 : 0.1) + c.swing * 0.3 + (c.lost ? c.lost * 2 : 0));
+    ctx.translate(-c.swing * size * 0.3, 0);
+    ctx.scale(0.16 + 0.84 * round, 1);
+    if (!this.light.draw(ctx, id, size, c.alt * 1.5 * cos(c.swing * 0.3))) drawStanding(ctx, id, size, 0, 16);
     ctx.restore();
     for (const s of [-1, 1]) {
       const n = floor(t * 40 + s) % 5;
@@ -877,7 +995,7 @@ export class CartArt {
       duck: glass ? tr`Ducka! Dra gröna spaken neråt` : tr`Ducka! Håll neråt`,
       lane: glass ? tr`Byt spår! Dra gröna spaken åt sidan` : tr`Byt spår! Vänster eller höger`,
       out: c.air ? tr`En gång till! Ut ur vagnen!` : tr`1. Hoppa  2. Hoppa igen i luften`,
-      shoot: tr`Skjut!`,
+      shoot: tr`Skjut på skylten!`,
     }[c.ask];
     const y = c.leg.view === 'front' ? H * (UPRIGHT ? 0.2 : 0.24) : railY() - 250;
     drawSign(ctx, say, '#ffd76a', W / 2, y + sin(t * 6) * 4, UPRIGHT ? 27 : 36);

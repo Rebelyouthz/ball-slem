@@ -22,6 +22,13 @@ export interface Portrait {
   floats?: boolean;
   /** Where the painting ends, for those whose shoulders do not reach down to the edge. */
   ends?: number;
+  /** Columns and rows, where a sheet has more than four by four, and the painting with the eyes closed. */
+  grid?: readonly [cols: number, rows: number];
+  shut?: number;
+  /** How much of the jaw goes along when the mouth closes. Jelly has none. */
+  give?: number;
+  /** The paintings with eyes that look like the ones that can close. */
+  blinks?: readonly number[];
   /** Moods with another painting to speak with than most people have. */
   speaks?: Partial<Record<Tone, number>>;
 }
@@ -103,4 +110,33 @@ export const PORTRAITS: Partial<Record<Speaker, Portrait>> = {
       9: [0.4225, 0.65, 0.593, 0.65, 0.5717, 0.659, 2.4, 0.7], 11: [0.379, 0.67, 0.6317, 0.67, 0.4858, 0.686, 2.6, 0.74], 13: [0.41, 0.65, 0.611, 0.65, 0.499, 0.6617, 2.6, 0.71], 14: [0.454, 0.58, 0.543, 0.58, 0.513, 0.647, 2, 0.69],
     },
   },
+};
+
+/**
+ * Vex, who has twice as many faces as anybody else. The order is that of the two painted sheets, and the words in the
+ * script are the names of the paintings. See tools/faces/vex.py.
+ */
+export const VEX_CELLS = ['calm', 'talk', 'wide', 'blink', 'wave', 'happy', 'laugh', 'stars', 'smug', 'sly', 'wink', 'evil', 'heartbroken', 'sad', 'bawl', 'exhausted', 'nervous', 'scared', 'scream', 'stalks', 'grumpy', 'angry', 'roar', 'suspicious', 'think', 'crosseyed', 'disgust', 'love', 'yawn', 'asleep', 'silly', 'hero'] as const;
+
+export const VEX: Portrait = {
+  grid: [8, 4],
+  shut: 3,
+  give: 0.12,
+  floats: true,
+  eyes: [[0.4925, 0.5825, 0.092, 0.085], [0.71, 0.5825, 0.085, 0.085]],
+  blinks: [0, 1, 2],
+  mouths: {
+    1: [0.5301, 0.7664, 0.6725, 0.7779, 0.7439, 0.8132, 2, 0.91], 2: [0.5117, 0.774, 0.6831, 0.7755, 0.7413, 0.8447, 2, 0.91], 5: [0.5143, 0.7693, 0.6567, 0.7884, 0.7413, 0.8237, 2, 0.91],
+    6: [0.4459, 0.7526, 0.6725, 0.7544, 0.7176, 0.8658, 2, 0.91], 7: [0.4538, 0.7456, 0.6541, 0.7581, 0.7071, 0.8789, 2, 0.91], 9: [0.5091, 0.7518, 0.6699, 0.758, 0.7228, 0.8105, 2, 0.91],
+    13: [0.5064, 0.8021, 0.6673, 0.7735, 0.7123, 0.8079, 2, 0.91], 14: [0.3591, 0.7513, 0.7067, 0.7214, 0.6228, 0.7658, 2, 0.9058], 15: [0.5354, 0.8099, 0.6752, 0.7696, 0.7228, 0.8079, 2, 0.91],
+    17: [0.3827, 0.7905, 0.7041, 0.7549, 0.7044, 0.7947, 2, 0.91], 18: [0.4643, 0.8445, 0.6831, 0.8002, 0.6307, 0.8684, 2, 0.91], 21: [0.3959, 0.8177, 0.6646, 0.7986, 0.686, 0.8026, 2, 0.91],
+    22: [0.338, 0.7793, 0.7015, 0.7168, 0.6439, 0.8211, 2, 0.91], 27: [0.488, 0.7137, 0.712, 0.7001, 0.6965, 0.7737, 2, 0.91], 28: [0.4485, 0.7906, 0.6909, 0.6304, 0.5597, 0.8974, 2, 0.91],
+  },
+};
+
+/** What he rests in and what he speaks with, for every mood of a line and for every word in the script. */
+export const VEX_LOOKS: Readonly<Record<string, readonly [rest: number, speak: number]>> = {
+  plain: [0, 1], glad: [4, 5], laugh: [10, 6], sad: [12, 13], ask: [24, 1], think: [24, 9], sly: [8, 9], shout: [20, 22], wow: [7, 2], weary: [15, 15],
+  calm: [0, 1], talk: [0, 1], wide: [7, 2], blink: [3, 1], wave: [4, 5], happy: [4, 5], stars: [7, 7], smug: [8, 9], wink: [10, 9], evil: [11, 9], heartbroken: [12, 13], bawl: [14, 14], exhausted: [15, 15],
+  nervous: [16, 17], scared: [16, 17], scream: [19, 18], stalks: [19, 18], grumpy: [20, 21], angry: [20, 21], roar: [20, 22], suspicious: [23, 9], crosseyed: [25, 1], disgust: [26, 13], love: [27, 27], yawn: [28, 28], asleep: [29, 28], silly: [30, 6], hero: [31, 5],
 };

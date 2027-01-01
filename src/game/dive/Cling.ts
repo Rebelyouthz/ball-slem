@@ -1,4 +1,5 @@
-import { ARMS, HOLD, KNOCK_RANGE, TOUCH } from '../CeilingRules';
+import { grown } from '../../rpg/Mastery';
+import { ARMS, HOLD, KNOCK_RANGE, PALM, TOUCH } from '../CeilingRules';
 export { HOLD } from '../CeilingRules';
 import { awardStunt } from './Stunts';
 import { sfx } from '../../audio/AudioEngine';
@@ -16,6 +17,10 @@ import { feel, impulseSquish } from './Moves';
 const CRAWL = 165;
 /** Closer to the saws than this nobody stops. */
 const ROOM = 96;
+
+/** Seconds he can hang. Only what has been found counts: nobody is given palms for free. */
+const palms = (sim: GameSimulation): boolean => grown(sim, 'palms', 'stopped');
+const strength = (sim: GameSimulation): number => HOLD * (palms(sim) ? PALM.hold : 1);
 
 const underside = (pl: Platform, x: number): number => pl.y + pl.h + (tilts(pl) ? Math.tan(pl.angle) * (x - pl.x - pl.w / 2) : 0);
 
@@ -42,7 +47,7 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
     p.hop = false;
     p.drop = 0;
     p.clingTo = pl;
-    p.cling = input.isHeld('jump') ? HOLD : TOUCH;
+    p.cling = input.isHeld('jump') ? strength(sim) : TOUCH;
     impulseSquish(sim, 1.16 + hard * 0.3, 0.84 - hard * 0.26);
     feel(sim, 'strain', 0.35);
     sfx.playStick(p.x);
@@ -86,6 +91,7 @@ export function meetCeiling(sim: GameSimulation, prevY: number): void {
 /** Hanging under a ledge: hand over hand to the side, until the button or the strength lets go. */
 export function hold(sim: GameSimulation, dt: number, push: number): void {
   const p = sim.player;
+  if (p.ambush > 0) p.ambush = p.onGround ? 0 : p.ambush - dt;
   if (p.cling <= 0) return;
   const pl = p.clingTo;
   p.cling -= dt;
@@ -95,17 +101,20 @@ export function hold(sim: GameSimulation, dt: number, push: number): void {
   }
   const stop = underside(pl, p.x) + p.r * ARMS;
   const off = p.x < pl.x || p.x > pl.x + pl.w;
-  const asked = !input.isHeld('jump') && p.cling > TOUCH && p.cling < HOLD - TOUCH;
+  const asked = !input.isHeld('jump') && p.cling > TOUCH && p.cling < strength(sim) - TOUCH;
   if (off || p.cling <= 0 || stop - p.r < roofOf(sim) + ROOM * 0.7 || asked) {
     p.cling = 0;
-    sfx.playTear(p.x);
+    const quiet = palms(sim) && !off;
+    // Let go without a sound, right over somebody.
+    if (quiet) p.ambush = PALM.seconds;
+    if (!quiet) sfx.playTear(p.x);
     p.vy = 60;
     impulseSquish(sim, 0.8, 1.26);
     return;
   }
   p.y = stop;
   p.vy = 0;
-  p.vx = push * CRAWL;
+  p.vx = push * CRAWL * (palms(sim) ? PALM.crawl : 1);
   p.drop = 0;
   if (Math.random() < 14 * dt) {
     const x = p.x + (Math.random() - .5) * p.r;

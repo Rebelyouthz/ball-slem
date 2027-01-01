@@ -19,6 +19,7 @@ const PICKUPS: Record<PickupKind, { art: WorldPicture; size: number; glow: strin
   shard: { art: 'cur_shards', size: 42, glow: '#2ef79f' },
   gold: { art: 'cur_gold', size: 27, glow: '#ffcb52' },
   key: { art: 'cur_key', size: 46, glow: '#ffcb52' },
+  lamp: { art: 'pk_lamp', size: 62, glow: '#ffb347' },
 };
 
 export const CHESTS = {
@@ -61,7 +62,22 @@ export class PropArt {
     drawGlow(ctx, '#000000', x, best.y + 2, rx, 0.95 * near * near, 7);
   }
 
-  lanterns(ctx: CanvasRenderingContext2D, list: readonly Lantern[], time: number): void {
+  /** Three moths to a lamp. They have no plans, and they scatter when somebody comes swinging. */
+  private moths(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, scared: number): void {
+    ctx.fillStyle = '#efe3c4';
+    for (let i = 0; i < 3; i++) {
+      const s = 1.5 + i * 0.63, a = t * s + i * 2.1, far = 20 + i * 8 + 7 * Math.sin(t * 2.3 + i * 4) + scared * 46;
+      const mx = x + Math.cos(a) * far, my = y + 2 + Math.sin(a * 1.37) * far * 0.7, flap = Math.abs(Math.sin(t * (24 + i * 5)));
+      ctx.globalAlpha = 0.85 - scared * 0.45;
+      ctx.beginPath();
+      ctx.ellipse(mx - 1.6, my, 2.4 * flap + 0.4, 1.7, 0.5, 0, Math.PI * 2);
+      ctx.ellipse(mx + 1.6, my, 2.4 * flap + 0.4, 1.7, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  lanterns(ctx: CanvasRenderingContext2D, list: readonly Lantern[], time: number, vexX = -999, vexY = -999): void {
     for (const lt of list) {
       const lx = lt.ax + Math.sin(lt.angle) * lt.len;
       const ly = lt.ay + Math.cos(lt.angle) * lt.len;
@@ -86,7 +102,12 @@ export class PropArt {
         continue;
       }
       const f = flicker(time, lt.ax);
-      if (!lt.spent) drawGlow(ctx, lt.color, lx, ly + 4, 92, 0.34 + 0.12 * f);
+      if (!lt.spent) {
+        drawGlow(ctx, lt.color, lx, ly + 4, 92, 0.34 + 0.12 * f);
+        // What it throws on the dust below it.
+        drawGlow(ctx, lt.color, lx + Math.sin(lt.angle) * 40, ly + 96, 58, 0.13 + 0.03 * f, 120);
+        this.moths(ctx, lx, ly, time + lt.ax, Math.max(0, 1 - Math.hypot(vexX - lx, vexY - ly) / 120));
+      }
       ctx.save();
       ctx.translate(lx, ly);
       ctx.rotate(-lt.angle * 0.8);
@@ -130,6 +151,12 @@ export class PropArt {
         ctx.restore();
       }
       drawGlow(ctx, def.glow, x, y, def.size * 0.95, 0.34 + 0.12 * Math.sin(time * 5 + pk.x));
+      if (pk.kind === 'lamp') {
+        // The only warm light down there, and it blinks three and two.
+        const beat = time % 3.2, knock = [0, 0.3, 0.6, 1.3, 1.6].some((k) => beat >= k && beat < k + 0.12) ? 1 : 0;
+        drawGlow(ctx, '#ff9a2e', x, y, 150, 0.4 + knock * 0.25);
+        drawGlow(ctx, '#ffe9a8', x, y + 4, 44, 0.8 + knock * 0.2);
+      }
       if (pk.kind === 'gold') {
         // Thrown out of something it tumbles, and hanging in the air it turns slowly.
         const fast = Math.min(1, Math.hypot(pk.vx ?? 0, pk.vy ?? 0) / 260);

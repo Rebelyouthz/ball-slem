@@ -2,11 +2,12 @@ import { H, W } from '../../core/Constants';
 import { limbAt } from '../../game/dive/Limbs';
 import type { GameSimulation } from '../../game/GameSimulation';
 import type { Divider } from '../../game/rooms/Divider';
-import { liftUp, PLACE, type Slide, WALLS } from '../../game/side/Slide';
+import { liftUp, PLACE, type Slide } from '../../game/side/Slide';
 import type { Tunnel } from '../../game/side/Tunnel';
 import { tr } from '../../i18n';
 import { limbs, moveById, type PieceId } from '../../rpg/Mastery';
 import { drawGlow } from '../GlowSprites';
+import { LessonBubble } from './LessonBubble';
 import { drawSign, drawStamp, drawStanding, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
@@ -16,7 +17,7 @@ const STAND = 0.63;
 const FAR = 0.34;
 
 const PIECE: Record<PieceId, readonly [WorldPicture, number]> = {
-  hop: ['film_foot', 58], shoot: ['sl_fist', 40], stomp: ['rb_brow', 62], land: ['film_foot2', 60], dash: ['film_foot2', 56], rope: ['film_arm', 66], flip: ['sl_blob_tail', 46], pound: ['sl_blob', 52], wall: ['film_foot', 54], parry: ['sl_eye_string', 46], puddle: ['sl_spl_pool', 40], whirl: ['sl_heart', 48], quiet: ['film_foot2', 52], rope2: ['film_arm', 58], rope3: ['film_arm', 72],
+  hop: ['film_foot', 58], shoot: ['sl_fist', 40], stomp: ['rb_brow', 62], land: ['film_foot2', 60], dash: ['film_foot2', 56], rope: ['film_arm', 66], flip: ['sl_blob_tail', 46], pound: ['sl_blob', 52], wall: ['film_foot', 54], parry: ['sl_eye_string', 46], puddle: ['sl_spl_pool', 40], whirl: ['sl_heart', 48], quiet: ['film_foot2', 52], rope2: ['film_arm', 58], rope3: ['film_arm', 72], palms: ['sl_hand', 54], bones: ['mf_bones', 56], mouth: ['sl_teeth_open', 50], sail: ['sl_blob', 58],
 };
 
 /** What lies about: picture, place, how high its foot is, size. */
@@ -27,6 +28,8 @@ const LITTER: readonly [WorldPicture, number, number, number][] = [
 
 /** The landslide Vex wakes up in, and every piece of One wherever it lies. */
 export class SlideArt {
+  private readonly bubble = new LessonBubble();
+
   /** Behind everything: the caved-in street, slower than the ground. */
   far(ctx: Ctx, t: Tunnel, time: number, lag: number): void {
     ctx.fillStyle = '#0b0906';
@@ -211,9 +214,12 @@ export class SlideArt {
       drawSign(ctx, text, color, x - t.gone, t.floor - up + Math.sin(time * 4) * 4, 24);
     };
     show(s.jar, PLACE.shelf + 190, PLACE.shelfUp + 92, tr`Rulla av hyllan`, '#eafff4');
-    show(known >= 1, PLACE.low, WALLS.low + 54, tr`Hoppa!`, moveById('hop').color);
-    show(known >= 2 && !!s.lock, PLACE.lock, 196, tr`Skjut låset!`, moveById('shoot').color);
-    show(known >= 3, PLACE.high, WALLS.high + 104, tr`Studsa på huvudet, så når du över`, moveById('stomp').color);
+    // One thought at a time, and only until it has been done.
+    const here = p.x + t.gone;
+    const id = known >= 3 && here > PLACE.forehead - 20 && here < PLACE.high + 30 ? 'stomp' : known >= 2 && s.lock && here > PLACE.hand - 20 ? 'shoot' : known === 1 && here > PLACE.foot - 20 && here < PLACE.low + 40 ? 'hop' : null;
+    if (!id) return;
+    const x = { hop: PLACE.low, shoot: PLACE.lock - 60, stomp: (PLACE.crawler + PLACE.high) / 2 }[id];
+    this.bubble.draw(ctx, id, x - t.gone, t.floor - 330, p.x, p.y, time, moveById(id).color);
   }
 
   /** A jar with somebody in it, drawn on top of that somebody. */

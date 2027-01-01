@@ -23,6 +23,7 @@ const grownOf = (all: readonly MetaUpgradeDef[]): [number, number] => [all.reduc
 
 function stateOf(m: MetaUpgradeDef): PodState {
   if (!saveStore.getMetaLevel(m.id)) return saveStore.metaOpen(m) ? 'open' : 'locked';
+  if (m.great) return saveStore.great(m.id) ? 'alive' : 'asleep';
   return m.mode && saveStore.modeOf(m.branch) !== m.id ? 'asleep' : 'alive';
 }
 
@@ -101,13 +102,12 @@ export class GeneticsView extends LabView {
   private branch(b: BranchDef): string {
     const all = inBranch(b.id);
     const [got, total] = grownOf(all);
-    const last = Math.max(...all.map((m) => m.at[0]));
+    const last = Math.max(...all.map((m) => m.at[0])), tips = all.find((m) => m.mode)!.at[0];
     return `<section class="branch" style="--accent:${b.color};--steps:${last + 1}" data-branch="${b.id}" aria-label="${b.name}">
-      <header class="branch__head"><b>${b.name}</b><i class="num">${tr`${got} av ${total}`}</i><span>${b.about}</span></header>
       <div class="branch__bed">
-        <canvas class="branch__veins" aria-hidden="true"></canvas>
-        <span class="branch__tray" style="--s:${last}"><em>${tr`En i taget`}</em></span>
-        ${all.map((m) => this.pod(m)).join('')}
+        <div class="branch__grow"><header class="branch__head"><b>${b.name}</b><i class="num">${tr`${got} av ${total}`}</i><span>${b.about}</span></header><canvas class="branch__veins" aria-hidden="true"></canvas>
+        <span class="branch__tray" style="--s:${tips}"><em>${tr`En i taget`}</em></span>
+        ${all.map((m) => this.pod(m)).join('')}</div>
       </div>
     </section>`;
   }
@@ -117,9 +117,9 @@ export class GeneticsView extends LabView {
     const offer = metaOffer(m);
     const state = stateOf(m);
     const on = m.id === this.chosen;
-    const cls = ['pod', `is-${state}`, on && 'is-chosen', m.mode && 'pod--tip', lvl >= m.maxLevel && 'is-full', offer.price && (offer.affordable ? 'is-ripe' : 'is-poor')];
+    const cls = ['pod', `is-${state}`, on && 'is-chosen', m.mode && 'pod--tip', m.great && 'pod--great', lvl >= m.maxLevel && 'is-full', offer.price && (offer.affordable ? 'is-ripe' : 'is-poor')];
     // One mark in one place says it all: shut, what it costs, on or off, or fully grown.
-    const mark = state === 'locked' ? icon('lock') : offer.price ? price(offer.price) : m.mode ? (state === 'alive' ? tr`På` : tr`Av`) : icon('check');
+    const mark = state === 'locked' ? icon('lock') : offer.price ? price(offer.price) : m.mode || m.great ? (state === 'alive' ? tr`På` : tr`Av`) : icon('check');
     return `<button type="button" class="${cls.filter(Boolean).join(' ')}" style="--s:${m.at[0]};--x:${m.at[1]}" data-act="pick" data-arg="${m.id}" data-nav="${m.id}" aria-pressed="${on}">
       <span class="pod__step">${this.mark(m.id)}</span>
       <span class="pod__bulb" data-bulb="${m.id}" style="--ring:${ring(lvl, m.maxLevel)}">${art(m.id)}</span>
@@ -135,15 +135,15 @@ export class GeneticsView extends LabView {
     const next = max ? now : sheetWithMeta(m.id);
     const other = m.mode && saveStore.modeOf(m.branch) !== m.id ? upgradeById(saveStore.modeOf(m.branch)) : undefined;
     const missing = max ? '' : metaMissing(m);
-    const status = m.mode ? (lvl ? (saveStore.modeOf(m.branch) === m.id ? tr`Påslagen` : tr`Avslagen`) : tr`Sätt att spela`) : max ? tr`Fullvuxen` : tr`Nivå ${lvl} av ${m.maxLevel}`;
+    const status = m.great ? tr`Storgren` : m.mode ? (lvl ? (saveStore.modeOf(m.branch) === m.id ? tr`Påslagen` : tr`Avslagen`) : tr`Sätt att spela`) : max ? tr`Fullvuxen` : tr`Nivå ${lvl} av ${m.maxLevel}`;
     return `
       <h2>${m.name} ${gradeLabel(m.id)}</h2>
       <p class="graft__status">${branchOf(m.branch).name}<span>${status}</span></p>
       ${this.path ? `<p class="gene-path"><span>${tr`Till ${this.path.goal.name}`}</span><strong>${price({gold:this.path.cost})}</strong></p>` : ''}
       <p class="graft__desc">${m.desc}</p>
       <ul class="graft__gain">
-        ${lvl && !m.mode ? `<li class="is-now"><small>${tr`Nu`}</small><span>${say(m.shortEffect(lvl))}</span></li>` : ''}
-        ${max && !m.mode ? '' : `<li class="is-next"><small>${lvl && !m.mode ? tr`Nästa` : tr`Ger`}</small><span>${say(m.shortEffect(Math.min(m.maxLevel, lvl + 1)))}</span></li>`}
+        ${lvl && !m.mode && !m.great ? `<li class="is-now"><small>${tr`Nu`}</small><span>${say(m.shortEffect(lvl))}</span></li>` : ''}
+        ${max && !m.mode && !m.great ? '' : `<li class="is-next"><small>${lvl && !m.mode && !m.great ? tr`Nästa` : tr`Ger`}</small><span>${say(m.shortEffect(Math.min(m.maxLevel, lvl + 1)))}</span></li>`}
       </ul>
       ${missing ? `<p class="graft__note">${icon('lock')}<span>${missing}</span></p>` : other ? `<p class="graft__note"><span>${tr`Byter ut ${other.name}. Gratis att byta tillbaka.`}</span></p>` : ''}
       <ul class="sheet">
@@ -178,6 +178,7 @@ export class GeneticsView extends LabView {
     // Ignore the old snap position until the selected branch is visible.
     this.bound = this.def.branch;
     if (!this.inView()) this.goTo(this.def.branch,false);
+    this.reveal(false);
     this.veins.clear();
     this.seen.clear();
     for (const bed of beds) {
@@ -249,6 +250,13 @@ export class GeneticsView extends LabView {
     tree.scrollTo({ left, behavior: smooth && !this.calm.matches ? 'smooth' : 'instant' });
   }
 
+  /** On a narrow sheet the bed is wider than the screen: the pod that is chosen comes to the middle of it. */
+  private reveal(smooth = true): void {
+    const pod = this.root.querySelector<HTMLElement>(`.pod[data-arg="${this.def.id}"]`), bed = pod?.closest<HTMLElement>('.branch__bed');
+    if (!pod || !bed || bed.scrollWidth <= bed.clientWidth + 2) return;
+    bed.scrollTo({ left: pod.offsetLeft + pod.offsetWidth / 2 - bed.clientWidth / 2, behavior: smooth && !this.calm.matches ? 'smooth' : 'instant' });
+  }
+
   /** The sheet came to rest on another branch, after a swipe. */
   private settle(id: BranchId): void {
     if (this.bound && id !== this.bound) return;
@@ -283,6 +291,7 @@ export class GeneticsView extends LabView {
       });
       this.host.doll.setMode('genetics', color);
     }
+    this.reveal();
     const ref = (name: string) => this.root.querySelector<HTMLElement>(`[data-ref="${name}"]`)!;
     ref('graft').style.setProperty('--accent', color);
     ref('detail').innerHTML = this.detail();
@@ -327,7 +336,7 @@ export class GeneticsView extends LabView {
       if (res.reason) this.host.refuse(res.reason);
       return;
     }
-    if (m.mode && known) sfx.playUiMove();
+    if ((m.mode || m.great) && known) sfx.playUiMove();
     else sfx.playSkillUnlock();
     this.host.doll.sync();
     this.fresh = m.id;

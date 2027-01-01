@@ -1,4 +1,4 @@
-import type { BossEntity } from '../../world/Entities';
+import type { BossEntity, BossMove } from '../../world/Entities';
 import type { Ladle } from '../../game/boss/Ladle';
 import { flicker } from '../GlowSprites';
 import { Ctx, HURT_BIG, flashing, asPortrait, glow, part } from './Parts';
@@ -26,9 +26,60 @@ interface Shot {
   loads: boolean;
   /** 1 in the last phase. */
   rage: number;
+  pose?: Pose;
+}
+
+/** Painted whole, one for each: winding up and striking, in pieces, and beaten. Everything else is the rig. */
+type Painted = 'go' | 'bad' | 'done';
+type Pose = 'calm' | Painted;
+/** How much longer the longer side is than on the calm body, and where in the picture the middle of the body is. */
+const POSES: readonly Record<Painted, readonly [number, number]>[] = [
+  { go: [0.97, 0.36], bad: [0.98, 0.45], done: [0.96, 0.5] },
+  { go: [1.0, 0.5], bad: [1.006, 0.48], done: [0.74, 0.52] },
+  { go: [1.347, 0.41], bad: [1.018, 0.49], done: [1.173, 0.5] },
+  { go: [1.032, 0.52], bad: [0.911, 0.5], done: [0.973, 0.5] },
+  { go: [1.0, 0.5], bad: [1.0, 0.5], done: [0.969, 0.51] },
+  { go: [1.44, 0.5], bad: [1.079, 0.51], done: [1.049, 0.5] },
+];
+/** Moves where the body itself does the work: it leaps, dives, digs or stirs, and only the rig can bend like that. */
+const BODILY = new Set<BossMove | null>(['dig', 'slam', 'stir', 'swoop', 'mirage']);
+/** Seconds it is still on its feet after the last hit. */
+const REELS = 0.3;
+
+export function poseOf(b: BossEntity): Pose {
+  // The first one drills himself away and the third one swells. The others end up as they are painted.
+  if (b.plea) return b.tier !== 0 && b.tier !== 2 && b.plea.bore ? 'done' : 'bad';
+  if (b.dying > 0) return b.dying > 1.25 - REELS ? 'bad' : 'done';
+  if (b.actionState === 'stunned') return 'bad';
+  const works = b.actionState === 'telegraph' || b.actionState === 'attack';
+  // The hammer comes down with the arm.
+  if (works && b.move === 'hammer' && b.actionState === 'attack') return 'calm';
+  if (works && !BODILY.has(b.move)) return 'go';
+  if (b.move === 'swoop' && works) return 'calm';
+  return b.phase >= 3 ? 'bad' : 'calm';
+}
+
+/** The painted body with its lowest point on `bottom`. False when the rig has to do it. */
+function painted(ctx: Ctx, s: Shot, bottom: number, feet = bottom): boolean {
+  const { pose = 'calm', b } = s;
+  if (pose === 'calm') return false;
+  const id = `bx_${b.tier}_${pose}` as WorldPicture;
+  if (!worldArt.image(id)) return false;
+  const [k, px] = POSES[b.tier][pose];
+  // Beaten, all of them lie on the floor.
+  const y = pose === 'done' ? feet : bottom;
+  ctx.save();
+  ctx.translate(0, y);
+  const drawn = part(ctx, id, SIZE[b.tier] * k, px, 1, s.tint);
+  ctx.restore();
+  return drawn;
 }
 
 export class BossArt {
+  private who: BossEntity | null = null;
+  private pose: Pose = 'calm';
+  private since = -9;
+
   /** `floor` is where the ground is. Those that stand squash against it. */
   draw(ctx: Ctx, b: BossEntity, floor: number, time: number): void {
     if (b.sunk >= 1) return;
@@ -38,14 +89,20 @@ export class BossArt {
       stunned: b.actionState === 'stunned',
       loads: b.actionState === 'telegraph',
       rage: b.phase >= 3 ? 1 : 0,
+      pose: poseOf(b),
     };
+    if (this.who !== b || this.pose !== s.pose) {
+      if (this.who === b) this.since = time;
+      this.who = b;
+      this.pose = s.pose!;
+    }
     const light = BOSS_LIGHT[b.tier];
     glow(ctx, light, b.x, b.y, 168, (0.4 + 0.08 * sin(time * 4)) * (1 - b.sunk));
     if (s.rage) glow(ctx, '#ff3b30', b.x, b.y, 128, 0.3 + 0.16 * sin(time * 9));
 
     if (b.ladle && b.ladle.front <= 0.5) ladle(ctx, b, b.ladle, floor, time);
     ctx.save();
-    if (b.sunk > 0 || b.plea?.bore) {
+    if (b.sunk > 0 || (b.plea?.bore && b.tier < 2)) {
       // Goes down into the floor, not behind it.
       ctx.beginPath();
       ctx.rect(b.x - 260, floor - 500, 520, 500);
@@ -53,8 +110,16 @@ export class BossArt {
     }
     ctx.translate(b.x, b.y);
     if (s.loads || b.dying > 0) {
-      const shake = b.plea ? (b.plea.bore ? 7 : 1.5) : b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
+      const shake = b.plea ? (b.tier > 2 ? (b.plea.bore ? 0 : 0.8) : b.plea.bore ? 7 : 1.5) : b.dying > 0 ? 9 : 2 + 3 * min(1, b.age * 2);
       ctx.translate((random() - 0.5) * shake, (random() - 0.5) * shake);
+    }
+    // From one body to the next with a jolt, so that the change is a movement and not a cut.
+    const jolt = Math.exp(-(time - this.since) * 11) * cos((time - this.since) * 26);
+    if (time >= this.since && abs(jolt) > 0.01) {
+      const feet = min(120, floor - b.y);
+      ctx.translate(0, feet);
+      ctx.scale(1 + jolt * 0.13, 1 - jolt * 0.15);
+      ctx.translate(0, -feet);
     }
     RIGS[b.tier](ctx, s, floor - b.y);
     ctx.restore();
@@ -117,14 +182,14 @@ function drill(ctx: Ctx, s: Shot, feet: number): void {
   if (runs || s.loads) {
     // Exhaust behind and a glowing drill in front.
     for (let i = 0; i < 3; i++) glow(ctx, '#ff8a3c', -84 - i * 22 * (0.6 + speed), 8 + i * 3, 30 - i * 6, 0.75 * flicker(t * 5, i) + 0.2);
-    glow(ctx, '#ffd9a0', 84, 22, 46, 0.6 + 0.4 * flicker(t * 6, 9));
+    glow(ctx, '#ffd9a0', s.pose === 'go' ? 80 : 84, s.pose === 'go' ? -48 : 22, 46, 0.6 + 0.4 * flicker(t * 6, 9));
   }
-  stand(ctx, 'bx_0', SIZE[0], feet, s.tint);
+  if (!painted(ctx, s, feet + 3)) stand(ctx, 'bx_0', SIZE[0], feet, s.tint);
   if (s.stunned) for (let i = 0; i < 3; i++) glow(ctx, '#94a3b8', -30 + i * 26, -90 - ((t * 70 + i * 30) % 60), 22, 0.35);
 }
 
 /** Floats. Skirt and shards sway behind the way she goes. */
-function queen(ctx: Ctx, s: Shot): void {
+function queen(ctx: Ctx, s: Shot, feet: number): void {
   const { b, t } = s;
   ctx.rotate(max(-0.22, min(0.22, b.vx * 0.0006)) + b.tilt + sin(t * 1.4) * 0.03);
   hurtRing(ctx, b);
@@ -143,11 +208,15 @@ function queen(ctx: Ctx, s: Shot): void {
       ctx.restore();
     }
   };
+  if (s.pose === 'done') {
+    // Nothing floats any more. She sits in what is left of her dress, and it goes down through the floor.
+    if (painted(ctx, s, 0, feet + 8 + (b.plea ? min(1, b.plea.bore / 2.1) ** 2 * 120 : 0))) return;
+  }
   glow(ctx, '#c8f7ff', 0, 92, 70, 0.5, 26);
   shards(false);
   // The crown is where one lands, so the figure hangs from there.
   ctx.translate(0, -b.r - 12);
-  part(ctx, 'bx_1', SIZE[1], 0.5, 0, s.tint);
+  if (!painted(ctx, s, SIZE[1])) part(ctx, 'bx_1', SIZE[1], 0.5, 0, s.tint);
   if (b.arm > 0) glow(ctx, '#ffffff', 0, 70, 30 + b.arm * 60, b.arm);
   if (s.loads) glow(ctx, '#e6fbff', 0, 6, 40, 0.6 + 0.4 * sin(t * 30));
   ctx.translate(0, b.r + 12);
@@ -163,7 +232,8 @@ function toad(ctx: Ctx, s: Shot, feet: number): void {
   press(ctx, b.squash + breath, min(feet, 80));
   hurtRing(ctx, b);
   ctx.rotate(b.tilt + (air > 4 ? max(-0.3, min(0.3, b.vy * 0.0002)) : 0));
-  part(ctx, 'bx_2', SIZE[2], 0.5, 0.52, s.tint);
+  if (!painted(ctx, s, SIZE[2] * 0.48, feet + 3)) part(ctx, 'bx_2', SIZE[2], 0.5, 0.52, s.tint);
+  if (s.pose === 'done') return;
   // The acid in the glass belly slops and lights up before it is used.
   const full = s.loads ? 0.6 + 0.4 * sin(t * 24) : 0.3 + 0.12 * sin(t * 3 + 1);
   glow(ctx, '#c6ff3d', 6 + sin(t * 4) * 4, 16, 62, full, 48);
@@ -274,19 +344,23 @@ function smith(ctx: Ctx, s: Shot, feet: number): void {
   hurtRing(ctx, b);
   ctx.translate(0, -walk);
   ctx.rotate(b.tilt * b.face);
-  stand(ctx, 'bx_3', SIZE[3], feet, s.tint);
+  const whole = painted(ctx, s, feet + 3);
+  if (!whole) stand(ctx, 'bx_3', SIZE[3], feet, s.tint);
+  // Cold at last.
+  if (s.pose === 'done') return;
   glow(ctx, '#ff7a2c', 0, 4, 54, 0.4 + 0.25 * flicker(t * 2, 3) + (s.loads ? 0.3 : 0));
+  if (whole) return;
   ctx.save();
-  ctx.translate(44, -30);
+  ctx.translate(66, 12);
   // From hanging in front to high over the back.
   ctx.rotate(-0.35 - b.arm * 2.5 + (b.arm < 0 ? -b.arm * 2 : 0));
-  part(ctx, 'bx_3_arm', 150, 0.5, 0.07, s.tint);
+  part(ctx, 'bx_3_arm', 142, 0.5, 0.12, s.tint);
   if (s.loads && b.move === 'hammer') glow(ctx, '#ffd23c', 0, 118, 50, 0.6 + 0.4 * sin(t * 30));
   ctx.restore();
 }
 
 /** Two wings that beat slowly in the air and fold when it dives. */
-function seraph(ctx: Ctx, s: Shot): void {
+function seraph(ctx: Ctx, s: Shot, feet = 129): void {
   const { b, t } = s;
   const dives = b.actionState === 'attack' && b.move === 'swoop';
   ctx.rotate(max(-0.5, min(0.5, b.vx * (dives ? 0.0007 : 0.0009))) + b.tilt);
@@ -294,16 +368,18 @@ function seraph(ctx: Ctx, s: Shot): void {
   press(ctx, b.squash * 0.7, 50);
   const beat = s.stunned ? 0.55 + sin(t * 20) * 0.04 : dives ? -0.5 : sin(t * 5.2) * 0.32;
   glow(ctx, '#f0abfc', 0, -10, 120, 0.35);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.scale(side, 1);
-    ctx.translate(16, -22);
-    ctx.rotate(beat);
-    ctx.scale(1, 1 - beat * 0.35);
-    part(ctx, 'bx_4_wing', 168, 0.04, 0.66, s.tint);
-    ctx.restore();
+  if (!painted(ctx, s, SIZE[4] * 0.58, feet + 3)) {
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.translate(16, -22);
+      ctx.rotate(beat);
+      ctx.scale(1, 1 - beat * 0.35);
+      part(ctx, 'bx_4_wing', 168, 0.04, 0.66, s.tint);
+      ctx.restore();
+    }
+    part(ctx, 'bx_4', SIZE[4], 0.5, 0.42, s.tint);
   }
-  part(ctx, 'bx_4', SIZE[4], 0.5, 0.42, s.tint);
   if (s.loads) {
     const k = min(1, b.age * 1.4);
     glow(ctx, '#ffffff', 0, -16, 16 + k * 34, 0.5 + 0.5 * k);
@@ -312,11 +388,14 @@ function seraph(ctx: Ctx, s: Shot): void {
 }
 
 /** An eye that never lets go of Vex, with claws hanging from it. */
-function overseer(ctx: Ctx, s: Shot): void {
+function overseer(ctx: Ctx, s: Shot, feet: number): void {
   const { b, t } = s;
   hurtRing(ctx, b);
   press(ctx, b.squash * 0.7, 60);
-  for (const side of [-1, 1]) {
+  // The claws spread out wide are painted lower than the body, so the eye stays where it was.
+  const whole = painted(ctx, s, SIZE[5] * 0.5 + (s.pose === 'go' ? 18 : 6), feet + 3);
+  if (whole && s.pose === 'done') return;
+  if (!whole) for (const side of [-1, 1]) {
     ctx.save();
     ctx.scale(side, 1);
     ctx.translate(56, 18);
@@ -327,7 +406,7 @@ function overseer(ctx: Ctx, s: Shot): void {
   }
   ctx.save();
   ctx.rotate(max(-0.12, min(0.12, b.vx * 0.0005)) + (s.stunned ? 0.18 + sin(t * 16) * 0.03 : 0));
-  part(ctx, 'bx_5', SIZE[5], 0.5, 0.5, s.tint);
+  if (!whole) part(ctx, 'bx_5', SIZE[5], 0.5, 0.5, s.tint);
   ctx.restore();
   // The pupil: a light that points at what it looks at.
   const dx = b.aimX - b.x;
@@ -353,7 +432,7 @@ export function drawBossLive(ctx: Ctx, tier: number, time: number, how: { shake:
   asPortrait(() => {
     ctx.save();
     ctx.translate((random() - 0.5) * how.shake, (random() - 0.5) * how.shake);
-    RIGS[tier](ctx, { b, t: time, stunned: false, loads: how.loads, rage: 0 }, 66);
+    RIGS[tier](ctx, { b, t: time, stunned: false, loads: how.loads, rage: 0, pose: how.loads ? 'go' : 'calm' }, 66);
     ctx.restore();
   });
   return true;

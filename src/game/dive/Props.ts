@@ -1,3 +1,7 @@
+import { ringCrate } from './Rings';
+import { cardLid } from './Cards';
+import { note } from './Temper';
+import { shootLamp } from './LampShots';
 import { anyChest, CHEST_KINDS, chestExtra, isClassic, type ChestKind } from '../../rpg/catalog/ChestKinds';
 import { grades } from '../../rpg/Grade';
 import type { RewardChestTier } from '../../rpg/catalog/Chests';
@@ -60,7 +64,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
         p.x < pl.x + pl.w - 12 &&
         Math.abs(p.y - (pl.y - 26)) < 24
       ) {
-        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: tr`En lasergrind`, look:'short' });
+        damagePlayer(sim, hazardDamage(20, sim.depth) * (1 - sim.stats.hazardRes), -260, { by: tr`En lasergrind`, look:'short', end: 'laser' });
       }
     }
 
@@ -114,6 +118,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       lt.angVel += p.vx * 0.0085;
       if (Math.abs(p.vx) > 110 && Math.random() < 25 * dt) fx.spawnParticles(lx, ly, 2, lt.color, 75, 2, 200);
     }
+    shootLamp(sim, lt, lx, ly);
     lt.angVel += -Math.sin(lt.angle) * 14 * dt;
     lt.angVel *= Math.pow(0.97, dt * 60);
     lt.angle += lt.angVel * dt;
@@ -251,7 +256,7 @@ export function updateWorldObjects(sim: GameSimulation, dt: number, wDt: number)
       ic.y += ic.vy * wDt;
       if (Math.hypot(p.x - ic.x, p.y - ic.y) < p.r + 14) {
         ic.broken = true;
-        damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - sim.stats.hazardRes), 120, { by: tr`En istapp` });
+        damagePlayer(sim, hazardDamage(18, sim.depth) * (1 - sim.stats.hazardRes), 120, { by: tr`En istapp`, end: ['drip', 'frost'] });
         sfx.playCrystalBreak(ic.x);
         fx.spawnParticles(ic.x, ic.y, 12, '#a5f3fc', 210, 4, 380);
         continue;
@@ -357,6 +362,8 @@ function popOpen(sim: GameSimulation, pr: WorldProp, tier: RewardChestTier): Che
   const kind = (pr.kind ??= anyChest(tier));
   sim.watch.chest(sim, kind);
   const { light, grade } = CHEST_KINDS[kind];
+  if (grade === 0) note(sim, 'grey', 0.4);
+  cardLid(sim, pr.x, pr.y);
   const fine = grade * 0.7;
   sfx.sound('chest-quick', pr.x, 0.8, 1, 0.05, 'impact');
   if (!isClassic(kind)) sfx.sound(`chest-${kind}`, pr.x, 0.6, 1.12, 0.05, 'impact', 0.04);
@@ -377,6 +384,7 @@ export function smashWorldProp(sim: GameSimulation, pr: WorldProp): void {
   if (pr.type === 'crate') {
     pr.broken = true;
     sfx.playWoodBreak(pr.x);
+    ringCrate(pr.x, pr.y);
     cam.addTrauma(0.16);
     fx.spawnGibs(pr.x, pr.y, 8, '#b45309', '#78350f');
     const g = Math.max(1, Math.round(2 * stats.gemMult));

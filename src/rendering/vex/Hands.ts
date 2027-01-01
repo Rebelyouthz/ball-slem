@@ -1,5 +1,5 @@
 import type { CeilingContact } from '../../physics/CeilingContact';
-import type { TrickDef } from '../../game/Tricks';
+import { thrown, type TrickDef } from '../../game/Tricks';
 import { SIZE } from './gel';
 import { TAU } from './shared';
 import { along, STANCES, type StanceId } from './Stances';
@@ -245,10 +245,21 @@ export class FreeHand {
     this.depth = depth;
     // On a floor the hand stays above it.
     if (s.onGround && g !== 'plant') ty = Math.min(ty, s.r - PALM - 0.5);
-    this.vx += ((tx - this.x) * stiff - this.vx * soft) * dt;
-    this.vy += ((ty - this.y) * stiff - this.vy * soft) * dt;
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    // A spring this hard flies apart in long steps, and then the hand is gone for good, and the line that starts in it.
+    const parts = Math.max(1, Math.min(12, Math.ceil(dt * 110)));
+    const h = Math.min(dt, 0.1) / parts;
+    for (let i = 0; i < parts; i++) {
+      this.vx += ((tx - this.x) * stiff - this.vx * soft) * h;
+      this.vy += ((ty - this.y) * stiff - this.vy * soft) * h;
+      this.x += this.vx * h;
+      this.y += this.vy * h;
+    }
+    if (!(Math.hypot(this.x - tx, this.y - ty) < 400) || !Number.isFinite(this.vx + this.vy)) {
+      this.x = Number.isFinite(tx) ? tx : 0;
+      this.y = Number.isFinite(ty) ? ty : 0;
+      this.vx = this.vy = 0;
+    }
+    if (!Number.isFinite(this.angle)) this.angle = 0;
     let turn = point - this.angle;
     turn -= Math.round(turn / TAU) * TAU;
     const ease = 1 - Math.exp(-dt * 22);
@@ -272,7 +283,7 @@ export class FreeHand {
     if (s.reaching && !s.onGround) return s.reaching === 1 ? 'raise' : 'catch';
     if (s.trick) {
       if (s.trick.gun === 'grab' || s.trick.gun === 'whirl') return 'steady';
-      if (s.trick.gun === 'toss') return 'up';
+      if (thrown(s.trick.gun)) return 'up';
       if (s.trick.id === 'roll' && s.trickT < 0.4 && s.onGround) return 'plant';
       return s.trick.shape === 'star' || s.trick.shape === 'none' || s.trick.shape === 'comet' ? 'spread' : 'tuck';
     }

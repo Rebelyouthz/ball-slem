@@ -100,7 +100,11 @@ class AchievementAndSuspendManager {
     } catch {}
   }
 
+  /** Nothing counts in the gym, least of all what One shows with his own hands. */
+  hold = false;
+
   unlock(id: string): void {
+    if (this.hold) return;
     if (this.unlocked.has(id)) return;
     const def = ACHIEVEMENTS.find((a) => a.id === id);
     if (!def) return;

@@ -1,3 +1,7 @@
+import { allOut, bodyShare } from '../../rpg/Body';
+import { boing, feelPound, leaveEdge } from './Edge';
+import { LINE_KEEP, thrown } from '../Tricks';
+import { sail } from './Sail';
 import { can, didMove } from '../../rpg/Mastery';
 import { tellSchool } from '../school/School';
 import { kickMs } from '../../rpg/Variants';
@@ -13,11 +17,15 @@ import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
 import { coach } from '../../ui/TutorialCoach';
 import type { GameSimulation } from '../GameSimulation';
-import { wallImpulse, CUT_PULL, DIVE_PULL, DIVE_SPEED, FALL_PULL, FALL_SPEED, GRAVITY, SLAM_GRAVITY, SLAM_SPEED, TOP_PULL, TOP_SPEED } from '../Gravity';
+import { wallImpulse, CUT_PULL, DIVE_PULL, DIVE_SPEED, GRAVITY, SLAM_GRAVITY, SLAM_SPEED, TOP_PULL, TOP_SPEED, weigh, weight } from '../Gravity';
 import { tilts } from '../../world/Ground';
 import { timeToHit } from '../Timing';
 import { dash, parry, rideHijacked, stompDown } from './Abilities';
 import { flow, pour, PUDDLE, rise } from './Puddle';
+import { throwGoo, updateGoo, wantsGoo } from './GooBall';
+import { splash } from './Splash';
+import { GULP, spit, updateSwallow } from './Swallow';
+import { updateSplit } from './Split';
 import { airTrick, shootAround, whirl } from './AirTricks';
 import { moveClone, settleBody } from './Body';
 import { actStance, awaitLanding, countDrop, feelHands, groundBelow, mustLand, rebound, springUp } from './Falls';
@@ -29,7 +37,8 @@ import { RUN_TOP, accelerate } from './Motion';
 import { feel, airTime, impulseSquish, trick } from './Moves';
 import { smashWorldProp } from './Props';
 import { fly, reelIn, swing, throwRope } from './Rope';
-import { jumpStrands, loseSlime, sprayDown, wallStrands } from './Slime';
+import { caught, looseGun } from './Toss';
+import { jumpStrands, loseSlime, wallStrands } from './Slime';
 import type { Stats } from './Types';
 import { fireChainLightning, fireEquippedCyberWeapon, updateAimAngle } from './Weapons';
 
@@ -58,7 +67,12 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
 
   if (p.hijackTimer > 0) return rideHijacked(sim, dt, stats);
 
+  // The same for everybody in a race, and the gym is measured out for a body that works.
+  rpg.allOut = allOut(sim);
+  weigh(rpg.allOut ? 1 : bodyShare());
+  const leans = leaveEdge(sim, stats, dt);
   const wants = input.consumePress('jump');
+  input.flicked = false;
   const pressed = wants && can(sim, 'hop');
   if (wants && !pressed && p.onGround) tryToHop(sim);
   if (pressed) p.jumpBuffer = stats.timedWindow;
@@ -67,9 +81,9 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // The stick went up for the ground: that is no jump in the air and no trick.
   if (pressed && input.moveY < -0.5 && mustLand(sim) && !headBelow(sim)) p.jumpBuffer = 0;
   // Flat on the ground after a crash there is nothing to steer with.
-  const moveX = p.stun > 0 || p.judge > 0 ? 0 : p.led || input.moveX;
+  const moveX = p.stun > 0 || p.judge > 0 || leans ? 0 : p.led || input.moveX;
   const { moveY } = input;
-  if (Math.abs(moveX) > 0.1) p.facing = moveX > 0 ? 1 : -1;
+  if (Math.abs(moveX) > 0.04) p.facing = moveX > 0 ? 1 : -1;
   updateAimAngle(sim);
 
   if (input.consumePress('grapple') && can(sim, 'rope')) throwRope(sim, stats);
@@ -78,15 +92,25 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   fly(sim, dt);
   // On the bridge the same button opens the hatch.
   if (input.consumePress('chrono') && can(sim, 'parry') && sim.checkpointPhase !== 'active_bridge') parry(sim, stats);
+  updateSplit(sim, dt);
+  updateSwallow(sim, dt);
+  updateGoo(sim, dt);
+  if (wantsGoo(sim, moveY)) throwGoo(sim);
   if (p.onGround || p.wallTouchTimer > 0) p.throws = p.snaps = 0;
+  if (p.cast > 0) p.cast -= dt / 0.44;
   if (p.puddleCd > 0) p.puddleCd -= dt;
   if (p.puddle > 0) flow(sim, dt);
   else if (p.onGround && moveY > 0.5 && p.puddleCd <= 0 && p.stun <= 0 && can(sim, 'puddle') && input.consumePress('dash')) pour(sim, stats, moveX);
   if (p.puddle <= 0 && input.consumePress('dash') && can(sim, 'dash') && p.dashCdTimer <= 0 && p.dashTimer <= 0) dash(sim, stats, moveX, moveY);
-  if (can(sim, 'pound')) stompDown(sim, stats);
+  if (can(sim, 'pound')) {
+    stompDown(sim, stats, feelPound(sim));
+  }
   if (input.consumePress('whirl') && can(sim, 'whirl')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
-  if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
+  // With his mouth full there is only one thing to shoot with.
+  if (sim.belly) {
+    if (input.consumePress('fire') || (input.isHeld('fire') && sim.belly.left < GULP.keep - 0.6)) spit(sim);
+  } else if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
 
   const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
   run(sim, dt, stats, moveX, moveY, atApex);
@@ -101,6 +125,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   awaitLanding(sim, dt, stats);
   springUp(sim, stats);
   rebound(sim, stats);
+  boing(sim);
   hitCeiling(sim);
   moveClone(sim, dt);
   actStance(sim, dt);
@@ -113,12 +138,12 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   p.wallTouchTimer = Math.max(0, p.wallTouchTimer - dt);
   if (p.mood && (p.moodTimer -= dt) <= 0) p.mood = null;
   sim.tricks.warm(sim.combo);
-  const tossing = sim.tricks.current?.gun === 'toss';
+  const tossing = thrown(sim.tricks.current?.gun);
+  // On a wall, on the line and under the ceiling the line goes on.
+  if (sim.tricks.line && (p.wallStick !== 0 || p.grappleActive || !p.onGround)) sim.tricks.lineLeft = LINE_KEEP;
   sim.tricks.update(dt, p.onGround, sim.tricks.current && !p.onGround && !p.grappleActive ? airTime(sim) : Infinity);
-  if (tossing && !sim.tricks.current && sim.tricks.flight.catchTime && eligible(sim)) {
-    fx.spawnShockwave(p.x, p.y, '#70ebff', 35, .18);
-    input.rumble(.09, .16, 40);
-  }
+  if (tossing) looseGun(sim);
+  if (tossing && !sim.tricks.current && sim.tricks.flight.catchTime && eligible(sim)) caught(sim);
 }
 
 /** Speed sideways, on the ground, in the air and during a dash. */
@@ -161,7 +186,7 @@ export function run(sim: GameSimulation, dt: number, stats: Stats, moveX: number
     }
   } else if (!p.grappleActive) {
     const aMul = p.onGround ? (onIce ? 0.3 : 1.05) : stats.airControl * (atApex ? 1.24 : 1);
-    if (Math.abs(moveX) > 0.08) {
+    if (Math.abs(moveX) > 0.015) {
       // In flight the speed of the throw is kept for as long as the stick does not fight it.
       p.vx = accelerate(p.vx, moveX, flies ? Math.max(top, p.vx * Math.sign(moveX) * 0.998) : top, stats.accel * aMul, dt, p.onGround);
     } else {
@@ -197,8 +222,11 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   // Gravity: heavier on the way down, and a jump is cut short when the button is let go.
   const jumpHeld = input.isHeld('jump');
   const holdingDown = input.moveY > 0.45;
+  // Down is no way to fall faster. Throwing himself at the ground is a move, and has to be learnt.
+  const dives = holdingDown && !!sim.race;
   p.gliding = false;
-  let gravMul = atApex ? TOP_PULL : p.vy > 35 ? FALL_PULL : 1;
+  if (sail(sim, dt, jumpHeld)) return;
+  let gravMul = atApex ? TOP_PULL : p.vy > 35 ? weight.pull : 1;
 
   // Crisp Variable Jump Height when releasing Jump early.
   if (!jumpHeld && p.vy < -85 && p.flipTimer <= 0 && p.flung <= 0) {
@@ -214,7 +242,7 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
     gravMul = 0.1;
     p.vy += (Math.min(p.vy, GLIDE.speed) - p.vy) * Math.min(1, dt * 11);
     if (Math.random() < 26 * dt) fx.spawnParticles(p.x + (Math.random() - 0.5) * p.r * 2, p.y - p.r * 0.6, 1, '#bff6ff', 46, 2.4, -120, false, -Math.PI / 2, 0.6, true);
-  } else if (holdingDown && p.vy > -75) {
+  } else if (dives && p.vy > -75) {
     gravMul *= DIVE_PULL;
   } else if (p.flung > 0) gravMul *= 0.7;
 
@@ -226,7 +254,7 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
     }
   } else if (p.dashTimer <= 0 && !p.grappleActive && p.cling <= 0) {
     p.vy += grav * dt;
-    p.vy = Math.min(p.vy, p.meteorSlamActive ? SLAM_SPEED : holdingDown ? DIVE_SPEED : FALL_SPEED);
+    p.vy = Math.min(p.vy, p.meteorSlamActive ? SLAM_SPEED : dives ? DIVE_SPEED : weight.speed);
   }
 }
 
@@ -302,6 +330,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.meteorSlamActive = false;
     impulseSquish(sim, 0.7, 1.42);
     sfx.playJump(1, p.x);
+    splash(sim, Math.abs(p.vx) > 190 ? 'run' : 'hop');
     coach.completeIfActive('tut_lab_move_jump', 'tut_lab_fire_recoil');
 
     // Static Gel Capacitor Relic: fires chain lightning on jump.
@@ -347,6 +376,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     didMove(sim, 'wall');
     tellSchool(sim, 'kick');
     sfx.playJump(1.18, p.x, 'wall-kick');
+    splash(sim, 'wall');
   } else if (p.airLeft > 0 && !headBelow(sim) && !groundBelow(sim)) {
     p.vy = -stats.jumpVel * stats.airJump;
     p.hop = false;
@@ -356,7 +386,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     p.meteorSlamActive = false;
     trick(sim, 'double');
     impulseSquish(sim, 0.7, 1.44);
-    sprayDown(sim, 9, 260);
+    splash(sim, 'double');
     sfx.playJump(1.28, p.x, 'hop-air');
     fx.spawnShockwave(p.x, p.y + 10, '#ffbe3b', 56);
   } else if (!headBelow(sim) && !p.grappleActive) airTrick(sim, stats);

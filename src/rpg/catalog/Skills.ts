@@ -7,6 +7,8 @@ export interface SkillNodeDef {
   /** Vertical focal point when the illustration is cropped to landscape. */
   focusY?: number;
   branch: string;
+  /** Not offered before the story has come this far. */
+  act?: 1 | 2 | 3;
   name: string;
   cost: number;
   req: string[];
@@ -67,4 +69,44 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
   { id: 'e12', focusY: 54, branch: tr`Studs`, name: tr`Efterskalv`, cost: 1, req: ['e1'], x: 1440, y: 168, color: '#ffbe3b' },
   { id: 'b12', focusY: 42, branch: tr`Vapen`, name: tr`Tryckkokare`, cost: 1, req: ['b1'], x: 1440, y: 264, color: '#2ef79f' },
   { id: 'v12', focusY: 45, branch: tr`Kropp`, name: tr`Nödhud`, cost: 1, req: ['v1'], x: 1440, y: 360, color: '#ff5574' },
+
+  // Twelve more open up in each of the first three acts. What they do is in game/dive/Cards.ts.
+  { id: 'k13', act: 1, focusY: 48, branch: tr`Rörelse`, name: tr`Halka`, cost: 1, req: [], x: 1560, y: 72, color: '#38e8ff' },
+  { id: 'k14', act: 1, focusY: 48, branch: tr`Rörelse`, name: tr`Snurrskalle`, cost: 1, req: [], x: 1680, y: 72, color: '#38e8ff' },
+  { id: 'k15', act: 1, focusY: 48, branch: tr`Rörelse`, name: tr`Taxameter`, cost: 1, req: [], x: 1800, y: 72, color: '#38e8ff' },
+  { id: 'k16', act: 2, focusY: 48, branch: tr`Rörelse`, name: tr`Sista bussen`, cost: 1, req: [], x: 1920, y: 72, color: '#38e8ff' },
+  { id: 'k17', act: 2, focusY: 48, branch: tr`Rörelse`, name: tr`Gummisula`, cost: 1, req: [], x: 2040, y: 72, color: '#38e8ff' },
+  { id: 'k18', act: 2, focusY: 48, branch: tr`Rörelse`, name: tr`Blöta fötter`, cost: 1, req: [], x: 2160, y: 72, color: '#38e8ff' },
+  { id: 'k19', act: 3, focusY: 48, branch: tr`Rörelse`, name: tr`Dansk skalle`, cost: 1, req: [], x: 2280, y: 72, color: '#38e8ff' },
+  { id: 'k20', act: 3, focusY: 48, branch: tr`Rörelse`, name: tr`Andra andningen`, cost: 1, req: [], x: 2400, y: 72, color: '#38e8ff' },
+  { id: 'k21', act: 3, focusY: 48, branch: tr`Rörelse`, name: tr`Osynlig hemgång`, cost: 1, req: [], x: 2520, y: 72, color: '#38e8ff' },
+  { id: 'e13', act: 1, focusY: 48, branch: tr`Studs`, name: 'Domino', cost: 1, req: [], x: 1560, y: 168, color: '#ffbe3b' },
+  { id: 'e14', act: 1, focusY: 48, branch: tr`Studs`, name: tr`Blåmärken`, cost: 1, req: [], x: 1680, y: 168, color: '#ffbe3b' },
+  { id: 'e15', act: 1, focusY: 48, branch: tr`Studs`, name: tr`Kistlock`, cost: 1, req: [], x: 1800, y: 168, color: '#ffbe3b' },
+  { id: 'e16', act: 2, focusY: 48, branch: tr`Studs`, name: tr`Tungsint`, cost: 1, req: [], x: 1920, y: 168, color: '#ffbe3b' },
+  { id: 'e17', act: 2, focusY: 48, branch: tr`Studs`, name: tr`Ekotramp`, cost: 1, req: [], x: 2040, y: 168, color: '#ffbe3b' },
+  { id: 'e18', act: 2, focusY: 48, branch: tr`Studs`, name: tr`Trampolin`, cost: 1, req: [], x: 2160, y: 168, color: '#ffbe3b' },
+  { id: 'e19', act: 3, focusY: 48, branch: tr`Studs`, name: tr`Kyrkklocka`, cost: 1, req: [], x: 2280, y: 168, color: '#ffbe3b' },
+  { id: 'e20', act: 3, focusY: 48, branch: tr`Studs`, name: tr`Hattbyte`, cost: 1, req: [], x: 2400, y: 168, color: '#ffbe3b' },
+  { id: 'e21', act: 3, focusY: 48, branch: tr`Studs`, name: tr`Grannfejd`, cost: 1, req: [], x: 2520, y: 168, color: '#ffbe3b' },
+  { id: 'b13', act: 1, focusY: 48, branch: tr`Vapen`, name: tr`Varmkorv`, cost: 1, req: [], x: 1560, y: 264, color: '#2ef79f' },
+  { id: 'b14', act: 1, focusY: 48, branch: tr`Vapen`, name: tr`Dubbelmoral`, cost: 1, req: [], x: 1680, y: 264, color: '#2ef79f' },
+  { id: 'b15', act: 1, focusY: 48, branch: tr`Vapen`, name: tr`Kvittens`, cost: 1, req: [], x: 1800, y: 264, color: '#2ef79f' },
+  { id: 'b16', act: 2, focusY: 48, branch: tr`Vapen`, name: tr`Returskott`, cost: 1, req: [], x: 1920, y: 264, color: '#2ef79f' },
+  { id: 'b17', act: 2, focusY: 48, branch: tr`Vapen`, name: tr`Gaffeltruck`, cost: 1, req: [], x: 2040, y: 264, color: '#2ef79f' },
+  { id: 'b18', act: 2, focusY: 48, branch: tr`Vapen`, name: tr`Hostattack`, cost: 1, req: [], x: 2160, y: 264, color: '#2ef79f' },
+  { id: 'b19', act: 3, focusY: 48, branch: tr`Vapen`, name: tr`Fel adress`, cost: 1, req: [], x: 2280, y: 264, color: '#2ef79f' },
+  { id: 'b20', act: 3, focusY: 48, branch: tr`Vapen`, name: tr`Brandövning`, cost: 1, req: [], x: 2400, y: 264, color: '#2ef79f' },
+  { id: 'b21', act: 3, focusY: 48, branch: tr`Vapen`, name: tr`Tack detsamma`, cost: 1, req: [], x: 2520, y: 264, color: '#2ef79f' },
+  { id: 'v13', act: 1, focusY: 48, branch: tr`Kropp`, name: tr`Magsäck`, cost: 1, req: [], x: 1560, y: 360, color: '#ff5574' },
+  { id: 'v14', act: 1, focusY: 48, branch: tr`Kropp`, name: tr`Smörgås`, cost: 1, req: [], x: 1680, y: 360, color: '#ff5574' },
+  { id: 'v15', act: 1, focusY: 48, branch: tr`Kropp`, name: tr`Bihang`, cost: 1, req: [], x: 1800, y: 360, color: '#ff5574' },
+  { id: 'v16', act: 2, focusY: 48, branch: tr`Kropp`, name: tr`Ärrvävnad`, cost: 1, req: [], x: 1920, y: 360, color: '#ff5574' },
+  { id: 'v17', act: 2, focusY: 48, branch: tr`Kropp`, name: tr`Kallsvett`, cost: 1, req: [], x: 2040, y: 360, color: '#ff5574' },
+  { id: 'v18', act: 2, focusY: 48, branch: tr`Kropp`, name: tr`Mjuka knän`, cost: 1, req: [], x: 2160, y: 360, color: '#ff5574' },
+  { id: 'v19', act: 3, focusY: 48, branch: tr`Kropp`, name: tr`Nära döden-rabatt`, cost: 1, req: [], x: 2280, y: 360, color: '#ff5574' },
+  { id: 'v20', act: 3, focusY: 48, branch: tr`Kropp`, name: tr`Hemförsäkring`, cost: 1, req: [], x: 2400, y: 360, color: '#ff5574' },
+  { id: 'v21', act: 3, focusY: 48, branch: tr`Kropp`, name: tr`Arvtagaren`, cost: 1, req: [], x: 2520, y: 360, color: '#ff5574' },
 ];
+/** Chapters behind him before the cards of each act are in the deck. */
+export const CARDS_FROM = { 1: 2, 2: 5, 3: 8 } as const;

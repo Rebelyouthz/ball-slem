@@ -21,10 +21,12 @@ export type RunScreen =
   | { kind: 'reward'; payload: RewardShowcasePayload }
   | { kind: 'levelup'; level: number }
   | { kind: 'outpost' }
+  /** The story could have ended here. */
+  | { kind: 'credits' }
   | { kind: 'end'; result: 'gameover' | 'victory' };
 
 /** Lower runs first: what somebody has to say, loot, level-ups, the outpost, and the end-of-run report last. */
-const PRIORITY: Record<RunScreen['kind'], number> = { talk: 0, ceiling: 1, derailed: 1, reward: 2, levelup: 3, outpost: 4, end: 5 };
+const PRIORITY: Record<RunScreen['kind'], number> = { talk: 0, ceiling: 1, derailed: 1, reward: 2, levelup: 3, outpost: 4, credits: 5, end: 6 };
 
 export class RunScreenQueue {
   private items: RunScreen[] = [];

@@ -1,0 +1,190 @@
+/* The Book of the Dead: the last moment, painted, on the report and in the archive. */
+.end-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 13rem) 1fr;
+  align-items: center;
+  gap: 1.2rem;
+  margin: 0.2rem 0 0.4rem;
+  padding: 0.8rem 1.3rem 0.8rem 0.9rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  background: radial-gradient(circle at 18% 50%, #24624f 0, #10231f 34%, #0a1216 72%);
+  box-shadow: inset 0 0 0 1px rgb(141 255 214 / 0.22), inset 0 0 2.4rem rgb(0 0 0 / 0.55);
+}
+.end-card__art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.12;
+}
+.end-card__art .art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.5rem 0.5rem rgb(0 0 0 / 0.55));
+}
+.end-card h3 {
+  margin: 0.1rem 0 0.3rem;
+  color: #a8ffd9;
+  font: 900 clamp(1.7rem, 5vmin, 2.5rem) / 1 var(--font-display);
+}
+.end-card p {
+  max-width: 30rem;
+  margin: 0;
+  font: 600 1.15rem/1.35 var(--font-body);
+  text-wrap: pretty;
+}
+.end-card small {
+  color: #a9bdb7;
+  font: 600 0.98rem/1.2 var(--font-body);
+}
+.end-card strong {
+  display: block;
+  margin-top: 0.5rem;
+  color: #a9bdb7;
+  font: 700 1rem/1.3 var(--font-body);
+}
+.end-card .end-card__new {
+  color: #ffd86b;
+}
+.end-card__new span {
+  display: inline-block;
+  color: #cfe9ff;
+}
+.end-card__new .art {
+  display: inline-block;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-left: 0.4rem;
+  vertical-align: -0.25rem;
+}
+.pins.end-book > .end-book__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.7rem;
+}
+.end-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.7rem 0.6rem;
+  border-radius: 0.6rem;
+  background: radial-gradient(circle at 50% 26%, #1f5546, #0c181b 70%);
+  box-shadow: inset 0 0 0 1px rgb(141 255 214 / 0.18);
+  text-align: center;
+}
+.end-page > .art {
+  width: 7rem;
+  height: 6.2rem;
+  object-fit: contain;
+}
+.end-page > .ico {
+  width: 2.4rem;
+  height: 6.2rem;
+  color: #6f8790;
+}
+.end-page.is-blank {
+  background: #0c1519;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.end-page figcaption {
+  display: grid;
+  gap: 0.15rem;
+}
+.end-page b {
+  color: #a8ffd9;
+  font: 800 1.2rem/1.1 var(--font-display);
+}
+.end-page.is-blank b,
+.end-page.is-blank span {
+  color: #a9bdb7;
+}
+.end-page span {
+  font: 500 0.98rem/1.3 var(--font-body);
+}
+.end-page small {
+  color: #ffd86b;
+  font-weight: 700;
+}
+.derail__end {
+  display: block;
+  width: 8.5rem;
+  height: 8rem;
+  margin: 0 auto -0.4rem;
+}
+.derail__end .art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (max-height: 520px) {
+  .derail__end {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .end-card {
+    grid-template-columns: 8.4rem 1fr;
+    gap: 0.8rem;
+    padding-right: 0.9rem;
+  }
+  .pins.end-book > .end-book__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .end-card__art {
+    animation: end-lands 0.5s 0.12s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .end-card__art .art {
+    animation: end-sways 3.4s 0.7s ease-in-out infinite alternate;
+    transform-origin: 50% 92%;
+  }
+  .end-card.is-new .end-card__new {
+    animation: better-pop 0.34s 0.6s both;
+  }
+}
+@keyframes end-lands {
+  from {
+    opacity: 0;
+    scale: 1.7;
+    rotate: -14deg;
+  }
+}
+@keyframes end-sways {
+  from {
+    transform: scale(1.02, 0.97) rotate(-1.6deg);
+  }
+  to {
+    transform: scale(0.98, 1.03) rotate(1.6deg);
+  }
+}
+/* The last picture of all: the two of them, when nobody has to hold anything up any more. */
+.report__win {
+  position: relative;
+  margin: 0.2rem 0 0.5rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 1px rgb(255 226 150 / 0.3);
+}
+.report__win img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+.report__win figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.6rem 1rem 0.8rem;
+  background: linear-gradient(transparent, rgb(3 7 10 / 0.9));
+  font: 900 clamp(1.5rem, 5vmin, 2.4rem) / 1.1 var(--font-display);
+  text-align: center;
+}
+/* A portrait that is not painted yet is an empty place, never a broken picture. */
+img[src=''] {
+  visibility: hidden;
+}

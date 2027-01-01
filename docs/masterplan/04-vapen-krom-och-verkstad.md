@@ -118,7 +118,7 @@ Alla 25 krom finns kvar. MK 1–5 byts mot stjärnor och färger, och inget blir
 | Krom | Väg A | Väg B |
 |---|---|---|
 | Blinkkondensator | *Avtryck*: du lämnar en smäll där du stod | *Dubbelbiljett*: två hopp på en laddning |
-| Hydraulisk katapult | *Studsmatta*: varje landning är ett hopp | *Kanon*: ladda i en sekund, flyg i fyra |
+| Hydrauliska ben | *Studsmatta*: varje landning är ett hopp | *Kanon*: ladda i en sekund, flyg i fyra |
 | Rakbladsgel | *Rakning*: varv efter varv, ju fortare desto vassare | *Igelkott*: stå still, låt dem komma |
 | Spegelkrom | *Diskokula*: skott studsar åt alla håll | *Returrätt*: alltid tillbaka till avsändaren |
 | Parasitkapare | *Långresa*: styr värden dubbelt så länge | *Kapsejsad*: värden smäller när du går |

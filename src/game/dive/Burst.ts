@@ -1,14 +1,17 @@
 import { sheetOffset, sheetY, slime } from '../../core/SlimeDrops';
 import type { Platform } from '../../world/Entities';
 import { sfx } from '../../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R } from '../../core/Constants';
+import { CLEAR_H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { input } from '../../input/InputManager';
 import { cam } from '../../rendering/Camera2D';
 import { softSlime } from '../../physics/SoftBodySlime';
 import type { GameSimulation } from '../GameSimulation';
+import type { EndId } from '../../rpg/Ends';
+import { type Aftermath, beginAftermath, stepAftermath } from './Aftermath';
 import { shatterVex } from './Chunks';
+import { ACTS, type Fate, pickFate, leave, playAct } from './Demise';
 import { splashAll, spill, updateSlime } from './Slime';
 
 /** The end of a dive: Vex bursts, the slime runs down, and two eyes are left looking around. */
@@ -18,6 +21,12 @@ export interface Burst {
   eyes: Eye[];
   snapped?: number;
   cause: 'saw' | 'pancake' | 'pop';
+  /** What it was, and the act that goes with it: `t` starts below zero and he comes apart at nothing. */
+  end?: EndId;
+  fate?: Fate;
+  hot?: boolean;
+  way: number;
+  after?: Aftermath;
   x: number;
   y: number;
 }
@@ -29,6 +38,8 @@ export interface Eye {
   roll: number;
   still: boolean;
   squash?: number;
+  /** Somebody else decides where it is. */
+  held?: boolean;
   rest?: Platform;
 }
 
@@ -36,10 +47,31 @@ export interface Eye {
 export const LAST_LOOK = 2.35;
 /** From here on a press goes straight to the report. */
 const ENOUGH = 0.75;
+/** How near the camera goes. */
+const CLOSE = 1.75;
 export const EYE_R = 9;
 
-export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop'): void {
-  const p = sim.player;
+export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop', end?: EndId): void {
+  const p = sim.player, fate = end && pickFate(end, sim.finalEnd?.count ?? 2), act = fate && ACTS[fate];
+  if (fate) sim.fate = { id: fate, line: Math.floor(Math.random() * 3) };
+  p.grappleActive = false;
+  sim.burst = { t: act ? -act.hold : 0, eyes: [], cause: act ? act.as : fate === 'flat' ? 'pancake' : fate === 'slices' ? 'saw' : fate === 'pop' ? 'pop' : cause, end, fate, hot: end === 'lava', way: Math.sign(p.vx) || p.facing || 1, x: p.x, y: p.y };
+  if (!act) return comeApart(sim, sim.burst);
+  // Everybody sees what went wrong, and he understands it a little before his body does.
+  cam.addTrauma(0.35);
+  cam.kickZoom(1.1);
+  input.rumble(0.7, 0.4, 160);
+  playAct(sim.burst, -act.hold - 1e-6);
+}
+
+function comeApart(sim: GameSimulation, b: Burst): void {
+  const p = sim.player, { cause } = b, act = b.fate && ACTS[b.fate];
+  if (b.fate === 'glass') {
+    b.x = W / 2;
+    b.y = CLEAR_H / 2 + 80;
+  } else if (b.fate === 'headless') b.x += 78 * b.way;
+  p.x = p.prevX = b.x = Math.max(SHAFT_L + p.r, Math.min(SHAFT_R - p.r, b.x));
+  p.y = p.prevY = b.y;
   const eye = (side: number): Eye => ({ x: p.x + side * 9, y: p.y - 4, vx: side * (50 + Math.random() * 40) + p.vx * 0.15, vy: -330 - Math.random() * 60, roll: 0, still: false });
   const eyes = [eye(-1), eye(1)];
   if (cause === 'saw') {
@@ -53,10 +85,25 @@ export function burstApart(sim: GameSimulation, cause: Burst['cause'] = 'pop'): 
       e.vx *= 1.6;
     }
   }
-  sim.burst = { t: 0, eyes, cause, x: p.x, y: p.y };
-  p.grappleActive = false;
-  splashAll(sim, cause);
-  shatterVex(p.x, p.y, p.r, p.vx, cause);
+  b.eyes = eyes;
+  if (b.end) b.after = beginAftermath(b, sim.platforms);
+  if (act) {
+    const soft = Math.max(0.3, Math.min(1, act.force * 1.6));
+    for (const e of eyes) {
+      e.vx *= soft;
+      e.vy *= soft;
+    }
+    splashAll(sim, cause, act.mess, b.fate === 'melt' ? 1.1 : act.mess);
+    shatterVex(p.x, p.y, p.r, p.vx, cause, act);
+    leave(b);
+    if (act.mess < 0.2) {
+      input.rumble(0.5, 0.5, 220);
+      return;
+    }
+  } else {
+    splashAll(sim, cause);
+    shatterVex(p.x, p.y, p.r, p.vx, cause);
+  }
   fx.spawnShockwave(p.x, p.y, '#b8ffe0', 170, 0.4);
   cam.addTrauma(0.7);
   cam.kickZoom(1.12);
@@ -72,14 +119,32 @@ export function updateBurst(sim: GameSimulation, dt: number): void {
   if (!b) return;
   const before = b.t;
   b.t += dt;
+  if (before < 0) {
+    // Whoever has seen it before is let through.
+    const skip = before > -0.5 && (input.consumePress('jump') || input.consumePress('menuConfirm'));
+    if (b.t < 0 && !skip) playAct(b, before);
+    else {
+      b.t = 0;
+      comeApart(sim, b);
+      if (skip) b.t = ENOUGH;
+    }
+    fx.update(dt, sim.platforms, spill);
+    updateSlime(sim, dt);
+    softSlime.updateMembrane(dt, sim.slimeStateAt(b.x, b.y));
+    if (b.fate !== 'glass') cam.lookAt(b.x, b.y, CLOSE);
+    cam.update(dt, sim.player.x, 0, true, 0);
+    return;
+  }
   if (b.t > ENOUGH && b.t < LAST_LOOK && (input.consumePress('jump') || input.consumePress('menuConfirm'))) b.t = LAST_LOOK;
   // Slow at first, so there is time to see it happen.
   const step = dt * (b.t < 0.32 ? 0.4 : 1);
   stepEyes(b,sim.platforms,step);
+  if (b.after && b.t < LAST_LOOK) stepAftermath(b, b.after);
   if (before < 0.62 && b.t >= 0.62) sfx.playSquish(1.9, 0.07, b.eyes[0].x);
   fx.update(step, sim.platforms, spill);
   updateSlime(sim, step);
   softSlime.updateMembrane(step, sim.slimeStateAt(sim.player.x, sim.player.y));
+  if (b.after && b.t < LAST_LOOK - 0.15) cam.lookAt(b.x, b.y, CLOSE);
   cam.update(dt, sim.player.x, 0, true, 0);
   if (before < LAST_LOOK && b.t >= LAST_LOOK) bus.emit('screen:changed', { top: 'gameover' });
 }
@@ -106,7 +171,7 @@ export function stepEyes(b:Burst, platforms:readonly Platform[], dt:number) {
     }
   }
   // Exchange the closing velocity on a bump. Resting eyes can nudge apart on a ledge.
-  if (length>=EYE_R*2 || length<.001) return;
+  if (length>=EYE_R*2 || length<.001 || a.held || z.held) return;
   const nx=dx/length,ny=dy/length;
   const close=(a.vx-z.vx)*nx+(a.vy-z.vy)*ny;
   if (close>0) {
@@ -132,6 +197,7 @@ function thickness(pl:Platform,rx:number) {
 
 function roll(e:Eye, platforms:readonly Platform[], dt:number) {
   e.squash=Math.max(0,(e.squash??0)-dt*6);
+  if (e.held) return;
   if (e.still && e.rest) {
     const pl=e.rest;
     const rx=sheetOffset(pl,e.x);

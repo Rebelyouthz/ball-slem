@@ -1,3 +1,5 @@
+import { contractOpen, contractPay, signedCount } from '../../rpg/Contract';
+import { DEMO, DESKTOP, FULL_GAME, HAS_RACE, quitGame } from '../../edition';
 import { needsPrologue } from '../../rpg/Mastery';
 import { Film } from '../../story/film/Film';
 import { collectFace, outtakes } from '../../rpg/Outtakes';
@@ -24,6 +26,7 @@ const DIFFICULTIES: readonly DifficultyId[] = ['standard', 'hard', 'very_hard'];
 const TILES: readonly { act: string; label: string; art: string; icon: IconName }[] = [
   { act: 'school', label: tr`Skolan`, art: 'btn_jump', icon: 'star' },
   { act: 'daily', label: `${tr`Dagens`}<span class="wide"> ${tr`schakt`}</span>`, art: 'tab_daily', icon: 'calendar' },
+  { act: 'fall', label: tr`Fritt fall`, art: 'jm_double', icon: 'next' },
   { act: 'hunt', label: tr`Djupjakten`, art: 'medal_gold', icon: 'trophy' },
   { act: 'codex', label: tr`Arkivet`, art: 'tab_archive', icon: 'eye' },
   { act: 'settings', label: tr`Inställningar`, art: 'set_pad', icon: 'settings' },
@@ -91,14 +94,17 @@ export class TitleScreen extends Screen {
             }).join('')}
           </div>
           <p class="diff__desc" style="--accent:${diff.color}"><b>${diff.reward}.</b> ${diff.desc}</p>
+          ${contractOpen() ? `<button type="button" class="btn contract-open${signedCount() ? ' is-signed' : ''}" data-act="contract" data-nav="contract"><i>§</i><span>${tr`Anställningsavtal`}</span><b class="num">${signedCount() ? `+${contractPay()} %` : tr`Osignerat`}</b></button>` : ''}
         </div>
         <nav class="tiles" aria-label="${tr`Mer`}">
-          ${TILES.map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}${t.act === 'codex' ? badge(emblemsToTap() + memoriesUnread()) : ''}</span><span>${t.label}</span></button>`).join('')}
+          ${TILES.filter((t) => t.act !== 'hunt' || HAS_RACE).map((t) => `<button type="button" class="tile" data-act="${t.act}" data-nav="${t.act}"><span class="tile__art">${art(t.art, '', t.icon)}${t.act === 'codex' ? badge(emblemsToTap() + memoriesUnread()) : ''}</span><span>${t.label}</span></button>`).join('')}
         </nav>
       </div>
 
       <div class="title-top">
         ${fresh ? '' : wallet()}
+        ${DEMO ? `<a class="btn btn--gold" href="${FULL_GAME}" target="_blank" rel="noopener" data-nav="full-game"><span>${tr`Demo`} · ${tr`Hela spelet`}</span></a>` : ''}
+        ${DESKTOP ? `<button type="button" class="btn btn--icon" data-act="quit" data-nav="quit" aria-label="${tr`Avsluta spelet`}">${icon('close')}</button>` : ''}
         <button type="button" class="btn btn--icon" data-act="mute" data-nav="mute" aria-label="${sfx.muted ? tr`Slå på ljudet` : tr`Stäng av ljudet`}">${icon(sfx.muted ? 'mute' : 'sound')}</button>
       </div>
 
@@ -132,6 +138,8 @@ export class TitleScreen extends Screen {
   act(act: string, arg: string): void {
     const { host } = this;
     switch (act) {
+      case 'contract':
+        return host.openContract();
       case 'start':
         const go = () => (needsPrologue() ? host.startPrologue() : host.openHome());
         if (Film.wanted) new Film(go);
@@ -139,6 +147,9 @@ export class TitleScreen extends Screen {
         break;
       case 'hunt':
         host.openHunt();
+        break;
+      case 'fall':
+        host.openFall();
         break;
       case 'daily':
         host.startRun(true);
@@ -158,6 +169,10 @@ export class TitleScreen extends Screen {
       case 'mute':
         toggleSound();
         this.repaint();
+        break;
+      case 'quit':
+        saveStore.save();
+        quitGame();
         break;
       case 'settings':
         host.openSettings();

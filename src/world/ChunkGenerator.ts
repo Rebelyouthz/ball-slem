@@ -1,6 +1,8 @@
+import { applies, terms } from '../rpg/Contract';
+import { guest } from '../game/dive/Guests';
 import { SHAFT_L, SHAFT_R, SHAFT_W, UPRIGHT, W, zoneAt, ZONES } from '../core/Constants';
 import { SeededRNG } from '../core/SeededRNG';
-import { DIFFICULTY_MODES, DifficultyId } from '../rpg/catalog/Difficulty';
+import { DifficultyId } from '../rpg/catalog/Difficulty';
 import type {
   EliteAffix,
   Enemy,
@@ -39,9 +41,10 @@ export function makePlatform(
   depth: number,
   diffId: DifficultyId = 'standard'
 ): Platform {
-  const diff = DIFFICULTY_MODES[diffId] || DIFFICULTY_MODES.standard;
+  const diff = terms(diffId);
   // Moving platforms progressively speed up the deeper you descend (+ scale with Difficulty Mode!)
   const basePlatSpd = (68 + Math.min(220, depth * 0.12 + Math.pow(depth / 850, 1.35) * 34)) * diff.platSpeedMult;
+  if (type === 'normal' && depth > 20 && applies('slip')) type = 'ice';
   return {
     x,
     y,
@@ -82,6 +85,9 @@ export class ChunkDirector {
   /** The row above had nothing to stand on, so this one must. */
   private bare = false;
 
+  /** The late arrivals only come to ordinary dives: a race stays as it always was. */
+  guests = true;
+
   reset(): void {
     this.chunkCounter = 0;
     this.bare = false;
@@ -108,7 +114,7 @@ export class ChunkDirector {
       rng, startY, depth, diffId, platforms, props, lanterns, pickups, enemies, secrets, icicles
     );
     settlePlatforms(platforms, firstNew);
-    if (this.row !== null) gearsForRow(rng, platforms, firstNew, props, this.row, depth, DIFFICULTY_MODES[diffId], gears);
+    if (this.row !== null) gearsForRow(rng, platforms, firstNew, props, this.row, depth, terms(diffId), gears);
     return nextY;
   }
 
@@ -127,7 +133,7 @@ export class ChunkDirector {
   ): number {
     this.chunkCounter++;
     const roll = rng.next();
-    const diff = DIFFICULTY_MODES[diffId] || DIFFICULTY_MODES.standard;
+    const diff = terms(diffId);
     const zone = ZONES[zoneAt(depth)].id;
 
     // Secret Cracked Wall Street-Autodoc / Cursed Altar every 7 chunks.
@@ -339,7 +345,7 @@ export class ChunkDirector {
         else if (rr < 0.68) kind = 'gem';
         else if (rr < 0.78 && depth > 55) kind = 'key';
         else if (rr < 0.84 && depth > 200) kind = 'shard';
-        else if (rr < 0.93) kind = 'heal';
+        else if (rr < 0.93) kind = applies('lunch') ? 'gold' : 'heal';
         else if (rr < 0.97 && depth > 150) kind = 'chrono';
         else if (depth > 150) kind = 'shield';
         pickups.push({
@@ -351,7 +357,7 @@ export class ChunkDirector {
       }
 
       // Nobody waits in the first picture: a dive that ends before Vex has landed teaches nothing.
-      const eChance = depth < MOUTH ? 0 : Math.min(0.68, 0.17 + depth * 0.00036 + diff.eliteBonus * 0.5);
+      const eChance = depth < MOUTH ? 0 : Math.min(0.68, 0.17 + depth * 0.00036 + diff.eliteBonus * 0.5) + (applies('open') ? 0.24 : 0);
       if (!burns(plat) && type !== 'bounce' && !ground.cover && rng.chance(eChance)) {
         this.spawnEnemyOnPlat(rng, plat, depth, diffId, enemies);
       }
@@ -366,6 +372,7 @@ export class ChunkDirector {
       else if (depth > 1850 && r < 0.45) aType = 'prism';
       else if (depth > 1200 && r < 0.55) aType = 'drone';
       else if (depth > 750 && depth < 1400 && r < 0.45) aType = 'spore';
+      if (this.guests && aType !== 'spore') aType = guest(aType, depth, r, true);
       enemies.push(
         this.makeEnemy(
           aType,
@@ -398,6 +405,7 @@ export class ChunkDirector {
     else if (depth > 340 && depth < 950 && r < 0.28) type = 'turret';
     else if (depth > 360 && r < 0.52) type = 'crawler';
     else if (depth > 150 && r < 0.76) type = 'beetle';
+    if (this.guests) type = guest(type, depth, r, false);
 
     enemies.push(this.makeEnemy(type, plat.x + plat.w * 0.5, plat.y - 21, depth, diffId, plat, rng));
   }
@@ -411,7 +419,7 @@ export class ChunkDirector {
     plat: Platform | null,
     rng: SeededRNG
   ): Enemy {
-    const diff = DIFFICULTY_MODES[diffId] || DIFFICULTY_MODES.standard;
+    const diff = terms(diffId);
     const depthElite = depth > 380 ? 0.04 + Math.min(0.28, (depth - 380) * 0.00012) : 0;
     const eliteChance = Math.min(0.62, depthElite + diff.eliteBonus);
     const elite: EliteAffix =
@@ -435,6 +443,14 @@ export class ChunkDirector {
       puff: 40,
       jelly: 52,
       thorn: 84,
+      stamp: 62,
+      scissor: 40,
+      floor: 90,
+      frog: 76,
+      clerk: 44,
+      worm: 120,
+      fake: 70,
+      hush: 54,
       gripen: 1,
     };
     const hp = Math.round(baseHp[type] * scale);
@@ -455,6 +471,14 @@ export class ChunkDirector {
       puff: 54,
       jelly: 46,
       thorn: 70,
+      stamp: 60,
+      scissor: 96,
+      floor: 1,
+      frog: 1,
+      clerk: 64,
+      worm: 1,
+      fake: 46,
+      hush: 30,
       gripen: 0,
     };
     return {

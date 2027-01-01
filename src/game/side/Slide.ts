@@ -29,7 +29,7 @@ export const PLACE = {
   saws: 3180, lift: 4320,
 } as const;
 /** How high the walls are. A hop reaches 72, a good bounce on a head about twice that. */
-export const WALLS = { low: 50, mid: 60, gate: 660, high: 122 } as const;
+export const WALLS = { low: 50, mid: 60, gate: 660, high: 96 } as const;
 /** Shots the lock takes. */
 export const LOCK = 3;
 /** Seconds before there is a new crawler where the old one died. */
@@ -82,7 +82,7 @@ export function buildSlide(sim: GameSimulation, t: Tunnel, m: Mason): void {
   wall(PLACE.high, WALLS.high);
   m.coins(PLACE.low + 60, 150, 40, 4);
   m.coins(PLACE.mid - 40, 80, 100, 3, 24);
-  m.coins(PLACE.high - 30, 60, 176, 3, 18);
+  m.coins(PLACE.high - 30, 60, 152, 3, 18);
   // With the saws behind: over a pit, over a stump, over another pit, and in.
   m.pit(104, 'spikes');
   m.coins(m.x - 104, 104, 84, 4, 30);

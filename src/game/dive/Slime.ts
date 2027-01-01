@@ -1,3 +1,4 @@
+import { rpg } from '../../rpg/Progression';
 import { sfx } from '../../audio/AudioEngine';
 import { SHAFT_L, SHAFT_R } from '../../core/Constants';
 import { backSplats } from '../../core/BackSplats';
@@ -61,8 +62,8 @@ export function bleed(x: number, y: number, angle: number, fan: number, color: s
  */
 let loose = 1;
 /** Drops thrown that would empty it, and what comes back in a second. */
-const PLENTY = 70;
-const REFILL = 0.5;
+const PLENTY = 96;
+const REFILL = 0.62;
 
 /** How many of `count` drops are thrown right now. */
 function ration(count: number): number {
@@ -77,7 +78,7 @@ function ration(count: number): number {
  * Drops in a fan around a direction. Some drag a tail behind them, the way thick liquid leaves in
  * fingers: a heavy drop first, thinner and slower ones after it on the same thread.
  */
-function burst(x: number, y: number, angle: number, fan: number, count: number, speed: number, size: number, carryX = 0, carryY = 0): void {
+export function burst(x: number, y: number, angle: number, fan: number, count: number, speed: number, size: number, carryX = 0, carryY = 0): void {
   count = ration(count);
   let head = -1;
   let tail = 0;
@@ -233,6 +234,27 @@ export function dropLine(sim: GameSimulation, perfect: boolean): void {
   burst(p.x + Math.cos(back) * p.r, p.y + Math.sin(back) * p.r, back, 1.5, perfect ? 12 : 7, 150, 3, p.vx * 0.35, p.vy * 0.35);
 }
 
+/** Thrown off the rope at full swing: two long threads come after him, and they are in no hurry. `pumps` is how hard he swung. */
+export function ribbons(sim: GameSimulation, pumps: number): void {
+  const p = sim.player, back = Math.atan2(-p.vy, -p.vx), parts = 5 + pumps * 2;
+  for (const side of [-1, 1]) {
+    const a = back + side * 0.42;
+    let last = -1;
+    for (let i = 0; i < parts; i++) {
+      const keep = 0.86 - i * 0.055;
+      last = slime.spawn(p.x + Math.cos(a) * (p.r + i * 4), p.y + Math.sin(a) * (p.r + i * 4), p.vx * keep + spread(22), p.vy * keep + side * 18 + spread(22), 3.4 - i * 0.16 + random() * 0.8, last);
+    }
+  }
+}
+
+/** Down after a long way through the air: flat out to both sides, and up over the edge of everything. `m` is how many metres. */
+export function bigLanding(sim: GameSimulation, m: number): void {
+  const p = sim.player, much = Math.min(1, m / 60);
+  burstRing(p.x, p.y + p.r * 0.7, 12 + much * 22, 230 + much * 210);
+  burst(p.x, p.y + p.r * 0.4, -PI / 2, 1.5, 6 + much * 12, 240 + much * 190, 3.6, p.vx * 0.2, -40);
+  hitBack(sim, p.x + spread(40), p.y - 26, 13 + much * 16);
+}
+
 /** What is thrown so hard that it reaches the rock behind. Indoors and at home there is nothing there to hit. */
 function hitBack(sim: GameSimulation, x: number, y: number, r: number): void {
   if (sim.home || sim.side || sim.arena) return;
@@ -240,8 +262,19 @@ function hitBack(sim: GameSimulation, x: number, y: number, r: number): void {
 }
 
 /** All of Vex at once: everywhere, on everything. */
-export function splashAll(sim: GameSimulation, cause: 'saw' | 'pancake' | 'pop' = 'pop'): void {
+export function splashAll(sim: GameSimulation, cause: 'saw' | 'pancake' | 'pop' = 'pop', much = 1, pool = much): void {
   const p = sim.player;
+  if (pool > 0) for (const pl of sim.platforms) {
+    if (much === 1 || pl.broken || pl.y < p.y || pl.y > p.y + 170 || p.x < pl.x - 30 || p.x > pl.x + pl.w + 30) continue;
+    pour(pl, p.x, 420 * pool, 62);
+    break;
+  }
+  if (much < 1) {
+    const n = (of: number) => Math.round(of * much);
+    if (n(44)) burst(p.x, p.y, -PI / 2, PI * 2, n(44), 380, 4.8, p.vx * 0.2, -50);
+    if (much >= 0.5) hitBack(sim, p.x, p.y, 34);
+    return;
+  }
   burst(p.x, p.y, -PI / 2, PI * 2, 44, 420, 5.4, p.vx * 0.25, -70);
   if (cause === 'pancake') {
     for (const side of [-1, 1]) burst(p.x, p.y + p.r - 3, side < 0 ? PI + 0.28 : -0.28, 0.46, 16, 710, 4.6);
@@ -417,7 +450,24 @@ const world: SlimeWorld<Platform> & { sim: GameSimulation | null } = {
 };
 
 /** One step for all the slime that is no longer part of Vex. */
+/** What comes out of him when it hurts. The gel is his skin. */
+export const BLOOD = INKS[1];
+let oozed = 0;
+/** He drips where he has been, on the ground and in the air, for as long as it hurts. */
+function ooze(sim: GameSimulation, dt: number): void {
+  if (sim.mode !== 'playing' || sim.burst) return;
+  const much = softSlime.wounds.bleeding(rpg.hp / Math.max(1, rpg.maxHp));
+  if (much <= 0) return;
+  oozed += dt * (1.5 + 15 * much * much);
+  if (oozed < 1) return;
+  oozed %= 1;
+  const p = sim.player;
+  const side = random() * 2 - 1;
+  slime.spawn(p.x + side * p.r * 0.8, p.y + p.r * (random() * 0.7), p.vx * 0.25 + side * 45, -20 - random() * 60, 1.7 + random() * 1.9, -1, 1.6, 1);
+}
+
 export function updateSlime(sim: GameSimulation, dt: number): void {
+  ooze(sim, dt);
   const p = sim.player;
   world.sim = sim;
   world.platforms = sim.platforms;
@@ -436,7 +486,10 @@ export function updateSlime(sim: GameSimulation, dt: number): void {
     slime.life[i] = 1e-6;
     if (slime.r[i] > 2.4) {
       sfx.sound('splat-small', p.x, 0.3, 1.1, 0.1);
-      if (random() < 0.12) sfx.say('vex-eww', p.x, 0.5, 3.5);
+      if (random() < 0.12 && sfx.say('vex-eww', p.x, 0.5, 3.5) && !p.mood) {
+        p.mood = 'yuck';
+        p.moodTimer = 0.9;
+      }
     }
   }
   backSplats.update(dt);

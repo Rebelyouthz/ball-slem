@@ -3,12 +3,15 @@
  * goes too far, so nobody has to look down to find it. But it is tied to its home and never wanders
  * off over anything else on the screen. Knows nothing about the page.
  */
-/** Part of the travel that counts as no direction at all. */
-export const DEAD = 0.14;
+/** Part of the travel that counts as no direction at all: a trembling thumb, and no more than that. */
+export const DEAD = 0.05;
+/** For aiming, where a direction out of two pixels would point anywhere. */
+export const DEAD_AIM = 0.14;
 /** The base is dragged along when the thumb is this many travels away. */
 const TETHER = 1.4;
-/** Less than this upwards is not up. */
+/** Less than this upwards is not up, and more than that is a flick. */
 const CALM = -0.45;
+const UP = -0.82;
 /** A flick goes from the middle to the edge within this many milliseconds. */
 const FLICK_TIME = 170;
 /** A thumb that lies still sends nothing, so a flick starts at most this long before its first event. */
@@ -40,8 +43,11 @@ export class VirtualStick {
   private armed = false;
   private flicked = false;
 
+  /** How many times longer than a flick the way to full push is: a long stick must not make the jump slower. */
+  reach = 1;
+
   /** `travel` is the distance from rest to full push. */
-  constructor(public travel = 50) {}
+  constructor(public travel = 50, private dead = DEAD) {}
 
   /** Ties the base to a place. */
   tie(x: number, y: number, slackX: number, slackY: number): void {
@@ -65,7 +71,7 @@ export class VirtualStick {
     this.dragged = false;
     this.calmAt = now;
     // A thumb that lands above the middle is no flick.
-    this.calm = this.armed = this.pushY > CALM;
+    this.calm = this.armed = this.pushY > CALM / this.reach;
   }
 
   move(x: number, y: number, now: number): void {
@@ -97,7 +103,7 @@ export class VirtualStick {
 
   /** Works on the time of the events, so a slow frame never eats a flick. */
   private feelFlick(now: number): void {
-    if (this.pushY > CALM) {
+    if (this.pushY > CALM / this.reach) {
       this.calmAt = now;
       this.calm = true;
       this.armed = true;
@@ -107,7 +113,7 @@ export class VirtualStick {
       this.calm = false;
       this.calmAt = Math.max(this.calmAt, now - EVENT_GAP);
     }
-    if (this.armed && this.pushY < -0.82 && Math.abs(this.pushX) < -this.pushY * 0.7) {
+    if (this.armed && this.pushY < UP / this.reach && Math.abs(this.pushX) < -this.pushY * 0.7) {
       this.armed = false;
       if (now - this.calmAt < FLICK_TIME) this.flicked = true;
     }
@@ -119,13 +125,13 @@ export class VirtualStick {
     this.pushX = dx * k;
     this.pushY = dy * k;
     const mag = Math.min(1, len);
-    if (mag <= DEAD) {
+    if (mag <= this.dead) {
       this.x = this.y = 0;
       return;
     }
     this.dragged = true;
     // Starts from zero at the edge of the dead zone, so there is no jump.
-    const out = (mag - DEAD) / (1 - DEAD) / len;
+    const out = (mag - this.dead) / (1 - this.dead) / len;
     this.x = dx * out;
     this.y = dy * out;
   }

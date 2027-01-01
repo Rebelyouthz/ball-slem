@@ -19,6 +19,48 @@ interface Rest {
   feet?: boolean;
 }
 
+/** In the middle of it, or the moment it has gone wrong: those two have pictures of their own. */
+const strikes = (e: Enemy, near: number): boolean =>
+  e.type === 'bat' ? e.attackTimer > 1.5 : e.type === 'spider' ? e.attackTimer > 1.1 : e.type === 'drone' ? e.stateTimer > 0
+  : e.type === 'leech' ? e.latched : e.type === 'prism' ? e.attackTimer < 0.6 : e.type === 'spore' ? near < 100
+  : e.type === 'beetle' || e.type === 'puff' || e.type === 'crawler' ? near < 120
+  : e.type === 'mimic' ? e.attackTimer > 0 : e.type === 'turret' ? e.attackTimer > 1.9 : e.type === 'mech' ? near < 150 : e.type === 'thorn' ? e.stateTimer > 0 : e.type === 'jelly' ? e.stateTimer > 0
+  : e.type === 'stamp' || e.type === 'floor' || e.type === 'worm' ? e.stateTimer > 0
+  : e.type === 'frog' ? (e.meal ?? 0) > 0 && e.attackTimer < 0.22 || e.attackTimer > 1.35
+  : e.type === 'clerk' ? !!e.loot
+  : e.type === 'fake' ? e.attackTimer > 1.62
+  : e.type === 'scissor' ? e.attackTimer > 2.05
+  : e.stateTimer > 0.75;
+let vexAt = 0, vexHigh = 0, clock = 0;
+/** When each one last changed its pose, and into which. The change itself gets a squash. */
+const poses = new WeakMap<Enemy, { pose: string; at: number }>();
+const SNAP = 0.12;
+/** Which of its pictures it is in right now. The change into another one gives it a squash. */
+function poseOf(ctx: Ctx, e: Enemy): string {
+  if (isPortrait()) return '';
+  const pose = e.dead || e.hurtTimer > 0 || (e.iced ?? 0) > 0 && e.flippedTimer > 0 ? '_ow' : strikes(e, Math.hypot(vexAt - e.x, vexHigh - e.y)) ? '_go' : '';
+  let was = poses.get(e);
+  if (!was) poses.set(e, (was = { pose, at: -9 }));
+  if (was.pose !== pose) {
+    was.pose = pose;
+    was.at = clock;
+  }
+  const t = (clock - was.at) / SNAP;
+  if (t >= 0 && t < 1) {
+    const k = Math.sin(t * Math.PI) * (pose === '_go' ? -0.16 : 0.2);
+    ctx.scale(1 + k, 1 - k);
+  }
+  return pose;
+}
+function posed(ctx: Ctx, e: Enemy, size: number, py: number, tint?: string): void {
+  const pose = poseOf(ctx, e);
+  if (pose && part(ctx, `en_${e.type}${pose}` as WorldPicture, size * 1.12, 0.5, py, tint)) return;
+  part(ctx, `en_${e.type}` as WorldPicture, size, 0.5, py, tint);
+}
+/** These are put together from moving parts, so in the middle of it one whole picture takes over. */
+const WHOLE: Partial<Record<Enemy['type'], number>> = { bat: 72, spider: 80, drone: 84, leech: 88, prism: 82, spore: 68 };
+
+const NEW = new Set<Enemy['type']>(['stamp', 'floor', 'frog', 'clerk', 'fake', 'scissor', 'worm', 'hush']);
 export const REST: Partial<Record<Enemy['type'], Rest>> = {
   spore: { size: 58 },
   drone: { size: 46 },
@@ -35,6 +77,14 @@ export const REST: Partial<Record<Enemy['type'], Rest>> = {
   thorn: { size: 72, feet: true },
   jelly: { size: 66 },
   gripen: { size: 84 },
+  stamp: { size: 66, feet: true },
+  floor: { size: 78, feet: true },
+  frog: { size: 68, feet: true },
+  clerk: { size: 66, feet: true },
+  fake: { size: 62, feet: true },
+  scissor: { size: 66 },
+  worm: { size: 96 },
+  hush: { size: 82 },
 };
 
 /** Enemies stand with their middle this far above the floor. */
@@ -42,9 +92,18 @@ const FLOOR = 21;
 
 const ELITE = { overclocked: '#fde047', vampiric: '#ff3358', shielded: '#c074ff' } as const;
 
+/** Picture, size against the calm one, and where the middle of the ball is. */
+const GRIPEN = {
+  calm: ['gr_calm', 1, 0.5, 0.42],
+  scared: ['gr_scared', 0.94, 0.5, 0.36],
+  empty: ['gr_empty', 0.87, 0.47, 0.36],
+} as const;
+
 export class CreatureArt {
   /** Draws the creature around (e.x, e.y). `face` is where Vex is, for those that only look. */
-  enemy(ctx: Ctx, e: Enemy, time: number, vexX: number): void {
+  enemy(ctx: Ctx, e: Enemy, time: number, vexX: number, vexY = e.y): void {
+    vexHigh = vexY;
+    clock = time;
     const rest = REST[e.type];
     if (!rest || (e.dead && e.shattered)) return;
     const tint = !e.dead && flashing(e, time) ? HURT : undefined;
@@ -72,6 +131,14 @@ export class CreatureArt {
 
     this.paint(ctx,e,time,vexX,rest,tint);
     ctx.restore();
+    if (e.elite !== 'none' && !e.dead && !e.isHoloDummy && !isPortrait()) {
+      // Better than the others, and it wants everybody to know.
+      ctx.save();
+      ctx.translate(e.x, e.y - Math.max(e.r, rest.size * 0.42) - 9 + Math.sin(time * 3 + e.baseY) * 2.5);
+      ctx.rotate(Math.sin(time * 2.1 + e.baseY) * 0.12 + (e.hurtTimer > 0 ? 0.3 : 0));
+      part(ctx, e.hurtTimer > 0 ? 'elite_crown_ow' : 'elite_crown_go', 27, 0.5, 1);
+      ctx.restore();
+    }
     if (e.elite === 'shielded' && !e.dead) {
       ctx.translate(e.x, e.y);
       this.bubble(ctx, e, time);
@@ -80,11 +147,12 @@ export class CreatureArt {
   }
 
   private paint(ctx:Ctx,e:Enemy,time:number,vexX:number,rest:Rest,tint?:string) {
+    vexAt = vexX;
     if (e.prop === 'rb_box') {
       ctx.rotate(Math.sin(time * 1.6) * 0.07);
       return part(ctx, e.prop, 74, 0.5, 1, tint);
     }
-    const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret' || e.type === 'puff' || e.type === 'thorn';
+    const walks = e.type === 'spider' || e.type === 'beetle' || e.type === 'mech' || e.type === 'crawler' || e.type === 'turret' || e.type === 'puff' || e.type === 'thorn' || NEW.has(e.type);
     const looks = e.type === 'mimic' || e.type === 'leech';
     const dir = looks ? (vexX < e.x ? -1 : 1) : walks ? (e.vx < 0 ? -1 : 1) : 1;
     const flipped = e.flippedTimer > 0 && !e.dead && e.type !== 'bat' && e.type !== 'spore' && e.type !== 'prism' && e.type !== 'drone';
@@ -120,6 +188,17 @@ export class CreatureArt {
     }
     if (dir < 0) ctx.scale(-1, 1);
 
+    const whole = WHOLE[e.type];
+    if (whole) {
+      const pose = poseOf(ctx, e);
+      if (pose && worldArt.image(`en_${e.type}${pose}` as WorldPicture)) {
+        if (!walks && !looks && vexX < e.x) ctx.scale(-1, 1);
+        if (pose === '_go') glow(ctx, '#ff7a4a', 0, 0, whole * 0.6, 0.3);
+        if (e.type === 'spider') ctx.translate(0, FLOOR);
+        part(ctx, `en_${e.type}${pose}` as WorldPicture, whole, 0.5, e.type === 'spider' ? 1 : 0.5, tint);
+        return;
+      }
+    }
     switch (e.type) {
       case 'bat': this.bat(ctx, e, time, tint); break;
       case 'spider': this.spider(ctx, e, time, dir, flipped, tint); break;
@@ -142,7 +221,7 @@ export class CreatureArt {
         const load = e.attackTimer < 0.55 ? 1 - Math.max(0, e.attackTimer) / 0.55 : 0;
         ctx.translate(-kick, 0);
         ctx.rotate(-kick * 0.012);
-        part(ctx, 'en_turret', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         if (load > 0) glow(ctx, '#a5f3fc', rest.size * 0.42, -rest.size * 0.42, 10 + load * 18, load);
         break;
       }
@@ -158,7 +237,7 @@ export class CreatureArt {
           const bite = Math.abs(Math.sin(time * 9));
           ctx.scale(1 + bite * 0.06, 1 - bite * 0.12);
           ctx.rotate(Math.sin(time * 18) * 0.05);
-          part(ctx, 'en_mimic', rest.size, 0.5, 1, tint);
+          posed(ctx, e, rest.size, 1, tint);
         }
         break;
       case 'puff': {
@@ -169,7 +248,7 @@ export class CreatureArt {
         const puff = Math.sin(time * 5.2 + e.baseY) * 0.035;
         ctx.scale(1 + puff, 1 - puff);
         glow(ctx, '#5eead4', 0, -rest.size * 0.55, 46, 0.34);
-        part(ctx, 'en_puff', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         break;
       }
       case 'thorn': {
@@ -179,8 +258,81 @@ export class CreatureArt {
         ctx.translate(coil ? Math.sin(time * 60) * 1.4 : 0, -Math.abs(Math.sin(step)) * 2);
         ctx.scale(1 + coil * 0.12, 1 - coil * 0.22);
         ctx.rotate(Math.sin(step) * 0.05);
-        part(ctx, 'en_thorn', rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         glow(ctx, '#ffb02e', 0, -rest.size * 0.32, coil ? 34 : 18, coil ? 0.95 : 0.4);
+        break;
+      }
+      case 'stamp': {
+        // Down in the knees before it goes, long on the way up, flat as it lands.
+        const coil = e.telegraphTimer > 0 ? 1 - e.telegraphTimer / 0.36 : 0, fly = e.stateTimer > 0 ? Math.sin((1 - e.stateTimer / 0.62) * Math.PI) : 0, flat = !fly && e.attackTimer > 0.62 ? Math.max(0, 1 - Math.abs(e.attackTimer - 0.72) * 10) : 0;
+        ctx.scale(1 + coil * 0.2 - fly * 0.14 + flat * 0.3, 1 - coil * 0.3 + fly * 0.22 - flat * 0.34);
+        posed(ctx, e, rest.size, 1, tint);
+        break;
+      }
+      case 'floor': {
+        const up = e.stateTimer > 0 || e.dead || e.hurtTimer > 0;
+        if (up) {
+          ctx.rotate(Math.sin(time * 22) * 0.07);
+          posed(ctx, e, rest.size, 1, tint);
+        } else {
+          // Eyes shut and legs drawn in: a slab like any other, apart from the breathing.
+          ctx.beginPath();
+          ctx.rect(-60, -60, 120, 60);
+          ctx.clip();
+          ctx.globalAlpha *= 0.96;
+          part(ctx, 'en_floor', rest.size, 0.5, 0.5 + Math.sin(time * 1.4) * 0.012, tint);
+        }
+        break;
+      }
+      case 'frog': {
+        const full = e.meal ?? 0, breath = Math.sin(time * 3.2) * 0.03 + full * 0.07;
+        ctx.scale(1 + breath, 1 + full * 0.04 - Math.sin(time * 3.2) * 0.03);
+        if (full) glow(ctx, '#8dff5a', rest.size * 0.2, -rest.size * 0.42, 20 + full * 12, 0.75);
+        posed(ctx, e, rest.size, 1, tint);
+        break;
+      }
+      case 'clerk':
+      case 'fake': {
+        const step = e.x * (e.type === 'clerk' ? 0.17 : 0.12), aim = e.telegraphTimer > 0 ? 1 : 0;
+        ctx.translate(-aim * 4, -Math.abs(Math.sin(step)) * 5);
+        ctx.rotate(Math.sin(step) * 0.09 - aim * 0.06);
+        posed(ctx, e, rest.size, 1, tint);
+        if (aim) glow(ctx, '#c6ff3d', rest.size * 0.46, -rest.size * 0.5, 22, 0.8);
+        break;
+      }
+      case 'scissor': {
+        const flap = Math.sin(time * 19 + e.baseY);
+        ctx.translate(0, flap * 3);
+        ctx.scale(1 - flap * 0.05, 1 + flap * 0.07);
+        ctx.rotate(Math.sin(time * 5) * 0.09);
+        posed(ctx, e, rest.size, 0.5, tint);
+        break;
+      }
+      case 'worm': {
+        // The rest of it comes after, one joint at a time.
+        const run = e.stateTimer > 0 ? 1 : 0, shake = e.telegraphTimer > 0 ? Math.sin(time * 70) * 3 : 0;
+        ctx.translate(shake, 0);
+        if (run) for (let i = 6; i > 0; i--) {
+          ctx.save();
+          ctx.translate(-34 - i * 27, Math.sin(time * 14 - i * 0.8) * 8);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 21 - i * 1.6, 24 - i * 2.1, 0, 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 ? '#b8788a' : '#4f4a47';
+          ctx.fill();
+          ctx.strokeStyle = '#15110f';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+        posed(ctx, e, rest.size, 0.5, tint);
+        break;
+      }
+      case 'hush': {
+        const seen = e.dead || e.hurtTimer > 0 ? 1 : 0.1 + Math.min(1, e.stateTimer) * 0.85;
+        ctx.globalAlpha *= seen;
+        ctx.rotate(Math.sin(time * 1.7) * 0.06);
+        glow(ctx, '#e8e2d0', 0, 0, 52, 0.35);
+        posed(ctx, e, rest.size, 0.5, tint);
         break;
       }
       case 'mech':
@@ -196,7 +348,7 @@ export class CreatureArt {
           ctx.translate(0, -lift);
           ctx.rotate(Math.sin(step) * (e.type === 'mech' ? 0.05 : 0.03));
         }
-        part(ctx, `en_${e.type}`, rest.size, 0.5, 1, tint);
+        posed(ctx, e, rest.size, 1, tint);
         break;
       }
     }
@@ -405,7 +557,9 @@ export class CreatureArt {
       part(ctx, pod ? 'gr_pod' : 'st_memory', pod ? 56 : 48, 0.5, 0.06, tint);
       ctx.restore();
     }
-    part(ctx, 'en_gripen', size, 0.5, 0.42, tint);
+    // Scared while it tumbles, and with the battery gone when it has nothing left to run with.
+    const [id, k, px, py] = dizzy ? GRIPEN.scared : e.stateTimer === 0 && !isPortrait() ? GRIPEN.empty : GRIPEN.calm;
+    if (!worldArt.image(id) || !part(ctx, id, size * k, px, py, tint)) part(ctx, 'en_gripen', size, 0.5, 0.42, tint);
     glow(ctx, dizzy ? '#fff2a8' : '#ff3a3a', 0, -size * 0.1, dizzy ? 24 : 14 + Math.sin(time * 9) * 3, 0.85);
   }
 
@@ -416,7 +570,7 @@ export class CreatureArt {
     const beat = Math.sin(time * 3.4 + e.baseY);
     ctx.scale(1 + beat * 0.09, 1 - beat * 0.1);
     glow(ctx, live ? '#fff59a' : '#4b9dff', 0, 0, live ? 66 : warns ? 52 : 42, live ? 0.95 : warns ? 0.45 + Math.sin(time * 40) * 0.3 : 0.3);
-    part(ctx, 'en_jelly', REST.jelly!.size, 0.5, 0.42, tint);
+    posed(ctx, e, REST.jelly!.size, 0.42, tint);
     if (!live || isPortrait()) return;
     const tick = Math.floor(time * 26);
     ctx.strokeStyle = '#fffbd0';

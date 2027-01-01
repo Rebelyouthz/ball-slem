@@ -39,6 +39,8 @@ export interface MetaUpgradeDef {
   needs: readonly (readonly [id: string, level: number])[];
   /** The tip of a branch: a way to play. Bought once, and one of them at a time is on. */
   mode?: true;
+  /** A great branch: changes everything, and only one in the whole tree is on. */
+  great?: true;
   iconType: Demo;
   shortEffect: (lvl: number) => string;
   desc: string;
@@ -211,6 +213,26 @@ export const META_UPGRADES: readonly MetaUpgradeDef[] = [
   pocketTip('pm_gems', -1, tr`Kristallögat`, tr`+40 % kristaller i dyket`, tr`Mer att handla för hos köpmannen.`, 'gold'),
   pocketTip('pm_chest', 0, tr`Nyckelnosen`, tr`Varannan träkista har en nyckel i sig`, tr`Fler låsta kistor går att öppna.`, 'gold'),
   pocketTip('pm_safe', 1, tr`Kassaskåpet`, tr`När du dör blir bara 10 % av guldet kvar i schaktet, inte 30 %`, tr`Fickor med dragkedja.`, 'gold'),
+
+  // ---------------------------------------------------------------- The outer rings: two more in each branch, and one great branch
+  { id: 'fall_head', branch: 'fall', name: tr`Fallskalle`, maxLevel: 1, baseCostGold: 300, costGrowth: 1, at: [4, -0.62], needs: [['fall_bag', 1], ['fall_soft', 3]], iconType: 'stomp', shortEffect: () => tr`Efter 20 meters fall slår du dubbelt så hårt tills du landar`, desc: tr`Fallande föremål har företräde.` },
+  { id: 'fall_pillow', branch: 'fall', name: tr`Eget underlag`, maxLevel: 1, baseCostGold: 300, costGrowth: 1, at: [4, 0.62], needs: [['fall_bag', 1], ['fall_soft', 3]], iconType: 'fall', shortEffect: () => tr`Slem du har spillt dämpar nästa landning med 40 %`, desc: tr`Äntligen nytta av att droppa.` },
+  { id: 'gr_fall', branch: 'fall', name: tr`Ingen botten`, great: true, maxLevel: 1, baseCostGold: 1400, costGrowth: 1, at: [5, 0], needs: [['fall_head', 1], ['fall_pillow', 1]], iconType: 'fall', shortEffect: () => tr`Fall skadar dig aldrig, men du har hälften så mycket hälsa`, desc: tr`Marken är bara en åsikt.` },
+  { id: 'jump_dash', branch: 'jump', name: tr`Språngbräda`, maxLevel: 1, baseCostGold: 320, costGrowth: 1, at: [4, -0.62], needs: [['jump_wall', 1], ['meta_jump', 3]], iconType: 'bounce', shortEffect: () => tr`En studs på ett huvud laddar dashen direkt`, desc: tr`Tack för hjälpen, huvudet.` },
+  { id: 'jump_hang', branch: 'jump', name: tr`Hängtid`, maxLevel: 1, baseCostGold: 320, costGrowth: 1, at: [4, 0.62], needs: [['jump_wall', 1], ['meta_jump', 3]], iconType: 'air', shortEffect: () => tr`På toppen av hoppet träffar du kritiskt dubbelt så ofta`, desc: tr`Där uppe är det tyst.` },
+  { id: 'gr_jump', branch: 'jump', name: tr`Barfota`, great: true, maxLevel: 1, baseCostGold: 1400, costGrowth: 1, at: [5, 0], needs: [['jump_dash', 1], ['jump_hang', 1]], iconType: 'jump', shortEffect: () => tr`Alla hopp 12 % starkare och ett extra i luften, men du tar 10 % mer skada`, desc: tr`Inga skor, inga regler.` },
+  { id: 'rope_wet', branch: 'rope', name: tr`Våt lina`, maxLevel: 1, baseCostGold: 290, costGrowth: 1, at: [4, -0.62], needs: [['rope_reel', 1], ['rope_long', 3]], iconType: 'stomp', shortEffect: () => tr`Fiender du svingar igenom tar skada`, desc: tr`Handduk ingår inte.` },
+  { id: 'rope_free', branch: 'rope', name: tr`Ledig hand`, maxLevel: 1, baseCostGold: 290, costGrowth: 1, at: [4, 0.62], needs: [['rope_reel', 1], ['rope_long', 3]], iconType: 'weapon', shortEffect: () => tr`Skotten kostar ingen plasma de två första sekunderna i linan`, desc: tr`En hand räcker långt.` },
+  { id: 'gr_rope', branch: 'rope', name: tr`Apan`, great: true, maxLevel: 1, baseCostGold: 1400, costGrowth: 1, at: [5, 0], needs: [['rope_wet', 1], ['rope_free', 1]], iconType: 'air', shortEffect: () => tr`Linan når 30 % längre och håller dubbelt så länge, men du är 12 % långsammare`, desc: tr`Golv är för andra.` },
+  { id: 'body_soup', branch: 'body', name: tr`Tjock soppa`, maxLevel: 1, baseCostGold: 360, costGrowth: 1, at: [4, -0.62], needs: [['meta_lives', 1], ['meta_hp', 3]], iconType: 'life', shortEffect: () => tr`Hjärtan läker 50 % mer`, desc: tr`Skeden står rakt upp.` },
+  { id: 'body_stub', branch: 'body', name: tr`Envis`, maxLevel: 1, baseCostGold: 360, costGrowth: 1, at: [4, 0.62], needs: [['meta_lives', 1], ['meta_hp', 3]], iconType: 'hp', shortEffect: () => tr`Under 20 HP tar du 15 % mindre skada`, desc: tr`Vägrar läsa brevet om att han är död.` },
+  { id: 'gr_body', branch: 'body', name: tr`Skarvs mästerverk`, great: true, maxLevel: 1, baseCostGold: 1400, costGrowth: 1, at: [5, 0], needs: [['body_soup', 1], ['body_stub', 1]], iconType: 'chrome', shortEffect: () => tr`+60 MW bio-tolerans, men du tar 12 % mer skada`, desc: tr`Han har signerat det på insidan.` },
+  { id: 'shot_echo', branch: 'shot', name: tr`Efterklang`, maxLevel: 1, baseCostGold: 340, costGrowth: 1, at: [4, -0.62], needs: [['shot_pierce', 1], ['meta_weapon', 3]], iconType: 'weapon', shortEffect: () => tr`Var femte träff kommer en gång till`, desc: tr`Den gillade det så mycket.` },
+  { id: 'shot_refill', branch: 'shot', name: tr`Påfyllning`, maxLevel: 1, baseCostGold: 340, costGrowth: 1, at: [4, 0.62], needs: [['shot_pierce', 1], ['meta_weapon', 3]], iconType: 'weapon', shortEffect: () => tr`Varje död ger 5 plasma`, desc: tr`Panta gärna.` },
+  { id: 'gr_shot', branch: 'shot', name: tr`En kula`, great: true, maxLevel: 1, baseCostGold: 1400, costGrowth: 1, at: [5, 0], needs: [['shot_echo', 1], ['shot_refill', 1]], iconType: 'weapon', shortEffect: () => tr`Skotten slår fyra gånger så hårt, men du skjuter tre gånger så långsamt`, desc: tr`Missa inte.` },
+  { id: 'pocket_shop', branch: 'pocket', name: tr`Stammis`, maxLevel: 1, baseCostGold: 280, costGrowth: 1, at: [4, -0.62], needs: [['pocket_luck', 1], ['meta_gold', 3]], iconType: 'gold', shortEffect: () => tr`Butikerna i schaktet tar 15 % mindre`, desc: tr`Han kan ditt namn. Det är lite läskigt.` },
+  { id: 'pocket_crate', branch: 'pocket', name: tr`Panta mera`, maxLevel: 1, baseCostGold: 280, costGrowth: 1, at: [4, 0.62], needs: [['pocket_luck', 1], ['meta_gold', 3]], iconType: 'gold', shortEffect: () => tr`Var tionde låda ger en skärva`, desc: tr`Skräp är bara guld med dåligt självförtroende.` },
+  { id: 'gr_pocket', branch: 'pocket', name: tr`Girigbuk`, great: true, maxLevel: 1, baseCostGold: 1400, costGrowth: 1, at: [5, 0], needs: [['pocket_shop', 1], ['pocket_crate', 1]], iconType: 'gold', shortEffect: () => tr`Dubbelt guld, men dör du ligger allt kvar där nere tills du hämtar det`, desc: tr`Mitt. Mitt. Mitt.` },
 ];
 
 export const upgradeById = (id: string): MetaUpgradeDef | undefined => META_UPGRADES.find((m) => m.id === id);

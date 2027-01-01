@@ -1,3 +1,4 @@
+import { heartOf } from '../rpg/Fusion';
 import { BitePreview } from './BitePreview';
 import wallUrl from '../assets/art/zone-mine.webp';
 import { drawGlow, flicker, rgba } from '../rendering/GlowSprites';
@@ -659,10 +660,11 @@ export class Paperdoll {
     const fit = this.fit();
     const loaded = modById(fit.ammo);
     this.shotKind = kind;
-    this.shotColor = loaded && kind !== 'graviton' ? loaded.color : kind === 'pistol' ? (this.vex.state.pistolMk! >= 5 ? '#ffcb52' : '#d9f4ff') : def.color;
+    const heart = heartOf(fit.heart);
+    this.shotColor = loaded && kind !== 'graviton' ? loaded.color : heart && kind !== 'graviton' ? heart.color : kind === 'pistol' ? (this.vex.state.pistolMk! >= 5 ? '#ffcb52' : '#d9f4ff') : def.color;
     this.fireIn -= dt;
     if (this.fireIn <= 0) {
-      this.fireIn = { pistol: 0.62, shotgun: 1.05, smart: 0.42, railgun: 1.5, monowire: 0.85, graviton: 1.5, saw: 0.8 }[kind] * modNumbers(fit).interval;
+      this.fireIn = { pistol: 0.62, shotgun: 1.05, smart: 0.42, railgun: 1.5, monowire: 0.85, graviton: 1.5, saw: 0.8, harpoon: 1.1, snot: 0.4 }[kind] * modNumbers(fit).interval;
       this.fire(kind);
     }
 
@@ -740,6 +742,16 @@ export class Paperdoll {
   private impact(x: number, y: number, power: number): void {
     this.ail = 1.4;
     if (this.fit().ammo === 'mod_shard') for (let i = 0; i < 9; i++) this.addBit(x, y, 90 + Math.random() * 330, (Math.random() - 0.5) * 460, 0.34, '#e3c4ff');
+    const heart = heartOf(this.fit().heart);
+    if (heart) {
+      // What the other weapon does in the hit, small enough for a firing range.
+      const round = heart.id === 'graviton' || heart.id === 'monowire' || heart.id === 'saw';
+      for (let i = 0; i < 14; i++) {
+        const a = round ? (i / 14) * Math.PI * 2 : (i % 3 - 1) * 0.5, v = 150 + Math.random() * 330;
+        if (heart.id === 'graviton') this.addBit(x + Math.cos(a) * 70, y + Math.sin(a) * 70, -Math.cos(a) * 230, -Math.sin(a) * 230, 0.3, heart.color);
+        else this.addBit(x, y, Math.cos(a) * v, Math.sin(a) * v, 0.36, i % 4 ? heart.color : '#ffffff');
+      }
+    }
     this.targetHit = 1;
     this.targetSwingV += 2.2 * power;
     for (let i = 0; i < 5 + power * 4; i++) {

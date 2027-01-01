@@ -23,10 +23,11 @@ import type { GameSimulation } from '../GameSimulation';
 import { roofOf } from '../side/Tunnel';
 import { anchorCost, letGo, LINE_REACH, stepSwing, SWING_SECONDS, throwLine } from '../Swing';
 import { payTricks } from './AirTricks';
+import { passBottom, throwing, touchDown } from './Pump';
 import { hijack } from './Enemies';
 import { feel, impulseSquish, trick } from './Moves';
 import { checkComboMilestones } from './Rewards';
-import { dropLine, wallStrands } from './Slime';
+import { dropLine, ribbons, wallStrands } from './Slime';
 import type { Stats } from './Types';
 
 /** Seconds of flying after a throw: light, fast, and turning. */
@@ -175,6 +176,7 @@ export function throwRope(sim: GameSimulation, stats: Stats): void {
   }
   if (p.lineRest > 0 && 0.6 - p.lineRest < SNAP && !p.onGround) snap(sim, stats);
   p.throws++;
+  p.pumps = 0;
   sim.gear.wind=0;
   sim.tricks.flight.yoyo.clear(p.x);
   sim.tricks.flight.bankUntil = -1;
@@ -221,10 +223,32 @@ function snap(sim: GameSimulation, stats: Stats): void {
   sfx.sound('perfect', p.x, 0.35, 1 + Math.min(0.6, p.snaps * 0.1));
 }
 
+/** A line that holds nothing, from the hand to `x`, `y` and back. `left` 1 is a whole throw, less is only the way home. */
+export function cast(sim: GameSimulation, x: number, y: number, left: number): void {
+  const p = sim.player;
+  p.cast = left;
+  p.castX = x;
+  p.castY = y;
+}
+
 /** The arm is empty, and it is felt at once why nothing happened. */
 function refuse(sim: GameSimulation): void {
   const p = sim.player;
-  if (!ropesOut(sim) || p.onGround || sim.time < p.sulk) return;
+  const out = ropesOut(sim);
+  if (!out || p.onGround) {
+    // Nothing in reach, but he throws all the same: out it goes, finds nothing, and comes slapping back.
+    const way = Math.abs(input.moveX) > 0.2 ? Math.sign(input.moveX) : p.facing;
+    const a = input.hasManualAim ? Math.atan2(input.aimY, input.aimX) : -Math.PI / 2 + way * 0.62;
+    const far = ropeReach(sim) * 0.72;
+    cast(sim, Math.cos(a) * far, Math.sin(a) * far, 1);
+    impulseSquish(sim, 0.92, 1.1);
+    if (!sfx.sound('rope-bite', p.x, 0.22)) sfx.playSquish(1.7, 0.14, p.x);
+    if (sim.time < p.sulk) return;
+    p.sulk = sim.time + 1.4;
+    fx.spawnText(p.x, p.y - 54, tr`Inget att fästa i`, '#8df3ff', 15);
+    return;
+  }
+  if (sim.time < p.sulk) return;
   p.sulk = sim.time + 1.4;
   impulseSquish(sim, 0.9, 1.12);
   sfx.sound('empty', p.x, 0.5);
@@ -274,6 +298,7 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
   }
   // Fastest at the bottom of the arc, and that is where it is heard and felt.
   const at = Math.atan2(p.x + p.vx * dt - p.grappleX, p.y + p.vy * dt - p.grappleY);
+  if (below && way && Math.sign(from) !== Math.sign(at) && Math.abs(from) < 0.5 && speed > 120) passBottom(sim, push, way, ropeLevel(sim));
   if (below && Math.sign(from) !== Math.sign(at) && Math.abs(from) < 0.5 && speed > 330) {
     sfx.playSwoosh(speed / 1000, p.x);
     cam.kickZoom(1 + speed * 0.00003);
@@ -298,12 +323,15 @@ export function swing(sim: GameSimulation, dt: number, stats: Stats, push: numbe
 function fling(sim: GameSimulation, stats: Stats, age: number): void {
   const p = sim.player;
   p.grappleActive = false;
+  // The line does not vanish out of the hand: it lets go up there and comes home.
+  cast(sim, p.grappleX - p.x, p.grappleY - p.y, 0.7);
   p.anchorTo = null;
   p.lineRest = 0.6;
   p.jumpBuffer = 0;
   p.kicks = 0;
   p.airLeft = stats.airJumps;
-  const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, stats.perks.mode.rope === 'rm_sling' ? 1.14 : 1);
+  const perfect = letGo(p, stats.jumpVel, stats.moveSpeed, stats.perks.ease, throwing(sim));
+  p.flown = 1;
   tellSchool(sim, perfect ? 'golden' : 'release');
   if (perfect) {
     didMove(sim, 'rope');
@@ -339,6 +367,7 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
   if (perfect && rpg.hasSkill('k6')) p.dashCdTimer = 0;
   if (perfect && stats.perks.reel) rpg.addPlasma(stats.perks.reel);
   dropLine(sim, perfect);
+  if (p.pumps > 0 && !sim.race) ribbons(sim, p.pumps);
   p.onGround = false;
   p.coyoteTimer = 0;
   impulseSquish(sim, 0.68, 1.42);
@@ -363,6 +392,10 @@ function fling(sim: GameSimulation, stats: Stats, age: number): void {
 export function fly(sim: GameSimulation, dt: number): void {
   const p = sim.player;
   if (p.lineRest > 0) p.lineRest -= dt;
+  if (p.flown > 0) {
+    if (p.onGround || p.grappleActive || p.cling > 0) touchDown(sim);
+    else p.flown += Math.hypot(p.vx, p.vy) * dt;
+  }
   if (p.flung <= 0) return;
   if (p.onGround || p.meteorSlamActive || p.dashTimer > 0) {
     p.flung = 0;

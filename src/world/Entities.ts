@@ -37,6 +37,8 @@ export interface Moves {
 }
 
 export interface Platform extends Moves {
+  /** A roof with handholds, over nothing at all. */
+  rail?: boolean;
   x: number;
   y: number;
   w: number;
@@ -174,17 +176,21 @@ export interface Lantern {
   angVel: number;
   color: string;
   spent?:boolean;
+  /** How many times it has been shot. */
+  shot?: number;
   /** An iron hook without a light. */
   hook?: boolean;
 }
 
-export type PickupKind = 'gem' | 'heal' | 'plasma' | 'chrono' | 'shield' | 'shard' | 'gold' | 'key';
+export type PickupKind = 'gem' | 'heal' | 'plasma' | 'chrono' | 'shield' | 'shard' | 'gold' | 'key' | 'lamp';
 
 export interface Pickup extends Moves {
   x: number;
   y: number;
   kind: PickupKind;
   anim: number;
+  /** Whose lamp it is. */
+  lamp?: number;
   vx?: number;
   vy?: number;
   /** Grows while the magnet has hold of it. */
@@ -211,6 +217,14 @@ export type EnemyType =
   | 'puff'
   | 'jelly'
   | 'thorn'
+  | 'stamp'
+  | 'scissor'
+  | 'floor'
+  | 'frog'
+  | 'clerk'
+  | 'worm'
+  | 'fake'
+  | 'hush'
   | 'gripen';
 
 export type EliteAffix = 'none' | 'overclocked' | 'vampiric' | 'shielded';
@@ -230,6 +244,14 @@ export const ENEMY_INFO: Record<EnemyType, { name: string; role: string; counter
   puff:    { name: tr`Sursvamp`,         role: tr`Trampar runt och surar`,         counter: tr`Hatten är mjuk och kastar dig högt` },
   jelly:   { name: tr`Glödmanet`,        role: tr`Slår på strömmen med jämna mellanrum`, counter: tr`Landa på den när den är mörk` },
   thorn:   { name: tr`Rotkrypare`,       role: tr`Kryper ihop och kastar sig fram`, counter: tr`Hoppa när ögat blinkar till` },
+  stamp:   { name: tr`Stämpeln`,         role: tr`Hoppar och stämplar dig som utgången`, counter: tr`Dasha undan när den kryper ihop` },
+  scissor: { name: tr`Klipparen`,        role: tr`Vill ha ditt rep`,               counter: tr`Släpp repet i tid och studsa på den` },
+  floor:   { name: tr`Golvet`,           role: tr`Ser ut som golv. Är hungrigt`,    counter: tr`Smyg över det, eller stampa först` },
+  frog:    { name: tr`Glasgrodan`,       role: tr`Sväljer dina skott och spottar tillbaka`, counter: tr`Hoppa på den eller skjut den i ryggen` },
+  clerk:   { name: tr`Bokhållaren`,      role: tr`Tar ditt guld och springer`,     counter: tr`Fånga den så får du tillbaka med ränta` },
+  worm:    { name: tr`Masken`,           role: tr`Kommer ut ur väggen`,            counter: tr`Hoppa när dammet yr, och studsa på den` },
+  fake:    { name: tr`Vikarien`,         role: tr`Skjuter som du. Fast sämre`,      counter: tr`Parera skotten, eller visa hur det ska se ut` },
+  hush:    { name: tr`Tystnaden`,        role: tr`Syns bara när du låter`,         counter: tr`Skjut för att se den, dasha för att slippa` },
   gripen:  { name: tr`Gripen`,           role: tr`Flyr med något som är ditt`,     counter: tr`Tre träffar, sedan släpper den ett minne` },
 };
 
@@ -259,6 +281,20 @@ export interface Enemy extends Moves {
   stateTimer: number;
   telegraphTimer: number;
   flippedTimer: number;
+  /** Shots a frog has in its throat, and gold a bookkeeper has in its sack. */
+  /** Stamped: gone at this time. */
+  stamped?: number;
+  /** Something in it that will bite once more. */
+  bite?: { at: number; dmg: number };
+  /** Shots that have gone into it. */
+  shots?: number;
+  /** Hits with frost in them, and until when it stands frozen. */
+  cold?: number;
+  iced?: number;
+  meal?: number;
+  loot?: number;
+  /** Seconds left with slime over its eyes. */
+  blind?: number;
   /** Time and direction of the cosmetic half-turn after an impact from below. */
   knock?: { at: number; dir: number };
   latched: boolean;
@@ -289,10 +325,12 @@ export type BossMove =
   | 'orbs' | 'spikes' | 'web' | 'blizzard'
   | 'slam' | 'spit' | 'flood' | 'stir'
   | 'hammer' | 'columns' | 'cross' | 'bombs'
-  | 'lance' | 'feathers' | 'mirage' | 'swoop'
-  | 'claw' | 'sweep' | 'drones';
+  | 'lance' | 'feathers' | 'mirage' | 'swoop' | 'names'
+  | 'claw' | 'sweep' | 'drones' | 'exam';
 
 export interface BossEntity extends Moves {
+  cold?: number;
+  iced?: number;
   burn?: number;
   burnDps?: number;
   soft?: number;

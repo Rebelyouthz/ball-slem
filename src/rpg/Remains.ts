@@ -29,7 +29,7 @@ export const lump = (): Lump | null => saveStore.data.remains;
  */
 export function leaveLump(depth: number, gathered: number, face?: LookId): number {
   const d = saveStore.data;
-  const gold = Math.min(Math.floor(d.gold), Math.round(gathered * (saveStore.modeOf('pocket') === 'pm_safe' ? SHARE_SAFE : SHARE)));
+  const gold = Math.min(Math.floor(d.gold), Math.round(gathered * (saveStore.great('gr_pocket') ? 1 : saveStore.modeOf('pocket') === 'pm_safe' ? SHARE_SAFE : SHARE)));
   if (gold < LEAST || (d.remains && d.remains.gold > gold)) return 0;
   d.gold -= gold;
   d.remains = { depth: Math.max(TOP, Math.floor(depth)), gold, face };

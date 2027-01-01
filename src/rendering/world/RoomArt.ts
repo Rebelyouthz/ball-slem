@@ -5,7 +5,7 @@ import type { Waterfall } from '../../game/rooms/Waterfall';
 import type { Fork } from '../../game/rooms/Fork';
 import { PRESS, type Press } from '../../game/rooms/Press';
 import type { Stall, WareKind } from '../../game/rooms/Stall';
-import { STONE_COLORS, STONE_H, Vault } from '../../game/rooms/Vault';
+import { numbersOf, STONE_COLORS, STONE_H, Vault } from '../../game/rooms/Vault';
 import { WARE_NAME } from '../../game/rooms/Stall';
 import { tr } from '../../i18n';
 import { rpg } from '../../rpg/Progression';
@@ -48,7 +48,7 @@ export class RoomArt {
     for (const g of rooms.presses ?? []) if (g.floor.y < H + 200) this.press(ctx, g, time);
     for (const s of rooms.stalls) if (s.floor.y < H + 260) this.stall(ctx, s, time);
     for (const v of rooms.vaults) if (v.floor.y < H + 180) this.vault(ctx, v, time);
-    for (const d of rooms.dividers) if (d.low) grate(ctx, d, time);
+    for (const d of rooms.dividers) if (d.low || d.bars) grate(ctx, d, time);
     for (const d of rooms.dividers) if (d.kind === 'rock' && d.y < H + 60) this.rock(ctx, d, sim.zoneIdx);
     for (const f of rooms.forks) if (f.y < H + 60) this.signs(ctx, f, time);
   }
@@ -473,6 +473,7 @@ export class RoomArt {
       return;
     }
     this.door(ctx, v, y, open, time);
+    if (v.first && v.state !== 'open') drawSign(ctx, tr`Hoppa 1, 2, 3 så öppnas valvet`, '#fde047', v.stones[1].x, y - STONE_H - 92, 20);
 
     v.stones.forEach((s, i) => {
       const col = STONE_COLORS[i];
@@ -505,6 +506,27 @@ export class RoomArt {
         ctx.beginPath();
         ctx.ellipse(s.x, y - STONE_H - 6 - (1 - lit) * 26, 24 + (1 - lit) * 16, 6 + (1 - lit) * 4, 0, 0, 7);
         ctx.stroke();
+      }
+      const n = numbersOf(v, i);
+      if (n) {
+        // The next one hops, the others wait.
+        const next = v.tune[v.got] === i;
+        const hop = next ? abs(sin(time * 5)) * 9 : 0;
+        const size = next ? 34 : 25;
+        const ny = y - STONE_H - 26 - hop;
+        ctx.globalAlpha = next ? 1 : 0.62;
+        ctx.fillStyle = 'rgba(4,10,14,0.88)';
+        ctx.beginPath();
+        ctx.arc(s.x, ny, size * 0.62 + (n.length - 1) * 4, 0, 7);
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = next ? 3.5 : 2;
+        ctx.stroke();
+        ctx.font = `800 ${size}px ${WORLD_FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = next ? '#ffffff' : col;
+        ctx.fillText(n, s.x, ny + size * 0.35);
+        ctx.globalAlpha = 1;
       }
     });
   }

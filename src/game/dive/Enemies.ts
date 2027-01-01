@@ -1,3 +1,11 @@
+import { recipeKill } from './Recipes';
+import { ringBlow, ringKill } from './Rings';
+import { traitKill } from './Traits';
+import { cardKill, cardStomp } from './Cards';
+import { trinketKill } from './Trinkets';
+import { oddKill } from './Oddities';
+import { note } from './Temper';
+import { lens } from '../../rendering/LensGoo';
 import { feat } from '../../rpg/Emblems';
 import { rain } from './PairEffects';
 import { cardStunt, eligible } from './Stunts';
@@ -10,10 +18,13 @@ import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
 import { achievements } from '../../platform/Achievements';
 import { rpg } from '../../rpg/Progression';
+import { PALM } from '../CeilingRules';
+import { ENDS_BY } from '../../rpg/Ends';
 import { GOLD, SHARDS } from '../../rpg/Economy';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
+import { isNewFoe, moveNewFoe, refund, taxed } from './NewFoes';
 import { ENEMY_INFO, type Enemy } from '../../world/Entities';
 import { CASE_CLOSE, MATTER } from '../../world/Foes';
 import { softness } from './Ammo';
@@ -80,7 +91,15 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
     if (!e.isHoloDummy) listen(e, dist, wDt, p.x);
     // Only steer ordinary enemies. Contact damage still uses the real body.
     const skin = sim.mutations.husk;
-    const lure = skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : null;
+    if (e.blind && e.blind > 0) {
+      e.blind -= wDt;
+      // Stumbles about and cannot take aim at anything.
+      blur.x = e.x + Math.sin(sim.time * 2.7 + e.baseY) * 240;
+      blur.y = e.y + sim.travel + 400;
+      e.telegraphTimer = 0;
+      e.attackTimer = Math.max(e.attackTimer, 0.6);
+    }
+    const lure = (e.blind ?? 0) > 0 && !e.latched ? blur : skin && skin.until > sim.time && !e.latched && e.type !== 'gripen' ? skin : sim.half && sim.half.home < 0 && !e.latched && e.type !== 'gripen' ? sim.half : null;
     const dx = (lure ? lure.x : p.x) - e.x;
     const dy = (lure ? lure.y - sim.travel : p.y) - e.y;
 
@@ -101,7 +120,8 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
       continue;
     }
 
-    if (e.type === 'bat' || e.type === 'spore') {
+    if (isNewFoe(e.type)) moveNewFoe(sim, e, dx, dy, wDt);
+    else if (e.type === 'bat' || e.type === 'spore') {
       e.x += e.vx * wDt;
       e.y = e.baseY + Math.sin(sim.time * (e.type === 'spore' ? 2.4 : 4.8) + e.x * 0.02) * 20;
       if (e.x < SHAFT_L + 28 || e.x > SHAFT_R - 28) e.vx *= -1;
@@ -284,13 +304,15 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
         const slam = p.meteorSlamActive;
         const incoming=Math.hypot(p.vx,p.vy);
         shiftTo(p, p.x, Math.min(p.y, e.y - e.r - p.r * 0.65));
+        const fell = p.drop;
         const hit = headBounce(sim, stats, { target: e, x: e.x, y: e.y, r: e.r, spring: sim.mutations.follow(sim,e) * (e.type === 'spore' ? 1.3 : e.type === 'puff' ? 1.18 : 1) });
         const timedFlip = hit.grade >= 2;
         // Hitting a charging drone just in time turns its own speed against it.
         const droneParry = e.type === 'drone' && e.stateTimer > 0 && timedFlip;
         if (slam) e.hp-=sim.gear.spill(sim,e.x,e.y-e.r,false,!e.isHoloDummy);
-        e.hp -= softness(e) * stats.stompDmg * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
+        e.hp -= softness(e) * stats.stompDmg * ringBlow(fell) * (sim.player.ambush > 0 ? PALM.drop : 1) * hit.crit * (timedFlip && stats.hasSupernova ? 1.28 : 1) * (slam ? 1.85 * (sim.mutations.boosted ? 1.1 : 1) : 1) * (droneParry ? 2.5 : 1);
         e.hurtTimer = 0.28;
+        cardStomp(sim, e, stats.stompDmg, fell);
         if (droneParry) fx.spawnText(e.x, e.y - 62, tr`Parerat`, '#fde047', 20);
 
         if (sw.wetwareKind === 'mitosis' && timedFlip) spawnMitosisClone(sim);
@@ -325,11 +347,12 @@ export function updateEnemiesAndBoss(sim: GameSimulation, dt: number, wDt: numbe
           else killEnemy(sim,e,timedFlip);
         }
       } else {
+        if (taxed(sim, e)) continue;
         if (e.elite === 'vampiric') e.hp = Math.min(e.maxHp, e.hp + 25);
         const diff = storyRewards.getDifficulty();
         const heavy = e.type === 'drone' || e.type === 'mech' || e.type === 'beetle' || e.type === 'mimic';
         const hitDmg = Math.round(hitDamage((heavy ? 38 : 30) + (e.elite !== 'none' ? 7 : 0), sim.depth) * diff.enemyDmgMult);
-        if (damagePlayer(sim, hitDmg, -245, { by: ENEMY_INFO[e.type].name }) && e.type === 'mimic') feat('mk-intekista');
+        if (damagePlayer(sim, hitDmg, -245, { by: ENEMY_INFO[e.type].name, end: ENDS_BY[e.type] }) && e.type === 'mimic') feat('mk-intekista');
         p.vx = (p.x < e.x ? -1 : 1) * 295;
       }
     }
@@ -397,6 +420,9 @@ export function hijack(sim: GameSimulation, e: Enemy, entry: 'dash' | 'rope') {
   return true;
 }
 
+/** Where somebody with slime in the eyes thinks that he is. */
+const blur = { x: 0, y: 0 };
+
 export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, collectScrap = true, deferAcid = false): void {
   if (e.dead) return;
   if (e.isHoloDummy) {
@@ -411,6 +437,16 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
     e.finish = { kind: 'eviction', dir: e.knock.dir, speed: 0 };
   }
   sim.kills++;
+  note(sim, 'kill', 0.3);
+  oddKill(sim, e.x, e.y);
+  trinketKill(sim, e);
+  traitKill(sim, e);
+  ringKill();
+  recipeKill(sim, e);
+  cardKill(sim, e);
+  // Close to the glass, and with some speed on it: then some of it ends up there.
+  const spilt = MATTER[e.type].spill;
+  if (spilt && !e.isHoloDummy && (sim.combo >= 3 || sim.player.meteorSlamActive || e.elite !== 'none')) lens.splat(spilt, Math.min(0.6, 0.08 + sim.combo * 0.04));
   sfx.foe(e.type, 'die', e.x);
   if (e.type === 'beetle') achievements.unlock('ach_beetleflip');
   if (e.elite !== 'none') {
@@ -419,6 +455,13 @@ export function killEnemy(sim: GameSimulation, e: Enemy, timedFlip: boolean, col
     saveStore.addCoreShards(SHARDS.elite);
   }
   saveStore.recordKill(e.type);
+  const back = refund(e);
+  if (back) {
+    rpg.runGoldEarned += back;
+    saveStore.addGold(back);
+    sfx.playGem();
+    fx.spawnText(e.x, e.y - 48, tr`+${back} guld, med ränta`, '#ffd76a', 18);
+  }
   slimeware.coolOverheat(20);
 
   const stats = rpg.getStats();

@@ -41,6 +41,9 @@ const SHEEN: Record<Pit['kind'], string> = { lava: '#ff7a1c', poison: '#b8ff2e',
 const DEPTHS: Record<Pit['kind'], [string, string]> = { lava: ['#c2410c', '#3b0d05'], poison: ['#4d7c0f', '#122206'], spikes: ['#111a20', '#05080a'] };
 
 /** A tunnel through the rock: painting, frames, ground, pits, the saws behind Vex and what waits at the end. */
+/** The crystal cathedral has a hall of its own. */
+const CRYPT = 6;
+
 export class TunnelArt {
   private slabs = new Map<number, [HTMLCanvasElement, HTMLCanvasElement]>();
   private far = new Map<number, HTMLCanvasElement>();
@@ -170,7 +173,7 @@ export class TunnelArt {
   private farTile(zone: number): HTMLCanvasElement | null {
     const known = this.far.get(zone);
     if (known) return known;
-    const img = worldArt.image('zone-tunnel');
+    const crypt = zone === CRYPT, img = worldArt.image(crypt ? 'zone-crypt' : 'zone-tunnel');
     if (!img) return null;
     const h = SPAN + 80;
     const w = (img.width / img.height) * h;
@@ -182,7 +185,10 @@ export class TunnelArt {
     g.scale(-1, 1);
     g.drawImage(img, 0, 0, w, h);
     g.restore();
-    if (zone > 0) {
+    if (crypt) {
+      g.fillStyle = 'rgba(8,6,18,.42)';
+      g.fillRect(0, 0, w * 2, h);
+    } else if (zone > 0) {
       g.globalCompositeOperation = 'color';
       g.globalAlpha = 0.72;
       g.fillStyle = ZONES[zone].accent;

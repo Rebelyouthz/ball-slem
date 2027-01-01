@@ -1,8 +1,9 @@
+import { Whims } from '../rendering/vex/Whims';
 import type { CeilingContact } from './CeilingContact';
 import { LineBeads } from './LineBeads';
 import { sfx } from '../audio/AudioEngine';
-import { SHAFT_L, SHAFT_R } from '../core/Constants';
-import type { TrickDef } from '../game/Tricks';
+import { H, SHAFT_L, SHAFT_R, W } from '../core/Constants';
+import { type TrickDef, turnsOf } from '../game/Tricks';
 import { ComputedSlimewareStats, slimeware } from '../slimeware/SlimewareSystem';
 import { rgba } from '../rendering/GlowSprites';
 import { GelPalette, gelOf, SIZE } from '../rendering/vex/gel';
@@ -28,7 +29,6 @@ import { idleFoley } from '../audio/IdleFoley';
 import { IdleLife } from '../rendering/vex/Idle';
 import { FreeHand } from '../rendering/vex/Hands';
 import { Wounds } from '../rendering/vex/Wounds';
-import { rpg } from '../rpg/Progression';
 import { VexPose } from '../rendering/vex/Pose';
 import { FEAR_LINE, pickMood } from '../rendering/vex/pickMood';
 import { TAU } from '../rendering/vex/shared';
@@ -64,6 +64,12 @@ export interface SlimeRenderState {
   skillGlow?: number;    // 0 (no glow) .. 1 (blazing combo / fever skill aura!)
   wallStick: number;
   onGround: boolean;
+  /** A line that is on its way out or home with nothing at the end of it: what is left of it, 1..0, and where it goes. */
+  cast?: number;
+  castX?: number;
+  castY?: number;
+  /** How far he hangs out over an edge, -1..1, and which way. */
+  lean?: number;
   hurtAnim: number;
   invulnTimer: number;
   aimAngle: number;
@@ -96,6 +102,9 @@ export interface SlimeRenderState {
   nucleusX: number;
   nucleusY: number;
   grappleActive: boolean;
+  /** How far the line has been upgraded, 0 to 4, and the colour of what is wound around it. */
+  lineTier?: number;
+  lineInk?: string;
   perfectWindow?: boolean;
   grappleX: number;
   grappleY: number;
@@ -168,6 +177,7 @@ export class SoftBodySlimeRenderer {
   private aimIdle = 9;
   readonly face = new VexFace();
   readonly wounds = new Wounds();
+  private whims = new Whims();
   private readonly sitterFace = new VexFace();
   readonly pose = new VexPose();
   readonly free = new FreeHand();
@@ -211,9 +221,13 @@ export class SoftBodySlimeRenderer {
     turn -= Math.round(turn / TAU) * TAU;
     this.handSpeed += (turn * 620 - this.handSpeed * 30) * dt;
     this.handAngle += this.handSpeed * dt;
+    // Never more than a lap from the middle, however long somebody aims around in the same direction.
+    if (!Number.isFinite(this.handAngle + this.handSpeed)) this.handAngle = this.handSpeed = 0;
+    else if (Math.abs(this.handAngle) > TAU) this.handAngle -= Math.round(this.handAngle / TAU) * TAU;
     this.reachOut(s);
     this.orbit(dt, s);
     this.free.update(dt, s, this.handX, this.handY, this.reach, this.spin);
+    if (!Number.isFinite(this.handX + this.handY)) this.handX = this.handY = 0;
     const out = 0.62 * WEAPON_SCALE * 18;
     this.muzzleX = this.handX + Math.cos(s.aimAngle) * out;
     this.muzzleY = this.handY + Math.sin(s.aimAngle) * out;
@@ -292,7 +306,7 @@ export class SoftBodySlimeRenderer {
     }
     this.ridden = t;
     // Whoever shoots aims. Otherwise the arm is part of the body.
-    const goes = t && !s.firing && !s.ringing && !s.grappleActive && t.gun !== 'grab' && t.gun !== 'whirl' && s.ceiling === undefined;
+    const goes = t && !s.firing && !s.ringing && !s.grappleActive && t.gun !== 'grab' && t.gun !== 'whirl' && t.gun !== 'counter' && s.ceiling === undefined;
     this.ride += ((goes ? 1 : 0) - this.ride) * (1 - Math.exp(-dt * (goes ? 20 : 13)));
     this.gunDepth = 1;
     if (this.ride > 0.01 && t) {
@@ -327,12 +341,12 @@ export class SoftBodySlimeRenderer {
     return s.trick?.gun === 'grab' && !s.ringing ? Math.min(1, this.pose.strength * 1.6) : 0;
   }
 
-  private flight = { up: 0, turn: 0 };
+  private flight = { up: 0, turn: 0, mid: 0 };
 
   /** The weapon out of the hand: how high, and how many turns it has made. It is always caught pointing the right way. */
-  private gunFlight(s: SlimeRenderState): { up: number; turn: number } {
+  private gunFlight(s: SlimeRenderState): { up: number; turn: number; mid: number } {
     const f = this.flight;
-    f.up = 0;
+    f.up = f.mid = 0;
     f.turn = this.idle.twirl;
     const tossed = s.trick?.gun === 'toss';
     const t = tossed ? s.trickT : this.idle.toss;
@@ -340,7 +354,19 @@ export class SoftBodySlimeRenderer {
       const u = Math.max(0, Math.min(1, (t - 0.1) / 0.72));
       f.up = 4 * u * (1 - u) * (tossed ? 96 : 74);
       f.turn = u * (tossed ? 3 : 2);
-    } else if (s.trick?.gun === 'twirl') f.turn = s.trickT * 2;
+    } else if (s.trick?.gun === 'twirl') f.turn = s.trickT * 3;
+    else if (s.trick?.gun === 'juggle') {
+      const u = Math.max(0, Math.min(1, (s.trickT - 0.05) / 0.85));
+      f.up = Math.abs(Math.sin(u * Math.PI * 2)) * (u < 0.5 ? 72 : 112);
+      f.turn = u * 5;
+    } else if (s.trick?.gun === 'counter') {
+      // Let go of right over the middle. It stays there, and goes around the other way.
+      const out = Math.min(1, s.trickT / 0.16, (1 - s.trickT) / 0.18);
+      const k = out * out * (3 - 2 * out);
+      f.up = k * 46;
+      f.mid = k;
+      f.turn = -s.trickDir * Math.round(turnsOf(s.trick) * 2) * s.trickT;
+    }
     return f;
   }
 
@@ -419,13 +445,21 @@ export class SoftBodySlimeRenderer {
       gx=(eye.x-s.x)/45;
       gy=(eye.y-s.y)/50;
     }
-    const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, idle.mood);
-    if (face.current !== mood && this === softSlime && sfx.isPlaying && !idle.act) sfx.react(mood, s.x);
+    const sore = this === softSlime && (this.wounds.smart > 0 || s.hp < 0.28);
+    this.whims.update(dt, sore ? 'sore' : s.lean ? 'hang' : !s.onGround ? (s.vy < 0 ? 'up' : 'down') : Math.abs(s.vx) > 40 ? 'run' : 'still');
+    // Over the edge there is only one place to look.
+    if (s.lean) {
+      gx = Math.sign(s.lean) * 0.8;
+      gy = 0.35 + Math.abs(s.lean) * 0.65;
+    }
+    const whim = idle.act && !sore && !s.lean ? null : this.whims.mood;
+    const mood = eye ? eye.phase==='mouth'?'sick':eye.phase==='spit'?'shock':'scared' : pickMood(s, sore || s.lean ? whim : (idle.mood ?? whim));
+    if (face.current !== mood && this === softSlime && sfx.isPlaying && !idle.act && mood !== whim) sfx.react(mood, s.x);
     if (s.cloneGrudge !== undefined) {
       const age = s.cloneGrudge;
       this.sitterFace.update(dt, age < .17 ? 'wince' : age < .67 ? 'grit' : 'weary', 0, -.85, 2);
     }
-    this.wounds.update(dt, this === softSlime ? s.hp / Math.max(1, rpg.maxHp) : 1);
+    this.wounds.update(dt, this === softSlime ? s.hp : 1);
     face.sore = this.wounds.sore;
     face.speech = s.speech ?? null;
     face.update(dt, mood, gx, gy, s.hurtAnim > 0 || s.trick ? 2.4 : s.wallSlap ? 1.8 : 1);
@@ -440,6 +474,7 @@ export class SoftBodySlimeRenderer {
   ): void {
     const gel = gelOf(s.species, s.skin);
     if (!isClone && s.grappleActive) this.drawLine(ctx, s, gel, time);
+    else if (!isClone && s.cast! > 0) this.drawCast(ctx, s, gel);
 
     // 2. Laser sight of the smart optics
     if (!isClone && sw.hasLaserSight && s.hurtAnim <= 0) {
@@ -588,7 +623,7 @@ export class SoftBodySlimeRenderer {
     const face = grudge !== undefined ? this.sitterFace : this.face;
     ctx.save();
     if (isClone) ctx.globalAlpha = 0.78;
-    else if (s.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0 && s.hurtAnim <= 0) ctx.globalAlpha = 0.58;
+    // The body never flickers. That it hurt is seen in the eyes and in the face.
 
     ctx.translate(s.x, s.y);
     if (isClone) {
@@ -732,7 +767,7 @@ export class SoftBodySlimeRenderer {
       const flight = this.gunFlight(s);
       // Nova has nothing to shoot with. The weapon points exactly where the shot goes, and is never upside down.
       ctx.save();
-      ctx.translate(handX, handY - flight.up);
+      ctx.translate(handX + (jelly.midX - handX) * flight.mid, handY + (jelly.midY - s.r * 0.5 - handY) * flight.mid - flight.up);
       if (hug > 0.4) ctx.scale(keepWide(sideways) * (Math.cos(s.aimAngle) < 0 ? -1 : 1), 1);
       else {
         if (rides) {
@@ -1055,10 +1090,82 @@ export class SoftBodySlimeRenderer {
   }
 
   /** The gel line: thin where it is stretched, thick where it holds on. */
-  private drawLine(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette, time: number): void {
-    // From the hand, not from the belly.
+  /** Out like a tongue, and then it hangs, thinks better of it and snaps back. */
+  private drawCast(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette): void {
+    const left = s.cast!;
+    const out = left > 0.7 ? 1 - ((left - 0.7) / 0.3) ** 2 : (left / 0.7) ** 1.6;
+    if (out < 0.04) return;
     const hx = s.x + this.free.x;
     const hy = s.y + this.free.y;
+    const slack = left > 0.7 ? 0 : (0.7 - left) * 150 * out;
+    const tx = s.x + s.castX! * out;
+    const ty = s.y + s.castY! * out + slack * 0.5;
+    const mx = (hx + tx) / 2;
+    const my = (hy + ty) / 2 + slack;
+    const thick = W < H ? 1.5 : 1.15;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[8.6 * thick, gel.outline], [5 * thick, gel.hi], [1.5 * thick, rgba(gel.rim, 0.95)]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.quadraticCurveTo(mx, my, tx, ty);
+      ctx.stroke();
+    }
+    // The sticky end.
+    ctx.beginPath();
+    ctx.arc(tx, ty, 6.5 * thick, 0, TAU);
+    ctx.fillStyle = gel.hi;
+    ctx.fill();
+    ctx.lineWidth = 1.8 * thick;
+    ctx.strokeStyle = gel.outline;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** The middle of the line, whipping or tight, as a path. */
+  private along(ctx: CanvasRenderingContext2D, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, reach: number, whip: number, time: number): void {
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    const steps = whip < 0.5 ? 1 : 12;
+    for (let k = 1; k <= steps; k++) {
+      const t = (k / steps) * reach;
+      const off = steps > 1 ? Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI) : 0;
+      ctx.lineTo(hx + dx * t + nx * off, hy + dy * t + ny * off);
+    }
+  }
+
+  /** What the skill tree and the gene lab have made of it: strands wound around it, and light that runs along them. */
+  private braid(ctx: CanvasRenderingContext2D, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, reach: number, len: number, wide: number, thick: number, time: number, ink: string, tier: number): void {
+    const turns = Math.max(2, Math.round(len / 34)) * Math.PI, steps = Math.min(40, Math.max(10, Math.round(len / 7)));
+    ctx.lineWidth = (tier > 3 ? 2 : 1.6) * thick;
+    for (let strand = 0; strand < (tier > 2 ? 2 : 1); strand++) {
+      ctx.strokeStyle = strand ? '#fffbe6' : ink;
+      ctx.beginPath();
+      for (let k = 0; k <= steps; k++) {
+        const t = (k / steps) * reach, off = Math.sin(t * turns + strand * Math.PI - time * 3) * wide;
+        if (k) ctx.lineTo(hx + dx * t + nx * off, hy + dy * t + ny * off);
+        else ctx.moveTo(hx + nx * off, hy + ny * off);
+      }
+      ctx.stroke();
+    }
+    if (tier < 3) return;
+    ctx.fillStyle = tier > 3 ? '#ffe28a' : '#ffffff';
+    for (let i = 0; i < 2; i++) {
+      const t = (time * 1.4 + i * 0.5) % 1, size = Math.sin(t * Math.PI) * (tier > 3 ? 3.6 : 2.6) * thick;
+      if (t > reach) continue;
+      ctx.beginPath();
+      ctx.arc(hx + dx * (1 - t), hy + dy * (1 - t), size, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  private drawLine(ctx: CanvasRenderingContext2D, s: SlimeRenderState, gel: GelPalette, time: number): void {
+    // From the hand, not from the belly.
+    const lost = !Number.isFinite(this.free.x + this.free.y);
+    const hx = s.x + (lost ? 0 : this.free.x);
+    const hy = s.y + (lost ? 0 : this.free.y);
     const dx = s.grappleX - hx;
     const dy = s.grappleY - hy;
     const len = Math.hypot(dx, dy) || 1;
@@ -1068,12 +1175,22 @@ export class SoftBodySlimeRenderer {
     const body = s.perfectWindow ? '#ffca32' : gel.hi;
     const rim = s.perfectWindow ? '#fffbd1' : gel.rim;
     // It shoots out, whips, and then snaps tight.
-    const reach = Math.min(1, age / 0.07);
+    const reach = Math.min(1, 0.4 + age / 0.06);
     const whip = Math.exp(-age * 11) * 20;
-    const thin = 1.2 + Math.max(0, 2.2 - len * 0.008);
+    // On an upright phone the whole shaft is drawn small, and the line still has to be the clearest thing in it.
+    const thick = W < H ? 1.5 : 1.15;
+    const thin = (2 + Math.max(0, 2 - len * 0.007)) * thick;
+    const tier = s.lineTier ?? 0, ink = s.lineInk ?? rim;
     const steps = 12;
     ctx.save();
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = ctx.lineCap = 'round';
+    if (tier > 2) {
+      // The finest ones have a light of their own.
+      this.along(ctx, hx, hy, dx, dy, nx, ny, reach, whip, time);
+      ctx.strokeStyle = rgba(ink, 0.13 + 0.05 * Math.sin(time * 7));
+      ctx.lineWidth = thin * 2 + 11 * thick;
+      ctx.stroke();
+    }
     ctx.beginPath();
     for (let side = 1; side >= -1; side -= 2) {
       for (let k = 0; k <= steps; k++) {
@@ -1089,23 +1206,23 @@ export class SoftBodySlimeRenderer {
     }
     ctx.closePath();
     ctx.strokeStyle = gel.outline;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.6 * thick;
     ctx.stroke();
     ctx.fillStyle = body;
     ctx.fill();
-    ctx.strokeStyle = rgba(rim, 0.9);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(hx + nx * 0.6, hy + ny * 0.6);
-    ctx.lineTo(hx + dx * reach + nx * 0.6, hy + dy * reach + ny * 0.6);
-    if (whip < 1) ctx.stroke();
+    this.along(ctx, hx, hy, dx, dy, nx, ny, reach, whip, time);
+    ctx.strokeStyle = rgba(rim, 0.95);
+    ctx.lineWidth = 1.5 * thick;
+    ctx.stroke();
+    if (tier > 1 && whip < 6) this.braid(ctx, hx, hy, dx, dy, nx, ny, reach, len, thin + 1.6 * thick, thick, time, ink, tier);
 
     if (reach >= 1) {
       // Drops run down the line, and a splat holds it to the anchor.
       const tilt = Math.atan2(dy, dx);
       const stretch = Math.abs(this.beads.speed) / 185;
-      for (let i = 0; i < 2; i++) {
-        const t = (this.beads.phase + i * .5) % 1;
+      const beads = tier > 0 ? 3 : 2;
+      for (let i = 0; i < beads; i++) {
+        const t = (this.beads.phase + i / beads) % 1;
         const bend = Math.sin(t * 13 - time * 40) * whip * Math.sin(t * Math.PI);
         const x = hx + dx * t + nx * bend;
         const y = hy + dy * t + ny * bend + 1.5 * nx * nx;

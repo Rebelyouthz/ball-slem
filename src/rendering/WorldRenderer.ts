@@ -1,3 +1,13 @@
+import { leftBehind } from './world/LeftBehind';
+import { lens } from './LensGoo';
+import { ACTS } from '../game/dive/Demise';
+import { drawAftermath, fetchAftermath } from './world/AftermathArt';
+import { drawAct } from './world/DemiseArt';
+import { drawSail } from './vex/SailArt';
+import { drawMedal } from './world/Medals';
+import { flares } from '../core/Flares';
+import { SAFER, Watchman } from './Watchman';
+import { Spare } from './Spare';
 import { quality } from '../platform/Quality';
 import { drawMuzzle } from './light/MuzzleFlame';
 import { lookNow, placed } from './light/Looks';
@@ -79,12 +89,19 @@ const HOME_AIR = 0.26;
  */
 export class WorldRenderer {
   private canvas = document.createElement('canvas');
-  private ctx = this.canvas.getContext('2d')!;
+  private watch = new Watchman();
+  /** On a machine where not even this can be trusted to the graphics card, it is painted without it. */
+  private ctx = this.canvas.getContext('2d', { willReadFrequently: this.watch.level >= SAFER.slow })!;
   private rig = new LightRig();
   private postFx = new WebGLPostFX();
   private goo = new GooField();
   private carved: unknown = null;
   private fallback: CanvasRenderingContext2D | null = null;
+  private spare: Spare;
+  /** The graphics card works, and has not let go of the picture. */
+  private get lit(): boolean {
+    return this.postFx.enabled && !this.spare.lost && this.watch.level < SAFER.plain;
+  }
   private backdrop = new Backdrop();
   private platforms = new PlatformArt();
   private shaft = new ShaftArt();
@@ -106,6 +123,7 @@ export class WorldRenderer {
   private ceiling = 0;
   private looked = 0;
   private rested = true;
+  private spareLight = false;
   private surround = document.getElementById('backfill');
   private surroundZone = -1;
   private hurtEdge: HTMLCanvasElement | null = null;
@@ -114,6 +132,7 @@ export class WorldRenderer {
 
   constructor(private sim: GameSimulation, private display: HTMLCanvasElement) {
     this.tunnel.guest = this.home.person.bind(this.home);
+    this.spare = new Spare(display, () => (this.spareLight = true));
     const gl = typeof WebGL2RenderingContext !== 'undefined';
     if (!gl || !this.postFx.init(display, this.canvas, this.rig.canvas, this.goo.canvas, this.rig.map.data)) this.fallback = display.getContext('2d');
     addEventListener('resize', this.fit);
@@ -134,6 +153,15 @@ export class WorldRenderer {
     }
     this.setResolution(pick);
   };
+
+  /** From here on the processor paints the picture, not the graphics card. */
+  private byHand(): void {
+    const { width, height } = this.canvas;
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = width;
+    this.canvas.height = height;
+    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
+  }
 
   /** The stage has a new shape: every canvas and everything baked to its width follows. */
   reshape(): void {
@@ -186,9 +214,11 @@ export class WorldRenderer {
     }
     if ((this.looked -= frame) < 0) {
       this.looked = 0.5;
+      this.spare.place();
       followArt(sim);
     }
-    const look = this.postFx.enabled ? lookNow() : null;
+    // A card that has given up once gets the simpler light from then on.
+    const look = this.lit && !this.spareLight && this.watch.level < SAFER.simple ? lookNow() : null;
     this.postFx.look = look && placed(look, sim);
     if (look) this.postFx.dusk(ZONES[sim.zoneIdx].accent, sim.home || sim.school || sim.side || sim.cart ? 0 : 0.5);
     this.rig.step(sim);
@@ -227,7 +257,7 @@ export class WorldRenderer {
     ctx.translate(-W / 2 + cam.offX, -H / 2 + cam.offY);
 
     /** With a graphics card the slime is a layer of its own, otherwise it is painted with the rest. */
-    const goo = this.postFx.enabled ? this.goo : null;
+    const goo = this.lit ? this.goo : null;
     goo?.begin(ctx.getTransform(), this.resolution);
     this.postFx.tint(this.gel);
 
@@ -243,7 +273,7 @@ export class WorldRenderer {
     else if (school) this.school.back(ctx, school, t);
     else if (cart) this.cart.back(ctx, cart, t);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
-    this.props.lanterns(ctx, sim.lanterns, t);
+    this.props.lanterns(ctx, sim.lanterns, t, wx, wy);
     this.gears.tracks(ctx, sim.gears);
     const wheel = (wall: boolean) => sim.gears.filter((g) => (g.kind === 'wall') === wall && g.y > -90 && g.y < H + 90);
     if (sim.gears.length) this.gears.wheels(ctx, wheel(true), t, back);
@@ -255,6 +285,7 @@ export class WorldRenderer {
       const dx = this.behindX(pl);
       if (dx) ctx.translate(dx, 0);
       // The sunken street is painted all of a piece, water and all.
+      leftBehind(ctx, sim, pl, t);
       if (!(side?.street && pl.rock)) this.platforms.draw(ctx, pl, sim.zoneIdx, t, goo ? null : this.gel);
       if (goo && pl.sheet) goo.sheet(pl.sheet, pl.x + dx, pl.y, pl.h, pl.angle);
       if (dx) ctx.translate(-dx, 0);
@@ -304,11 +335,13 @@ export class WorldRenderer {
     if (sim.arena) this.arena.front(ctx, sim);
     comboArt(ctx, sim);
     this.shots.beams(ctx, sim.beams);
-    this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget, sim.bankReady, !!look);
+    this.shots.projectiles(ctx, sim.projectiles, t, back, sim.parryTarget, sim.bankReady, !!look, wx, wy);
     this.trails(wx, wy, frame);
     if (sim.burst && sim.burst !== this.carved) {
       this.carved = sim.burst;
-      carveVex(sim.burst.cause === 'saw' ? 'slices' : 'burst', this.gel.mid);
+      fetchAftermath();
+      const { fate, cause, hot } = sim.burst, act = fate && ACTS[fate];
+      carveVex(act ? act.cut : cause === 'saw' ? 'slices' : 'burst', this.gel.mid, fate === 'melt' ? (hot ? '#ff7a2c' : '#b8ff3a') : act?.tint, !!act, fate === 'ice', fate === 'glass' ? 5 : 2);
     }
     drawChunks(ctx, sim.stepTime * back, wx, wy);
     if (goo) {
@@ -320,7 +353,16 @@ export class WorldRenderer {
     if (sim.looseEye && !sim.burst && !home && !side) drawLooseEye(ctx,sim.looseEye,wx,wy,this.gel);
     // From the front Vex is seen from behind, and that is another picture.
     const turned = cart?.leg.view === 'front';
-    if (sim.burst) drawEyes(ctx, sim.burst, this.gel);
+    if (sim.burst) {
+      if (sim.burst.t < 0) drawAct(ctx, sim.burst);
+      else {
+        const { after } = sim.burst;
+        // Whoever walks past him walks behind the eyes, but the brows lie on top.
+        if (after && after.id !== 'brows') drawAftermath(ctx, sim.burst, after);
+        drawEyes(ctx, sim.burst, this.gel);
+        if (after?.id === 'brows') drawAftermath(ctx, sim.burst, after);
+      }
+    }
     else if (!turned) {
       if (look) drawMuzzle(ctx, wx + softSlime.muzzleX, wy + softSlime.muzzleY, p.aimAngle);
       this.vex(wx, wy);
@@ -351,6 +393,9 @@ export class WorldRenderer {
     if (cart) this.cart.front(ctx, cart, t, this.gel);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
+    this.hints.flight(ctx, sim);
+    this.hints.rails(ctx, sim);
+    this.hints.exam(ctx, sim);
 
     fx.renderWorld(ctx, sim.stepTime * back);
     if(!home && !sim.race && !sim.burst && (sim.mutations.snaps.length || sim.mutations.snapUntil>sim.time))drawSnap(ctx,sim);
@@ -364,6 +409,7 @@ export class WorldRenderer {
     if (sim.checkpointPhase !== 'lab_intro' && !side && !home && !school && !cart) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
+    drawMedal(ctx, sim, rx, ry);
     fx.renderTexts(ctx);
     this.hints.coachMarks(ctx, sim);
     ctx.restore();
@@ -371,11 +417,17 @@ export class WorldRenderer {
 
     this.hints.reticle(ctx, sim, rx, ry);
     this.screenEffects();
+    if (sim.home || sim.school) lens.clear();
+    else lens.draw(ctx, playing || sim.mode === 'gameover' ? Math.min(0.05, frame) : 0);
     this.tunnel.blink(ctx, sim, rx, ry, this.gel);
 
     this.rig.update(sim, wx, wy, lag, look);
     this.postFx.inked = this.goo.inked;
-    if (this.postFx.enabled) {
+    if (this.spare.lost || this.watch.level >= SAFER.plain) {
+      this.spare.show(this.canvas);
+      if (this.watch.lookPlain(this.canvas, flares.muzzle.level > 0.05 && playing && !sim.passage && !sim.burst)) this.byHand();
+    }
+    else if (this.postFx.enabled) {
       this.postFx.air = sim.home || sim.school ? HOME_AIR : 1;
       this.postFx.present(
         this.rig.lights,
@@ -393,6 +445,7 @@ export class WorldRenderer {
         cam.waveUvY,
         cam.waveProg
       );
+      this.watch.look(this.postFx.gl, rx + cam.offX + cam.shakeX, ry + cam.offY + cam.shakeY, this.resolution, flares.muzzle.level > 0.05, playing && !sim.passage && !sim.burst && cam.flashAlpha < 0.05);
     } else if (!this.postFx.initializing) {
       this.fallback ??= this.display.getContext('2d');
       this.fallback?.drawImage(this.canvas, 0, 0, this.display.width, this.display.height);
@@ -459,7 +512,7 @@ export class WorldRenderer {
     ctx.restore();
 
     if (sim.checkpointPhase === 'retracting') return;
-    if (BRIDGE_DECK.sheet && this.postFx.enabled) this.goo.sheet(BRIDGE_DECK.sheet, SHAFT_L, y);
+    if (BRIDGE_DECK.sheet && this.lit) this.goo.sheet(BRIDGE_DECK.sheet, SHAFT_L, y);
     else if (BRIDGE_DECK.sheet) {
       ctx.translate(SHAFT_L, y);
       drawSheet(ctx, BRIDGE_DECK.sheet, this.gel);
@@ -492,12 +545,27 @@ export class WorldRenderer {
       // Light from behind lifts dark creatures off the dark rock.
       drawGlow(ctx, ZONES[sim.zoneIdx].accent, e.x, e.y, e.r + 32, 0.36);
     }
-    this.creatures.enemy(ctx, e, sim.time, rx);
+    this.creatures.enemy(ctx, e, sim.time, rx, sim.player.y);
+    if ((e.blind ?? 0) > 0 && !e.dead) this.goggles(e);
     if (e.dead) return;
     const shelled = e.type === 'beetle' || e.elite === 'shielded';
     this.hints.stomp(ctx, sim, e, rx, ry, e.type === 'jelly' && e.stateTimer > 0 ? 'live' : !shelled ? 'none' : e.flippedTimer > 0 ? 'open' : 'hard');
     if (e.type === 'gripen') this.creatures.pips(ctx, e.x, e.y - 58, sim.gripen.left, HITS);
     else if (e.hp < e.maxHp) this.creatures.health(ctx, e.x, e.y - 38, 42, e.hp / e.maxHp);
+  }
+
+  /** Slime over the eyes, sliding down until it falls off. */
+  private goggles(e: Enemy): void {
+    const { ctx } = this, k = Math.min(1, e.blind! / 0.6), size = e.r * 2.3;
+    const img = worldArt.image('sl_spl_1');
+    if (!img) return;
+    ctx.save();
+    ctx.translate(e.x, e.y - e.r * 0.25 + (4.5 - e.blind!) * 2.4);
+    ctx.rotate(Math.sin(this.sim.time * 5 + e.x) * 0.07);
+    ctx.globalAlpha = k;
+    ctx.scale(1, 1 + (4.5 - e.blind!) * 0.06);
+    ctx.drawImage(img, -size / 2, -size / 2, size, (size * img.height) / img.width);
+    ctx.restore();
   }
 
   private boss(b: BossEntity): void {
@@ -569,6 +637,43 @@ export class WorldRenderer {
       state.x = rx;
       state.y = ry;
     }
+    if (sim.fall && sim.fall.dual > 0) {
+      // The second one, in the other hand.
+      const gun = worldArt.image('wpn_pistol'), a = p.aimAngle, left = Math.cos(a) < 0;
+      if (gun) {
+        ctx.save();
+        ctx.translate(rx + Math.sin(a) * 19 * (left ? -1 : 1) + Math.cos(a) * 20, ry - Math.cos(a) * 19 * (left ? -1 : 1) + Math.sin(a) * 20);
+        ctx.rotate(a);
+        ctx.scale(1, left ? -1 : 1);
+        ctx.drawImage(gun, -19, (-19 * gun.height) / gun.width, 38, (38 * gun.height) / gun.width);
+        ctx.restore();
+      }
+    }
+    const half = sim.half;
+    if (half) {
+      // Smaller, and with a face of its own: it has no idea.
+      const y = half.y - sim.travel, feels = state.mood;
+      state.x = half.x;
+      state.y = y;
+      state.mood = 'goofy';
+      ctx.save();
+      ctx.translate(half.x, y);
+      ctx.scale(0.82, 0.82);
+      ctx.translate(-half.x, -y);
+      softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, true);
+      ctx.restore();
+      state.mood = feels;
+      state.x = rx;
+      state.y = ry;
+    }
+    const goo = sim.goo, blob = goo && worldArt.image('sl_blob');
+    if (goo && blob) {
+      ctx.save();
+      ctx.translate(goo.x, goo.y - sim.travel);
+      ctx.rotate(goo.spin);
+      ctx.drawImage(blob, -15, -15, 30, (30 * blob.height) / blob.width);
+      ctx.restore();
+    }
     if (sim.chains.bill) drawBill(ctx, sim);
     if (p.hijackTimer > 0) {
       drawGlow(ctx, RED, rx, ry, 64, 0.5);
@@ -581,7 +686,23 @@ export class WorldRenderer {
         ctx.arc(rx, ry, 36 + Math.sin(t * 25) * 4, 0, TWO_PI);
         ctx.stroke();
       }
-    } else softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, false);
+    } else {
+      if (p.sail > 0) drawSail(ctx, sim, rx, ry, this.gel);
+      softSlime.drawSlimeBody(ctx, state, sim.stats.sw, t, false);
+    }
+    if (sim.belly) {
+      // Still in there, and not happy about it.
+      const e = sim.belly.who, [ex, ey] = [e.x, e.y], kick = Math.sin(t * 13) * 2.5;
+      ctx.save();
+      ctx.translate(rx + kick, ry + 3);
+      ctx.scale(0.5, 0.5);
+      ctx.globalAlpha = 0.62;
+      e.x = e.y = 0;
+      this.creatures.enemy(ctx, e, t, 0);
+      e.x = ex;
+      e.y = ey;
+      ctx.restore();
+    }
   }
 
   // ---------------------------------------------------------------- Screen effects

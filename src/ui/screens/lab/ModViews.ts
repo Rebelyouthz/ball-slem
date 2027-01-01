@@ -5,6 +5,7 @@ import { midway, tr } from '../../../i18n';
 import { fitOf, modSlotOpen, ownsMod, withFit } from '../../../rpg/Mods';
 import { PAINTS, PaintDef } from '../../../rpg/catalog/Looks';
 import { MOD_SLOTS, WEAPON_MODS, WeaponModDef } from '../../../rpg/catalog/WeaponMods';
+import { TRAITS } from '../../../rpg/catalog/Traits';
 import type { StatLine } from '../../../rpg/StatLines';
 import { readSheet, VexSheet } from '../../../rpg/VexSheet';
 import { slimeware } from '../../../slimeware/SlimewareSystem';
@@ -26,7 +27,7 @@ export function rowState(o: Offer, on: string, owned: string): string {
 const gun = () => slimeware.getEquipped('weapon');
 
 /** The five numbers under the firing range, now and with something else on the weapon. */
-function numbers(root: HTMLElement, next: VexSheet): void {
+export function numbers(root: HTMLElement, next: VexSheet): void {
   const now = readSheet();
   root.querySelector('[data-ref="sheet"]')!.innerHTML = [
     statRow('dps', now.dps, next.dps),
@@ -80,14 +81,14 @@ export class PartsView extends CatalogView<WeaponModDef> {
     const slot = MOD_SLOTS.find((s) => s.id === d.slot)!;
     const lines: StatLine[] = [{ tone: 'up', text: d.gain }];
     if (d.loss) lines.push({ tone: 'down', text: d.loss });
-    lines.push({ tone: 'neutral', text: tr`Köps en gång och passar alla vapen` });
+    lines.push({ tone: 'neutral', text: d.slot === 'trait' ? tr`Lärs en gång och passar alla vapen. Ett vapen har ett drag i taget.` : tr`Köps en gång och passar alla vapen` });
     return `
       <header class="detail__head" style="--accent:${d.color}">
         <span class="detail__art">${art(d.id)}</span>
         <p>${slot.name}</p>
         <h2>${d.name} ${gradeLabel(d.id)}</h2>
       </header>
-      <div class="detail__body scroll">${range(withFit(gun().id,{ ...fitOf(gun().id), [d.slot]:d.id },readSheet))}${statList(lines)}</div>
+      <div class="detail__body scroll">${statList(lines.slice(0, 1))}${range(withFit(gun().id,{ ...fitOf(gun().id), [d.slot]:d.id },readSheet))}${statList(lines.slice(1))}</div>
       <footer class="detail__foot">
         ${offer.action === 'blocked' ? `<p class="note">${icon('lock')}${tr`Bygg ut vapensmedjan till nivå ${slot.level}.`}</p>` : ''}
         ${offerButton(offer, 'use', d.id, 'use')}
@@ -115,6 +116,26 @@ export class PartsView extends CatalogView<WeaponModDef> {
 
   leave(): void {
     this.host.doll.previewFit(null);
+  }
+}
+
+/** What kind of person the weapon is. The same bench as for the parts, with another shelf. */
+export class TraitsView extends PartsView {
+  protected items(): readonly WeaponModDef[] {
+    return TRAITS;
+  }
+  protected currentId(): string {
+    return fitOf(gun().id).trait ?? TRAITS[0].id;
+  }
+  protected listTitle(): string {
+    return heading(art(gun().id), tr`Drag`, gun().name, 2);
+  }
+  protected groupOf(d: WeaponModDef): string {
+    return d.short;
+  }
+  protected row(d: WeaponModDef): string {
+    return `<span class="row__art${modSlotOpen('trait') || ownsMod(d.id) ? '' : ' is-far'}" style="--accent:${d.color}">${art(d.id)}</span>
+      <span class="row__text"><b>${d.name}</b><span style="color:${d.color}">${d.short}</span></span>${rowState(modOffer(d), tr`Sitter på`, tr`Ägd`)}`;
   }
 }
 

@@ -14,7 +14,11 @@ import { dash } from '../src/game/dive/Abilities';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
 import { newSave, saveStore } from '../src/rpg/SaveStore';
-import { ANVIL, talkWaiting } from '../src/rpg/Story';
+import { ANVIL, stepsDone, talkWaiting } from '../src/rpg/Story';
+import { STORY } from '../src/rpg/catalog/Story';
+import { MOVES } from '../src/rpg/Mastery';
+import { EXAM } from '../src/game/boss/Exam';
+import { makeStrikes, strike, strikeHits } from '../src/game/boss/Strikes';
 import { recording } from '../src/audio/StoryVoices';
 import { ACT } from '../src/story/Act';
 import { ACT_SECONDS } from '../src/story/ActSeconds';
@@ -125,8 +129,8 @@ describe('the Drill Warden', () => {
   });
 });
 
-describe('the Matriarch and the Alchemist', () => {
-  for (const [tier, key, gone] of [[1, 'cold', ['k8-05', 'k8-06', 'k8-07']], [2, 'salt', ['k11-08']]] as const) {
+describe('the ones after the Drill Warden', () => {
+  for (const [tier, key, gone] of [[1, 'cold', ['k8-05', 'k8-06', 'k8-07']], [2, 'salt', ['k11-08']], [3, 'stopped', ['k14-06', 'k14-07', 'k14-08', 'k14-09']], [4, 'misfiled', ['k16-09', 'k16-10', 'k16-11', 'k16-12']]] as const) {
     it(`have the last word, and only once (${key})`, () => {
       saveStore.data.story.step = 4;
       const said: string[] = [];
@@ -151,6 +155,108 @@ describe('the Matriarch and the Alchemist', () => {
       expect(old.plea).toBeUndefined();
     });
   }
+});
+
+describe('the names', () => {
+  it('are read out once, one after the other, and then she is worn out', () => {
+    saveStore.data.story.step = 8;
+    const said: string[] = [];
+    const off = bus.on('comms:show', (p) => void (p.take && said.push(p.take)));
+    const sim = dive();
+    openArena(sim, 4);
+    for (let i = 0; i < 120 * 40 && sim.arena?.stage !== 'fight'; i++) sim.fixedUpdate(STEP);
+    const boss = sim.activeBoss!;
+    saveStore.data.heard = [...(saveStore.data.heard ?? []), 'signed'];
+    let tired = false, seen = false;
+    boss.hp = boss.maxHp * 0.5;
+    for (let i = 0; i < 120 * 60 && !tired; i++) {
+      rpg.hp = rpg.maxHp;
+      sim.player.invulnTimer = 1;
+      boss.row = 0;
+      sim.fixedUpdate(STEP);
+      if (boss.move === 'names') seen = true;
+      else if (seen && boss.actionState === 'stunned') tired = true;
+    }
+    expect(tired).toBe(true);
+    for (let i = 0; i < 120 * 4; i++) sim.script.tick(STEP);
+    expect(said.filter((id) => /^k16-0[3-8]$/.test(id))).toEqual(['k16-03', 'k16-04', 'k16-05', 'k16-06', 'k16-07', 'k16-08']);
+    if (typeof off === 'function') off();
+  });
+});
+
+describe('the heart of the machine', () => {
+  const meet = (): { sim: GameSimulation; said: string[]; off: () => void } => {
+    const said: string[] = [];
+    const off = bus.on('comms:show', (p) => void (p.take && said.push(p.take)));
+    const sim = dive();
+    openArena(sim, 5);
+    for (let i = 0; i < 120 * 40 && sim.arena?.stage !== 'fight'; i++) sim.fixedUpdate(STEP);
+    return { sim, said, off: () => void (typeof off === 'function' && off()) };
+  };
+
+  it('asks for every move in the order they were learnt, and then has nothing left', () => {
+    const order = MOVES.map((m) => m.id);
+    const asked = EXAM.map((q) => order.indexOf(q.move));
+    expect([...asked].sort((a, b) => a - b)).toEqual(asked);
+    saveStore.data.story.step = 8;
+    const { sim, off } = meet();
+    const boss = sim.activeBoss!;
+    boss.hp = boss.maxHp * 0.3;
+    const kinds = new Set<string>();
+    let tired = false, seen = false;
+    for (let i = 0; i < 120 * 40 && !tired; i++) {
+      rpg.hp = rpg.maxHp;
+      sim.player.invulnTimer = 1;
+      Object.assign(sim.player, { x: 600, y: sim.arena!.floor.y - sim.player.r, vy: 0 });
+      sim.fixedUpdate(STEP);
+      if (boss.move !== 'exam') continue;
+      seen ||= boss.actionState === 'attack';
+      for (const s of sim.arena!.strikes) if (s.alive) kinds.add(s.kind);
+      tired = seen && boss.actionState === 'stunned';
+    }
+    expect(tired).toBe(true);
+    expect([...kinds]).toEqual(expect.arrayContaining(['wave', 'column', 'ray']));
+    off();
+  });
+
+  it('leaves somewhere to be for every question', () => {
+    const r = 21.4, floor = 600;
+    const s = makeStrikes();
+    // A low ledge is over the columns and under nothing, and a jump clears the small wave but not the wall.
+    expect(strikeHits(strike(s, 'column', { x: 400, y: floor, life: 1, w: 130, h: 112 }), 400, floor - 158 - r, r)).toBe(false);
+    expect(strikeHits(strike(s, 'wave', { x: 400, y: floor, life: 1, w: 40, h: 40 }), 400, floor - 90, r)).toBe(false);
+    expect(strikeHits(strike(s, 'wave', { x: 400, y: floor, life: 1, w: 34, h: 236 }), 400, floor - 116, r)).toBe(true);
+    const ray = strike(s, 'ray', { x: 0, y: floor - 34, x2: 900, y2: floor - 34, life: 1, w: 16 });
+    expect(strikeHits(ray, 400, floor - r, r)).toBe(true);
+    expect(strikeHits(ray, 400, floor - 80, r)).toBe(false);
+  });
+
+  it('puts the roof down when it is told that it can, and then the credits roll', () => {
+    saveStore.data.story.step = STORY.findIndex((s) => s.id === 'overseer');
+    const { sim, said, off } = meet();
+    const seen: string[] = [];
+    const offs = [bus.on('story:found', ({ id }) => void seen.push(id)), bus.on('story:credits', () => void seen.push('credits')), bus.on('screen:changed', ({ top }) => void seen.push(top as string))];
+    const boss = sim.activeBoss!;
+    beatBoss(sim, boss);
+    expect(boss.plea).toBeDefined();
+    const wins = saveStore.data.victories;
+    for (let i = 0; i < 120 * 40 && sim.wreck; i++) sim.fixedUpdate(STEP);
+    expect(seen).toEqual(['overseer', 'credits', 'victory']);
+    expect([sim.wreck, sim.mode, saveStore.data.victories]).toEqual([null, 'victory', wins + 1]);
+    expect(said).toContain('k19-08');
+    expect(stepsDone()).toBe(STORY.findIndex((s) => s.id === 'overseer') + 1);
+    for (const o of offs) if (typeof o === 'function') o();
+    off();
+  });
+
+  it('only blows up for somebody without the code', () => {
+    saveStore.data.story.step = 3;
+    const { sim, off } = meet();
+    const boss = sim.activeBoss!;
+    beatBoss(sim, boss);
+    expect(boss.plea).toBeUndefined();
+    off();
+  });
 });
 
 describe('what is said in act one', () => {

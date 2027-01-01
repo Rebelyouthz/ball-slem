@@ -1,0 +1,36 @@
+
+/* The end of the demo: who is waiting further down, and the way to them. */
+.demo-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.9rem;
+  background: radial-gradient(120% 120% at 50% 0, #3a1520, #100709 70%);
+  box-shadow: inset 0 0 0 1px #7d2b3d;
+}
+.demo-more__row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.6rem;
+}
+/* Only what they look like against the light. */
+.demo-more__row img {
+  width: 100%;
+  aspect-ratio: 1.25;
+  object-fit: contain;
+  filter: brightness(0.12) drop-shadow(0 0 0.5rem #ff4a5e);
+}
+.demo-more p {
+  margin: 0;
+}
+a.btn {
+  text-decoration: none;
+}
+@media (max-width: 34rem) {
+  .demo-more {
+    grid-template-columns: 1fr;
+  }
+}

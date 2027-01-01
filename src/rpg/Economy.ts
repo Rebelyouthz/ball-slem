@@ -23,6 +23,9 @@ export const GOLD = {
   gene: 0.08,
 } as const;
 
+/** The first time Vex ends in a new way there is a small sum to the survivors. */
+export const SHARDS_PER_END = 2;
+
 export const SHARDS = {
   boss: (tier: number): number => 6 + tier * 4,
   arenaKill: (tier: number): number => 2 + tier,

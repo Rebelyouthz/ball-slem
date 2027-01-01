@@ -1,3 +1,4 @@
+import { graftLevel, partsNeeded, partsOf, takePart } from '../../rpg/BossParts';
 import { eligible } from '../dive/Stunts';
 import { feat } from '../../rpg/Emblems';
 import { ceiling } from '../../rpg/Ceiling';
@@ -12,14 +13,13 @@ import { cam } from '../../rendering/Camera2D';
 import { earnGrowth } from '../../rpg/Growth';
 import { rpg } from '../../rpg/Progression';
 import { STORY } from '../../rpg/catalog/Story';
-import { finishStep, stepsDone } from '../../rpg/Story';
+import { stepsDone } from '../../rpg/Story';
 import { saveStore } from '../../rpg/SaveStore';
 import { SHARDS } from '../../rpg/Economy';
 import { storyRewards } from '../../rpg/StoryAndRewards';
 import { slimeware } from '../../slimeware/SlimewareSystem';
 import type { BossEntity } from '../../world/Entities';
 import { addFever, gainXP, spawnGoldCoins } from '../dive/Rewards';
-import { rewardStep } from '../side/Run';
 import type { GameSimulation } from '../GameSimulation';
 import { announceBossLoot } from '../RunRewards';
 import { endFight } from './Arena';
@@ -35,6 +35,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   sim.activeBoss = null;
   sim.wreck = b;
   if (begs(sim, b)) b.plea = { t: 0, asked: false, bore: 0 };
+  const fight = { time: sim.arena?.stage === 'fight' ? sim.arena.timer : 0, hits: sim.arena?.hits ?? 0, mult: sim.arena?.mult ?? 1 };
   endFight(sim);
   b.beams = b.acidLevel = b.sunk = 0;
   b.ladle = undefined;
@@ -75,7 +76,11 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   rpg.gems += 55;
   sim.score += 1800 + b.tier * 600;
   addFever(sim, 65);
-  const relic = rpg.grantRandomRelic();
+  // Something is always left of them.
+  const got = sim.race || sim.isDailyRun ? 0 : diff.id === 'standard' ? 1 : 2;
+  const first = partsOf(b.tier) === 0 && graftLevel(b.tier) === 0;
+  const part = got ? takePart(b.tier, got) : null;
+  const relic = rpg.grantRandomRelic(true);
   const blueprint = slimeware.discoverRandomBlueprint();
   if (blueprint) rpg.runBlueprintsFound.push(blueprint.name);
   saveStore.save();
@@ -86,6 +91,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   bus.emit('hud:dirty', undefined);
   b.whenGone = () => {
     if (endsTheStory(sim, b)) return;
+    bus.emit('boss:won', { name: b.name, ...fight, part, got, first, shards, have: partsOf(b.tier), need: partsNeeded(b.tier), level: graftLevel(b.tier) });
     rpg.rollRelicDraftChoices(3);
     if (ceiling() > low && !sim.isDailyRun) bus.emit('ceiling:raised', { from: low, to: ceiling() });
     if (relic) announceBossLoot(b.name, relic, shards, blueprint, life);
@@ -118,6 +124,11 @@ export function updateWreck(sim: GameSimulation, wDt: number): void {
     if (updatePlea(sim, b, wDt)) return;
     sim.wreck = null;
     b.whenGone?.();
+    if (endsTheStory(sim, b)) {
+      win(sim);
+      bus.emit('story:credits', undefined);
+      bus.emit('screen:changed', { top: 'victory' });
+    }
     return;
   }
   b.dying -= wDt;
@@ -160,17 +171,18 @@ function blowUp(sim: GameSimulation, b: BossEntity): void {
   b.whenGone?.();
 
   if (!endsTheStory(sim, b)) return;
-  const step = finishStep('overseer');
-  if (step) rewardStep(sim, step);
+  win(sim);
+  // Without the code he only builds himself another body.
+  if (stepsDone() <= STORY.findIndex((s) => s.id === 'overseer')) bus.emit('story:found', { id: 'not-yet' });
+  bus.emit('screen:changed', { top: 'victory' });
+}
+
+function win(sim: GameSimulation): void {
   saveStore.data.runsPlayed++;
   saveStore.data.victories++;
   if (saveStore.data.activeHeatLevel > 0) achievements.unlock('ach_heat1');
   saveStore.data.maxHeatCleared = Math.max(saveStore.data.maxHeatCleared, saveStore.data.activeHeatLevel + 1);
   saveStore.save();
   sim.mode = 'victory';
-  // Without the code he only builds himself another body.
-  if (step) bus.emit('story:found', { id: step.id });
-  else if (stepsDone() <= STORY.findIndex((s) => s.id === 'overseer')) bus.emit('story:found', { id: 'not-yet' });
   sim.ending = { left: 0, grew: earnGrowth(sim.depth - sim.startDepth), short: 0 };
-  bus.emit('screen:changed', { top: 'victory' });
 }
