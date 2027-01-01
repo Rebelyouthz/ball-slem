@@ -63,6 +63,13 @@ export interface FullPlayerStats {
   sw: ComputedSlimewareStats;
 }
 
+/** As many relics as the bag holds, how many come by themselves, and how much dearer each bought one makes the next. */
+export const RELIC_ROOM = 12;
+export const RELIC_EASY = 4;
+export const RELIC_DEARER = 1.7;
+/** The chance that there is a relic in something, for whoever has this many. */
+export const relicLuck = (have: number): number => (have < RELIC_EASY ? 1 : Math.max(0.2, 0.75 - (have - RELIC_EASY) * 0.1));
+
 export class RPGState {
   private dailyCards: SeededRNG | null = null;
   public level = 1;
@@ -88,6 +95,8 @@ export class RPGState {
 
   public unlockedSkills = new Set<string>();
   public relics: string[] = [];
+  /** Chosen for crystals at the outposts of this dive. */
+  public relicsBought = 0;
   public pendingRelicChoices: RelicDef[] = [];
   public pendingSkillChoices: SkillNodeDef[] = [];
   public bonusSafeLoad = 0;
@@ -139,6 +148,7 @@ export class RPGState {
 
     this.unlockedSkills.clear();
     this.relics = [];
+    this.relicsBought = 0;
     this.pendingRelicChoices = [];
     this.pendingSkillChoices = [];
     this.bonusSafeLoad = 0;
@@ -252,7 +262,13 @@ export class RPGState {
     return c;
   }
 
+  /** Crystals for a relic of one's own choice. Every one that has been bought makes the next one dearer. */
+  relicPrice(base: number): number {
+    return Math.round(base * RELIC_DEARER ** this.relicsBought);
+  }
+
   rollRelicDraftChoices(count = 3): RelicDef[] {
+    if (this.relics.length >= RELIC_ROOM) return (this.pendingRelicChoices = []);
     const dice = () => this.dailyCards?.next() ?? Math.random();
     const left = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
     // The dive of the day has the same relics for everybody, however far they have come.
@@ -289,7 +305,14 @@ export class RPGState {
     return def;
   }
 
-  grantRandomRelic(): RelicDef | null {
+  /**
+   * A relic that is found. The first ones come easily and make the dive into something of its own. After that they are
+   * rarer, and the bag has a bottom: whoever carried all of them had nothing left to be afraid of. `sure` is paid for or won.
+   */
+  grantRandomRelic(sure = false): RelicDef | null {
+    const have = this.relics.length;
+    if (have >= RELIC_ROOM) return null;
+    if (!sure && have >= RELIC_EASY && (this.dailyCards?.next() ?? Math.random()) > relicLuck(have)) return null;
     const left = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
     const pool = this.dailyCards ? left : under(left);
     if (pool.length === 0) return null;

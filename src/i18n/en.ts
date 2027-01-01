@@ -2863,6 +2863,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Skjut låset tre gånger!': 'Shoot the lock three times!',
   'Hoppa på masken': 'Jump on the worm',
   'Studsa över lådorna!': 'Bounce over the crates!',
+  'Vex kan inte bära fler än {0} reliker': 'Vex cannot carry more than {0} relics',
+  'En relik per utpost. Nästa stopp har en ny.': 'One relic per outpost. The next stop has a new one.',
   'Träkista': 'Wooden chest',
   'Ettan': 'One',
   'Vi var tio som gick ner. Jag räknade lamporna själv.': 'Ten of us went down. I counted the lamps myself.',

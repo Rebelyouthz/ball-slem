@@ -221,9 +221,13 @@ export class SoftBodySlimeRenderer {
     turn -= Math.round(turn / TAU) * TAU;
     this.handSpeed += (turn * 620 - this.handSpeed * 30) * dt;
     this.handAngle += this.handSpeed * dt;
+    // Never more than a lap from the middle, however long somebody aims around in the same direction.
+    if (!Number.isFinite(this.handAngle + this.handSpeed)) this.handAngle = this.handSpeed = 0;
+    else if (Math.abs(this.handAngle) > TAU) this.handAngle -= Math.round(this.handAngle / TAU) * TAU;
     this.reachOut(s);
     this.orbit(dt, s);
     this.free.update(dt, s, this.handX, this.handY, this.reach, this.spin);
+    if (!Number.isFinite(this.handX + this.handY)) this.handX = this.handY = 0;
     const out = 0.62 * WEAPON_SCALE * 18;
     this.muzzleX = this.handX + Math.cos(s.aimAngle) * out;
     this.muzzleY = this.handY + Math.sin(s.aimAngle) * out;

@@ -106,7 +106,7 @@ function buy(sim: GameSimulation, s: Stall, w: Ware): void {
   fx.spawnShockwave(w.x, y, '#fde047', 110);
   fx.spawnParticles(w.x, y, 22, '#fde047', 260, 4, 260, false, null, Math.PI * 2, true);
   if (w.kind === 'relic') {
-    const rel = rpg.grantRandomRelic();
+    const rel = rpg.grantRandomRelic(true);
     if (rel) announceRelic(rel, tr`Köpt av handlaren`);
     else rpg.gems += w.price;
   } else if (w.kind === 'life') {

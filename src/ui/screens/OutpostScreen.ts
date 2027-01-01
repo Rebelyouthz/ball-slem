@@ -4,7 +4,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { outpostAfter } from '../../game/dive/Checkpoints';
 import { listed, tr, word } from '../../i18n';
 import { input } from '../../input/InputManager';
-import { rpg } from '../../rpg/Progression';
+import { RELIC_ROOM, rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
 import { RELIC_CATALOG, RelicDef } from '../../rpg/catalog/Relics';
 import { SHOP_ITEMS } from '../../rpg/catalog/Shop';
@@ -23,6 +23,9 @@ const SHOP_ART: Record<string, string> = { heal: 'shop_heal', key: 'cur_key', dr
 
 /** The safe platform between two stretches of shaft. */
 export class OutpostScreen extends Screen {
+  /** How deep the outpost is where a relic was last bought. There is one to choose at every stop. */
+  private soldAt = -1;
+
   constructor(host: UiHost) {
     super(host, 'outpost-modal');
   }
@@ -64,13 +67,25 @@ export class OutpostScreen extends Screen {
       ${hints(['nav', tr`Välj`], ['confirm', tr`Tryck`], ...(input.device === 'kb' ? [] : ([['leave', tr`Öppna luckan`]] as const)))}`;
   }
 
+  private price(id: string): number {
+    const { cost } = SHOP_ITEMS.find((i) => i.id === id)!;
+    return id === 'draft' ? rpg.relicPrice(cost) : cost;
+  }
+
+  /** Why there is no relic to buy right now, or nothing. */
+  private soldOut(): string {
+    if (rpg.relics.length >= RELIC_ROOM) return tr`Vex kan inte bära fler än ${RELIC_ROOM} reliker`;
+    return this.soldAt === Math.floor(this.host.sim.depth) && rpg.relicsBought > 0 ? tr`En relik per utpost. Nästa stopp har en ny.` : '';
+  }
+
   private item(id: string): string {
     const item = SHOP_ITEMS.find((i) => i.id === id)!;
-    const poor = rpg.gems < item.cost;
+    const cost = this.price(id), sold = id === 'draft' ? this.soldOut() : '';
+    const poor = rpg.gems < cost || !!sold;
     return `<button type="button" class="ware${poor ? ' is-poor' : ''}" data-act="buy" data-arg="${id}" data-nav="ware-${id}"${poor ? ' aria-disabled="true"' : ''}>
       <span class="ware__art">${art(SHOP_ART[id])}</span>
-      <span class="ware__text"><b>${item.title} ${gradeLabel(item.id)}</b>${statList(getShopStatLines(item))}</span>
-      <span class="ware__price num">${icon('gem')}${item.cost}</span></button>`;
+      <span class="ware__text"><b>${item.title} ${gradeLabel(item.id)}</b>${statList(sold ? [{ tone: 'neutral', text: sold }] : getShopStatLines(item))}</span>
+      <span class="ware__price num">${icon('gem')}${cost}</span></button>`;
   }
 
   private relic(r: RelicDef): string {
@@ -87,21 +102,26 @@ export class OutpostScreen extends Screen {
   }
 
   private buy(id: string): void {
-    const item = SHOP_ITEMS.find((i) => i.id === id)!;
-    if (rpg.gems < item.cost) {
-      this.host.refuse(tr`Saknar ${item.cost - rpg.gems} kristaller`);
+    const cost = this.price(id), sold = id === 'draft' ? this.soldOut() : '';
+    if (sold) return this.host.refuse(sold);
+    if (rpg.gems < cost) {
+      this.host.refuse(tr`Saknar ${cost - rpg.gems} kristaller`);
       return;
     }
     if (id === 'heal' && rpg.hp >= rpg.maxHp && slimeware.overheat <= 0) {
       this.host.refuse(tr`Vex är redan fullt läkt`);
       return;
     }
-    rpg.gems -= item.cost;
+    rpg.gems -= cost;
     if (id === 'heal') {
       rpg.heal(HP.biogel);
       slimeware.overheat = 0;
     } else if (id === 'key') rpg.keys += 1;
-    else rpg.rollRelicDraftChoices(3);
+    else {
+      rpg.relicsBought++;
+      this.soldAt = Math.floor(this.host.sim.depth);
+      rpg.rollRelicDraftChoices(3);
+    }
     sfx.playSkillUnlock();
     this.repaint();
     if (id === 'draft') this.host.nav.focusKey(this.startFocus());

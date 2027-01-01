@@ -80,7 +80,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   const got = sim.race || sim.isDailyRun ? 0 : diff.id === 'standard' ? 1 : 2;
   const first = partsOf(b.tier) === 0 && graftLevel(b.tier) === 0;
   const part = got ? takePart(b.tier, got) : null;
-  const relic = rpg.grantRandomRelic();
+  const relic = rpg.grantRandomRelic(true);
   const blueprint = slimeware.discoverRandomBlueprint();
   if (blueprint) rpg.runBlueprintsFound.push(blueprint.name);
   saveStore.save();
