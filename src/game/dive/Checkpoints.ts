@@ -133,6 +133,10 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
       jamZone:sim.mutations.jamZone, rindUsed:sim.mutations.rindUsed, pressure:[...sim.mutations.pressure], tally:{...sim.mutations.tally}},
     heart: { ...rpg.heart },
     relics: [...rpg.relics],
+    relicsBought: rpg.relicsBought,
+    lastDraftDepth: rpg.lastDraftDepth,
+    toothPaid: rpg.toothPaid,
+    beacon: rpg.beacon,
     equippedSlimeware: { ...slimeware.equipped },
     slimewareLevels: { ...slimeware.levels },
   });
@@ -242,6 +246,11 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   if (snap.heart && rpg.hasSkill('v6')) rpg.heart = { ...snap.heart };
   for (const id of rpg.unlockedSkills) recordCard(saveStore.data.cardAlbum ??= {}, id, rpg.variant(id));
   rpg.relics = [...snap.relics];
+  rpg.relicsBought = snap.relicsBought ?? 0;
+  rpg.lastDraftDepth = snap.lastDraftDepth ?? -1;
+  rpg.toothPaid = snap.toothPaid ?? rpg.hasRelic('rel_goldtooth');
+  if (rpg.hasRelic('rel_cryocool')) rpg.bonusSafeLoad += 25;
+  rpg.beacon = snap.beacon ?? 'idle';
   Object.assign(slimeware.equipped, snap.equippedSlimeware);
   Object.values(snap.equippedSlimeware).forEach((id) => slimeware.unlocked.add(id));
   slimeware.levels = { ...snap.slimewareLevels };

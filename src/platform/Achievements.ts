@@ -84,6 +84,10 @@ export interface SuspendedRunSnapshot {
     tally?: {reeled:number; hits:number; volleys:number}};
   heart?: { grade: number; used: number; zone: number; shield: number };
   relics: string[];
+  relicsBought?: number;
+  lastDraftDepth?: number;
+  toothPaid?: boolean;
+  beacon?: 'idle' | 'ready' | 'spent';
   equippedSlimeware: Record<string, string>;
   slimewareLevels: Record<string, number>;
 }

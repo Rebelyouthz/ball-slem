@@ -1,3 +1,5 @@
+import { Beacon } from '../../game/Beacon';
+import { assisted } from '../../game/Assistance';
 import { wildGoal } from '../../rpg/Build';
 import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
@@ -23,8 +25,51 @@ const SHOP_ART: Record<string, string> = { heal: 'shop_heal', key: 'cur_key', dr
 
 /** The safe platform between two stretches of shaft. */
 export class OutpostScreen extends Screen {
-  /** How deep the outpost is where a relic was last bought. There is one to choose at every stop. */
-  private soldAt = -1;
+  private incoming = '';
+  private outgoing = '';
+  private relay?: Beacon;
+
+  leave(): void {
+    this.incoming = this.outgoing = '';
+    this.relay = undefined;
+  }
+
+  back(): void {
+    if (!this.relay && !this.incoming) return;
+    this.leave();
+    this.repaint();
+    this.host.nav.focusKey(this.startFocus());
+  }
+
+  private canRepair(): boolean {
+    const s = this.host.sim;
+    return s.depth >= 1000 && !s.isDailyRun && !s.race && !s.fall && !s.school && rpg.beacon === 'idle';
+  }
+
+  private panel(): string {
+    const relay = this.relay!;
+    const { live } = relay.trace();
+    const hint = assisted(this.host.sim) ? relay.hint : -1;
+    return `<section class="relay"><h2>${tr`Kaelens nödsignal`}</h2>
+      <p>${tr`Vrid ledningarna. Koppla blixten uppe till vänster till hjärtat nere till höger.`}</p>
+      <div class="relay__board"><b>ϟ</b>${relay.tiles.map((mask, i) =>
+        `<button type="button" class="wire ${live.has(i) ? 'lit' : ''} ${hint === i ? 'guide' : ''}" data-nav="wire-${i}" data-act="wire" data-arg="${i}" aria-label="${tr`Vrid ledning`} ${i+1}">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="${['M32 32V0','M32 32H64','M32 32V64','M32 32H0'].filter((_, bit) => mask & (1 << bit)).join(' ')}"/><circle cx="32" cy="32" r="6"/></svg>
+        </button>`).join('')}<b>♥</b></div>
+      <p>${tr`Om ditt sista hjärta stannar kan jag väcka dig en gång. / Kaelen`}</p>
+      <button class="btn" data-act="cancel" data-nav="cancel">${tr`Tillbaka`}</button></section>`;
+  }
+
+  private swap(): string {
+    const prize = RELIC_CATALOG.find(r => r.id === this.incoming)!;
+    return `<h3 class="section-title">${tr`Byt till ${prize.name}`} <small>${tr`Välj vad du lämnar. Tryck igen för att byta.`}</small></h3>
+      <button class="btn" data-act="cancel" data-nav="cancel">${tr`Tillbaka`}</button>
+      <div class="bag-swap scroll">${rpg.relics.map(id => {
+        const old = RELIC_CATALOG.find(r => r.id === id)!;
+        return `<button class="ware ${this.outgoing === id ? 'chosen' : ''}" data-act="swap" data-arg="${id}" data-nav="swap-${id}">
+        ${art(id)}<span><b>${this.outgoing === id ? tr`Byt bort ${old.name}` : old.name}</b>${statList(getRelicStatLines(old))}</span></button>`;
+      }).join('')}</div>`;
+  }
 
   constructor(host: UiHost) {
     super(host, 'outpost-modal');
@@ -36,6 +81,10 @@ export class OutpostScreen extends Screen {
 
   paint(): void {
     const { sim } = this.host;
+    if (this.incoming || this.relay) {
+      this.el.innerHTML = `<div class="outpost plate plate--riveted">${this.relay ? this.panel() : this.swap()}</div>`;
+      return;
+    }
     const drafting = rpg.pendingRelicChoices.length > 0;
     const boss = BOSS_ROSTER[sim.nextBossRosterIdx];
     const next = outpostAfter(sim);
@@ -52,8 +101,9 @@ export class OutpostScreen extends Screen {
             <span class="outpost__hp" title="${tr`Hälsa`}">${icon('heart')}${Math.ceil(rpg.hp)}/${rpg.maxHp}${meter(rpg.hp / rpg.maxHp)}</span>
           </div>
         </header>
-        <h3 class="section-title">${drafting ? tr`Välj en relik` : tr`Kaelens förråd`}<small>${drafting ? tr`Två av samma element ger setbonus` : tr`Betala med kristaller från dyket`}</small></h3>
+        <h3 class="section-title">${drafting ? rpg.relics.length >= RELIC_ROOM ? tr`Byt relik` : tr`Välj en relik` : tr`Kaelens förråd`}<small>${drafting ? tr`Två av samma element ger setbonus` : tr`Betala med kristaller från dyket`}</small></h3>
         <div class="outpost__grid" id="outpost-shop-grid">${drafting ? rpg.pendingRelicChoices.map((r) => this.relic(r)).join('') : SHOP_ITEMS.map((i) => this.item(i.id)).join('')}</div>
+        ${!drafting && this.canRepair() ? `<button class="btn btn--go" data-act="repair" data-nav="repair">ϟ ${tr`Kaelens nödsignal`} · ${tr`En andra chans`}</button>` : rpg.beacon === 'ready' ? `<b>♥ ${tr`Nödsignal laddad`}</b>` : ''}
         ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race, sim.time)}
         <footer class="outpost__foot">
           ${
@@ -69,13 +119,12 @@ export class OutpostScreen extends Screen {
 
   private price(id: string): number {
     const { cost } = SHOP_ITEMS.find((i) => i.id === id)!;
-    return id === 'draft' ? rpg.relicPrice(cost) : cost;
+    return id === 'draft' ? rpg.relics.length >= RELIC_ROOM ? 0 : rpg.relicPrice(cost) : cost;
   }
 
   /** Why there is no relic to buy right now, or nothing. */
   private soldOut(): string {
-    if (rpg.relics.length >= RELIC_ROOM) return tr`Vex kan inte bära fler än ${RELIC_ROOM} reliker`;
-    return this.soldAt === Math.floor(this.host.sim.depth) && rpg.relicsBought > 0 ? tr`En relik per utpost. Nästa stopp har en ny.` : '';
+    return rpg.lastDraftDepth === Math.floor(this.host.sim.depth) ? tr`En relik per utpost. Nästa stopp har en ny.` : '';
   }
 
   private item(id: string): string {
@@ -84,7 +133,7 @@ export class OutpostScreen extends Screen {
     const poor = rpg.gems < cost || !!sold;
     return `<button type="button" class="ware${poor ? ' is-poor' : ''}" data-act="buy" data-arg="${id}" data-nav="ware-${id}"${poor ? ' aria-disabled="true"' : ''}>
       <span class="ware__art">${art(SHOP_ART[id])}</span>
-      <span class="ware__text"><b>${item.title} ${gradeLabel(item.id)}</b>${statList(sold ? [{ tone: 'neutral', text: sold }] : getShopStatLines(item))}</span>
+      <span class="ware__text"><b>${id === 'draft' && rpg.relics.length >= RELIC_ROOM ? tr`Byt relik` : item.title} ${gradeLabel(item.id)}</b>${statList(sold ? [{ tone: 'neutral', text: sold }] : getShopStatLines(item))}</span>
       <span class="ware__price num">${icon('gem')}${cost}</span></button>`;
   }
 
@@ -96,6 +145,38 @@ export class OutpostScreen extends Screen {
   }
 
   act(act: string, arg: string): void {
+    if (act === 'cancel') return this.back();
+    if (this.relay) {
+      if (act !== 'wire' || !this.canRepair()) return;
+      this.relay.turn(Number(arg));
+      if (!this.relay.trace().done) {
+        sfx.playUiMove();
+        this.repaint();
+        this.host.nav.focusKey(`wire-${arg}`);
+        return;
+      }
+      rpg.beacon = 'ready';
+      this.back();
+      this.host.refreshHud();
+      this.host.celebrate({category: tr`En andra chans`, title: tr`Nödsignal laddad`,
+        subtitle: tr`Om ditt sista hjärta stannar kan jag väcka dig en gång. / Kaelen`,
+        art: 'cur_life', accentColor: '#62ffbd', tier: 'epic', stats: []});
+      return;
+    }
+    if (this.incoming) {
+      if (act !== 'swap' || !rpg.hasRelic(arg)) return;
+      if (this.outgoing === arg) return this.take(this.incoming, arg);
+      this.outgoing = arg;
+      this.repaint();
+      this.host.nav.focusKey(`swap-${arg}`);
+      return;
+    }
+    if (act === 'repair' && this.canRepair() && !rpg.pendingRelicChoices.length) {
+      this.relay = new Beacon(Math.floor(this.host.sim.depth / 100) + this.host.sim.nextBossRosterIdx);
+      this.repaint();
+      this.host.nav.focusKey('wire-0');
+      return;
+    }
     if (act === 'leave') this.exit(arg === 'risk');
     if (act === 'buy') this.buy(arg);
     if (act === 'relic') this.take(arg);
@@ -112,15 +193,15 @@ export class OutpostScreen extends Screen {
       this.host.refuse(tr`Vex är redan fullt läkt`);
       return;
     }
+    if (id === 'draft' && !rpg.rollRelicDraftChoices(3, true).length) return this.host.refuse(tr`Inga fler reliker här`);
     rpg.gems -= cost;
     if (id === 'heal') {
       rpg.heal(HP.biogel);
       slimeware.overheat = 0;
     } else if (id === 'key') rpg.keys += 1;
     else {
-      rpg.relicsBought++;
-      this.soldAt = Math.floor(this.host.sim.depth);
-      rpg.rollRelicDraftChoices(3);
+      if (cost) rpg.relicsBought++;
+      rpg.lastDraftDepth = Math.floor(this.host.sim.depth);
     }
     sfx.playSkillUnlock();
     this.repaint();
@@ -128,11 +209,19 @@ export class OutpostScreen extends Screen {
     this.host.refreshHud();
   }
 
-  private take(id: string): void {
+  private take(id: string, outgoing?: string): void {
+    if (!rpg.pendingRelicChoices.some(r => r.id === id)) return;
+    if (!outgoing && rpg.relics.length >= RELIC_ROOM) {
+      this.incoming = id;
+      this.repaint();
+      this.host.nav.focusKey(`swap-${rpg.relics[0]}`);
+      return;
+    }
     const def = RELIC_CATALOG.find((r) => r.id === id);
     const stats = def ? getRelicStatLines(def) : [];
-    const picked = rpg.pickRelicFromDraft(id);
+    const picked = rpg.pickRelicFromDraft(id, outgoing);
     if (!picked) return;
+    this.leave();
     this.repaint();
     this.host.refreshHud();
     this.host.celebrate({
@@ -147,6 +236,9 @@ export class OutpostScreen extends Screen {
   }
 
   private exit(risk: boolean): void {
+    if (this.relay || this.incoming) return;
+    if (rpg.pendingRelicChoices.length && rpg.relics.length < RELIC_ROOM) return this.host.refuse(tr`Välj en relik`);
+    rpg.pendingRelicChoices = [];
     coach.completeCurrent(false);
     this.host.sim.retractBridgeAndDrop(risk);
     this.host.closeRunScreen();

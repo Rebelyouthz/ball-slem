@@ -156,10 +156,12 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
 
   if (rpg.hp <= 0) {
     const rind = rpg.hasSkill('v12') && !sim.mutations.rindUsed;
-    if (rind) sim.mutations.rindUsed = true;
+    const rescue = !rind && rpg.lives === 1 && rpg.beacon === 'ready' && eligible(sim) && !sim.fall && !sim.school;
+    if (rescue) rpg.beacon = 'spent';
+    else if (rind) sim.mutations.rindUsed = true;
     else rpg.lives--;
     if (rind || rpg.lives > 0) {
-      rpg.hp = rind ? rindHP(rpg.variant('v12')) : spareCoreHp();
+      rpg.hp = rescue ? Math.ceil(rpg.maxHp * .3) : rind ? rindHP(rpg.variant('v12')) : spareCoreHp();
       slimeware.overheat = 0;
       p.invulnTimer = 2.2;
       // Away from what killed: down when it was the ceiling, which also waits for a moment.
@@ -177,7 +179,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
         sfx.playCrystalBreak(p.x);
         fx.spawnParticles(p.x, p.y, 20, '#ff96d6', 230, 5, 460, false, null, Math.PI * 2, true);
       }
-      fx.spawnText(p.x, p.y - 44, rind ? tr`Nödhud · ${rpg.hp} HP` : tr`Reservkärnan gick åt`, '#ffbe3b', 20);
+      fx.spawnText(p.x, p.y - 44, rescue ? tr`Kaelen fick igång hjärtat!` : rind ? tr`Nödhud · ${rpg.hp} HP` : tr`Reservkärnan gick åt`, '#ffbe3b', 20);
     } else {
       rpg.hp = 0;
       cardDeath(sim);

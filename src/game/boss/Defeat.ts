@@ -92,7 +92,7 @@ export function beatBoss(sim: GameSimulation, b: BossEntity): void {
   b.whenGone = () => {
     if (endsTheStory(sim, b)) return;
     bus.emit('boss:won', { name: b.name, ...fight, part, got, first, shards, have: partsOf(b.tier), need: partsNeeded(b.tier), level: graftLevel(b.tier) });
-    rpg.rollRelicDraftChoices(3);
+    rpg.rollRelicDraftChoices(3, true);
     if (ceiling() > low && !sim.isDailyRun) bus.emit('ceiling:raised', { from: low, to: ceiling() });
     if (relic) announceBossLoot(b.name, relic, shards, blueprint, life);
     rpg.cards.boss=true;

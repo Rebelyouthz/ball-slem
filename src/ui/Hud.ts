@@ -239,10 +239,11 @@ export class Hud {
     this.ratio('level', rpg.xp / rpg.xpNext);
     this.count('levelNum', rpg.level);
     const { bags } = this.sim.player;
-    if (this.last.livesN !== rpg.lives || this.last.bags !== bags) {
+    if (this.last.livesN !== rpg.lives || this.last.bags !== bags || this.last.beacon !== rpg.beacon) {
+      this.last.beacon = rpg.beacon;
       this.last.livesN = rpg.lives;
       this.last.bags = bags;
-      this.ref.lives.innerHTML = (rpg.lives > 4 ? `${art('cur_life')}<b class="num">${rpg.lives}</b>` : art('cur_life').repeat(Math.max(0, rpg.lives))) + (bags > 0 ? art('fall_bag') : '');
+      this.ref.lives.innerHTML = (rpg.lives > 4 ? `${art('cur_life')}<b class="num">${rpg.lives}</b>` : art('cur_life').repeat(Math.max(0, rpg.lives))) + (rpg.beacon === 'ready' ? `<b style="color:#60ffc8" title="${tr`Nödsignal laddad`}">ϟ</b>` : '') + (bags > 0 ? art('fall_bag') : '');
     }
     const zone = ZONES[this.sim.zoneIdx];
     this.text('zone', zone.name);

@@ -64,7 +64,7 @@ export interface FullPlayerStats {
 }
 
 /** As many relics as the bag holds, how many come by themselves, and how much dearer each bought one makes the next. */
-export const RELIC_ROOM = 12;
+export const RELIC_ROOM = 20;
 export const RELIC_EASY = 4;
 export const RELIC_DEARER = 1.7;
 /** The chance that there is a relic in something, for whoever has this many. */
@@ -97,6 +97,9 @@ export class RPGState {
   public relics: string[] = [];
   /** Chosen for crystals at the outposts of this dive. */
   public relicsBought = 0;
+  public lastDraftDepth = -1;
+  public toothPaid = false;
+  public beacon: 'idle' | 'ready' | 'spent' = 'idle';
   public pendingRelicChoices: RelicDef[] = [];
   public pendingSkillChoices: SkillNodeDef[] = [];
   public bonusSafeLoad = 0;
@@ -149,6 +152,9 @@ export class RPGState {
     this.unlockedSkills.clear();
     this.relics = [];
     this.relicsBought = 0;
+    this.lastDraftDepth = -1;
+    this.toothPaid = false;
+    this.beacon = 'idle';
     this.pendingRelicChoices = [];
     this.pendingSkillChoices = [];
     this.bonusSafeLoad = 0;
@@ -267,8 +273,8 @@ export class RPGState {
     return Math.round(base * RELIC_DEARER ** this.relicsBought);
   }
 
-  rollRelicDraftChoices(count = 3): RelicDef[] {
-    if (this.relics.length >= RELIC_ROOM) return (this.pendingRelicChoices = []);
+  rollRelicDraftChoices(count = 3, allowSwap = false): RelicDef[] {
+    if (!allowSwap && this.relics.length >= RELIC_ROOM) return (this.pendingRelicChoices = []);
     const dice = () => this.dailyCards?.next() ?? Math.random();
     const left = RELIC_CATALOG.filter((r) => !this.relics.includes(r.id));
     // The dive of the day has the same relics for everybody, however far they have come.
@@ -290,17 +296,32 @@ export class RPGState {
     return false;
   }
 
-  pickRelicFromDraft(id: string): RelicDef | null {
+  pickRelicFromDraft(id: string, outgoing?: string): RelicDef | null {
     const def = RELIC_CATALOG.find((r) => r.id === id);
     if (!def || this.relics.includes(id)) return null;
-    this.relics.push(id);
+    if (this.relics.length >= RELIC_ROOM) {
+      if (!outgoing || !this.pendingRelicChoices.some(r => r.id === id)) return null;
+      const slot = this.relics.indexOf(outgoing);
+      const old = RELIC_CATALOG.find(r => r.id === outgoing);
+      if (slot < 0 || !old) return null;
+      this.maxHp -= old.statMod?.maxHp ?? 0;
+      this.hp = Math.min(this.hp, this.maxHp);
+      if (old.id === 'rel_cryocool') this.bonusSafeLoad -= 25;
+      this.relics[slot] = id;
+    } else {
+      if (outgoing) return null;
+      this.relics.push(id);
+    }
     this.pendingRelicChoices = [];
     if (def.statMod?.maxHp) {
       this.maxHp += def.statMod.maxHp;
       this.hp += def.statMod.maxHp;
     }
     if (def.id === 'rel_cryocool') this.bonusSafeLoad += 25;
-    if (def.id === 'rel_goldtooth') this.gems += 20;
+    if (def.id === 'rel_goldtooth' && !this.toothPaid) {
+      this.gems += 20;
+      this.toothPaid = true;
+    }
     bus.emit('hud:dirty', undefined);
     return def;
   }
