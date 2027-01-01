@@ -100,6 +100,10 @@ export class GameSimulation {
   race: Sprint | null = null;
   assistance = new Assistance();
   isDailyRun = false;
+  /** Only the story owns the single resumable bridge. */
+  get usesStoryStop(): boolean {
+    return !this.isDailyRun && !this.race && !this.fall && !this.school && !this.home;
+  }
   tank = stuntGrowth(false);
 
   get parryRadius(): number {

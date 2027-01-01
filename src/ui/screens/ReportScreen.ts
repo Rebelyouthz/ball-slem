@@ -354,10 +354,10 @@ export class ReportScreen extends Screen {
     else if (act === 'endless') this.actions.endless();
     else if (act === 'home') this.actions.home();
     else if (act === 'title') {
-      const saved = achievements.loadSuspendedRun();
+      const saved = this.host.sim.usesStoryStop && achievements.loadSuspendedRun();
       this.host.sim.abandonRun();
       this.host.toasts.push({
-        title: tr`Dyket avslutades`,
+        title: saved ? tr`Dyket är pausat` : tr`Dyket avslutades`,
         body: saved ? tr`Du kan fortsätta från utposten på ${num(saved.depth)} m.` : tr`Guld och skärvor är sparade.`,
         art: 'tab_base',
       });

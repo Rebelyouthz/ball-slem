@@ -1,5 +1,6 @@
 /** English. The key is the Swedish text as it stands in the code, with {0}, {1} … where the values go. */
 export const EN: Readonly<Record<string, string>> = {
+  "Dyket är pausat": "Dive paused",
   "← Hämta belöningen": "← Collect your reward",
   "Rulla av kanten och håll ner. Jag sköter skotten.": "Roll off the edge and hold down. I’ll handle the shots.",
   "Håll in repet för att svinga. Släpp för att flyga!": "Hold the rope to swing. Release to fly!",

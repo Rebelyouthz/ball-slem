@@ -185,7 +185,7 @@ export function damagePlayer(sim: GameSimulation, rawAmount: number, knockY = 0,
       cardDeath(sim);
       sim.mode = 'gameover';
       sfx.isPlaying = false;
-      achievements.clearSuspendedRun();
+      if (sim.usesStoryStop) achievements.clearSuspendedRun();
       saveStore.data.runsPlayed++;
       if (sim.fall) sim.fall.finish(sim);
       else saveStore.recordRunStats(sim.depth, sim.score, sim.maxCombo);
@@ -231,7 +231,7 @@ export function spareCoreHp(): number {
 /** Leave from the pause menu. A save from the last outpost, if there is one, can still be resumed. */
 export function abandonRun(sim: GameSimulation): void {
   // With a save from an outpost the dive is not over, so nothing stays behind either.
-  if (!achievements.loadSuspendedRun()) {
+  if (!sim.usesStoryStop || !achievements.loadSuspendedRun()) {
     sim.watch.over(sim, true);
     saveStore.data.runsPlayed++;
     endDive(sim, false);

@@ -3,7 +3,7 @@ import { assisted } from '../../game/Assistance';
 import { wildGoal } from '../../rpg/Build';
 import { gradeLabel } from '../html';
 import { sfx } from '../../audio/AudioEngine';
-import { outpostAfter } from '../../game/dive/Checkpoints';
+import { outpostAfter, saveCheckpointSuspend } from '../../game/dive/Checkpoints';
 import { listed, tr, word } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { RELIC_ROOM, rpg } from '../../rpg/Progression';
@@ -156,6 +156,7 @@ export class OutpostScreen extends Screen {
         return;
       }
       rpg.beacon = 'ready';
+      saveCheckpointSuspend(this.host.sim);
       saveStore.data.fieldSignal = true;
       saveStore.saveSoon();
       this.back();
@@ -185,6 +186,7 @@ export class OutpostScreen extends Screen {
   }
 
   private buy(id: string): void {
+    if (rpg.pendingRelicChoices.length) return;
     const cost = this.price(id), sold = id === 'draft' ? this.soldOut() : '';
     if (sold) return this.host.refuse(sold);
     if (rpg.gems < cost) {
@@ -205,6 +207,7 @@ export class OutpostScreen extends Screen {
       if (cost) rpg.relicsBought++;
       rpg.lastDraftDepth = Math.floor(this.host.sim.depth);
     }
+    saveCheckpointSuspend(this.host.sim);
     sfx.playSkillUnlock();
     this.repaint();
     if (id === 'draft') this.host.nav.focusKey(this.startFocus());
@@ -223,6 +226,7 @@ export class OutpostScreen extends Screen {
     const stats = def ? getRelicStatLines(def) : [];
     const picked = rpg.pickRelicFromDraft(id, outgoing);
     if (!picked) return;
+    saveCheckpointSuspend(this.host.sim);
     this.leave();
     this.repaint();
     this.host.refreshHud();
@@ -241,6 +245,7 @@ export class OutpostScreen extends Screen {
     if (this.relay || this.incoming) return;
     if (rpg.pendingRelicChoices.length && rpg.relics.length < RELIC_ROOM) return this.host.refuse(tr`Välj en relik`);
     rpg.pendingRelicChoices = [];
+    saveCheckpointSuspend(this.host.sim);
     coach.completeCurrent(false);
     this.host.sim.retractBridgeAndDrop(risk);
     this.host.closeRunScreen();

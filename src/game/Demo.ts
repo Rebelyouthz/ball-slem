@@ -16,7 +16,7 @@ export function updateDemo(sim: GameSimulation, on: boolean = DEMO): void {
   sfx.isPlaying = false;
   sfx.sound('gears', sim.player.x, 1);
   cam.addTrauma(0.4);
-  achievements.clearSuspendedRun();
+  if (sim.usesStoryStop) achievements.clearSuspendedRun();
   saveStore.data.runsPlayed++;
   saveStore.recordRunStats(DEMO_END, sim.score, sim.maxCombo);
   sim.watch.over(sim, false);

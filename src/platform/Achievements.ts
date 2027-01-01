@@ -65,6 +65,9 @@ export interface SuspendedRunSnapshot {
   xpNext: number;
   sp: number;
   gems: number;
+  keys?: number;
+  /** IDs, not translated definitions. A paid choice survives closing the shop. */
+  relicOffer?: string[];
   lives: number;
   hp: number;
   maxHp: number;

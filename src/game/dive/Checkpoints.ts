@@ -11,6 +11,7 @@ import { input } from '../../input/InputManager';
 import { achievements } from '../../platform/Achievements';
 import { cam } from '../../rendering/Camera2D';
 import type { Stop } from '../../rpg/Lift';
+import { RELIC_CATALOG } from '../../rpg/catalog/Relics';
 import { rpg } from '../../rpg/Progression';
 import { storyGoal } from '../../rpg/Story';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -104,6 +105,7 @@ export function clearWorldBelow(sim: GameSimulation, y: number): void {
 }
 
 export function saveCheckpointSuspend(sim: GameSimulation): void {
+  if (!sim.usesStoryStop) return;
   achievements.saveSuspendedRun({
     seed: sim.rng.seedString,
     depth: sim.depth,
@@ -120,6 +122,8 @@ export function saveCheckpointSuspend(sim: GameSimulation): void {
     xpNext: rpg.xpNext,
     sp: rpg.sp,
     gems: rpg.gems,
+    keys: rpg.keys,
+    relicOffer: rpg.pendingRelicChoices.map(c => c.id),
     lives: rpg.lives,
     hp: rpg.hp,
     maxHp: rpg.maxHp,
@@ -214,6 +218,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   rpg.xpNext = snap.xpNext;
   rpg.sp = snap.sp;
   rpg.gems = snap.gems;
+  rpg.keys = snap.keys ?? rpg.keys;
   rpg.lives = snap.lives;
   rpg.hp = snap.hp;
   rpg.maxHp = snap.maxHp;
@@ -246,6 +251,10 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   if (snap.heart && rpg.hasSkill('v6')) rpg.heart = { ...snap.heart };
   for (const id of rpg.unlockedSkills) recordCard(saveStore.data.cardAlbum ??= {}, id, rpg.variant(id));
   rpg.relics = [...snap.relics];
+  for (const id of new Set(snap.relicOffer ?? [])) {
+    const offer = RELIC_CATALOG.find(r => r.id === id);
+    if (offer && !rpg.hasRelic(id)) rpg.pendingRelicChoices.push(offer);
+  }
   rpg.relicsBought = snap.relicsBought ?? 0;
   rpg.lastDraftDepth = snap.lastDraftDepth ?? -1;
   rpg.toothPaid = snap.toothPaid ?? rpg.hasRelic('rel_goldtooth');
@@ -255,6 +264,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   Object.values(snap.equippedSlimeware).forEach((id) => slimeware.unlocked.add(id));
   slimeware.levels = { ...snap.slimewareLevels };
   sim.loadHolster();
+  sim.stats = rpg.getStats();
 
   sim.meritStart = resumeMerits(snap.meritGains);
   sfx.zone = sim.zoneIdx;
