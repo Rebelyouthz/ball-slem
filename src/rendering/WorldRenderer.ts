@@ -270,7 +270,7 @@ export class WorldRenderer {
     if (!side && !home && !school && !cart) drawBackSplats(ctx, this.gel);
     if (home) this.home.back(ctx, sim, home, t, lagX);
     else if (side) this.tunnel.back(ctx, sim, side, t, lagX);
-    else if (school) this.school.back(ctx, school, t);
+    else if (school) this.school.back(ctx, school, t, this.surround);
     else if (cart) this.cart.back(ctx, cart, t);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
     this.props.lanterns(ctx, sim.lanterns, t, wx, wy);
@@ -389,7 +389,6 @@ export class WorldRenderer {
     if (side?.street) this.tunnel.street.front(ctx, side.street, t);
     if (side && !side.street && (!side.slide || side.slide.chase)) this.tunnel.saws(ctx, side, p.x, t);
     if (home) this.home.front(ctx, home, t);
-    if (school) this.school.front(ctx, school, t, wx, wy);
     if (cart) this.cart.front(ctx, cart, t, this.gel);
     this.hints.landing(ctx, sim, wx, wy);
     this.hints.anchor(ctx, sim);
@@ -410,8 +409,10 @@ export class WorldRenderer {
     ctx.save();
     ctx.translate(0, lag);
     drawMedal(ctx, sim, rx, ry);
-    fx.renderTexts(ctx);
+    // During the demonstration, floating trick names compete with the instructions.
+    if (school?.phase !== 'show') fx.renderTexts(ctx);
     this.hints.coachMarks(ctx, sim);
+    if (school) this.school.front(ctx, school, t, wx, wy, goo?.ctx);
     ctx.restore();
     ctx.restore();
 

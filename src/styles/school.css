@@ -583,3 +583,23 @@
   top: var(--row1);
   bottom: auto;
 }
+
+/* The room continues outside the 3:2 stage. Only its non-playable rim blends
+   into the backdrop. Keep touch controls, lesson signs and input on the stage. */
+@media (aspect-ratio > 3/2) {
+  .at-school #backfill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, #030c1980, transparent 30%, transparent 70%, #1f0f0580),
+      url('../assets/art/zone-gym.webp') center var(--room-top, 0) / var(--room-width, 100vw) auto no-repeat;
+  }
+  .at-school #game-shell {
+    background: transparent;
+    box-shadow: none;
+  }
+  .at-school #game-shell > canvas {
+    mask-image: linear-gradient(90deg, transparent, black 2%, black 98%, transparent);
+  }
+}

@@ -1,4 +1,4 @@
-import { H, SHAFT_L, SHAFT_R, W } from '../../core/Constants';
+import { H, SHAFT_L, SHAFT_R, UPRIGHT, W } from '../../core/Constants';
 import type { Cue } from '../../game/school/Lessons';
 import type { School } from '../../game/school/School';
 import { input } from '../../input/InputManager';
@@ -18,8 +18,10 @@ export class SchoolArt {
   private matFor = 0;
   private hush = 0;
   private grow = 0;
+  private roomWidth = 0;
+  private roomTop = 0;
 
-  back(ctx: Ctx, s: School, t: number): void {
+  back(ctx: Ctx, s: School, t: number, surround: HTMLElement | null): void {
     const { floor } = s;
     const img = worldArt.image('zone-gym');
     ctx.fillStyle = '#1a0f09';
@@ -27,12 +29,26 @@ export class SchoolArt {
     if (img) {
       const h = Math.max(floor / STAND, H * 0.6);
       const w = (img.naturalWidth / img.naturalHeight) * h;
-      const wide = Math.max(w, W + 60);
+      // Extend the painting alone past the playfield. A fixed background keeps its
+      // beams aligned with the two wings even when the camera follows the swing.
+      const screen = !UPRIGHT && surround ? innerWidth / Math.max(1, innerHeight) * H : 0;
+      const wide = Math.max(w, W + 60, screen);
       const tall = (wide / w) * h;
       const top = floor - tall * STAND;
-      ctx.drawImage(img, W / 2 - wide * 0.46, top, wide, tall);
+      if (screen > W && surround) {
+        if (wide !== this.roomWidth || top !== this.roomTop) {
+          this.roomWidth = wide;
+          this.roomTop = top;
+          surround.style.setProperty('--room-width', (wide / H * 100) + 'vh');
+          surround.style.setProperty('--room-top', (top / H * 100) + 'vh');
+        }
+        ctx.save();
+        ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
+        ctx.drawImage(img, (W - wide) / 2, top, wide, tall);
+        ctx.restore();
+      } else ctx.drawImage(img, W / 2 - wide * 0.46, top, wide, tall);
       const end = top + tall;
-      if (end < H + 40) {
+      if (screen <= W && end < H + 40) {
         const g = ctx.createLinearGradient(0, end - 120, 0, end + 60);
         g.addColorStop(0, 'rgba(26,15,9,0)');
         g.addColorStop(0.66, '#1a0f09');
@@ -44,7 +60,7 @@ export class SchoolArt {
     // Moonlight on the left, lanterns on the right, and both of them breathe.
     drawGlow(ctx, '#6fd8ff', W * 0.12, floor - 330, 260, 0.16 + 0.03 * Math.sin(t * 0.7));
     drawGlow(ctx, '#ffb45a', W * 0.9, floor - 300, 260, 0.2 + 0.04 * Math.sin(t * 5.1) * Math.sin(t * 3.3));
-    this.mats(ctx, floor);
+    if (s.lesson.id === 'wall') this.mats(ctx, floor);
     this.one(ctx, s, t);
     // Where the feet stand there has to be an edge to stand on.
     ctx.fillStyle = 'rgba(255,214,150,0.16)';
@@ -106,7 +122,7 @@ export class SchoolArt {
   }
 
   /** On top of everything: while time stands still the room goes dark and only the next thing to do is lit. */
-  front(ctx: Ctx, s: School, t: number, wx: number, wy: number): void {
+  front(ctx: Ctx, s: School, t: number, wx: number, wy: number, goo?: Ctx): void {
     this.hush += ((s.waiting ? 1 : 0) - this.hush) * 0.18;
     const { color } = moveById(s.lesson.id);
     if (this.hush > 0.02) {
@@ -130,14 +146,14 @@ export class SchoolArt {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    this.sign(ctx, s, cue, t, wx, wy, color);
+    this.sign(ctx, s, cue, t, wx, wy, color, goo);
   }
 
   /**
    * Over Vex, slowly and at full speed: the key or the stick as it looks in the hand, doing what the hand is to do, and
    * what it is called. It lights up at the moment. Down in the shaft there is nothing of the kind.
    */
-  private sign(ctx: Ctx, s: School, cue: Cue, t: number, wx: number, wy: number, color: string): void {
+  private sign(ctx: Ctx, s: School, cue: Cue, t: number, wx: number, wy: number, color: string, goo?: Ctx): void {
     const now = s.waiting || (s.now && s.phase === 'try');
     this.grow += ((now ? 1 : 0) - this.grow) * 0.3;
     const scale = (W < H ? 1.16 : 1) * (1 + this.grow * 0.2);
@@ -166,6 +182,8 @@ export class SchoolArt {
     const y = over ? wy - 62 - h / 2 : wy + 74 + h / 2;
     const x = Math.max(10, Math.min(W - 10 - w, wx - w / 2));
     ctx.save();
+    // WebGL composites slime after the room. Keep the button and words legible mid-swing.
+    goo?.clearRect(x, y - h / 2, w, h);
     ctx.globalAlpha = 0.94;
     ctx.fillStyle = '#081117';
     ctx.strokeStyle = now ? color : 'rgba(150,176,190,0.45)';
