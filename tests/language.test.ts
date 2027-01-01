@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { EN } from '../src/i18n/en';
@@ -7,6 +7,7 @@ import { EN } from '../src/i18n/en';
 const ROOT = join(__dirname, '..', 'src');
 /** The page with the plan is not part of the game. It is written for the one who ordered it, in Swedish only. */
 const PLAN = join(ROOT, 'plan');
+const I18N = join(ROOT, 'i18n') + sep;
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((f) =>
     f.isDirectory() ? (join(dir, f.name) === PLAN ? [] : files(join(dir, f.name))) : f.name.endsWith('.ts') && !f.name.endsWith('.d.ts') && !['en.ts', 'LanguageGate.ts', 'SideTakesSv.ts'].includes(f.name) ? [join(dir, f.name)] : [],
@@ -31,7 +32,7 @@ for (const file of files(ROOT)) {
       return;
     }
     const text = ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n) ? n.text : '';
-    if (!file.includes('/i18n/') && SWEDISH.test(text) && !NAMES.test(text) && !text.includes(' / Language')) bare.push(`${where(n)} ${text.trim()}`);
+    if (!file.startsWith(I18N) && SWEDISH.test(text) && !NAMES.test(text) && !text.includes(' / Language')) bare.push(`${where(n)} ${text.trim()}`);
     ts.forEachChild(n, visit);
   };
   visit(src);
