@@ -1337,3 +1337,9 @@
 }
 .hud-swap:active { background:#22725e; }
 .hud-weapon .hud-swap .art { width:2em; height:2em; }
+
+/* Upright tunnels put the exit prompt over Vex. Use the rock above the passage for loot. */
+.is-upright.in-side.in-run:not(.menu-open) #toasts {
+  top: max(calc(var(--head) + 6.4 * var(--u)), env(safe-area-inset-top));
+  bottom: auto;
+}

@@ -64,12 +64,14 @@ export class DeedButton {
     const { el } = this;
     const touch = input.device === 'touch';
     const html = `${touch ? icon(d.icon) : key('interact')}<span><small>${touch ? tr`Tryck för att ${d.tap}` : d.verb}</small><b>${d.name}</b>${d.also ? `<em>${d.also}</em>` : ''}</span>${d.extra ?? ''}${touch ? `<i class="deed__tap">${icon('touch')}</i>` : ''}`;
+    const resized = el.hidden || this.html !== html;
     if (this.html !== html) {
       this.html = html;
       el.innerHTML = html;
       el.style.setProperty('--accent', d.color);
     }
     el.hidden = false;
+    if (resized) this.measure();
     this.hang(x, y);
     if (this.id === id) return;
     this.id = id;

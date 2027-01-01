@@ -1307,3 +1307,10 @@ canvas.house__site {
     height: 10.8rem;
   }
 }
+.is-upright.in-side .deed {
+  min-width: min(17em, 100% - 16px);
+  max-width: calc(100% - 16px);
+  font-size: min(1em, 3.65vw);
+  gap: .55em;
+}
+.is-upright.in-side .deed em { white-space: normal; }
