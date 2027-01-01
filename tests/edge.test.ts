@@ -138,6 +138,35 @@ describe('the left stick at an edge', () => {
       }
   });
 
+  it('lets a growing push carry the visible body out instead of snapping it back', () => {
+    stand(2);
+    push(.35, 0);
+    const p = sim.player;
+    for (let i=0; i<160 && p.lean < .7; i++) sim.fixedUpdate(DT);
+    expect(p.lean).toBeGreaterThanOrEqual(.7);
+    let at = p.x + p.slipX;
+    push(.8, 0);
+    for (let i=0; i<10; i++) {
+      sim.fixedUpdate(DT);
+      expect(p.x + p.slipX).toBeGreaterThanOrEqual(at - .01);
+      at = p.x + p.slipX;
+    }
+    expect(p.onGround).toBe(false);
+  });
+
+  it('peels off the lip without a half-radius vertical pop on release', () => {
+    stand(1);
+    push(.35, 0);
+    const p = sim.player;
+    for (let i=0; i<240 && p.onGround; i++) {
+      const shown = p.y + p.slipY;
+      sim.fixedUpdate(DT);
+      expect(p.y + p.slipY - shown).toBeLessThan(p.r * .32);
+    }
+    expect(p.onGround).toBe(false);
+    expect(p.coyoteTimer).toBeGreaterThan(0);
+  });
+
   it.each([.12, .3, .5])('glides farther over the lip and falls with a light push of %s', x => {
     stand(3);
     push(x, 0);

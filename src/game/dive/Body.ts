@@ -55,9 +55,15 @@ export function settleBody(sim: GameSimulation, dt: number): void {
   settleSquash(p, dt);
   // Spread out like a parachute, with the air tugging at the edges.
   if (p.puddle > 0) p.squishVy += ((0.3 + Math.sin(sim.time * 22) * 0.02 - p.squishY) * 420) * dt;
+  if (p.onGround && p.lean > 0 && p.slipY > 0) {
+    // Stretch under the load. The horizontal spring preserves the gel's volume.
+    p.squishVy += 33 * p.lean * p.lean * dt;
+  }
   if (p.gliding) p.squishVy += ((0.66 + Math.sin(sim.time * 15) * 0.05 - p.squishY) * 210) * dt;
 
-  const keep = Math.exp(-dt * 24);
+  // Edge.ts writes the full overhang every step. Damping that target pulled
+  // the visible lip back towards the rock until the very last frame.
+  const keep = p.onGround && p.lean > 0 ? 1 : Math.exp(-dt * 24);
   p.slipX *= keep;
   p.slipY *= keep;
 

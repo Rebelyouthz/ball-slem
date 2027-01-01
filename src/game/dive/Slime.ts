@@ -122,12 +122,30 @@ export function landSplash(sim: GameSimulation, plat: Platform, y: number, impac
       rail + carry * cs - spin * (top - plat.y - plat.h / 2),
       carry * sn + spin * (x - plat.x - plat.w / 2));
   }
-  for (const side of [-1, 1]) {
+  // Reuse two of the existing drops on either side for a connected lip.
+  // Ice sheets out low, moss absorbs the kick, steel throws the gel back up.
+  const ice = plat.type === 'ice';
+  const soft = plat.type === 'moss' || plat.type === 'bounce';
+  const curl = impact >= .52 && loose > .45;
+  for (let side = -1; side <= 1; side += 2) {
     const at = centre + side * out * 0.8;
     if (at < -12 || at > plat.w + 12) continue;
     // Splash forward in a low sheet. Trailing drops peel up as the body slides away.
     const lead = side * skid;
-    crown(at, (side < 0 ? -PI * .82 : -PI * .18) + skid * .19, .95 - lead * .13, 3 + Math.round(impact * 7),
+    if (curl) {
+      const rx = Math.max(0, Math.min(plat.w, at));
+      const x = sheetX(plat, rx), top = angle ? sheetY(plat, rx) : y;
+      const dx = rail + carry * cs - spin * (top - plat.y - plat.h / 2);
+      const dy = carry * sn + spin * (x - plat.x - plat.w / 2);
+      const force = .55 + impact * .5;
+      const along = side * (ice ? 300 : soft ? 140 : 205) * force * (1 + lead * .2);
+      const up = (ice ? 145 : soft ? 195 : 290) * force * (1 - lead * .23);
+      const base = slime.spawn(x + sn * 3, top - cs * 3, dx + along * cs * .5 + sn * 60,
+        dy + along * sn * .5 - cs * 60, 4.3 * force);
+      slime.crest(base, dx + along * cs + sn * up, dy + along * sn - cs * up,
+        3.8 * force, (ice ? 32 : 46) * force);
+    }
+    crown(at, (side < 0 ? -PI * .82 : -PI * .18) + skid * .19, .95 - lead * .13, (curl ? 1 : 3) + Math.round(impact * 7),
       (130 + impact * 235) * (1 + lead * .18), (2.3 + impact * 2.8) * (1 - lead * .13), 2);
     pour(plat, sheetX(plat, centre + side * out), (16 + impact * 46) * much, 11 + impact * 8);
   }
@@ -309,14 +327,23 @@ function footfalls(on: Platform, p: { x: number; y: number; r: number; vx: numbe
   if (speed < 30) return;
   stride += speed * dt;
   if (stride < STRIDE) return;
-  stride = 0;
+  stride %= STRIDE;
   foot = -foot;
   const way = Math.sign(p.vx);
   const x = p.x - way * p.r * 0.55 + foot * 3;
-  if (x < on.x || x > on.x + on.w) return;
+  const at = sheetOffset(on, x);
+  if (at < 0 || at > on.w) return;
+  const y = sheetY(on, at);
+  const tilt = on.angle || 0;
+  const spin = on.surfaceSpin ?? 0;
   pour(on, x, 11, 9);
-  slime.strand(x, on.y, PI / 2 + way * 0.55, 1.9 + random() * 1.1, 24 + random() * 20 + speed * 0.03, on);
-  if (speed > 170) slime.spawn(x, on.y - 2, -way * (30 + random() * 60), -90 - random() * 80, 1.3 + random() * 1.3, -1, 0.8);
+  slime.strand(x, y, PI / 2 + tilt + way * 0.55, 1.9 + random() * 1.1, 24 + random() * 20 + speed * 0.03, on);
+  if (speed > 170) {
+    const back = -way * (30 + random() * 60), lift = 90 + random() * 80;
+    const sn = Math.sin(tilt), cs = Math.cos(tilt);
+    slime.spawn(x, y - 2, (on.surfaceVx ?? 0) + back * cs + lift * sn - spin * (y - on.y - on.h / 2),
+      back * sn - lift * cs + spin * (x - on.x - on.w / 2), 1.3 + random() * 1.3, -1, .8);
+  }
   if (!sfx.sound('step', x, 0.1 + Math.min(0.16, speed * 0.0004), foot > 0 ? .96 : 1.06)) sfx.playSquish(foot > 0 ? 2.05 : 2.4, 0.022 + Math.min(0.03, speed * 0.00008), x);
 }
 
@@ -365,7 +392,7 @@ export function loseSlime(sim: GameSimulation, dt: number): void {
     if (soaked > 0) pour(on, p.x + spread(p.r * 0.8), 70 * dt * Math.min(1, soaked), 9);
     if (Math.abs(p.vx) > 20) {
       on.sheet ??= borrowSheet(on.w);
-      on.sheet.smear(p.x - on.x - Math.sign(p.vx) * 6, 2.3);
+      on.sheet.smear(sheetOffset(on, p.x) - Math.sign(p.vx) * 6, 2.3);
     }
   } else if (wasOn && !p.onGround && p.vy >= 0 && !wasOn.broken) {
     // Rolled off the end instead of jumping: it hangs on to the corner, and some of it stays there.
@@ -577,7 +604,8 @@ export function resetSlime(): void {
   loose = 1;
   slime.clear();
   backSplats.clear();
-  soaked = 0;
+  soaked = stride = 0;
+  foot = 1;
   BRIDGE_DECK.sheet = undefined;
   wasOn = null;
   flung = 0;

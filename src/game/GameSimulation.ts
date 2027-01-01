@@ -576,6 +576,7 @@ export class GameSimulation {
     p.prevY = p.y;
     p.slipX = 0;
     p.slipY = 0;
+    p.edge = p.lean = p.leanRun = p.drip = p.bounce = 0;
     p.vx = 0;
     p.vy = 0;
     p.onGround = false;

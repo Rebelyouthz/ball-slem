@@ -89,6 +89,17 @@ export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolea
   // A committed stride keeps its velocity. Leave deliberate up/down tricks intact.
   const walking = Math.abs(input.moveY) < Math.abs(input.moveX) * STEEP;
   if (walking && mag > WALK_THROUGH) {
+    if (p.lean > 0 && p.slipX * way > 0) {
+      // Transfer the visible overhang into the stride, without a backwards
+      // step or skipping the ordinary downward collision sweep.
+      p.x += p.slipX;
+      p.slipX = 0;
+      if ((p.x - e.x) * way > 0) {
+        p.vy = Math.max(p.vy, p.lean * 120);
+        p.onGround = false;
+        p.groundPlat = null;
+      }
+    }
     p.lean = 0;
     return false;
   }
@@ -100,6 +111,7 @@ export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolea
   }
   // The supported part of the belly shrinks. The last stretch slides faster under gravity.
   const slow = e.move === 'drop' && mag <= WALK_THROUGH;
+  const before = p.lean;
   const rate = slow ? .34 + 1.65 * k + 1.9 * p.lean * p.lean : 1.5 + 4.5 * k;
   p.lean += rate * dt;
   p.x = e.x - way;
@@ -110,7 +122,12 @@ export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolea
   // Far enough out that the edge does not catch him again.
   const out = p.r * 0.72 + 10;
   p.slipX = way * lean * out;
-  p.slipY = p.r * (down ? 0.55 * lean * lean : -0.3 * Math.sin(lean * Math.PI));
+  const sag = lean * lean * (.55 + .5 * lean ** 3);
+  p.slipY = p.r * (down ? sag : -0.3 * Math.sin(lean * Math.PI));
+  if (slow && before < .55 && lean >= .55) {
+    // One thin tether starts stretching before the main drop, anchored in the ledge.
+    slime.strand(e.x - way * 3, e.pl.y, Math.PI / 2 + way * .82, 2.8, p.r * 1.65, e.pl);
+  }
   if (lean < 1) {
     // While he hangs there the belly gives: he creaks, and a thread lets go now and then.
     if (lean > 0.3) {
@@ -125,7 +142,6 @@ export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolea
   }
 
   p.x = e.x + way * out;
-  p.y += down ? p.r * 0.5 : 0;
   p.slipX = p.slipY = 0;
   p.onGround = p.hop = false;
   p.groundPlat = null;
@@ -135,7 +151,7 @@ export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolea
   p.edge = REST;
   if (down) {
     // The body runs down over the edge, and from there he falls like anybody else.
-    p.y += p.r * 0.55;
+    p.y += p.r * 1.05;
     p.vy = 60 + 80 * k;
     p.vx = way * Math.min(300, 35 + 60 * k + p.leanRun * 0.55 * (1 - Math.max(0, input.moveY)));
     impulseSquish(sim, 0.84, 1.24);
