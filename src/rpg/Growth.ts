@@ -6,7 +6,7 @@ import { saveStore } from './SaveStore';
  * about it is better than before. It costs nothing but the life, so no dive is ever for nothing.
  */
 export type TraitId = 'hide' | 'bite' | 'legs' | 'spring' | 'nose' | 'core' | 'brain' | 'pull' | 'heavy' | 'nerve' | 'glue' | 'cell' | 'tooth' | 'brake' | 'heat' | 'ear' | 'dry' | 'drop' | 'word'
-  | 'silk' | 'buckler' | 'sleight' | 'bubble' | 'boot' | 'salvage' | 'jam' | 'dynamo' | 'frostline' | 'skates' | 'lunch' | 'veil';
+  | 'silk' | 'buckler' | 'sleight' | 'bubble' | 'boot' | 'salvage' | 'jam' | 'dynamo' | 'frostline' | 'skates' | 'lunch' | 'veil' | 'pulse' | 'foil';
 
 export interface Trait {
   id: TraitId;
@@ -56,6 +56,8 @@ export const TRAITS: readonly Trait[] = [
   { id: 'frostline', name: tr`Iskrok`, per: 1, text: n => tr`−${n} värme vid perfekt linsläpp`, note: tr`Tungan satt fast till våren.` },
   { id: 'skates', name: tr`Skallskridskor`, per: 35, text: n => tr`−${n} ms dashladdning på andra huvudet i samma hopp`, note: tr`Hjul ingår. Hjälm säljs separat.` },
   { id: 'lunch', name: tr`Matlåda`, per: 1, text: n => tr`+${n} HP från träkistor`, note: tr`Ät runt spikarna.` },
+  { id: 'pulse', art: 'stat_rate', name: tr`Snabbare puls`, per: .6, text: n => tr`+${n} % eldhastighet`, note: tr`Två slag mellan skotten. Nu bara ett.` },
+  { id: 'foil', art: 'core_biosync', name: tr`Stötdämpning`, per: .5, text: n => tr`−${n} % mottagen skada`, note: tr`Jag lade lite bubbelplast mellan lagren.` },
   { id: 'veil', name: tr`Spökhinna`, per: 40, text: n => tr`+${n} ms skydd när du hämtar din gamla klump`, note: tr`Du passar i dig själv.` },
 ];
 

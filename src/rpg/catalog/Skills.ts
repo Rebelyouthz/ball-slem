@@ -107,6 +107,9 @@ export const SKILL_NODES: readonly SkillNodeDef[] = [
   { id: 'v19', act: 3, focusY: 48, branch: tr`Kropp`, name: tr`Nära döden-rabatt`, cost: 1, req: [], x: 2280, y: 360, color: '#ff5574' },
   { id: 'v20', act: 3, focusY: 48, branch: tr`Kropp`, name: tr`Hemförsäkring`, cost: 1, req: [], x: 2400, y: 360, color: '#ff5574' },
   { id: 'v21', act: 3, focusY: 48, branch: tr`Kropp`, name: tr`Arvtagaren`, cost: 1, req: [], x: 2520, y: 360, color: '#ff5574' },
+  { id: 'k22', act: 1, focusY: 48, branch: tr`Rörelse`, name: tr`Luftficka`, cost: 1, req: [], x: 2640, y: 72, color: '#38e8ff' },
+  { id: 'b22', act: 2, focusY: 48, branch: tr`Vapen`, name: tr`Kall pipa`, cost: 1, req: [], x: 2640, y: 264, color: '#2ef79f' },
+  { id: 'v22', act: 3, focusY: 48, branch: tr`Kropp`, name: tr`Reservpuls`, cost: 1, req: [], x: 2640, y: 360, color: '#ff5574' },
 ];
 /** Chapters behind him before the cards of each act are in the deck. */
 export const CARDS_FROM = { 1: 2, 2: 5, 3: 8 } as const;

@@ -56,7 +56,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   const p = sim.player;
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
   if (p.hurtAnim > 0) p.hurtAnim -= dt;
-  if (p.dashCdTimer > 0) p.dashCdTimer -= dt;
+  if (p.dashCdTimer > 0) p.dashCdTimer -= dt * (!p.onGround && rpg.hasSkill('k22') ? 1.18 : 1);
   if (p.coyoteTimer > 0) p.coyoteTimer -= dt;
   if (p.jumpBuffer > 0) p.jumpBuffer -= dt;
   if (p.platLiftBuffer > 0) p.platLiftBuffer -= dt;

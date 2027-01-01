@@ -34,8 +34,8 @@ describe('the thirty-six cards of the story', () => {
     Object.assign(sim.player, { x: 500, y: 350, vx: 0, vy: 0, onGround: false, drop: 0, sinceHurt: 99, dashTimer: 0, fireCdTimer: 0 });
   });
 
-  it('come twelve at a time, when the story has come that far', () => {
-    for (const act of [1, 2, 3] as const) expect(SKILL_NODES.filter((n) => n.act === act)).toHaveLength(12);
+  it('come thirteen at a time, when the story has come that far', () => {
+    for (const act of [1, 2, 3] as const) expect(SKILL_NODES.filter((n) => n.act === act)).toHaveLength(13);
     const deck = (step: number) => {
       saveStore.data.story.step = step;
       rpg.unlockedSkills.clear();

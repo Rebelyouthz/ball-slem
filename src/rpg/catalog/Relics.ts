@@ -100,5 +100,8 @@ export const RELIC_CATALOG: readonly RelicDef[] = [
   { id: 'rel_jamjar', name: tr`Tom syltburk`, tags: ['Syra', 'Kristall'], color: '#8dffb8' },
   { id: 'rel_handle', name: tr`Dörrhandtag`, tags: ['Kinetik', 'Blixt'], color: '#c9d4a8' },
   { id: 'rel_lamp23', name: tr`Gruvlampa 23`, tags: ['Blixt', 'Kristall'], color: '#ffe28a', statMod: { gemMult: 0.2, crit: 0.08 } },
+  { id: 'rel_icecoil', name: tr`Islindning`, tags: ['Krono', 'Blixt'], color: '#81dbff', statMod: { plasmaRegen: .12, fireRate: .06 } },
+  { id: 'rel_sparkjar', name: tr`Eldfluga på burk`, tags: ['Magma', 'Syra'], color: '#fcbe65', statMod: { crit: .04, maxHp: 5 } },
+  { id: 'rel_tollgate', name: tr`Gruvtull`, tags: ['Kristall', 'Kinetik'], color: '#85fddf', statMod: { gemMult: .16, dash: .08 } },
   { id: 'rel_flower', name: tr`Blomman som växte på dig`, tags: ['Syra', 'Krono'], color: '#ffb8d0' },
 ];

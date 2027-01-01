@@ -393,6 +393,8 @@ export class RPGState {
       if (m.recoil) rRecoil += m.recoil;
     }
 
+    if (this.hasSkill('b22') && this.plasma > this.maxPlasma / 2) rCrit += .08;
+    if (this.hasSkill('v22') && this.hp * 3 < this.maxHp) sw.plasmaRegenMult *= 1.35;
     // Apply 2x Tag Set Milestones.
     if (cBlixt >= 2) { rFire += 0.18; rCrit += 0.08; }
     if (cMagma >= 2) { rDmg += 0.25; }
@@ -401,7 +403,7 @@ export class RPGState {
     if (cKristall >= 2) { rGem += 0.30; }
 
     sw.critChance = Math.min(0.92, sw.critChance + grownShare('tooth') + mods.crit + graftShare(5) + perks.crit + rCrit + (this.hasSkill('b5') ? 0.1 : 0));
-    sw.damageTakenMult *= 1 - graftShare(2);
+    sw.damageTakenMult *= (1 - graftShare(2)) * (1 - grownShare('foil'));
     sw.plasmaRegenMult *= (1 + grownShare('cell')) * (1 + rPlasma) * (1 + metaWpn * 0.10) * (this.hasSkill('k4') ? 1.25 : 1);
 
     // Vex starts slow and low, with the hop that Gravity.ts sets.
@@ -426,7 +428,7 @@ export class RPGState {
 
     let stompDmg = (26 + stompDashTier * 5) * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + grownShare('heavy') + graftShare(0));
     let weaponDmg = 15 * sw.weaponDpsMult * (1 + rDmg + metaWpn * 0.15 + saveStore.getBuildingBonus('forge') / 100 + grownShare('bite') + graftShare(3) + (this.brings('forge') ? PACK.weapon : 0));
-    let fireInterval = 0.34 / (1 + rFire + metaWpn * 0.08);
+    let fireInterval = 0.34 / (1 + rFire + metaWpn * 0.08) / (1 + grownShare('pulse'));
     let magnetRange = (fever ? 310 : 78) * (1 + metaMagnet * 0.28 + grownShare('pull')) * (cKristall >= 2 ? 1.4 : 1);
     let comboDur = 3.8 * (cKrono >= 2 ? 1.3 : 1);
     let hazardRes = sw.hasIceGrip ? 0.5 : 0;
