@@ -75,9 +75,17 @@ export class CartArt {
 
   // ---------------------------------------------------------------- From the side
 
-  private far(ctx: Ctx, c: Cart, t: number): void {
+  scenery(ctx: Ctx, c: Cart, t: number, bleed: number): void {
+    if (c.leg.view !== 'front' && c.leg.id !== 'pit') return this.far(ctx, c, t, bleed);
+    const img = worldArt.image(c.leg.id === 'pit' ? 'zone-cart-drop' : 'zone-cart-tunnel');
+    if (!img) return;
+    const k = Math.max((W + bleed * 2) / img.width, H / img.height);
+    ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+  }
+
+  private far(ctx: Ctx, c: Cart, t: number, bleed = 80): void {
     ctx.fillStyle = '#05090b';
-    ctx.fillRect(-80, -80, W + 160, H + 160);
+    ctx.fillRect(-bleed, -80, W + 2 * bleed, H + 160);
     const img = worldArt.image(`zone-cart-${FAR[c.leg.id as keyof typeof FAR] ?? 'hill'}`);
     const falls = c.leg.id === 'drop' && c.grade < 0;
     if (img) {
@@ -96,7 +104,7 @@ export class CartArt {
         g.addColorStop(1, 'rgba(30,140,90,0.6)');
         ctx.globalAlpha = min(1, c.t / 0.9);
         ctx.fillStyle = g;
-        ctx.fillRect(-80, -80, W + 160, H + 160);
+        ctx.fillRect(-bleed, -80, W + 2 * bleed, H + 160);
         ctx.globalAlpha = 1;
         ctx.strokeStyle = 'rgba(180,255,220,0.35)';
         ctx.lineWidth = 3;
@@ -111,7 +119,7 @@ export class CartArt {
         ctx.stroke();
       } else {
         const off = c.s * 0.26 + c.at * 90;
-        for (let i = floor((off - 80) / w); i * w - off < W + 80; i++) {
+        for (let i = floor((off - bleed) / w); i * w - off < W + bleed; i++) {
           const x = i * w - off;
           if (abs(i) % 2) {
             ctx.save();
@@ -131,7 +139,7 @@ export class CartArt {
     v.addColorStop(0.6, calm ? 'rgba(4,10,12,0.16)' : 'rgba(5,7,9,0.44)');
     v.addColorStop(1, 'rgba(3,6,8,0.92)');
     ctx.fillStyle = v;
-    ctx.fillRect(-80, -80, W + 160, H + 160);
+    ctx.fillRect(-bleed, -80, W + 2 * bleed, H + 160);
     if (calm) drawGlow(ctx, '#3dffa0', W * 0.5, H * 1.02, W * 0.7, 0.32 + 0.06 * sin(t * 0.8), H * 0.4);
   }
 

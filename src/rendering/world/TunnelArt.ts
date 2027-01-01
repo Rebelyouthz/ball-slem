@@ -159,14 +159,26 @@ export class TunnelArt {
 
   // ---------------------------------------------------------------- Behind
 
-  private painting(ctx: Ctx, t: Tunnel, zone: number, lag: number): void {
+  scenery(ctx: Ctx, sim: GameSimulation, t: Tunnel, lag: number, bleed: number): void {
+    this.sync();
+    if (t.street) return this.street.back(ctx, sim, t, sim.time, bleed);
+    if (t.slide) this.slide.far(ctx, t, sim.time, lag * .66, bleed);
+    else {
+      this.painting(ctx, t, sim.zoneIdx, lag * (1 - FAR), bleed);
+      this.roof(ctx, t, sim.zoneIdx, bleed);
+    }
+    this.ground(ctx, t, sim.zoneIdx, bleed);
+  }
+
+  private painting(ctx: Ctx, t: Tunnel, zone: number, lag: number, bleed = 60): void {
     ctx.fillStyle = '#04080b';
-    ctx.fillRect(-60, -60, W + 120, H + 120);
+    ctx.fillRect(-bleed, -60, W + 2 * bleed, H + 120);
     const tile = this.farTile(zone);
     if (!tile) return;
     const w = tile.width / BAKE;
     const h = tile.height / BAKE;
-    for (let x = -((t.gone * FAR) % w) - 60 - lag; x < W + 60; x += w) ctx.drawImage(tile, x, t.roof - 40, w, h);
+    const offset = t.gone * FAR + 60 + lag;
+    for (let x = Math.floor((offset - bleed) / w) * w - offset; x < W + bleed; x += w) ctx.drawImage(tile, x, t.roof - 40, w, h);
   }
 
   /** The painting and its mirror image, side by side, washed in the light of the zone. */
@@ -303,27 +315,27 @@ export class TunnelArt {
     }
   }
 
-  private roof(ctx: Ctx, t: Tunnel, zone: number): void {
+  private roof(ctx: Ctx, t: Tunnel, zone: number, bleed = 60): void {
     const roof = this.slab(zone)[1];
     const h = roof.height / BAKE;
-    this.strip(ctx, roof, t.gone, -60, W + 60, t.roof - h);
+    this.strip(ctx, roof, t.gone, -bleed, W + bleed, t.roof - h);
     ctx.fillStyle = '#020406';
-    ctx.fillRect(-60, -60, W + 120, max(0, t.roof - h + 61));
+    ctx.fillRect(-bleed, -60, W + 2 * bleed, max(0, t.roof - h + 61));
   }
 
   /** What Vex runs on, with a gap wherever there is a hole. */
-  ground(ctx: Ctx, t: { floor: number; gone: number; pits: readonly { x: number; w: number }[] }, zone: number): void {
+  ground(ctx: Ctx, t: { floor: number; gone: number; pits: readonly { x: number; w: number }[] }, zone: number, bleed = 60): void {
     this.sync();
     const [ground] = this.slab(zone);
     const h = ground.height / BAKE;
     const parts: [number, number][] = [];
-    let from = -60;
+    let from = -bleed;
     for (const pit of t.pits) {
-      if (pit.x > W + 60) break;
+      if (pit.x > W + bleed) break;
       if (pit.x > from) parts.push([from, pit.x]);
       from = max(from, pit.x + pit.w);
     }
-    if (from < W + 60) parts.push([from, W + 60]);
+    if (from < W + bleed) parts.push([from, W + bleed]);
     for (const [a, b] of parts) {
       this.strip(ctx, ground, t.gone, a, b, t.floor);
       ctx.fillStyle = '#020406';
@@ -711,7 +723,7 @@ export class TunnelArt {
   // ---------------------------------------------------------------- From one place to the other
 
   /** Everything around Vex goes dark and opens again. */
-  blink(ctx: Ctx, sim: GameSimulation, x: number, y: number, gel: GelPalette): void {
+  blink(ctx: Ctx, sim: GameSimulation, x: number, y: number, gel: GelPalette, edge = 0): void {
     const g = sim.passage;
     if (!g) return;
     const k = g.t < BLINK.shut ? g.t / BLINK.shut : 1 - (g.t - BLINK.shut) / BLINK.open;
@@ -720,7 +732,7 @@ export class TunnelArt {
     const r = far * (1 - e) ** 2;
     ctx.fillStyle = '#03070a';
     ctx.beginPath();
-    ctx.rect(-80, -80, W + 160, H + 160);
+    ctx.rect(-80 - edge, -80, W + 160 + edge * 2, H + 160);
     if (r > 1) {
       // A wobbling hole, like something soft closing.
       for (let i = 0; i <= 40; i++) {

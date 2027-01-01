@@ -31,16 +31,16 @@ export class SlideArt {
   private readonly bubble = new LessonBubble();
 
   /** Behind everything: the caved-in street, slower than the ground. */
-  far(ctx: Ctx, t: Tunnel, time: number, lag: number): void {
+  far(ctx: Ctx, t: Tunnel, time: number, lag: number, bleed = 60): void {
     ctx.fillStyle = '#0b0906';
-    ctx.fillRect(-60, -60, W + 120, H + 120);
+    ctx.fillRect(-bleed, -60, W + bleed * 2, H + 120);
     const img = worldArt.image('zone-slide');
     if (img) {
       const h = Math.max((t.floor + 26) / STAND, H * 0.72);
       const w = (img.naturalWidth / img.naturalHeight) * h;
       const top = t.floor + 26 - h * STAND;
       const off = t.gone * FAR + 40 + lag;
-      for (let i = Math.floor((off - 60) / w); i * w - off < W + 60; i++) {
+      for (let i = Math.floor((off - bleed) / w); i * w - off < W + bleed; i++) {
         const x = i * w - off;
         if (i % 2) {
           ctx.save();
@@ -57,7 +57,8 @@ export class SlideArt {
     v.addColorStop(0.62, 'rgba(8,7,10,0.34)');
     v.addColorStop(1, 'rgba(6,5,8,0.72)');
     ctx.fillStyle = v;
-    ctx.fillRect(-60, -60, W + 120, H + 120);
+    ctx.fillRect(-bleed, -60, W + bleed * 2, H + 120);
+    if (bleed > 60) return;
     // Dust that has not come down yet.
     ctx.fillStyle = '#ffe6b8';
     for (let i = 0; i < 26; i++) {

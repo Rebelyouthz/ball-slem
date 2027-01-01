@@ -601,3 +601,25 @@ kbd.kbd--art {
 /* What comes off a button when it is pressed. See src/ui/GooPress.ts. */
 .goo-press { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; contain: strict; }
 .goo-press i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; opacity: 0; background: radial-gradient(circle at 34% 30%, #fff 0 12%, transparent 24%), var(--goo, #3df28f); box-shadow: inset -2px -3px 4px rgb(0 0 0 / 0.35); }
+
+/* These surfaces never intercept touches, even when the sticks sit outside the shaft. */
+#backfill > canvas {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: calc(50% - 75vh + 1px);
+}
+@media (aspect-ratio > 3/2) {
+  #backfill.panorama > canvas { display: block; }
+  #backfill.panorama > canvas:last-child { right: 0; }
+  #backfill.panorama > canvas:first-child { left: 0; }
+  #backfill.panorama::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #02071159, transparent 22%, transparent 78%, #02071159);
+  }
+  #backfill.panorama + #game-shell { box-shadow: 0 0 28px #01081170; }
+}

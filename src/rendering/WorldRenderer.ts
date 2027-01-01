@@ -50,6 +50,7 @@ import { vexGel } from '../rpg/Looks';
 import { TIER_COLORS } from './vex/shared';
 import { VexTrail } from './vex/Trail';
 import { followArt } from './world/ArtPlan';
+import { Widescreen } from './world/Widescreen';
 import { Backdrop, blurredZone } from './world/Backdrop';
 import { ArenaArt } from './world/ArenaArt';
 import { BossArt } from './world/BossArt';
@@ -125,6 +126,7 @@ export class WorldRenderer {
   private rested = true;
   private spareLight = false;
   private surround = document.getElementById('backfill');
+  private wide = new Widescreen(this.surround, this.backdrop, this.home, this.tunnel, this.cart, this.platforms);
   private surroundZone = -1;
   private hurtEdge: HTMLCanvasElement | null = null;
   private bridgeSprite: HTMLCanvasElement | null = null;
@@ -262,6 +264,7 @@ export class WorldRenderer {
     this.postFx.tint(this.gel);
 
     if (!side && !home && !school && !cart) this.backdrop.render(ctx, sim.zoneIdx, seen, t, sim.scrollSpeed, fever);
+    this.wide.draw(sim, seen, lagX, this.resolution, rx, ry, this.gel);
     const beat = pulseOf(sim);
     if (beat > 0.02) drawGlow(ctx, '#ffe08a', W / 2, H * 0.96, W * (0.42 + beat * 0.22), beat * 0.34, H * (0.3 + beat * 0.2));
     ctx.save();

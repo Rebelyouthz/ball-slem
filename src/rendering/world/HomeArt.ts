@@ -58,24 +58,7 @@ export class HomeArt {
   back(ctx: Ctx, sim: GameSimulation, h: Home, time: number, lagX: number): void {
     this.cavern(ctx, h, time, lagX * (1 - FAR));
     this.cliffs(ctx, h);
-    // The walkways are independent of future buildings. Hang them from the cavern.
-    for (const [mid, up, wide] of LEDGES) {
-      const px = h.left + mid;
-      if (px < -wide || px > W + wide) continue;
-      for (let side = -1; side <= 1; side += 2) {
-        const x = px + side * (wide / 2 - 12);
-        const y = h.floor - up;
-        ctx.fillStyle = '#0c141bc4';
-        ctx.fillRect(x - 1.8, -60, 3.6, y + 60);
-        ctx.fillStyle = '#83919466';
-        ctx.fillRect(x - 1.8, -60, 1, y + 60);
-        ctx.fillStyle = '#6f5135';
-        ctx.fillRect(x - 4, y - 10, 8, 11);
-        ctx.fillStyle = '#c99c62';
-        ctx.fillRect(x - 4, y - 9, 8, 2);
-      }
-    }
-    this.wires(ctx, h);
+    this.cables(ctx, h, 0);
     this.tower(ctx, h, time);
     for (const o of HOUSES) if (abs(h.left + o.x - W / 2) < W / 2 + o.size * 0.6) this.house(ctx, h, o, time);
     this.board(ctx, h, time);
@@ -96,17 +79,49 @@ export class HomeArt {
 
   // ---------------------------------------------------------------- Far away
 
-  private cavern(ctx: Ctx, h: Home, time: number, lag: number): void {
+  private cables(ctx: Ctx, h: Home, bleed: number): void {
+    // The walkways are independent of future buildings. Hang them from the cavern.
+    for (const [mid, up, wide] of LEDGES) {
+      const px = h.left + mid;
+      if (px < -wide - bleed || px > W + wide + bleed) continue;
+      for (let side = -1; side <= 1; side += 2) {
+        const x = px + side * (wide / 2 - 12);
+        const y = h.floor - up;
+        ctx.fillStyle = '#0c141bc4';
+        ctx.fillRect(x - 1.8, -60, 3.6, y + 60);
+        ctx.fillStyle = '#83919466';
+        ctx.fillRect(x - 1.8, -60, 1, y + 60);
+        ctx.fillStyle = '#6f5135';
+        ctx.fillRect(x - 4, y - 10, 8, 11);
+        ctx.fillStyle = '#c99c62';
+        ctx.fillRect(x - 4, y - 9, 8, 2);
+      }
+    }
+    this.wires(ctx, h, bleed);
+  }
+
+  scenery(ctx: Ctx, h: Home, time: number, lag: number, bleed: number, side: number): void {
+    this.cavern(ctx, h, time, lag * (1 - FAR), bleed);
+    this.cliffs(ctx, h, bleed);
+    this.cables(ctx, h, bleed);
+    for (const o of HOUSES) {
+      const x = h.left + o.x - (side ? W : 0);
+      if (abs(x) < bleed + o.size * .6) this.house(ctx, h, o, time, false);
+    }
+    this.tunnel.ground(ctx, { floor: h.floor, gone: -h.left, pits: [{ x: h.left + PIT.x, w: PIT.w }] }, 0, bleed);
+  }
+
+  private cavern(ctx: Ctx, h: Home, time: number, lag: number, bleed = 60): void {
     ctx.fillStyle = '#04080d';
-    ctx.fillRect(-60, -60, W + 120, H + 120);
+    ctx.fillRect(-bleed, -60, W + 2 * bleed, H + 120);
     const tile = this.skyTile(h.floor);
     if (tile) {
       const w = tile.width;
       const at = h.left * FAR - lag - 80;
       // Every other copy is turned around, so the edges always meet.
-      for (let i = 0; at + i * w < W + 60; i++) {
+      for (let i = Math.floor((-bleed - at) / w); at + i * w < W + bleed; i++) {
         const x = at + i * w;
-        if (x + w < -60) continue;
+        if (x + w < -bleed) continue;
         ctx.save();
         ctx.translate(i % 2 ? x + w : x, -60);
         if (i % 2) ctx.scale(-1, 1);
@@ -142,14 +157,14 @@ export class HomeArt {
   }
 
   /** Bare rock where the ledge ends. */
-  private cliffs(ctx: Ctx, h: Home): void {
+  private cliffs(ctx: Ctx, h: Home, bleed = 60): void {
     const img = worldArt.image(WALL_ART[0]);
     for (const [x, s] of [[h.left + 34, -1], [h.left + LENGTH - 34, 1]] as const) {
-      if (s < 0 ? x < -60 : x > W + 60) continue;
-      const out = s < 0 ? x + 60 : W + 60 - x;
+      if (s < 0 ? x < -bleed : x > W + bleed) continue;
+      const out = s < 0 ? x + bleed : W + bleed - x;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(s < 0 ? -60 : x, -60, out, h.floor + 70);
+      ctx.rect(s < 0 ? -bleed : x, -60, out, h.floor + 70);
       ctx.clip();
       if (img) {
         const w = 420;
@@ -160,7 +175,7 @@ export class HomeArt {
       dark.addColorStop(0, 'rgba(2,4,7,0.3)');
       dark.addColorStop(1, 'rgba(2,4,7,0.96)');
       ctx.fillStyle = dark;
-      ctx.fillRect(s < 0 ? -60 : x, -60, out, h.floor + 70);
+      ctx.fillRect(s < 0 ? -bleed : x, -60, out, h.floor + 70);
       ctx.restore();
       ctx.fillStyle = 'rgba(170,200,214,0.3)';
       ctx.fillRect(s < 0 ? x - 1.6 : x, -60, 1.6, h.floor + 60);
@@ -170,7 +185,7 @@ export class HomeArt {
   // ---------------------------------------------------------------- The village
 
   /** Wires with bulbs from lamp to lamp, all the way across. */
-  private wires(ctx: Ctx, h: Home): void {
+  private wires(ctx: Ctx, h: Home, bleed: number): void {
     const at = (i: number): [number, number] => {
       if (i < 0) return [h.left + 20, h.floor - 420];
       if (i >= LAMPS.length) return [h.left + LENGTH - 20, h.floor - 420];
@@ -181,7 +196,7 @@ export class HomeArt {
     for (let i = -1; i < LAMPS.length; i++) {
       const [ax, ay] = at(i);
       const [bx, by] = at(i + 1);
-      if (bx < -40 || ax > W + 40) continue;
+      if (bx < -40 - bleed || ax > W + 40 + bleed) continue;
       const mx = (ax + bx) / 2;
       const my = max(ay, by) + 46;
       ctx.beginPath();
@@ -252,7 +267,7 @@ export class HomeArt {
     if (!h.ride && !near) drawSign(ctx, tr`Hissen`, '#ffd59a', x, y - CAGE - 6, UPRIGHT ? 27 : 20);
   }
 
-  private house(ctx: Ctx, h: Home, o: House, time: number): void {
+  private house(ctx: Ctx, h: Home, o: House, time: number, signs = true): void {
     const def = buildingDef(o.id);
     const level = saveStore.getBuildingLevel(o.id);
     const open = houseOpen(o.id);
@@ -283,7 +298,7 @@ export class HomeArt {
       ctx.restore();
       if (lit) this.extras(ctx, o, level, x, y, w, tall, def.color, time, installed(o.id, 2, work), installed(o.id, 3, work));
     }
-    if (work && work.t < work.duration) return;
+    if (!signs || (work && work.t < work.duration)) return;
 
     // Name and level over the roof, so nobody has to guess what it is.
     const near = h.near?.kind === 'house' && h.near.id === o.id;

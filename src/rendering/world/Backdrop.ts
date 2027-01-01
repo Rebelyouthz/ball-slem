@@ -141,6 +141,46 @@ export class Backdrop {
     this.drawMotes(ctx, dt, scroll, hot ? '#fde047' : ZONES[place].accent);
   }
 
+  /** The service shafts beside the main one share its paintings and fade.
+   * Their inner walls stay dark, with cables closer to us than the rock. */
+  outside(ctx: CanvasRenderingContext2D, depth: number, time: number, side: number, width: number): void {
+    ctx.translate(side ? W : 0, 0);
+    if (!side) ctx.scale(-1, 1);
+    for (let layer = this.fade < 1 ? 0 : 1; layer <= 1; layer++) {
+      const tile = this.far.get(layer ? this.zone : this.previous);
+      if (!tile) continue;
+      ctx.globalAlpha = layer ? this.fade : 1;
+      const h = tile.height;
+      for (let x = -BLEED - 100; x < width; x += tile.width) {
+        for (let y = -((depth * FAR_SPEED + side * h * .37) % h) - BLEED; y < H; y += h)
+          ctx.drawImage(tile, x, y);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const accent = ZONES[toneOf(this.zone)].accent;
+    const cable = Math.min(93, width * .74);
+    ctx.fillStyle = '#090f15';
+    ctx.fillRect(6, 0, 8, H);
+    ctx.fillRect(cable, 0, 4, H);
+    ctx.fillRect(cable + 7, 0, 2, H);
+    ctx.fillStyle = '#526069';
+    ctx.fillRect(13, 0, 1, H);
+    const step = 478;
+    for (let y = -(depth * MID_SPEED + side * 197) % step; y < H + 100; y += step) {
+      ctx.fillStyle = '#090f15';
+      ctx.fillRect(0, y, cable + 19, 10);
+      ctx.fillStyle = '#627179';
+      ctx.fillRect(0, y, cable + 19, 1.5);
+      const x = cable * .55;
+      const pulse = .65 + Math.sin(time * 2.4 + side) * .08;
+      drawGlow(ctx, accent, x, y + 13, 85, pulse);
+      ctx.fillStyle = accent;
+      ctx.fillRect(x - 11, y + 10, 22, 4);
+      ctx.fillStyle = '#faffff';
+      ctx.fillRect(x - 9, y + 10, 18, 1.8);
+    }
+  }
+
   private drawZone(ctx: CanvasRenderingContext2D, zone: number, depth: number, time: number): void {
     const FULL_W = W + BLEED * 2;
     const SIDE_W = BLEED + SHAFT_L + STEEL_REACH;

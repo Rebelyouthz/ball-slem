@@ -21,14 +21,14 @@ export class StreetArt {
   }
 
   /** The painting is the ground itself, so it moves exactly as fast as Vex rolls. Every other piece is mirrored. */
-  back(ctx: Ctx, sim: GameSimulation, t: Tunnel, time: number): void {
+  back(ctx: Ctx, sim: GameSimulation, t: Tunnel, time: number, bleed = 60): void {
     const s = t.street!;
     ctx.fillStyle = '#06161a';
-    ctx.fillRect(-60, -60, W + 120, H + 120);
+    ctx.fillRect(-bleed, -60, W + 2 * bleed, H + 120);
     const img = worldArt.image('zone-street');
     const { w, h, top } = this.size(t);
     const off = t.gone + 200;
-    for (let i = floor((off - 60) / w); i * w - off < W + 60; i++) {
+    for (let i = floor((off - bleed) / w); i * w - off < W + bleed; i++) {
       const x = i * w - off, flip = i % 2 !== 0;
       if (img) {
         ctx.save();
@@ -39,7 +39,7 @@ export class StreetArt {
         } else ctx.drawImage(img, x, top, w + 1, h);
         ctx.restore();
       }
-      for (const [hx, hy] of HORNS) this.horn(ctx, x + (flip ? 1 - hx : hx) * w, top + hy * h, s, time);
+      if (bleed === 60) for (const [hx, hy] of HORNS) this.horn(ctx, x + (flip ? 1 - hx : hx) * w, top + hy * h, s, time);
     }
     // Night over all of it, so what one stands on is what is seen.
     const v = ctx.createLinearGradient(0, 0, 0, t.floor);
@@ -47,14 +47,15 @@ export class StreetArt {
     v.addColorStop(0.7, 'rgba(3,14,18,.3)');
     v.addColorStop(1, 'rgba(3,14,18,.06)');
     ctx.fillStyle = v;
-    ctx.fillRect(-60, -60, W + 120, t.floor + 60);
+    ctx.fillRect(-bleed, -60, W + 2 * bleed, t.floor + 60);
     const low = top + h, deep = ctx.createLinearGradient(0, low - 110, 0, low);
     deep.addColorStop(0, 'rgba(4,16,19,0)');
     deep.addColorStop(1, '#04100f');
     ctx.fillStyle = deep;
-    ctx.fillRect(-60, low - 110, W + 120, 111);
+    ctx.fillRect(-bleed, low - 110, W + 2 * bleed, 111);
     ctx.fillStyle = '#04100f';
-    ctx.fillRect(-60, low, W + 120, H);
+    ctx.fillRect(-bleed, low, W + 2 * bleed, H);
+    if (bleed > 60) return;
     this.eye(ctx, s, sim.player.x, sim.player.y, time);
     this.tower(ctx, t, s, time);
     this.water(ctx, sim, t, time);
