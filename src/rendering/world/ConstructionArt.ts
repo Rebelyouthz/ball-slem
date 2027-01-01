@@ -69,21 +69,87 @@ function plot(c: Ctx, w: number, color: string, t: number): void {
   }
 }
 
-/** Seat uprights on the foundation, cross-brace, then lock the top rail. */
-function frame(c: Ctx, w: number, height: number, y: number, p: number): void {
-  const rise = ease(clamp((p - .087) / .102));
-  if (!rise) return;
-  const brace = ease(clamp((p - .19) / .073));
-  const rail = ease(clamp((p - .24) / .04));
-  for (let i = 0; i < 4; i++) {
-    const x = w * (i / 3 - .5);
-    steel(c, x, y, 0, -height * rise, 10);
-    if (brace && i < 3) {
-      steel(c, x, y, w / 3 * brace, -height * brace, 5);
-      steel(c, x + w / 3, y, -w / 3 * brace, -height * brace, 5);
-    }
+/** Build from the back towards the street. Each joist has its own lifting
+ * interval and the service lines have a wall to attach to before the front
+ * is closed. A partly paid site retains the same depth on the next visit. */
+function frame(c: Ctx, w: number, height: number, y: number, p: number, color: string): void {
+  if (p <= .1 || p >= .65) return;
+  const depth = min(25, w * .09);
+  const a = -w / 2;
+  const seat = ease(clamp((p - .1) / .04));
+  c.save();
+  c.translate(0, y);
+  // Recessed rear sill and individual planks, laid left to right.
+  c.globalAlpha *= 1 - ease(clamp((p - .595) / .055));
+  steel(c, a, 0, depth * seat, -depth * .6 * seat, 7);
+  steel(c, -a, 0, depth * seat, -depth * .6 * seat, 7);
+  steel(c, a + depth, -depth * .6, w * seat, 0, 7);
+  for (let i = 0; i < 12; i++) {
+    const k = ease(clamp((p - .1 - i * .005) / .024));
+    if (!k) continue;
+    const x = a + i * w / 12;
+    c.save();
+    c.translate(x, -28 * (1 - k));
+    c.transform(1, 0, -1.67, 1, 0, 0);
+    c.fillStyle = i % 2 ? '#85553b' : '#a66f4b';
+    c.fillRect(0, -depth * .6, w / 12 - 1, depth * .6);
+    c.fillStyle = '#e5b478';
+    c.fillRect(1, -depth * .6, 1, depth * .6);
+    c.restore();
   }
-  if (rail) steel(c, -w / 2 - 7, y - height, (w + 14) * rail, 0, 12);
+  // Back wall, inset ribs and vertical copper conduits. Keep the rear
+  // narrower than the front so it never protrudes beyond the roofline.
+  c.save();
+  c.translate(depth * .48, -depth * .6);
+  const tall = height - depth * .6;
+  for (let i = 0; i < 5; i++) {
+    const k = ease(clamp((p - .133 - i * .012) / .05));
+    if (!k) continue;
+    const x = a + i * (w - depth) / 5;
+    const h = k * tall;
+    const panel = (w - depth) / 5;
+    c.fillStyle = '#0a151d';
+    c.fillRect(x, -h, panel + 1, h);
+    c.fillStyle = '#21343e';
+    c.fillRect(x + 2, -h, panel - 4, h);
+    for (let n = 1; n < 6; n++) if (h > 14 * n) {
+      c.fillStyle = '#0b1c28';
+      c.fillRect(x + 5, -14 * n, panel - 10, 4);
+      c.fillStyle = '#47606a';
+      c.fillRect(x + 5, -14 * n + 4, panel - 10, 1);
+    }
+    const pipe = h * ease(clamp((p - .19 - i * .013) / .075));
+    if (!pipe) continue;
+    c.fillStyle = '#582e20';
+    c.fillRect(x + 6, -pipe, 10, pipe);
+    c.fillStyle = '#c47a3f';
+    c.fillRect(x + 8, -pipe, 6, pipe);
+    c.fillStyle = '#ffe0a0';
+    c.fillRect(x + 9, -pipe, 1.5, pipe);
+    for (let z = 18; z < pipe; z += 45) steel(c, x + 3, -z, 16, 0, 5);
+  }
+  c.restore();
+  for (let i = 0; i < 4; i++) {
+    const k = ease(clamp((p - .145 - .014 * i) / .056));
+    if (!k) continue;
+    const x = w * (i / 3 - .5);
+    steel(c, x, 0, 0, -height * k, 11);
+    steel(c, x - 10, 0, 20, 0, 8);
+    if (i === 3) break;
+    const brace = ease(clamp((p - .237 - i * .017) / .063));
+    if (!brace) continue;
+    steel(c, x, -6, w / 3 * brace, -(height - 12) * brace, 6);
+    const pin = ease(clamp((p - .32 - .024 * i) / .036));
+    if (!pin) continue;
+    c.fillStyle = '#112029';
+    c.fillRect(x + w / 6 - 9, -height / 2 - 9, 18, 18);
+    drawGlow(c, color, x + w / 6, -height / 2, 27, pin * .6);
+    c.fillStyle = color;
+    c.fillRect(x + w / 6 - 5, -height / 2 - 2, 10 * pin, 4);
+  }
+  const rail = ease(clamp((p - .248) / .047));
+  if (rail) steel(c, a - 7, -height, (w + 14) * rail, 0, 12);
+  c.restore();
 }
 
 /** The sheave stays upright. Only the two pickup points rotate with the load.
@@ -141,8 +207,57 @@ function rig(c: Ctx, w: number, h: number, pose: ReturnType<typeof hoistPose>): 
   c.restore();
 }
 
+// Pick out the individual fittings in the original paintings. Each one
+// belongs entirely to a single wall, so its socket moves with that wall.
+type Fitting = readonly [x: number, y: number, width: number, height: number, radius: number];
+const fittings: Record<BuildingId, readonly Fitting[]> = {
+  clinic: [[.101,.414,.218,.314,.11], [.41,.196,.196,.18,.13]],
+  forge: [[.793,.632,.173,.284,.06]],
+  genelab: [[.147,.584,.15,.19,.15], [.69,.584,.15,.19,.15]],
+  mast: [[.182,.6,.28,.103,.5]],
+  pods: [[.133,.214,.188,.69,.42], [.396,.214,.185,.69,.41]],
+  refinery: [[.395,.631,.162,.282,.31]],
+  vault: [[.218,.218,.569,.688,.5]],
+};
+
+/** Seat the service module in a recessed socket. The round vault door
+ * turns in its bearing. The other units come in on short sliding rails. */
+function fit(c: Ctx, art: HTMLCanvasElement, part: Fitting, k: number, turn: boolean,
+  originX: number, originY: number): void {
+  if (k >= 1) return;
+  const [u,v,r,b,radius] = part;
+  const x = art.width * u / BAKE - originX, y = art.height * v / BAKE - originY;
+  const w = r * art.width / BAKE, h = b * art.height / BAKE;
+  const round = min(w,h) * radius;
+  c.save();
+  c.translate(x + w / 2, y + h / 2);
+  rrect(c, -w / 2, -h / 2, w, h, round);
+  c.fillStyle = '#091219';
+  c.fill();
+  c.lineWidth = 3;
+  c.strokeStyle = '#916b47';
+  c.stroke();
+  for (let i = -1; i <= 1; i += 2) {
+    steel(c, -w * .33, i * h * .22, w * .66, 0, 5);
+  }
+  if (k > 0) {
+    const off = 1 - ease(k);
+    const dir = u < .35 ? -1 : 1;
+    c.translate(dir * off * min(w * .86, 62), -off * 19);
+    c.rotate((turn ? .82 : .075 * dir) * off);
+    c.globalAlpha *= min(1, k * 5);
+    rrect(c, -w / 2 - 7 * off * dir, -h / 2 + off * 6, w, h, round);
+    c.fillStyle = '#342923';
+    c.fill();
+    rrect(c, -w / 2, -h / 2, w, h, round);
+    c.clip();
+    c.drawImage(art, u * art.width, v * art.height, w * BAKE, h * BAKE, -w / 2, -h / 2, w, h);
+  }
+  c.restore();
+}
+
 /** A slab swings on a bridle, drops into its seat and settles under gravity. */
-function place(c: Ctx, art: HTMLCanvasElement, p: number, work: Build | null, start: number, stop: number,
+function place(c: Ctx, art: HTMLCanvasElement, rim: HTMLCanvasElement, building: BuildingId, p: number, work: Build | null, start: number, stop: number,
   l: number, top: number, r: number, bottom: number, side: number): void {
   const k = liftProgress(p, work, start, stop);
   if (k <= 0) return;
@@ -160,6 +275,16 @@ function place(c: Ctx, art: HTMLCanvasElement, p: number, work: Build | null, st
       w * (.7 - .13 * contact), shade * (.18 + .78 * contact), 6 + lift * .14);
     c.translate(x + drift, y - lift);
     c.globalAlpha *= min(1, k * 6);
+    // Seat dust falls away from either side. Use the actual transfer of
+    // weight rather than a timer, so replay and resumed work agree.
+    if (k > .82) {
+      const dt = (k - .82) / .18;
+      for (let i = 0; i < 10; i++) {
+        const dir = i % 2 ? 1 : -1;
+        drawGlow(c, '#eab675', dir * (w * .34 + dt * (10 + i * 2)),
+          h - (8 + i) * 4 * dt * (1 - dt), 5 + dt * 13, .32 * sin(dt * PI), 5);
+      }
+    }
     rig(c, w, h, pose);
     c.rotate(roll);
     // Compression is anchored at the sill, so the top rail gives under the load.
@@ -167,7 +292,23 @@ function place(c: Ctx, art: HTMLCanvasElement, p: number, work: Build | null, st
     c.translate(0, give);
     c.scale(1, 1 - give / h);
   } else c.translate(x, y);
+  // Offset copies of the actual silhouette form a return on the cut edge.
+  // All of it slips inside the opening as the unit seats against the frame.
+  const thickness = (1 - ease(clamp((k - .57) / .28))) * min(12, h * .38);
+  if (thickness > .1) {
+    for (let j = 4; j > 0; j--) {
+      const d = thickness * j / 4;
+      c.drawImage(rim, sx, sy, sw, sh, -w / 2 + d, -d * .63, w, h);
+    }
+  }
   c.drawImage(art, sx, sy, sw, sh, -w / 2, 0, w + .42, h + .42);
+  const items = fittings[building];
+  for (let i = 0; i < items.length; i++) {
+    const part = items[i];
+    if (part[0] < l || part[0] >= r || part[1] < top || part[1] >= bottom) continue;
+    const progress = liftProgress(p, work, .62 + .09 * i, .79 + .09 * i);
+    fit(c, art, part, progress, building === 'vault', (sx + sw / 2) / BAKE, sy / BAKE);
+  }
   c.restore();
 }
 
@@ -355,15 +496,16 @@ export function assemble(c: Ctx, o: House, art: HTMLCanvasElement, id: WorldPict
   if (!phase) return;
   if (phase < SEALED) {
     const dim = worldArt.stamp(id, o.size, 'rgba(7,15,23,0.36)') ?? art;
-    if (phase < .76) frame(c, w * span, h * (base - eaves), -h * (1 - base), phase);
-    place(c, dim, phase, work, 0, .1, 0, base, 1, 1, 0);
-    place(c, dim, phase, work, .28, .39, 0, eaves, left, base, -1);
-    place(c, dim, phase, work, .39, .505, right, eaves, 1, base, 1);
-    place(c, dim, phase, work, .505, .62, left, eaves, right, base, 0);
-    place(c, dim, phase, work, .62, .76, 0, crown, 1, eaves, -1);
-    place(c, dim, phase, work, .76, SEALED, 0, 0, 1, crown, 0);
+    const rim = active ? worldArt.stamp(id, o.size, '#3b302b') ?? dim : dim;
+    frame(c, w * span, h * (base - eaves), -h * (1 - base), phase, color);
+    place(c, dim, rim, o.id, phase, work, 0, .1, 0, base, 1, 1, 0);
+    place(c, dim, rim, o.id, phase, work, .28, .39, 0, eaves, left, base, -1);
+    place(c, dim, rim, o.id, phase, work, .39, .505, right, eaves, 1, base, 1);
+    place(c, dim, rim, o.id, phase, work, .505, .62, left, eaves, right, base, 0);
+    place(c, dim, rim, o.id, phase, work, .62, .76, 0, crown, 1, eaves, -1);
+    place(c, dim, rim, o.id, phase, work, .76, SEALED, 0, 0, 1, crown, 0);
     if (active && work) {
-      const wall = ease(clamp((phase - .087) / .102));
+      const wall = ease(clamp((phase - .145) / .098));
       const up = max(wall * (base - eaves) + 1 - base, phase - .05);
       bot(c, seamX(o.id,w,phase), -h * up, time, work);
     }
