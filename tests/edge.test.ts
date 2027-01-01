@@ -138,15 +138,27 @@ describe('the left stick at an edge', () => {
       }
   });
 
-  it('lets him hang there with a light hand, and takes him over with a firm one', () => {
+  it.each([.12, .3, .5])('glides farther over the lip and falls with a light push of %s', x => {
     stand(3);
-    push(0.3, 0);
-    for (let i = 0; i < 480; i++) sim.fixedUpdate(DT);
+    push(x, 0);
+    for (let i = 0; i < 16; i++) sim.fixedUpdate(DT);
+    const first = sim.player.slipX;
+    expect(first).toBeGreaterThan(0);
+    for (let i = 0; i < 16; i++) sim.fixedUpdate(DT);
+    expect(sim.player.slipX).toBeGreaterThan(first);
     expect(sim.player.onGround).toBe(true);
-    expect(sim.player.lean).toBeGreaterThan(0.4);
-    expect(sim.player.slipX).toBeGreaterThan(8);
-    push(0.8, 0);
-    for (let i = 0; i < 25; i++) sim.fixedUpdate(DT);
+    expect(flight(360).left).toBe(true);
+  });
+
+  it.each([.501, .8, 1])('keeps walking without a braking frame over half stick (%s)', x => {
+    stand(3);
+    push(x, 0);
+    sim.player.vx = 160;
+    for (let i = 0; i < 48 && sim.player.onGround; i++) {
+      sim.fixedUpdate(DT);
+      expect(sim.player.lean).toBe(0);
+      expect(sim.player.vx).toBeGreaterThan(0);
+    }
     expect(sim.player.onGround).toBe(false);
   });
 

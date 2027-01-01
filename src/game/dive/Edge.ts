@@ -23,8 +23,8 @@ const OUT = 0.2;
 const DROP = 64;
 /** Seconds before the next one. Held all the way, the stick takes Vex from ledge to ledge. */
 const REST = 0.2;
-/** Less than half a push: he leans out and stays. */
-const HANG = 0.5;
+/** Above half a push a sideways run carries straight through. */
+const WALK_THROUGH = 0.5;
 /** Seconds in the air for a somersault that is done before the ground comes. */
 const ROOM = 0.47;
 /** Forwards, backwards and half a turn, one after the other. */
@@ -86,15 +86,22 @@ export function leaveEdge(sim: GameSimulation, stats: Stats, dt: number): boolea
   if (gap > 3 + run * dt * 1.5 && p.lean <= 0) return false;
   const k = strength();
   const mag = Math.hypot(input.moveX, input.moveY);
+  // A committed stride keeps its velocity. Leave deliberate up/down tricks intact.
+  const walking = Math.abs(input.moveY) < Math.abs(input.moveX) * STEEP;
+  if (walking && mag > WALK_THROUGH) {
+    p.lean = 0;
+    return false;
+  }
   if (p.lean <= 0) {
     // Speed goes with him over the edge.
     p.leanRun = run;
     p.lean = 0.02 + Math.min(0.6, (run / 475) * 0.6 * k);
     sfx.playSquish(1.1, 0.12, p.x);
   }
-  // Up goes over in any case. Otherwise a light hand leaves him hanging there, with his belly over the edge, for as long as he likes.
-  const hold = e.move === 'tip' || mag >= HANG ? 2 : (mag / HANG) * 0.85;
-  p.lean += Math.max(-4 * dt, Math.min((1.5 + 4.5 * k) * dt, hold - p.lean));
+  // The supported part of the belly shrinks. The last stretch slides faster under gravity.
+  const slow = e.move === 'drop' && mag <= WALK_THROUGH;
+  const rate = slow ? .34 + 1.65 * k + 1.9 * p.lean * p.lean : 1.5 + 4.5 * k;
+  p.lean += rate * dt;
   p.x = e.x - way;
   p.vx = 0;
   p.facing = way;
