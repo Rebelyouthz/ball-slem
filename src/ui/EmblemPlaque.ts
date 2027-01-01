@@ -1,7 +1,7 @@
 import { sfx } from '../audio/AudioEngine';
 import { tr } from '../i18n';
 import { emblemById, inSet, setById } from '../rpg/catalog/Emblems';
-import { setProgress } from '../rpg/Emblems';
+import { isWaiting, setProgress } from '../rpg/Emblems';
 import { emblemArt } from './EmblemArt';
 
 const LASTS = 3.9;
@@ -16,12 +16,24 @@ export class EmblemPlaque {
   private landed = false;
 
   push(id: string): void {
-    this.queue.push(id);
+    if (this.el?.dataset.id !== id && !this.queue.includes(id)) this.queue.push(id);
+  }
+
+  get visible(): boolean {
+    return !!this.el && !this.el.hidden;
   }
 
   update(dt: number, hold: boolean): void {
+    // The player can collect a reward in the album before the queue reaches it.
+    if (this.el && !isWaiting(this.el.dataset.id!)) {
+      this.el.remove();
+      this.el = null;
+    }
+    if (this.el) this.el.hidden = hold;
+    if (hold) return;
     if (!this.el) {
-      if (!hold && this.queue.length) this.show(this.queue.shift()!);
+      while (this.queue.length && !isWaiting(this.queue[0])) this.queue.shift();
+      if (this.queue.length) this.show(this.queue.shift()!);
       return;
     }
     this.t += dt;
@@ -51,7 +63,7 @@ export class EmblemPlaque {
     const drops = Array.from({ length: 12 }, (_, i) => `<u style="--a:${i * 30 + Math.random() * 18}deg;--r:${(3.6 + Math.random() * 2.6).toFixed(1)}em;--s:${(0.3 + Math.random() * 0.5).toFixed(2)}em"></u>`).join('');
     el.innerHTML = `<div class="plaque__body"><span class="plaque__new">${tr`Nytt`}</span>
       <div class="plaque__well">${drops}${emblemArt(id)}</div>
-      <span class="plaque__word">${tr`Emblem`}</span><b>${e.name}</b><small>${s.name} ${setProgress(e.set)}/${inSet(e.set).length}</small></div>`;
+      <span class="plaque__word">${tr`Emblem`}</span><b>${e.name}</b><small>${s.name} ${setProgress(e.set)}/${inSet(e.set).length}</small><span class="plaque__where">${tr`Hämta i Arkivet`}</span></div>`;
     document.body.append(el);
     this.t = 0;
     this.landed = false;

@@ -940,3 +940,17 @@ p.set-card__gift small {
 .album__all {
   margin: 0.6rem 0 0 0.6rem;
 }
+
+/* Keep the reading time when a higher-priority message takes over. */
+#toasts.is-held { visibility: hidden; }
+#toasts.is-held .toast::after { animation-play-state: paused; }
+.plaque[hidden] { display: none; }
+.plaque__where {
+  color: #ffe399;
+  font: 700 0.88em/1.1 var(--font-body);
+  text-align: center;
+  margin-top: 0.22em;
+}
+.album__head .album__news { color: #ffe399; font-weight: 700; }
+.album__head .album__all { margin-left: 0; margin-right: 0.4rem; white-space: normal; max-width: 100%; }
+.album__head .album__receipt { color: #86efac; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

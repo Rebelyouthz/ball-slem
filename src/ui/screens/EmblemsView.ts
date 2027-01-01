@@ -2,7 +2,7 @@ import { sfx } from '../../audio/AudioEngine';
 import { lang, tr } from '../../i18n';
 import { ACHIEVEMENTS, achievements } from '../../platform/Achievements';
 import { type Emblem, emblemById, EMBLEMS, type EmblemSet, EMBLEM_SETS, inSet, type SetId, setById } from '../../rpg/catalog/Emblems';
-import { cashEmblem, emblemCount, emblemProgress, emblemsWaiting, hasEmblem, hasSet, isWaiting, openSet, openSupreme, setProgress, setReady, SUPREME, supreme, supremeReady } from '../../rpg/Emblems';
+import { cashEmblem, readEmblems, emblemCount, emblemProgress, emblemsWaiting, hasEmblem, hasSet, isWaiting, openSet, openSupreme, setProgress, setReady, SUPREME, supreme, supremeReady } from '../../rpg/Emblems';
 import { skinById } from '../../rpg/catalog/Looks';
 import { saveStore } from '../../rpg/SaveStore';
 import { storyRewards } from '../../rpg/StoryAndRewards';
@@ -27,17 +27,39 @@ export class EmblemsView {
   /** The one that lies on the table. */
   private picked: string | null = null;
 
+  private receipt = '';
+  private news: string[] = [];
+
   constructor(private host: UiHost) {}
+
+  leave(): void {
+    this.receipt = '';
+    this.news = [];
+    this.picked = null;
+  }
+
+  confirm(label: string, gold: number, shards: number): void {
+    this.receipt = `<p class="album__receipt" role="status">✓ ${label} ${loot(gold, shards)}</p>`;
+  }
 
   html(): string {
     const have = emblemsInHand();
     const next = this.nearest();
+    const waiting = emblemsWaiting();
+    const unread = saveStore.data.emblems?.unread ?? [];
+    const trophies = ACHIEVEMENTS.filter(a => storyRewards.canClaimAchievementReward(a.id)).length;
+    for (const id of unread) if (!this.news.includes(id)) this.news.push(id);
+    const news = this.news.filter(isWaiting).map(id => emblemById(id)?.name).filter(Boolean);
+    readEmblems(unread);
     return `
       <header class="album__head">
         <div class="album__ring" style="--v:${(have / EMBLEMS_IN_ALL).toFixed(3)}"><b class="num">${have}</b><span>${tr`av ${EMBLEMS_IN_ALL}`}</span></div>
         <div><h2>${tr`Emblemen`}</h2><p>${tr`Ett helt set ger en förmåga för alltid och en färg som ingen annan har.`}</p>
           ${next ? `<button type="button" class="album__next" data-act="emblem" data-arg="${next.id}" data-nav="em-next">${emblemArt(next.id, 'is-dim')}<span><small>${tr`Närmast`}</small><b>${next.name}</b>${this.bar(next)}</span></button>` : ''}
-          ${emblemsWaiting() > 2 ? `<button type="button" class="btn btn--gold album__all" data-act="cash" data-arg="" data-nav="cash"><span>${tr`Hämta ${tr`alla ${emblemsWaiting()}`}`}</span></button>` : ''}</div>
+          ${this.receipt}
+          ${news.length ? `<p class="album__news" role="status">${tr`Nytt`} · ${news.join(' · ')}</p>` : ''}
+          ${waiting ? `<button type="button" class="btn btn--gold album__all" data-act="cash" data-arg="" data-nav="cash"><span>${tr`Hämta emblembelöningar`} (${waiting})</span></button>` : ''}
+          ${trophies ? `<button type="button" class="btn btn--gold album__all" data-act="claim" data-arg="" data-nav="claim-top"><span>${tr`Hämta trofébelöningar`} (${trophies})</span></button>` : ''}</div>
       </header>
       <div class="album">${EMBLEM_SETS.map((s) => this.set(s)).join('')}${this.crown()}${this.shelf()}</div>
       ${this.picked ? this.card(this.picked) : ''}`;
@@ -95,7 +117,7 @@ export class EmblemsView {
     const got = hasEmblem(e.id);
     const waits = isWaiting(e.id);
     const p = emblemProgress(e);
-    return `<button type="button" class="pin-slot${got ? ' is-got' : ''}${waits ? ' is-waiting' : ''}" style="--v:${p.toFixed(3)}" data-act="emblem" data-arg="${e.id}" data-nav="em-${e.id}" aria-label="${e.name}${got ? '' : `, ${tr`inte hittad`}`}">${emblemArt(e.id)}${waits ? `<b class="pin-slot__new">!</b>` : !got && p > 0 ? '<u></u>' : ''}</button>`;
+    return `<button type="button" class="pin-slot${got ? ' is-got' : ''}${waits ? ' is-waiting' : ''}" style="--v:${p.toFixed(3)}" data-act="emblem" data-arg="${e.id}" data-nav="em-${e.id}" aria-label="${e.name}, ${waits ? tr`Hämta belöning` : got ? tr`Hämtad` : tr`inte hittad`}">${emblemArt(e.id)}${waits ? `<b class="pin-slot__new">!</b>` : !got && p > 0 ? '<u></u>' : ''}</button>`;
   }
 
   /** The trophies from before there were emblems. */
@@ -107,7 +129,7 @@ export class EmblemsView {
       <header><h3>${tr`Troféer`}</h3><span class="num">${got}/${ACHIEVEMENTS.length}</span>${ready > 1 ? `<button type="button" class="btn btn--gold" data-act="claim" data-arg="" data-nav="claim-all"><span>${tr`Hämta ${tr`alla ${ready}`}`}</span></button>` : ''}</header>
       <div class="set-card__grid">${[...ACHIEVEMENTS].sort((a, b) => Number(can(b.id)) - Number(can(a.id)) || Number(achievements.unlocked.has(b.id)) - Number(achievements.unlocked.has(a.id))).map((a) => {
         const has = achievements.unlocked.has(a.id);
-        return `<button type="button" class="pin-slot${has ? ' is-got' : ''}${can(a.id) ? ' is-waiting' : ''}" data-act="${can(a.id) ? 'claim' : 'trophy'}" data-arg="${a.id}" data-nav="t-${a.id}" aria-label="${a.title}"><span class="pin-slot__art">${trophyArt(a)}</span>${can(a.id) ? '<b class="pin-slot__new">!</b>' : ''}</button>`;
+        return `<button type="button" class="pin-slot${has ? ' is-got' : ''}${can(a.id) ? ' is-waiting' : ''}" data-act="${can(a.id) ? 'claim' : 'trophy'}" data-arg="${a.id}" data-nav="t-${a.id}" aria-label="${a.title}, ${can(a.id) ? tr`Hämta belöning` : saveStore.data.claimedAchievementRewards.includes(a.id) ? tr`Hämtad` : has ? tr`Hittad` : tr`inte hittad`}"><span class="pin-slot__art">${trophyArt(a)}</span>${can(a.id) ? '<b class="pin-slot__new">!</b>' : ''}</button>`;
       }).join('')}</div>
     </section>`;
   }
@@ -127,6 +149,7 @@ export class EmblemsView {
         <div class="turn-coin" data-coin><div class="turn-coin__face">${e ? emblemArt(id) : `<span class="pin-slot__art">${trophyArt(trophy!)}</span>`}</div></div>
         <h2>${e?.name ?? trophy!.title}</h2>
         <p>${e?.goal ?? trophy!.desc}</p>
+        ${got && (e ? !isWaiting(id) : saveStore.data.claimedAchievementRewards.includes(id)) ? `<small>✓ ${tr`Hämtad`}</small>` : ''}
         ${e ? this.bar(e) : ''}
         <small>${won ? tr`Hittad ${day(won)}` : got ? tr`Hittad` : s ? tr`Ur setet ${s.name}` : sum ? loot(sum.gold, sum.shards) : ''}</small>
       </div>
@@ -145,11 +168,8 @@ export class EmblemsView {
         this.burst(el, paid.gold);
         sfx.sound('coin', undefined, 0.8);
         sfx.prize(emblemById(arg)!.worth + 1, 0.05);
-        // The coins fly first. Then there is time to look.
-        el.classList.remove('is-waiting');
-        el.classList.add('is-cashed');
-        el.querySelector('.pin-slot__new')?.remove();
-        return false;
+        this.confirm(`${emblemById(arg)!.name} · ${tr`Hämtad`}`, paid.gold, paid.shards);
+        return true;
       }
       sfx.playUiMove();
       this.picked = arg;
@@ -162,9 +182,10 @@ export class EmblemsView {
         gold += paid?.gold ?? 0;
         shards += paid?.shards ?? 0;
       }
+      if (!gold && !shards) return false;
       this.burst(el, gold);
       sfx.playDopamineReward('epic');
-      this.host.toasts.push({ title: tr`Emblemen hämtade`, art: 'tab_trophies', color: '#ffcb52', aside: loot(gold, shards) });
+      this.confirm(tr`Emblemen hämtade`, gold, shards);
       return true;
     }
     if (act === 'trophy') {

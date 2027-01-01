@@ -373,7 +373,7 @@ export class UIController implements UiHost {
     });
     achievements.onUnlock = (def) => {
       const sum = storyRewards.getAchievementRewardAmounts(def.id);
-      this.toasts.push({ title: def.title, body: def.desc, art: 'tab_trophies', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6, rank: sum.shards >= 30 ? 5 : sum.shards >= 15 ? 4 : sum.shards >= 8 ? 3 : 2 });
+      this.toasts.push({ title: def.title, body: tr`Trofé · Arkivet → Emblemen`, art: 'tab_trophies', color: '#ffcb52', aside: loot(sum.gold, sum.shards), seconds: 4.6, rank: sum.shards >= 30 ? 5 : sum.shards >= 15 ? 4 : sum.shards >= 8 ? 3 : 2 });
     };
   }
 
@@ -1515,9 +1515,11 @@ export class UIController implements UiHost {
     // Nothing hangs in front of somebody's last words, or of the credits.
     this.fallHud.update(this.sim.mode === 'playing' && !this.current ? this.sim.fall : null);
     const solemn = !!this.sim.wreck?.plea || this.current === this.credits;
-    this.toasts.update(rawDt, blocking || spoken || solemn);
+    // Never cover a boss, a road choice, a warning or dialogue with a reward.
+    const busy = blocking || spoken || solemn || (!this.current && !!(this.sim.activeBoss || this.sim.cart || this.sim.side?.slide));
+    this.plaque.update(rawDt, busy || this.current === this.codex);
+    this.toasts.update(rawDt, busy || this.plaque.visible || (this.current === this.codex && this.codex.el.dataset.tab === 'emblems'));
     this.upgrades.update(rawDt);
-    this.plaque.update(rawDt, this.ceremony.isOpen || this.bossCard.open || this.bossWin.open || solemn);
     // Somebody who can wait that long deserves something.
     if (this.sim.mode === 'paused' && this.current === this.report) best('mu-ko', (this.holding += rawDt));
     else this.holding = 0;

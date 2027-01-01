@@ -43,7 +43,7 @@ import { getRelicStatLines } from '../../rpg/StatLines';
 import { BOSS_ROSTER, ENEMY_INFO, EnemyType } from '../../world/Entities';
 import { art, tagArt } from '../Art';
 import { claimTrophies } from '../Claims';
-import { heading, hints, key, loot, num, statList } from '../html';
+import { heading, hints, key, num, statList } from '../html';
 import { icon } from '../Icons';
 import { bossPortrait, enemyPortrait } from '../Portraits';
 import { CodexTab, Screen, UiHost } from '../Screen';
@@ -196,10 +196,10 @@ export class CodexScreen extends Screen {
     this.el.addEventListener('pointermove', (e) => this.album.open && this.album.tilt(this.el, e.clientX, e.clientY));
   }
 
-  override leave(): void { this.demo=undefined; this.reel.close(); }
+  override leave(): void { this.album.leave(); this.demo=undefined; this.reel.close(); }
 
   setTab(tab: CodexTab): void {
-    if(this.current!==tab) { this.demo=undefined; this.reel.close(); }
+    if(this.current!==tab) { this.album.leave(); this.demo=undefined; this.reel.close(); }
     this.current = tab;
     if (!this.el.classList.contains('show')) return;
     this.paint();
@@ -645,13 +645,8 @@ export class CodexScreen extends Screen {
       const sum = claimTrophies(arg || undefined);
       if (!sum.count) return;
       sfx.playDopamineReward(sum.count > 2 ? 'iconic' : 'epic');
+      this.album.confirm(sum.count === 1 ? tr`Trofébelöning hämtad` : tr`${sum.count} trofébelöningar hämtade`, sum.gold, sum.shards);
       this.repaint();
-      this.host.toasts.push({
-        title: sum.count === 1 ? tr`Trofébelöning hämtad` : tr`${sum.count} trofébelöningar hämtade`,
-        art: 'tab_trophies',
-        color: '#ffcb52',
-        aside: loot(sum.gold, sum.shards),
-      });
     }
   }
 

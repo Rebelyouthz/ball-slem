@@ -4,7 +4,7 @@ import { wipeDisk } from '../tools/balance/browser';
 import { bus } from '../src/core/EventBus';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { damagePlayer } from '../src/game/dive/Damage';
-import { another, best, cashEmblem, daily, emblemCount, emblemProgress, emblemsWaiting, feat, hasEmblem, hasSet, openSet, openSupreme, setProgress, setReady, SUPREME } from '../src/rpg/Emblems';
+import { readEmblems, another, best, cashEmblem, daily, emblemCount, emblemProgress, emblemsWaiting, feat, hasEmblem, hasSet, openSet, openSupreme, setProgress, setReady, SUPREME } from '../src/rpg/Emblems';
 import { emblemById, EMBLEMS, EMBLEM_SETS, inSet } from '../src/rpg/catalog/Emblems';
 import { skinById } from '../src/rpg/catalog/Looks';
 import { gelOf } from '../src/rendering/vex/gel';
@@ -123,4 +123,27 @@ describe('emblems', () => {
     next.abandonRun();
     expect(hasEmblem('mu-raktpasak')).toBe(true);
   });
+});
+
+it('separates reading the archive from payment, even across a reload and an old save', () => {
+  feat('mu-rorej');
+  feat('mu-rorej');
+  saveStore.flush();
+  saveStore.load();
+  const shown = [...saveStore.data.emblems!.unread!];
+  expect(shown).toEqual(['mu-rorej']);
+  best('ml-kattunge', 10);
+  readEmblems(shown);
+  saveStore.flush();
+  saveStore.load();
+  expect(saveStore.data.emblems!.unread).toEqual(['ml-kattunge']);
+  expect(emblemsWaiting()).toBe(2);
+  expect(cashEmblem('ml-kattunge')).not.toBeNull();
+  expect(saveStore.data.emblems!.unread).toEqual([]);
+  delete saveStore.data.emblems!.unread;
+  saveStore.save();
+  saveStore.load();
+  expect(cashEmblem('mu-rorej')).toEqual({ gold: 5, shards: 0 });
+  saveStore.load();
+  expect(cashEmblem('mu-rorej')).toBeNull();
 });

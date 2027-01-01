@@ -39,6 +39,7 @@ export class Toasts {
   private live: LiveToast[] = [];
   private root!: HTMLElement;
 
+  private held = false;
   private sides = 0;
   private readonly calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -55,14 +56,22 @@ export class Toasts {
     const up = this.live.find((o) => o.title === t.title && o.body === t.body);
     if (up) {
       up.left = Math.max(up.left, 1.6);
-      up.el.animate?.([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: 180 });
+      if (!this.calm) up.el.animate?.([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: 180 });
       return;
     }
     if (this.queue.some((o) => o.title === t.title && o.body === t.body)) return;
-    this.queue.push(t);
+    // Higher ranks go first, without disturbing arrival order within a rank.
+    const at = this.queue.findIndex(o => (o.rank ?? 0) < (t.rank ?? 0));
+    if (at < 0) this.queue.push(t);
+    else this.queue.splice(at, 0, t);
   }
 
   update(dt: number, hold: boolean): void {
+    if (hold !== this.held) {
+      this.held = hold;
+      this.root.classList.toggle('is-held', hold);
+    }
+    if (hold) return;
     for (let i = this.live.length - 1; i >= 0; i--) {
       const t = this.live[i];
       t.left -= dt;
@@ -76,11 +85,8 @@ export class Toasts {
         window.setTimeout(() => t.el.remove(), LEAVE_MS);
       }
     }
-    if (hold) return;
     if (this.queue.length === 0) return;
     const most = document.documentElement.matches('.is-upright.in-run:not(.menu-open), .is-touch.in-run:not(.menu-open), .in-side') ? MAX_UPRIGHT : MAX_VISIBLE;
-    // An emblem has the floor to itself. Whoever comes after it waits.
-    if (most === MAX_UPRIGHT && document.querySelector('.plaque')) return;
     while (this.queue.length > 0 && this.live.length < most) this.show(this.queue.shift()!);
   }
 

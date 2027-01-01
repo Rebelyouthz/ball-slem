@@ -11,6 +11,8 @@ export interface EmblemLog {
   seen: Record<string, string[]>;
   /** Emblem to day won. */
   got: Record<string, string>;
+  /** New since the album was last opened. Old saves have only got and paid. */
+  unread?: string[];
   paid: string[];
   /** Sets whose gift has been given. */
   sets: (SetId | 'all')[];
@@ -43,6 +45,13 @@ export const setProgress = (id: SetId): number => inSet(id).filter((e) => hasEmb
 /** Won, but nobody has touched it yet. */
 export const isWaiting = (id: string): boolean => hasEmblem(id) && !log().paid.includes(id);
 export const emblemsWaiting = (): number => EMBLEMS.filter((e) => isWaiting(e.id)).length;
+export function readEmblems(ids: readonly string[]): void {
+  const l = saveStore.data.emblems;
+  if (!l?.unread?.length || !ids.length) return;
+  l.unread = l.unread.filter(id => !ids.includes(id));
+  saveStore.saveSoon();
+}
+
 /** Whole and not yet opened. */
 export const setReady = (id: SetId): boolean => setProgress(id) === inSet(id).length && !hasSet(id);
 
@@ -58,6 +67,7 @@ function win(e: Emblem): void {
   const l = log();
   if (l.got[e.id]) return;
   l.got[e.id] = today();
+  (l.unread ??= []).push(e.id);
   delete l.n[e.id];
   delete l.seen[e.id];
   saveStore.saveSoon();
@@ -127,6 +137,8 @@ export function cashEmblem(id: string): { gold: number; shards: number } | null 
   const e = emblemById(id);
   if (!e || !isWaiting(id)) return null;
   log().paid.push(id);
+  const unread = log().unread;
+  if (unread?.includes(id)) unread.splice(unread.indexOf(id), 1);
   const [gold, shards] = PAY[e.worth];
   saveStore.data.gold += gold;
   saveStore.data.coreShards += shards;
