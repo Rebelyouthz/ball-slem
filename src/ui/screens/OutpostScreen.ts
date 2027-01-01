@@ -8,7 +8,7 @@ import { listed, tr, word } from '../../i18n';
 import { input } from '../../input/InputManager';
 import { RELIC_ROOM, rpg } from '../../rpg/Progression';
 import { saveStore } from '../../rpg/SaveStore';
-import { RELIC_CATALOG, RelicDef } from '../../rpg/catalog/Relics';
+import { RELIC_CATALOG, RelicDef, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
 import { SHOP_ITEMS } from '../../rpg/catalog/Shop';
 import { getRelicStatLines, getShopStatLines } from '../../rpg/StatLines';
 import { slimeware } from '../../slimeware/SlimewareSystem';
@@ -60,14 +60,31 @@ export class OutpostScreen extends Screen {
       <button class="btn" data-act="cancel" data-nav="cancel">${tr`Tillbaka`}</button></section>`;
   }
 
+  private comparison(prize: RelicDef): string {
+    const old = RELIC_CATALOG.find(r => r.id === this.outgoing);
+    const changes = old ? TAG_SET_BONUSES.map(set => {
+      const have = rpg.countTag(set.tag);
+      const next = have + prize.tags.filter(t => t === set.tag).length - old.tags.filter(t => t === set.tag).length;
+      const threshold = [4, 2].find(n => (have >= n) !== (next >= n));
+      if (!threshold) return '';
+      return `<li class="${next > have ? 'gain' : 'loss'}">${tagArt(set.tag)}<b>${next > have ? tr`Vinner` : tr`Förlorar`} · ${word(set.tag)} ${have} → ${next}</b> ${threshold === 4 ? set.tier4 : set.tier2}</li>`;
+    }).join('') : '';
+    return `<div class="exchange" aria-live="polite">
+      <div class="exchange__in">${art(prize.id)}<span><small>${tr`Du får`}</small><b>${prize.name}</b></span></div>
+      ${old ? `<div class="exchange__out">${art(old.id)}<span><small>${tr`Du lämnar`}</small><b>${old.name}</b></span></div>` : ''}
+      ${changes ? `<ul>${changes}</ul>` : ''}
+    </div>`;
+  }
+
   private swap(): string {
     const prize = RELIC_CATALOG.find(r => r.id === this.incoming)!;
     return `<h3 class="section-title">${tr`Byt till ${prize.name}`} <small>${tr`Välj vad du lämnar. Tryck igen för att byta.`}</small></h3>
+      ${this.comparison(prize)}
       <button class="btn" data-act="cancel" data-nav="cancel">${tr`Tillbaka`}</button>
       <div class="bag-swap scroll">${rpg.relics.map(id => {
         const old = RELIC_CATALOG.find(r => r.id === id)!;
         return `<button class="ware ${this.outgoing === id ? 'chosen' : ''}" data-act="swap" data-arg="${id}" data-nav="swap-${id}">
-        ${art(id)}<span><b>${this.outgoing === id ? tr`Byt bort ${old.name}` : old.name}</b>${statList(getRelicStatLines(old))}</span></button>`;
+        ${art(id)}<span><b>${this.outgoing === id ? tr`Byt bort ${old.name}` : old.name}</b>${statList(getRelicStatLines(old, false))}</span></button>`;
       }).join('')}</div>`;
   }
 
@@ -101,10 +118,19 @@ export class OutpostScreen extends Screen {
             <span class="outpost__hp" title="${tr`Hälsa`}">${icon('heart')}${Math.ceil(rpg.hp)}/${rpg.maxHp}${meter(rpg.hp / rpg.maxHp)}</span>
           </div>
         </header>
+        <div class="dive-bag">
+          ${art('tab_relics')}
+          <div><b>${tr`Reliker`} <span class="num">${rpg.relics.length} / ${RELIC_ROOM}</span></b>
+            <div class="dive-bag__slots" aria-hidden="true">${Array.from({ length: RELIC_ROOM }, (_, i) => {
+              const def = RELIC_CATALOG.find(r => r.id === rpg.relics[i]);
+              return def ? `<i style="--ink:${def.color}"></i>` : '<i></i>';
+            }).join('')}</div>
+          </div>
+          <span>${tr`Relikerna försvinner när dyket tar slut.`}</span>
+        </div>
         <h3 class="section-title">${drafting ? rpg.relics.length >= RELIC_ROOM ? tr`Byt relik` : tr`Välj en relik` : tr`Kaelens förråd`}<small>${drafting ? tr`Två av samma element ger setbonus` : tr`Betala med kristaller från dyket`}</small></h3>
         <div class="outpost__grid" id="outpost-shop-grid">${drafting ? rpg.pendingRelicChoices.map((r) => this.relic(r)).join('') : SHOP_ITEMS.map((i) => this.item(i.id)).join('')}</div>
         ${!drafting && this.canRepair() ? `<button class="btn btn--go" data-act="repair" data-nav="repair">ϟ ${tr`Kaelens nödsignal`} · ${tr`En andra chans`}</button>` : rpg.beacon === 'ready' ? `<b>♥ ${tr`Nödsignal laddad`}</b>` : ''}
-        ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race, sim.time)}
         <footer class="outpost__foot">
           ${
             saveStore.data.runsPlayed >= 1
@@ -113,6 +139,7 @@ export class OutpostScreen extends Screen {
           }
           <button type="button" class="btn btn--go" data-act="leave" data-arg="safe" data-nav="leave">${icon('down')}<span>${tr`Öppna luckan`}</span></button>
         </footer>
+        ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race, sim.time)}
       </div>
       ${hints(['nav', tr`Välj`], ['confirm', tr`Tryck`], ...(input.device === 'kb' ? [] : ([['leave', tr`Öppna luckan`]] as const)))}`;
   }
@@ -141,7 +168,7 @@ export class OutpostScreen extends Screen {
     const tags = [...new Set(r.tags)];
     return `<button type="button" class="ware ware--relic" style="--accent:${r.color}" data-act="relic" data-arg="${r.id}" data-nav="relic-${r.id}">
       <span class="ware__art">${art(r.id)}</span>
-      <span class="ware__text"><b>${!this.host.sim.isDailyRun && !this.host.sim.race && wildGoal()?.relic === r.id ? '<span class="wild-star">★ </span>' : ''}${r.name} ${gradeLabel(r.id)}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${word(t)}</span>`).join('')}</span>${statList(getRelicStatLines(r))}</span></button>`;
+      <span class="ware__text"><b>${!this.host.sim.isDailyRun && !this.host.sim.race && wildGoal()?.relic === r.id ? '<span class="wild-star">★ </span>' : ''}${r.name} ${gradeLabel(r.id)}</b><span class="ware__tags">${tags.map((t) => `<span class="chip">${tagArt(t)}${word(t)}</span>`).join('')}</span>${statList(getRelicStatLines(r, rpg.relics.length < RELIC_ROOM))}</span></button>`;
   }
 
   act(act: string, arg: string): void {
@@ -223,7 +250,7 @@ export class OutpostScreen extends Screen {
       return;
     }
     const def = RELIC_CATALOG.find((r) => r.id === id);
-    const stats = def ? getRelicStatLines(def) : [];
+    const stats = def ? getRelicStatLines(def, !outgoing) : [];
     const picked = rpg.pickRelicFromDraft(id, outgoing);
     if (!picked) return;
     saveCheckpointSuspend(this.host.sim);

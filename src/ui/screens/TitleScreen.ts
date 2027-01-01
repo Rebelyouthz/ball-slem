@@ -112,7 +112,7 @@ export class TitleScreen extends Screen {
         <div class="title-go">
           ${
             saved
-              ? `<button type="button" class="btn btn--go title-start" data-act="resume" data-nav="resume">${icon('play')}<span>${tr`Fortsätt på ${num(saved.depth)} m`}</span></button>`
+              ? `<button type="button" class="btn btn--go title-start" data-act="resume" data-nav="resume">${icon('play')}<span>${tr`Samma dyk · ${num(saved.depth)} m`}</span></button>`
               : ''
           }
           <button type="button" class="btn ${saved ? '' : 'btn--go'} title-start" id="btn-title-start" data-act="start" data-nav="start">

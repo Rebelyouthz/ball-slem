@@ -5,18 +5,25 @@ import { grade } from '../../rpg/Grade';
 import { getSkillStatLines } from '../../rpg/StatLines';
 import { statList } from '../html';
 import { tr } from '../../i18n';
-import { rpg } from '../../rpg/Progression';
+import { RELIC_ROOM, rpg } from '../../rpg/Progression';
 import { RELIC_CATALOG, TAG_SET_BONUSES } from '../../rpg/catalog/Relics';
 import { SKILL_NODES } from '../../rpg/catalog/Skills';
 import { art, mutationArt, tagArt } from '../Art';
 
 /** What Vex has picked up during this dive, as rows of small pictures. */
-export function loadoutStrip(m: Mutations, regular: boolean, time:number): string {
+export function loadoutStrip(m: Mutations, regular: boolean, time: number, ended = false, died = false): string {
   const skills = SKILL_NODES.filter((n) => rpg.unlockedSkills.has(n.id));
   const relics = rpg.relics.map((id) => RELIC_CATALOG.find((r) => r.id === id)!).filter(Boolean);
   const sets = TAG_SET_BONUSES.map((t) => ({ ...t, n: rpg.countTag(t.tag) })).filter((t) => t.n > 0);
   if (!skills.length && !relics.length) return '';
-  return `<div class="loadout">
+  const epitaph = !ended || !died ? '' : relics.length === RELIC_ROOM
+    ? tr`Full väska. Tom puls.`
+    : rpg.beacon === 'spent' ? tr`Kaelen hälsar att garantin gällde en återupplivning.`
+    : relics.length ? tr`Gruvan behåller relikerna. Du får behålla dödsattesten.`
+    : tr`Obduktionen är klar. Vi hittade inga ben den här gången heller.`;
+  return `<div class="loadout${ended ? ' loadout--ended' : ''}">
+    <header class="loadout__scope">${ended ? tr`Förra dyket · reliker och dykkort har förbrukats` : tr`Reliker och dykkort gäller bara i det här dyket`}
+      ${epitaph ? `<small>${epitaph}</small>` : ''}</header>
     ${skills.length ? `<div><h4>${tr`Mutationer`}</h4><ul>${skills.map((n) => `<li class="mini mini--card" style="--accent:${n.color};${mutationArt(n)}" title="${n.name}"></li>`).join('')}</ul></div>` : ''}
     ${regular ? pairs.filter(p=>p.cards.every(c=>rpg.hasSkill(c))).map(p=>
       `<div class="pair-result"><b style="color:${p.color}">${p.name} · ${pairStatus(p.id,m,time)}</b><p>${p.effect}</p></div>`

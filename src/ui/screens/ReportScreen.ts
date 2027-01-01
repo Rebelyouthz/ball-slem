@@ -83,11 +83,11 @@ export class ReportScreen extends Screen {
     const demo = kind === 'gameover' && sim.demoOver;
     const title = demo ? tr`Er provperiod har löpt ut` : kind === 'pause' ? tr`Paus` : kind === 'victory' ? (heard('released') ? tr`Overseer-9 sover` : tr`Overseer-9 är krossad`) : record ? tr`Nytt djuprekord` : tr`Dyket är över`;
     const lead =
-      demo ? tr`Hit men inte längre: demon tar slut på ${DEMO_END} m. Allt du hittat är säkrat, och du kan dyka igen hur mycket du vill.` :
+      demo ? tr`Demon slutar på ${DEMO_END} m. Dina permanenta uppgraderingar finns kvar. Dyk igen när du vill.` :
       kind === 'pause'
         ? tr`${storyRewards.getDifficulty().name}, nivå ${rpg.level}`
         : kind === 'victory'
-          ? tr`Du tog dig hela vägen ner. Allt du hittat är säkrat.`
+          ? tr`Du nådde botten. Fortsätt neråt med samma reliker eller åk hem och avsluta dyket.`
           : record
             ? before > 0
               ? tr`${num(depth - before)} m djupare än förut.`
@@ -149,7 +149,7 @@ export class ReportScreen extends Screen {
         ${sim.isDailyRun ? '' : this.stuntReport()}
         ${sim.isDailyRun ? '' : this.ahead() + this.today()}
         ${notes.length ? `<ul class="report__notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
-        ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race, sim.time)}
+        ${loadoutStrip(sim.mutations, !sim.isDailyRun && !sim.race, sim.time, kind === 'gameover', kind === 'gameover' && !demo)}
         ${sim.isDailyRun ? '' : buildTracker(rpg.unlockedSkills, rpg.unlockedSkills, sim)}
         <footer class="report__foot">${this.buttons()}</footer>
       </div>

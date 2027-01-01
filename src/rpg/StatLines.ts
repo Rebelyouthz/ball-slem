@@ -295,7 +295,7 @@ const RELIC_NOTES: Record<string, string> = {
   rel_napalm: tr`Extra bra mot bossar och pansar`,
 };
 
-export function getRelicStatLines(r: RelicDef): StatLine[] {
+export function getRelicStatLines(r: RelicDef, preview = true): StatLine[] {
   const lines: StatLine[] = [];
   for (const f of RELIC_FIELDS) {
     const v = r.statMod?.[f.key];
@@ -304,6 +304,8 @@ export function getRelicStatLines(r: RelicDef): StatLine[] {
   const noteText = RELIC_NOTES[r.id];
   if (noteText) lines.push(fact(noteText));
 
+  // An owned item or a possible trade is not a new addition to the set.
+  if (!preview) return lines;
   // Tell the player when this relic completes a set.
   const [a, b] = r.tags;
   if (a === b) {
