@@ -148,6 +148,12 @@ export class ShotArt {
         ctx.beginPath();
         ctx.arc(x, y, pj.r, 0, TWO_PI);
         ctx.fill();
+        // Keep the edge readable over a flash or pale ice. The halo never hits.
+        if (!pj.fromPlayer) {
+          ctx.strokeStyle = '#391523';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
         ctx.fillStyle = '#fff';
         ctx.beginPath();
         ctx.arc(x, y, pj.r * 0.45, 0, TWO_PI);

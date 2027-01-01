@@ -89,6 +89,8 @@ const HOME_AIR = 0.26;
  * the GPU. Reads the simulation and never changes it. What things look like lives in `world/`.
  */
 export class WorldRenderer {
+  /** QA only. Simulation centres, without interpolating the painted outlines. */
+  private readonly contacts = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('contacts');
   private canvas = document.createElement('canvas');
   private watch = new Watchman();
   /** On a machine where not even this can be trusted to the graphics card, it is painted without it. */
@@ -411,6 +413,21 @@ export class WorldRenderer {
     if (sim.checkpointPhase !== 'lab_intro' && !side && !home && !school && !cart) this.shaft.renderCrusher(ctx, sim.player.x, ry, t, !!boss);
     ctx.save();
     ctx.translate(0, lag);
+    if (import.meta.env.DEV && this.contacts) {
+      ctx.save();
+      ctx.lineWidth = 1.5;
+      const circle = (o: { x:number; y:number; r:number }, ink: string) => {
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.r, 0, TWO_PI);
+        ctx.strokeStyle = ink;
+        ctx.stroke();
+      };
+      circle(sim.player, sim.player.invulnTimer > 0 ? '#ffee66' : '#6bffb4');
+      for (const e of sim.enemies) if (!e.dead) circle(e, '#ff6699');
+      if (sim.activeBoss) circle(sim.activeBoss, '#ff6699');
+      for (const p of sim.projectiles) circle(p, p.fromPlayer ? '#69f8ff' : '#ffae43');
+      ctx.restore();
+    }
     drawMedal(ctx, sim, rx, ry);
     // During the demonstration, floating trick names compete with the instructions.
     if (school?.phase !== 'show') fx.renderTexts(ctx);

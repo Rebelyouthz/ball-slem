@@ -163,7 +163,10 @@ export class GuideHud {
       return this.show(move + (x > PIT.x + PIT.w / 2 ? ' ←' : ' →'), tr`Gå ner i schaktet. Håll ner när du faller.`);
     }
     if (speaking) return this.hide();
-    if (wayOut(sim) || doorHere(sim)) return this.show(move + ' ↑', tr`Vill du genom dörren? Styr uppåt.`);
+    if (wayOut(sim) || doorHere(sim)) {
+      if (input.device === 'kb') return this.show('E', tr`Tryck E när du vill gå genom dörren.`);
+      return this.show(move + ' ↑', tr`Vill du genom dörren? Styr uppåt.`);
+    }
     if (sim.checkpointPhase === 'active_bridge') return this.hide();
     if (!side && !p.onGround && (p.drop > 130 || sim.ahead.height > 1)) return this.show('↓ ' + (input.device === 'kb' ? 'S' : move), tr`Håll ner tills du landar!`);
     if (!side && aid.idle > 2) return knows('rope')

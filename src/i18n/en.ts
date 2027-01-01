@@ -3812,6 +3812,7 @@ export const EN: Readonly<Record<string, string>> = {
   "Reservdelar till Randen": "Spare parts for the Rim",
   "Rost har slut på skruvar igen. Smeden påstår att du åt upp dem. Jag har mina misstankar. / Kaelen": "Rost is out of screws again. The smith says you ate them. I have my suspicions. / Kaelen",
   "Öppna slutkistan och återvänd från tre sidogångar.": "Open the final chest and return from three side tunnels.",
+  "Tryck E när du vill gå genom dörren.": "Press E when you want to go through the door.",
   'Gruvnyckel': 'Mine key',
   'Fältrelik': 'Field relic',
   'Rörelse': 'Movement',
