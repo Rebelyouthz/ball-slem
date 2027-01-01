@@ -4,6 +4,7 @@ import { FixedLoop } from './core/FixedLoop';
 import { watchStage } from './core/StageFit';
 import { reshapeStage } from './game/dive/Reshape';
 import { input } from './input/InputManager';
+import { stayFresh } from './platform/Fresh';
 import { gpuName, quality } from './platform/Quality';
 import { rpg } from './rpg/Progression';
 import { saveStore } from './rpg/SaveStore';
@@ -86,6 +87,8 @@ export function bootstrap(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveStore.flush();
   });
+
+  stayFresh(() => ui.atTitle && !Film.on);
 
   // The back gesture of the phone is Escape, and on the start screen it leaves the game.
   if (ANDROID) {
