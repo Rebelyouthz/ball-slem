@@ -26,6 +26,7 @@ export class VexTrail {
   clear(): void {
     this.life.fill(0);
     this.gl.fill(0);
+    this.since = 0;
   }
 
   /** The world moved `dy`, and what hangs in the air moves with it. */
@@ -80,14 +81,35 @@ export class VexTrail {
     }
     ctx.globalAlpha = 1;
     if (this.life[this.head] <= 0) return;
+    // A portal or landing can end a dash between two samples.
+    if (Math.hypot(x-this.x[this.head],y-this.y[this.head]) > 160) { this.clear(); return; }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.4;
+    ctx.globalAlpha = 0.38;
     ctx.fillStyle = color;
     this.streak(ctx, x, y, r * 0.62);
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.46;
     ctx.fillStyle = '#ffffff';
-    this.streak(ctx, x, y, r * 0.16);
+    this.streak(ctx, x, y, r * 0.12);
+    // Gel pinches into falling beads where the tail thins. Two small batched
+    // fills, no new physics bodies. Old points already follow both camera axes.
+    for (let highlight = 0; highlight < 2; highlight++) {
+      ctx.fillStyle = highlight ? '#fff' : color;
+      ctx.globalAlpha = highlight ? .68 : .51;
+      ctx.beginPath();
+      for (let i=0; i<POINTS; i+=5) {
+        const life = this.life[i];
+        if (life <= 0 || life > .78) continue;
+        const age = .78-life;
+        const size = r * .19 * Math.sin(age * Math.PI / .78);
+        const bx = this.x[i] + ((i % 2)*2-1)*r*age*.62 - highlight*size*.24;
+        const by = this.y[i] + 52*age*age - highlight*size*.43;
+        const radius = highlight ? size*.35 : size;
+        ctx.moveTo(bx+radius,by);
+        ctx.ellipse(bx,by,radius,radius*(1+age*.65),0,0,TAU);
+      }
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -104,8 +126,11 @@ export class VexTrail {
         const newer = (i + 1) % POINTS;
         const ax = k === 0 ? x : this.x[newer];
         const ay = k === 0 ? y : this.y[newer];
-        const dx = ax - this.x[i];
-        const dy = ay - this.y[i];
+        // Centre the tangent on the bend so the highlight stays continuous
+        // through a grapple turn and when the newest point coincides with Vex.
+        const prev = k + 1 < n ? (i + POINTS - 1) % POINTS : i;
+        const dx = ax - this.x[prev];
+        const dy = ay - this.y[prev];
         const len = Math.hypot(dx, dy) || 1;
         const w = ((pass === 0 ? 1 : -1) * width * this.life[i] * this.life[i]) / len;
         ctx.lineTo(this.x[i] - dy * w, this.y[i] + dx * w);
