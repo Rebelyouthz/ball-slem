@@ -25,6 +25,8 @@ export class GuideHud {
   private action: Action = '';
   private line = '';
   private next = 0;
+  private downAfter = 0;
+  private pingAfter = 0;
   private lastSpoken = '';
   private voice?: SpeechSynthesisUtterance;
   private quietUntil = 0;
@@ -61,11 +63,16 @@ export class GuideHud {
   }
 
   private stop(): void {
-    if (this.voice) window.speechSynthesis?.cancel();
+    sfx.stopGuide();
+    this.el.classList.remove('is-voiced');
+    if (this.voice) {
+      window.speechSynthesis?.cancel();
+    }
     this.voice = undefined;
   }
 
   private hide(): void {
+    if (!this.line) return;
     this.stop();
     this.el.hidden = true;
     this.action = '';
@@ -73,22 +80,30 @@ export class GuideHud {
   }
 
   private say(text: string): void {
-    if (this.lastSpoken === text || performance.now() < this.quietUntil || !sfx.canSpeak || !window.speechSynthesis) return;
+    if ((this.lastSpoken === text && performance.now() < this.quietUntil + 9000) ||
+        performance.now() < this.quietUntil || !sfx.canSpeak || !window.speechSynthesis || this.voice) return;
+    this.next = performance.now() + 1200;
     const voice = speechSynthesis.getVoices().find(v => v.localService && v.lang.toLowerCase().startsWith(lang));
     if (!voice) return;
+    if (typeof SpeechSynthesisUtterance === 'undefined') return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = voice.lang;
     u.voice = voice;
     u.volume = saveStore.data.settings.voiceVolume;
     u.rate = .94;
-    u.onend = u.onerror = () => { if (this.voice === u) this.voice = undefined; };
+    u.onstart = () => { if (this.voice === u) this.el.classList.add('is-voiced'); };
+    u.onend = u.onerror = () => {
+      if (this.voice !== u) return;
+      this.el.classList.remove('is-voiced');
+      this.voice = undefined;
+    };
     this.voice = u;
     this.lastSpoken = text;
     this.quietUntil = performance.now() + 3700;
-    speechSynthesis.speak(u);
+    try { speechSynthesis.speak(u); } catch { this.voice = undefined; }
   }
 
-  private show(key: string, text: string, picture = 'joy_base', action: Action = ''): void {
+  private show(key: string, text: string, picture = 'joy_base', action: Action = '', take = 0): void {
     const name = key + text;
     if (this.line !== name) {
       this.stop();
@@ -96,12 +111,33 @@ export class GuideHud {
       this.el.hidden = false;
       this.el.disabled = !action;
       this.action = action;
+      this.el.dataset.tilt = key.includes('→') ? 'r' : key.includes('←') ? 'l' : key.includes('↓') ? 'd' : key.includes('↑') ? 'u' : '';
+      if (assisted(this.sim) && action && !this.silent && performance.now() >= this.pingAfter) {
+        this.pingAfter = performance.now() + 2500;
+        sfx.ui('open', .36);
+      }
       this.el.classList.toggle('is-action', !!action);
       this.el.innerHTML = `${art(picture)}<span><b>${key}</b>${text}</span>`;
       this.next = performance.now() + 300;
     }
-    if (this.silent || !sfx.canSpeak) this.stop();
-    else if (performance.now() > this.next) this.say(text);
+    if (this.silent || !sfx.canSpeak) { if (this.voice || sfx.guidePlaying) this.stop(); }
+    else if (sfx.linePlaying) {
+      if (!sfx.guidePlaying) { if (this.voice) this.stop(); }
+      else if (!this.el.classList.contains('is-voiced')) this.el.classList.add('is-voiced');
+    } else if (lang === 'sv' && take) {
+      if (this.el.classList.contains('is-voiced')) this.el.classList.remove('is-voiced');
+      const now = performance.now();
+      if (now < this.next || document.hidden) return;
+      this.next = now + 15000;
+      void sfx.recorded('help-' + take, { only: () => !this.silent && this.line === name &&
+        this.sim.mode === 'playing' && assisted(this.sim) && performance.now() - now < 1500 });
+    } else if (picture === 'joy_base' && key.startsWith('↓ ')) {
+      // Kaelen's short original direction is already preloaded in both languages.
+      if (performance.now() >= this.downAfter && this.sim.ahead.left > .12 && input.moveY <= .35) {
+        this.downAfter = performance.now() + 4200;
+        void sfx.speak('down');
+      }
+    } else if (!this.sim.cart && performance.now() > this.next) this.say(text);
   }
 
   private silent = true;
@@ -114,6 +150,16 @@ export class GuideHud {
     root.classList.toggle('is-guided', guide);
     root.classList.toggle('is-watching', !!sim.school?.back && !!saveStore.data.settings.beginner);
     this.silent = !guide || speaking || sim.script.busy || !!home?.say;
+    if (guide && sim.cart && !blocked && sim.mode === 'playing' && !sim.cart.lost && !sim.cart.veil) {
+      const c = sim.cart;
+      if (c.leg.id === 'station' && !c.aboard && !this.silent) {
+        return this.show(input.glyph('move') + ' →', tr`Håll åt höger. Jag hoppar i vagnen!`);
+      }
+      if (c.ask === 'duck' && !this.silent && !sfx.linePlaying && sfx.canSpeak && performance.now() >= this.downAfter) {
+        this.downAfter = performance.now() + 3200;
+        void sfx.speak('down');
+      }
+    }
     if (blocked || sim.mode !== 'playing' || sim.passage || sim.school || sim.cart || sim.activeBoss || sim.arena ||
       (!guide && (!side?.slide || !saveStore.data.settings.tutorialEnabled))) return this.hide();
     const jump = input.glyph('jump');
@@ -121,23 +167,23 @@ export class GuideHud {
     if (guide && aid.offer && !home && (!side || side.slide)) {
       return this.show(jump + (aid.offer > 0 ? ' →' : ' ←'), side
         ? tr`Ska jag visa vägen? Tryck på Hopp. Styr åt vänster för att avbryta.`
-        : tr`Vill du ner? Tryck på Hopp så går jag till kanten.`, 'btn_jump', 'jump');
+        : tr`Vill du ner? Tryck på Hopp så går jag till kanten.`, 'btn_jump', 'jump', side ? 8 : 0);
     }
     if (side?.slide) {
       const s = side.slide;
       if (s.ride || (sim.limb && sim.limb.t < 0)) return this.hide();
       const at = p.x + side.gone;
-      if (aid.steering) return this.show(move + ' ←', tr`Jag visar! Styr åt vänster för att ta över.`);
-      if (s.jar) return this.show(move + ' →', tr`Burk i vägen? Rulla åt höger tills den spricker!`);
-      if (!knows('hop')) return this.show(move + ' →', tr`Hitta foten till höger. En räcker!`, 'btn_jump');
-      if (!knows('shoot') && at > PLACE.mid + 35) return this.show(move + ' →', tr`Rulla till handen så får du skjuta.`, 'wpn_pistol');
+      if (aid.steering) return this.show(move + ' ←', tr`Jag visar! Styr åt vänster för att ta över.`, 'joy_base', '', 9);
+      if (s.jar) return this.show(move + ' →', tr`Burk i vägen? Rulla åt höger tills den spricker!`, 'joy_base', '', 1);
+      if (!knows('hop')) return this.show(move + ' →', tr`Hitta foten till höger. En räcker!`, 'btn_jump', '', 2);
+      if (!knows('shoot') && at > PLACE.mid + 35) return this.show(move + ' →', tr`Rulla till handen så får du skjuta.`, 'wpn_pistol', '', 3);
       if (s.lock && knows('shoot')) return this.show(guide ? 'Vex' : input.glyph('fire'), guide
         ? tr`Gå mot låset. Jag skjuter tre gånger.`
-        : tr`Sikta på låset och skjut tre gånger.`, 'wpn_pistol');
-      if (knows('shoot') && !knows('stomp')) return this.show(move + ' →', tr`Hämta pannan till höger.`, 'btn_stomp');
+        : tr`Sikta på låset och skjut tre gånger.`, 'wpn_pistol', '', guide ? 4 : 0);
+      if (knows('shoot') && !knows('stomp')) return this.show(move + ' →', tr`Hämta pannan till höger.`, 'btn_stomp', '', 5);
       if (guide) return this.show(move + ' →', s.chase
         ? tr`Fortsätt åt höger till hissen. Jag hoppar över hålen!`
-        : tr`Håll åt höger. Jag hjälper dig över muren!`);
+        : tr`Håll åt höger. Jag hjälper dig över muren!`, 'joy_base', '', s.chase ? 7 : 6);
       if (knows('stomp') && at < PLACE.high + 32) return this.show(jump, tr`Hoppa på krypet. Tryck Hopp igen när du träffar huvudet!`, 'btn_stomp');
       return this.show(jump + ' + →', s.chase
         ? tr`Spring mot hissen. Hoppa precis före varje hål!`

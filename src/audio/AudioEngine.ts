@@ -106,6 +106,10 @@ export class AudioEngine {
   private backing?: GainNode;
   private ear?: Ear;
 
+  get guidePlaying(): boolean { return this.speech?.name.startsWith('rec-help-') ?? false; }
+  stopGuide(): void { if (this.guidePlaying) this.stopLine(); }
+  get linePlaying(): boolean { return !!this.speech; }
+
   get canSpeak() {
     return !this.muted && this.narration && this.voiceVolume>.01;
   }

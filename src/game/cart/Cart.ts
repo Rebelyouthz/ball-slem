@@ -269,13 +269,16 @@ function waitFor(sim: GameSimulation, c: Cart, dt: number): void {
   let want = 1;
   const before = c.ask;
   c.ask = null;
-  if (!c.lost && !c.veil && c.leg.speed > 0 && saveStore.data.settings.tutorialEnabled !== false) {
+  const guide = assisted(sim);
+  if (!c.lost && !c.veil && c.leg.speed > 0 && (guide || saveStore.data.settings.tutorialEnabled !== false)) {
     for (const o of c.leg.things) {
       const need = needOf(o, c.leg.view);
       if (!need || o.gone || o.s + o.w < c.s) continue;
       const left = (o.s - c.s - HALF) / Math.max(120, c.v);
       if (left > 0.62) break;
-      if (c.known.has(need) && c.overs <= MERCY) continue;
+      if (c.known.has(need) && c.overs <= MERCY && (!guide || (c.air && need === 'jump'))) continue;
+      // The guide fires on the move. Freezing the shot would freeze its cooldown too.
+      if (guide && need === 'shoot') continue;
       const soon = need === 'duck' ? 0.2 : need === 'out' ? 0.42 : need === 'lane' || need === 'shoot' ? 0.5 : 0.24;
       if (left > soon || left < -0.05 || met(c, o, need)) continue;
       c.ask = need;
@@ -320,10 +323,18 @@ function station(sim: GameSimulation, c: Cart, dt: number): void {
     return;
   }
   c.ovx += (input.moveX * 288 - c.ovx) * Math.min(1, dt * 11);
-  if (input.consumePress('jump') && c.oy <= 0) {
+  // A slow push can reach the cart wall without enough speed to clear it.
+  // Start far enough out to descend inside the opening, even at full stick.
+  const approach = assisted(sim) && c.ox >= -142 && c.ox < 0 && input.moveX > .15;
+  if ((input.consumePress('jump') || approach) && c.oy <= 0) {
+    if (approach) c.ovx = 254;
     c.ovy = LEAP;
     sfx.playJump(1, p.x);
     impulseSquish(sim, 0.7, 1.42);
+  }
+  if (assisted(sim) && c.oy > 0 && input.moveX > .15) {
+    // Let go or pull back to cancel. Coast toward the seat while holding right.
+    c.ovx = Math.min(Math.max(0, -c.ox * 6), Math.max(254, c.ovx));
   }
   c.ovy -= G * dt;
   c.ox = Math.max(-lead() + 34, Math.min(300, c.ox + c.ovx * dt));

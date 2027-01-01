@@ -70,6 +70,7 @@ function drive(sim: GameSimulation, c: Cart, until: () => boolean, seconds: numb
         if (c.foes && c.foes.hp > 0) hold.add('fire');
       }
     }
+    if (saveStore.data.settings.beginner) hold.delete('fire');
     input.puppet = { x: 0, y: 0, aim: null, press, hold } as never;
     sim.fixedUpdate(DT);
     input.puppet = null;
@@ -320,4 +321,28 @@ it.each(['L', 'R'] as const)('leaves the shaft divider behind during the ride an
   expect(sim.rooms).toBe(shaft);
   expect(sim.rooms.dividers.at(-1)).toBe(wall);
   expect(sim.rooms.forks.at(-1)?.danger).toBe(danger);
+});
+
+it.each([.20,.5,1])('boards with only a right stick at %s in beginner mode', strength => {
+  saveStore.data.settings.beginner = true;
+  const {sim,c} = board();
+  for(let i=0;i<120*8 && !c.aboard;i++){
+    input.moveX = strength;
+    sim.fixedUpdate(DT);
+  }
+  expect(c.aboard).toBe(true);
+});
+
+it('does not board automatically in normal mode', () => {
+  saveStore.data.settings.beginner = false;
+  const {sim,c} = board();
+  for(let i=0;i<360;i++){input.moveX=1;sim.fixedUpdate(DT);}
+  expect(c.aboard).toBe(false);
+});
+
+it('finishes the assisted ride without a manual fire button', () => {
+  saveStore.data.settings.beginner = true;
+  const {sim,c,won} = board();
+  const t = drive(sim,c,()=>won()!==null,420);
+  expect(won(), JSON.stringify({t,leg:c.leg.id,at:c.s,ask:c.ask,air:c.air,aboard:c.aboard})).toBe(true);
 });
