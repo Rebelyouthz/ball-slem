@@ -95,23 +95,21 @@ describe('boss arenas', () => {
     }
   });
 
-  it('can all be won by a player who knows the game, and the dive goes on below', () => {
-    for (let tier = 0; tier < BOSS_ROSTER.length; tier++) {
-      const sim = reach(tier);
-      sim.rooms.nextAt = 1e9;
-      const pilot = new Pilot(sim, HABITS.skilled, mulberry(tier + 1));
-      pilot.rest();
-      until(sim, () => sim.arena?.stage === 'fight', 40, () => pilot.play(STEP));
-      const depth = sim.depth;
-      until(sim, () => !sim.arena || sim.mode === 'victory', 150, () => pilot.play(STEP));
-      expect(sim.activeBoss).toBeNull();
-      // The last one is the end of the story.
-      expect(sim.mode).toBe(tier === BOSS_ROSTER.length - 1 ? 'victory' : 'playing');
-      if (sim.mode === 'victory') continue;
-      until(sim, () => sim.depth > depth + 25, 40, () => pilot.play(STEP));
-      expect(sim.platforms.some((p) => !p.broken && p.y > sim.player.y)).toBe(true);
-    }
-    // Ten whole fights in a row take their time when every other test is running too.
+  // A separate clock and seed per fight, including on machines building the game at the same time.
+  it.each(BOSS_ROSTER.map((_, tier) => tier))('can win boss %i and continue the dive', tier => {
+    const sim = reach(tier);
+    sim.rooms.nextAt = 1e9;
+    const pilot = new Pilot(sim, HABITS.skilled, mulberry(tier + 1));
+    pilot.rest();
+    until(sim, () => sim.arena?.stage === 'fight', 40, () => pilot.play(STEP));
+    const depth = sim.depth;
+    until(sim, () => !sim.arena || sim.mode === 'victory', 150, () => pilot.play(STEP));
+    expect(sim.activeBoss).toBeNull();
+    // The last one is the end of the story.
+    expect(sim.mode).toBe(tier === BOSS_ROSTER.length - 1 ? 'victory' : 'playing');
+    if (sim.mode === 'victory') return;
+    until(sim, () => sim.depth > depth + 25, 40, () => pilot.play(STEP));
+    expect(sim.platforms.some((p) => !p.broken && p.y > sim.player.y)).toBe(true);
   }, 20_000);
 
   it('have each their own machinery that bites the boss', () => {
