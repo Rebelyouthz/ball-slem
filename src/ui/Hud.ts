@@ -455,7 +455,7 @@ export class Hud {
   private way(): void {
     const { sim, deed } = this;
     const d = doorHere(sim);
-    const up = input.device === 'kb' ? tr`Eller rulla rakt in` : tr`Eller ${input.device === 'touch' ? tr`gröna` : tr`vänster`} spaken rakt upp`;
+    const up = input.device === 'kb' ? undefined : tr`Eller ${input.device === 'touch' ? tr`gröna` : tr`vänster`} spaken rakt upp`;
     const food = d ? null : dizzyHere(sim);
     if (food) deed.show('eat', { verb: tr`Svälj`, tap: tr`svälja`, name: tr`Yr och god`, icon: 'heart', color: '#ff8fb0' }, food.x + cam.offX, food.y + cam.offY - food.r - 18);
     else if (d) deed.show('door', { verb: tr`Gå in`, tap: tr`gå in`, name: d.name, icon: 'next', color: d.item ? '#ffcb52' : '#ffb35c', also: up }, doorX(d) + cam.offX, d.floor.y - DOOR_UP + cam.offY);

@@ -7,7 +7,7 @@ import { uprightShape } from '../src/core/StageFit';
 import { reshapeStage } from '../src/game/dive/Reshape';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { type Beat, pickBeats } from '../src/game/side/Beats';
-import { sawPace } from '../src/game/side/Run';
+import { callOut, sawPace, updateTunnel } from '../src/game/side/Run';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
 import { saveStore } from '../src/rpg/SaveStore';
@@ -57,6 +57,31 @@ describe('tunnels', () => {
     expect(sim.rooms).toBe(rooms);
     expect([SHAFT_L, SHAFT_R]).toEqual(walls);
     expect(Math.abs(sim.depth - depth)).toBeLessThan(6);
+  });
+
+  it('waits at the exit for the reward and an intentional up press', () => {
+    const sim = inside();
+    const t = sim.side!;
+    t.exitX = W * .7;
+    Object.assign(sim.player, { x: t.exitX, y: t.floor - sim.player.r, onGround: true });
+    const was = input.device;
+    try {
+      input.device = 'touch';
+      t.prize.x = 0;
+      callOut(sim);
+      expect(t.leaving).toBe(false);
+      t.prize.taken = true;
+      input.moveX = 1;
+      for (let i = 0; i < 120; i++) updateTunnel(sim, STEP);
+      expect(sim.passage).toBeFalsy();
+      input.moveX = 0;
+      input.moveY = -1;
+      updateTunnel(sim, STEP);
+      expect(sim.passage?.way).toBe('out');
+    } finally {
+      input.device = was;
+      input.moveX = input.moveY = 0;
+    }
   });
 
   it('a new dive never starts inside one', () => {

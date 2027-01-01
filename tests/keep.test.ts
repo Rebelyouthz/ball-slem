@@ -9,7 +9,7 @@ import { LYING, setStage } from '../src/core/Constants';
 import { endDive, placeLump, takeLump } from '../src/game/dive/Lump';
 import { nextTarget, targetsBelow } from '../src/game/dive/Targets';
 import { GameSimulation } from '../src/game/GameSimulation';
-import { callDoor, doorHere, doorX } from '../src/game/rooms/Door';
+import { callDoor, doorHere, doorX, updateDoor } from '../src/game/rooms/Door';
 import { callOut, wayOut } from '../src/game/side/Run';
 import { input } from '../src/input/InputManager';
 import { favouriteDue, tankFull, traitChange, traitOf, pinTrait, earnGrowth, grow, growthNeed, growthOffer, rankOf, RANKS, TRAITS } from '../src/rpg/Growth';
@@ -185,6 +185,17 @@ describe('a door', () => {
       input.moveY = 0;
       expect(went, way).toBe(way !== 'none');
     }
+  });
+
+  it('never sends a player into the wall door by running sideways', () => {
+    const sim = dive();
+    const d = atDoor(sim)!;
+    Object.assign(sim.player, { x: doorX(d), onGround: true });
+    input.moveX = d.side;
+    try {
+      for (let i = 0; i < 120; i++) updateDoor(sim, d, STEP);
+      expect([d.used, d.push, !!sim.passage]).toEqual([false, 0, false]);
+    } finally { input.moveX = 0; }
   });
 
   it('lets Vex out again the same way', () => {

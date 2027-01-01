@@ -90,7 +90,7 @@ export function callDoor(sim: GameSimulation, d: Door): void {
 /** A stick straight up is the way in, on glass and on a gamepad. On a keyboard the same key jumps. */
 export const pushesUp = (): boolean => input.device !== 'kb' && input.moveY < -0.62 && Math.abs(input.moveX) < 0.6;
 
-/** Vex goes in by walking in, by the button, or with the stick straight up. */
+/** Only a deliberate request opens a door. Running into the wall never counts. */
 export function updateDoor(sim: GameSimulation, d: Door, dt: number): void {
   if (d.used) return;
   const p = sim.player;
@@ -100,9 +100,9 @@ export function updateDoor(sim: GameSimulation, d: Door, dt: number): void {
   // Whoever changes their mind just steers away.
   if (d.called && (!near || input.moveX * off < -20)) d.called = false;
   if (d.called) p.led = Math.abs(off) > STEP - 8 ? Math.sign(off) : 0;
-  const here = near && Math.abs(off) < STEP && (d.called || p.onGround);
-  d.push = Math.max(0, Math.min(1, d.push + (here && (d.called || input.moveX * d.side > 0.3) ? dt / 0.1 : -dt / 0.2)));
-  if (d.push < 1) return;
+  const here = near && Math.abs(off) < STEP && d.called;
+  d.push = Math.max(0, Math.min(1, d.push + (here ? dt / 0.1 : -dt / 0.2)));
+  if (!here || d.push < 1) return;
   d.used = true;
   p.led = 0;
   impulseSquish(sim, 0.7, 1.4);

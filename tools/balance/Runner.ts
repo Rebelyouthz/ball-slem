@@ -1,3 +1,4 @@
+import { callOut, wayOut } from '../../src/game/side/Run';
 import { aimPoint, findAnchor } from '../../src/game/dive/Rope';
 import type { GameSimulation } from '../../src/game/GameSimulation';
 import { FALL_PULL, GRAVITY, HOP_SPEED } from '../../src/game/Gravity';
@@ -41,6 +42,7 @@ export class Runner {
     const { sim } = this;
     const t = sim.side!;
     const p = sim.player;
+    if (!t.leaving && wayOut(sim) && t.exitX - p.x < 100) callOut(sim);
     this.jumpFor -= dt;
     let mx = 1;
     input.moveY = 0;

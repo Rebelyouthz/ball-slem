@@ -4148,7 +4148,6 @@ export const EN: Readonly<Record<string, string>> = {
   'x{0} ger {1}': 'x{0} gives {1}',
   'Högsta kedjan': 'The longest chain',
   '{0} om {1} m': '{0} in {1} m',
-  'Eller rulla rakt in': 'Or roll straight in',
   'Eller {0} spaken rakt upp': 'Or push the {0} stick straight up',
   'gröna': 'green',
   'vänster': 'left',

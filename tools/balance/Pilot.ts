@@ -2,7 +2,7 @@ import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R } from '../../src/core/Constants';
 import type { GameSimulation } from '../../src/game/GameSimulation';
 import { ActionName, input } from '../../src/input/InputManager';
 import { rpg } from '../../src/rpg/Progression';
-import { Door, doorX } from '../../src/game/rooms/Door';
+import { callDoor, Door, doorX } from '../../src/game/rooms/Door';
 import { timeToHit } from '../../src/game/Timing';
 import type { BossEntity, Enemy, Gear, Platform } from '../../src/world/Entities';
 import { burns, onPatch, spikeRise } from '../../src/world/Ground';
@@ -104,9 +104,10 @@ export class Pilot {
     this.hit();
     this.land(dt);
     const dx = this.goalX - p.x;
-    // A door only opens for whoever leans on it.
+    // Press the action button by the chosen door.
     const door = this.sim.rooms.doors.find((d) => d === this.door && d.floor === p.groundPlat && !d.used);
-    input.moveX = door && Math.abs(p.x - doorX(door)) < 40 ? door.side : Math.abs(dx) < 7 ? 0 : clamp(dx / 40, -1, 1);
+    if (door && !door.called && Math.abs(p.x - doorX(door)) < 40) callDoor(sim, door);
+    input.moveX = door?.called || Math.abs(dx) < 7 ? 0 : clamp(dx / 40, -1, 1);
     input.moveY = this.stick || (this.dive ? 1 : 0);
     hands.held.jump = this.jumpFor > 0;
     hands.held.fire = this.shoot;

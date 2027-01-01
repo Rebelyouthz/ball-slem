@@ -307,7 +307,7 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
   if (!t.leaving && wayOut(sim) && off < 130 && pushesUp()) callOut(sim);
   if (t.leaving && input.moveX < -0.4) t.leaving = false;
   p.led = t.leaving && off > -8 ? 1 : 0;
-  if (p.onGround && (off < 14 || (t.leaving && off < 30))) {
+  if (t.leaving && p.onGround && off < 30) {
     p.led = 0;
     startPassage(sim, t.door, 'out');
   }
@@ -322,7 +322,7 @@ export function wayOut(sim: GameSimulation): boolean {
 }
 
 export function callOut(sim: GameSimulation): void {
-  if (!sim.side) return;
+  if (!sim.side || !wayOut(sim)) return;
   sim.side.leaving = true;
   input.consumePress('jump');
 }
