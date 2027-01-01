@@ -1,28 +1,55 @@
 # Abyssal Slime · arbetsläge 2027-01-01
 
-Läs även AGENTS.md och OVERLAMNING.md. Senare observationer här har företräde framför äldre versionsuppgifter.
+Läs AGENTS.md och OVERLAMNING.md. Den här filen ersätter äldre versionsuppgifter. Kontrollera alltid fjärrgrenarna igen före nästa bygge.
 
-| Källa | Verifierat vid övertagandet |
+## Källor och publicering
+
+| Kanal | Underlag |
 | --- | --- |
-| main | 27e6de1398b5263109ee2c8838d555939bd94364, PR-grenen ligger 79 commits före main |
-| Utkast #13, claude/tricks-179839008111523 | fdbf3dc8d77c99ebdbb6244b471c1f6138842de0. Lade till kontroll av ny webbversion på startskärmen. |
-| Pages, full | gh-pages 589a2ee29023caa5d59b10f7cdf474fd40728495, 2.0.51. Startfil och boot matchar byte för byte. Byggstämpel 117f083f645dd7011c33d5966a13c4b14e717a76. |
+| main | 27e6de1398b5263109ee2c8838d555939bd94364. Utkast #13 låg 79 commits före main vid övertagandet. |
+| claude/tricks-179839008111523 | Utkast #13, fdbf3dc8d77c99ebdbb6244b471c1f6138842de0. 2.0.52 innehåller sökningen efter webbuppdateringar på startskärmen. |
+| Pages vid övertagandet | gh-pages 589a2ee29023caa5d59b10f7cdf474fd40728495, 2.0.51. Startfil och boot matchade. Byggstämpel 117f083f645dd7011c33d5966a13c4b14e717a76. |
+| Pages 2.0.52 | 56a4e1d6d07b37a637f16653e5f01be49adb289a från fdbf3dc. Verifierat index och båda JS-filerna byte för byte. 1 156 tester. |
+| codex/abyssal-slime | 14a5ef3b2ca8835cf359e1bf63f5ac0e0e508c61. Webb, demo och skrivbordsgränssnitt byggs separat. |
+| itch HTML5 | Demo 2.0.51. Spelfilen i den inbäddade sidan visade 117f083. Ett offentligt betyg 4/5. Recensionstext och spelad version okända. |
 | itch Windows | 176 MB zip märkt 2.0.51. Setup och portable 39 MB omärkta. Binärer ej körda. |
-| itch HTML5 | Demo, uppdaterad 15.03 UTC. Betyg 4/5 från ett betyg. Individuell text och spelad version okända. |
-| Övrigt | Inga GitHub Releases. Äldre uppgift om 2.0.52 på samtliga kanaler och Android ej styrkt. |
+| Övrigt | Ingen verifierad Android-version. Inga GitHub Releases. Ingen uppladdning till itch utan befintlig inloggning och ett kontrollerat paket för rätt kanal. |
 
-## Etapper
+Versionsnumren är leveransnamn. Matcha SHA i Inställningar och innehållet på servern. Webbkontrollen görs bara i helversionen på webben. En kvarliggande flik från 2.0.51 eller tidigare behöver laddas om för hand. Vid lokalt versionsbyte i Chromium låg inställningar kvar tills titelvyn öppnades. En omladdning, testguld och reservplats kvar.
 
-1. codex/vex-shot utgår från utkastets spets. Före första vinkelfixen fanns c021cfdad67acd31662e69bd9f2b67d1329ac212. Återfall rapporterat efter fixen. Spåra inmatning, plasma, rekyl, startpunkt, bana, träff, borttagning och rendering. Projektilerna finns i en array, effekter har egen pool.
-2. Notiser och emblem. Kontrollera kö, placering, nya och hämtade belöningar, dubbla händelser och omladdning.
-3. Vex, bybor, byggsteg, fiender och bossar. Inventera befintliga bildrutor och animationer först.
-4. Bossentréer med läsbar förvarning, utan tidig skada. Testa alla sex och omspel.
-5. Vagnens vägdelare, djupritning och rörelse. Kontrollera båda vägar.
-6. Jämför synlig kropp med träffyta och osårbarhet. Ingen ändrad svårighet utan beslut.
-7. Mät bildtider inklusive p95, ritningar och minne per scen. Skilj simulerad mobil från fysisk hårdvara.
+## Vad som har verifierats
+
+- **Skott.** Kod före vinkelfixen c021cfdad67acd31662e69bd9f2b67d1329ac212. Efter flera varv motsols hamnade handen utanför geléns index. Rekyl och betalning skedde trots en ogiltig startposition. Vid ett tvåminutersprov före fixen var 300 av 320 skapade projektiler ogiltiga. Normalisering i JellyBody och SoftBodySlime fanns redan i 117f083. Testet i 5c2f72ff692746b13cc64563631dc7047327d38a följer även träff, paus, tom plasma, eldhastighet och utgång med full partikelpool. Projektilerna tas bort ur en array. De delar ingen pool med effekterna. En separat återkomst efter fixen är fortfarande obekräftad.
+- **Notiser.** b72e5a5f4c29c5cb2abff0f5448821557052630e. Prioriterad kö, läst separat från hämtat, kvitto i Arkivet → Emblemen. Äldre sparfiler utan unread fungerar. Två upplåsningar och en dubblett gav två belöningar. 140 guld blev 160 plus en skärva, kvar efter omladdning. Tangentbordet hämtade den tredje. Provat på svenska och engelska.
+- **Vagn.** 14a5ef3. Schaktets vägdelare och skyltar ritades ovanpå vagnen. Ett separat tomt rum under resan skyddar vägvalet i det sparade schaktet. Båda förgreningarna testade före och efter, inklusive återgång. Ingen ändring av kollisioner eller banor.
+
+## Nästa etapper
+
+1. Vid fler uteblivna skott, dokumentera byggstämpel, vapen, läge, bana och inmatning. Spåra köp, startpunkt, rörelse, ritning och träff var för sig. Vagnens egna skott har ett annat flöde.
+2. Fler samtidiga priser, manuell handkontroll, lång session med äldre sparfil i testprofil. Behåll belopp och villkor.
+3. Vex, bybor, byggsteg, fiender och bossar. Börja med HomeArt, Puppet, Paperdoll, CreatureArt, ConstructionArt och BossArt. Kontrollera vad som faktiskt visas med befintliga bildrutor. Akt 14 har 15 WebP, inklusive fyra stillbilder. Se material/bilder och tools/bildjobb/chatgpt. Behåll original, tabeller och transparens.
+4. Bossentréer med läsbar förvarning. Kontrollera alla sex, omspel, avbrott, rotering och att första skadan inte kommer tidigare.
+5. Vagnens rörelser och sidovy. Spela hela sträckan i båda lägen.
+6. Jämför faktisk kontakt och osårbarhet med bilder för spelare, fiender och bossar innan balansändringar.
+7. Mät bildtider inklusive p95, ritningar och minne per scen. Skilj simulerad mobil från fysisk iPhone och Ally.
 
 ## Säker återgång
 
-Lokala taggar checkpoint/claude-fdbf3dc, checkpoint/main-27e6de1 och checkpoint/pages-589a2ee. Behåll utkast och main. Ångra en kodändring med git revert på arbetsgrenen. För Pages återställ föregående byggträd i en ny commit och verifiera index, robots och boot. Inga omskrivningar av historiken.
+Lokala taggar checkpoint/claude-fdbf3dc, checkpoint/main-27e6de1, checkpoint/pages-589a2ee, checkpoint/pages-56a4e1d och checkpoint/pre-boss. Behåll utkast och main. Använd git revert på arbetsgrenen för en enskild ändring. På gh-pages ångras den senaste leveransen i en ny commit. Verifiera föregående index, robots, JS och CSS före vanlig push. Inga omskrivningar av historiken.
 
-Använd tom QA-profil och testkopior. SaveStore.startOver har bara en reservplats. Kör alla tre Vitest-delar, typkontroll och separata web/desktop/demo-byggen. Kontrollera mobil i båda lägen och bred skärm, svenska och engelska samt demoavslut vid 500 m. Publicera bara testat innehåll med befintliga kanalbehörigheter.
+Använd tom QA-profil och testkopior. SaveStore.startOver har bara en reservplats. Kör alla tre Vitest-delar, typkontroll och separata web/desktop/demo-byggen. Kontrollera mobil i båda lägen och bred skärm, svenska och engelska samt demoavslut vid 500 m. Ett desktop-bygge av gränssnittet behöver även Windows-paketering och startprov före leverans.
+
+## Senaste kontrollen
+
+- 2.0.53 är lokal. Källkod 14a5ef3b2ca8835cf359e1bf63f5ac0e0e508c61. Pages-kandidat b0f8fb6b9f8e6fe22535324ceee5bd725a2ddcd9 med föregående paket kvar. Omvänd patch kontrollerad med git apply -R --check. Enbart frontend för Windows, ingen verifierad Windows-binär.
+- Tre Vitest-delar gav 353 + 467 + 341 = 1 161 godkända tester. Del 1 kördes om efter en tidsgräns i ett dörrtest. Vid omkörningen tog det 14,4 sekunder med 60 sekunders generell testgräns. Ingen kontroll togs bort. Tom QA-profil, lokal webbläsarkontroll av webb, demo och desktop-gränssnitt. Demoarkivet har 985 filer, SHA256 4ef4e9dab32d9c36a39e35f8f1b849e64806be0296046292d2f485bbfece7c1c.
+- Simulerad handkontroll, 18 000 steg i 120 Hz med påfylld plasma. Två nivåval och två återkomster från vagnen. 386 avfyrningar, 929 projektiler med bonusar, 918 borttagna, 11 kvar, 0 ogiltiga. Separat touchprov med åtta varv, 62 projektiler, 0 ogiltiga. Inte ett bevis för alla vapen eller telefoner.
+- Utanför kandidaten finns lokala grenar codex/boss-entry (6789c3b, sex entréer i två skärmlägen samt omspel, kontrollera nedre kanten) och codex/controls (eacef5c dörrar, 192eca4 spak, därefter köp i labbet). De ska granskas och testas separat innan de ingår i en leverans. Grenarna utgår båda från 14a5ef3.
+- Planerade utökningar är berättelseanknutna minispel, fler sidovägar och parallella uppdrag, tydligare vägledning, en sen andra chans, minst 20 reliker med val av byte, nya permanenta och tillfälliga kort, stegvis två och tre delar och ett extra vapen. Testa svårighet även efter Kryomatriarken. Ingen av dessa utökningar ingår i 14a5ef3.
+
+## Varje släpp
+
+1. Granska samtliga ändringar och spara återgångspunkt. Bekräfta samma version och källkod på alla tre destinationerna. Se [utkasten](releases/2.0.53.md).
+2. Kontrollera åtkomst, befintliga kanalnamn, sparfilskompatibilitet, Windows-paket, demoavslut och samtliga tester innan första publicering. Vid blockerad kanal hålls nästa samlade släpp. Ändra inte pris, åtkomst eller tidigare filer i andra kanaler.
+3. Full webb hör till GitHub Pages. Den betalda itch-sidan timmietooth/abyssal-slime får enbart verifierad fullversion för sin befintliga plattform. timmietooth/abyssal-slime-demo får endast ett separat build:demo med 500-metersgräns. Kontrollera att inget fullpaket hamnar i demoarkivet.
+4. Verifiera spelen via respektive startpunkt efter publiceringen. Lägg ett eget devlogginlägg på varje itch-sida med ändringar för just den utgåvan. Uppdatera ändringsloggen på GitHub. Anteckna versionsnummer, käll-SHA, Pages-SHA, uppladdningsstatus och länkar till de båda publicerade inläggen. Kontrollera befintliga inlägg före omförsök för att undvika dubbletter.

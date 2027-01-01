@@ -5,7 +5,7 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 ## Where things stand
 
 - Branch with everything: `claude/tricks-179839008111523` (draft pull request 13). `main` is older. Merge only when the owner asks.
-- Version 2.0.52 is out on itch.io (browser demo, Windows, Android) and as the whole game on GitHub Pages.
+- See [STATUS.md](STATUS.md) for verified versions, the active branch and release checklist. The former claim that 2.0.52 was live on all channels was incorrect.
 - Acts one and two are playable from beginning to end. So is act three, with the last night before the machine. Acts four and five run on the older story: their chapters exist (`roots`, `song`, `mother` in `src/rpg/catalog/Story.ts`), but not the new scenes.
 - 1 029 tests are green. Nobody has played the last exam, the ceiling grip, the bars or the splitting by hand yet: the difficulty is a guess.
 
@@ -91,6 +91,8 @@ Written 28 December 2026 for whoever goes on with the game. Rules and commands a
 Every line has a recording in both languages in `public/audio/lines/`. They were made in ElevenLabs with the model eleven_v4 on the owner's account, where almost nothing is left until 26 January. Record a whole speaker at once with `[long pause]` between the lines, cut at the pauses, name the files `sv-k12-01.mp3`, and run `python akt.py <folder>` in `tools/sound`. Without a recording the game shows the text for as long as it takes to read.
 
 ## Publishing
+
+Follow [the current checklist](STATUS.md) before publishing. The historical commands below are not evidence of live builds or access.
 
 - **itch.io**: `butler push` to the channels `ny-html5` (demo page), `windows` and `android` (page of the whole game). The demo has to stay under 1 000 files: it has 960. Build with `build:demo`, `build:desktop` and `build:android`, then `tools/android/build.sh` and `cargo build` in `src-tauri`. The owner has the key and the Android signing key. Never ask for them in a chat. Itch often answers 403: wait and send again.
 - **GitHub Pages**: the branch `gh-pages` holds the built game. The owner's son plays there, and the owner has asked for the whole game on it. `tools/publish.sh --preview "text"` does it. Put `<meta name="robots" content="noindex, nofollow">` back in its `index.html` afterwards. Actions on `main` cannot run: the account's billing is locked.
