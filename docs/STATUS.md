@@ -67,3 +67,20 @@ Utgår från e1f290e236da72d50436179f92479fa944c379df, lokal återgång checkpoi
 På codex/school-edges efter 3a5fdb5, separat ändring 3ee62f7beb1a8873da6b93e6157be6a00a1629f8. Ångra med git revert 3ee62f7. Gymnastiksalen fyller breda skärmar med samma målning. Spelplanen förblir 1200 × 800 i liggande läge. Mattorna syns bara i Väggspark och instruktioner ligger ovanför tricktext och slem. Ändringen berör enbart skolan.
 
 61 riktade tester godkända. Typkontroll och Chromium med simulerad Ally-profil, 1920 × 1080, RB/LB, 1620 × 1080 spelyta och målning ända till kanten. Även provat 1280 × 720, 852 × 393 och 393 × 852 för bakgrunden. Ingen fysisk Ally-verifiering. Ej publicerad. Fem tidsgränser i tidigare körning av hela testsviten på 3a5fdb5, kör om samtliga testgrupper med lägre samtidighet före leverans.
+
+## Ettan, bredbild och byggplatser • lokal förhandsversion
+
+Gren `codex/one` utgår från `3209afe21ff652c9dcac8b2fcec24a5ec7428f8a` (tagg `checkpoint/pre-one-53`). Innehåller även tidigare lokala skol- och nybörjarändringar. Inga nya utgåvor. Fortsatt 2.0.53 i publiceringsmatrisen ovan.
+
+| Ändring | Lokal commit | Omfattning |
+| --- | --- | --- |
+| Ettan | d4a08d3e82c3ac44c842a5ec9d8e42de227b81e8 | 16 poser med gemensamt fotfäste i nb_one_v1.webp. Koordinater i docs/art/nb_one_v1.csv. Originalet ligger kvar och visas rättvänt under laddning. Reaktioner i skolan, blick efter hopp för fem bybor med befintliga ledade kroppar. |
+| Bredbild | 8737326ff2b24bfa476acf129489a75ffd3f9d57 | Separat miljö utanför spelytan. Kameran följer de vågräta banorna. Schaktets sidogångar använder befintliga målningar och djup. Ingen ändring av träffytor eller styrning. |
+| Byggen | 2404a82468d71c9db1fda6e35eeb3f08b22d84fa | Golv, inre väggar, rör, beslag, detaljer och landningsdamm i de sju grundbyggena. Oförändrade kostnader, sparformat, tider och regler för delbetalning. |
+| Test | 43cab9427922e279560db65b9c62c24a1c27cbdd | Kontroll av sidobredd, skala och vändning. |
+
+Ångra i omvänd ordning på en arbetsgren med `git revert 43cab94 2404a82 8737326 d4a08d3`. För enbart byggen räcker `git revert 2404a82`. Separata lokala taggar checkpoint/one-poses och checkpoint/panorama.
+
+Typkontroll och 97 unika riktade tester godkända i 12 filer. Två omgångar med 56 respektive 43 tester där två tester för Ettan upprepades. Fyra av filerna kördes om efter detaljarbetet på husen. I Chromium användes isolerade testprofiler. Skolan öppnades via menyn och prologen via Normal. Byn och schaktet kontrollerades också med styrda scenbyten. Skärmbilder i 1920 × 1080, 1280 × 720, 1200 × 800, 852 × 393 och 393 × 852. Kontrollerade byte mellan bredbild och porträtt. 630 ritprov för byggen över sju hus, tre nivåer, tre betalningsandelar och tio tidpunkter. Kliniken kontrollerad i närbild. Repövningens demonstration gav rutorna 0, 4, 5, 6, 7, 6, 7, 12, 3, 0.
+
+Prestandaprov med WebGL avstängt i molnets Chromium på 1200 × 800. 80 parade prov per variant, samma övning, tidigare stillbild mot ny animation, med pixelavläsning efter ritning. Median 25,1 respektive 25,0 ms, p95 38,6 respektive 38,9 ms. En separat bildinsamling under belastning gav p95 80,3 ms. Det här mäter inte fysisk enhet eller stabil bildfrekvens. Innan släpp återstår bland annat fysisk handkontroll, faktisk GPU, prestanda med sidoytor, vagnens alla perspektiv och fler sidobanor, hela testsviten och separata utgåveprov. Nästa animationsarbete för övriga bybor behöver egna poser.
