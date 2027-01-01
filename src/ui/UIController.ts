@@ -1530,7 +1530,9 @@ export class UIController implements UiHost {
     const solemn = !!this.sim.wreck?.plea || this.current === this.credits;
     // Never cover a boss, a road choice, a warning or dialogue with a reward.
     const busy = blocking || spoken || solemn || (!this.current && !!(this.sim.activeBoss || this.sim.cart || this.sim.side?.slide));
-    this.plaque.update(rawDt, busy || this.current === this.codex);
+    // Never hide a door confirmation behind the tall medal. Keep its full reading time for later.
+    const atDoor = !this.current && (wayOut(this.sim) || !!doorHere(this.sim) || !!this.sim.passage);
+    this.plaque.update(rawDt, busy || atDoor || this.current === this.codex);
     this.toasts.update(rawDt, busy || this.plaque.visible || (this.current === this.codex && this.codex.el.dataset.tab === 'emblems'));
     this.upgrades.update(rawDt);
     // Somebody who can wait that long deserves something.
