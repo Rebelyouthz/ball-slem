@@ -31,7 +31,7 @@ export class SchoolScreen extends Screen {
       </header>
       <main class="school-menu scroll">
         <section class="school-teacher">
-          <img alt="" src="${artUrl('nb_one')}">
+          <span class="school-coach" aria-hidden="true"></span>
           <div>
             <p><b>${tr`Ettan`}</b>${!limbs().length ? tr`Kom tillbaka när du har hittat en fot.` : next ? ONE[312] : limbs().length < MOVES.length ? tr`Resten av mig ligger kvar i schaktet. Var rädd om den.` : tr`Du kan allt jag kan. Och du lever. Det är nästan lite irriterande.`}</p>
             ${next ? `<button type="button" class="btn btn--go" data-act="lesson" data-arg="${next.id}" data-nav="next">${icon('play')}<span>${stageOf(next.id) ? tr`Fortsätt: ${next.name}` : tr`Lär dig: ${next.name}`}</span></button>` : ''}

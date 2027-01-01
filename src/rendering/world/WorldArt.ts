@@ -57,7 +57,7 @@ export const PLACES = {
   /** Where each boss lives. */
   halls: ['arena-0', 'arena-1', 'arena-2', 'arena-3', 'arena-4', 'arena-5'],
   slide: ['zone-slide', 'rb_shelf', 'rb_jar', 'rb_radio', 'rb_crawler', 'rb_cart', 'rb_frame', 'rb_lift', 'rb_pipe', 'rb_box', 'rb_door', 'rb_saw', 'rb_lamp', 'rb_chair', 'rb_boots', 'rb_photo', 'rb_swing', 'rb_brow'],
-  school: ['zone-gym'],
+  school: ['zone-gym', 'nb_one_v1'],
   street: ['zone-street'],
   dive: [
     ...SHARED,

@@ -387,8 +387,11 @@
   gap: 1rem;
   text-align: center;
 }
-.school-teacher img {
+.school-teacher .school-coach {
   width: min(15rem, 32vh);
+  aspect-ratio: 1;
+  background: url('../assets/art/world/nb_one_v1.webp') 0 0 / 400% 400% no-repeat;
+  animation: coach-watch 5.3s steps(1) infinite;
   filter: drop-shadow(0 0 2rem rgb(90 255 160 / 0.28));
 }
 .school-teacher p {
@@ -501,7 +504,7 @@
   margin-bottom: 1rem;
   text-align: left;
 }
-.is-upright .school-teacher img {
+.is-upright .school-teacher .school-coach {
   width: 6.4rem;
 }
 .is-upright .school-teacher > div {
@@ -602,4 +605,14 @@
   .at-school #game-shell > canvas {
     mask-image: linear-gradient(90deg, transparent, black 2%, black 98%, transparent);
   }
+}
+
+@keyframes coach-watch {
+  0%, 76% { background-position: 0 0; }
+  20%, 29% { background-position: 33.3333% 0; }
+  27%, 74% { background-position: 66.6667% 0; }
+  42% { background-position: 100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .school-teacher .school-coach { animation: none; }
 }

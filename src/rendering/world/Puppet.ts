@@ -51,7 +51,7 @@ function cut(who: Speaker, id: WorldPicture, tall: number, j: Joints): HTMLCanva
 }
 
 /** One figure, with whatever it is doing. False when the painting is not here yet. */
-export function drawPuppet(ctx: Ctx, v: Villager, id: WorldPicture, tall: number, x: number, y: number, time: number, talks: boolean): boolean {
+export function drawPuppet(ctx: Ctx, v: Villager, id: WorldPicture, tall: number, x: number, y: number, time: number, talks: boolean, studentHeight = 0): boolean {
   const j = JOINTS[v.who];
   const parts = j && cut(v.who, id, tall, j);
   if (!j || !parts) return false;
@@ -70,6 +70,11 @@ export function drawPuppet(ctx: Ctx, v: Villager, id: WorldPicture, tall: number
     lean += (0.05 + sin(stride * 2) * 0.015) * walk;
     head -= sin(stride * 2 + 0.8) * 0.03 * walk;
   }
+  // Track a nearby jump with the head first, then the shoulders. The
+  // portraits face left before the local transform, so looking up is positive.
+  const up = studentHeight * (v.act === 'work' ? .35 : 1);
+  head -= up * .19;
+  lean -= up * .045;
   if (talks) {
     head += sin(time * 7.3) * 0.045 + sin(time * 3.1) * 0.03;
     lean += sin(time * 2.4) * 0.022;

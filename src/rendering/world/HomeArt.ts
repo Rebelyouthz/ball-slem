@@ -527,7 +527,8 @@ export class HomeArt {
         waitingRoom(ctx, seat, h.floor, time, h.awake - (h.visitAt ?? -10), Math.tanh((sim.player.x - seat) / 42));
       }
       const id = BODY[o.who];
-      if (!v || !id || !drawPuppet(ctx, v, id, TALL[o.who] ?? 130, x, h.floor + 4, time, h.say?.who === o.who))
+      const attention = max(0, 1 - abs(sim.player.x - x) / 180) * min(1, max(0, (h.floor - sim.player.y - 90) / 140));
+      if (!v || !id || !drawPuppet(ctx, v, id, TALL[o.who] ?? 130, x, h.floor + 4, time, h.say?.who === o.who, attention))
         this.person(ctx, o.who, x, h.floor + 4, v ? v.dir > 0 : sim.player.x > x, time, h.say?.who === o.who);
       const tall = TALL[o.who] ?? 130;
       if (h.caller === o.who) this.mark(ctx, x, h.floor - tall - 30, time);

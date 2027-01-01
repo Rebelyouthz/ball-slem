@@ -5,7 +5,9 @@ import { input } from '../../input/InputManager';
 import { moveById } from '../../rpg/Mastery';
 import { drawGlow } from '../GlowSprites';
 import { type Act, actWidth, drawAct } from './KeySign';
-import { drawStamp, makeCanvas, rrect, WORLD_FONT, worldArt } from './WorldArt';
+import type { GameSimulation } from '../../game/GameSimulation';
+import { OneActor } from './OneActor';
+import { makeCanvas, rrect, WORLD_FONT, worldArt } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -14,6 +16,7 @@ const STAND = 0.84;
 
 /** The gym, as One remembers it: the painting, the mats on the walls, and One himself, who fades a little with every piece he gives away. */
 export class SchoolArt {
+  private coach = new OneActor();
   private mat: HTMLCanvasElement | null = null;
   private matFor = 0;
   private hush = 0;
@@ -21,7 +24,7 @@ export class SchoolArt {
   private roomWidth = 0;
   private roomTop = 0;
 
-  back(ctx: Ctx, s: School, t: number, surround: HTMLElement | null): void {
+  back(ctx: Ctx, s: School, t: number, surround: HTMLElement | null, player: GameSimulation['player']): void {
     const { floor } = s;
     const img = worldArt.image('zone-gym');
     ctx.fillStyle = '#1a0f09';
@@ -61,7 +64,9 @@ export class SchoolArt {
     drawGlow(ctx, '#6fd8ff', W * 0.12, floor - 330, 260, 0.16 + 0.03 * Math.sin(t * 0.7));
     drawGlow(ctx, '#ffb45a', W * 0.9, floor - 300, 260, 0.2 + 0.04 * Math.sin(t * 5.1) * Math.sin(t * 3.3));
     if (s.lesson.id === 'wall') this.mats(ctx, floor);
-    this.one(ctx, s, t);
+    const x = SHAFT_L + 56;
+    this.coach.watch(s, player, x);
+    this.coach.draw(ctx, x, floor, t - s.said.at < 2.6);
     // Where the feet stand there has to be an edge to stand on.
     ctx.fillStyle = 'rgba(255,214,150,0.16)';
     ctx.fillRect(SHAFT_L, floor - 1, SHAFT_R - SHAFT_L, 2);
@@ -101,23 +106,6 @@ export class SchoolArt {
     ctx.translate(W, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(this.mat, 0, floor - h, SHAFT_L, h);
-    ctx.restore();
-  }
-
-  private one(ctx: Ctx, s: School, t: number): void {
-    const x = SHAFT_L + 56;
-    const talks = Math.max(0, 1 - (t - s.said.at) / 2.6);
-    const happy = s.phase === 'good' || s.phase === 'done';
-    const hop = happy ? Math.abs(Math.sin(t * 9)) * 12 : 0;
-    const breath = Math.sin(t * 2.1) * 0.012 + talks * Math.sin(t * 17) * 0.018;
-    drawGlow(ctx, '#000000', x, s.floor + 2, 54 - hop, 0.8, 10);
-    drawGlow(ctx, '#7dffb0', x, s.floor - 66, 92, 0.2);
-    ctx.save();
-    ctx.translate(x, s.floor + 3 - hop);
-    ctx.rotate(Math.sin(t * 1.1) * 0.012 + (s.phase === 'miss' ? 0.06 : 0));
-    ctx.scale(1 - breath, 1 + breath);
-    ctx.globalAlpha = 0.9;
-    drawStamp(ctx, 'nb_one', 132, 0, -66);
     ctx.restore();
   }
 

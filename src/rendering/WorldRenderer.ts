@@ -270,7 +270,7 @@ export class WorldRenderer {
     if (!side && !home && !school && !cart) drawBackSplats(ctx, this.gel);
     if (home) this.home.back(ctx, sim, home, t, lagX);
     else if (side) this.tunnel.back(ctx, sim, side, t, lagX);
-    else if (school) this.school.back(ctx, school, t, this.surround);
+    else if (school) this.school.back(ctx, school, t, this.surround, p);
     else if (cart) this.cart.back(ctx, cart, t);
     else this.backdrop.renderDepthMarks(ctx, sim.depth);
     this.props.lanterns(ctx, sim.lanterns, t, wx, wy);
