@@ -157,7 +157,7 @@ export class SettingsScreen extends Screen {
       `<div class="set-row"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-act="${act}" data-nav="${act}"><i></i></button></div>`;
     const choice = <T extends string | number>(act: string, label: string, opts: readonly { v: T; label: string }[], cur: T, note = '') =>
       `<div class="set-row set-row--wide"><div><b>${label}</b>${note ? `<span>${note}</span>` : ''}</div><div class="choice" role="radiogroup" aria-label="${label}">${opts
-        .map((o) => `<button type="button" role="radio" aria-checked="${o.v === cur}" class="${o.v === cur ? 'is-on' : ''}" data-act="${act}" data-arg="${o.v}" data-nav="${act}-${o.v}">${o.label}</button>`)
+        .map((o) => `<button type="button" role="radio" aria-checked="${o.v === cur}" class="${o.v === cur ? 'is-on' : ''}" data-act="${act}" data-arg="${o.v}" data-nav="${act}-${o.v}" ${act === 'storyMode' ? `aria-label="${o.label}"` : ''}>${act === 'storyMode' && o.v === cur ? '✓ ' : ''}${o.label}</button>`)
         .join('')}</div></div>`;
     const pictures = (act: string, label: string, opts: readonly { v: string; label: string; src?: string }[], cur: string, note: string, more = '') =>
       `<div class="set-row set-row--wide"><div><b>${label}</b><span>${note}</span></div>${more}<div class="gallery gallery--${act}" role="radiogroup" aria-label="${label}">${opts
