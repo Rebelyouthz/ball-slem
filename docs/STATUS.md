@@ -2,6 +2,14 @@
 
 Läs AGENTS.md och OVERLAMNING.md. Den här filen ersätter äldre versionsuppgifter. Kontrollera alltid fjärrgrenarna igen före nästa bygge.
 
+## Publicerat 2.0.56
+
+[Inställningar, Vex, vagn, tester och återgång](releases/2.0.56.md). Spelkod 60c8891fb3ac29e69343395cc5e6e4d9c02912fa. Pages 5b991cba78dbcbffeea0f53645dd215969cee8bd. Den publika webben levererade rätt startfil och samtliga nio svenska ljudfiler matchade bygget.
+
+- [Windows 3032445](https://timmietooth.itch.io/abyssal-slime/devlog/1954003/2056-switch-controls-mid-dive) och [demo 3032446](https://timmietooth.itch.io/abyssal-slime-demo/devlog/1954002/2056-a-hand-with-the-first-jump) jämförda via Butler, inga skillnader i de två respektive 993 posterna. Demots gräns är 500 m. Spelknappen visades efter uppackning. Boot-filen hämtad från itch-sidans inbäddade spel, /html/22072493-3032446/index.html, matchade kontrollsumman i testprotokollet.
+- Separat osignerad Windows x64-installation med SHA-256 22279e9fc15d283e592e14f7caaae41791bafa95f0375f8a1a1938bfd1a9045d. Innehåll kontrollerat via /CHECKONLY samt start med separat profil i WebView2. Webb för telefon, ingen ny APK.
+- Kvar att testa på fysisk telefon och Ally X, följa upp sena banor och långa spelpass samt komplettera saknade röster med rätt originalröst efter godkänd budget.
+
 ## Publicerat 2.0.55
 
 [Utpost, reliker, rörelse, tester och återgång](releases/2.0.55.md). Spelkod e0a6ec37baaea50f758110ddc8ef9538b7ecbd89. Pages 8d5f45b46dbe55b24b23cd0a04cecdbd4c9cf96a. [Windows 3030990](https://timmietooth.itch.io/abyssal-slime/devlog/1953663/2055-the-mine-keeps-the-relics) och [demo 3030987](https://timmietooth.itch.io/abyssal-slime-demo/devlog/1953664/2055-a-better-grip-on-the-edge) via Butler. Båda jämförda utan filskillnader. Webben och demots inbäddade startadress levererade testade boot-filer. Windows-installationens innehåll kontrollerat via /CHECKONLY och start i WebView2 med testprofil. SHA-256 för separat Setup är 4f9b535246b097af431aeb9c041fc386e100fce87ed2777f9eedf50af8362cbe. Ingen Android-ändring.
