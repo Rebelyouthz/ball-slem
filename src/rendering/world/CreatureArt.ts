@@ -120,12 +120,19 @@ export class CreatureArt {
         return;
       }
       ctx.globalAlpha = Math.max(0, 1 - t * t);
-      ctx.rotate(Math.sign(e.vx || 1) * t * 4.2);
+      const heavy = e.type === 'mech' || e.type === 'turret';
+      const drift = e.type === 'bat' || e.type === 'drone';
+      const spin = Math.sign(e.vx || e.x - vexX || 1);
+      // A broken rotor spirals. A heavy body crumples closer to its point of impact.
+      if (drift) ctx.translate(spin * Math.sin(t * Math.PI) * e.r * .6, -Math.sin(t * Math.PI) * 5);
+      ctx.rotate(spin * t * (heavy ? 1.2 : drift ? 6.15 : 4.2));
       // Flat right after the blow, then back into shape on the way down.
       const flat = Math.max(0, 1 - t * 5);
       ctx.scale(1 + flat * 0.35 - t * 0.2, 1 - flat * 0.5 - t * 0.2);
     } else if (e.hurtTimer > 0) {
       const ring = Math.sin(e.hurtTimer * 46) * e.hurtTimer * 0.7;
+      const recoil = Math.min(1, e.hurtTimer * 6);
+      if (!e.isHoloDummy) ctx.rotate(Math.sign(e.x - vexX) * ring * recoil * .58);
       ctx.scale(1 + ring, 1 - ring);
     }
 

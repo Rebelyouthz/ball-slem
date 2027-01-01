@@ -415,6 +415,37 @@ export class CartArt {
     } else drawGlow(ctx, '#ffc46a', 62, -46, 130, 0.5);
     const hot = c.v > 470 && id === 'coaster' && k < 1;
     drawStanding(ctx, hot ? 'mc_hot' : CARTS[k], WIDE, 0, 7);
+    // Centres measured on the intact cart. Hub bolts follow travel, even when braking.
+    if (near && !falls && k === 0 && !c.lost) {
+      const angle = c.s / 15;
+      for (let axle = 0; axle < 2; axle++) {
+        const hub = axle ? 25.8 : -30.4;
+        ctx.save();
+        ctx.translate(hub, -9);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#39231c';
+        ctx.strokeStyle = hot ? '#ffc168' : '#cda07c';
+        ctx.lineWidth = .85;
+        ctx.beginPath();
+        for (let bolt = 0; bolt < 3; bolt++) {
+          const a = bolt * PI * 2 / 3;
+          const bx = cos(a) * 8, by = sin(a) * 8;
+          ctx.moveTo(bx + 1.15, by);
+          ctx.arc(bx, by, 1.15, 0, 2 * PI);
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        if (hot && !c.air) {
+          ctx.strokeStyle = '#ffcb68';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(hub, 6);
+          ctx.lineTo(hub - 13 - sin(angle) * 7, 2 - cos(angle) * 4);
+          ctx.stroke();
+        }
+      }
+    }
     ctx.restore();
     if (!near) return;
     if (falls) {
@@ -940,7 +971,10 @@ export class CartArt {
     // Jelly lets a little light through, and iron does not.
     drawGlow(ctx, '#2fe08a', x, y - size * 0.62, 190, 0.16);
     ctx.save();
-    ctx.translate(x, y + sin(t * 31) * 1.4);
+    // The suspension follows the sleepers, settles when stationary and unloads in the air.
+    const pace = min(1, abs(c.v) / 420);
+    const ride = c.air ? 0 : pace * (sin(c.s * .082) * 1.55 + sin(c.s * .041) * .75);
+    ctx.translate(x, y + ride);
     // Around the middle, thin as a coin for a moment, and there is a face.
     const round = c.turn > 1.27 ? (c.turn - 1.27) / 0.08 : c.turn > 1.19 ? 1 - (c.turn - 1.19) / 0.08 : c.turn > 0.08 ? 1 : c.turn > 0 ? abs(c.turn - 0.04) / 0.04 : 1;
     const shakes = c.turn > 0.08 && c.turn < 1.27;

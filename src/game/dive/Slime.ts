@@ -114,6 +114,7 @@ export function landSplash(sim: GameSimulation, plat: Platform, y: number, impac
   const centre = sheetOffset(plat, p.x);
   const rail = plat.surfaceVx ?? 0, spin = plat.surfaceSpin ?? 0;
   const carry = (p.vx - rail) * cs * 0.3;
+  const skid = Math.max(-1, Math.min(1, carry / 155));
   function crown(at: number, dir: number, fan: number, n: number, speed: number, size: number, lift: number) {
     const rx = Math.max(0, Math.min(plat.w, at));
     const x = sheetX(plat, rx), top = angle ? sheetY(plat, rx) : y;
@@ -124,8 +125,10 @@ export function landSplash(sim: GameSimulation, plat: Platform, y: number, impac
   for (const side of [-1, 1]) {
     const at = centre + side * out * 0.8;
     if (at < -12 || at > plat.w + 12) continue;
-    crown(at, side < 0 ? -PI * 0.82 : -PI * 0.18, 0.95, 3 + Math.round(impact * 7),
-      130 + impact * 235, 2.3 + impact * 2.8, 2);
+    // Splash forward in a low sheet. Trailing drops peel up as the body slides away.
+    const lead = side * skid;
+    crown(at, (side < 0 ? -PI * .82 : -PI * .18) + skid * .19, .95 - lead * .13, 3 + Math.round(impact * 7),
+      (130 + impact * 235) * (1 + lead * .18), (2.3 + impact * 2.8) * (1 - lead * .13), 2);
     pour(plat, sheetX(plat, centre + side * out), (16 + impact * 46) * much, 11 + impact * 8);
   }
   if (impact > 0.4) crown(centre, -PI / 2, 1.5, 2 + Math.round(impact * 4),
@@ -138,11 +141,12 @@ export function landSplash(sim: GameSimulation, plat: Platform, y: number, impac
 export function jumpStrands(sim: GameSimulation, plat: Platform | null): void {
   const p = sim.player;
   const y = p.y + p.r;
+  const trail = Math.max(-1, Math.min(1, (p.vx - (plat?.surfaceVx ?? 0)) / 500));
   for (let i = 0; i < 4; i++) {
     const at = -0.72 + i * 0.48 + spread(0.08);
     const x = p.x + at * p.r;
     if (plat && (x < plat.x || x > plat.x + plat.w)) continue;
-    slime.strand(x, y, PI / 2 - at * 0.95, 2.5 + random() * 2.2, 46 + random() * 58, plat);
+    slime.strand(x, y, PI / 2 - at * .95 + trail * .28, 2.5 + random() * 2.2, (46 + random() * 58) * (1 - at * trail * .28), plat);
   }
   const angle = plat?.angle ?? 0, rail = plat?.surfaceVx ?? 0;
   const top = plat && angle ? sheetY(plat, sheetOffset(plat, p.x)) : y;
