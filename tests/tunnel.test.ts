@@ -17,7 +17,7 @@ import { HABITS } from '../tools/balance/Pilot';
 import { tryTunnel } from '../tools/balance/tunnels';
 
 const STEP = 1 / 120;
-const BEATS: Beat[] = ['saws', 'spikes', 'pendulums', 'swing', 'chasm', 'stones', 'seesaw', 'balloons', 'pool', 'lift', 'pillars', 'nest'];
+const BEATS: Beat[] = ['saws', 'spikes', 'pendulums', 'swing', 'chasm', 'stones', 'seesaw', 'balloons', 'pool', 'lift', 'pillars', 'nest', 'catwalk', 'switchback'];
 
 /** A dive that has just gone in through a door. */
 function inside(beats: readonly Beat[] = ['stones'], step?: StoryStep): GameSimulation {

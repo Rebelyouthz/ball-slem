@@ -156,6 +156,8 @@ export class OutpostScreen extends Screen {
         return;
       }
       rpg.beacon = 'ready';
+      saveStore.data.fieldSignal = true;
+      saveStore.saveSoon();
       this.back();
       this.host.refreshHud();
       this.host.celebrate({category: tr`En andra chans`, title: tr`Nödsignal laddad`,

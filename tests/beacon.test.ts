@@ -36,3 +36,22 @@ describe('the emergency relay', () => {
     expect(rpg.beacon).toBe('idle');
   });
 });
+
+it('runs both field jobs beside the story and pays their rewards once', async () => {
+  const { saveStore, newSave } = await import('../src/rpg/SaveStore');
+  const { storyRewards } = await import('../src/rpg/StoryAndRewards');
+  saveStore.data = newSave();
+  saveStore.data.story.step = 3;
+  const jobs = storyRewards.getActiveSideQuests().map(q => q.id);
+  expect(jobs).toContain('relay_repair');
+  expect(jobs).toContain('gallery_return');
+  expect(jobs).toContain('tale_light');
+  expect(storyRewards.claimQuest('relay_repair')).toBeNull();
+  saveStore.data.fieldSignal = true;
+  saveStore.data.fieldTunnels = 3;
+  for (const id of ['relay_repair','gallery_return']) {
+    expect(storyRewards.claimQuest(id)).toBeTruthy();
+    expect(storyRewards.claimQuest(id)).toBeNull();
+  }
+  expect(saveStore.data.story.step).toBe(3);
+});

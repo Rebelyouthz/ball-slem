@@ -134,6 +134,10 @@ function leave(sim: GameSimulation, door: Door): void {
     bus.emit('hud:dirty', undefined);
     return;
   }
+  if (t.rewardChest?.opened && !sim.isDailyRun && !sim.race && !sim.school) {
+    saveStore.data.fieldTunnels = Math.min(3, (saveStore.data.fieldTunnels ?? 0) + 1);
+    saveStore.saveSoon();
+  }
   Object.assign(sim, t.shelf);
   sim.side = null;
   openWalls(false);

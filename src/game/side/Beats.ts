@@ -14,11 +14,11 @@ import type { GameSimulation } from '../GameSimulation';
 import type { PitKind, Tunnel } from './Tunnel';
 
 /** One idea in a tunnel, a screen or so long. Each asks for something else. */
-export type Beat = 'saws' | 'spikes' | 'pendulums' | 'swing' | 'chasm' | 'stones' | 'seesaw' | 'balloons' | 'pool' | 'lift' | 'pillars' | 'nest' | 'rails' | 'bars';
+export type Beat = 'saws' | 'spikes' | 'pendulums' | 'swing' | 'chasm' | 'stones' | 'seesaw' | 'balloons' | 'pool' | 'lift' | 'pillars' | 'nest' | 'rails' | 'bars' | 'catwalk' | 'switchback';
 
 /** Metres where each one can turn up for the first time. */
 const FROM: Record<Beat, number> = {
-  saws: 0, stones: 0, swing: 0, nest: 0, pool: 0, spikes: 60, pillars: 120, balloons: 200, pendulums: 260, seesaw: 330, lift: 380, chasm: 500, rails: 1900, bars: 1950,
+  saws: 0, stones: 0, swing: 0, nest: 0, pool: 0, spikes: 60, pillars: 120, balloons: 200, pendulums: 260, seesaw: 330, lift: 380, chasm: 500, rails: 1900, bars: 1950, catwalk: 220, switchback: 760,
 };
 
 /** A tunnel starts with something easy, and never does the same thing twice in a row. */
@@ -130,6 +130,30 @@ export class Mason {
 }
 
 const BUILD: Record<Beat, (m: Mason) => void> = {
+  // The old inspection gallery: follow the upper coins or take cover below.
+  catwalk(m) {
+    const x = m.x;
+    const floor = m.ground(940);
+    m.block(x+96, m.t.floor-88, 158, 'normal');
+    m.block(x+310, m.t.floor-166, 186, 'normal');
+    m.block(x+580, m.t.floor-144, 148, 'normal');
+    m.coins(x+105, 130, 120, 4, 12);
+    m.coins(x+315, 385, 197, 8, 24);
+    m.coins(x+274, 294, 32, 5);
+    m.foe(m.walker(), x+641, floor);
+  },
+  // Follow the signal across the gap. A lower shelf catches a short jump.
+  switchback(m) {
+    const x = m.x;
+    m.ground(224);
+    m.pit(458);
+    m.block(x+272, m.t.floor-53, 144, 'normal');
+    m.block(x+478, m.t.floor-92, 152, 'normal');
+    m.hook(x+433, 242);
+    m.coins(x+188, 528, 123, 10, 112);
+    m.coins(x+298, 84, 84, 3);
+    m.ground(200);
+  },
   /** Saws in the floor: hop over them. */
   saws(m) {
     const n = 2 + Math.round(m.heat * 2);

@@ -3,6 +3,8 @@ import { tr } from '../../i18n';
 import type { RewardChestTier } from './Chests';
 
 export type QuestMetric =
+  | 'field_tunnels'
+  | 'field_signal'
   | 'clean_falls'
   | 'moves'
   | 'memory_count'
@@ -245,6 +247,18 @@ export const TALES: readonly QuestDef[] = [
 ];
 
 export const SIDEQUEST_CATALOG: readonly QuestDef[] = [
+  {
+    id: 'relay_repair', isMain: false, chapter: 3, title: tr`Ett slag till`,
+    storyQuote: tr`Kaelen hör bara brus från de djupa utposterna. Han behöver din puls för att ställa in mottagaren.`,
+    objectiveText: tr`Koppla Kaelens nödsignal vid en utpost från 1 000 m.`,
+    metric: 'field_signal', target: 1, chestTier: 'gold', rewardGold: 14, rewardShards: 4,
+  },
+  {
+    id: 'gallery_return', isMain: false, chapter: 1, title: tr`Reservdelar till Randen`,
+    storyQuote: tr`Rost har slut på skruvar igen. Smeden påstår att du åt upp dem. Jag har mina misstankar. / Kaelen`,
+    objectiveText: tr`Öppna slutkistan och återvänd från tre sidogångar.`,
+    metric: 'field_tunnels', target: 3, chestTier: 'gold', rewardGold: 10, rewardShards: 3,
+  },
   {
     id: 'sq_chests_3',
     isMain: false,

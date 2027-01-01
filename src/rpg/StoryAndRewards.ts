@@ -40,6 +40,10 @@ export class StoryAndRewardsManager {
       case 'clean_falls': return d.landed;
       case 'moves': return Object.keys(d.tricks).length;
       case 'memory_count': return d.memories.length;
+      case 'field_tunnels':
+        return d.fieldTunnels ?? 0;
+      case 'field_signal':
+        return d.fieldSignal ? 1 : 0;
       case 'best_depth':
         return d.bestDepth;
       case 'total_kills':
@@ -78,8 +82,11 @@ export class StoryAndRewardsManager {
   getActiveSideQuests(): QuestDef[] {
     const claimed = saveStore.data.claimedQuests || [];
     const story = TALES.find(q => saveStore.data.story.step >= (q.chapter ?? 0) && !claimed.includes(q.id));
-    const regular = SIDEQUEST_CATALOG.filter(q => !claimed.includes(q.id));
-    return story ? [story, ...regular.slice(0, 2)] : regular.slice(0, 3);
+    const active = SIDEQUEST_CATALOG.filter(q => !claimed.includes(q.id) && saveStore.data.story.step >= (q.chapter ?? 0));
+    // Field jobs run in parallel. Do not displace a contract already visible before the chapter.
+    const jobs = active.filter(q => q.chapter);
+    const regular = active.filter(q => !q.chapter);
+    return story ? [story, ...regular.slice(0, 2), ...jobs] : [...regular.slice(0, 3), ...jobs];
   }
 
   isQuestReadyToClaim(q: QuestDef): boolean {
