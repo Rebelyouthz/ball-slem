@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/AudioEngine';
-import { CEIL_SPIKE_H, SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
+import { SHAFT_L, SHAFT_R, SHAFT_W, W } from '../../core/Constants';
 import { bus } from '../../core/EventBus';
 import { fx } from '../../core/ParticlePool';
 import { tr } from '../../i18n';
@@ -91,7 +91,6 @@ export function enterBoss(sim: GameSimulation, a: Arena, k: number): void {
       fx.spawnGibs(b.x, floor - 10, 14, '#64748b', '#334155');
       fx.spawnParticles(b.x, floor - 6, 34, '#94a3b8', 420, 5, 520, false, -PI / 2, 2.6);
     }
-    fx.spawnText(W / 2, max(CEIL_SPIKE_H + 90, b.y - b.r - 70), b.name, '#fde047', 30);
   }
   b.squash += (0 - b.squash) * 0.06;
   // Vex is pushed aside, not hurt.

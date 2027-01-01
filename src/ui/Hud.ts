@@ -1,3 +1,4 @@
+import { BossCard } from './BossCard';
 import { dizzyHere } from '../game/dive/Swallow';
 import { stillOf } from './face/Stills';
 import { photos } from '../rpg/EyeAlbum';
@@ -70,7 +71,7 @@ export class Hud {
   private commsLeft = 0;
   private power: PowerButton;
   private transmission?: VoiceLine;
-  private bossTier = 0;
+  private bossCard?: BossCard;
   private comboDur = 3.8;
   private covers: Cover[] = [];
   private stage = new DOMRect();
@@ -98,9 +99,9 @@ export class Hud {
         <div class="hud-goal" data-ref="goal"><i></i><span><img alt="" data-ref="goalPic"><b data-ref="goalText"></b></span></div>
         <p class="hud-overdrive" data-ref="overdrive">Overdrive</p>
       </section>
-      <section class="hud-boss" data-ref="boss">
+      <section class="hud-boss" data-ref="boss" role="status">
         <img alt="" data-ref="bossImg">
-        <div><p><b data-ref="bossName"></b><span data-ref="bossPhase"></span></p><div class="hud-boss__bar" data-ref="bossBar"><i class="ghost"></i><i class="fill"></i></div></div>
+        <div><p><b data-ref="bossName"></b><span data-ref="bossPhase"></span></p><div class="hud-boss__bar" data-ref="bossBar"><i class="ghost"></i><i class="fill"></i></div><small data-ref="bossNote"></small></div>
       </section>
 
       <section class="hud-purse">
@@ -321,6 +322,7 @@ export class Hud {
         : sim.race.ticket?tr`Djupjakten`:tr`Träning`);
       return;
     }
+    if (sim.arena?.stage !== 'meet' || input.isHeld('jump') || input.isHeld('fire') || input.isHeld('menuConfirm')) this.bossCard?.clear();
     this.uncover();
     const depth = Math.floor(sim.depth);
     const moved = this.last.depth !== depth;
@@ -465,8 +467,8 @@ export class Hud {
 
   // ---------------------------------------------------------------- Boss, radio, milestones
   showBoss(p: GameEvents['boss:spawn'], tier: number): void {
-    this.bossTier = tier;
-    (this.ref.bossImg as HTMLImageElement).src = bossPortrait(this.bossTier);
+    (this.ref.bossImg as HTMLImageElement).src = bossPortrait(tier);
+    (this.bossCard ??= new BossCard(this.ref.boss, this.ref.bossNote)).show(tier);
     this.text('bossName', p.name);
     this.updateBoss(p);
     this.flag('boss', 'on', true);
@@ -478,6 +480,7 @@ export class Hud {
   }
 
   hideBoss(): void {
+    this.bossCard?.clear();
     this.flag('boss', 'on', false);
   }
 
