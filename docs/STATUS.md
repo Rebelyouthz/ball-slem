@@ -61,3 +61,9 @@ Använd tom QA-profil och testkopior. SaveStore.startOver har bara en reservplat
 ## Pågående på codex/guide, ej utgivet
 
 Utgår från e1f290e236da72d50436179f92479fa944c379df, lokal återgång checkpoint/pre-guide-53. Två val före första berättelsestarten. Normal behåller reglerna. Nybörjare är ett valfritt stöd för berättelsen. Inga nya svårighetsgrader. Prov med enbart erbjuden hoppknapp, 35 % spak och full spak nådde hissen med tre riktiga låsträffar i tests/assistance.test.ts. Språktestet passerade. Fortsätt med skärmrotation, full genomspelning via knappar, röststöd på enheter, höga fall, vägledning hemma, belöning och gamla sparfiler. Granska aktivering av tips, återgång till Randen och kontroller i sena områden innan leverans. Kör om alla tre testgrupper, demo, Windows och webb före gemensam release. Utgåvan 2.0.53 är oförändrad.
+
+## Skolans bredbild, lokal förhandsversion
+
+På codex/school-edges efter 3a5fdb5, separat ändring 3ee62f7beb1a8873da6b93e6157be6a00a1629f8. Ångra med git revert 3ee62f7. Gymnastiksalen fyller breda skärmar med samma målning. Spelplanen förblir 1200 × 800 i liggande läge. Mattorna syns bara i Väggspark och instruktioner ligger ovanför tricktext och slem. Ändringen berör enbart skolan.
+
+61 riktade tester godkända. Typkontroll och Chromium med simulerad Ally-profil, 1920 × 1080, RB/LB, 1620 × 1080 spelyta och målning ända till kanten. Även provat 1280 × 720, 852 × 393 och 393 × 852 för bakgrunden. Ingen fysisk Ally-verifiering. Ej publicerad. Fem tidsgränser i tidigare körning av hela testsviten på 3a5fdb5, kör om samtliga testgrupper med lägre samtidighet före leverans.
