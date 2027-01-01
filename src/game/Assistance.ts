@@ -20,6 +20,13 @@ export class Assistance {
   hop = false;
   boost = false;
 
+  /** A paused switch must never restore a previous offer or a held jump. */
+  reset(): void {
+    this.tunnel = null;
+    this.mark = this.limit = this.idle = this.offer = this.steering = 0;
+    this.hop = this.boost = false;
+  }
+
   step(sim: GameSimulation, dt: number, jump: boolean): boolean {
     const { side, player: p } = sim;
     const slide = side?.slide;

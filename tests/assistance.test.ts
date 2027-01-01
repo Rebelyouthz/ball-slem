@@ -62,3 +62,17 @@ it('never changes standard or competitive play', () => {
   saveStore.data.settings.beginner = false;
   expect(assisted(sim)).toBe(false);
 });
+
+it('clears only transient help when the story setting changes', () => {
+  const sim = new GameSimulation();
+  sim.startRun('switch');
+  const a = sim.assistance;
+  a.offer = a.steering = 1;
+  a.idle = 10;
+  a.hop = a.boost = true;
+  rpg.gems = 73;
+  sim.depth = 301;
+  a.reset();
+  expect([a.offer,a.steering,a.idle,a.hop,a.boost]).toEqual([0,0,0,false,false]);
+  expect([rpg.gems,sim.depth]).toEqual([73,301]);
+});

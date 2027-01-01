@@ -139,7 +139,7 @@ export class SettingsScreen extends Screen {
   }
 
   startFocus(): string {
-    return 'sound';
+    return saveStore.data.settings.beginner ? 'storyMode-guide' : 'storyMode-normal';
   }
 
   /** The page stays where it was: whoever has just pressed something wants to see what happened. */
@@ -176,13 +176,17 @@ export class SettingsScreen extends Screen {
       </header>
       <main class="settings scroll">
         <div class="settings__col">
+          <section class="plate guide-settings">
+            ${heading(art('btn_jump'), tr`Spelläge i berättelsen`, '', 2)}
+            ${choice('storyMode', s.beginner ? tr`Nybörjare` : tr`Normal`, [{ v:'normal', label:tr`Normal` },{ v:'guide', label:tr`Nybörjare` }], s.beginner ? 'guide' : 'normal',
+              s.beginner ? tr`Vex siktar och skjuter. Håll ner för att landa. Du kan byta mitt i dyket.` : tr`Du styr, siktar och skjuter själv. Byt när du vill utan att börja om.`)}
+          </section>
           <section class="plate">
             ${heading(art('set_sound'), tr`Ljud`, '', 2)}
             ${toggle('sound', tr`Allt ljud`, s.soundOn)}
             ${slider('musicVolume', tr`Musik`)}
             ${slider('effectsVolume', tr`Effekter`)}
             ${slider('voiceVolume', tr`Vex och röster`)}
-            ${toggle('beginner',tr`Nybörjare · berättelsen`,!!s.beginner,tr`Vex siktar och skjuter. Håll ner för att landa. Stäng av för Normal.`)}
             ${toggle('narration',tr`Talade repliker och tips`,s.narration!==false,tr`Texten syns även utan tal.`)}
           </section>
           <section class="plate">
@@ -281,13 +285,22 @@ export class SettingsScreen extends Screen {
       case 'pace':
         this.practice?.setPace(arg === 'slow');
         return;
-      case 'beginner':
-        s.beginner = !s.beginner;
+      case 'storyMode':
+        if (arg !== 'normal' && arg !== 'guide') return;
+        if (s.beginner === (arg === 'guide')) return;
+        s.beginner = arg === 'guide';
+        this.host.sim.assistance.reset();
+        input.clearPresses();
+        sfx.stopLine();
+        if (s.beginner) {
+          sfx.warmLine('down');
+          sfx.warmLine('fine');
+        }
         break;
       case 'narration':
         s.narration=s.narration===false;
         applySettings();
-        if(s.narration) void sfx.speak('guide');
+        if(s.narration) void sfx.speak(s.beginner ? 'fine' : 'guide');
         break;
       case 'sound':
         s.soundOn = !s.soundOn;

@@ -74,3 +74,28 @@
 .is-guided.in-slide #touch-controls .touch-btn--jump {display:grid!important}
 .is-guided #touch-controls .touch-btn--jump {filter:drop-shadow(0 0 .45em #4bffb5)}
 .at-school.is-watching #touch-controls {display:none!important}
+
+/* Follow the gesture without moving the hit target or the text. */
+.guide-settings .choice { width:100%; display:flex }
+.guide-settings .choice button { flex:1; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:.35em; min-height:44px }
+.guide-settings .choice .is-on { box-shadow:inset 0 0 0 2px #81ffe0,0 .2em .9em #38c8b329 }
+.guide-note[data-tilt=r] { --gx:.28em }
+.guide-note[data-tilt=l] { --gx:-.28em }
+.guide-note[data-tilt=d] { --gy:.28em }
+.guide-note[data-tilt=u] { --gy:-.28em }
+.guide-note.is-voiced b::after {
+  content:""; display:inline-block; margin-left:.85em; width:.18em; height:.72em;
+  border-radius:1em; background:currentColor; box-shadow:-.31em 0 currentColor,.31em 0 currentColor;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .guide-note:not([hidden]) .art { animation:guide-cue 1.65s ease-in-out 3 }
+  .guide-note.is-voiced b::after { animation:guide-voice .26s ease-in-out alternate infinite }
+  .guide-note.is-action:not([hidden]) b { animation:guide-glint 1.35s ease-in-out 3 }
+  @keyframes guide-cue {
+    0%,72%,100% { transform:none }
+    14% { transform:scale(1.05,.94) }
+    38%,51% { transform:translate(var(--gx,0),var(--gy,0)) scale(.97,1.05) }
+  }
+  @keyframes guide-voice { from { transform:scaleY(.38) } to { transform:scaleY(1.1) } }
+  @keyframes guide-glint { 45% { text-shadow:0 0 .7em #ffc562; color:#fff9dd } }
+}
