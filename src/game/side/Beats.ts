@@ -330,6 +330,7 @@ export function buildTunnel(sim: GameSimulation, t: Tunnel, beats: readonly Beat
   if (!id) {
     const deep = depth > 1500 ? 'chest_mythic' : depth > 420 ? 'chest_cyber' : 'chest_gold';
     m.prop(deep, x, last, true);
+    t.rewardChest = sim.worldProps[sim.worldProps.length - 1];
     m.coins(x - 80, 160, 90, 5, 30);
   }
   t.exitX = last.x + 560;

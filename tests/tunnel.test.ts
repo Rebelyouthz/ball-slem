@@ -7,7 +7,7 @@ import { uprightShape } from '../src/core/StageFit';
 import { reshapeStage } from '../src/game/dive/Reshape';
 import { GameSimulation } from '../src/game/GameSimulation';
 import { type Beat, pickBeats } from '../src/game/side/Beats';
-import { callOut, sawPace, updateTunnel } from '../src/game/side/Run';
+import { callOut, sawPace, updateTunnel, wayOut } from '../src/game/side/Run';
 import { input } from '../src/input/InputManager';
 import { rpg } from '../src/rpg/Progression';
 import { saveStore } from '../src/rpg/SaveStore';
@@ -82,6 +82,38 @@ describe('tunnels', () => {
       input.device = was;
       input.moveX = input.moveY = 0;
     }
+  });
+
+  it('does not convert a held stick into consent after a free chest or rotation', () => {
+    const sim = inside();
+    const t = sim.side!;
+    t.exitX = W * .74;
+    t.prize.id = null;
+    t.prize.x = t.exitX - 230;
+    const box = t.rewardChest = { type: 'chest_gold', free: true, x: t.prize.x, y: t.floor - 22,
+      broken: false, opened: false, lit: false, fuse: 0 };
+    sim.worldProps.push(box);
+    Object.assign(sim.player, { x: t.exitX, y: t.floor - sim.player.r, onGround: true });
+    const was = input.device;
+    try {
+      input.device = 'touch';
+      input.moveY = -1;
+      updateTunnel(sim, STEP);
+      expect(wayOut(sim)).toBe(false);
+      callOut(sim);
+      expect(t.leaving).toBe(false);
+      reshapeStage(sim, uprightShape(393, 852));
+      expect(t.prize.x).toBeGreaterThan(sim.player.r);
+      Object.assign(sim.player, { x: t.exitX, y: t.floor - sim.player.r, onGround: true });
+      box.opened = true;
+      for (let i=0; i<120; i++) updateTunnel(sim, STEP);
+      expect(sim.passage).toBeFalsy();
+      input.moveY = 0;
+      updateTunnel(sim, STEP);
+      input.moveY = -1;
+      updateTunnel(sim, STEP);
+      expect(sim.passage?.way).toBe('out');
+    } finally { input.device = was; input.moveY = 0; }
   });
 
   it('a new dive never starts inside one', () => {

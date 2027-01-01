@@ -82,6 +82,8 @@ export interface Tunnel {
   exitX: number;
   /** Vex is on the way out alone, after the button. */
   leaving: boolean;
+  exitHeld?: boolean;
+  rewardChest?: WorldProp;
   /** Vex has reached the last room, and nothing hunts any more. */
   calm: boolean;
   /** px moved in the latest step. */

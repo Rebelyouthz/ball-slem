@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { StreetArt } from './StreetArt';
 import { SlideArt } from './SlideArt';
 import { paintScene } from './StageArt';
@@ -6,7 +7,7 @@ import { balloon, ledges, pendulum, stop } from '../../game/side/Nova';
 import { H, SHAFT_L, SHAFT_R, UPRIGHT, W, ZONES } from '../../core/Constants';
 import type { GameSimulation } from '../../game/GameSimulation';
 import { type Door, doorX } from '../../game/rooms/Door';
-import { BLINK } from '../../game/side/Run';
+import { BLINK, rewardReady } from '../../game/side/Run';
 import { END_WALL, type Pit, type Prize, SPAN, type Tunnel } from '../../game/side/Tunnel';
 import type { Speaker } from '../../rpg/catalog/Story';
 import type { Platform } from '../../world/Entities';
@@ -15,7 +16,7 @@ import { drawGlow, flicker, rgba } from '../GlowSprites';
 import type { HomeArt } from './HomeArt';
 import { PatchArt } from './PatchArt';
 import { WALL_ART } from './ShaftArt';
-import { BAKE, drawStamp, drawStanding, makeCanvas, WORLD_FONT, worldArt, type WorldPicture } from './WorldArt';
+import { BAKE, drawSign, drawStamp, drawStanding, makeCanvas, WORLD_FONT, worldArt, type WorldPicture } from './WorldArt';
 
 type Ctx = CanvasRenderingContext2D;
 const { abs, sin, cos, min, max, PI, floor, round } = Math;
@@ -486,10 +487,14 @@ export class TunnelArt {
     if (t.exitX > W + 260) return;
     this.end(ctx, t, zone);
     const y = t.floor + 3;
-    const open = t.prize.taken || !t.prize.id;
+    const open = rewardReady(t);
     drawGlow(ctx, open ? '#ffd59a' : '#ff5a5a', t.exitX, y - 70, 130, 0.36 + 0.08 * sin(time * 3));
     drawStanding(ctx, 'sd_door', DOOR, t.exitX, y);
     if (open) this.arrow(ctx, t.exitX, y - DOOR - 16, time);
+    else if (!t.prize.taken && vexX > t.prize.x + 45) {
+      drawSign(ctx, tr`← Hämta belöningen`, '#ffdb74', min(W - 130, t.exitX - 40), y - DOOR - 26, UPRIGHT ? 23 : 19);
+      this.arrow(ctx, t.prize.x, y - 116, time);
+    }
 
     const z = t.prize;
     if (!z.id) return;

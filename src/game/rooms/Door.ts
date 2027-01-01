@@ -36,6 +36,7 @@ export interface Door {
   push: number;
   /** The button has been pressed: Vex walks the last bit alone. */
   called: boolean;
+  heldUp?: boolean;
   used: boolean;
   calm: number;
 }
@@ -96,7 +97,9 @@ export function updateDoor(sim: GameSimulation, d: Door, dt: number): void {
   const p = sim.player;
   const near = doorHere(sim) === d;
   const off = doorX(d) - p.x;
-  if (near && !d.called && Math.abs(off) < UP_REACH && pushesUp()) callDoor(sim, d);
+  const up = pushesUp();
+  if (near && !d.called && Math.abs(off) < UP_REACH && up && !d.heldUp) callDoor(sim, d);
+  d.heldUp = up || (!!d.heldUp && input.moveY < -.32);
   // Whoever changes their mind just steers away.
   if (d.called && (!near || input.moveX * off < -20)) d.called = false;
   if (d.called) p.led = Math.abs(off) > STEP - 8 ? Math.sign(off) : 0;

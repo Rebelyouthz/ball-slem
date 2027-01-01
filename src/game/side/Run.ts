@@ -299,12 +299,14 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
   }
   if (t.street) return updateStreet(sim, t, dt);
   updatePrize(sim, t, dt);
-  // Nobody runs out in the middle of being thanked.
-  const z = t.prize;
-  const free = !z.id || (z.taken && (!z.step || z.t > SENT));
-  if (sim.passage || !free) return;
+  // Observe the stick even before the prize lands. Holding up through
+  // a jump, a reward or a screen rotation cannot confirm the exit.
+  const up = pushesUp();
+  const press = up && !t.exitHeld;
+  t.exitHeld = up || (!!t.exitHeld && input.moveY < -.32);
+  if (sim.passage || !rewardReady(t)) return;
   const off = t.exitX - p.x;
-  if (!t.leaving && wayOut(sim) && off < 130 && pushesUp()) callOut(sim);
+  if (!t.leaving && off < 130 && press) callOut(sim);
   if (t.leaving && input.moveX < -0.4) t.leaving = false;
   p.led = t.leaving && off > -8 ? 1 : 0;
   if (t.leaving && p.onGround && off < 30) {
@@ -313,12 +315,18 @@ export function updateTunnel(sim: GameSimulation, dt: number): void {
   }
 }
 
+export function rewardReady(t: Tunnel): boolean {
+  const box = t.rewardChest;
+  if (box && !box.opened && !box.broken) return false;
+  const z = t.prize;
+  return !z.id || (z.taken && (!z.step || z.t > SENT));
+}
+
 /** Vex can go back out to the shaft from here. */
 export function wayOut(sim: GameSimulation): boolean {
   const t = sim.side;
   if (!t || sim.passage || t.slide || t.street) return false;
-  const z = t.prize;
-  return (!z.id || (z.taken && (!z.step || z.t > SENT))) && t.exitX - sim.player.x < 240;
+  return rewardReady(t) && t.exitX - sim.player.x < 240;
 }
 
 export function callOut(sim: GameSimulation): void {
@@ -425,7 +433,9 @@ export function reshapeTunnel(sim: GameSimulation): void {
   const p = sim.player;
   p.grappleActive = false;
   p.y = Math.min(H, p.y + lower);
-  const over = p.x - lead();
+  // A turn at the far wall used to scroll the prize past the left edge.
+  const over = Math.min(p.x - lead(), t.exitX - W * .74);
+  t.exitHeld = pushesUp();
   if (over > 0) slide(sim, t, over);
   p.prevX = p.x;
   p.prevY = p.y;
