@@ -2,7 +2,13 @@
 
 Läs AGENTS.md och OVERLAMNING.md. Den här filen ersätter äldre versionsuppgifter. Kontrollera alltid fjärrgrenarna igen före nästa bygge.
 
-## Publicerat 2.0.53
+## Publicerat 2.0.54
+
+[Spelkod, tester, publiceringskvitton, devloggar och återgång](releases/2.0.54.md). Spelkod ddd77b8, Pages 5979b07, itch Windows 3028961 och demo 3028963. Mobil via webben. Två gamla manuella Windows-uppladdningar är dolda. Versionerna nedan är historik, inklusive utkast som nu ingår i 2.0.54.
+
+Återstår att spela igenom på fysisk telefon och Ally X, mäta långa spelpass, följa upp skott, göra fler egna animationer för personer och vagn, utöka berättelsens minispel och testa sen balans. Kontrollera alltid senaste versionen hos varje distributör före nästa uppdatering.
+
+## Tidigare utgåva 2.0.53
 
 [Aktiva byggen, ändringslogg, kontroller och återställning](releases/2.0.53.md). Windows 3026714, HTML5-demo 3026732 och gh-pages b0f8fb6. Spelkod 14a5ef3. Android och äldre manuella filer är orörda.
 
@@ -84,7 +90,3 @@ Gren `codex/one` utgår från `3209afe21ff652c9dcac8b2fcec24a5ec7428f8a` (tagg `
 Typkontroll och 97 unika riktade tester godkända i 12 filer. Två omgångar med 56 respektive 43 tester där två tester för Ettan upprepades. Fyra av filerna kördes om efter detaljarbetet på husen. I Chromium användes isolerade testprofiler. Skolan öppnades via menyn och prologen via Normal. Byn och schaktet kontrollerades också med styrda scenbyten. Skärmbilder i 1920 × 1080, 1280 × 720, 1200 × 800, 852 × 393 och 393 × 852. Kontrollerade byte mellan bredbild och porträtt. 630 ritprov för byggen över sju hus, tre nivåer, tre betalningsandelar och tio tidpunkter. Kliniken kontrollerad i närbild. Repövningens demonstration gav rutorna 0, 4, 5, 6, 7, 6, 7, 12, 3, 0.
 
 Prestandaprov med WebGL avstängt i molnets Chromium på 1200 × 800. 80 parade prov per variant, samma övning, tidigare stillbild mot ny animation, med pixelavläsning efter ritning. Median 25,1 respektive 25,0 ms, p95 38,6 respektive 38,9 ms. En separat bildinsamling under belastning gav p95 80,3 ms. Det här mäter inte fysisk enhet eller stabil bildfrekvens. Innan släpp återstår bland annat fysisk handkontroll, faktisk GPU, prestanda med sidoytor, vagnens alla perspektiv och fler sidobanor, hela testsviten och separata utgåveprov. Nästa animationsarbete för övriga bybor behöver egna poser.
-
-## 2.0.54 • samlad kandidat
-
-[Spelkod, kontroller, nya system, testplan och återgång](releases/2.0.54.md). Samlar föregående lokala grenar och de granskade ändringarna för dörrar, kanter, laboratoriet och bossentréer. Tillgänglighet avgörs av verifierade byggnummer per kanal.
