@@ -11,9 +11,9 @@ Läs AGENTS.md och OVERLAMNING.md. Den här filen ersätter äldre versionsuppgi
 | Pages vid övertagandet | gh-pages 589a2ee29023caa5d59b10f7cdf474fd40728495, 2.0.51. Startfil och boot matchade. Byggstämpel 117f083f645dd7011c33d5966a13c4b14e717a76. |
 | Pages 2.0.52 | 56a4e1d6d07b37a637f16653e5f01be49adb289a från fdbf3dc. Verifierat index och båda JS-filerna byte för byte. 1 156 tester. |
 | codex/abyssal-slime | 14a5ef3b2ca8835cf359e1bf63f5ac0e0e508c61. Webb, demo och skrivbordsgränssnitt byggs separat. |
-| itch HTML5 | Demo 2.0.51. Spelfilen i den inbäddade sidan visade 117f083. Ett offentligt betyg 4/5. Recensionstext och spelad version okända. |
+| itch HTML5 | Demo 2.0.51. Spelfilen i den inbäddade sidan visade 117f083. Ett offentligt betyg 4/5. Recension läst, spelad version okänd. Se [Windows och itch](releases/windows-itch.md). |
 | itch Windows | 176 MB zip märkt 2.0.51. Setup och portable 39 MB omärkta. Binärer ej körda. |
-| Övrigt | Ingen verifierad Android-version. Inga GitHub Releases. Ingen uppladdning till itch utan befintlig inloggning och ett kontrollerat paket för rätt kanal. |
+| Övrigt | Android 2.0.51 är dolt på itch. Inga GitHub Releases. Ingen uppladdning till itch utan befintlig inloggning och ett kontrollerat paket för rätt kanal. |
 
 Versionsnumren är leveransnamn. Matcha SHA i Inställningar och innehållet på servern. Webbkontrollen görs bara i helversionen på webben. En kvarliggande flik från 2.0.51 eller tidigare behöver laddas om för hand. Vid lokalt versionsbyte i Chromium låg inställningar kvar tills titelvyn öppnades. En omladdning, testguld och reservplats kvar.
 
