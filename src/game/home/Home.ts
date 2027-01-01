@@ -1,3 +1,4 @@
+import { assisted } from '../Assistance';
 import { knows } from '../../rpg/Mastery';
 import { HOP_SPEED } from '../Gravity';
 import { leaveSchool } from '../school/School';
@@ -323,7 +324,7 @@ function keepIn(sim: GameSimulation, h: Home): void {
     p.vx *= -0.3;
   }
   if (p.grappleActive || p.y < h.floor + GONE || sim.passage) return;
-  if (h.caller && mustHear()) return comeBack(sim, h);
+  if (h.caller && (mustHear() || assisted(sim))) return comeBack(sim, h);
   startPassage(sim, null, 'dive');
 }
 

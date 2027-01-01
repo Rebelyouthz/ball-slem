@@ -182,6 +182,7 @@ export class SettingsScreen extends Screen {
             ${slider('musicVolume', tr`Musik`)}
             ${slider('effectsVolume', tr`Effekter`)}
             ${slider('voiceVolume', tr`Vex och röster`)}
+            ${toggle('beginner',tr`Nybörjare · berättelsen`,!!s.beginner,tr`Vex siktar och skjuter. Håll ner för att landa. Stäng av för Normal.`)}
             ${toggle('narration',tr`Talade repliker och tips`,s.narration!==false,tr`Texten syns även utan tal.`)}
           </section>
           <section class="plate">
@@ -280,6 +281,9 @@ export class SettingsScreen extends Screen {
       case 'pace':
         this.practice?.setPace(arg === 'slow');
         return;
+      case 'beginner':
+        s.beginner = !s.beginner;
+        break;
       case 'narration':
         s.narration=s.narration===false;
         applySettings();

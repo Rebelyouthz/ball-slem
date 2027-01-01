@@ -207,6 +207,7 @@ export class TutorialCoachManager {
 
   tryTrigger(id: TutorialStepId): boolean {
     if (saveStore.data.settings.tutorialEnabled === false) return false;
+    if (saveStore.data.settings.beginner && (TAUGHT[id] || id === 'tut_home_pit')) return false;
     const move = TAUGHT[id];
     if (move && schooled(move)) return false;
     if (this.hasSeen(id) || this.activeStep === id || this.queue.includes(id)) return false;

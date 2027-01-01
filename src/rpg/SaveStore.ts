@@ -162,6 +162,8 @@ export interface PersistentSaveData {
     flashEnabled: boolean;
     hapticsEnabled: boolean;
     tutorialEnabled: boolean;
+    /** Unset until the first story start, including on an older save. */
+    beginner?: boolean;
     narration?: boolean;
     showRivals?: boolean;
     /** The front page: a name from the list, 'off', or nothing to let them take turns. */

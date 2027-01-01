@@ -21,6 +21,7 @@ import type { GameSimulation } from '../game/GameSimulation';
 import { H, W, ZONE_LORE } from '../core/Constants';
 import { callDoor, doorHere } from '../game/rooms/Door';
 import { arrive, callOut, wayOut } from '../game/side/Run';
+import { GuideHud } from './GuideHud';
 import { sendTo, spotAt } from '../game/home/Guide';
 import { callLift, openDaily, refreshHome, sayAt } from '../game/home/Home';
 import { tr } from '../i18n';
@@ -170,6 +171,7 @@ export class UIController implements UiHost {
   private age = 0;
   private surfaceOn = false;
   private diving = false;
+  private guide: GuideHud;
   private surface = document.getElementById('surface') as HTMLCanvasElement;
 
   constructor(readonly sim: GameSimulation) {
@@ -185,6 +187,12 @@ export class UIController implements UiHost {
     this.pad = new TouchPad(sim);
     this.ceremony = new RewardCeremony(() => this.afterCeremony());
     this.hunt = new Hunt(this,'hunt-screen');
+    this.guide = new GuideHud(this.sim, () => {
+      this.openCodex('emblems');
+      this.syncRunMode();
+      const claim = this.codex.el.querySelector<HTMLElement>('.album__all,.set-card__gift');
+      if (claim) this.nav.enter(this.codex.el, claim.dataset.nav);
+    });
     this.title = new TitleScreen(this, 'title-screen');
     this.lab = new LabScreen(this);
     this.codex = new CodexScreen(this);
@@ -941,6 +949,10 @@ export class UIController implements UiHost {
   private atSchool(dt: number): void {
     const s = this.sim.school!;
     this.schoolHud.update(dt);
+    if (s.back && saveStore.data.settings.beginner) {
+      if (s.phase === 'done' && s.since > 1.6) this.outOfSchool();
+      return;
+    }
     if (input.consumePress('pause') || input.consumePress('menuBack')) return this.outOfSchool();
     if ((s.phase === 'show' || s.phase === 'try') && s.since > 0.4 && input.consumePress('interact')) return skipStep(this.sim);
     if ((s.phase === 'done' || s.phase === 'why') && s.since > 0.6 && (input.consumePress('menuConfirm') || input.consumePress('jump'))) this.schoolHud.confirm();
@@ -1141,7 +1153,7 @@ export class UIController implements UiHost {
       return;
     }
     if (near.kind === 'lift') {
-      const first = mustHear() ? talkWaiting() : null;
+      const first = mustHear() || saveStore.data.settings.beginner ? talkWaiting() : null;
       if (first) return this.holdTalk(first);
       const stop = liftStop();
       if (!stop) return;
@@ -1514,6 +1526,7 @@ export class UIController implements UiHost {
     const spoken = this.sim.mode === 'playing' && !this.sim.home && !this.sim.school && !this.isScreenOpen() && (this.hud.onAir || coach.activeStep !== null);
     // Nothing hangs in front of somebody's last words, or of the credits.
     this.fallHud.update(this.sim.mode === 'playing' && !this.current ? this.sim.fall : null);
+    this.guide.update(blocking || this.isScreenOpen() || this.fading || this.plaque.visible, spoken);
     const solemn = !!this.sim.wreck?.plea || this.current === this.credits;
     // Never cover a boss, a road choice, a warning or dialogue with a reward.
     const busy = blocking || spoken || solemn || (!this.current && !!(this.sim.activeBoss || this.sim.cart || this.sim.side?.slide));
@@ -1568,7 +1581,7 @@ export class UIController implements UiHost {
   private atHome(): void {
     this.homeHud.update();
     const talk = this.sim.home!.awake > HELLO && !this.sim.passage ? talkWaiting() : null;
-    if (talk?.id === 'intro') this.holdTalk(talk);
+    if (talk && (talk.id === 'intro' || saveStore.data.settings.beginner)) this.holdTalk(talk);
     else if (this.sim.home!.awake > HELLO && !this.sim.passage && !heard('tree') && minersHome() === MINERS.length) this.playTree();
     else if (this.sim.home!.called && talk) {
       this.sim.home!.called = false;

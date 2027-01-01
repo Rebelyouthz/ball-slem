@@ -1,3 +1,4 @@
+import { assisted } from '../Assistance';
 import { another, feat } from '../../rpg/Emblems';
 import { sfx } from '../../audio/AudioEngine';
 import { H, openWalls, setStage, type StageShape, UPRIGHT, W } from '../../core/Constants';
@@ -881,8 +882,10 @@ function shoot(sim: GameSimulation, c: Cart, dt: number): void {
   const p = sim.player;
   c.fire -= dt;
   const front = c.leg.view === 'front';
-  const pressed = input.consumePress('fire') || input.isHeld('fire');
-  if (input.hasManualAim) p.aimAngle = Math.atan2(input.aimY, input.aimX);
+  const auto = assisted(sim) && c.leg.id !== 'bridge';
+  const pressed = input.consumePress('fire') || input.isHeld('fire') || (auto &&
+    ((!front && c.foes && c.foes.hp > 0) || c.leg.things.some(o => o.hp > 0 && !o.gone && o.s > c.s && o.s < c.s + 700)));
+  if (!auto && input.hasManualAim) p.aimAngle = Math.atan2(input.aimY, input.aimX);
   else if (c.foes && c.foes.hp > 0 && !front) p.aimAngle = Math.PI;
   else p.aimAngle = 0;
   if (pressed && c.leg.id === 'bridge') c.said.add('noise');

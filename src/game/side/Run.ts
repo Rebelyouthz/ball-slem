@@ -1,3 +1,4 @@
+import { assisted } from '../Assistance';
 import { capChests } from '../dive/Hoard';
 import { playScene } from './Scene';
 import { playTake } from './Nova';
@@ -171,7 +172,7 @@ export function scrollTunnel(sim: GameSimulation, t: Tunnel, dt: number, worldSc
   const calm = (t.calm ||= t.prize.x - 330 < p.x);
   // While it is calm the picture only follows, and never past the door.
   const waiting = t.pits.some((o) => o.wait && o.x - p.x < 320 && o.x + o.w > p.x);
-  const pace = t.grace > 0 || calm ? 0 : Math.min(waiting ? 84 : Infinity, sawPace(sim.depth) * hurry(sim));
+  const pace = t.grace > 0 || calm || (t.slide && assisted(sim)) ? 0 : Math.min(waiting ? 84 : Infinity, sawPace(sim.depth) * hurry(sim));
   // Story stages are safe to explore in either direction, including on narrow screens.
   if ((t.scene || t.take || t.street || (t.slide && t.calm)) && p.x < W*.26 && t.gone>0) {
     const back=Math.min(t.gone,(W*.26-p.x)*dt*8);

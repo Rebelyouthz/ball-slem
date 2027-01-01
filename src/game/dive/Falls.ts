@@ -1,3 +1,4 @@
+import { assisted } from '../Assistance';
 import { ringPain } from './Rings';
 import { powerGains } from './Powers';
 import { cardLanding } from './Cards';
@@ -95,7 +96,7 @@ export function feelHands(sim: GameSimulation, dt: number, pressed: boolean): vo
 
 export function guidedFall(sim:GameSimulation):boolean {
   const d=saveStore.data;
-  return !schooled('land') && !sim.isDailyRun && !sim.race && !sim.side && !sim.home && !sim.arena &&
+  return !assisted(sim) && !schooled('land') && !sim.isDailyRun && !sim.race && !sim.side && !sim.home && !sim.arena &&
     d.settings.tutorialEnabled && (d.guidedFalls ?? Math.min(3,d.landed))<3;
 }
 
@@ -147,7 +148,7 @@ export function countDrop(sim: GameSimulation, dt: number): void {
     feel(sim, 'scared', 1.2);
     cam.kickZoom(1.035);
     input.rumble(0.15, 0.4, 90);
-    if(!guidedFall(sim) && !saveStore.data.guidedFalls)coach.tryTrigger('tut_shaft_landing');
+    if(!assisted(sim) && !guidedFall(sim) && !saveStore.data.guidedFalls)coach.tryTrigger('tut_shaft_landing');
   }
   cam.tremble(danger * 0.15);
   if (Math.random() < danger * 46 * dt) {
@@ -179,6 +180,7 @@ export function touchDown(sim: GameSimulation, pl: Platform, y: number, stats: S
     return false;
   }
   p.jumpBuffer = 0;
+  p.judgedDown = assisted(sim) && input.moveY > .35;
   p.judged = drop;
   p.judgedAt = y;
   p.judgedSlam = p.meteorSlamActive;
@@ -203,6 +205,12 @@ export function awaitLanding(sim: GameSimulation, dt: number, stats: Stats): voi
   hands.clear();
   const height = heightOf(p.judged, stats.perks.fallReach);
   const verdict = judgeLanding(seen, height, stats.landWindow);
+  if (assisted(sim) && (p.judgedDown || input.moveY > .35) && rankOf(verdict.grade) < rankOf('good')) {
+    verdict.grade = 'good';
+    verdict.pain = 0;
+    verdict.spring = false;
+    verdict.slip = 'none';
+  }
   if (p.judgedMoss) {
     verdict.pain = 0;
     if (rankOf(verdict.grade) < rankOf('good')) verdict.grade = 'good';

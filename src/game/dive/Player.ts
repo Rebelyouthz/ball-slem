@@ -1,3 +1,4 @@
+import { assisted } from '../Assistance';
 import { allOut, bodyShare } from '../../rpg/Body';
 import { boing, feelPound, leaveEdge } from './Edge';
 import { LINE_KEEP, thrown } from '../Tricks';
@@ -71,7 +72,8 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   rpg.allOut = allOut(sim);
   weigh(rpg.allOut ? 1 : bodyShare());
   const leans = leaveEdge(sim, stats, dt);
-  const wants = input.consumePress('jump');
+  const pressedJump = input.consumePress('jump');
+  const wants = sim.school ? pressedJump : sim.assistance.step(sim, dt, pressedJump);
   input.flicked = false;
   const pressed = wants && can(sim, 'hop');
   if (wants && !pressed && p.onGround) tryToHop(sim);
@@ -81,7 +83,7 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   // The stick went up for the ground: that is no jump in the air and no trick.
   if (pressed && input.moveY < -0.5 && mustLand(sim) && !headBelow(sim)) p.jumpBuffer = 0;
   // Flat on the ground after a crash there is nothing to steer with.
-  const moveX = p.stun > 0 || p.judge > 0 || leans ? 0 : p.led || input.moveX;
+  const moveX = p.stun > 0 || p.judge > 0 || leans ? 0 : p.led || (!sim.school && sim.assistance.steering) || input.moveX;
   const { moveY } = input;
   if (Math.abs(moveX) > 0.04) p.facing = moveX > 0 ? 1 : -1;
   updateAimAngle(sim);
@@ -108,9 +110,14 @@ export function updatePlayer(sim: GameSimulation, dt: number, stats: Stats): voi
   if (input.consumePress('whirl') && can(sim, 'whirl')) whirl(sim, stats, input.whirlDir);
   shootAround(sim, dt, stats);
   // With his mouth full there is only one thing to shoot with.
+  const autoFire = assisted(sim) && !sim.home && p.aiming && p.stun <= 0 && !sim.passage &&
+    sim.checkpointPhase !== 'active_bridge' && sim.checkpointPhase !== 'lab_intro';
   if (sim.belly) {
-    if (input.consumePress('fire') || (input.isHeld('fire') && sim.belly.left < GULP.keep - 0.6)) spit(sim);
-  } else if ((input.consumePress('fire') || input.isHeld('fire')) && p.fireCdTimer <= 0 && can(sim, 'shoot')) fireEquippedCyberWeapon(sim, stats);
+    if (input.consumePress('fire') || ((input.isHeld('fire') || autoFire) && sim.belly.left < GULP.keep - 0.6)) spit(sim);
+  } else if ((input.consumePress('fire') || input.isHeld('fire') || autoFire) && p.fireCdTimer <= 0 && can(sim, 'shoot')) {
+    fireEquippedCyberWeapon(sim, stats);
+    if (autoFire && p.fireCdTimer <= 0) p.fireCdTimer = .18;
+  }
 
   const atApex = !p.onGround && Math.abs(p.vy) < TOP_SPEED * (rpg.hasSkill('k2') ? 1.5 : 1);
   run(sim, dt, stats, moveX, moveY, atApex);
@@ -229,7 +236,7 @@ export function fall(sim: GameSimulation, dt: number, stats: Stats, atApex: bool
   let gravMul = atApex ? TOP_PULL : p.vy > 35 ? weight.pull : 1;
 
   // Crisp Variable Jump Height when releasing Jump early.
-  if (!jumpHeld && p.vy < -85 && p.flipTimer <= 0 && p.flung <= 0) {
+  if (!jumpHeld && !(assisted(sim) && sim.side?.slide) && p.vy < -85 && p.flipTimer <= 0 && p.flung <= 0) {
     gravMul = CUT_PULL;
     p.vy *= Math.pow(0.86, dt * 60);
   }
@@ -310,7 +317,7 @@ export function jump(sim: GameSimulation, stats: Stats): void {
     }
     jumpStrands(sim, p.onGround ? p.groundPlat : null);
     const isWaveDash = sw.thrusterMode === 'wavedash' && p.waveDashWindow > 0;
-    p.vy = -stats.jumpVel * (isWaveDash ? 0.92 : 1.0) * (p.wet ? WET_JUMP : 1) * keepStep(sim, stats) * beatLift(sim);
+    p.vy = -stats.jumpVel * (!sim.school && sim.assistance.boost ? 1.42 : 1) * (isWaveDash ? 0.92 : 1.0) * (p.wet ? WET_JUMP : 1) * keepStep(sim, stats) * beatLift(sim);
     if (isWaveDash) {
       achievements.unlock('ach_wavedash');
       p.vx = p.facing * stats.moveSpeed * 1.9;

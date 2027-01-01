@@ -1,3 +1,4 @@
+import { assisted } from '../Assistance';
 import { recipePull } from './Recipes';
 import { ringCost, ringCrit, ringPull } from './Rings';
 import { traitCost, traitPull } from './Traits';
@@ -48,7 +49,8 @@ export function updateAimAngle(sim: GameSimulation): void {
   p.aiming = true;
   // Shooting all around, the weapon goes with the turn and nobody steers it.
   if (p.ring > 0) return;
-  if (input.hasManualAim) {
+  const guide = assisted(sim);
+  if (!guide && input.hasManualAim) {
     const aim = Math.atan2(input.aimY, input.aimX);
     p.aimAngle = input.aimFromStick ? aim + aimHelp(sim, aim) : aim;
     return;
@@ -65,7 +67,7 @@ export function updateAimAngle(sim: GameSimulation): void {
     return;
   }
   for (const e of sim.enemies) {
-    if (e.dead) continue;
+    if (e.dead || (guide && (sim.side?.slide ? e !== sim.side.slide.lock : e.isHoloDummy))) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
     const belowWeight = e.y >= p.y - 30 ? 0.8 : 1.15;
     if (d * belowWeight < bestScore) {

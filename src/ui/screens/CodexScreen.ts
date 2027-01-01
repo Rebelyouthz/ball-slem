@@ -658,6 +658,7 @@ export class CodexScreen extends Screen {
 
   back(): void {
     if (this.current === 'emblems' && this.album.back()) return this.repaint();
+    if (this.host.sim.home) return this.host.closeRunScreen();
     this.host.openTitle();
   }
 }

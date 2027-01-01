@@ -1,3 +1,4 @@
+import '../../styles/guide.css';
 import { contractOpen, contractPay, signedCount } from '../../rpg/Contract';
 import { DEMO, DESKTOP, FULL_GAME, HAS_RACE, quitGame } from '../../edition';
 import { needsPrologue } from '../../rpg/Mastery';
@@ -36,6 +37,19 @@ const TILES: readonly { act: string; label: string; art: string; icon: IconName 
 export class TitleScreen extends Screen {
   readonly opaque = true;
 
+  private pending: 'resume' | 'start' | null = null;
+
+  back(): void {
+    if (!this.pending) return;
+    this.pending = null;
+    this.paint();
+    this.host.nav.enter(this.el, this.startFocus());
+  }
+
+  leave(): void {
+    this.pending = null;
+  }
+
   private placed = '';
   private nextPoke = 0;
   private repeat = 0;
@@ -55,7 +69,7 @@ export class TitleScreen extends Screen {
   }
 
   keys(): void {
-    if (input.consumePress('interact')) this.poke();
+    if (!this.pending && input.consumePress('interact')) this.poke();
   }
 
   startFocus(): string {
@@ -65,6 +79,26 @@ export class TitleScreen extends Screen {
   paint(): void {
     this.placed = '';
     const d = saveStore.data;
+    if (this.pending) {
+      this.el.innerHTML = `<section class="guide-choice" aria-labelledby="guide-title">
+        <h2 id="guide-title">${tr`Hur vill du spela?`}</h2>
+        <div>
+          <button data-nav="normal" data-act="normal">
+            ${art('wpn_pistol')}<span><small>${tr`Rekommenderas · Börja här`}</small>
+            <strong>${tr`Normal`}</strong>
+            ${tr`Så här är spelet tänkt att spelas. Du styr, siktar, skjuter och tajmar dina landningar.`}</span>
+          </button>
+          <button data-nav="beginner" data-act="beginner">
+            ${art('btn_jump')}<span><small>${tr`Ny på spel? Mamma, välj den här!`}</small>
+            <strong>${tr`Nybörjare`}</strong>
+            ${tr`Svårt med många knappar? Styr, hoppa och använd repet. Vex siktar och skjuter själv. Håll ner för att landa.`}</span>
+          </button>
+        </div>
+        <p>${tr`Du kan byta i Inställningar. Gäller berättelsen.`}</p>
+        <button class="btn" data-act="cancel-mode" data-nav="cancel-mode">${tr`Tillbaka`}</button>
+      </section>`;
+      return;
+    }
     const fresh = d.runsPlayed === 0;
     const saved = achievements.loadSuspendedRun();
     const diff = storyRewards.getDifficulty();
@@ -137,6 +171,22 @@ export class TitleScreen extends Screen {
 
   act(act: string, arg: string): void {
     const { host } = this;
+    if (this.pending) {
+      if (act === 'cancel-mode') return this.back();
+      if (act !== 'normal' && act !== 'beginner') return;
+      saveStore.data.settings.beginner = act === 'beginner';
+      saveStore.save();
+      act = this.pending;
+      this.pending = null;
+      this.paint();
+      this.host.nav.enter(this.el, act);
+      input.clearPresses();
+    } else if ((act === 'start' || act === 'resume') && saveStore.data.settings.beginner == null) {
+      this.pending = act;
+      this.paint();
+      this.host.nav.enter(this.el, 'normal');
+      return;
+    }
     switch (act) {
       case 'contract':
         return host.openContract();
@@ -181,6 +231,7 @@ export class TitleScreen extends Screen {
   }
 
   tab(dir: 1 | -1): void {
+    if (this.pending) return;
     const i = DIFFICULTIES.indexOf(storyRewards.getDifficulty().id);
     this.setDifficulty(DIFFICULTIES[(i + dir + DIFFICULTIES.length) % DIFFICULTIES.length]);
   }

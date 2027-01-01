@@ -1,3 +1,4 @@
+import { saveStore } from '../rpg/SaveStore';
 import { sfx } from '../audio/AudioEngine';
 import { ONE } from '../audio/One';
 import type { GameSimulation } from '../game/GameSimulation';
@@ -56,6 +57,11 @@ export class SchoolHud {
     const before = this.root.dataset.phase;
     this.serial = s.serial;
     this.root.dataset.phase = s.phase;
+    if (s.back && saveStore.data.settings.beginner && s.phase !== 'talk') {
+      const title = s.phase === 'done' ? tr`Klart! Nu fortsätter vi.` : tr`Titta på Vex. Du behöver inte trycka.`;
+      this.root.innerHTML = `<div class="guide-lesson"><b>${moveById(s.lesson.id).name}</b> ${title}</div>`;
+      return;
+    }
     if (s.phase === 'done') return before === 'done' ? undefined : this.done();
     if (s.phase === 'talk') return this.talk();
     if (s.phase === 'why') return this.why();

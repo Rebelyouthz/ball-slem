@@ -1,3 +1,4 @@
+import { Assistance } from './Assistance';
 import { lineInk, lineTier } from '../rpg/LineLook';
 import { wakeRecipe } from './dive/Recipes';
 import { freshRings } from './dive/Rings';
@@ -96,6 +97,7 @@ export class GameSimulation {
   mode: SimMode = 'title';
   rng = new SeededRNG();
   race: Sprint | null = null;
+  assistance = new Assistance();
   isDailyRun = false;
   tank = stuntGrowth(false);
 
@@ -204,6 +206,7 @@ export class GameSimulation {
     judged: 0,
     judgedAt: 0,
     judgedSlam: false,
+    judgedDown: false,
     judgedMoss: false,
     /** The acting after a landing, 0..1 through it, the way it faces and which faces go with it. */
     stance: null as StanceId | null,
@@ -442,6 +445,7 @@ export class GameSimulation {
   startRun(seed?: string, daily = false, fall = false): void {
     this.fall = fall ? new FreeFall() : null;
     this.meritStart = daily ? undefined : meritSources();
+    this.assistance = new Assistance();
     this.isDailyRun = daily;
     this.rng = new SeededRNG(daily && !fall ? SeededRNG.dailySeedCode() : seed || SeededRNG.randomSeedCode());
     chunkDirector.reset();

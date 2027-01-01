@@ -1,0 +1,76 @@
+.guide-choice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  overflow: auto;
+  padding: max(16px,env(safe-area-inset-top)) 6vw max(16px,env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 20%, #103b3bba, #050e15ef 80%);
+  gap: clamp(12px,3vh,32px);
+  text-align: center;
+  font-size: clamp(14px,2.1vh,20px);
+}
+.guide-choice h2 { font-size: clamp(23px,5vh,48px); color: #fff2cc; margin: 0; }
+.guide-choice p { color: #c7dfd9; margin: 0; }
+.guide-choice > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em;max-width:48em}
+.guide-choice > div button {
+  --ink: #7efad3;
+  color: #f0f8f6;
+  padding: 1.4em;
+  font: inherit;
+  background: linear-gradient(155deg,#204842,#0c2125 68%);
+  border: 1px solid #65ecc570;
+  border-radius: 1.2em;
+  text-align: left;
+  box-shadow: inset 0 2px #ffffff18,0 .6em 2em #0005;
+  line-height: 1.4;
+  cursor:pointer;
+}
+.guide-choice > div button + button {--ink:#ffda8b;background:linear-gradient(155deg,#493222,#1e1d24 68%);border-color:#ffbe685e}
+.guide-choice > div button:is(.is-focus,:focus-visible,:hover) {outline:3px solid var(--ink);outline-offset:3px}
+.guide-choice .art {display:block;width:4.6em;height:4.6em;object-fit:contain;margin:0 auto 1em;filter:drop-shadow(0 .3em .6em #0009)}
+.guide-choice strong,.guide-choice small {display:block}
+.guide-choice small {color:var(--ink);font-weight:bold;font-size:.95em}
+.guide-choice strong {font-size:1.75em;margin:.12em 0}
+@media (orientation:portrait) {
+  .guide-choice > div {grid-template-columns:1fr;max-width:29em}
+  .guide-choice > div button {padding:1em}
+  .guide-choice .art {float:right;width:3.5em;height:3.5em;margin:0 0 .4em .5em}
+}
+@media (max-height:550px) {
+  .guide-choice > div button {padding:.85em}
+  .guide-choice .art {float:right;width:3.3em;height:3.3em;margin:0 0 .3em}
+  .guide-choice strong {font-size:1.4em}
+}
+.guide-note,.guide-lesson {
+  position:absolute;
+  top:16%;
+  left:50%;
+  transform:translateX(-50%);
+  color:#fff9e6;
+  font: 600 clamp(13px,2.25cqh,20px)/1.28 system-ui,sans-serif;
+  text-align:left;
+  width:max-content;
+  max-width:min(86%,28em);
+  padding:.62em 1em;
+  border:1px solid #69e9c2;
+  background:linear-gradient(#143332fa,#061c20f5);
+  border-radius:1.4em 1.4em 1.4em .25em;
+  box-shadow:0 .4em 1.6em #0007,inset 0 1px #fff2;
+  pointer-events:none;
+}
+.guide-note:not([hidden]) {display:flex;align-items:center;gap:.75em}
+.guide-note .art {width:2.65em;height:2.65em;object-fit:contain;flex:none}
+.guide-note b,.guide-lesson b {display:block;color:#89ffdf}
+.guide-note.is-action {border-color:#ffd389;pointer-events:auto;cursor:pointer}
+.guide-note.is-action b {color:#ffd389}
+.in-slide .guide-note,.guide-lesson {top:3%;max-width:74%}
+.is-upright.in-slide .guide-note {top:23%;max-width:94%}
+.at-home .guide-note {top:21%}
+.is-upright.at-home .guide-note {top:18%}
+.is-guided #touch-controls :is(.touch-zone--aim,.joy--aim,.touch-btn--dash,.touch-btn--chrono) {display:none!important}
+.is-guided.in-slide #touch-controls .touch-btn--jump {display:grid!important}
+.is-guided #touch-controls .touch-btn--jump {filter:drop-shadow(0 0 .45em #4bffb5)}
+.at-school.is-watching #touch-controls {display:none!important}

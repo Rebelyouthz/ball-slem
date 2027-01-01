@@ -254,6 +254,10 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
   rpg.fever = 0;
   slimeware.overheat = 0;
   if (s.phase === 'done') return still(sim, dt);
+  // A found piece is an introduction. Leave the scored exercises in the optional gym.
+  const watch = !!s.back && saveStore.data.settings.beginner;
+  if (watch && s.phase === 'why') turn(s, 'show');
+  if (watch && (s.phase === 'try' || (s.phase === 'show' && s.since > 9))) return finish(sim, s, true);
   if (s.phase === 'why') return still(sim, dt);
   if (s.phase === 'talk') {
     if (s.since > actTime(s.talk[0]) || (s.since > 0.4 && (input.consumePress('jump') || input.consumePress('fire')))) {
@@ -265,7 +269,7 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
     return still(sim, dt);
   }
   // Whoever has seen enough gets to try.
-  if (s.phase === 'show' && s.since > 0.6 && (input.consumePress('jump') || input.consumePress('fire'))) {
+  if (!watch && s.phase === 'show' && s.since > 0.6 && (input.consumePress('jump') || input.consumePress('fire'))) {
     lay(sim);
     turn(s, 'try');
   }
@@ -325,6 +329,7 @@ export function updateSchool(sim: GameSimulation, dt: number, s: School): void {
     if (s.phase === 'show') {
       s.over += dt;
       if (s.over > 0.6) {
+        if (watch) return finish(sim, s, true);
         lay(sim);
         turn(s, 'try');
         sfx.sound('whistle', undefined, 0.6);
