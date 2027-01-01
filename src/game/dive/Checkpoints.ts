@@ -254,6 +254,7 @@ export function resumeSuspendedRun(sim: GameSimulation): boolean {
   Object.assign(slimeware.equipped, snap.equippedSlimeware);
   Object.values(snap.equippedSlimeware).forEach((id) => slimeware.unlocked.add(id));
   slimeware.levels = { ...snap.slimewareLevels };
+  sim.loadHolster();
 
   sim.meritStart = resumeMerits(snap.meritGains);
   sfx.zone = sim.zoneIdx;

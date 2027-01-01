@@ -213,6 +213,7 @@ export function useImplant(id: string): Outcome {
 
   slimeware.unlocked.add(def.id);
   slimeware.levels[def.id] = slimeware.getLevel(def.id);
+  if (def.slot === 'weapon' && def.id !== slimeware.equipped.weapon) saveStore.data.sidearm = slimeware.equipped.weapon;
   slimeware.equipped[def.slot] = def.id;
   best('mv-elvaavelva', slimeware.unlocked.size);
   saveStore.save();

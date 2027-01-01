@@ -1,0 +1,38 @@
+import { wipeDisk } from '../tools/balance/browser';
+import { expect, it } from 'vitest';
+import { GameSimulation } from '../src/game/GameSimulation';
+import { newSave, saveStore } from '../src/rpg/SaveStore';
+import { rpg } from '../src/rpg/Progression';
+import { slimeware } from '../src/slimeware/SlimewareSystem';
+
+it('requires earned equipment and progression, keeps cooldowns and cannot swap in daily dives', () => {
+  wipeDisk();
+  saveStore.data = newSave();
+  const sim = new GameSimulation();
+  sim.startRun('HOLSTER');
+  slimeware.equipped.weapon = 'wpn_pistol';
+  slimeware.unlocked.add('wpn_shotgun');
+  saveStore.data.sidearm = 'wpn_shotgun';
+  sim.loadHolster();
+  expect(sim.sidearm).toBe('');
+  saveStore.data.settlement = {...saveStore.data.settlement, forge: 2};
+  saveStore.data.bestDepth = 600;
+  sim.loadHolster();
+  expect(sim.sidearm).toBe('wpn_shotgun');
+  sim.player.fireCdTimer = .55;
+  sim.mode = 'playing';
+  slimeware.overheat = 23;
+  rpg.plasma = 41;
+  expect(sim.swapGun()).toBe(true);
+  expect(slimeware.equipped.weapon).toBe('wpn_shotgun');
+  expect(sim.swapGun()).toBe(false);
+  expect(sim.player.fireCdTimer).toBe(.55);
+  expect(slimeware.overheat).toBe(23);
+  expect(rpg.plasma).toBe(41);
+  sim.time += 1;
+  expect(sim.swapGun()).toBe(true);
+  expect(slimeware.equipped.weapon).toBe('wpn_pistol');
+  sim.startRun('DAILY', true);
+  expect(sim.sidearm).toBe('');
+  expect(sim.swapGun()).toBe(false);
+});

@@ -1330,3 +1330,10 @@
   background: radial-gradient(circle at 30% 33%,#fff 7%,#ffb8ed 17%,#de337e 58%,#fff1c8 82%);
   clip-path: polygon(50% 24%,68% 7%,90% 10%,100% 30%,92% 55%,50% 98%,8% 55%,0 30%,10% 10%,32% 7%);
 }
+.hud-swap:not([hidden]) {
+  pointer-events:auto; touch-action:manipulation; display:flex; align-items:center;
+  gap:.25em; color:#98ffde; padding:.15em .4em; border:1px solid #68ffca8c;
+  border-radius:.6em; background:#0a2329e6; min-height:3em;
+}
+.hud-swap:active { background:#22725e; }
+.hud-weapon .hud-swap .art { width:2em; height:2em; }

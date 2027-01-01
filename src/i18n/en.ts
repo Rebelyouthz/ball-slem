@@ -3789,6 +3789,8 @@ export const EN: Readonly<Record<string, string>> = {
   "Nödsignal laddad": "Emergency signal charged",
   "Inga fler reliker här": "No more relics here",
   "Kaelen fick igång hjärtat!": "Kaelen restarted your heart!",
+  "Förra vapnet följer med. Byt med V, L3 eller vapensymbolen.": "Bring your previous gun. Swap with V, L3 or the gun icon.",
+  "Extra hölster vid 600 m och smedja nivå 2.": "Second holster at 600 m and forge level 2.",
   'Gruvnyckel': 'Mine key',
   'Fältrelik': 'Field relic',
   'Rörelse': 'Movement',

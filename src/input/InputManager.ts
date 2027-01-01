@@ -16,6 +16,7 @@ export type ActionName =
   | 'fire'
   | 'wetware'
   | 'interact'
+  | 'swapGun'
   | 'retractBridge'
   | 'pause'
   | 'menuUp'
@@ -165,6 +166,7 @@ export class InputManager {
         if (e.code === 'KeyR' || e.code === 'Tab') this.queue('menuTabNext');
         if (e.code === 'KeyR') this.queue('whirl');
         if (e.code === 'KeyF' || e.code === 'KeyC') this.queue('chrono');
+        if (e.code === 'KeyV') this.queue('swapGun');
         if (e.code === 'KeyE') this.queue('interact');
         if (e.code === 'Enter') {
           this.queue('retractBridge');
@@ -534,6 +536,7 @@ export class InputManager {
       latchEdge('r1', btnR1, 'jump', 'menuTabNext');
       latchEdge('l2', btnL2, 'dash');
       latchEdge('r2', btnR2, 'fire');
+      latchEdge('l3', !isIpegaHid && bPressed(10), 'swapGun');
       latchEdge('r3', btnR3, 'chrono');
       latchEdge('select', btnSelect, 'interact');
       latchEdge('start', btnStart, 'pause', 'retractBridge');

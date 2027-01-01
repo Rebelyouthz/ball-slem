@@ -91,6 +91,7 @@ export interface PersistentSaveData {
   grafts?: number[];
   foundBlueprints: string[];
   unlockedImplants: string[];
+  sidearm?: string;
   equippedImplants: Record<string, string>;
   implantLevels: Record<string, number>;
   completedContracts: string[];

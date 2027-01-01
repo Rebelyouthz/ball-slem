@@ -1464,6 +1464,10 @@ export class UIController implements UiHost {
       this.togglePause();
       return;
     }
+    if (el.dataset.act === 'swap-gun') {
+      if (!this.current) this.sim.swapGun();
+      return;
+    }
     if (el.dataset.act === 'power') {
       if (!this.current) unleash(this.sim);
       return;
@@ -1550,6 +1554,7 @@ export class UIController implements UiHost {
       else if (this.sim.school) this.atSchool(rawDt);
       else if (this.sim.home) this.atHome();
       else {
+        if (input.consumePress('swapGun')) this.sim.swapGun();
         if (input.consumePress('interact')) this.useDoor();
         if (this.introPending) this.firstTransmission();
         this.hud.update(rawDt);

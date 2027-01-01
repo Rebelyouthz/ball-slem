@@ -110,7 +110,7 @@ export class Hud {
         <span title="${tr`Kristaller`}">${art('cur_gems')}<b class="num" data-ref="gems">0</b></span>
         <button type="button" class="hud-pause" id="btn-pause" data-act="pause" aria-label="${tr`Pausa`}">${art('btn_pause')}</button>
       </section>
-      <section class="hud-weapon"><div class="hud-barrel"><span data-ref="weaponArt"></span>
+      <section class="hud-weapon"><button type="button" class="hud-swap" data-ref="holster" data-act="swap-gun" hidden></button><div class="hud-barrel"><span data-ref="weaponArt"></span>
         <span class="hud-pressure" data-ref="pressure" role="img" hidden><i></i><i></i><i></i></span></div><p><b data-ref="weaponName"></b><small data-ref="weaponMk"></small></p></section>
       <section class="hud-flow" data-ref="flow">
         <p class="hud-flow__move" data-ref="flowMove"><span data-ref="flowTrick"></span><b class="num" data-ref="flowPts"></b></p>
@@ -258,6 +258,19 @@ export class Hud {
     if (this.last.weaponId !== weapon) {
       this.last.weaponId = weapon;
       this.ref.weaponArt.innerHTML = art(weapon, '', 'gun');
+    }
+    const spare = this.sim.school || this.sim.home || this.sim.race || this.sim.isDailyRun ? '' : this.sim.sidearm;
+    const binding = input.device === 'touch' ? '⇄' : input.device === 'kb' ? 'V' : 'L3';
+    if (this.last.spare !== spare || this.last.swapKey !== binding) {
+      this.last.spare = spare;
+      this.last.swapKey = binding;
+      const btn = this.ref.holster;
+      btn.hidden = !spare;
+      if (spare) {
+        const name = slimeware.getImplant(spare).name;
+        btn.setAttribute('aria-label', tr`Byt till ${name}`);
+        btn.innerHTML = `${art(spare, '', 'gun')}<b>${binding}</b>`;
+      }
     }
     this.text('weaponName', weaponName(stats));
     this.text('weaponMk', `MK ${weaponMk(stats)}`);

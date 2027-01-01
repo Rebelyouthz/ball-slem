@@ -1,5 +1,6 @@
 import { Assistance } from './Assistance';
 import { lineInk, lineTier } from '../rpg/LineLook';
+import { slimeware } from '../slimeware/SlimewareSystem';
 import { wakeRecipe } from './dive/Recipes';
 import { freshRings } from './dive/Rings';
 import { freshPower } from './dive/Powers';
@@ -108,6 +109,39 @@ export class GameSimulation {
   mail = '';
   chains = new Chains();
   gear = new Hardware();
+  sidearm = '';
+  private swappedAt = -1;
+
+  loadHolster(): void {
+    this.sidearm = '';
+    this.swappedAt = -1;
+    if (this.race || this.isDailyRun || this.fall || saveStore.data.bestDepth < 600 || saveStore.getBuildingLevel('forge') < 2) return;
+    const valid = (id: string) => {
+      if (!slimeware.unlocked.has(id) || id === slimeware.equipped.weapon) return false;
+      const gun = slimeware.getImplant(id);
+      return gun.id === id && gun.slot === 'weapon' && slimeware.canEquip(gun);
+    };
+    const previous = saveStore.data.sidearm;
+    this.sidearm = previous && valid(previous) ? previous : [...slimeware.unlocked].reverse().find(valid) ?? '';
+  }
+
+  swapGun(): boolean {
+    const id = this.sidearm;
+    if (!id || this.mode !== 'playing' || this.home || this.school || this.race || this.fall || this.isDailyRun ||
+        this.passage || this.player.ring > 0 || this.time - this.swappedAt < .45 || !slimeware.unlocked.has(id)) return false;
+    const gun = slimeware.getImplant(id);
+    if (gun.id !== id || gun.slot !== 'weapon' || !slimeware.canEquip(gun) || id === slimeware.equipped.weapon) return false;
+    this.sidearm = saveStore.data.sidearm = slimeware.equipped.weapon;
+    slimeware.equipped.weapon = id;
+    this.swappedAt = this.time;
+    // Keep heat, plasma, spent charges and the longer of both recovery periods.
+    this.player.fireCdTimer = Math.max(.18, this.player.fireCdTimer);
+    this.stats = rpg.getStats();
+    wakeRecipe(this);
+    bus.emit('hud:dirty', undefined);
+    sfx.playUiMove();
+    return true;
+  }
   mutations = new Mutations();
   wheel: Wheel | null = null;
   farewell: Farewell | null = null;
@@ -470,6 +504,7 @@ export class GameSimulation {
     this.mail = '';
     this.chains = new Chains();
     this.gear = new Hardware();
+    this.loadHolster();
     this.mutations = new Mutations();
     this.farewell = null;
     this.wheel = this.looseHeart = null;

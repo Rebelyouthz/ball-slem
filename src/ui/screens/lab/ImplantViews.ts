@@ -139,7 +139,9 @@ class GunsView extends ImplantView {
   }
 
   protected listTitle(): string {
-    return heading(art('bld_forge'), tr`Vapen`, '', 2);
+    return heading(art('bld_forge'), tr`Vapen`, saveStore.getBuildingLevel('forge') >= 2 && saveStore.data.bestDepth >= 600
+      ? tr`Förra vapnet följer med. Byt med V, L3 eller vapensymbolen.`
+      : tr`Extra hölster vid 600 m och smedja nivå 2.`, 2);
   }
 
   protected stage(): string {
