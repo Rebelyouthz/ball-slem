@@ -320,13 +320,13 @@ export class GeneticsView extends LabView {
     }
     const m = upgradeById(arg);
     if (!m) return;
-    if (act === 'pick' && arg !== this.chosen) {
+    if (act === 'pick') {
       sfx.playUiMove();
       if (m.branch !== this.def.branch) this.goTo(m.branch);
       this.choose(m);
-      return;
+      if (!this.confirmOffer('buy', arg)) return;
     }
-    if (act === 'pick' || act === 'buy') this.buy(m);
+    if ((act === 'pick' || act === 'buy') && arg === this.chosen) this.buy(m);
   }
 
   private buy(m: MetaUpgradeDef): void {

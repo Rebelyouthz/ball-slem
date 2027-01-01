@@ -10,6 +10,20 @@ export abstract class LabView {
     protected refresh: () => void
   ) {}
 
+  /** Focus (including an automatic default) is never consent. Keep the confirmation on
+   * the visible offer itself so changing item, room or price cannot carry it along. */
+  protected confirmOffer(action: 'buy' | 'use', id: string): boolean {
+    const button = this.root.querySelector<HTMLButtonElement>(`[data-act="${action}"][data-arg="${CSS.escape(id)}"]`);
+    if (!button || button.getAttribute('aria-disabled') === 'true') return false;
+    if (button.dataset.reviewed === 'yes') {
+      delete button.dataset.reviewed;
+      return true;
+    }
+    button.dataset.reviewed = 'yes';
+    button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return false;
+  }
+
   abstract html(): string;
   /** The markup is in the page. Attach canvases here. */
   mounted(root: HTMLElement): void {

@@ -671,3 +671,10 @@
 @media (prefers-reduced-motion: reduce) {
   .fuse .art, .fuse i { animation: none; }
 }
+
+/* Only a deliberate first press lights the matching action and its price. */
+.btn[data-reviewed="yes"] {
+  outline: 2px solid #fff3bd;
+  outline-offset: -3px;
+  box-shadow: 0 0 0.9em rgb(255 203 82 / 0.42);
+}

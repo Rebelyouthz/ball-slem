@@ -4,7 +4,7 @@ import { LabView, mountDoll } from './LabView';
 
 /**
  * A list, Vex in the middle and the details to the right. Weapons, implants and species work the
- * same way: moving to something shows it, pressing the one already shown uses it.
+ * same way: focus previews it, the first press selects it and the next press confirms it.
  */
 export abstract class CatalogView<T extends { id: string }> extends LabView {
   protected selected = '';
@@ -98,13 +98,14 @@ export abstract class CatalogView<T extends { id: string }> extends LabView {
   }
 
   act(act: string, arg: string): void {
-    if (act === 'select' && arg !== this.selected) {
+    if (act === 'select') {
       sfx.playUiMove();
       this.select(arg);
-      return;
+      if (!this.confirmOffer('use', arg)) return;
     }
     if (act !== 'select' && act !== 'use') return;
     const item = this.item;
+    if (arg !== item.id) return;
     const res = this.use(item);
     if (!res.ok) {
       if (res.reason) this.host.refuse(res.reason);
