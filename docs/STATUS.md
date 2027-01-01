@@ -2,7 +2,11 @@
 
 Läs AGENTS.md och OVERLAMNING.md. Den här filen ersätter äldre versionsuppgifter. Kontrollera alltid fjärrgrenarna igen före nästa bygge.
 
-## Källor och publicering
+## Publicerat 2.0.53
+
+[Aktiva byggen, ändringslogg, kontroller och återställning](releases/2.0.53.md). Windows 3026714, HTML5-demo 3026732 och gh-pages b0f8fb6. Spelkod 14a5ef3. Android och äldre manuella filer är orörda.
+
+## Källor och läge före 2.0.53
 
 | Kanal | Underlag |
 | --- | --- |
