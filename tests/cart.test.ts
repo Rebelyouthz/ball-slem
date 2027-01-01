@@ -304,3 +304,20 @@ describe('the ore line', () => {
     expect(c.turn).toBe(0);
   });
 });
+
+it.each(['L', 'R'] as const)('leaves the shaft divider behind during the ride and restores the %s fork', danger => {
+  const sim = new GameSimulation();
+  sim.startRun('fork-cart');
+  const shaft = sim.rooms;
+  shaft.dividers.push({ x: 600, y: 120, half: 13, h: 1084, kind: 'rock' });
+  shaft.forks.push({ danger, y: 84 });
+  const wall = shaft.dividers.at(-1);
+  enterCart(sim, () => {});
+  expect(sim.rooms).not.toBe(shaft);
+  expect(sim.rooms.dividers).toHaveLength(0);
+  expect(sim.rooms.forks).toHaveLength(0);
+  sim.cart!.back(false);
+  expect(sim.rooms).toBe(shaft);
+  expect(sim.rooms.dividers.at(-1)).toBe(wall);
+  expect(sim.rooms.forks.at(-1)?.danger).toBe(danger);
+});

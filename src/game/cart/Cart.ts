@@ -16,6 +16,7 @@ import { resetSlime, spill, sprayAround, updateSlime } from '../dive/Slime';
 import { makePlatform } from '../../world/ChunkGenerator';
 import { SeededRNG } from '../../core/SeededRNG';
 import type { GameSimulation } from '../GameSimulation';
+import { emptyRooms } from '../rooms/Rooms';
 import { suspend } from '../Suspend';
 import { heightAt, type Leg, LEGS, LOW, type Need, needOf, POINTS, ROOF, TALL, type Thing } from './Line';
 
@@ -137,6 +138,8 @@ export interface Cart {
 
 export function enterCart(sim: GameSimulation, after: (won: boolean, c: Cart) => void): void {
   const restore = suspend(sim);
+  // Shaft forks, dividers and doors belong to the suspended dive. Keep them intact for the return.
+  sim.rooms = emptyRooms();
   Object.assign(sim, { home: null, side: null, passage: null, arena: null, activeBoss: null, wreck: null, limb: null, platforms: [], enemies: [], projectiles: [], beams: [], worldProps: [], icicles: [], gears: [], secrets: [], pickups: [], wallDecals: [], lanterns: [], checkpointPhase: 'none', combo: 0, scrolled: 0, scrollSpeed: 0, hitstop: 0, slowMoTimer: 0 });
   openWalls(true);
   resetSlime();
