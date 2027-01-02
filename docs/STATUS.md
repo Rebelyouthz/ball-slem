@@ -1,4 +1,14 @@
-# Abyssal Slime · arbetsläge 2027-01-01
+# Abyssal Slime · arbetsläge 2027-01-02
+
+## Butik och trailer, fortfarande 2.0.56
+
+Utgångspunkt 94f9d8dce851fe4787e323f472e463fe2cab1d2f på codex/abyssal-slime. Checkpoint på codex/store-56-checkpoint. Inga ändrade spelregler eller nya publika spelbyggen.
+
+- Pages 384636b5e1cac16710a3101725e016dcbf16a76c lade till [speltrailern](https://rebelyouthz.github.io/ball-slem/watch/) och stillbilder. c5f20f9b6f1943b5a7ff37b69863c9e1dc1ebae3 lade till enbart watch/stills/gamedemo.jpg och gamefull.jpg. Båda publicerade filerna överensstämde med de lokala kopiorna.
+- [Profilen](https://timmietooth.itch.io/) länkar till båda spelen. Engelska texter och egna klickbara illustrationer i beskrivningarna. Båda trailerinläggen kontrollerade som publicerade för [demo](https://timmietooth.itch.io/abyssal-slime-demo/devlog/1956364/two-views-of-a-very-bad-commute-new-gameplay-trailer) och [Windows](https://timmietooth.itch.io/abyssal-slime/devlog/1956363/gameplay-trailer-from-laying-bricks-to-operating-on-yourself).
+- På demot togs den dubblerade toppbilden bort. Run game ligger nu direkt på den befintliga bakgrunden i 1152 × 864. Kvar att byta Embed BG till borrbilden, titelbild till fullversionen och kontrollera på fysiska enheter. Chrome behöll 1280 px bredd i testet av butikssidorna. Kontrollera även att mobilen kan starta demot och växla till helskärm.
+- Android 2.0.51 säkerhetskopierad, signatur verifierad, versionskod 20051. Lokalt osignerat bygge 20056 har samma paketnamn com.abyssalslime.overdrive. Zipalign och filjämförelse av 2611 spelfiler godkända. Originalnyckel saknas för signering. Kontrollera certifikat, installation över föregående version och sparfil i testprofil innan uppladdning. Äldre Android-fil fortsatt dold.
+- Återgång sker först i itch. Återställ tidigare beskrivningar eller länka till watch/stills/watch.jpg i stället för de två nya bilderna. Föregående demoram var 1200 × 800 och bannern var samma bild som spelbakgrunden. Återställ sedan vid behov med git revert c5f20f9 på en ny gren från aktuell gh-pages. Behåll watch så att devloggarna fungerar.
 
 Läs AGENTS.md och OVERLAMNING.md. Den här filen ersätter äldre versionsuppgifter. Kontrollera alltid fjärrgrenarna igen före nästa bygge.
 
